@@ -18,16 +18,7 @@ namespace OfficeIMO.Excel {
                 if (result.IsError) return true;
             }
             bool cumulative = function == "LOGNORMDIST";
-            if (hasCumulative && !string.IsNullOrWhiteSpace(tokens[count - 1])) {
-                if (!TryResolveFormulaArgument(tokens[count - 1], out result) || result.IsUnresolvedFormula) return false;
-                if (result.IsError) return true;
-                if (result.Number.HasValue) {
-                    cumulative = result.Number.Value != 0;
-                } else if (result.HasValue && !bool.TryParse(result.Text, out cumulative)) {
-                    result = FormulaArgumentValue.Error("#VALUE!");
-                    return true;
-                }
-            }
+            if (hasCumulative && (!TryReadDistributionCumulative(tokens[count - 1], out cumulative, out result) || result.IsError)) return result.IsError;
 
             double value;
             try {
@@ -36,6 +27,17 @@ namespace OfficeIMO.Excel {
                 return false;
             }
             result = IsFinite(value) ? FormulaArgumentValue.FromNumber(value) : FormulaArgumentValue.Error("#NUM!");
+            return true;
+        }
+
+        private bool TryReadDistributionCumulative(string token, out bool cumulative, out FormulaArgumentValue error) {
+            cumulative = false;
+            error = default;
+            if (string.IsNullOrWhiteSpace(token)) return true;
+            if (!TryResolveFormulaArgument(token, out FormulaArgumentValue value) || value.IsUnresolvedFormula) return false;
+            if (value.IsError) error = value;
+            else if (value.Number.HasValue) cumulative = value.Number.Value != 0;
+            else if (value.HasValue && !bool.TryParse(value.Text, out cumulative)) error = FormulaArgumentValue.Error("#VALUE!");
             return true;
         }
 

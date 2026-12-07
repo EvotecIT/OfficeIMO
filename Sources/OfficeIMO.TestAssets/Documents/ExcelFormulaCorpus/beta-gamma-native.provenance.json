@@ -1,0 +1,16 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "locale": "pl-PL with English Excel UI",
+  "method": "Range.Formula2, CalculateFullRebuild, then direct SaveAs. A fresh Excel process reproduced the stored caches exactly.",
+  "evidenceCommit": "bdacc441839d8b73c7481381e358374c372c6bae",
+  "originalSha256": "b3b8eb1a45d0848d6e58ef8f2c8c086b5dd96709fc5c55f44ac76594fe70e81a",
+  "nativeResults": 224,
+  "qualifiedForThisTest": 206,
+  "excluded": "Sixteen decimal-text cases exercise the capture locale. The two aliases of beta inverse at 1e-300 produce a materially different extreme lower-tail estimate in Excel.",
+  "densityBoundaries": {
+    "evidenceCommit": "3ceca6dfd7261ec18388787843590195e8b28edd",
+    "originalSha256": "ebb42ac6f50f6859a4f6c2cd976712918a883fd01b00ce40864ad6c7cc6150fc",
+    "nativeResults": 100
+  }
+}
