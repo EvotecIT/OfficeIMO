@@ -196,8 +196,17 @@ internal sealed partial class PstStoreReader {
         var descriptors = new List<PstFolderDescriptor>(folderNodes.Count);
         foreach (PstNodeReference node in folderNodes) {
             _cancellationToken.ThrowIfCancellationRequested();
-            // A corrupt node B-tree can list the same NID twice; the first entry wins.
-            if (_folderNodes.ContainsKey(node.Nid)) continue;
+            // A corrupt node B-tree can list the same NID twice; the first entry wins. A duplicate that points at
+            // other data hides what it holds, so that is reported.
+            if (_folderNodes.TryGetValue(node.Nid, out PstNodeReference? kept)) {
+                if (kept.DataBid != node.DataBid || kept.SubnodeBid != node.SubnodeBid) {
+                    _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                        "EMAIL_STORE_PST_FOLDER_DUPLICATE",
+                        "The node B-tree lists the folder twice with different data; the second record was skipped.",
+                        string.Concat("folder/", FormatId(node.Nid))));
+                }
+                continue;
+            }
             string location = string.Concat("folder/0x", node.Nid.ToString("X", CultureInfo.InvariantCulture));
             IReadOnlyList<MapiProperty> properties = ReadProperties(
                 node.DataBid, node.SubnodeBid, location,

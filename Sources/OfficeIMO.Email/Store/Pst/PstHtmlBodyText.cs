@@ -37,7 +37,8 @@ internal static class PstHtmlBodyText {
                 bool closing = html[position] == '/';
                 int nameStart = closing ? position + 1 : position;
                 bool declaration = html[position] == '!' || html[position] == '?';
-                if (declaration || (nameStart < html.Length && char.IsLetter(html[nameStart]))) {
+                // HTML starts a tag only at an ASCII letter; "<" before other text is literal.
+                if (declaration || (nameStart < html.Length && IsAsciiLetter(html[nameStart]))) {
                     int nameEnd = nameStart;
                     while (nameEnd < html.Length && IsNameCharacter(html[nameEnd])) nameEnd++;
                     int tagEnd = FindTagEnd(html, nameEnd);
@@ -51,9 +52,10 @@ internal static class PstHtmlBodyText {
                     } else if (Blocks.Contains(tag)) {
                         if (text.Length != 0 && pendingBreaks == 0) pendingBreaks = 1;
                         if (tag.Equals("pre", StringComparison.OrdinalIgnoreCase)) preformatted = !closing;
-                    } else if (closing && (tag.Equals("td", StringComparison.OrdinalIgnoreCase) ||
-                        tag.Equals("th", StringComparison.OrdinalIgnoreCase))) {
-                        pendingSpace = text.Length != 0;
+                    } else if (tag.Equals("td", StringComparison.OrdinalIgnoreCase) ||
+                        tag.Equals("th", StringComparison.OrdinalIgnoreCase)) {
+                        // A cell start also separates cells, because HTML lets their end tags be omitted.
+                        if (text.Length != 0) pendingSpace = true;
                     }
                     continue;
                 }
@@ -102,6 +104,8 @@ internal static class PstHtmlBodyText {
         return end < html.Length && html[end] == ';' && end > position ? end : -1;
     }
 
+    private static bool IsAsciiLetter(char value) => value is >= 'a' and <= 'z' or >= 'A' and <= 'Z';
+
     private static bool IsNameCharacter(char value) => char.IsLetterOrDigit(value) || value is ':' or '-' or '_';
 
     private static bool IsHtmlWhitespace(char value) => value is ' ' or '\t' or '\r' or '\n' or '\f';
@@ -127,6 +131,25 @@ internal static class PstHtmlBodyText {
     }
 
     private static int SkipHidden(string html, int position, string tag) {
+        if (tag.Equals("head", StringComparison.OrdinalIgnoreCase)) {
+            // The head end tag can be omitted, so the body start also ends the head.
+            int body = FindTagStart(html, position, "<body");
+            int end = SkipToClosing(html, position, tag);
+            return body >= 0 && body < end ? body : end;
+        }
+        return SkipToClosing(html, position, tag);
+    }
+
+    private static int FindTagStart(string html, int position, string start) {
+        int match;
+        while ((match = html.IndexOf(start, position, StringComparison.OrdinalIgnoreCase)) >= 0) {
+            position = match + start.Length;
+            if (position < html.Length && !IsNameCharacter(html[position])) return match;
+        }
+        return -1;
+    }
+
+    private static int SkipToClosing(string html, int position, string tag) {
         string closing = "</" + tag;
         int match;
         while ((match = html.IndexOf(closing, position, StringComparison.OrdinalIgnoreCase)) >= 0) {
