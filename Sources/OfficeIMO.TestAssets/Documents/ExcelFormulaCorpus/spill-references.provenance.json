@@ -1,0 +1,21 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "files": [
+    {
+      "file": "spill-references-1.xlsx",
+      "sha256": "26a7499ecf412af96a2b63f33b38bc055eaacb420de200e3822492b73c2b5037"
+    },
+    {
+      "file": "spill-references-4.xlsx",
+      "sha256": "8341180089e7f4feb21793cea95a041a56829ab9ed7c01b69b2e6e69ef27e01a"
+    },
+    {
+      "file": "spill-references-deleted.xlsx",
+      "sha256": "6a663212a4073a68566257afd10dec221eae88c1ac67504df44122fa15c3d8b8"
+    }
+  ],
+  "generatedUtc": "2026-12-06T18:04:48Z",
+  "regeneration": "Build/Verification/New-ExcelSpillReferencesOracle.applescript",
+  "procedure": "Set formulas with Excel Formula2, calculate both sheets and save in Excel as XLSX. Use spill size 1 and 4 as the script second argument. For the deletion case use size 1 and pass deleted as the third argument."
+}

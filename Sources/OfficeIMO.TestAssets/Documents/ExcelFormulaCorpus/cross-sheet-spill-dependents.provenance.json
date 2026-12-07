@@ -1,0 +1,12 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "build": "20625",
+  "fileVersion": "16.0.20625.20142",
+  "generatedUtc": "2026-12-06T18:55:14Z",
+  "regeneration": "Build/Verification/New-ExcelFormulaOracles.ps1",
+  "procedure": "Set formulas through Excel COM Formula2 and defined names through invariant RefersTo. Run CalculateFullRebuild, save as XLSX, close, then read the native XML caches and hash the ZIP.",
+  "file": "cross-sheet-spill-dependents.xlsx",
+  "sha256": "94164bcbbfe1135eb052bf89703ec42fcf34541d881da4bfcb46397343e70af9",
+  "sourceCommit": "f5e656fea6646cb7c1fab22e0a0c031ba47d3166"
+}

@@ -26,6 +26,7 @@ namespace OfficeIMO.Excel {
             internal readonly HashSet<long> DynamicRetiredCells = new HashSet<long>();
             internal bool PlanningDynamicOwners;
             internal bool DynamicOwnersPlanned;
+            internal int DynamicOwnerProbeDepth;
             internal readonly List<FixedArrayOwner> Owners = new List<FixedArrayOwner>();
             internal readonly List<FixedArrayOwner> DynamicOwners = new List<FixedArrayOwner>();
             internal readonly Dictionary<ExcelFormulaCell, FixedArrayOwner> DynamicByCell = new Dictionary<ExcelFormulaCell, FixedArrayOwner>();
@@ -41,7 +42,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryResolveFixedArrayChild(int row, int column, out FormulaArgumentValue result) {
             result = default;
-            foreach (FixedArrayOwner owner in GetFixedArraySheetIndex().Owners) {
+            FixedArraySheetIndex index = GetFixedArraySheetIndex();
+            foreach (FixedArrayOwner owner in index.Owners) {
                 if (row < owner.Top || row > owner.Bottom || column < owner.Left || column > owner.Right
                     || (row == owner.Top && column == owner.Left)) continue;
                 result = TryEvaluateFormulaCellValue(owner.Cell, out _) && TryGetCalculatedArray(owner.Cell, out FormulaArrayValue evaluated)
@@ -49,7 +51,7 @@ namespace OfficeIMO.Excel {
                     : FormulaArgumentValue.UnresolvedFormula();
                 return true;
             }
-            return _formulaEvaluationCache != null && TryResolveDynamicArrayChild(row, column, out result);
+            return index.DynamicOwners.Count != 0 && TryResolveDynamicArrayChild(index, row, column, out result);
         }
 
         /// <param name="formulaCells">The sheet's formula cells in document order when the caller has just listed
@@ -183,7 +185,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsSupportedArrayExpression(string expression) {
-            if (IsSupportedArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
+            if (TryGetSpillAnchorOperand(expression, out _) || IsSupportedArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
                 || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) return true;
             if (TryParseQualifiedFormulaRange(expression, out _, out _, out _, out _, out _)
                 || TryParseQualifiedFormulaCellReference(expression, out _, out _, out _)) return true;
@@ -201,6 +203,16 @@ namespace OfficeIMO.Excel {
             bool preserveScalarValue = false) {
             array = null!;
             if (!HasSufficientFormulaExecutionStack() || depth >= 32 || expression.Length > MaxSupportedFormulaLength) return false;
+            if (TryGetSpillAnchorOperand(expression, out string anchor)) {
+                if (TryResolveSpillReference(anchor, out _, out DynamicArrayPlan spill, out FormulaArgumentValue spillError)) {
+                    var values = spill.Array!;
+                    array = new FormulaArrayValue(values.Rows, values.Columns, (FormulaArgumentValue[])values.Values.Clone());
+                    return true;
+                }
+                if (!spillError.IsError) return false;
+                array = new FormulaArrayValue(1, 1, new[] { spillError });
+                return true;
+            }
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
                 int budget = MaxResolvedFormulaRangeCells;
                 if (TryResolveFormulaArrayConstant(expression, ref budget, out array)) return true;

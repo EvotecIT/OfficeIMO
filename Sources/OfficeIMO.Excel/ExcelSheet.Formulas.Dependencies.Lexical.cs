@@ -253,7 +253,7 @@ namespace OfficeIMO.Excel {
 
                 FormulaArgumentSpan argument = arguments[0];
                 string reference = formula.Substring(argument.Start, argument.End - argument.Start).Trim();
-                if (!IsPureFormulaReferenceExpression(
+                if (ContainsSpillReference(reference) || !IsPureFormulaReferenceExpression(
                         reference,
                         sourceRow,
                         sourceColumn,

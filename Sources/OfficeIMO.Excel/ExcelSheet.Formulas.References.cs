@@ -285,6 +285,18 @@ namespace OfficeIMO.Excel {
             out int c1,
             out int r2,
             out int c2) {
+            if (TryGetSpillAnchorOperand(token, out string anchor)) {
+                r1 = c1 = r2 = c2 = 0;
+                if (!TryResolveSpillReference(anchor, out sheet, out DynamicArrayPlan plan, out FormulaArgumentValue spillError)) {
+                    if (spillError.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = spillError;
+                    return false;
+                }
+                r1 = plan.Top;
+                c1 = plan.Left;
+                r2 = plan.Bottom;
+                c2 = plan.Right;
+                return true;
+            }
             if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(token, out ExcelFormulaFunctionCallSyntax? call)
                 && (call!.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
                     || call.Name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase)
