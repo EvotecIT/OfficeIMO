@@ -270,10 +270,20 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private bool TryArrayNumber(IReadOnlyList<string> args, int index, double fallback, out double number) {
+        private bool TryArrayNumber(IReadOnlyList<string> args, int index, double fallback, out double number) =>
+            TryArrayNumber(args, index, fallback, out number, out FormulaArgumentValue error) && !error.IsError;
+
+        private bool TryArrayNumber(IReadOnlyList<string> args, int index, double fallback, out double number,
+            out FormulaArgumentValue error) {
             number = fallback;
+            error = default;
             if (index >= args.Count || string.IsNullOrWhiteSpace(args[index])) return true;
-            if (!TryResolveFormulaValueArgument(args[index], out FormulaArgumentValue value) || value.IsError) return false;
+            if (!TryResolveFormulaValueArgument(args[index], out FormulaArgumentValue value)) return false;
+            if (value.IsError) {
+                if (value.IsUnevaluatedFormulaCache) return false;
+                error = value;
+                return true;
+            }
             if (value.Number.HasValue) number = value.Number.Value;
             else if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out number)) return false;
             return !double.IsNaN(number) && !double.IsInfinity(number);
@@ -282,10 +292,15 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateSequence(IReadOnlyList<string> args, out FormulaArrayValue array) {
             array = null!;
             if (args.Count < 1 || args.Count > 4
-                || !TryArrayNumber(args, 0, 1, out double rows)
-                || !TryArrayNumber(args, 1, 1, out double columns)
-                || !TryArrayNumber(args, 2, 1, out double start)
-                || !TryArrayNumber(args, 3, 1, out double step)) return false;
+                || !TryArrayNumber(args, 0, 1, out double rows, out FormulaArgumentValue rowError)
+                || !TryArrayNumber(args, 1, 1, out double columns, out FormulaArgumentValue columnError)
+                || !TryArrayNumber(args, 2, 1, out double start, out FormulaArgumentValue startError)
+                || !TryArrayNumber(args, 3, 1, out double step, out FormulaArgumentValue stepError)) return false;
+            string? error = rowError.ErrorCode ?? columnError.ErrorCode ?? startError.ErrorCode ?? stepError.ErrorCode;
+            if (error != null) {
+                array = ArrayError(error);
+                return true;
+            }
             rows = Math.Truncate(rows);
             columns = Math.Truncate(columns);
             if (rows < 1 || columns < 1) {

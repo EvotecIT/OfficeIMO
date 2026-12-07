@@ -1,0 +1,11 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "culture": "pl-PL",
+  "generatedUtc": "2026-12-06T17:45:44Z",
+  "file": "compound-growth.xlsx",
+  "sha256": "39cf22ddd20324b88a8cff1b1f314319da37c33f94d962584eda31428fa74bd5",
+  "cases": 111,
+  "regeneration": "Build/Verification/New-ExcelCompoundGrowthOracle.applescript",
+  "procedure": "Set formulas with Excel Formula2, calculate the CompoundGrowth sheet, and save in Excel as XLSX. The file is the original Excel output."
+}
