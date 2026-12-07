@@ -203,7 +203,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             if (characteristics.Width <= 0 || characteristics.Height <= 0) throw new InvalidDataException("The stream does not contain a supported image payload.");
             string contentType = OfficeImageInfo.GetMimeType(characteristics.Type);
             string partName = _package.FreePartName("/media/image", ImageExtension(contentType));
-            // Image parts are typed by their extension, as the SDK adds them.
+            // Image parts are typed by a default content type for their extension, not an override.
             _package.AddDefaultContentType(partName.Substring(partName.LastIndexOf('.') + 1), contentType);
             _package.CreateBinaryPart(partName, contentType: null, picture.ImageBytes);
             string relationshipId = _package.AddRelationship(part.Name, WordPackageView.ImageRelationshipType, partName, id: OfficeOpcEditablePackage.RandomRelationshipId());

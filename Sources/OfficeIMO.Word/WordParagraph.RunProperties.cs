@@ -3,8 +3,7 @@ using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXmlEdits;
 
 namespace OfficeIMO.Word {
-    // Manages run property settings. Each member reads and edits the run properties through their element handle, so it
-    // works the same whether OfficeIMO's own package model or the Open XML SDK holds the document.
+    // Manages run property settings. Each member reads and edits the run properties through their element handle.
     public partial class WordParagraph {
         /// <summary>
         /// Gets or sets a value indicating whether the run is bold. Setting false explicitly overrides inherited bold.

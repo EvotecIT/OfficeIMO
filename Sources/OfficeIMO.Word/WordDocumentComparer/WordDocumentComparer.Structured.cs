@@ -806,8 +806,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// The merge shape as the SDK path wrote it: "continue" without a value, and for a value the SDK enumeration's
-        /// text, which named the type rather than the value.
+        /// The merge shape as 3.x wrote it: "continue" without a value, and for a value the text of its enumeration
+        /// type, which names the type rather than the value.
         /// </summary>
         private static string GetMergeShapeValue(OfficeXmlNode merge) {
             if (merge.IsNone) {
@@ -887,8 +887,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// A path of element names and ordinals among same-named siblings, as the SDK path built it from typed classes;
-        /// siblings share a parent, so their names tell the same classes apart.
+        /// A path of element names and ordinals among same-named siblings; siblings share a parent, so their names tell
+        /// the same element kinds apart.
         /// </summary>
         private static string GetStableElementPath(OfficeXmlNode element) => GetStableElementPathRelativeTo(element, default);
 

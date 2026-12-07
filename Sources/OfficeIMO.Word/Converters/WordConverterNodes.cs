@@ -8,7 +8,7 @@ namespace OfficeIMO.Word;
 /// <summary>
 /// The elements and parts of a document as <see cref="OfficeXmlNode"/> handles, for the converter packages
 /// (<c>OfficeIMO.Word.Pdf</c>, <c>.Html</c>, <c>.Rtf</c>, <c>.Markdown</c>). Converters read documents through these and
-/// <see cref="OpenXml.WordXml"/> only, so they name no Open XML SDK type.
+/// <see cref="OpenXml.WordXml"/> only, so they depend on no package type.
 /// </summary>
 internal static partial class WordConverterNodes {
 
@@ -270,7 +270,7 @@ internal static partial class WordConverterNodes {
     /// elements the package holds untyped, inside unknown or ignorable markup (a <c>w:p</c> in a vendor wrapper, for
     /// example); the model can't wrap those (<see cref="ParagraphView"/> and the other views need a typed element), and
     /// its own typed walks never return them. An element of OfficeIMO's own tree qualifies unless it sits in, or inside,
-    /// an element with no namespace or one that is neither ECMA-376 nor an Office extension, as the SDK reads such markup
+    /// an element with no namespace or one that is neither ECMA-376 nor an Office extension, as such markup is read
     /// untyped.
     /// </summary>
     internal static bool IsModelElement(this OfficeXmlNode element) {
@@ -426,7 +426,7 @@ internal static partial class WordConverterNodes {
         return node;
     }
 
-    /// <summary>A detached copy of the element with its attributes and no children, as the SDK's <c>CloneNode(false)</c>.</summary>
+    /// <summary>A detached copy of the element with its attributes and no children.</summary>
     internal static OfficeXmlNode CloneShallow(this OfficeXmlNode element) {
         OfficeXmlNode copy = element.Clone();
         for (OfficeXmlNode child = copy.FirstChild; !child.IsNone; child = copy.FirstChild) child.Remove();
@@ -779,7 +779,7 @@ internal static partial class WordConverterNodes {
         foreach (var owned in OwnedHtmlExportRoots(document, model, includeCustomProperties)) yield return owned;
     }
 
-    /// <summary>The text of an element the SDK reads as a leaf text element (<c>w:t</c>, <c>w:instrText</c>, <c>m:t</c>, ...), or null for any other element.</summary>
+    /// <summary>The text of a leaf text element (<c>w:t</c>, <c>w:instrText</c>, <c>m:t</c>, ...), or null for any other element.</summary>
     internal static string? LeafText(this OfficeXmlNode element) => element.Tree != null
         ? IsOwnedLeafText(element) ? element.InnerText : null
         : default;
