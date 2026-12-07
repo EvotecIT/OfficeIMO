@@ -145,7 +145,11 @@ internal static partial class RtfAnsiCodePage {
     public static string DecodeBytes(int codePage, byte[] bytes) {
         ArgumentNullException.ThrowIfNull(bytes);
         // GetEncoding with explicit fallbacks clones the encoding on every call; decoding is thread-safe, so share one.
-        Encoding? encoding = Encodings.GetOrAdd(codePage, static value => TryCreateEncoding(value));
+        // Only available pages are cached, so code page numbers from untrusted documents cannot grow the cache.
+        if (!Encodings.TryGetValue(codePage, out Encoding? encoding)) {
+            encoding = TryCreateEncoding(codePage);
+            if (encoding != null) encoding = Encodings.GetOrAdd(codePage, encoding);
+        }
         if (encoding != null) return encoding.GetString(bytes);
 
         // A code page the platform does not provide decodes like the single-byte default, Windows-1252.
