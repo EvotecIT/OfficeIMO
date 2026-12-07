@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
             "STDEV.S", "STDEV.P", "VAR.S", "VAR.P", "PERCENTILE.INC", "PERCENTILE.EXC", "QUARTILE.INC", "QUARTILE.EXC",
             "PERCENTRANK.INC", "PERCENTRANK.EXC", "RANK.EQ", "RANK.AVG", "COVAR", "COVARIANCE.P", "COVARIANCE.S",
             "CORREL", "SLOPE", "INTERCEPT", "RSQ", "FORECAST.LINEAR", "PROB",
-            "PMT", "IPMT", "PPMT", "PV", "FV", "NPER", "NPV", "RATE", "IRR", "XIRR", "XNPV",
+            "PMT", "IPMT", "PPMT", "PV", "FV", "NPER", "NPV", "RATE", "IRR", "XIRR", "XNPV", "DOLLARDE", "DOLLARFR", "ISPMT",
             "VLOOKUP", "HLOOKUP", "XLOOKUP", "INDEX", "MATCH", "XMATCH", "LOOKUP",
             "CONCAT", "CONCATENATE", "TEXT", "TEXTJOIN", "TEXTBEFORE", "TEXTAFTER", "LEFT", "RIGHT", "MID", "LEN", "TRIM",
             "UPPER", "LOWER", "PROPER", "SUBSTITUTE", "FIND", "SEARCH", "VALUE", "EXACT", "REPT",

@@ -3,15 +3,25 @@ using System.Globalization;
 namespace OfficeIMO.Excel {
 
     public partial class ExcelSheet {
-        private bool TryFinancialScalar(string token, out double number, out FormulaArgumentValue error, bool allowBoolean = true) {
+        private bool TryFinancialScalar(string token, out double number, out FormulaArgumentValue error,
+            bool allowBoolean = true, bool allowPercentText = false) {
             number = 0; error = default;
             if (!TryResolveFormulaArgument(token, out var value) || value.IsUnresolvedFormula) return false;
             if (value.IsError) { error = value; return true; }
             if (!allowBoolean && value.IsBoolean) { error = FormulaArgumentValue.Error("#VALUE!"); return true; }
             if (!value.HasValue) return true;
             if (value.Number.HasValue) number = value.Number.Value;
-            else if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) {
-                error = FormulaArgumentValue.Error("#VALUE!"); return true;
+            else {
+                string? text = value.Text;
+                bool percent = allowPercentText && text?.TrimEnd().EndsWith("%", StringComparison.Ordinal) == true;
+                if (percent) {
+                    text = text!.TrimEnd();
+                    text = text.Substring(0, text.Length - 1);
+                }
+                if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) {
+                    error = FormulaArgumentValue.Error("#VALUE!"); return true;
+                }
+                if (percent) number /= 100d;
             }
             if (!IsFinite(number)) error = FormulaArgumentValue.Error("#NUM!");
             return true;
