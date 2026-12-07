@@ -153,10 +153,12 @@ internal sealed class PdfTextShowCommand {
     /// </summary>
     internal bool IsolatedRightToLeft { get; }
 
-    internal PdfTextShowCommand WithFontUnitLayoutAdvance(double advanceWidth1000) {
-        var copy = (PdfTextShowCommand)MemberwiseClone();
-        copy.FontUnitLayoutAdvanceWidth1000 = advanceWidth1000;
-        return copy;
+    /// <summary>
+    /// Sets the imported layout advance on a command its caller has just created and not yet shared, without copying it.
+    /// </summary>
+    internal PdfTextShowCommand SetFontUnitLayoutAdvance(double advanceWidth1000) {
+        FontUnitLayoutAdvanceWidth1000 = advanceWidth1000;
+        return this;
     }
 
     internal PdfTextShowCommand(PdfGlyphRun run) {

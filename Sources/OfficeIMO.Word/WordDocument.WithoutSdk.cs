@@ -19,6 +19,8 @@ namespace OfficeIMO.Word {
     public partial class WordDocument {
         // The document's package; null once the document is disposed.
         internal WordPackageModel? _ownedModel;
+        // The package view of _ownedModel, kept so readers don't rebuild part and relationship views on every call.
+        internal OpenXml.WordPackageView? _packageView;
 
         /// <summary>Whether chart axis ids were raised above those of the charts this document was read with.</summary>
         internal bool _ownedAxisIdsSeeded;

@@ -472,6 +472,23 @@ Use `WordPdfExportOptions` when callers need to override page geometry, metadata
 
 Use `OfficeIMO.Pdf` for direct PDF layout and manipulation. PowerShell workflows are available through [PSWriteOffice](https://github.com/EvotecIT/PSWriteOffice).
 
+## Startup time
+
+Most of a process's first conversion is spent compiling the converter's code.
+Applications that convert once per process, such as command-line tools and
+serverless functions, can publish with ReadyToRun:
+
+```xml
+<PropertyGroup>
+  <PublishReadyToRun>true</PublishReadyToRun>
+</PropertyGroup>
+```
+
+On an Apple M4, the first conversion of a long document with tracked
+changes and comments dropped from about 3.5 s to 2.0 s in a new process.
+Long-running services gain little, because later conversions run from
+compiled code either way.
+
 ## Related packages
 
 - [OfficeIMO.Word](../OfficeIMO.Word/README.md) - Word document model.
