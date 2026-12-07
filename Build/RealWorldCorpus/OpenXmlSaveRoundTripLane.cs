@@ -28,6 +28,8 @@ internal static class OpenXmlSaveRoundTripLane {
             expected = readView(snapshot);
             expectedInventory = PackageInventory.Read(snapshot);
         } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            // The input itself can't be inventoried, so there is no reference to compare a save with.
+            expected = null;
             lane.SdkException = typeName(exception);
             lane.SdkExceptionMessage = message(exception);
         }
@@ -114,11 +116,11 @@ internal static class OpenXmlSaveRoundTripLane {
                 if (name.Length == 0 || name.EndsWith('/') || string.Equals(name, "[Content_Types].xml", StringComparison.OrdinalIgnoreCase)) continue;
                 string part = OpenXmlPackageView.Identity("/" + name);
                 if (OpenXmlPackageView.IsRelationshipsPart(part)) continue;
-                using Stream content = entry.Open();
-                if (IsXmlPart(name)) {
-                    inventory.AddMarkup(part, content);
-                } else {
-                    inventory._binaryHashes[part] = Convert.ToHexString(SHA256.HashData(content));
+                using var content = new MemoryStream();
+                using (Stream entryStream = entry.Open()) entryStream.CopyTo(content);
+                if (!IsXmlPart(name) || !inventory.TryAddMarkup(part, content.ToArray())) {
+                    // Binary parts, and markup a strict reader rejects, compare by their bytes.
+                    inventory._binaryHashes[part] = Convert.ToHexString(SHA256.HashData(content.ToArray()));
                 }
             }
             return inventory;
@@ -127,22 +129,25 @@ internal static class OpenXmlSaveRoundTripLane {
         private static bool IsXmlPart(string name) =>
             name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".vml", StringComparison.OrdinalIgnoreCase);
 
-        private void AddMarkup(string part, Stream content) {
+        // Counts the part's markup, or returns false, adding nothing, when a strict reader rejects it.
+        private bool TryAddMarkup(string part, byte[] content) {
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreWhitespace = true };
+            var counts = new List<string>();
             try {
-                using XmlReader reader = XmlReader.Create(content, settings);
+                using XmlReader reader = XmlReader.Create(new MemoryStream(content, writable: false), settings);
                 while (reader.Read()) {
                     if (reader.NodeType != XmlNodeType.Element) continue;
-                    Add(part, "ns " + TransitionalNamespace(reader.NamespaceURI));
-                    if (reader.LocalName == "AlternateContent" && reader.NamespaceURI == MarkupCompatibilityNamespace) Add(part, "mc:AlternateContent");
-                    else if (reader.LocalName == "extLst") Add(part, "extLst");
-                    else if (reader.LocalName == "ext" && reader.GetAttribute("uri") is { } uri) Add(part, "ext " + uri);
-                    else if (reader.LocalName is "customXml" or "customXmlPr") Add(part, reader.LocalName);
+                    counts.Add("ns " + TransitionalNamespace(reader.NamespaceURI));
+                    if (reader.LocalName == "AlternateContent" && reader.NamespaceURI == MarkupCompatibilityNamespace) counts.Add("mc:AlternateContent");
+                    else if (reader.LocalName == "extLst") counts.Add("extLst");
+                    else if (reader.LocalName == "ext" && reader.GetAttribute("uri") is { } uri) counts.Add("ext " + uri);
+                    else if (reader.LocalName is "customXml" or "customXmlPr") counts.Add(reader.LocalName);
                 }
             } catch (XmlException) {
-                // Markup a strict reader rejects is compared by bytes instead.
-                _binaryHashes[part] = "unparsed";
+                return false;
             }
+            foreach (string key in counts) Add(part, key);
+            return true;
         }
 
         // A Strict package is saved in its Transitional form, so namespaces compare in their Transitional spelling.
@@ -158,8 +163,16 @@ internal static class OpenXmlSaveRoundTripLane {
         internal List<CorpusOpenXmlDifference> Compare(PackageInventory actual) {
             var differences = new List<CorpusOpenXmlDifference>();
             foreach ((string part, string hash) in _binaryHashes) {
-                if (actual._binaryHashes.TryGetValue(part, out string? other) && !string.Equals(hash, other, StringComparison.Ordinal)) {
-                    differences.Add(new CorpusOpenXmlDifference { Class = "binary-part-changed", Subject = part });
+                if (actual._binaryHashes.TryGetValue(part, out string? other)) {
+                    if (!string.Equals(hash, other, StringComparison.Ordinal)) differences.Add(new CorpusOpenXmlDifference { Class = "binary-part-changed", Subject = part });
+                } else if (actual._markup.Keys.Any(key => key.StartsWith(part + "\n", StringComparison.Ordinal))) {
+                    // Markup a strict reader rejected in the input and accepts after the save.
+                    differences.Add(new CorpusOpenXmlDifference { Class = "unparsed-part-rewritten", Subject = part });
+                }
+            }
+            foreach (string part in actual._binaryHashes.Keys) {
+                if (!_binaryHashes.ContainsKey(part) && _markup.Keys.Any(key => key.StartsWith(part + "\n", StringComparison.Ordinal))) {
+                    differences.Add(new CorpusOpenXmlDifference { Class = "part-unparsable-after-save", Subject = part });
                 }
             }
             foreach ((string key, int count) in _markup) {
