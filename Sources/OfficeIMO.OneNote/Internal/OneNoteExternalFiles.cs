@@ -114,7 +114,14 @@ internal static class OneNoteExternalFiles {
         // The open refuses a link swapped in after the check and verifies the opened file is still inside the folder.
         FileStream stream = OfficePathIdentity.OpenRegularFileForRead(target, physicalFolder, 81920,
             FileShare.Read | FileShare.Delete, out string opened);
-        if (filter != null && !filter(opened)) {
+        bool allowed;
+        try {
+            allowed = filter == null || filter(opened);
+        } catch {
+            stream.Dispose();
+            throw;
+        }
+        if (!allowed) {
             stream.Dispose();
             throw new InvalidDataException("The attachment file resolves outside the allowed paths.");
         }

@@ -84,11 +84,14 @@ internal static class OneNoteSectionWriter {
 
     private static void RenameChangedFiles(OneNotePage page, Dictionary<Guid, Guid> changed) {
         foreach (OneNoteElement element in OneNoteElementTraversal.Enumerate(page)) {
-            if (element is OneNoteBinaryElement binary && binary.PayloadFileDataId is Guid id && changed.TryGetValue(id, out Guid renamed)) {
-                binary.PayloadFileDataId = renamed;
-            }
+            if (element is OneNoteBinaryElement binary) Rename(binary, changed);
+            if (element is OneNoteEmbeddedFile { Icon: { } icon }) Rename(icon, changed);
         }
         foreach (OneNotePage conflict in page.ConflictPages) RenameChangedFiles(conflict, changed);
         foreach (OneNotePage version in page.VersionHistory) RenameChangedFiles(version, changed);
+    }
+
+    private static void Rename(OneNoteBinaryElement binary, Dictionary<Guid, Guid> changed) {
+        if (binary.PayloadFileDataId is Guid id && changed.TryGetValue(id, out Guid renamed)) binary.PayloadFileDataId = renamed;
     }
 }
