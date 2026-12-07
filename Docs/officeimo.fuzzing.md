@@ -115,7 +115,9 @@ test files, kept as test input only:
 - **PPT table borders.** A border wider than DrawingML allows failed the load; it is now clamped to 1584 points.
 - **XLSX package metadata.** Non-numeric sheet ids, a sheet relationship to a missing part, a missing workbook part,
   short `_rels` part names and part names with XML-invalid characters raised framework exceptions. They are now
-  skipped where the sheet can still be read, or rejected as invalid data.
+  skipped where the sheet can still be read, or rejected as invalid data. On .NET Framework, `ZipArchive` cannot open
+  a package whose entry names contain a control character or one of `" < > |`, so such a package is rejected as a
+  malformed package there.
 - **Visio packages.** Package structure errors from `System.IO.Packaging` escaped as raw framework exceptions, a
   malformed hex colour threw, a master stored without a universal name could not be registered, and shapes with
   missing or duplicate IDs failed the page. Structure and shape ID errors are now `InvalidDataException`, a bad colour

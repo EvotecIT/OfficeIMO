@@ -288,8 +288,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_LoadPackageWithNulCharacterInEntryName_KeepsReadableSheets() {
             // With an inherited XML content type, an entry name XML cannot carry is not declared as a part.
-            // ZipArchive on .NET Framework refuses to create such a name, so the entry is written under a placeholder
-            // of the same length and renamed in the local header and the central directory.
+            // ZipArchive on .NET Framework refuses such a name, so the entry is written under a placeholder of the same
+            // length and renamed in the local header and the central directory.
             byte[] package = EditBasicExcelPackage(archive => {
                 ReplaceEntryText(archive, "[Content_Types].xml", xml => xml.Replace("Extension=\"xml\" ContentType=\"application/xml\"",
                     "Extension=\"xml\" ContentType=\"application/vnd.ms-excel.custom+xml\""));
@@ -306,6 +306,12 @@ namespace OfficeIMO.Tests {
             }
             Assert.Equal(2, renamed);
 
+            // ZipArchive on .NET Framework cannot open the package at all, so there it is rejected as malformed.
+            if (System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription.StartsWith(".NET Framework", StringComparison.Ordinal)) {
+                var exception = Assert.Throws<OfficePackageSecurityException>(() => ExcelDocument.Load(new MemoryStream(package)));
+                Assert.Equal(OfficePackageSecurityRule.MalformedPackage, exception.Rule);
+                return;
+            }
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package));
 
             Assert.Contains(document.Sheets, sheet => sheet.Name == "Sheet1");
