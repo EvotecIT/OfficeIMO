@@ -67,6 +67,11 @@ namespace OfficeIMO.Excel {
             }
 
             if (!TryResolveFormulaReferenceArgument(token, out ExcelSheet sheet, out int row, out int column)) {
+                // A recognized table selector can be invalid even when it is the entire expression.
+                if (_formulaReferenceError.IsError && TryParseStructuredTableReference(token, out _, out _)) {
+                    value = _formulaReferenceError;
+                    return true;
+                }
                 value = default;
                 return false;
             }
@@ -352,7 +357,12 @@ namespace OfficeIMO.Excel {
             sheet = string.Equals(Name, sheetElement.Name, StringComparison.OrdinalIgnoreCase)
                 ? this
                 : CreateFormulaReferenceSheet(sheetElement);
-            return TryResolveTableReferenceRange(table, sections, currentRow, out r1, out c1, out r2, out c2);
+            if (TryResolveTableReferenceRange(table, sections, currentRow, out r1, out c1, out r2, out c2)) return true;
+            if (!_formulaReferenceError.IsError) {
+                _formulaReferenceError = FormulaArgumentValue.Error(string.Equals(sections.Area, "#This Row",
+                    StringComparison.OrdinalIgnoreCase) ? "#VALUE!" : "#REF!");
+            }
+            return false;
         }
 
         private readonly struct FormulaStructuredTableReference {
@@ -387,7 +397,7 @@ namespace OfficeIMO.Excel {
             string value = token.Trim();
             tableName = string.Empty;
             reference = default;
-            if (value.Length == 0 || value.IndexOf('!') >= 0) {
+            if (value.Length == 0) {
                 return false;
             }
 
@@ -612,30 +622,18 @@ namespace OfficeIMO.Excel {
             }
 
             uint headerRows = table.HeaderRowCount;
-            uint totalsRows = table.TotalsRowShown
-                ? Math.Max(1U, table.TotalsRowCount)
-                : 0U;
+            uint totalsRows = table.TotalsRowCount;
 
-            if (!TryResolveTableAreaRows(reference.Area, tableR1, tableR2, headerRows, totalsRows, currentRow, out r1, out r2)) {
-                return false;
+            bool hasArea = TryResolveTableAreaRows(reference.Area, tableR1, tableR2, headerRows, totalsRows, currentRow, out r1, out r2);
+            if (reference.AdditionalArea != null
+                && TryResolveTableAreaRows(reference.AdditionalArea, tableR1, tableR2, headerRows, totalsRows,
+                    currentRow, out int additionalR1, out int additionalR2)) {
+                if (hasArea && additionalR1 > r2 + 1) return false;
+                r1 = hasArea ? Math.Min(r1, additionalR1) : additionalR1;
+                r2 = hasArea ? Math.Max(r2, additionalR2) : additionalR2;
+                hasArea = true;
             }
-            if (reference.AdditionalArea != null) {
-                if (!TryResolveTableAreaRows(
-                    reference.AdditionalArea,
-                    tableR1,
-                    tableR2,
-                    headerRows,
-                    totalsRows,
-                    currentRow,
-                    out int additionalR1,
-                    out int additionalR2)
-                    || additionalR1 > r2 + 1) {
-                    return false;
-                }
-
-                r1 = Math.Min(r1, additionalR1);
-                r2 = Math.Max(r2, additionalR2);
-            }
+            if (!hasArea) return false;
 
             c1 = tableC1;
             c2 = tableC2;
