@@ -35,6 +35,15 @@ public sealed class PdfTableTypedHeaderContractTests {
                 new[] { "Support", "$350.00", "South" },
                 new[] { "Training", "$90.00", "West" }
             }
+        },
+        {
+            "symbol label",
+            new[] {
+                new[] { "Item", "#" },
+                new[] { "Alpha", "10" },
+                new[] { "Beta", "20" },
+                new[] { "Gamma", "30" }
+            }
         }
     };
 
@@ -69,6 +78,17 @@ public sealed class PdfTableTypedHeaderContractTests {
             new[] { "2024", "118", "96" },
             new[] { "2025", "124", "101" },
             new[] { "2026", "131", "107" }
+        }));
+
+        Assert.False(PdfLogicalTableAnalysis.Analyze(table).HasHeaderRow);
+    }
+
+    [Fact]
+    public void PhoneNumbersDoNotMakeTheFirstRowAHeader() {
+        PdfLogicalTable table = ReadSingleTable(CreatePlainTable(new[] {
+            new[] { "Alice", "unlisted" },
+            new[] { "Bob", "555-123-4567" },
+            new[] { "Carol", "555-987-6543" }
         }));
 
         Assert.False(PdfLogicalTableAnalysis.Analyze(table).HasHeaderRow);
