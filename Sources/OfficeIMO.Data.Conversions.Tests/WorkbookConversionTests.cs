@@ -3,6 +3,7 @@ using System.Text;
 using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
+using OfficeIMO.Tests;
 using Xunit;
 
 namespace OfficeIMO.Data.Conversions.Tests;
@@ -197,6 +198,28 @@ public class WorkbookConversionTests {
             string types = reader.ReadToEnd();
             Assert.Contains("spreadsheetml.sheet.main+xml", types);
             Assert.DoesNotContain("template", types);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AMacroWorkbookConvertedToXlsxDropsItsVbaAndReportsTheLoss() {
+        string source = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "inert-macro-control.xlsm");
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-workbook-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string xlsx = Path.Combine(directory, "out.xlsx");
+            OfficeConversionReport report = DataConversion.Convert(source, xlsx, WithProviders());
+
+            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "excel-vba-project-removed" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+            using (var archive = new System.IO.Compression.ZipArchive(File.OpenRead(xlsx))) {
+                Assert.DoesNotContain(archive.Entries, entry => entry.FullName.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase));
+                using var reader = new StreamReader(archive.GetEntry("[Content_Types].xml")!.Open());
+                Assert.Contains("spreadsheetml.sheet.main+xml", reader.ReadToEnd());
+            }
+            using ExcelDocument reopened = ExcelDocument.Load(xlsx);
+            Assert.False(reopened.HasMacros);
         } finally {
             Directory.Delete(directory, recursive: true);
         }

@@ -64,13 +64,24 @@ public static class ExcelDataFormats {
 
             using ExcelDocument workbook = ExcelDocument.Load(input, new ExcelLoadOptions(), out OfficeConversionReport loaded);
             cancellationToken.ThrowIfCancellationRequested();
-            if (normalize) {
-                SaveAsWorkbook(workbook, output);
-            } else {
+            if (!normalize) {
                 workbook.Save(output, new ExcelSaveOptions { Format = Parse(target) });
+                return loaded.Diagnostics;
             }
 
-            return loaded.Diagnostics;
+            if (!workbook.HasMacros) {
+                SaveAsWorkbook(workbook, output);
+                return loaded.Diagnostics;
+            }
+
+            // Like Excel's Save As .xlsx, the VBA project is dropped and reported rather than refusing the conversion.
+            workbook.RemoveMacros();
+            SaveAsWorkbook(workbook, output);
+            return new List<OfficeDiagnostic>(loaded.Diagnostics) {
+                new OfficeDiagnostic("excel-vba-project-removed", OfficeDiagnosticSeverity.Warning,
+                    "The source contains VBA, but .xlsx cannot carry a VBA project; the macros were removed.",
+                    location: "xl/vbaProject.bin", format: source + " to " + target, lossKind: OfficeConversionLossKind.Omission)
+            };
         }
 
         private static bool IsMacroOrTemplatePackage(Stream input) {

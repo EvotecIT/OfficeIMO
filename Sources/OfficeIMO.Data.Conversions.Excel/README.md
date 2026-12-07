@@ -41,7 +41,7 @@ report.Save();
 
 ## Convert files and streams
 
-`ExcelDataFormats.Provider` lets `DataConversion.Convert` read and write XLSX (with XLSM, XLTX, XLTM and XLAM input), XLSB and XLS. CSV and TSV hold one sheet, the first unless `Sheet` names another; JSON, YAML, TOML and XML hold every sheet keyed by name; a workbook with one sheet, or a conversion where `Sheet` names one, gives that sheet's rows without the name key. Between Excel formats the whole workbook is converted.
+`ExcelDataFormats.Provider` lets `DataConversion.Convert` read and write XLSX (with XLSM, XLTX, XLTM and XLAM input), XLSB and XLS. CSV and TSV hold one sheet, the first unless `Sheet` names another; JSON, YAML, TOML and XML hold every sheet keyed by name; a workbook with one sheet, or a conversion where `Sheet` names one, gives that sheet's rows without the name key. Between Excel formats the whole workbook is converted; a macro-enabled workbook saved as XLSX loses its VBA project, which the report lists as a loss.
 
 ```csharp
 var options = new DataConversionOptions { Formats = { ExcelDataFormats.Provider } };
