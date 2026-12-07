@@ -4,8 +4,10 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfReadPage {
     /// <param name="detectedTables">Tables whose borders account for stroked primitives.</param>
+    /// <param name="cancellationToken">Stops the count pass.</param>
     internal (int TotalCount, int UnrepresentedCount) GetVisibleVisualPrimitiveCounts(
-        IReadOnlyList<PdfStructuredTable> detectedTables) {
+        IReadOnlyList<PdfStructuredTable> detectedTables,
+        CancellationToken cancellationToken = default) {
         (double Width, double Height) size = GetVisualPageSize();
         int totalCount = 0;
         int unrepresentedCount = 0;
@@ -25,12 +27,12 @@ public sealed partial class PdfReadPage {
         var tilingPatternResourceCache = new TilingPatternResourceCache();
         PdfDictionary? pageResources = ResolveDictionary(GetInheritedValue("Resources"));
         var activeForms = new HashSet<PdfStream>();
-        var pageContentBudget = new PageContentBudget(this);
+        var pageContentBudget = new PageContentBudget(this, cancellationToken);
         PdfContentSource content = GetContentStreamSequence(pageContentBudget).Source;
         if (content.Length > 0) {
-            PdfPageInvokedResourceNames invokedResources = GetRootInvokedResourceNames(content, pageResources);
+            PdfPageInvokedResourceNames invokedResources = GetRootInvokedResourceNames(content, pageResources, cancellationToken.ThrowIfCancellationRequested);
             if (!invokedResources.HasVectorPaint && !invokedResources.HasObjectPaint &&
-                !HasIndirectPaintResources(pageResources)) return (0, 0);
+                !HasIndirectPaintResources(pageResources, cancellationToken: cancellationToken)) return (0, 0);
             CollectVisualPrimitivesAndForms(
                 content,
                 pageResources,
