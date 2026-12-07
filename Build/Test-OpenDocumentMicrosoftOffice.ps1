@@ -30,15 +30,42 @@ function Close-ComObject {
     }
 }
 
+# PowerPoint is single-instance, and COM can attach to an Office instance that is already open. Quit only an
+# instance this script started and put back the macro setting of one it did not.
+function Test-OfficeRunning {
+    param([string] $ProcessName)
+    @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue).Count -gt 0
+}
+
+function Close-OfficeApplication {
+    param([object] $Application, [bool] $Owned, [object] $PreviousSecurity, [scriptblock] $Quit)
+    if ($null -eq $Application) { return }
+    if ($Owned) {
+        & $Quit $Application
+    } elseif ($null -ne $PreviousSecurity) {
+        $Application.AutomationSecurity = $PreviousSecurity
+    }
+}
+
 $word = $null
 $excel = $null
 $powerPoint = $null
+$ownsWord = $false
+$ownsExcel = $false
+$ownsPowerPoint = $false
+$wordSecurity = $null
+$excelSecurity = $null
+$powerPointSecurity = $null
 try {
     $odtFiles = @($files | Where-Object Extension -EQ '.odt')
     if ($odtFiles.Count -gt 0) {
+        $ownsWord = -not (Test-OfficeRunning 'WINWORD')
         $word = New-Object -ComObject Word.Application
-        $word.Visible = $false
-        $word.DisplayAlerts = 0
+        if ($ownsWord) {
+            $word.Visible = $false
+            $word.DisplayAlerts = 0
+        }
+        $wordSecurity = $word.AutomationSecurity
         $word.AutomationSecurity = 3
         foreach ($file in $odtFiles) {
             $document = $null
@@ -53,9 +80,13 @@ try {
 
     $odsFiles = @($files | Where-Object Extension -EQ '.ods')
     if ($odsFiles.Count -gt 0) {
+        $ownsExcel = -not (Test-OfficeRunning 'EXCEL')
         $excel = New-Object -ComObject Excel.Application
-        $excel.Visible = $false
-        $excel.DisplayAlerts = $false
+        if ($ownsExcel) {
+            $excel.Visible = $false
+            $excel.DisplayAlerts = $false
+        }
+        $excelSecurity = $excel.AutomationSecurity
         $excel.AutomationSecurity = 3
         foreach ($file in $odsFiles) {
             $workbook = $null
@@ -70,7 +101,9 @@ try {
 
     $odpFiles = @($files | Where-Object Extension -EQ '.odp')
     if ($odpFiles.Count -gt 0) {
+        $ownsPowerPoint = -not (Test-OfficeRunning 'POWERPNT')
         $powerPoint = New-Object -ComObject PowerPoint.Application
+        $powerPointSecurity = $powerPoint.AutomationSecurity
         $powerPoint.AutomationSecurity = 3
         foreach ($file in $odpFiles) {
             $presentation = $null
@@ -85,9 +118,9 @@ try {
 
     Write-Host "Microsoft Office opened $($files.Count) OpenDocument files without an automation error."
 } finally {
-    if ($null -ne $word) { $word.Quit(0) }
-    if ($null -ne $excel) { $excel.Quit() }
-    if ($null -ne $powerPoint) { $powerPoint.Quit() }
+    Close-OfficeApplication $word $ownsWord $wordSecurity { param($app) $app.Quit(0) }
+    Close-OfficeApplication $excel $ownsExcel $excelSecurity { param($app) $app.Quit() }
+    Close-OfficeApplication $powerPoint $ownsPowerPoint $powerPointSecurity { param($app) $app.Quit() }
     Close-ComObject $word
     Close-ComObject $excel
     Close-ComObject $powerPoint
