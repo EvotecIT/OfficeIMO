@@ -936,13 +936,13 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CompareTracksAnAddedFootnoteReferenceWithItsParagraphChange() {
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_added_note.docx");
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_note_added_before.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 doc.AddParagraph("The figure is final.");
                 doc.Save();
             }
 
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_added_note.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_note_added_before.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 doc.AddParagraph("The figure is draft.").AddFootNote("Checked later.");
                 doc.Save();
@@ -1012,6 +1012,38 @@ namespace OfficeIMO.Tests {
             Paragraph figure = WordPartXml.Body(rejected).Elements<Paragraph>().Single(paragraph => paragraph.InnerText.Contains("The figure is"));
             Assert.Equal("The figure is final.", figure.InnerText);
             Assert.Single(figure.Descendants<FootnoteReference>());
+        }
+
+        [Fact]
+        public void CompareKeepsTheOriginalNoteReferenceWhenANoteIsAddedBeforeIt() {
+            // Notes pair in order, so rejecting restores the original note's text into the first note; the paragraph
+            // must keep the reference to that note, not the one that held the original text before the comparison.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_note_added_before.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = doc.AddParagraph("Alpha");
+                paragraph.AddFootNote("Original note.");
+                paragraph.AddText(" beta");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_note_added_before.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                WordParagraph paragraph = doc.AddParagraph("Alpha");
+                paragraph.AddFootNote("Added note.");
+                paragraph.AddFootNote("Original note.");
+                paragraph.AddText(" gamma");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            Paragraph alpha = WordPartXml.Body(rejected).Elements<Paragraph>().Single(paragraph => paragraph.InnerText.StartsWith("Alpha", StringComparison.Ordinal));
+            Assert.Equal("Alpha beta", alpha.InnerText);
+            long id = Assert.Single(alpha.Descendants<FootnoteReference>()).Id!.Value;
+            Assert.Equal("Original note.", WordPartXml.Footnotes(rejected)!.Elements<Footnote>().Single(note => note.Id?.Value == id).InnerText.Trim());
         }
 
         [Fact]
