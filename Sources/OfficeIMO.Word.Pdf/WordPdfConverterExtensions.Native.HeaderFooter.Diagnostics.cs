@@ -130,8 +130,11 @@ namespace OfficeIMO.Word.Pdf {
                 defaultHeaderImages.Count > 0 || firstHeaderImages.Count > 0 || evenHeaderImages.Count > 0 ||
                 defaultHeaderShapes.Count > 0 || firstHeaderShapes.Count > 0 || evenHeaderShapes.Count > 0) {
                 page.Header(header => {
-                    if (headerMarginExpansion > 0D) {
-                        header.Offset(global::OfficeIMO.OfficeLength.Points(GetNativeHeaderOffset(options, headerMarginExpansion)));
+                    double headerOffset = GetNativeHeaderOffset(options, headerMarginExpansion);
+                    double headerRoom = GetNativeMargins(section, options, (headerMarginExpansion, footerMarginExpansion)).Top.ToPoints();
+                    if (headerMarginExpansion > 0D || headerOffset > headerRoom) {
+                        // A section whose top margin is smaller than the header offset keeps its header inside the margin.
+                        header.Offset(global::OfficeIMO.OfficeLength.Points(Math.Min(headerOffset, headerRoom)));
                     }
 
                     if (headerFont.HasValue) {
@@ -192,7 +195,8 @@ namespace OfficeIMO.Word.Pdf {
 
             string pageNumberFormat = GetNativePageNumberFormat(options);
             page.Footer(footer => {
-                footer.Offset(global::OfficeIMO.OfficeLength.Points(GetNativeFooterOffset(options)));
+                double footerRoom = GetNativeMargins(section, options, (headerMarginExpansion, footerMarginExpansion)).Bottom.ToPoints();
+                footer.Offset(global::OfficeIMO.OfficeLength.Points(Math.Min(GetNativeFooterOffset(options), footerRoom)));
                 if (footerFont.HasValue) {
                     footer.StandardFont(footerFont.Value);
                 }

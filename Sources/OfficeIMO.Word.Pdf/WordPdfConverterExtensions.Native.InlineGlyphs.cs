@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -139,6 +141,45 @@ public static partial class WordPdfConverterExtensions {
         if (IsNativeSymbolEncodedFont(font) || code < 0x20 || code > 0xFFFF ||
             code >= 0xD800 && code <= 0xDFFF || code >= 0xE000 && code <= 0xF8FF) return false;
         text = ((char)code).ToString();
+        return true;
+    }
+
+    /// <summary>
+    /// Maps text typed in a symbol font, which Word stores as private-use codes U+F020 to U+F0FF,
+    /// to the Unicode characters those glyphs stand for. Text without such codes is left as it is.
+    /// </summary>
+    private static bool TryMapNativeSymbolFontText(string text, string? fontFamily, out string mapped) {
+        mapped = text;
+        int first = -1;
+        for (int index = 0; index < text.Length; index++) {
+            if (text[index] >= '\uF020' && text[index] <= '\uF0FF') { first = index; break; }
+        }
+        if (first < 0) return false;
+        // Resolved styles may carry a quoted family list; the first family decides the encoding.
+        string font = (fontFamily ?? string.Empty).Split(',')[0].Trim().Trim('"', '\'').Trim();
+        if (!string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase) && !IsNativeSymbolEncodedFont(font)) {
+            font = string.Empty;
+        }
+        bool symbol = string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase);
+        var builder = new StringBuilder(text.Length);
+        builder.Append(text, 0, first);
+        for (int index = first; index < text.Length; index++) {
+            char character = text[index];
+            if (character < '\uF020' || character > '\uF0FF') {
+                builder.Append(character);
+                continue;
+            }
+            if (symbol) {
+                // The Symbol font follows the Adobe Symbol encoding at the code minus 0xF000.
+                string decoded = OfficeIMO.Pdf.PdfSymbolicFontEncoding.Decode("SymbolEncoding", new[] { (byte)(character - 0xF000) }, 8);
+                builder.Append(decoded.Length > 0 ? decoded : character.ToString());
+                continue;
+            }
+            // Outside a known symbol font a private-use code may belong to the run's own font and stays as written.
+            (string marker, _) = OfficeTextListMarkerNormalizer.Normalize(character.ToString(), font.Length == 0 ? null : font);
+            builder.Append(marker.Length > 0 ? marker : character.ToString());
+        }
+        mapped = builder.ToString();
         return true;
     }
 

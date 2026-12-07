@@ -13,9 +13,10 @@ namespace OfficeIMO.Word.Pdf {
                 if (options.Orientation == null) {
                     return size;
                 }
-            } else if (checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) > 0 && checked((uint?)(section.PageSetup.Size.Height?.ToTwips())) > 0) {
+            } else if (section.PageSetup.Size.Width?.ToTwips() > 0 && section.PageSetup.Size.Height?.ToTwips() > 0) {
                 size = new PdfCore.PdfPageSize(
-                    OfficeIMO.OfficeLength.Points(checked((uint?)(section.PageSetup.Size.Width?.ToTwips())).GetValueOrDefault() / 20D),                    OfficeIMO.OfficeLength.Points(checked((uint?)(section.PageSetup.Size.Height?.ToTwips())).GetValueOrDefault() / 20D));
+                    OfficeIMO.OfficeLength.Points(ClampNativePageDimension(section.PageSetup.Size.Width.GetValueOrDefault().ToPoints())),
+                    OfficeIMO.OfficeLength.Points(ClampNativePageDimension(section.PageSetup.Size.Height.GetValueOrDefault().ToPoints())));
                 // The stored physical dimensions already describe the page, even when
                 // the optional orientation flag is absent. Only an export override
                 // should normalize these dimensions into another orientation.
@@ -55,15 +56,40 @@ namespace OfficeIMO.Word.Pdf {
                 return options.Margins.Value;
             }
 
-            double left = checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) / 20D;
-            double top = (checked((int?)(section.PageSetup.Margins.Top?.ToTwips())) ?? 0) / 20D + headerFooterMarginExpansion.Header;
-            double right = checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips())) / 20D;
-            double bottom = (checked((int?)(section.PageSetup.Margins.Bottom?.ToTwips())) ?? 0) / 20D + headerFooterMarginExpansion.Footer;
-            double gutter = checked((uint)(section.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips())) / 20D;
+            // A negative top or bottom margin fixes the body at its absolute value: headers and footers
+            // don't push the body text, so the running-story expansion doesn't apply on that side.
+            double signedTop = section.PageSetup.Margins.Top.GetValueOrDefault().ToPoints();
+            double signedBottom = section.PageSetup.Margins.Bottom.GetValueOrDefault().ToPoints();
+            double left = Math.Abs(section.PageSetup.Margins.Left.GetValueOrDefault().ToPoints());
+            double top = Math.Abs(signedTop) + (signedTop < 0 ? 0D : headerFooterMarginExpansion.Header);
+            double right = Math.Abs(section.PageSetup.Margins.Right.GetValueOrDefault().ToPoints());
+            double bottom = Math.Abs(signedBottom) + (signedBottom < 0 ? 0D : headerFooterMarginExpansion.Footer);
+            double gutter = Math.Abs(section.PageSetup.Margins.Gutter.GetValueOrDefault().ToPoints());
             if (section._document.Settings.GutterAtTop) top += gutter;
             else if (section.RtlGutter) right += gutter;
             else left += gutter;
+            PdfCore.PdfPageSize pageSize = GetNativePageSize(section, options);
+            FitNativeMarginPair(ref left, ref right, pageSize.Width.ToPoints());
+            FitNativeMarginPair(ref top, ref bottom, pageSize.Height.ToPoints());
             return new PdfCore.PdfPageMargins(OfficeIMO.OfficeLength.Points(left),OfficeIMO.OfficeLength.Points(top),OfficeIMO.OfficeLength.Points(right),OfficeIMO.OfficeLength.Points(bottom));
+        }
+
+        // Word's largest page is 22 inches on either side; larger stored values are clamped to it.
+        private const double NativeMaximumPageDimension = 22D * 72D;
+
+        // Opposite margins always leave the body at least this much room.
+        private const double NativeMinimumBodyExtent = 36D;
+
+        private static double ClampNativePageDimension(double points) => Math.Min(points, NativeMaximumPageDimension);
+
+        private static void FitNativeMarginPair(ref double first, ref double second, double pageExtent) {
+            // Margins that leave any body keep their values; only margins that meet or pass the
+            // page edge are scaled down to leave a minimal body.
+            double total = first + second;
+            if (total < pageExtent || total <= 0D) return;
+            double available = Math.Max(0D, pageExtent - Math.Min(NativeMinimumBodyExtent, pageExtent / 2D));
+            first = available * (first / total);
+            second = available - first;
         }
     }
 }

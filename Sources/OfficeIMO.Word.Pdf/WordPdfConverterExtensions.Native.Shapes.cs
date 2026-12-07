@@ -23,6 +23,16 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
+            if (nativeShape.Width > 0D && nativeShape.Height > 0D &&
+                !double.IsInfinity(nativeShape.Width) && !double.IsInfinity(nativeShape.Height)) {
+                // A flow shape wider than its column is scaled to the column, as a drawing scene, instead of failing layout.
+                OfficeDrawing scene = new OfficeDrawing(nativeShape.Width, nativeShape.Height).AddShape(nativeShape, 0D, 0D);
+                RenderNativeFlowObject(pdf, paragraphSpacing,
+                    flow => flow.Drawing(scene, global::OfficeIMO.OfficeAlignment.Left, spacingAfter: spacingAfter,
+                        style: new PdfCore.PdfDrawingStyle { ConstrainToContentWidth = true }), alignToLineTop);
+                return true;
+            }
+
             RenderNativeFlowObject(pdf, paragraphSpacing,
                 flow => flow.Shape(nativeShape, global::OfficeIMO.OfficeAlignment.Left, spacingAfter: spacingAfter), alignToLineTop);
             return true;

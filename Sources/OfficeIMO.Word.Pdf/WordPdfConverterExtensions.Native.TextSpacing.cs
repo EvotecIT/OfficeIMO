@@ -63,9 +63,8 @@ namespace OfficeIMO.Word.Pdf {
                 ? halfPoints / 2D : null;
 
         private static double? ReadNativeCharacterScale(OfficeXmlNode scale) {
-            if (WordXml.ParseInt64(scale.WVal()) is not long value) return null;
-            if (value < 1 || value > 600)
-                throw new InvalidOperationException("Word character width must be between 1 and 600 percent.");
+            // Word ignores a character scale outside 1 to 600 percent and draws the text at normal width.
+            if (WordXml.ParseInt64(scale.WVal()) is not long value || value < 1 || value > 600) return null;
             return value;
         }
 

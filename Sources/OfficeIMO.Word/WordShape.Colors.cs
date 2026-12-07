@@ -39,7 +39,8 @@ public partial class WordShape {
                 ? role.Resolve(_document.EffectiveCreationTheme) : OfficeColor.Transparent;
         }
         string? value = VmlShapeNode.Attribute(stroke ? "strokecolor" : "fillcolor");
-        return value is { Length: > 0 } ? OfficeColor.Parse(NormalizeHexNoHash(value)) : OfficeColor.Transparent;
+        return value is { Length: > 0 } && OfficeColor.TryParse(NormalizeVmlColor(value), out OfficeColor color)
+            ? color : OfficeColor.Transparent;
     }
 
     private string? ReadLiteralShapeColor(bool stroke) {
@@ -83,6 +84,12 @@ public partial class WordShape {
     }
 
     private static string NormalizeHexNoHash(string value) => value.Trim().TrimStart('#').ToUpperInvariant();
+
+    // A VML color may follow its name or value with the palette index Word wrote it from: "black [3213]".
+    private static string NormalizeVmlColor(string value) {
+        int index = value.IndexOf('[');
+        return NormalizeHexNoHash(index > 0 ? value.Substring(0, index) : value);
+    }
 
     private OfficeColor ResolveShapeColor(OfficeColor color) =>
         color.IsThemeRole ? OfficeXmlThemeColors.ResolveSchemeColor(ReadShapeColorScheme(), color.ThemeSlot) ??

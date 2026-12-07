@@ -533,8 +533,9 @@ namespace OfficeIMO.Word.Pdf {
                     if (supportsInlineImages && paragraphElement.Exists && drawing.Child(WordXml.Wp, "inline").Exists &&
                         !GetNativeAncestorSdtRuns(drawing).Any(control => IsNativePictureControl(control)) &&
                         drawing.Ancestor(WordXml.W, "txbxContent") == paragraphElement.Ancestor(WordXml.W, "txbxContent")) {
+                        // Word lets an inline picture wider than its cell overrun the cell.
                         if (TryCreateNativeCellInlineImage(image, out PdfCore.PdfTextRun? inline, options,
-                                linkUri: GetNativeImageLink(image)))
+                                linkUri: GetNativeImageLink(image), allowFrameOverflow: true))
                             inlineImages[drawing] = inline!;
                         return;
                     }

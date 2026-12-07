@@ -39,6 +39,11 @@ public static partial class WordPdfConverterExtensions {
     private static void AddNativeCasedText(PdfCore.PdfParagraph builder, string text, NativeResolvedTextStyle style,
         IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, WordHyperLink? hyperlink = null, NativeBookmarkTargets? bookmarks = null) {
         text = WordPaperText.NormalizeIdentifierBreaksForLayout(text);
+        if (TryMapNativeSymbolFontText(text, style.FontFamily, out string mapped)) {
+            // Symbol-font codes become their Unicode characters, drawn in the text font.
+            text = mapped;
+            style = style with { FontFamily = null };
+        }
         // Body runs explicitly restore the inherited full size after a reduced
         // segment. Cell runs keep their nullable size for configured typography.
         if (style.SmallCaps && !style.AllCaps)
