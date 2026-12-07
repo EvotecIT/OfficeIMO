@@ -14,16 +14,21 @@ namespace OfficeIMO.Word {
         internal IEnumerable<WordImage> EnumerateImages() {
             OfficeXmlNode run = InlineRunNode;
             if (run.IsNone) yield break;
-            OfficeXmlNode[] content = GraphicContent(run).ToArray();
-            foreach (OfficeXmlNode drawing in content) {
-                if (!drawing.Is(WordXml.W, "drawing") || drawing.Ancestor(WordXml.W, "r") != run || !WordImage.ContainsPicture(drawing)) continue;
-                yield return new WordImage(this, drawing);
+            // DrawingML pictures come first and VML pictures after them, in one walk of the run. Only VML pictures are
+            // held back, so a run without them allocates no buffer.
+            List<OfficeXmlNode>? shapes = null;
+            foreach (OfficeXmlNode node in GraphicContent(run)) {
+                if (node.Is(WordXml.W, "drawing")) {
+                    if (node.Ancestor(WordXml.W, "r") != run || !WordImage.ContainsPicture(node)) continue;
+                    yield return new WordImage(this, node);
+                } else if (node.Is(WordXml.V, "shape")) {
+                    if (node.Ancestor(WordXml.W, "r") != run || node.Child(WordXml.V, "imagedata").IsNone ||
+                        !node.AncestorOrSelf(WordXml.V, "group").IsNone) continue;
+                    (shapes ??= new List<OfficeXmlNode>()).Add(node);
+                }
             }
-            foreach (OfficeXmlNode shape in content) {
-                if (!shape.Is(WordXml.V, "shape") || shape.Ancestor(WordXml.W, "r") != run || shape.Child(WordXml.V, "imagedata").IsNone ||
-                    !shape.AncestorOrSelf(WordXml.V, "group").IsNone) continue;
-                yield return new WordImage(this, shape);
-            }
+            if (shapes == null) yield break;
+            foreach (OfficeXmlNode shape in shapes) yield return new WordImage(this, shape);
         }
 
         private IEnumerable<OfficeXmlNode> GraphicContent(OfficeXmlNode run) {

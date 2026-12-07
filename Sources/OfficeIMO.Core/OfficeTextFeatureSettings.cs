@@ -13,6 +13,10 @@ namespace OfficeIMO.Drawing;
 public sealed class OfficeTextFeatureSettings : IEquatable<OfficeTextFeatureSettings> {
     private const int MaximumFeatureCount = 128;
     private readonly IReadOnlyDictionary<string, int> _features;
+    // The same entries as _features. Shaping and measurement caches hash and compare settings on every lookup, so
+    // comparisons enumerate the dictionary itself and the hash is computed once.
+    private readonly Dictionary<string, int> _snapshot;
+    private readonly int _hashCode;
 
     /// <summary>No explicit feature overrides.</summary>
     public static OfficeTextFeatureSettings Default { get; } = new OfficeTextFeatureSettings();
@@ -37,7 +41,9 @@ public sealed class OfficeTextFeatureSettings : IEquatable<OfficeTextFeatureSett
                 }
             }
         }
+        _snapshot = snapshot;
         _features = new ReadOnlyDictionary<string, int>(snapshot);
+        _hashCode = ComputeHashCode(snapshot);
     }
 
     /// <summary>Explicit OpenType feature values keyed by four-character tag.</summary>
@@ -63,9 +69,9 @@ public sealed class OfficeTextFeatureSettings : IEquatable<OfficeTextFeatureSett
     /// <inheritdoc />
     public bool Equals(OfficeTextFeatureSettings? other) {
         if (ReferenceEquals(this, other)) return true;
-        if (other == null || _features.Count != other._features.Count) return false;
-        foreach (KeyValuePair<string, int> feature in _features) {
-            if (!other._features.TryGetValue(feature.Key, out int value) || value != feature.Value) return false;
+        if (other == null || _hashCode != other._hashCode || _snapshot.Count != other._snapshot.Count) return false;
+        foreach (KeyValuePair<string, int> feature in _snapshot) {
+            if (!other._snapshot.TryGetValue(feature.Key, out int value) || value != feature.Value) return false;
         }
         return true;
     }
@@ -74,15 +80,17 @@ public sealed class OfficeTextFeatureSettings : IEquatable<OfficeTextFeatureSett
     public override bool Equals(object? obj) => Equals(obj as OfficeTextFeatureSettings);
 
     /// <inheritdoc />
-    public override int GetHashCode() {
-        if (_features.Count == 0) return 17;
+    public override int GetHashCode() => _hashCode;
+
+    private static int ComputeHashCode(Dictionary<string, int> features) {
+        if (features.Count == 0) return 17;
         unchecked {
             int hash = 17;
-            var tags = new List<string>(_features.Keys);
+            var tags = new List<string>(features.Keys);
             tags.Sort(StringComparer.Ordinal);
             foreach (string tag in tags) {
                 hash = hash * 31 + StringComparer.Ordinal.GetHashCode(tag);
-                hash = hash * 31 + _features[tag];
+                hash = hash * 31 + features[tag];
             }
             return hash;
         }

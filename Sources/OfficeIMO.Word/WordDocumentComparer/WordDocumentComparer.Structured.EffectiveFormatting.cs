@@ -111,14 +111,15 @@ namespace OfficeIMO.Word {
             return IncludeEffectiveRunProperty(element);
         }
 
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordPartView, ComparisonStyles> StylesByPart = new();
+        private static readonly WordPartCache<ComparisonStyles> StylesByPart =
+            new(stylesPart => new ComparisonStyles(stylesPart.RootNamed(W, "styles")));
 
-        /// <summary>The styles of the package's styles part, read once per package view.</summary>
+        /// <summary>The styles of the package's styles part, read again only when that part changes.</summary>
         private static ComparisonStyles GetComparisonStyles(WordPartView? mainPart) => GetComparisonStyles(mainPart, WordPackageView.StylesRelationshipType);
 
         private static ComparisonStyles GetComparisonStyles(WordPartView? mainPart, string relationshipType) {
             WordPartView? part = mainPart?.FirstPart(relationshipType);
-            return part == null ? ComparisonStyles.Empty : StylesByPart.GetValue(part, stylesPart => new ComparisonStyles(stylesPart.RootNamed(W, "styles")));
+            return part == null ? ComparisonStyles.Empty : StylesByPart.Get(part);
         }
     }
 }

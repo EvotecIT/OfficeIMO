@@ -46,33 +46,53 @@ internal static partial class PdfWriter {
     private static double MeasureWordCompressionMinimumWidth(IReadOnlyList<RichSeg> candidate, double naturalWidth) =>
         naturalWidth - MeasureWordCompressionCapacity(candidate);
 
-    /// <summary>Snapshots pending source separators for a trial; footnote ownership is transferred only by actual consumption.</summary>
-    private static List<RichSeg> WordCompressionCandidate(IReadOnlyList<RichSeg> line,
+    /// <summary>
+    /// Measures the ordinary-space allowance of a trial line (the current line, its pending separators, the probe word
+    /// and its continuation) without building the trial line or consuming pending source state.
+    /// </summary>
+    private static double MeasureWordCompressionCandidateCapacity(IReadOnlyList<RichSeg> line,
         IReadOnlyList<PendingSpaceFragment> pending, double pendingAdvance, int pendingCount,
         bool pendingTab, bool pendingExpandable, bool pendingOrdinarySpace, PdfTabAlignment tabAlignment,
         RichSeg token, IReadOnlyList<RichSeg>? continuation) {
-        var candidate = new List<RichSeg>(line.Count + pending.Count + 1 + (continuation?.Count ?? 0));
-        candidate.AddRange(line);
+        var capacity = new WordCompressionCapacityAccumulator();
+        for (int index = 0; index < line.Count; index++) capacity.Add(line[index]);
         if (pending.Count > 0) {
-            foreach (PendingSpaceFragment fragment in pending) {
+            for (int index = 0; index < pending.Count; index++) {
+                PendingSpaceFragment fragment = pending[index];
                 RichSeg source = fragment.Style;
-                candidate.Add(new RichSeg(string.Empty, false, false, false, false, null, null, null, null, null,
-                    source.Font, source.FontSize, source.Baseline, 0D, leadingSpace: true,
-                    leadingAdvance: fragment.Advance, leadingSpaceIsExpandable: source.LeadingSpaceIsExpandable,
-                    namedFont: source.NamedFont, leadingIsTab: source.LeadingIsTab,
-                    leadingTabAlignment: source.LeadingTabAlignment, leadingSpaceCount: fragment.Count,
-                    leadingIsOrdinarySpace: source.LeadingIsOrdinarySpace, baselineShift: source.BaselineShift));
+                capacity.Add(leadingSpace: true, source.LeadingIsOrdinarySpace, source.LeadingIsTab,
+                    source.LeadingTabAlignment, source.LeadingSpaceIsExpandable, fragment.Advance);
             }
         } else if (pendingAdvance != 0D || pendingCount > 0 || pendingTab) {
-            candidate.Add(new RichSeg(string.Empty, false, false, false, false, null, null, null, null, null,
-                token.Font, token.FontSize, token.Baseline, 0D, leadingSpace: true,
-                leadingAdvance: pendingAdvance, leadingSpaceIsExpandable: pendingExpandable,
-                leadingIsTab: pendingTab, leadingTabAlignment: tabAlignment, leadingSpaceCount: pendingCount,
-                leadingIsOrdinarySpace: pendingOrdinarySpace, baselineShift: token.BaselineShift));
+            capacity.Add(leadingSpace: true, pendingOrdinarySpace, pendingTab, tabAlignment, pendingExpandable, pendingAdvance);
         }
-        candidate.Add(token);
-        if (continuation != null) candidate.AddRange(continuation);
-        return candidate;
+        capacity.Add(token);
+        if (continuation != null) for (int index = 0; index < continuation.Count; index++) capacity.Add(continuation[index]);
+        return capacity.Capacity;
+    }
+
+    /// <summary>
+    /// Sums <see cref="WordCompressionCapacity"/> from <see cref="WordCompressionStart"/> in one forward pass: each tab
+    /// restarts the sum, and a final tab that is not left-aligned leaves no allowance.
+    /// </summary>
+    private struct WordCompressionCapacityAccumulator {
+        private double _capacity;
+        private bool _blocked;
+
+        internal readonly double Capacity => _blocked ? 0D : _capacity;
+
+        internal void Add(RichSeg segment) => Add(segment.LeadingSpace, segment.LeadingIsOrdinarySpace,
+            segment.LeadingIsTab, segment.LeadingTabAlignment, segment.LeadingSpaceIsExpandable, segment.LeadingAdvance);
+
+        internal void Add(bool leadingSpace, bool ordinarySpace, bool tab, PdfTabAlignment alignment,
+            bool expandable, double advance) {
+            if (tab) {
+                _capacity = 0D;
+                _blocked = alignment != PdfTabAlignment.Left;
+                return;
+            }
+            if (!_blocked && leadingSpace && ordinarySpace && expandable && advance > 0D) _capacity += advance / 4D;
+        }
     }
 
     /// <summary>Binds the final kerned natural line to its actual admission frame, including zero-demand native lines.</summary>

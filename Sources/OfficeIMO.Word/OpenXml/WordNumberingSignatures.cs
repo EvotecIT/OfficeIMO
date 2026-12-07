@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -14,7 +13,7 @@ namespace OfficeIMO.Word.OpenXml;
 /// <see cref="NumberingKinds"/>).
 /// </summary>
 internal static partial class WordNumberingSignatures {
-    private static readonly ConditionalWeakTable<WordPartView, StrongBox<XElement?>> NumberingMarkupByPart = new();
+    private static readonly WordPartCache<XElement?> NumberingMarkupByPart = new(ReadNumberingMarkup);
     private static readonly XNamespace NumberingNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private static readonly XName NumberingRootName = NumberingNamespace + "numbering";
     private static readonly XName NumName = NumberingNamespace + "num";
@@ -122,10 +121,10 @@ internal static partial class WordNumberingSignatures {
     }
 
     private static XElement? GetNumberingMarkup(WordPartView? numberingPart) =>
-        numberingPart == null ? null : NumberingMarkupByPart.GetValue(numberingPart, ReadNumberingMarkup).Value;
+        numberingPart == null ? null : NumberingMarkupByPart.Get(numberingPart);
 
     // The numbering part's content as written, without the whitespace between elements.
-    private static StrongBox<XElement?> ReadNumberingMarkup(WordPartView part) {
+    private static XElement? ReadNumberingMarkup(WordPartView part) {
         using Stream content = part.OpenRead();
         using XmlReader reader = XmlReader.Create(content, new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
@@ -133,7 +132,7 @@ internal static partial class WordNumberingSignatures {
             IgnoreWhitespace = true
         });
         XElement? root = XDocument.Load(reader).Root;
-        return new StrongBox<XElement?>(root?.Name == NumberingRootName ? root : null);
+        return root?.Name == NumberingRootName ? root : null;
     }
 
     private static int? ParseInteger(XAttribute? attribute) => OfficeXmlViewValues.ParseInt32(attribute?.Value);

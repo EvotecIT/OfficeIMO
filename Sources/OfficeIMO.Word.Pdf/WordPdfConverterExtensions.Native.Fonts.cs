@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -197,9 +198,12 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
+            // Embedded font data is an immutable snapshot, so its metrics are read once per array rather than per paragraph.
+            private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], StrongBox<double>> EmbeddedLineSpacingRatios = new();
+
             private static bool TryResolveEmbeddedLineSpacingRatio(byte[] fontData, out double ratio) {
-                OfficeOpenTypeLineMetrics? metrics = OfficeOpenTypeLineMetrics.TryRead(fontData);
-                ratio = metrics?.HorizontalAdvanceRatio ?? 0D;
+                ratio = EmbeddedLineSpacingRatios.GetValue(fontData,
+                    static data => new StrongBox<double>(OfficeOpenTypeLineMetrics.TryRead(data)?.HorizontalAdvanceRatio ?? 0D)).Value;
                 return ratio >= 0.8D && ratio <= 2D;
             }
 

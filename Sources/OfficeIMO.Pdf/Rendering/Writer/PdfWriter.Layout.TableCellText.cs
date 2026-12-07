@@ -177,6 +177,8 @@ internal static partial class PdfWriter {
                 bool firstParagraphLine = lineIndex == firstNewLineIndex;
                 lineXOffsets.Add(firstParagraphLine ? alignmentFrame.FirstLineX : alignmentFrame.X);
                 lineWidths.Add(firstParagraphLine ? alignmentFrame.FirstLineWidth : alignmentFrame.Width);
+                // Only a justified line reads the policy, so other lines keep their segments.
+                if (paragraph.Align != OfficeAlignment.Justify) continue;
                 List<RichSeg> line = lines[lineIndex];
                 var justification = new RichLineJustificationPolicy(paragraphStyle,
                     lineIndex == firstNewLineIndex + wrap.Lines.Count - 1, line.Any(segment => segment.EndsWithHardBreak));
