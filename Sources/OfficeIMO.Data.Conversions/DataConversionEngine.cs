@@ -59,10 +59,10 @@ internal static class DataConversionEngine {
         read.InferSchema = false;
         if (!read.HasHeaderRow && read.Header is null) {
             save.IncludeHeader = false;
-        } else if (read.HasHeaderRow && read.Header is null && save.IncludeHeader) {
-            // The header row is copied as a row of text, so blank and repeated names are not renamed.
-            read.HasHeaderRow = false;
-            save.IncludeHeader = false;
+        } else if (read.HasHeaderRow && read.Header is null) {
+            // The header is copied as written: blank and repeated names are neither generated nor renamed.
+            read.GenerateMissingHeaderNames = false;
+            read.DuplicateHeaderBehavior = OfficeIMO.Csv.CsvDuplicateHeaderBehavior.Preserve;
         }
 
         using OfficeIMO.Csv.CsvDataReader reader = OfficeIMO.Csv.CsvDocument.OpenReader(input, read, cancellationToken: context.CancellationToken);
