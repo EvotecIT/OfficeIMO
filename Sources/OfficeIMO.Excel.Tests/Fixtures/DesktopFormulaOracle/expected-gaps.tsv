@@ -21,7 +21,6 @@ FormulaOracle1900	Lookup!D269	unsupported	D269=missing:, E269=missing:, D270=mis
 FormulaOracle1900	Lookup!D277	unsupported	D277=missing:, E277=missing:, F277=missing:, D278=missing:, E278=missing:, F278=missing:	_xlfn.EXPAND({1,2},2,3,0)
 FormulaOracle1900	Text!D85	unsupported	D85=missing:	REPLACE("ash",2,1,"rc")
 FormulaOracle1900	Text!D133	unsupported	D133=missing:	CLEAN("a"&CHAR(9)&"b")
-FormulaOracle1900	Text!D149	unsupported	D149=missing:	CODE("A")
 FormulaOracle1900	Text!D157	unsupported	D157=missing:	CHAR(65)
 FormulaOracle1900	Logical!D45	unsupported	D45=missing:	_xlfn.XOR(FALSE,TRUE,TRUE)
 FormulaOracle1900	Logical!D125	unsupported	D125=missing:	ISNONTEXT(42)
