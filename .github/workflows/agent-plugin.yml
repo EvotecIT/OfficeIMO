@@ -2,6 +2,7 @@ name: Agent Plugin Package
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [master]
     paths:
       - '.github/workflows/ci-coverage.yml'

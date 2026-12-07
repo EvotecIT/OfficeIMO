@@ -2,6 +2,7 @@ name: Security and provenance evidence
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/ci-coverage.yml'
       - '.github/workflows/security-provenance-evidence.yml'
