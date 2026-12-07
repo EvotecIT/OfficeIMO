@@ -69,10 +69,11 @@ namespace OfficeIMO.Word {
             WordDiffPieceKind wrapperKind = WordDiffPieceKind.Equal;
             int wrapperAnchor = -1;
             foreach (WordDiffPiece piece in pieces) {
-                // A deleted picture or reference isn't copied (its relationships belong to the source part) and an inserted
-                // one is kept as it is: the image and note comparisons track them.
+                // A deleted picture or reference isn't copied (it names the source part's image, note or comment). An
+                // inserted picture or comment reference stays outside the insertion; an inserted note reference is tracked.
                 bool anchored = IsAnchoredToken(piece.Tokens[0]);
                 if (anchored && piece.Kind == WordDiffPieceKind.Deleted) continue;
+                anchored = anchored && UntrackedInsertedRunContent.Contains(piece.Tokens[0].Element.LocalName);
                 bool replacesRun = piece.Anchor < targetRuns.Count;
                 OfficeXmlNode parent = replacesRun ? targetRuns[piece.Anchor].Parent : trailingParent;
                 OfficeXmlNode before = replacesRun ? targetRuns[piece.Anchor] : trailingPlace;
@@ -247,7 +248,7 @@ namespace OfficeIMO.Word {
             WordDiffPiece? last = pieces.Count == 0 ? null : pieces[pieces.Count - 1];
             // Pictures and note or comment references stand alone, so they are never copied along with changed words.
             if (last != null && last.Kind == kind && last.SourceRun == sourceRun && last.TargetRun == targetRun &&
-                !IsAnchoredToken(token) && !last.Tokens.Any(IsAnchoredToken)) {
+                !IsAnchoredToken(token) && !IsAnchoredToken(last.Tokens[0])) {
                 last.Tokens.Add(token);
                 return;
             }

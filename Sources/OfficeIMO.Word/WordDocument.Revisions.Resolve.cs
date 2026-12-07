@@ -243,9 +243,9 @@ namespace OfficeIMO.Word {
         private static void ApplyVerticalMerge(OfficeXmlNode cellProperties, string? value) {
             if (!cellProperties.Is(W, "tcPr")) return;
             cellProperties.RemoveChildren(W, "vMerge", keepLeadingMarkup: true);
-            if (value is not ("rest" or "cont")) return;
-            OfficeXmlNode merge = cellProperties.InsertOrdered(cellProperties.CreateElement(W, "vMerge"), WTcPrView.Order);
-            if (value == "rest") merge.SetAttribute(W, "val", "restart");
+            // "rest" is a split cell, the same as no setting; "cont" continues the merge from the cell above.
+            if (value != "cont") return;
+            cellProperties.InsertOrdered(cellProperties.CreateElement(W, "vMerge"), WTcPrView.Order);
         }
 
         private static bool IsParagraphMarkProperty(OfficeXmlNode child) =>

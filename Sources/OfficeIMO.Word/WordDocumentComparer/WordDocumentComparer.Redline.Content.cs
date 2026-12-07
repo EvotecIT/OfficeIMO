@@ -21,12 +21,20 @@ namespace OfficeIMO.Word {
             "del", "moveFrom", "sdtPr", "sdtEndPr"
         };
 
-        // Run content that stands for something kept elsewhere (a picture, a note, a comment). Runs holding only these
-        // stay as they are in the target and are left out of deleted copies, so accepting and rejecting both keep them;
-        // the image and note comparisons track their own changes.
+        // Run content that stands for something kept elsewhere (a picture, a note, a comment). It is left out of deleted
+        // copies, whose references would name the source document's notes and comments; a moved picture is kept, with
+        // its image copied.
         private static readonly HashSet<string> AnchoredRunContent = new(StringComparer.Ordinal) {
             "drawing", "pict", "object", "footnoteReference", "endnoteReference", "commentReference", "annotationRef"
         };
+
+        // Anchored content an inserted run keeps outside the insertion: pictures, which the image comparison tracks, and
+        // comment references, since comment findings are reported only. Note references are tracked with their text.
+        private static readonly HashSet<string> UntrackedInsertedRunContent = new(StringComparer.Ordinal) {
+            "drawing", "pict", "object", "commentReference", "annotationRef"
+        };
+
+        private static readonly HashSet<string> PictureRunContent = new(StringComparer.Ordinal) { "drawing", "pict", "object" };
 
         /// <summary>
         /// Tracks <paramref name="targetParagraph"/>'s content as inserted and, when there is a source paragraph, puts
@@ -86,7 +94,8 @@ namespace OfficeIMO.Word {
                 if (!element.IsInside(holder)) continue;
                 if (element.NamespaceId == W && DeletedCopyDroppedElements.Contains(element.LocalName)) {
                     element.Remove();
-                } else if (element.NamespaceId == W && AnchoredRunContent.Contains(element.LocalName) && element.Parent.Is(W, "r")) {
+                } else if (element.NamespaceId == W && AnchoredRunContent.Contains(element.LocalName) && element.Parent.Is(W, "r") &&
+                           (deletedText || !PictureRunContent.Contains(element.LocalName))) {
                     OfficeXmlNode run = element.Parent;
                     element.Remove();
                     if (!run.Children().ToList().Any(child => !child.Is(W, "rPr"))) run.Remove();
@@ -198,7 +207,7 @@ namespace OfficeIMO.Word {
                 bool anchored = false;
                 foreach (OfficeXmlNode content in node.Children()) {
                     if (content.Is(W, "rPr")) continue;
-                    if (content.NamespaceId != W || !AnchoredRunContent.Contains(content.LocalName)) return true;
+                    if (content.NamespaceId != W || !UntrackedInsertedRunContent.Contains(content.LocalName)) return true;
                     anchored = true;
                 }
                 return !anchored;

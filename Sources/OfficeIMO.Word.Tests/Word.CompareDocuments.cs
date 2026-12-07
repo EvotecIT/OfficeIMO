@@ -935,6 +935,33 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareTracksAnAddedFootnoteReferenceWithItsParagraphChange() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_added_note.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("The figure is final.");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_added_note.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("The figure is draft.").AddFootNote("Checked later.");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Empty(WordPartXml.Body(rejected).Descendants<FootnoteReference>());
+            }
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Single(WordPartXml.Body(accepted).Descendants<FootnoteReference>());
+            }
+        }
+
+        [Fact]
         public void CompareKeepsTheStyleOfADeletedParagraph() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_deleted_heading.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
