@@ -131,6 +131,18 @@ public class PdfParagraphAutoDirectionTests {
     }
 
     [Fact]
+    public void AuthoredRightToLeftSingleMirroredGlyphExtractsAsWritten() {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithScalarAdvances(new Dictionary<int, ushort> {
+            ['('] = 900, [')'] = 250
+        });
+        var document = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Directional Figures", font)));
+        document.AddParagraph(")").WithBaseDirection(OfficeTextDirection.RightToLeft);
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+
+        Assert.Equal(")", PdfDocument.Load(bytes).ExtractText().Trim());
+    }
+
+    [Fact]
     public void AuthoredRightToLeftDirectionKeepsNeutralResolutionAcrossSoftWraps() {
         var options = new PdfCreateOptions {
             PageSetup = {
