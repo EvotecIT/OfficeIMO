@@ -421,6 +421,7 @@ namespace OfficeIMO.Excel {
                     if (function == "LOOKUP") return TryEvaluateLookupFunctionValue(args, out result);
                     if (function == "ADDRESS") return TryEvaluateAddressValue(args, out result);
                     if (IsDistributionFunction(function)) return TryEvaluateDistributionValue(function, args, out result);
+                    if (function is "CONFIDENCE" or "CONFIDENCE.NORM" or "CONFIDENCE.T") return TryEvaluateConfidence(function, args, out result);
                     if (function == "GETPIVOTDATA") return TryEvaluatePivotDataValue(args, out result);
                     if ((function == "TRUE" || function == "FALSE") && string.IsNullOrWhiteSpace(args)) {
                         bool boolean = function == "TRUE";
