@@ -511,6 +511,8 @@ namespace OfficeIMO.Excel {
                     if (function == "INDIRECT") return TryEvaluateIndirectValue(args, out result);
                     if (function == "LOOKUP") return TryEvaluateLookupFunctionValue(args, out result);
                     if (function == "ADDRESS") return TryEvaluateAddressValue(args, out result);
+                    if (function == "AREAS") return TryEvaluateAreas(args, out result);
+                    if (function == "HYPERLINK") return TryEvaluateHyperlink(args, out result);
                     if (IsDistributionFunction(function)) return TryEvaluateDistributionValue(function, args, out result);
                     if (IsCommonDistributionFunction(function)) return TryEvaluateCommonDistribution(function, args, out result);
                     if (IsBetaGammaDistribution(function)) return TryEvaluateBetaGammaDistribution(function, args, out result);

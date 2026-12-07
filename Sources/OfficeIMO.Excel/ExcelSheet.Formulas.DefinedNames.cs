@@ -274,7 +274,8 @@ namespace OfficeIMO.Excel {
             string token,
             out ExcelSheet defaultSheet,
             out string reference,
-            out string identity) {
+            out string identity,
+            bool allowReferenceUnion = false) {
             defaultSheet = this;
             reference = string.Empty;
             identity = string.Empty;
@@ -313,7 +314,7 @@ namespace OfficeIMO.Excel {
 
             bool isConstant = ExcelFormulaExpressionParser.TryParseTextLiteral(reference, out _)
                 || TryParseDefinedNameError(reference, catalog, out _);
-            if (reference.Length == 0 || (!isConstant
+            if (reference.Length == 0 || (!allowReferenceUnion && !isConstant
                 && SplitFormulaArguments(reference, preserveEmpty: true).Count > 1)) {
                 return false;
             }
