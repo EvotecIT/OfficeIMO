@@ -21,8 +21,21 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateLexicalIf(string arguments, bool arrayContext, int depth, out FormulaLexicalValue value) {
             value = default;
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
-            if (tokens.Count < 2 || tokens.Count > 3
-                || !TryEvaluateCondition(tokens[0], out bool condition, out FormulaArgumentValue error)) return false;
+            if (tokens.Count < 2 || tokens.Count > 3) return false;
+            bool condition;
+            FormulaArgumentValue error;
+            if (arrayContext) {
+                if (!TryReadConditionalArrayOperand(tokens[0], depth, out FormulaArrayValue operand)) return false;
+                if (!operand.IsScalarArgument) {
+                    if (!TryEvaluateIfArray(tokens, operand, depth, out FormulaArrayValue array)) return false;
+                    value = new FormulaLexicalValue(array.Values.Length == 1 ? array.Values[0] : default, array);
+                    return true;
+                }
+                error = CoerceIfCondition(operand.Values[0]);
+                condition = error.Number.GetValueOrDefault() != 0;
+            } else if (!TryEvaluateCondition(tokens[0], out condition, out error)) {
+                return false;
+            }
             if (error.IsError) {
                 value = new FormulaLexicalValue(error);
                 return true;

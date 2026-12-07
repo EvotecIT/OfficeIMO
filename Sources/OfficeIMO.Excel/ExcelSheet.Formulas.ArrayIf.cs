@@ -17,6 +17,11 @@ namespace OfficeIMO.Excel {
             array = null!;
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
             if (tokens.Count < 2 || tokens.Count > 3 || !TryReadConditionalArrayOperand(tokens[0], depth, out FormulaArrayValue condition)) return false;
+            return TryEvaluateIfArray(tokens, condition, depth, out array);
+        }
+
+        private bool TryEvaluateIfArray(IReadOnlyList<string> tokens, FormulaArrayValue condition, int depth, out FormulaArrayValue array) {
+            array = null!;
             string trueToken = tokens[1];
             string? falseToken = tokens.Count == 3 ? tokens[2] : null;
             if (condition.IsScalarArgument) {
