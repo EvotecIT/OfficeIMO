@@ -1,0 +1,24 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0 build 20625",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX).",
+  "originalWorkbook": "scalar-math-rounding-native.xlsx",
+  "sha256": "653672676d927b8524d3854626a3c7c10898c963ce032a562836dd8c84013015",
+  "evidenceCommit": "1fa1e39c24482ed8d74022096d0ee8fda898be50",
+  "coverage": "138 saved Formula2 caches in Math!D. Formula-entry rejections have no result cell. The selected cases compare typed errors exactly and numeric values with a 2e-14 relative tolerance.",
+  "regionalTextCases": [
+    "D37",
+    "D147"
+  ],
+  "requiresNumberValueCases": [
+    "D34",
+    "D36",
+    "D121",
+    "D146"
+  ],
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/quotient-function",
+    "https://support.microsoft.com/en-us/excel/functions/factdouble-function",
+    "https://support.microsoft.com/en-us/excel/functions/sqrtpi-function"
+  ]
+}
