@@ -219,6 +219,35 @@ namespace OfficeIMO.Tests {
             Assert.Equal("xl/workbook.bin", workbookPart);
         }
 
+        // .NET Framework's ZipArchive throws ArgumentException for an entry name that is not a valid path.
+        [Fact]
+        public void Xlsb_PackageDetector_TreatsEntryNamesThatAreNotPathsAsNoWorkbook() {
+            using var output = new MemoryStream();
+            using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
+                archive.CreateEntry("xl/workbook.bin");
+                archive.CreateEntry("invalid_name.xml");
+            }
+            byte[] package = ReplaceAscii(output.ToArray(), "invalid_name", "invalid\0name");
+
+            Assert.False(XlsbPackageDetector.TryFindWorkbookPart(package, out string? workbookPart));
+            Assert.Null(workbookPart);
+        }
+
+        private static byte[] ReplaceAscii(byte[] data, string from, string to) {
+            byte[] source = System.Text.Encoding.ASCII.GetBytes(from);
+            byte[] target = System.Text.Encoding.ASCII.GetBytes(to);
+            Assert.Equal(source.Length, target.Length);
+            byte[] result = (byte[])data.Clone();
+            int replaced = 0;
+            for (int index = 0; index + source.Length <= result.Length; index++) {
+                if (!result.AsSpan(index, source.Length).SequenceEqual(source)) continue;
+                target.CopyTo(result, index);
+                replaced++;
+            }
+            Assert.True(replaced >= 2, "Expected the name in the local and central directory headers.");
+            return result;
+        }
+
         [Fact]
         public void Xlsb_PackageDetector_DoesNotMisclassifyXmlWorkbookPackages() {
             using ExcelDocument document = ExcelDocument.Create();
