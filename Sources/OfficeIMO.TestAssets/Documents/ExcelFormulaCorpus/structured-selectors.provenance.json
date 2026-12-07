@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "f012c687a55024a2acebd9fe0c061bfe9ddc2700",
+  "sourceDirectory": "Build/Verification/Evidence/ExcelStructuredTableSelectors",
+  "workbooks": {
+    "structured-01-original.xlsx": "47b45e6cb273469e57d383aa047125732376c7dd7aa77c67734eb10c5df5c8d8",
+    "structured-02-renamed-resized.xlsx": "74491c934a205b5adce0644cb9435b6e6d4f0d49a27d428f805678974ae8da26",
+    "structured-03-no-totals.xlsx": "2ff71e9532b9c3b93cc397e99379a07e77b4d482ddf2d9d0034bdf39a78c0a07",
+    "structured-04-hidden-headers.xlsx": "b1b7e488a08609f3e6eaa6bdfb2a4a6715e82137a585e2c72c22d4fe2cae6fa7"
+  },
+  "provenance": {
+    "producer": "Microsoft Excel for Windows",
+    "excelVersion": "16.0",
+    "excelBuild": "20625",
+    "executableFileVersion": "16.0.20625.20142",
+    "executableProductVersion": "16.0.20625.20142",
+    "executableSha256": "424a6a44e4f991ffc4053f61b1a6c7eded47bbc7f3ecb7f3ef0c9b238d118e52",
+    "executableAuthenticodeStatus": "Valid",
+    "executableSigner": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+    "replayPowerShellVersion": "7.6.10",
+    "replayScriptSha256": "a7001569a8a9f41f6c4e48cc5b664d22b8ceb60eb56bee05e46e34ee594fdbef",
+    "excelUiLanguageId": 1033,
+    "listSeparator": ";",
+    "entryPoint": "Range.Formula2",
+    "calculation": "Automatic, iteration disabled, CalculateFullRebuild before each save",
+    "save": "Workbook.SaveAs(path, 51)",
+    "generatedUtc": "2026-12-06T22:49:12.1880411Z",
+    "entryLogSha256": "1819fef17892e43aa2acc0015d94832599164578113b96e3e173bed30502dec3"
+  }
+}

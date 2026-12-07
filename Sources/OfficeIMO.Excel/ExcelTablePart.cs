@@ -44,9 +44,9 @@ namespace OfficeIMO.Excel {
             string.Equals(Name, nameOrDisplayName, StringComparison.OrdinalIgnoreCase)
             || string.Equals(DisplayName, nameOrDisplayName, StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>The table as formulas resolve it; an absent totals row count reads as one, as the formula model has.</summary>
+        /// <summary>The table as formulas resolve it.</summary>
         internal ExcelFormulaTable ToFormulaTable() => new ExcelFormulaTable(Name, DisplayName, Reference, HeaderRowCount ?? 1U,
-            TotalsRowCount ?? 1U, TotalsRowShown, Columns.ConvertAll(column => column.Name));
+            TotalsRowCount, TotalsRowShown, Columns.ConvertAll(column => column.Name));
 
         /// <summary>The table as table listings describe it.</summary>
         internal ExcelTableInfo ToInfo(string sheetName, int sheetIndex) {
