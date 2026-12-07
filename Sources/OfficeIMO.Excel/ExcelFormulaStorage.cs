@@ -44,8 +44,7 @@ internal static class ExcelFormulaStorage {
                 && (offset == 0 || formula[offset - 1] != '!')
                 && !node.Text.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase)
                 && bindings.Any(binding => binding.Shadows(node.Text, offset, node.Text.Length))) {
-                result.Append("_xlpm.");
-                changed = true;
+                result.Append("_xlpm.").Append(node.Text);
                 changed = true;
             } else {
                 if (node is ExcelFormulaFunctionSyntax function

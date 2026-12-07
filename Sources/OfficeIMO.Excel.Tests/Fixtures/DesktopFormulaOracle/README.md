@@ -28,14 +28,10 @@ now match and should be removed.
 
 | Date system | Formula cases | Matching | Mismatching | Unsupported |
 | --- | ---: | ---: | ---: | ---: |
-| 1900 | 243 | 171 | 13 | 59 |
-| 1904 | 25 | 24 | 0 | 1 |
+| 1900 | 243 | 240 | 2 | 1 |
+| 1904 | 25 | 25 | 0 | 0 |
 
-There are 214 distinct outermost named functions. At least one sampled case is
-implemented for 157. All sampled cases match for 144 functions, and 148 match
-at least one case. Eleven mismatch at least one supported case. Two have
-matching and unsupported cases, and 57 are unsupported across their sampled
-cases. Operator-only formulas count in the case totals.
+Operator-only formulas count in the case totals.
 
 Regeneration requires Excel. Running the comparison against the committed
 workbooks requires only the test project's normal dependencies.
