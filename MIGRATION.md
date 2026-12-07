@@ -30,6 +30,7 @@
 
 - **Image codecs and format helpers are internal.** Use the format entry point instead:
   - `OfficePngReader`, `OfficeJpegCodec`, `OfficeWebpCodec` and `OfficeTiffCodec`: `OfficeRasterImageDecoder.Decode(...)` or `DecodeFrames(...)` to read, and `OfficeRasterImageEncoder.Encode(...)` or `EncodeTo(...)` to write. Format settings go in `OfficeRasterEncodingOptions.Png`, `Jpeg`, `Tiff` and `Webp`; a TIFF page is `OfficeRasterDecodeOptions.FrameIndex`.
+  - `OfficeJpegDecodeOptions`: set `OfficeRasterDecodeOptions.JpegHighQualityChroma`, `JpegAllowTruncatedData` and `ApplyExifOrientation` instead of `HighQualityChroma`, `AllowTruncated` and `IgnoreExifOrientation`.
   - `OfficeTiffCodec.EncodePages(...)` and `OfficeIconEncoder.Encode(...)`: `OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Tiff or Icon, options)`.
   - `OfficeDrawingRasterRenderer.Render(drawing, ...)`: `drawing.ToRasterImage(options)`. `ToPng(...)`: `drawing.ToImage(OfficeImageExportFormat.Png).Bytes`.
   - `OfficeRasterCanvas`, `OfficeRasterRenderTarget`, `OfficeTextBlockRenderer`, `OfficeBorderBoxRenderer`, `OfficeCalloutRenderer`, `OfficeConditionalIconRenderer` and `OfficeTextLayoutEngine`: build an `OfficeDrawing` with `AddText`, `AddRichText` or `AddBorderBox` and export it. `OfficeTextBlockRenderPlan` and `OfficeTextBlockBackgroundBounds` go with them. `OfficeBidiTextResolver` and `OfficeBidiTextRun` run automatically during layout.
