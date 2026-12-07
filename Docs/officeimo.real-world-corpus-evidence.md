@@ -118,6 +118,28 @@ To run it locally, outside the repository:
 pwsh -NoProfile -File Build/Run-OpenXmlCorpus.ps1 -OutputDirectory <scratch>/openxml-corpus
 ```
 
+## Word fidelity against Microsoft Word
+
+[neurotic_docx_bench](https://github.com/jandira-tech/neurotic_docx_bench) scores Word tools against what Microsoft Word itself produces from the same documents. Its documents come from a public Hugging Face dataset (ODC-By 1.0); the harness is AGPL-3.0. Neither is copied into this repository: `Build/Run-WordFidelityBenchmark.ps1` checks out the harness at a pinned commit into the output directory, and the harness's fixture set `v1` pins the dataset revision and checks every file against its SHA-256 manifest.
+
+The runner builds `Build/WordFidelityBenchmark` against this checkout and runs one of four tests:
+
+| `-Test` | OfficeIMO does | Reference | Measures |
+| --- | --- | --- | --- |
+| `Pdf` | `WordDocument.Load`, then `SaveAsPdf` with its defaults, on a document set (`convert_1000` by default) | Word's PDF export | the PDF engine |
+| `Redlines` | `WordDocumentComparer.Compare` on each base and edited pair, written as tracked changes | Word's Compare, rendered by the same renderer | the document model |
+| `AcceptAll` | `AcceptRevisions` on 400 Word redlines | Word's Accept All of the same redlines | the document model |
+| `RejectAll` | `RejectRevisions` on the other 400 | Word's Reject All | the document model |
+
+Each document gets 180 seconds. Failures and timings are recorded, and the ITT mean counts a document OfficeIMO could not produce as zero, so it measures fidelity and coverage together. The three DOCX tests render OfficeIMO's output with the renderer the references were made with: Microsoft Word on macOS when it is installed. With LibreOffice (`-Renderer soffice`) the numbers are only comparable between runs. Word rendering closes every open document and can restart Word, so the runner refuses to start while Word has documents open unless `-AllowWordRestart` is passed.
+
+It needs `git`, `uv` and the .NET SDK, and downloads about 2.5 GB of fixtures on its first run. Scoring takes most of the time, around half an hour for 1000 documents with six jobs; `-Limit` runs the first few documents only:
+
+```powershell
+pwsh -NoProfile -File Build/Run-WordFidelityBenchmark.ps1 -OutputDirectory <scratch>/word-fidelity -Test Pdf
+pwsh -NoProfile -File Build/Run-WordFidelityBenchmark.ps1 -OutputDirectory <scratch>/word-fidelity -Test AcceptAll
+```
+
 ## Multilingual native and OCR reconstruction
 
 The [multilingual layout corpus](../Sources/OfficeIMO.TestAssets/MultilingualLayout/README.md) provides eight independently produced Pango/Cairo cases: Polish/German/English and Hebrew/Arabic/English pages at four quarter-turn rotations. Labels specify paragraph order, table cells, and a figure caption. Each native PDF has a corresponding full-page scan. Recognition uses Tesseract with the recorded language models and labelled rotation; canonical reconstruction does not use expected text to repair OCR output.
