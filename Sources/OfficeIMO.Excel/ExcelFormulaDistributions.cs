@@ -21,6 +21,17 @@ namespace OfficeIMO.Excel {
 
         internal static double NormalDensity(double z) => Math.Exp(-0.5 * z * z) / SquareRootOfTwoPi;
 
+        /// <summary>The signed probability from zero to z, without subtracting nearly equal probabilities.</summary>
+        internal static double CenteredNormalProbability(double z) {
+            double squared = z * z;
+            if (squared < 1e-6) {
+                // Integrate the density's series near zero, where z² can underflow.
+                return z / SquareRootOfTwoPi * (1 - squared / 6 + squared * squared / 40);
+            }
+            double probability = 0.5 * RegularizedGammaLower(0.5, 0.5 * squared);
+            return z < 0 ? -probability : probability;
+        }
+
         /// <summary>The standard normal distribution, accurate in both tails.</summary>
         internal static double NormalCumulative(double z) {
             if (double.IsNaN(z)) return double.NaN;

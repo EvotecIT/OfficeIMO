@@ -15,7 +15,7 @@ internal static class ExcelFormulaStorage {
         "FORECAST.LINEAR", "FORMULATEXT", "ISFORMULA", "ISOWEEKNUM", "DAYS", "TAKE", "DROP",
         "CHOOSECOLS", "CHOOSEROWS", "RRI", "PDURATION", "LET", "LAMBDA", "MAP",
         "REDUCE", "SCAN", "BYROW", "BYCOL", "MAKEARRAY", "TOCOL", "TOROW",
-        "WRAPROWS", "WRAPCOLS", "EXPAND"
+        "WRAPROWS", "WRAPCOLS", "EXPAND", "PHI", "GAUSS"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
