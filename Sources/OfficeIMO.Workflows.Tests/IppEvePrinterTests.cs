@@ -320,6 +320,75 @@ public sealed class IppEvePrinterTests {
         Assert.True(File.Exists(printer.SpooledDocument(Number(receipt), ".pdf")));
     }
 
+    /// <summary>
+    /// Qualifies the CUPS route end to end: adds a temporary queue to the local scheduler that forwards to the reference printer, reads its
+    /// state while it is still paused, then submits, tracks and cancels jobs over the scheduler socket and removes the queue. Opt in with
+    /// OFFICEIMO_RUN_CUPS_QUALIFICATION=1; it needs lpadmin rights and never touches an existing queue.
+    /// </summary>
+    [CupsQualificationFact]
+    public async Task QualifiesSubmissionStatusAndCancellationThroughALocalCupsQueue() {
+        // Without a print command the reference printer spends a few seconds on each job, long enough to cancel one.
+        using var printer = EvePrinter.Start("-2", "-f", "application/pdf,image/pwg-raster");
+        string suffix = Guid.NewGuid().ToString("N").Substring(0, 8);
+        string queue = "officeimo-qualification-" + suffix, stopped = "officeimo-qualification-stopped-" + suffix;
+        // Enabling or pausing an existing queue asks for an administrator password, so one queue is created enabled and one,
+        // without -E, stopped and rejecting jobs.
+        RunCups("lpadmin", "-p", stopped, "-v", printer.Uri.AbsoluteUri, "-m", "everywhere");
+        try {
+            RunCups("lpadmin", "-p", queue, "-E", "-v", printer.Uri.AbsoluteUri, "-m", "everywhere");
+            var service = new PdfPrinterService();
+            PdfPrinterStatus paused = await service.GetPrinterStatusAsync(stopped);
+            Assert.Equal((PdfPrinterState.Stopped, false), (paused.State, paused.IsAcceptingJobs));
+            await Assert.ThrowsAnyAsync<Exception>(() => service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), new PdfPrintDeliveryOptions { PrinterName = stopped }));
+
+            PdfPrinterCapabilities capabilities = await service.GetCapabilitiesAsync(queue);
+            Assert.True(capabilities.SupportsDuplex);
+            Assert.Contains(capabilities.Media, media => media.Id == "iso_a4_210x297mm");
+            PdfPrinterStatus idle = await service.GetPrinterStatusAsync(queue);
+            Assert.Equal((PdfPrinterState.Idle, true), (idle.State, idle.IsAcceptingJobs));
+
+            PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), new PdfPrintDeliveryOptions {
+                PrinterName = queue, DocumentName = "cups-qualification", Duplex = PdfPrintDuplex.LongEdge
+            });
+            Assert.Matches("^" + queue + @"-\d+$", receipt.JobId);
+            var statuses = new List<PdfPrintJobStatus>();
+            await foreach (PdfPrintJobStatus status in service.WatchJobAsync(queue, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(200))) statuses.Add(status);
+            Assert.Equal(PdfPrintJobState.Completed, statuses[^1].State);
+            Assert.Contains(statuses, status => status.Printer?.State == PdfPrinterState.Processing);
+
+            PdfPrintSubmission canceledReceipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Grayscale), new PdfPrintDeliveryOptions { PrinterName = queue });
+            PdfPrintJobStatus canceled = await service.CancelJobAsync(queue, canceledReceipt.JobId);
+            canceled = canceled.IsTerminal ? canceled : await service.WaitForJobAsync(queue, canceledReceipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(200));
+            Assert.Equal(PdfPrintJobState.Canceled, canceled.State);
+        } finally {
+            RunCups("lpadmin", "-x", stopped);
+            if (Array.Exists(QueueNames(), name => name == queue)) RunCups("lpadmin", "-x", queue);
+        }
+    }
+
+    private static string[] QueueNames() {
+        var start = new ProcessStartInfo("lpstat", "-e") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        using Process process = Process.Start(start)!;
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    private static void RunCups(string tool, params string[] arguments) {
+        var start = new ProcessStartInfo(tool) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (string argument in arguments) start.ArgumentList.Add(argument);
+        using Process process = Process.Start(start)!;
+        process.StandardInput.Close();
+        Task<string> error = process.StandardError.ReadToEndAsync();
+        _ = process.StandardOutput.ReadToEndAsync();
+        // A tool that asks for a password waits on the terminal; stop it instead of hanging the run.
+        if (!process.WaitForExit(30000)) {
+            process.Kill();
+            Assert.Fail($"{tool} {string.Join(" ", arguments)} did not finish; it may be asking for an administrator password.");
+        }
+        Assert.True(process.ExitCode == 0, $"{tool} {string.Join(" ", arguments)} failed: {error.Result}");
+    }
+
     [Fact]
     public async Task AnUnreachableSchedulerLeavesQueuesToTheCommandLineTools() {
         var closed = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
@@ -528,5 +597,14 @@ public sealed class IppEvePrinterTests {
         public override bool CanSeek => false;
         public override long Length => throw new NotSupportedException();
         public override long Position { get => base.Position; set => throw new NotSupportedException(); }
+    }
+}
+
+/// <summary>Runs only when OFFICEIMO_RUN_CUPS_QUALIFICATION=1 and the reference printer, lpadmin and a local scheduler are present.</summary>
+public sealed class CupsQualificationFactAttribute : FactAttribute {
+    public CupsQualificationFactAttribute() {
+        if (Environment.GetEnvironmentVariable("OFFICEIMO_RUN_CUPS_QUALIFICATION") != "1") Skip = "Set OFFICEIMO_RUN_CUPS_QUALIFICATION=1 to add a temporary local CUPS queue.";
+        else if (ExternalTool.Find(ExternalTool.IppEvePrinter) is null) Skip = "ippeveprinter is not installed on this host.";
+        else if (!CupsScheduler.Local.IsAvailable) Skip = "No local CUPS scheduler is running.";
     }
 }
