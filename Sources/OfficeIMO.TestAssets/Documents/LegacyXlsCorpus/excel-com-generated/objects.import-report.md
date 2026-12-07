@@ -53,17 +53,11 @@ Worksheet metadata records: 15
 Worksheet future metadata records: 3
 Unsupported sheet metadata records: 0
 Unsupported sheet future metadata records: 0
-Unsupported features: 1
-Unsupported projection gaps: 1
+Unsupported features: 0
+Unsupported projection gaps: 0
 Preserved feature records: 0
 Errors: 0
-Warnings: 1
-
-## Diagnostics By Code
-
-| Key | Count |
-| --- | --- |
-| xls-biff-feature-embedded-chart-unprojected | 1 |
+Warnings: 0
 
 ## Formula Tokens By Name
 
@@ -306,54 +300,6 @@ Warnings: 1
 | Key | Count |
 | --- | --- |
 | Missing | 2 |
-
-## Unsupported Features By Code
-
-| Key | Count |
-| --- | --- |
-| xls-biff-feature-embedded-chart-unprojected | 1 |
-
-## Unsupported Features By Kind
-
-| Key | Count |
-| --- | --- |
-| Chart | 1 |
-
-## Unsupported Feature Record Types
-
-| Key | Count |
-| --- | --- |
-| Chart\|xls-biff-feature-embedded-chart-unprojected\|0x0809 | 1 |
-
-## Unsupported Feature Details
-
-| Key | Count |
-| --- | --- |
-| Chart\|xls-biff-feature-embedded-chart-unprojected\|Chart:Embedded | 1 |
-
-## Unsupported Feature Locations
-
-| Key | Count |
-| --- | --- |
-| xls-biff-feature-embedded-chart-unprojected\|Objects | 1 |
-
-## Unsupported Projection Gaps By Kind
-
-| Key | Count |
-| --- | --- |
-| Chart | 1 |
-
-## Unsupported Projection Gap Record Types
-
-| Key | Count |
-| --- | --- |
-| Chart\|xls-biff-feature-embedded-chart-unprojected\|0x0809 | 1 |
-
-## Unsupported Projection Gap Details
-
-| Key | Count |
-| --- | --- |
-| Chart\|xls-biff-feature-embedded-chart-unprojected\|Chart:Embedded | 1 |
 
 ## File Format States
 
