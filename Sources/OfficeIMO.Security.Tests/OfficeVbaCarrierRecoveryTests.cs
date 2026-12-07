@@ -156,7 +156,8 @@ namespace OfficeIMO.Security.Tests {
             protected override PackagePart CreatePartCore(Uri uri, string contentType, CompressionOption compression) {
                 return Wrap(_storage.CreatePart(uri, contentType, compression));
             }
-            protected override PackagePart GetPartCore(Uri uri) => Wrap(_storage.GetPart(uri));
+            // Package.PartExists relies on this returning null for a missing part.
+            protected override PackagePart? GetPartCore(Uri uri) => _storage.PartExists(uri) ? Wrap(_storage.GetPart(uri)) : null;
             protected override PackagePart[] GetPartsCore() => _storage.GetParts().Select(Wrap).ToArray();
             protected override void DeletePartCore(Uri uri) {
                 if (FailDataDelete && _storage.PartExists(uri) && _storage.GetPart(uri).ContentType == "application/vnd.ms-word.vbaData+xml") {

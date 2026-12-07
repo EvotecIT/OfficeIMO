@@ -9,7 +9,7 @@ public sealed class XmlDigitalSignaturePolicyTests {
         byte[] signedXml = CreateSignature(certificate);
         byte[] unsupported = Encoding.UTF8.GetBytes(
             Encoding.UTF8.GetString(signedXml)
-                .Replace(XmlDigitalSignatureAlgorithms.RsaSha256, "urn:officeimo:unsupported-signature", StringComparison.Ordinal));
+                .Replace(XmlDigitalSignatureAlgorithms.RsaSha256, "urn:officeimo:unsupported-signature"));
         var request = new XmlDigitalSignatureVerificationRequest(unsupported, new[] { certificate }) {
             AllowedSignatureMethods = new[] { "urn:officeimo:unsupported-signature" }
         };
@@ -26,7 +26,7 @@ public sealed class XmlDigitalSignaturePolicyTests {
         byte[] signedXml = CreateSignature(certificate);
         byte[] unsupported = Encoding.UTF8.GetBytes(
             Encoding.UTF8.GetString(signedXml)
-                .Replace(XmlDigitalSignatureAlgorithms.Sha256, "urn:officeimo:unsupported-digest", StringComparison.Ordinal));
+                .Replace(XmlDigitalSignatureAlgorithms.Sha256, "urn:officeimo:unsupported-digest"));
         var request = new XmlDigitalSignatureVerificationRequest(unsupported, new[] { certificate }) {
             AllowedDigestMethods = new[] { "urn:officeimo:unsupported-digest" }
         };
