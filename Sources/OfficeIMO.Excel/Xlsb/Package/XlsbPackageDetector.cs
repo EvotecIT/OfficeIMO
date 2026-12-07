@@ -42,9 +42,8 @@ namespace OfficeIMO.Excel.Xlsb.Package {
             try {
                 // Detection can run before any load policy, so it never materializes more
                 // entries than the effective package entry limit allows.
-                OfficeArchiveSafety.ZipCentralDirectoryScanResult directory =
-                    OfficeArchiveSafety.ScanZipCentralDirectory(packageBytes, maxEntries);
-                if (!directory.IsValid || directory.LimitExceeded) {
+                // The workbook part of an XLSB is a ".bin" entry; a package without one is told apart by its names.
+                if (OfficeArchiveSafety.HasEntryName(packageBytes, maxEntries, IsRootBinaryPartName) != true) {
                     workbookPartName = null;
                     return false;
                 }
@@ -63,6 +62,16 @@ namespace OfficeIMO.Excel.Xlsb.Package {
                 workbookPartName = null;
                 return false;
             }
+        }
+
+        // FullName has no backslash and ends in ".bin". An ASCII name reads the same in UTF-8 and the legacy ZIP code
+        // page; any other name may still fold to ".bin" under OrdinalIgnoreCase, so the archive decides.
+        private static bool IsRootBinaryPartName(byte[] name) {
+            if (!OfficeArchiveSafety.IsAscii(name)) return true;
+            if (name.Length < 4 || Array.IndexOf(name, (byte)'\\') >= 0) return false;
+            int end = name.Length;
+            return name[end - 4] == (byte)'.' && (name[end - 3] | 0x20) == 'b' && (name[end - 2] | 0x20) == 'i'
+                && (name[end - 1] | 0x20) == 'n';
         }
 
         internal static bool TryFindWorkbookPart(ZipArchive archive, out string? workbookPartName) {

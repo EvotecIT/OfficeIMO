@@ -43,8 +43,9 @@ namespace OfficeIMO.Core.Internal {
                 cancellationToken.ThrowIfCancellationRequested();
                 return written == outputLength && reader.ConsumedBytes == count;
             } finally {
-                if (literalScratch != null) ArrayPool<int>.Shared.Return(literalScratch, clearArray: true);
-                if (distanceScratch != null) ArrayPool<int>.Shared.Return(distanceScratch, clearArray: true);
+                // GetFastLookup clears the part of a table it builds, so the tables go back as they are.
+                if (literalScratch != null) ArrayPool<int>.Shared.Return(literalScratch);
+                if (distanceScratch != null) ArrayPool<int>.Shared.Return(distanceScratch);
             }
         }
 

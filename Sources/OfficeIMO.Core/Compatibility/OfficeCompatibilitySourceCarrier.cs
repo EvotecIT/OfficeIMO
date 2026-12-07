@@ -149,6 +149,8 @@ internal static class OfficeCompatibilitySourceCarrier {
 
     internal static bool ContainsPackageCarrier(byte[]? packageBytes) {
         if (packageBytes == null || packageBytes.Length == 0) return false;
+        // Most packages carry nothing; their entry names say so without opening the archive.
+        if (OfficeArchiveSafety.HasEntryName(packageBytes, int.MaxValue, IsCarrierEntryName) == false) return false;
         using var input = new MemoryStream(packageBytes, writable: false);
         return ContainsPackageCarrierCore(input);
     }
@@ -259,6 +261,22 @@ internal static class OfficeCompatibilitySourceCarrier {
     private static bool IsCarrierPartName(string? path) {
         if (string.IsNullOrWhiteSpace(path)) return false;
         return IsPackageCarrierEntry(path!.TrimStart('/'));
+    }
+
+    // An ASCII name reads the same in UTF-8 and the legacy ZIP code page. Any other name may still fold to a carrier
+    // path under OrdinalIgnoreCase, so it counts as a possible match and the archive decides.
+    private static bool IsCarrierEntryName(byte[] name) =>
+        !OfficeArchiveSafety.IsAscii(name)
+        || AsciiEqualsIgnoreCase(name, PackageMetadataPath) || AsciiEqualsIgnoreCase(name, PackagePayloadPath);
+
+    private static bool AsciiEqualsIgnoreCase(byte[] name, string path) {
+        if (name.Length != path.Length) return false;
+        for (int index = 0; index < name.Length; index++) {
+            int left = name[index], right = path[index];
+            if (left == right) continue;
+            if ((uint)((left | 0x20) - 'a') > 'z' - 'a' || (left | 0x20) != (right | 0x20)) return false;
+        }
+        return true;
     }
 
     private static ZipArchiveEntry? FindEntry(ZipArchive archive, string path) => archive.Entries

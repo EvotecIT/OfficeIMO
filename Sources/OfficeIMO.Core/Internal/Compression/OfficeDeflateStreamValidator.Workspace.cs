@@ -27,7 +27,7 @@ namespace OfficeIMO.Core.Internal {
                 int[]? buffer = _count < _highWater ? _arrays[_count] : null;
                 if (buffer == null || buffer.Length < length) {
 #if NET8_0_OR_GREATER
-                    if (buffer != null) ArrayPool<int>.Shared.Return(buffer, clearArray: true);
+                    if (buffer != null) ArrayPool<int>.Shared.Return(buffer);
                     buffer = ArrayPool<int>.Shared.Rent(Math.Max(1, length));
 #else
                     buffer = new int[length];
@@ -42,10 +42,11 @@ namespace OfficeIMO.Core.Internal {
 
             internal void Reset() => _count = 0;
 
+            // Every table is cleared when it is rented, so the tables go back as they are.
             public void Dispose() {
 #if NET8_0_OR_GREATER
                 for (int index = 0; index < _highWater; index++)
-                    ArrayPool<int>.Shared.Return(_arrays[index], clearArray: true);
+                    ArrayPool<int>.Shared.Return(_arrays[index]);
                 ArrayPool<int[]>.Shared.Return(_arrays, clearArray: true);
 #endif
             }
