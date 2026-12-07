@@ -48,9 +48,10 @@ if (Directory.Exists(args[0])) {
 
 if (outputFolder != null) {
     // Same-named documents in different folders would overwrite each other's PDF.
-    string? duplicate = inputs.GroupBy(input => input.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(group => group.Count() > 1)?.Key;
+    string? duplicate = inputs.GroupBy(input => Path.GetFullPath(Path.Combine(outputFolder, input.Name + ".pdf")), StringComparer.OrdinalIgnoreCase)
+        .FirstOrDefault(group => group.Count() > 1)?.Key;
     if (duplicate != null) {
-        Console.Error.WriteLine($"Two inputs share the output name '{duplicate}'; name them in a list file to write PDFs.");
+        Console.Error.WriteLine($"Two inputs would write the same PDF '{duplicate}'; name them apart in a list file.");
         return 2;
     }
     Directory.CreateDirectory(outputFolder);
