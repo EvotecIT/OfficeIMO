@@ -128,6 +128,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
         }
 
         PdfGlyphRun result;
+        // Read before the usage is applied: a reset after this leaves a stale marker, which only replays again.
+        object generation = Volatile.Read(ref _usageGeneration);
         _glyphUsageCapture = capture;
         try {
             result = ShapeUncachedText(text, shapingOptions);
@@ -140,7 +142,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         if (memoize && !result.HasMissingGlyphs) {
             var shaped = new ShapedRun(result, capture.Records.ToArray(),
                 capture.ProviderCalls?.ToArray() ?? Array.Empty<(string, string, bool, bool)>());
-            if (options.RecordGlyphUsage) Volatile.Write(ref shaped.UsageAppliedTo, Volatile.Read(ref _usageGeneration));
+            if (options.RecordGlyphUsage) Volatile.Write(ref shaped.UsageAppliedTo, generation);
             _shapedRuns.Add(text, options, shaped, result.Glyphs.Count);
         }
         return result;

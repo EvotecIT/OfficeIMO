@@ -175,11 +175,15 @@ internal sealed partial class WordPackageView {
     /// <summary>The main document part, or null when the package has none.</summary>
     internal WordPartView? Main {
         get {
-            if (!_mainRead) {
-                _mainRead = true;
-                if (_ownedMainName != null) _main = OwnedPart(_ownedMainName);
+            if (Volatile.Read(ref _mainRead)) return _main;
+            // The view is shared by concurrent readers, so the flag is set only once the part is assigned.
+            lock (_ownedParts) {
+                if (!_mainRead) {
+                    if (_ownedMainName != null) _main = OwnedPart(_ownedMainName);
+                    Volatile.Write(ref _mainRead, true);
+                }
+                return _main;
             }
-            return _main;
         }
     }
 
@@ -276,6 +280,9 @@ internal sealed partial class WordPartView {
             return tree == null ? default : new OfficeXmlNode(tree, tree.Root);
         }
     }
+
+    /// <summary>What the part's content is held as now, with its tree version; see <see cref="WordPartCache{T}"/>.</summary>
+    internal object? ContentState(out int version) => Package.OwnedPackage.GetPartContentState(PartName, out version);
 
     /// <summary>The root element when it has this name, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal OfficeXmlNode RootNamed(int namespaceId, string localName) {

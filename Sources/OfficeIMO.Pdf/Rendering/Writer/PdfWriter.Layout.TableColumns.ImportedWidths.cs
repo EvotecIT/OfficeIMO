@@ -115,7 +115,7 @@ internal static partial class PdfWriter {
                 }
                 segmentStart += segment.Text.Length;
             }
-            if (end < text.Length && lastSegment != null && Array.IndexOf(hyphens, end) >= 0)
+            if (end < text.Length && lastSegment != null && Array.BinarySearch(hyphens, end) >= 0)
                 width += MeasureRichText("-", lastSegment.Font, lastSegment.NamedFont,
                     lastSegment.FontSize, lastSegment.Baseline, options, lastSegment.FeatureSettings, lastSegment.HorizontalTextScaling, lastSegment.CharacterSpacing);
             // Only the chunk containing the marker spacer occupies the hanging
