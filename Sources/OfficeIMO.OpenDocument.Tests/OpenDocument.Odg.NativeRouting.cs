@@ -26,7 +26,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         var connector = page.Shapes.AddConnector(point, end.AddGluePoint(OdgGluePointAlignment.Left));
         string before = point.Element.ToString();
         connector.ConnectorKind = OdgConnectorKind.Standard;
-        connector.SetConnectorRoute(Route(new OfficePoint(50, 70), new OfficePoint(50, 160), new OfficePoint(300, 160), new OfficePoint(300, 120)));
+        connector.ConnectorRoute(Route(new OfficePoint(50, 70), new OfficePoint(50, 160), new OfficePoint(300, 160), new OfficePoint(300, 120)));
         connector.UseNativeThreeSegmentRouting();
         Assert.Equal(before, point.Element.ToString());
         AssertClose(new OfficePoint(50, 70), start.GluePoints.Last().Position);
@@ -46,7 +46,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         string aBefore = a.Element.ToString(), bBefore = b.Element.ToString(), otherBefore = other.ToXml().ToString();
         string styleBefore = document.Styles.Find(OdfStyleFamily.Graphic, styleName)!.Element.ToString();
         connector.ConnectorKind = OdgConnectorKind.Standard;
-        connector.SetConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 164), new OfficePoint(340, 164), new OfficePoint(340, 100)));
+        connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 164), new OfficePoint(340, 164), new OfficePoint(340, 100)));
         connector.UseNativeThreeSegmentRouting();
         Assert.Equal(aBefore, a.Element.ToString()); Assert.Equal(bBefore, b.Element.ToString());
         Assert.Equal(otherBefore, other.ToXml().ToString());
@@ -65,7 +65,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         connector.UseNativeThreeSegmentRouting();
         Assert.Equal(2, start.GluePoints.Count); Assert.Equal(2, end.GluePoints.Count);
         foreach (double lane in new[] { 40D, 164D, 40D, 164D }) {
-            connector.SetConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, lane), new OfficePoint(340, lane), new OfficePoint(340, 100)));
+            connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, lane), new OfficePoint(340, lane), new OfficePoint(340, 100)));
             connector.UseNativeThreeSegmentRouting();
         }
         Assert.Equal(3, start.GluePoints.Count); Assert.Equal(3, end.GluePoints.Count);
@@ -103,7 +103,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         var document = OdgDocument.Create(); var page = document.AddPage(); var shape = page.Shapes.AddRectangle(Rect(30, 80, 40, 40));
         var connector = page.Shapes.AddConnector(shape.AddGluePoint(OdgGluePointAlignment.Right), shape.AddGluePoint(OdgGluePointAlignment.Left));
         connector.ConnectorKind = OdgConnectorKind.Standard;
-        connector.SetConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 160), new OfficePoint(30, 160), new OfficePoint(30, 100)));
+        connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 160), new OfficePoint(30, 160), new OfficePoint(30, 100)));
         connector.UseNativeThreeSegmentRouting();
         Assert.Equal(4, shape.GluePoints.Count); Assert.Equal(4, shape.GluePoints.Select(point => point.Id).Distinct().Count());
         Assert.NotEqual((string?)connector.Element.Attribute(OdfNamespaces.Draw + "start-glue-point"), (string?)connector.Element.Attribute(OdfNamespaces.Draw + "end-glue-point"));
@@ -138,22 +138,22 @@ public class OpenDocumentOdgNativeRoutingTests {
         var start = page.Shapes.AddRectangle(Rect(30, 80, 40, 40)); var end = page.Shapes.AddRectangle(Rect(340, 80, 40, 40));
         var connector = page.Shapes.AddConnector(start.AddGluePoint(OdgGluePointAlignment.Right), end.AddGluePoint(OdgGluePointAlignment.Left));
         connector.ConnectorKind = OdgConnectorKind.Standard;
-        connector.SetConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 164), new OfficePoint(340, 164), new OfficePoint(340, 100)));
+        connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 164), new OfficePoint(340, 164), new OfficePoint(340, 100)));
         switch (failure) {
             case "free-end": connector.AttachEnd(null); break;
             case "curve": connector.ConnectorKind = OdgConnectorKind.Curve;
-                connector.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(70, 100), OfficePathCommand.CubicBezierTo(70, 164, 340, 164, 340, 100) }); break;
-            case "diagonal-departure": connector.SetConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(80, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
-            case "zero-departure": connector.SetConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 100), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
+                connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(70, 100), OfficePathCommand.CubicBezierTo(70, 164, 340, 164, 340, 100) }); break;
+            case "diagonal-departure": connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(80, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
+            case "zero-departure": connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 100), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
             case "transformed-end": end.Transform = "translate(10pt 20pt)";
-                connector.SetConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 164), new OfficePoint(350, 164), new OfficePoint(350, 120))); break;
+                connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 164), new OfficePoint(350, 164), new OfficePoint(350, 120))); break;
             case "transformed-text": connector.Transform = "translate(20pt 30pt)"; connector.Text = "Connector label"; break;
             case "offset-overflow": start.Bounds = Rect(70, -1e9, 1e9, 2e9); connector.AttachStart(start.AddGluePoint(OdgGluePointAlignment.Left));
-                connector.SetConnectorRoute(Route(new OfficePoint(70, 0), new OfficePoint(70, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
+                connector.ConnectorRoute(Route(new OfficePoint(70, 0), new OfficePoint(70, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
             case "radial-circle": start.Element.Name = OdfNamespaces.Draw + "circle";
                 start.Element.Attribute(OdfNamespaces.Svg + "width")!.Remove(); start.Element.Attribute(OdfNamespaces.Svg + "height")!.Remove();
                 start.Element.SetAttributeValue(OdfNamespaces.Svg + "r", "20pt");
-                connector.SetConnectorRoute(Route(new OfficePoint(30, 80), new OfficePoint(30, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
+                connector.ConnectorRoute(Route(new OfficePoint(30, 80), new OfficePoint(30, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
             case "grid-zero-departure": connector.Transform = "scale(0.001 0.001)";
                 connector.RouteOrthogonal(OdgConnectorRouteOrientation.VerticalFirst, offset: 0.05); break;
         }

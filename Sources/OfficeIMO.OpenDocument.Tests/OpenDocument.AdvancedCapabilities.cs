@@ -122,7 +122,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         OdtDocument text = OdtDocument.Create();
         text.AddParagraph("Text");
         OdsDocument sheet = OdsDocument.Create();
-        sheet.AddSheet("Data").Cell(0, 0).SetNumber(7D);
+        sheet.AddSheet("Data").Cell(0, 0).Number(7D);
         OdpPresentation slides = OdpPresentation.Create();
         slides.AddSlide("One").AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "Slide");
 

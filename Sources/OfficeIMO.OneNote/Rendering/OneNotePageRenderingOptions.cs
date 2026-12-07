@@ -6,6 +6,7 @@ namespace OfficeIMO.OneNote;
 internal delegate bool OneNoteImageSubstitution(byte[] bytes, string? contentType, out byte[] substitute, out string substituteContentType);
 
 /// <summary>Controls dependency-free OneNote page layout, rendering, and image export.</summary>
+[PowerForge.Fluent.Fluent]
 public class OneNotePageRenderingOptions : OfficeImageExportOptions {
     /// <summary>Default maximum logical width or height contributed by one embedded image.</summary>
     public const double DefaultMaximumImageDimensionPoints = 14_400D;

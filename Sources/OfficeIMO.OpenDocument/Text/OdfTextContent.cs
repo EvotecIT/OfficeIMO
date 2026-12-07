@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Native ODF paragraph or inline content. Edits stay in the owning document XML.</summary>
+[PowerForge.Fluent.Fluent]
 public abstract class OdfTextContent {
     internal readonly OdfDocument Document;
     internal readonly XElement Element;

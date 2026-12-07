@@ -1,6 +1,7 @@
 namespace OfficeIMO.Publisher;
 
 /// <summary>Native source-save fidelity, output bounds and destination-conflict policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PublisherSaveOptions {
     /// <summary>Allows prepared output with possible or unassessed loss. Unsupported edits and unsafe source carriers always fail.</summary>
     public bool AllowLoss { get; set; }

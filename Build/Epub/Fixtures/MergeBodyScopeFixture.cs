@@ -15,7 +15,7 @@ internal static class MergeBodyScopeFixture {
             book.SetContentXml(item.Item1, document);
         }
         if (merged) book.MergeChapters("one", "two", "second-start", new EpubChapterMergeOptions { PreserveBodyScopes = true });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Two text chapters with reciprocal navigation links. No images, flashing, motion or audio."

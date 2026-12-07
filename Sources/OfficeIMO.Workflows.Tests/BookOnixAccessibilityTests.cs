@@ -40,7 +40,7 @@ public sealed class BookOnixAccessibilityTests {
     [Fact]
     public void EpubAccessibilityMetadataNeverBecomesAnImplicitOnixAssertion() {
         var project = BookOnixTests.Project();
-        project.Publication.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        project.Publication.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["tableOfContents"], Hazards = ["none"], Summary = "Caller-provided EPUB description."
         });

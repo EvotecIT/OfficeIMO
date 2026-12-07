@@ -1,6 +1,7 @@
 namespace OfficeIMO.Epub;
 
 /// <summary>A human-readable subject with optional classification authority and code.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubSubjectMetadata {
     /// <summary>Human-readable heading.</summary>
     public string Text { get; set; } = string.Empty;

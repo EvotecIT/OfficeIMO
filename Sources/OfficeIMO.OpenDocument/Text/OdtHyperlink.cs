@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODT hyperlink. Targets are preserved and never fetched.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtHyperlink {
     private readonly OdtDocument _document;
     private XElement _element;

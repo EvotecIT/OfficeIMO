@@ -100,6 +100,7 @@ public sealed class OdpTableRow {
 }
 
 /// <summary>An XML-backed presentation table cell.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpTableCell {
     private readonly OdpPresentation _presentation; private XElement _element; private long _repeatOffset;
     private Func<OdfRepeatedElementPosition>? _resolveRowCell;

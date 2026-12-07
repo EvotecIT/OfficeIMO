@@ -17,6 +17,7 @@ public enum EpubTitleKind {
 }
 
 /// <summary>A title with its EPUB 3 classification, display order and sorting form.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubTitleMetadata {
     /// <summary>Title text.</summary>
     public string Text { get; set; } = string.Empty;

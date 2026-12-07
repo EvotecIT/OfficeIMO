@@ -93,7 +93,7 @@ public class OpenDocumentTextFormattingTests {
     public void OdsCellNativeDecorationScriptAndCaseStylesRoundTrip() {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Text").Cell(0, 0);
-        cell.SetString("Styled");
+        cell.Text("Styled");
         cell.UnderlineStyle = OdfTextDecorationStyle.Dotted;
         cell.UnderlineType = OdfTextDecorationType.Double;
         cell.LineThroughStyle = OdfTextDecorationStyle.Dash;

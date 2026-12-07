@@ -101,7 +101,7 @@ public sealed class EpubChapterMergeContracts {
         Assert.Equal("EPUB/merged.xhtml", merged.MergedEntries["EPUB/two.xhtml"]);
         Assert.Equal("EPUB/merged.xhtml", merged.RenamedEntries["EPUB/one.xhtml"]);
         merged.ThrowIfLoss();
-        book.SetNavigation(new[] { new EpubNavigationEntry("Third", "EPUB/three.xhtml") });
+        book.Navigation(new[] { new EpubNavigationEntry("Third", "EPUB/three.xhtml") });
         book.RemoveSpineItem(0); book.RemoveResource("one");
         var removed = book.Write().Report;
         Assert.Empty(removed.MergedEntries);

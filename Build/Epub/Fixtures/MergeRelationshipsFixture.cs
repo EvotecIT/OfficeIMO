@@ -32,7 +32,7 @@ internal static class MergeRelationshipsFixture {
             StylePolicy = EpubChapterMergeStylePolicy.AppendSecondStyles, RewriteChapterSelectors = true,
             SecondChapterIdMap = new Dictionary<string, string> { ["heading"] = "second-heading", ["column"] = "second-column" }
         });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Labelled sections and tables with repaired document-local references and navigation. No flashing, motion or audio."

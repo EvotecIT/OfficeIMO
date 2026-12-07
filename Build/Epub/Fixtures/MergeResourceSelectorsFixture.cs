@@ -42,7 +42,7 @@ internal static class MergeResourceSelectorsFixture {
             StylePolicy = EpubChapterMergeStylePolicy.AppendSecondStyles, RewriteChapterSelectors = true,
             SecondChapterIdMap = new Dictionary<string, string> { ["heading"] = "second-heading" }
         });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual", "visual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents", "alternativeText"], Hazards = ["none"],
             Summary = "Text chapters, descriptive image alternative text and repaired links. No flashing, motion or audio."

@@ -277,7 +277,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdsFontFallbackListSelectsOneExcelTypefaceAndReportsApproximation() {
         OdsDocument source = OdsDocument.Create();
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Fallback");
+        cell.Text("Fallback");
         cell.FontFamily = "'Liberation Sans', Arial, sans-serif";
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -615,7 +615,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdsRelativeTextMeasurementsAreOmittedAndReportedInsteadOfThrowing() {
         OdsDocument source = OdsDocument.Create();
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Body");
+        cell.Text("Body");
         cell.FontSize = OdfLength.Parse("120%");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -631,7 +631,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdsDecorationAndSmallCapsLossesUseSpecificDiagnostics() {
         OdsDocument source = OdsDocument.Create();
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Styled");
+        cell.Text("Styled");
         cell.Underline = true;
         cell.UnderlineStyle = OdfTextDecorationStyle.Wave;
         cell.SmallCaps = true;
@@ -826,7 +826,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void OdsToExcelRejectsCombinedAnnotationTextBeyondDecodedLimit() {
         OdsDocument source = OdsDocument.Create();
-        source.AddSheet("Data").Cell(0, 0).SetString("Cell");
+        source.AddSheet("Data").Cell(0, 0).Text("Cell");
         XElement cell = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
         for (int index = 0; index < 2; index++) {
@@ -845,7 +845,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void OdsToExcelCountsAnnotationMetadataInDecodedLimit() {
         OdsDocument source = OdsDocument.Create();
-        source.AddSheet("Data").Cell(0, 0).SetString("Cell");
+        source.AddSheet("Data").Cell(0, 0).Text("Cell");
         XElement cell = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
         cell.Add(new XElement(OdfNamespaces.Office + "annotation",
@@ -1071,8 +1071,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdsInternalLinkDoesNotMaskUnsupportedExternalDrawingResource() {
         OdsDocument template = OdsDocument.Create();
         OdsCell cell = template.AddSheet("Links").Cell(0, 0);
-        cell.SetString("Internal");
-        cell.SetHyperlink("Internal", "#$'Links'.A1");
+        cell.Text("Internal");
+        cell.Hyperlink("Internal", "#$'Links'.A1");
         byte[] package = RewriteXmlEntry(template.ToBytes(), "content.xml", document => {
             XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
             XNamespace xlink = "http://www.w3.org/1999/xlink";
@@ -1113,7 +1113,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void UnreadableAuxiliaryOdfXmlIsPropagatedIntoStrictConversionReport() {
         OdsDocument template = OdsDocument.Create();
-        template.AddSheet("Data").Cell(0, 0).SetString("Visible");
+        template.AddSheet("Data").Cell(0, 0).Text("Visible");
         byte[] package = OdfTestPackageRewriter.Rewrite(template.ToBytes(), new[] {
             new OdfTestPackageEntry("settings.xml", Encoding.UTF8.GetBytes("<broken"))
         });
@@ -1193,10 +1193,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void OdsToExcelCreatesInternalLinksWithoutLosingTypedValues() {
         OdsDocument source = OdsDocument.Create();
-        source.AddSheet("Target").Cell(0, 0).SetString("Destination");
+        source.AddSheet("Target").Cell(0, 0).Text("Destination");
         OdsCell linked = source.AddSheet("Links").Cell(0, 0);
-        linked.SetNumber(42D);
-        linked.SetHyperlink("Go", "#$'Target'.A1");
+        linked.Number(42D);
+        linked.Hyperlink("Go", "#$'Target'.A1");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -1212,8 +1212,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void OdsToExcelDecodesPercentEncodedInternalSheetLinks() {
         OdsDocument source = OdsDocument.Create();
-        source.AddSheet("Sales Data").Cell(0, 0).SetString("Destination");
-        source.AddSheet("Links").Cell(0, 0).SetHyperlink("Go", "#$'Sales%20Data'.A1");
+        source.AddSheet("Sales Data").Cell(0, 0).Text("Destination");
+        source.AddSheet("Links").Cell(0, 0).Hyperlink("Go", "#$'Sales%20Data'.A1");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -1230,10 +1230,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void OdsToExcelPreservesNamedRangeHyperlinkFragments() {
         OdsDocument source = OdsDocument.Create();
-        source.AddSheet("Target").Cell(0, 0).SetString("Destination");
+        source.AddSheet("Target").Cell(0, 0).Text("Destination");
         source.AddNamedRange("MyRange", "$'Target'.A1");
         OdsCell linked = source.AddSheet("Links").Cell(0, 0);
-        linked.SetHyperlink("Go", "#MyRange");
+        linked.Hyperlink("Go", "#MyRange");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -1251,13 +1251,13 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdsToExcelRewritesReferencesToSanitizedNamedRanges() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet targetSheet = source.AddSheet("Target");
-        targetSheet.Cell(0, 0).SetNumber(1D);
-        targetSheet.Cell(1, 0).SetNumber(2D);
+        targetSheet.Cell(0, 0).Number(1D);
+        targetSheet.Cell(1, 0).Number(2D);
         source.AddNamedRange("R1C1", "$'Target'.A1");
         source.AddNamedRange("_R1C1", "$'Target'.A2");
         OdsSheet links = source.AddSheet("Links");
         links.Cell(0, 0).Formula = "of:=R1C1+_R1C1";
-        links.Cell(0, 1).SetHyperlink("Go", "#R1C1");
+        links.Cell(0, 1).Hyperlink("Go", "#R1C1");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -1281,7 +1281,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdsUnknownInternalHyperlinkFragmentIsOmittedAndReportedUnsupported() {
         OdsDocument source = OdsDocument.Create();
         OdsCell linked = source.AddSheet("Links").Cell(0, 0);
-        linked.SetHyperlink("Missing", "#Missing");
+        linked.Hyperlink("Missing", "#Missing");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -1312,8 +1312,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdsToExcelPreservesRelativeExternalLinksAndMissingStyles() {
         OdsDocument template = OdsDocument.Create();
         OdsCell linked = template.AddSheet("Links").Cell(0, 0);
-        linked.SetString("Docs");
-        linked.SetHyperlink("Docs", "docs/page.html");
+        linked.Text("Docs");
+        linked.Hyperlink("Docs", "docs/page.html");
         OdsDocument source = OdsDocument.Load(new MemoryStream(RemovePackageEntry(template.ToBytes(), "styles.xml")));
 
         using ExcelDocument target = source.ToExcel();
@@ -1365,7 +1365,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdsToExcelPrefersContentScopedDuplicateDataStyle() {
         OdsDocument template = OdsDocument.Create();
         template.AddNumberStyle("Amount", 2);
-        template.AddSheet("Data").Cell(0, 0).SetNumber(12.5);
+        template.AddSheet("Data").Cell(0, 0).Number(12.5);
         byte[] package = RewriteXmlEntry(template.ToBytes(), "styles.xml", document => {
             XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
             XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";

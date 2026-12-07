@@ -15,7 +15,7 @@ internal static class MergeIdentifierFixture {
         book.MergeChapters("one", "two", "second-start", new EpubChapterMergeOptions {
             SecondChapterIdMap = new Dictionary<string, string> { ["heading"] = "second-heading", ["description"] = "second-description" }
         });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Two merged text chapters with distinct heading identifiers, repaired links and section labels. No images, flashing, motion or audio."

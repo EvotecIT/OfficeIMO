@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An explicit native paragraph tab stop with optional text or line paint.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfTabStop {
     /// <summary>Creates an absolute tab position with left, center, right or character alignment.</summary>
     /// <remarks>The native type token is left, center, right or char. A char stop requires one Unicode scalar delimiter.</remarks>

@@ -66,7 +66,7 @@ public sealed class BookProjectTests {
         var publication = EpubPublication.Create("Book", "en", version: version);
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
-        publication.SetNavigation(new[] { new EpubNavigationEntry("One", "EPUB/one.xhtml"), new EpubNavigationEntry("Two", "EPUB/two.xhtml") }
+        publication.Navigation(new[] { new EpubNavigationEntry("One", "EPUB/one.xhtml"), new EpubNavigationEntry("Two", "EPUB/two.xhtml") }
             .Concat(Enumerable.Range(0, 10_000).Select(index => new EpubNavigationEntry("Section " + index, "EPUB/one.xhtml"))));
         var project = BookProject.FromEpub(publication.Write().Bytes);
         byte[] before = project.Export().Bytes;
@@ -98,7 +98,7 @@ public sealed class BookProjectTests {
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         var nested = new EpubNavigationEntry("Leaf", "EPUB/one.xhtml");
         for (int depth = 0; depth < 64; depth++) nested = new EpubNavigationEntry("Level " + depth, "EPUB/one.xhtml", [nested]);
-        publication.SetNavigation([nested]);
+        publication.Navigation([nested]);
         var project = BookProject.FromEpub(publication.Write().Bytes);
         byte[] before = project.Export().Bytes;
         Assert.Throws<InvalidDataException>(() => project.RenameChapter(0, "Changed"));
@@ -109,7 +109,7 @@ public sealed class BookProjectTests {
         var publication = EpubPublication.Create("Book", "en");
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
-        publication.SetNavigation([new("One", "EPUB/one.xhtml"), new("Two", "EPUB/two.xhtml")],
+        publication.Navigation([new("One", "EPUB/one.xhtml"), new("Two", "EPUB/two.xhtml")],
             Enumerable.Range(1, 10_000).Select(index => new EpubNavigationEntry(index.ToString(), "EPUB/one.xhtml")),
             [new("Start", "EPUB/one.xhtml", semanticType: "bodymatter")]);
         var project = BookProject.FromEpub(publication.Write().Bytes);
@@ -122,7 +122,7 @@ public sealed class BookProjectTests {
         var publication = EpubPublication.Create("Book", "en");
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<h1 id='one'>One</h1><h2 id='details'>Details</h2>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
-        publication.SetNavigation(new[] {
+        publication.Navigation(new[] {
             new EpubNavigationEntry("Two", "EPUB/two.xhtml", new[] { new EpubNavigationEntry("One", "EPUB/one.xhtml#one") }),
             new EpubNavigationEntry("Details", "EPUB/one.xhtml#details")
         });

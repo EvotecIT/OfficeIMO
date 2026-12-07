@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODT table.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtTable {
     private readonly OdtDocument _document;
     private readonly XElement _element;
@@ -161,6 +162,7 @@ public sealed class OdtTableRow {
 }
 
 /// <summary>An XML-backed ODT table cell.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtTableCell {
     private readonly OdtDocument _document;
     private XElement _element;

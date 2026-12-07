@@ -48,7 +48,7 @@ public sealed class DrawPdfTextPaintClippingTests {
         } else {
             var paragraph = shape.Paragraphs[0]; paragraph.Text = "A\tB";
             var style = source.Styles.CreateNamed("UnderlineLeader", OdfStyleFamily.Text); style.Underline = true;
-            paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(80)).WithLeader(".").WithLeaderTextStyle(style) });
+            paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(80)).WithLeader(".").WithLeaderTextStyle(style) });
             Verify(source, clipped, "B");
         }
     }

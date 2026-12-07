@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODP text box frame.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpTextBox : OdpShape {
     internal OdpTextBox(OdpPresentation presentation, XElement element) : base(presentation, element) { }
     private XElement TextBox => Element.Element(OdfNamespaces.Draw + "text-box") ?? throw new InvalidDataException("ODP text frame has no draw:text-box.");
@@ -35,6 +36,7 @@ public sealed class OdpTextBox : OdpShape {
 }
 
 /// <summary>An XML-backed presentation paragraph.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpParagraph {
     private readonly OdpPresentation _presentation;
     private XElement _element; private Func<XElement>? _materializeForEdit;
@@ -158,6 +160,7 @@ public sealed class OdpParagraph {
 }
 
 /// <summary>An XML-backed presentation inline text run.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpRun {
     private readonly OdpPresentation _presentation; private XElement _element; private Func<XElement>? _materializeForEdit;
     internal OdpRun(OdpPresentation presentation, XElement element, Func<XElement>? materializeForEdit = null) { _presentation = presentation; _element = element; _materializeForEdit = materializeForEdit; }

@@ -16,7 +16,7 @@ public sealed class OpenDocumentOdgLineLeaderTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var paragraph = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Line").AddParagraph("A\tB");
         var stop = new OdfTabStop(OdfLength.Points(100));
-        paragraph.SetTabStops(new[] { stop.WithLineLeader(new OdfTabLineLeader(pattern, "double", "2pt", OdfColor.Parse("#0000ff"))) });
+        paragraph.TabStops(new[] { stop.WithLineLeader(new OdfTabLineLeader(pattern, "double", "2pt", OdfColor.Parse("#0000ff"))) });
         Assert.Null(stop.LineLeader);
         var imported = OdgDocument.Create(); imported.ImportPage(document, 0);
         document.ClonePage(0, "Cloned");
@@ -64,7 +64,7 @@ public sealed class OpenDocumentOdgLineLeaderTests {
     [Fact]
     public void TextStyleWithoutTextDoesNotSuppressLinesAndTypeNoneSuppressesPaint() {
         var document = OdgDocument.Create(); var paragraph = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8)).AddParagraph("A\tB");
-        paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLineLeader(new OdfTabLineLeader("wave", "none")) });
+        paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLineLeader(new OdfTabLineLeader("wave", "none")) });
         var element = paragraph.EnsureStyle().Element.Descendants(OdfNamespaces.Style + "tab-stop").Single();
         element.SetAttributeValue(OdfNamespaces.Style + "leader-text-style", "UnusedTextStyle");
         var result = document.Pages[0].ToDrawing();
@@ -85,7 +85,7 @@ public sealed class OpenDocumentOdgLineLeaderTests {
     public void UnsupportedWidthsPreserveSourceAndTabSpacingAndStrictProjectionRejects(string width) {
         Assert.ThrowsAny<ArgumentException>(() => new OdfTabLineLeader(width: width));
         var document = OdgDocument.Create(); var paragraph = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8)).AddParagraph("A\tB");
-        paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLineLeader(new OdfTabLineLeader()) });
+        paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLineLeader(new OdfTabLineLeader()) });
         var element = paragraph.EnsureStyle().Element.Descendants(OdfNamespaces.Style + "tab-stop").Single();
         element.SetAttributeValue(OdfNamespaces.Style + "leader-width", width);
         string before = document.GetXml("content.xml").ToString();

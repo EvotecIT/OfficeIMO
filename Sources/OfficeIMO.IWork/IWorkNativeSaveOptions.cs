@@ -1,6 +1,7 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>Operation limits and explicit cache acceptance for saving a loaded native iWork snapshot.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IWorkNativeSaveOptions {
     /// <summary>Gets or sets the maximum sum of captured file-entry bytes and the maximum encoded ZIP length, each applied separately.</summary>
     public int MaxPackageBytes { get; set; } = 64 * 1024 * 1024;

@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>A native hyperlink whose target is preserved without network access.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfTextHyperlink : OdfTextContent {
     /// <summary>Appends native text and returns this inline.</summary>
     public new OdfTextHyperlink AddText(string text) { base.AddText(text); return this; }

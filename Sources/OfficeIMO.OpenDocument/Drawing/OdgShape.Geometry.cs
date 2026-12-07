@@ -20,7 +20,8 @@ public sealed partial class OdgShape {
     /// <summary>Parsed path commands in view-box coordinates; SVG arcs and shorthand are normalized by the shared Drawing parser.</summary>
     public IReadOnlyList<OfficePathCommand> PathCommands => ParsePath(PathData);
     /// <summary>Replaces native path data using bounded shared Drawing commands.</summary>
-    public void SetPathCommands(IEnumerable<OfficePathCommand> commands) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPathCommands(IEnumerable<OfficePathCommand> commands) {
         RequirePath(); PathData = FormatCommands(commands);
     }
     /// <summary>Polygon or polyline vertices in integer view-box coordinates. The returned list is detached.</summary>
@@ -41,7 +42,8 @@ public sealed partial class OdgShape {
         }
     }
     /// <summary>Replaces polygon/polyline vertices. Coordinates must be signed 32-bit integers; at most 20,000 vertices are accepted.</summary>
-    public void SetPoints(IEnumerable<OfficePoint> points) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPoints(IEnumerable<OfficePoint> points) {
         RequirePoints(); string value = FormatPoints(points, ElementName == "polygon");
         Element.SetAttributeValue(OdfNamespaces.Draw + "points", value); Dirty();
     }

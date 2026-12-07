@@ -15,7 +15,7 @@ public sealed class NativeMathOperatorSpacingLossTests {
         var page = new OneNotePage { Title = "Math" };
         section.Pages.Add(page);
         if (entryPoint == "block-expression") {
-            page.DirectContent.Add(new OneNoteMath().SetExpression(expression));
+            page.DirectContent.Add(new OneNoteMath().Expression(expression));
         } else if (entryPoint == "block-mathml") {
             page.DirectContent.Add(new OneNoteMath { MathMl = mathMl });
         } else {

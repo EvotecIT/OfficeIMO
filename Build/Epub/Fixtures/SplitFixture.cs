@@ -9,7 +9,7 @@ internal static class SplitFixture {
             <h1 id='second'>Second section</h1><p>This section moves to a new resource. <a href='#first'>Return to the first section</a>.</p></section>
             """);
         book.AddChapter("references", "EPUB/back/references.xhtml", "References", "<h1>References</h1><p><a href='../text/chapter.xhtml#second'>Second section</a></p>");
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = new[] { "textual" }, SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
             Features = new[] { "structuralNavigation", "tableOfContents" }, Hazards = new[] { "none" },
             Summary = "Two linked sections split into consecutive chapters, with a repaired reference from another chapter. No images, flashing, motion, or audio."

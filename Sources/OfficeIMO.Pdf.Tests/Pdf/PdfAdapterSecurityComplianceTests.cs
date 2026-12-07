@@ -348,8 +348,8 @@ public class PdfAdapterSecurityComplianceTests {
     private static OdsDocument CreateOds(string route) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Proof");
-        sheet.Cell(0, 0).SetString(Marker(route));
-        sheet.Cell(1, 0).SetString("Adapter proof");
+        sheet.Cell(0, 0).Text(Marker(route));
+        sheet.Cell(1, 0).Text("Adapter proof");
         return document;
     }
 

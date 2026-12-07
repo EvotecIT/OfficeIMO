@@ -134,7 +134,7 @@ public sealed class OpenDocumentLeaderTextStyleTests {
     }
 
     private static void SetAutomaticLeader(OdfTextParagraph paragraph, string name) {
-        paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(80)).WithLeader(".") });
+        paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(80)).WithLeader(".") });
         OdfStyle style = paragraph.EnsureStyle();
         style.Element.Descendants(OdfNamespaces.Style + "tab-stop").Single().SetAttributeValue(OdfNamespaces.Style + "leader-text-style", name);
         paragraph.Document.MarkPartDirty(style.PartPath);

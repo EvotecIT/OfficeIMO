@@ -29,7 +29,7 @@ public sealed class OpenDocumentOdgTabLeaderTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var paragraph = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Leaders").AddParagraph("A\tB\tC\t123,45");
         var original = new OdfTabStop(OdfLength.Points(40));
-        paragraph.SetTabStops(new[] { original.WithLeader("."), new OdfTabStop(OdfLength.Points(90), "center").WithLeader("-"),
+        paragraph.TabStops(new[] { original.WithLeader("."), new OdfTabStop(OdfLength.Points(90), "center").WithLeader("-"),
             new OdfTabStop(OdfLength.Points(140), "right").WithLeader("_"), new OdfTabStop(OdfLength.Points(200), "char", ",").WithLeader(".") });
         Assert.Null(original.LeaderText);
         using var stream = new MemoryStream(); if (flat) document.SaveFlatXml(stream); else document.Save(stream); stream.Position = 0;
@@ -53,7 +53,7 @@ public sealed class OpenDocumentOdgTabLeaderTests {
     [InlineData(".", true, false)]
     public void TextTakesPrecedenceOverLinePatternsAndUnsupportedTextRetainsSpacing(string leader, bool separateStyle, bool supported) {
         var document = OdgDocument.Create(); var paragraph = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Leader").AddParagraph("A\tB");
-        paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(50)) });
+        paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(50)) });
         var stop = paragraph.EnsureStyle().Element.Descendants(OdfNamespaces.Style + "tab-stop").Single();
         stop.SetAttributeValue(OdfNamespaces.Style + "leader-text", leader);
         stop.SetAttributeValue(OdfNamespaces.Style + "leader-style", "wave");

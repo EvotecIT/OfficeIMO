@@ -3,6 +3,7 @@ using OfficeIMO.Spreadsheet;
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed conditional mapping from one ODF style to another.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfStyleMap {
     private readonly OdfDocument _document;
     private readonly XElement _element;

@@ -7,6 +7,7 @@ namespace OfficeIMO.Epub;
 /// A writable EPUB package retaining unknown XML and entry payloads. Instances are mutable and not thread-safe.
 /// Use <see cref="Read"/> to project the current publication through the existing extraction owner.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class EpubPublication {
     internal static readonly XNamespace Opf = "http://www.idpf.org/2007/opf";
     internal static readonly XNamespace Dc = "http://purl.org/dc/elements/1.1/";

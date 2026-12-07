@@ -9,6 +9,7 @@ public enum EpubCollectionKind {
 }
 
 /// <summary>Membership in a named EPUB 3 series or set, independent of spine order.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubCollectionMetadata {
     /// <summary>Collection display name.</summary>
     public string Name { get; set; } = string.Empty;

@@ -13,6 +13,7 @@ public enum EpubIdentifierKind {
 }
 
 /// <summary>An additional publication identifier. This does not select or replace the package identity.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubIdentifierMetadata {
     /// <summary>
     /// Identifier value. ISBNs accept ASCII spaces, hyphens and an optional urn:isbn: prefix;

@@ -10,7 +10,7 @@ public sealed class OdsContentSafetyInheritanceTests {
     [InlineData(true)]
     public void DeepRowAndColumnGroupsRemainInspectableWhenXmlDepthIsRaised(bool columnGroups) {
         OdsDocument document = OdsDocument.Create();
-        document.AddSheet("Data").Cell(0, 0).SetString("deep grouping payload");
+        document.AddSheet("Data").Cell(0, 0).Text("deep grouping payload");
         XElement table = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table").Single();
         XElement original = columnGroups
@@ -36,7 +36,7 @@ public sealed class OdsContentSafetyInheritanceTests {
     public void NestedHiddenColumnGroupConcealsCellText() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("group hidden payload");
+        sheet.Cell(0, 0).Text("group hidden payload");
         XElement table = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table").Single();
         table.Elements(OdfNamespaces.Table + "table-column").Remove();
@@ -55,7 +55,7 @@ public sealed class OdsContentSafetyInheritanceTests {
     public void NestedCollapsedColumnConcealsCellText() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("collapsed column payload");
+        sheet.Cell(0, 0).Text("collapsed column payload");
         XElement table = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table").Single();
         table.Elements(OdfNamespaces.Table + "table-column").Remove();
@@ -79,7 +79,7 @@ public sealed class OdsContentSafetyInheritanceTests {
         document.Package.MarkXmlDirty("styles.xml");
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Row(0).DefaultCellStyleName = style.Name;
-        sheet.Cell(0, 0).SetString("row style hidden payload");
+        sheet.Cell(0, 0).Text("row style hidden payload");
 
         OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
         Assert.Contains(report.Findings, finding =>
@@ -95,7 +95,7 @@ public sealed class OdsContentSafetyInheritanceTests {
             new XAttribute(OdfNamespaces.Text + "display", "none")));
         document.Package.MarkXmlDirty("styles.xml");
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("column style hidden payload");
+        sheet.Cell(0, 0).Text("column style hidden payload");
         XElement table = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table").Single();
         table.Elements(OdfNamespaces.Table + "table-column").Remove();
@@ -120,7 +120,7 @@ public sealed class OdsContentSafetyInheritanceTests {
             new XElement(OdfNamespaces.Style + "text-properties",
                 new XAttribute(OdfNamespaces.Text + "display", "none"))));
         document.Package.MarkXmlDirty("styles.xml");
-        document.AddSheet("Data").Cell(0, 0).SetString("family style hidden payload");
+        document.AddSheet("Data").Cell(0, 0).Text("family style hidden payload");
 
         OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
         Assert.Contains(report.Findings, finding =>
@@ -143,7 +143,7 @@ public sealed class OdsContentSafetyInheritanceTests {
             new XAttribute(OdfNamespaces.Fo + "background-color", "transparent")));
         document.Package.MarkXmlDirty("styles.xml");
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Visible on white");
+        cell.Text("Visible on white");
         cell.StyleName = overrideStyle.Name;
 
         OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
@@ -167,7 +167,7 @@ public sealed class OdsContentSafetyInheritanceTests {
             new XAttribute(OdfNamespaces.Fo + "background-color", "transparent")));
         document.Package.MarkXmlDirty("styles.xml");
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Visible on white");
+        cell.Text("Visible on white");
         cell.StyleName = overrideStyle.Name;
 
         OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
@@ -193,7 +193,7 @@ public sealed class OdsContentSafetyInheritanceTests {
             new XAttribute(OdfNamespaces.Fo + "background-color", "transparent")));
         document.Package.MarkXmlDirty("styles.xml");
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Black on black");
+        cell.Text("Black on black");
         cell.StyleName = overrideStyle.Name;
 
         OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
@@ -221,7 +221,7 @@ public sealed class OdsContentSafetyInheritanceTests {
             new XAttribute(OdfNamespaces.Fo + "background-color", "transparent")));
         document.Package.MarkXmlDirty("styles.xml");
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Black on black paragraph");
+        cell.Text("Black on black paragraph");
         cell.StyleName = overrideStyle.Name;
 
         OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());

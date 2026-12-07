@@ -55,7 +55,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
     [InlineData(1, ReaderProjection.TextAndMetadata)]
     public void JoinedNativeTextKeepsItsConfiguredCeilingThroughLoadedReader(int remaining, ReaderProjection projection) {
         const int maximum = 16 * 1024 * 1024;
-        OdsDocument document = OdsDocument.Create(); document.AddSheet("Data").Cell(0, 0).SetString("seed");
+        OdsDocument document = OdsDocument.Create(); document.AddSheet("Data").Cell(0, 0).Text("seed");
         XElement cell = document.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-cell").Single();
         cell.ReplaceNodes(new XElement(OdfNamespaces.Text + "p", new string(' ', maximum - remaining)),
             new XElement(OdfNamespaces.Text + "p", "b"));

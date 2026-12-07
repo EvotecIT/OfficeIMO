@@ -68,6 +68,7 @@ public sealed class OdsRowRun {
 }
 
 /// <summary>An editable ODS row after sparse run splitting.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdsRow {
     private readonly OdsDocument _document;
     private readonly XElement _element;

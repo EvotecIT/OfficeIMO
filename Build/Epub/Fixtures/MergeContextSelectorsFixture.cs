@@ -21,7 +21,7 @@ internal static class MergeContextSelectorsFixture {
             StylePolicy = EpubChapterMergeStylePolicy.AppendSecondStyles, RewriteChapterSelectors = true,
             SecondChapterIdMap = new Dictionary<string, string> { ["map"] = "second-map" }
         });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = new IReadOnlyList<string>[] { ["textual"] },
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Text describing preservation of styles across a chapter merge. The labelled output is static and has no interactive controls. No images, flashing, motion or audio."

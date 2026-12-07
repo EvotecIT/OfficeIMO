@@ -4,7 +4,7 @@ using System.Text;
 internal static class SvgPageFixture {
     internal static EpubPublication Create() {
         var book = EpubPublication.Create("SVG fixed-layout qualification", "en", "urn:officeimo:fixture:svg-page");
-        book.SetRenditionLayout(EpubRenditionLayout.PrePaginated);
+        book.RenditionLayout(EpubRenditionLayout.PrePaginated);
         book.Creator = "OfficeIMO validation";
         book.AddResource("page", "EPUB/page.svg", "image/svg+xml", Encoding.UTF8.GetBytes("""
             <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" xml:lang="en"
@@ -27,11 +27,11 @@ internal static class SvgPageFixture {
             </svg>
             """));
         book.AddSpineItem("page");
-        book.SetNavigation(new[] { new EpubNavigationEntry("SVG page", "EPUB/page.svg") });
+        book.Navigation(new[] { new EpubNavigationEntry("SVG page", "EPUB/page.svg") });
         book.SetFixedLayoutPage("page", new EpubFixedLayoutPage(800, 600) {
             Orientation = EpubPageOrientation.Landscape, Spread = EpubPageSpread.None, Side = EpubPageSide.Center
         });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = new[] { "visual", "textual" },
             SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "visual" } },
             Features = new[] { "alternativeText", "tableOfContents" },

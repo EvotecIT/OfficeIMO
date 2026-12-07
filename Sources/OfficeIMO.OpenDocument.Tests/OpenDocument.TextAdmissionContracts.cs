@@ -147,7 +147,7 @@ public sealed class OpenDocumentTextAdmissionContractTests {
         if (family == "odt") {
             var document = OdtDocument.Create(); document.AddParagraph("seed"); source = document;
         } else if (family == "ods") {
-            var document = OdsDocument.Create(); document.AddSheet("Data").Cell(0, 0).SetString("seed"); source = document;
+            var document = OdsDocument.Create(); document.AddSheet("Data").Cell(0, 0).Text("seed"); source = document;
         } else if (family == "odp") {
             var document = OdpPresentation.Create();
             document.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 3), "seed"); source = document;

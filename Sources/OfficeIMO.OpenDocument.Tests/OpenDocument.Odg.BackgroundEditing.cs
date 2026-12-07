@@ -94,9 +94,9 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     public void BitmapReplacementIsIndependentDeduplicatedAndRetainsOpacityAcrossContainers() {
         var document = Drawing(); var page = document.Pages[0];
         byte[] replacement = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-        page.Background.SetBitmap(Png); page.Background.FillOpacity = .5;
-        var copy = document.ClonePage(0); copy.Background.SetBitmap(Png); Assert.Single(document.PackageEntries, path => path.StartsWith("Pictures/", StringComparison.Ordinal));
-        Assert.NotEqual(page.Background.FillImageName, copy.Background.FillImageName); copy.Background.SetBitmap(replacement);
+        page.Background.Bitmap(Png); page.Background.FillOpacity = .5;
+        var copy = document.ClonePage(0); copy.Background.Bitmap(Png); Assert.Single(document.PackageEntries, path => path.StartsWith("Pictures/", StringComparison.Ordinal));
+        Assert.NotEqual(page.Background.FillImageName, copy.Background.FillImageName); copy.Background.Bitmap(replacement);
         Assert.Equal(2, document.PackageEntries.Count(path => path.StartsWith("Pictures/", StringComparison.Ordinal)));
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(Png, read.Pages[0].Background.GetBitmapBytes()); Assert.Equal(replacement, read.Pages[1].Background.GetBitmapBytes());
@@ -108,9 +108,9 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
 
     [Fact]
     public void AuthoredBackgroundResourcesAndMasterPaintImportWithoutChangingTheirSource() {
-        var source = Drawing(); var original = source.Pages[0]; original.Background.SetBitmap(Png); original.MasterBackground.FillColor = OdfColor.Parse("#e07020");
+        var source = Drawing(); var original = source.Pages[0]; original.Background.Bitmap(Png); original.MasterBackground.FillColor = OdfColor.Parse("#e07020");
         original.MasterBackgroundSize = OdgBackgroundSize.Full; string[] before = Parts(source);
-        var destination = Drawing(); destination.Pages[0].Background.SetBitmap(Png); var imported = destination.ImportPage(source, 0);
+        var destination = Drawing(); destination.Pages[0].Background.Bitmap(Png); var imported = destination.ImportPage(source, 0);
         Assert.Equal(before, Parts(source)); imported.Background.UseNoFill();
         foreach (var read in RoundTrips(destination)) {
             Assert.Equal(Png, read.Pages[0].Background.GetBitmapBytes()); Assert.Equal(OdfColor.Parse("#e07020"), read.Pages[1].MasterBackground.FillColor);
@@ -139,9 +139,9 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
                 case "opacity": page.Background.FillOpacity = double.NaN; break;
                 case "bands": page.Background.GradientStepCount = 2; break;
                 case "area": page.MasterBackgroundSize = (OdgBackgroundSize)99; break;
-                case "extension": page.Background.SetBitmap(Png, "background.jpg"); break;
-                case "payload": page.Background.SetBitmap(new byte[] { 1, 2, 3 }); break;
-                case "binding": page.Background.SetBitmap(Png); break;
+                case "extension": page.Background.Bitmap(Png, "background.jpg"); break;
+                case "payload": page.Background.Bitmap(new byte[] { 1, 2, 3 }); break;
+                case "binding": page.Background.Bitmap(Png); break;
             }
         });
         Assert.Equal(before, Parts(document)); Assert.Equal(entries, document.PackageEntries);
@@ -164,7 +164,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         document.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!.Remove();
         document.MarkPartDirty("content.xml"); document.MarkPartDirty("styles.xml");
         // Saving/loading exercises a valid producer input with optional containers omitted.
-        document = OdgDocument.Load(new MemoryStream(document.ToBytes())); document.Pages[0].Background.SetBitmap(Png);
+        document = OdgDocument.Load(new MemoryStream(document.ToBytes())); document.Pages[0].Background.Bitmap(Png);
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(Png, read.Pages[0].Background.GetBitmapBytes());
             XName[] content = read.GetXml("content.xml").Root!.Elements().Select(element => element.Name).ToArray();

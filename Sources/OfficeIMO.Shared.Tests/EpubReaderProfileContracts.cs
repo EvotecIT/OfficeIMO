@@ -22,7 +22,7 @@ public sealed class EpubReaderProfileContracts {
         }
         book.AddChapter("c", "EPUB/season.xhtml", "Season", "<h1 id='kobo.1.1'>Season</h1>" +
             "<p id='start'>Rain. Wind! <em>雪。晴れ。</em> <a href='#start'>Return</a></p>" + picture);
-        book.SetNavigation(new[] { new EpubNavigationEntry("Season", "EPUB/season.xhtml#start") });
+        book.Navigation(new[] { new EpubNavigationEntry("Season", "EPUB/season.xhtml#start") });
         XDocument original = book.GetContentXml("c");
         var options = new EpubSaveOptions { ReaderProfile = EpubReaderProfile.Kobo };
 

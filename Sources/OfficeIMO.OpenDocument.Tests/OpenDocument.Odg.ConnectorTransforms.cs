@@ -15,7 +15,7 @@ public class OpenDocumentOdgConnectorTransformTests {
         double m11, double m12, double m21, double m22, double x, double y) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var connector = page.Shapes.AddConnector(new OfficePoint(30, 40), new OfficePoint(250, 100), OdgConnectorKind.Curve);
-        connector.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(30, 40), OfficePathCommand.LineTo(30, 140),
+        connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(30, 40), OfficePathCommand.LineTo(30, 140),
             OfficePathCommand.QuadraticBezierTo(70, 160, 120, 80), OfficePathCommand.CubicBezierTo(140, 0, 200, 160, 250, 100) });
         connector.Name = "Retained connector"; connector.StrokeColor = OdfColor.Parse("BB2233"); connector.StrokeWidth = OdfLength.Points(2);
         connector.Element.Add(new System.Xml.Linq.XElement(OdfNamespaces.Svg + "title", "Route metadata"));
@@ -88,7 +88,7 @@ public class OpenDocumentOdgConnectorTransformTests {
             connector.UseNativeThreeSegmentRouting();
         } else {
             var route = connector.ConnectorRouteCommands;
-            connector.AttachStart(null); connector.AttachEnd(null); connector.SetConnectorRoute(route);
+            connector.AttachStart(null); connector.AttachEnd(null); connector.ConnectorRoute(route);
             connector.Transform = "translate(20pt 30pt)";
             connector.BakeConnectorTransform();
         }
@@ -112,9 +112,9 @@ public class OpenDocumentOdgConnectorTransformTests {
     [Fact]
     public void SharedRouteWriterRejectsNativeCoordinateOverflowBeforeReplacingSavedRoute() {
         var document = OdgDocument.Create(); var connector = document.AddPage().Shapes.AddConnector(new OfficePoint(10, 20), new OfficePoint(100, 80));
-        connector.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(10, 20), OfficePathCommand.LineTo(100, 80) });
+        connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(10, 20), OfficePathCommand.LineTo(100, 80) });
         string[] before = Parts(document);
-        Assert.Throws<ArgumentOutOfRangeException>(() => connector.SetConnectorRoute(new[] {
+        Assert.Throws<ArgumentOutOfRangeException>(() => connector.ConnectorRoute(new[] {
             OfficePathCommand.MoveTo(1e9, 20), OfficePathCommand.LineTo(1e9 + 90, 80) }));
         Assert.Equal(before, Parts(document));
     }

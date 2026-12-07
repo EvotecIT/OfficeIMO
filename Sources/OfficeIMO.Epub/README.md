@@ -25,7 +25,7 @@ publication.AddStylesheet("style", "EPUB/style.css",
 publication.AddChapter("opening", "EPUB/opening.xhtml", "Opening",
     "<h1 id='opening'>Opening</h1><p>A chapter with <em>formatted</em> text.</p>",
     new[] { "style" });
-publication.SetNavigation(new[] {
+publication.Navigation(new[] {
     new EpubNavigationEntry("Opening", "EPUB/opening.xhtml#opening")
 });
 publication.Save("Field-guide.epub").ThrowIfLoss();

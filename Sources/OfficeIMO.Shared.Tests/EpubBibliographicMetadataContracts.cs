@@ -8,10 +8,10 @@ public sealed class EpubBibliographicMetadataContracts {
     [Fact]
     public void TitleVariantsAndPrimaryUpdatesRetainRefinementsAndOptionalFields() {
         var book = Book();
-        book.SetPrimaryTitle("main-title", new EpubTitleMetadata { Text = "The Book", Language = "en", FileAs = "Book, The", DisplaySequence = 1 });
+        book.PrimaryTitle("main-title", new EpubTitleMetadata { Text = "The Book", Language = "en", FileAs = "Book, The", DisplaySequence = 1 });
         book.AddMetadataProperty("alternate-script", "Das Buch", "#main-title");
         book.AddTitle("subtitle", new EpubTitleMetadata { Text = "An introduction", Kind = EpubTitleKind.Subtitle, DisplaySequence = 2 });
-        book.SetPrimaryTitle("main-title", new EpubTitleMetadata { Text = "The Revised Book" });
+        book.PrimaryTitle("main-title", new EpubTitleMetadata { Text = "The Revised Book" });
         var read = Reopen(book);
         Assert.Equal("The Revised Book", book.Title);
         var primary = Assert.Single(read.Metadata, entry => entry.Id == "main-title");
@@ -22,7 +22,7 @@ public sealed class EpubBibliographicMetadataContracts {
         Assert.Equal("main", Assert.Single(read.Metadata, entry => entry.Refines == "#main-title" && entry.Property == "title-type").Value);
         Assert.Contains(read.Metadata, entry => entry.Refines == "#subtitle" && entry.Property == "title-type" && entry.Value == "subtitle");
         byte[] before = book.Write().Bytes;
-        Assert.Throws<ArgumentException>(() => book.SetPrimaryTitle("replacement-id", new EpubTitleMetadata { Text = "Broken reference" }));
+        Assert.Throws<ArgumentException>(() => book.PrimaryTitle("replacement-id", new EpubTitleMetadata { Text = "Broken reference" }));
         Assert.Throws<ArgumentException>(() => book.AddTitle("chapter", new EpubTitleMetadata { Text = "Duplicate id" }));
         Assert.Equal(before, book.Write().Bytes);
     }
@@ -67,11 +67,11 @@ public sealed class EpubBibliographicMetadataContracts {
         book.AddDublinCoreMetadata("publisher", "Primary publisher");
         book.AddDublinCoreMetadata("publisher", "Co-publisher");
         book.AddSubject("subject", new EpubSubjectMetadata { Text = "FICTION / General", Authority = "BISAC", Code = "FIC000000", Language = "en" });
-        book.SetPublicationDetails(new EpubPublicationDetails {
+        book.PublicationDetails(new EpubPublicationDetails {
             Publisher = "Updated publisher", Description = "An editorial description.", Rights = "Revised rights",
             PublicationDate = new DateTime(2026, 10, 5, 23, 59, 0, DateTimeKind.Local)
         });
-        book.SetPublicationDetails(new EpubPublicationDetails { Description = "Revised description." });
+        book.PublicationDetails(new EpubPublicationDetails { Description = "Revised description." });
         var metadata = Reopen(book).Metadata;
         Assert.Equal(new[] { "Updated publisher", "Co-publisher" }, metadata.Where(entry => entry.Name == "publisher").Select(entry => entry.Value));
         Assert.Contains(metadata, entry => entry.Name == "date" && entry.Value == "2026-10-05");
@@ -87,18 +87,18 @@ public sealed class EpubBibliographicMetadataContracts {
     [Fact]
     public void BlankPublicationDetailsRetainExistingValuesAndAreNotWritten() {
         var book = Book();
-        book.SetPublicationDetails(new EpubPublicationDetails { Publisher = "Kept publisher", Rights = "Kept rights" });
+        book.PublicationDetails(new EpubPublicationDetails { Publisher = "Kept publisher", Rights = "Kept rights" });
         byte[] before = book.Write().Bytes;
-        book.SetPublicationDetails(new EpubPublicationDetails { Publisher = "", Description = " \t", Rights = null });
+        book.PublicationDetails(new EpubPublicationDetails { Publisher = "", Description = " \t", Rights = null });
         Assert.Equal(before, book.Write().Bytes);
 
-        book.SetPublicationDetails(new EpubPublicationDetails { Publisher = "New publisher", Rights = " " });
+        book.PublicationDetails(new EpubPublicationDetails { Publisher = "New publisher", Rights = " " });
         var metadata = Reopen(book).Metadata;
         Assert.Equal(new[] { "New publisher" }, metadata.Where(entry => entry.Name == "publisher").Select(entry => entry.Value));
         Assert.Contains(metadata, entry => entry.Name == "rights" && entry.Value == "Kept rights");
 
         var fresh = Book();
-        fresh.SetPublicationDetails(new EpubPublicationDetails { Description = "", Publisher = null, PublicationDate = new DateTime(2026, 11, 25) });
+        fresh.PublicationDetails(new EpubPublicationDetails { Description = "", Publisher = null, PublicationDate = new DateTime(2026, 11, 25) });
         var freshMetadata = Reopen(fresh).Metadata;
         Assert.DoesNotContain(freshMetadata, entry => entry.Name is "description" or "publisher");
         Assert.Contains(freshMetadata, entry => entry.Name == "date" && entry.Value == "2026-11-25");
@@ -109,8 +109,8 @@ public sealed class EpubBibliographicMetadataContracts {
         byte[] input = Book().Write().Bytes;
         using var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);
         var limited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxExpandedBytes = zip.Entries.Sum(entry => entry.Length) + 40 });
-        Assert.Throws<InvalidDataException>(() => limited.SetPrimaryTitle("main-title", new EpubTitleMetadata { Text = "Replacement title", FileAs = "Title, replacement", DisplaySequence = 1 }));
-        Assert.Throws<InvalidDataException>(() => limited.SetPublicationDetails(new EpubPublicationDetails { Publisher = "Publisher", Rights = new string('r', 100) }));
+        Assert.Throws<InvalidDataException>(() => limited.PrimaryTitle("main-title", new EpubTitleMetadata { Text = "Replacement title", FileAs = "Title, replacement", DisplaySequence = 1 }));
+        Assert.Throws<InvalidDataException>(() => limited.PublicationDetails(new EpubPublicationDetails { Publisher = "Publisher", Rights = new string('r', 100) }));
         Assert.Throws<InvalidDataException>(() => limited.AddSubject("subject", new EpubSubjectMetadata { Text = "Fiction", Authority = "BISAC", Code = "FIC000000" }));
         Assert.Equal(input, limited.Write().Bytes);
         var book = Book();

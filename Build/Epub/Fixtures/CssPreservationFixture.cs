@@ -31,7 +31,7 @@ internal static class CssPreservationFixture {
         book.SetContentXml("two", second);
         book.MergeChapters("one", "two", "second-start", new EpubChapterMergeOptions { StylePolicy = EpubChapterMergeStylePolicy.AppendSecondStyles });
         book.RenameResource("texture", "EPUB/art/texture.svg");
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Two text chapters with headings and repaired navigation links. Background images are decorative; no flashing, motion or audio."

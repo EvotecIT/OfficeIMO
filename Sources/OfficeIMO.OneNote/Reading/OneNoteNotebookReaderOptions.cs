@@ -1,6 +1,7 @@
 namespace OfficeIMO.OneNote;
 
 /// <summary>Controls offline notebook and table-of-contents loading.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteNotebookReaderOptions {
     /// <summary>Default maximum nested section-group depth.</summary>
     public const int DefaultMaxSectionGroupDepth = 32;

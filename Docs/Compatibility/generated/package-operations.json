@@ -9950,7 +9950,7 @@
       "capabilityId":"iwork-native",
       "operation":"Create",
       "state":"Supported",
-      "publicApi":"IWorkPagesDocument.Create / AddParagraph / AddRichParagraph / CreateNumberedList / AddTable / AddImage / SetHeader / SetFooter; IWorkNumbersDocument.Create / AddSheet / AddTable / ToBytes / Save",
+      "publicApi":"IWorkPagesDocument.Create / AddParagraph / AddRichParagraph / CreateNumberedList / AddTable / AddImage / Header / Footer; IWorkNumbersDocument.Create / AddSheet / AddTable / ToBytes / Save",
       "evidence":"OfficeIMO.IWork.Tests creation contracts; native-exports/pages-created-v15.4.json, Pages table/image/list/header references and numbers-created-v14.5.json independent decoding and Apple open/edit/save/export evidence::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".numbers",".pages"],

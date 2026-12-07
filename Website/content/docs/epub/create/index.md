@@ -45,7 +45,7 @@ publication.AddChapter("on-call", "EPUB/on-call.xhtml", "On call",
     "<h1 id='on-call'>On call</h1><p>Escalate after fifteen minutes.</p>",
     new[] { "style" });
 
-publication.SetNavigation(new[] {
+publication.Navigation(new[] {
     new EpubNavigationEntry("Opening", "EPUB/opening.xhtml#opening"),
     new EpubNavigationEntry("On call", "EPUB/on-call.xhtml#on-call")
 });
@@ -70,7 +70,7 @@ New-OfficeEpub -Path .\Operations.epub -Title 'Operations handbook' -Author 'Pla
 
 ## Add a cover image
 
-`AddResource` copies image, font or media bytes into the package. `SetCoverImage` marks an existing image as the cover.
+`AddResource` copies image, font or media bytes into the package. `CoverImage` marks an existing image as the cover.
 
 ### C#
 
@@ -81,10 +81,10 @@ byte[] cover = File.ReadAllBytes("cover.png");
 
 EpubPublication publication = EpubPublication.Create("Guide", "en");
 publication.AddResource("cover", "EPUB/images/cover.png", "image/png", cover);
-publication.SetCoverImage("cover");
+publication.CoverImage("cover");
 publication.AddChapter("intro", "EPUB/intro.xhtml", "Introduction",
     "<h1>Introduction</h1><p><img src='images/cover.png' alt='Guide cover'/></p>");
-publication.SetNavigation(new[] { new EpubNavigationEntry("Introduction", "EPUB/intro.xhtml") });
+publication.Navigation(new[] { new EpubNavigationEntry("Introduction", "EPUB/intro.xhtml") });
 
 publication.Save("guide.epub").ThrowIfLoss();
 ```

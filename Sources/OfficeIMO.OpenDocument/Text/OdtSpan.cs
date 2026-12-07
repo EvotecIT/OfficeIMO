@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODT inline span.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtSpan {
     private readonly OdtDocument _document;
     private XElement _element;

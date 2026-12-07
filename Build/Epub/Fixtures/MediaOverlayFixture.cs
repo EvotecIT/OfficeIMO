@@ -57,7 +57,7 @@ internal static class MediaOverlayFixture {
             }
         });
         book.SetMetadataProperty("media:active-class", "narration-active");
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = new[] { "textual", "auditory" },
             SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
             Features = new[] { "structuralNavigation", "tableOfContents", "synchronizedAudioText" },

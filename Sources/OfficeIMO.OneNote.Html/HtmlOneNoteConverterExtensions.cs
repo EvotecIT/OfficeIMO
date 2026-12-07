@@ -222,7 +222,7 @@ public static partial class HtmlOneNoteConverterExtensions {
             if (sourceRun.DataAttributes.TryGetValue("data-officeimo-math-format", out string? mathFormat)
                 && string.Equals(mathFormat, "latex", StringComparison.OrdinalIgnoreCase)) {
                 try {
-                    run.SetMathExpression(OfficeMathMarkup.FromLatex(sourceRun.Text));
+                    run.MathExpression(OfficeMathMarkup.FromLatex(sourceRun.Text));
                 } catch (Exception exception) when (exception is FormatException || exception is ArgumentException) {
                     Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,
                         "Inline mathematical markup was retained as plain text because its LaTeX payload could not be parsed.",

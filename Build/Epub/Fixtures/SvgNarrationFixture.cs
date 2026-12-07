@@ -22,8 +22,8 @@ internal static class SvgNarrationFixture {
         else {
             book.AddResource("content", "EPUB/page.svg", "image/svg+xml", Encoding.UTF8.GetBytes(svg));
             book.AddSpineItem("content");
-            book.SetNavigation(new[] { new EpubNavigationEntry("Two narrated SVG sentences", "EPUB/page.svg") });
-            book.SetRenditionLayout(EpubRenditionLayout.PrePaginated);
+            book.Navigation(new[] { new EpubNavigationEntry("Two narrated SVG sentences", "EPUB/page.svg") });
+            book.RenditionLayout(EpubRenditionLayout.PrePaginated);
             book.SetFixedLayoutPage("content", new EpubFixedLayoutPage(1200, 300) { Spread = EpubPageSpread.None, Side = EpubPageSide.Center });
         }
         using var stream = typeof(SvgNarrationFixture).Assembly.GetManifestResourceStream("OfficeIMO.Epub.Fixtures.narration.mp3")!;
@@ -39,7 +39,7 @@ internal static class SvgNarrationFixture {
         book.AddMediaOverlay("content", "narration", "EPUB/overlays/narration.smil", Overlay(2.8));
         book.ReplaceMediaOverlay("narration", Overlay(2.85));
         book.SetMetadataProperty("media:active-class", "narration-active");
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = new[] { "textual", "visual", "auditory" },
             SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
             Features = new[] { "alternativeText", "tableOfContents", "synchronizedAudioText" },

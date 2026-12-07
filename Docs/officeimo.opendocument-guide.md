@@ -54,10 +54,10 @@ Create a sparse ODS workbook:
 ```csharp
 OdsDocument workbook = OdsDocument.Create();
 OdsSheet sheet = workbook.AddSheet("Metrics");
-sheet.Cell(0, 0).SetString("Name");
-sheet.Cell(0, 1).SetString("Value");
-sheet.Cell(1, 0).SetString("Revenue");
-sheet.Cell(1, 1).SetDecimal(42.5m);
+sheet.Cell(0, 0).Text("Name");
+sheet.Cell(0, 1).Text("Value");
+sheet.Cell(1, 0).Text("Revenue");
+sheet.Cell(1, 1).Decimal(42.5m);
 
 OdsCell total = sheet.Cell(2, 1);
 total.Formula = "of:=SUM([.B2:.B2])";
@@ -67,8 +67,8 @@ OdsValidation positive = workbook.AddValidation(
         OdsValidationValueKind.DecimalNumber,
         OdsValidationComparison.GreaterThan,
         "0"));
-positive.SetHelpMessage("Amount", "Enter a value greater than zero.");
-positive.SetErrorMessage("Invalid amount", "The amount must be positive.");
+positive.HelpMessage("Amount", "Enter a value greater than zero.");
+positive.ErrorMessage("Invalid amount", "The amount must be positive.");
 sheet.Cell(1, 1).ValidationName = positive.Name;
 OdsRecalculationReport calculation = workbook.Recalculate();
 if (calculation.FailedCells > 0) {
@@ -442,12 +442,12 @@ Label sizes resolve native percentages and bullet-relative sizing. Percentage `f
 ```csharp
 OdfTextParagraph prices = box.AddParagraph("Item\t123,45");
 prices.TextAlign = "right";
-prices.SetTabStops(new[] {
+prices.TabStops(new[] {
     new OdfTabStop(OdfLength.Centimeters(6), "char", ",").WithLeader(".")
 });
 ```
 
-`SetTabStops` replaces the paragraph's complete explicit set with at most 256 unique absolute positions. An empty set clears inherited explicit stops without editing the parent style. The native types are `left`, `center`, `right` and `char`; character stops require one Unicode scalar delimiter. `WithLeader` returns an independent stop with one non-control Unicode scalar for native `style:leader-text`; `null` removes it and SPACE leaves a blank gap. ODG and FODG save/reopen retain these declarations. Page cloning and import retain leader text-style references in their original automatic or common scope; missing dependencies reject import before either document changes.
+`TabStops` replaces the paragraph's complete explicit set with at most 256 unique absolute positions. An empty set clears inherited explicit stops without editing the parent style. The native types are `left`, `center`, `right` and `char`; character stops require one Unicode scalar delimiter. `WithLeader` returns an independent stop with one non-control Unicode scalar for native `style:leader-text`; `null` removes it and SPACE leaves a blank gap. ODG and FODG save/reopen retain these declarations. Page cloning and import retain leader text-style references in their original automatic or common scope; missing dependencies reject import before either document changes.
 
 `ToDrawing` resolves the nearest complete tab set, including an empty override, and measures following fields across styled runs. Default spacing and the inner/outer margin origin come from the default paragraph style; properties with these names in ordinary styles do not change the document defaults. For relative body tabs, a generated legacy list-body indent does not move the paragraph's original tab origin. When a modern list supplies an omitted paragraph margin, that effective margin remains the relative body-tab origin. An omitted distance uses 36 points with an approximation mapping. Unsupported or duplicate stops and writing directions receive loss mappings while supported text remains available. List-label tab interception remains separate from body tabs. Soft wrapping and tabs beyond the frame follow the shared Drawing overflow contract.
 
@@ -463,17 +463,17 @@ Bind a textual leader to a common or automatic text style:
 OdfStyle leaderStyle = drawing.Styles.CreateNamed("PriceLeader", OdfStyleFamily.Text);
 leaderStyle.Color = OdfColor.Parse("#0000FF");
 leaderStyle.FontSize = OdfLength.Parse("150%");
-prices.SetTabStops(new[] {
+prices.TabStops(new[] {
     new OdfTabStop(OdfLength.Centimeters(6), "char", ",").WithLeader(".").WithLeaderTextStyle(leaderStyle)
 });
 ```
 
-`SetTabStops` checks the style's family, document and package-part visibility before changing XML. Projection resolves common-only bindings from common/default styles and part-local bindings from automatic styles, including inherited graphic paragraph properties. Save/reopen, cloning and import retain the original binding across name collisions. The referenced parent chain overrides font family, size, foreground/opacity, bold/italic state, background, decorations and baseline; omitted properties inherit the actual tab run. Relative-only sizes multiply its font size; percentages above an absolute parent size become an absolute size. Text casing uses the existing Draw run profile; expansion beyond one Unicode scalar receives an unsupported mapping. Advanced decoration, script and font metrics retain the existing text loss reports. Separately styled glyphs receive an approximation mapping: the tested native Draw exporter ignores the binding and removes it on resave, so identical native appearance and binding retention are unqualified.
+`TabStops` checks the style's family, document and package-part visibility before changing XML. Projection resolves common-only bindings from common/default styles and part-local bindings from automatic styles, including inherited graphic paragraph properties. Save/reopen, cloning and import retain the original binding across name collisions. The referenced parent chain overrides font family, size, foreground/opacity, bold/italic state, background, decorations and baseline; omitted properties inherit the actual tab run. Relative-only sizes multiply its font size; percentages above an absolute parent size become an absolute size. Text casing uses the existing Draw run profile; expansion beyond one Unicode scalar receives an unsupported mapping. Advanced decoration, script and font metrics retain the existing text loss reports. Separately styled glyphs receive an approximation mapping: the tested native Draw exporter ignores the binding and removes it on resave, so identical native appearance and binding retention are unqualified.
 
 Use `WithLineLeader` to author native line declarations:
 
 ```csharp
-prices.SetTabStops(new[] {
+prices.TabStops(new[] {
     new OdfTabStop(OdfLength.Centimeters(6), "right").WithLineLeader(
         new OdfTabLineLeader("dot-dash", "double", "0.75pt", OdfColor.Parse("#0000FF")))
 });
@@ -508,14 +508,14 @@ using OfficeIMO.Drawing;
 
 OdgShape routed = page.Shapes.AddConnector(
     new OfficePoint(50, 80), new OfficePoint(250, 140), OdgConnectorKind.Curve);
-routed.SetConnectorRoute(new[] {
+routed.ConnectorRoute(new[] {
     OfficePathCommand.MoveTo(50, 80),
     OfficePathCommand.CubicBezierTo(120, 30, 180, 190, 250, 140)
 });
 IReadOnlyList<OfficePathCommand> route = routed.ConnectorRouteCommands;
 ```
 
-Route commands use the connector's coordinate space before its own and parent transforms. `SetConnectorRoute` accepts one open path, updates free endpoints, and requires attached ends to be within 0.1 point of their glue positions. Accepted attached ends are snapped to their glue positions before native-grid rounding. A `Line` connector accepts one straight segment; choose another kind before adding bends or curves. The writer rounds coordinates to the native 1/100 mm grid, requires signed 32-bit native coordinates and canvas dimensions, and replaces previous line-offset parameters. It shares the path limits of 20,000 commands and 1 MiB of native geometry text; invalid edits leave the previous route intact. Native applications may regenerate a saved route from its routing type and attachments. Changing a free endpoint, attachment, or routing type clears the saved route. Moving an attached shape can make a saved route stale: replace it explicitly or recalculate it in a native application. `ToDrawing` reports stale routes and non-straight connectors without a saved route instead of projecting incorrect geometry.
+Route commands use the connector's coordinate space before its own and parent transforms. `ConnectorRoute(...)` accepts one open path, updates free endpoints, and requires attached ends to be within 0.1 point of their glue positions. Accepted attached ends are snapped to their glue positions before native-grid rounding. A `Line` connector accepts one straight segment; choose another kind before adding bends or curves. The writer rounds coordinates to the native 1/100 mm grid, requires signed 32-bit native coordinates and canvas dimensions, and replaces previous line-offset parameters. It shares the path limits of 20,000 commands and 1 MiB of native geometry text; invalid edits leave the previous route intact. Native applications may regenerate a saved route from its routing type and attachments. Changing a free endpoint, attachment, or routing type clears the saved route. Moving an attached shape can make a saved route stale: replace it explicitly or recalculate it in a native application. `ToDrawing` reports stale routes and non-straight connectors without a saved route instead of projecting incorrect geometry.
 
 ### Partially attached straight connectors
 
@@ -523,7 +523,7 @@ After moving or resizing a target, save the current straight route before handin
 
 ```csharp
 connector.ConnectorKind = OdgConnectorKind.Line;
-connector.SetConnectorRoute(new[] {
+connector.ConnectorRoute(new[] {
     OfficePathCommand.MoveTo(connector.X1.ToPoints(), connector.Y1.ToPoints()),
     OfficePathCommand.LineTo(connector.X2.ToPoints(), connector.Y2.ToPoints())
 });
@@ -641,7 +641,7 @@ page.Shapes.AddRoundedRectangle(OdfRect.FromCentimeters(13, 8, 6, 3),
     OdfLength.Centimeters(0.4));
 ```
 
-`PathData` retains supplied SVG notation; `PathCommands` and `SetPathCommands` use shared Drawing commands and normalize shorthand and arcs. `AddPolygon`, `AddPolyline`, `Points`, and `SetPoints` use integer vertices. `ViewBox` requires signed 32-bit coordinates and positive integer dimensions; bounds provide the page position and scale, including a nonzero local origin. Geometry reads and edits accept at most 20,000 commands or vertices and 1 MiB of native geometry text. Invalid edits leave the previous geometry intact. `CornerRadius` sets circular rectangle corners; `CornerRadiusX` and `CornerRadiusY` set elliptical corners. Each form clears the alternate attributes when assigned.
+`PathData` retains supplied SVG notation; `PathCommands` and `PathCommands(...)` use shared Drawing commands and normalize shorthand and arcs. `AddPolygon`, `AddPolyline`, `Points`, and `Points(...)` use integer vertices. `ViewBox` requires signed 32-bit coordinates and positive integer dimensions; bounds provide the page position and scale, including a nonzero local origin. Geometry reads and edits accept at most 20,000 commands or vertices and 1 MiB of native geometry text. Invalid edits leave the previous geometry intact. `CornerRadius` sets circular rectangle corners; `CornerRadiusX` and `CornerRadiusY` set elliptical corners. Each form clears the alternate attributes when assigned.
 
 Create reusable native gradient fills:
 
@@ -756,7 +756,7 @@ Enhanced geometry and backgrounds outside their documented profiles retain separ
 
 ### Draw page backgrounds
 
-Use `page.Background` for page-local paint and `page.MasterBackground` for paint shared by every page referencing the master. Both expose `FillColor`, `FillGradientName`, `FillOpacity`, `GradientStepCount`, `SetBitmap(bytes, fileName)` and `GetBitmapBytes()`. `FillMode` and `FillImageName` describe the resolved native declarations in that owner's style chain. Page-local edits use copy-on-write for shared styles. Master edits affect all referencing pages; clone the master and assign its name before independent master edits.
+Use `page.Background` for page-local paint and `page.MasterBackground` for paint shared by every page referencing the master. Both expose `FillColor`, `FillGradientName`, `FillOpacity`, `GradientStepCount`, `Bitmap(bytes, fileName)` and `GetBitmapBytes()`. `FillMode` and `FillImageName` describe the resolved native declarations in that owner's style chain. Page-local edits use copy-on-write for shared styles. Master edits affect all referencing pages; clone the master and assign its name before independent master edits.
 
 ```csharp
 var drawing = OdgDocument.Create();
@@ -767,7 +767,7 @@ page.Background.FillColor = OdfColor.Parse("#DDEEFF");
 var copy = drawing.ClonePage(0, "Detail");
 copy.Background.UseNoFill(); // Uses the shared master paint.
 copy.MasterPageName = drawing.CloneMasterPage(page.MasterPageName, "DetailMaster");
-copy.MasterBackground.SetBitmap(File.ReadAllBytes("background.png"));
+copy.MasterBackground.Bitmap(File.ReadAllBytes("background.png"));
 copy.MasterBackground.FillOpacity = 0.5;
 drawing.Save("backgrounds.odg");
 drawing.SaveFlatXml("backgrounds.fodg");

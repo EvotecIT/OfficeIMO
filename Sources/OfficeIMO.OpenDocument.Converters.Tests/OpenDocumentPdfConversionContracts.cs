@@ -36,7 +36,7 @@ public sealed class OpenDocumentPdfConversionContracts {
     [Fact]
     public void OdsFacadeUsesExcelPdfEngineAndExposesInformationEvidence() {
         OdsDocument source = OdsDocument.Create();
-        source.AddSheet("Revenue").Cell(0, 0).SetString("Quarter total");
+        source.AddSheet("Revenue").Cell(0, 0).Text("Quarter total");
 
         using PdfDocument pdf = source.ToPdf(null, out OfficeConversionReport report);
         byte[] bytes = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true });
@@ -100,9 +100,9 @@ public sealed class OpenDocumentPdfConversionContracts {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Revenue");
         for (int row = 0; row < 60; row++) {
-            sheet.Cell(row, 0).SetString("Row " + (row + 1));
-            sheet.Cell(row, 1).SetNumber(row * 10);
-            sheet.Cell(row, 5).SetString("Outside " + (row + 1));
+            sheet.Cell(row, 0).Text("Row " + (row + 1));
+            sheet.Cell(row, 1).Number(row * 10);
+            sheet.Cell(row, 5).Text("Outside " + (row + 1));
         }
         sheet.PrintRanges = "Revenue.A1:Revenue.B3";
 

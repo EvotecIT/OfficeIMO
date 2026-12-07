@@ -13,7 +13,7 @@ public sealed class EpubWriterFeedbackContracts {
     public void CoverSelection_OmitsEmptyPropertyListsAndPreservesOtherProperties() {
         EpubPublication book = EpubWritingContracts.CreateBook();
         book.AddResource("cover", "EPUB/cover.png", "image/png", new byte[] { 1 });
-        book.SetCoverImage("cover");
+        book.CoverImage("cover");
         EpubPublication loaded = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
         Assert.DoesNotContain(loaded.GetPackageXml().Descendants().Attributes("properties"), attribute => string.IsNullOrWhiteSpace(attribute.Value));
         Assert.Equal("cover-image", loaded.Manifest.Single(item => item.Id == "cover").Properties);
@@ -98,7 +98,7 @@ public sealed class EpubWriterFeedbackContracts {
         package.Root!.Add(new XElement(Opf + "guide", new XAttribute(extension + "flag", "keep"),
             new XElement(extension + "data", "opaque"), new XElement(Opf + "reference", new XAttribute("type", "text"), new XAttribute("href", "first.xhtml"))));
         book = EpubPublication.Load(new MemoryStream(EpubWritingContracts.ReplaceEntry(source, book.PackagePath, Encoding.UTF8.GetBytes(package.ToString()))));
-        book.SetNavigation(new[] { new EpubNavigationEntry("Start", "EPUB/first.xhtml") }, landmarks: Array.Empty<EpubNavigationEntry>());
+        book.Navigation(new[] { new EpubNavigationEntry("Start", "EPUB/first.xhtml") }, landmarks: Array.Empty<EpubNavigationEntry>());
         EpubPublication loaded = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
         XElement guide = loaded.GetPackageXml().Root!.Element(Opf + "guide")!;
         Assert.NotNull(guide);
@@ -122,7 +122,7 @@ public sealed class EpubWriterFeedbackContracts {
             source = EpubWritingContracts.ReplaceEntry(source, book.PackagePath, Encoding.UTF8.GetBytes(package.ToString()));
         }
         book = EpubPublication.Load(new MemoryStream(source));
-        Assert.Throws<InvalidDataException>(() => book.SetNavigation(new[] { new EpubNavigationEntry("Outside", "EPUB/outside.xhtml") }));
+        Assert.Throws<InvalidDataException>(() => book.Navigation(new[] { new EpubNavigationEntry("Outside", "EPUB/outside.xhtml") }));
     }
 
     [Theory]
@@ -131,14 +131,14 @@ public sealed class EpubWriterFeedbackContracts {
     public void Navigation_RejectsEmptyTocWithoutChangingThePublication(EpubVersion version) {
         EpubPublication book = EpubWritingContracts.CreateBook(version);
         byte[] before = book.Write().Bytes;
-        Assert.Throws<InvalidDataException>(() => book.SetNavigation(Array.Empty<EpubNavigationEntry>()));
+        Assert.Throws<InvalidDataException>(() => book.Navigation(Array.Empty<EpubNavigationEntry>()));
         Assert.Equal(before, book.Write().Bytes);
     }
 
     [Fact]
     public void Landmarks_RequireSemanticTypesOnNestedLinks() {
         EpubPublication book = EpubWritingContracts.CreateBook();
-        Assert.Throws<InvalidDataException>(() => book.SetNavigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") },
+        Assert.Throws<InvalidDataException>(() => book.Navigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") },
             landmarks: new[] { new EpubNavigationEntry("Start", "EPUB/first.xhtml", new[] { new EpubNavigationEntry("Nested", "EPUB/second.xhtml") }, "bodymatter") }));
     }
 
@@ -244,7 +244,7 @@ public sealed class EpubWriterFeedbackContracts {
     [InlineData("tour")]
     public void Epub2_PreflightsRetainedNavigationTargetsAfterSpineEdits(string mechanism) {
         EpubPublication book = EpubWritingContracts.CreateBook(EpubVersion.Epub2);
-        if (mechanism != "toc") book.SetNavigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") },
+        if (mechanism != "toc") book.Navigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") },
             pageList: mechanism == "page-list" ? new[] { new EpubNavigationEntry("2", "EPUB/second.xhtml") } : null,
             landmarks: mechanism == "guide" ? new[] { new EpubNavigationEntry("Start", "EPUB/second.xhtml", semanticType: "text") } : null);
         if (mechanism == "tour") {

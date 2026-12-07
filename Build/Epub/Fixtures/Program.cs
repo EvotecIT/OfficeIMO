@@ -19,7 +19,7 @@ foreach (EpubTypographyProfile profile in Enum.GetValues<EpubTypographyProfile>(
         Identifier = "urn:officeimo:fixture:typography:" + name
     });
     imported.Report.ThrowIfLoss();
-    imported.Publication.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+    imported.Publication.AccessibilityMetadata(new EpubAccessibilityMetadata {
         AccessModes = new[] { "textual", "visual" }, SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
         Features = new[] { "structuralNavigation", "tableOfContents", "alternativeText" }, Hazards = new[] { "none" },
         Summary = "Prose, Arabic and Japanese text, a table, wrapping code, and a labelled vector. No flashing, motion, or audio."

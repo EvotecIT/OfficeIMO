@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OneNote;
 
 /// <summary>Selection and rendering options for section- and notebook-level page image export.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNotePageBatchRenderingOptions : OneNotePageRenderingOptions {
     /// <summary>Zero-based first page index in the flattened page sequence.</summary>
     public int PageIndex { get; set; }

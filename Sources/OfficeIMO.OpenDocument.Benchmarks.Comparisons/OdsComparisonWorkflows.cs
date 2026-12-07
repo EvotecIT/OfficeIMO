@@ -6,7 +6,7 @@ internal static class OdsComparisonWorkflows {
         OdsSheet sheet = document.AddSheet("Data");
         for (var row = 0; row < scale.Rows; row++) {
             for (var column = 0; column < scale.Columns; column++) {
-                sheet.Cell(row, column).SetString(OdsComparisonCorpus.Cell(row, column));
+                sheet.Cell(row, column).Text(OdsComparisonCorpus.Cell(row, column));
             }
         }
         return document.ToBytes();

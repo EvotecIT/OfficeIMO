@@ -8,7 +8,7 @@ public sealed class OpenDocumentFormulaTests {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
         cell.Formula = "of:=\"cached\"";
-        cell.SetString("cached");
+        cell.Text("cached");
 
         Assert.Equal("cached", (string?)document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single()
@@ -19,12 +19,12 @@ public sealed class OpenDocumentFormulaTests {
     public void FormulaMutationInvalidatesCachedValueAndAllowsExplicitReplacement() {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetNumber(42D);
+        cell.Number(42D);
 
         cell.Formula = "of:=1+1";
 
         Assert.Equal(OdsCellValueKind.Empty, cell.Value.Kind);
-        cell.SetNumber(2D);
+        cell.Number(2D);
         Assert.Equal(2D, cell.Value.AsDouble());
         Assert.Equal("of:=1+1", cell.Formula);
     }
@@ -34,9 +34,9 @@ public sealed class OpenDocumentFormulaTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet data = document.AddSheet("Data");
         OdsSheet other = document.AddSheet("Other");
-        data.Cell(0, 0).SetNumber(2D);
-        data.Cell(1, 0).SetNumber(3D);
-        other.Cell(0, 0).SetNumber(4D);
+        data.Cell(0, 0).Number(2D);
+        data.Cell(1, 0).Number(3D);
+        other.Cell(0, 0).Number(4D);
         data.Cell(0, 1).Formula = "of:=SUM([.A1:.A2])*2+POWER(2;3)+[$'Other'.$A$1]";
 
         OdsFormulaEvaluationResult result = OdsFormulaEvaluator.EvaluateCell(document, "Data", 0, 1);
@@ -70,7 +70,7 @@ public sealed class OpenDocumentFormulaTests {
     public void RecalculationUpdatesSuccessfulCachedValuesAndLeavesFailuresReported() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetNumber(4D);
+        sheet.Cell(0, 0).Number(4D);
         sheet.Cell(0, 1).Formula = "of:=[.A1]*3";
         sheet.Cell(0, 2).Formula = "of:=1/0";
 
@@ -88,9 +88,9 @@ public sealed class OpenDocumentFormulaTests {
     public void NumberSequencesDistinguishReferencesFromScalarArgumentsAndCountIgnoresErrors() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetBoolean(true);
-        sheet.Cell(1, 0).SetString("3");
-        sheet.Cell(2, 0).SetNumber(2D);
+        sheet.Cell(0, 0).Boolean(true);
+        sheet.Cell(1, 0).Text("3");
+        sheet.Cell(2, 0).Number(2D);
         sheet.Cell(3, 0).Formula = "of:=1/0";
 
         Assert.Equal(2D, OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=SUM([.A1:.A3])").Value.AsNumber());
@@ -104,7 +104,7 @@ public sealed class OpenDocumentFormulaTests {
     public void ConcatenationBoundsRejectExponentialDependenciesAndAggregateTextWork() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("abcdefgh");
+        sheet.Cell(0, 0).Text("abcdefgh");
         for (int row = 1; row < 16; row++) sheet.Cell(row, 0).Formula = $"of:=[.A{row}]&[.A{row}]";
         var options = new OdsFormulaEvaluationOptions { MaximumResultCharacters = 1000 };
         OdsFormulaEvaluationResult result = OdsFormulaEvaluator.EvaluateCell(document, "Data", 15, 0, options);

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Epub;
 
 /// <summary>Publisher-supplied discovery metadata. Values describe reviewed content; they do not certify accessibility.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubAccessibilityMetadata {
     /// <summary>Sensory modes required by the content, for example textual or visual.</summary>
     public IReadOnlyList<string> AccessModes { get; set; } = Array.Empty<string>();

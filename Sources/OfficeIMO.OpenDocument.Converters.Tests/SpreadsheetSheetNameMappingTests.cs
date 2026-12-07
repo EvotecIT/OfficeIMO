@@ -15,11 +15,11 @@ public sealed class SpreadsheetSheetNameMappingTests {
         OdsSheet first = source.AddSheet(sourceName);
         OdsSheet second = source.AddSheet("Source_2026");
         OdsSheet consumer = source.AddSheet("Summary");
-        first.Cell(0, 0).SetNumber(10);
-        second.Cell(0, 0).SetNumber(20);
+        first.Cell(0, 0).Number(10);
+        second.Cell(0, 0).Number(20);
         consumer.Cell(0, 0).Formula = "of:=[$'" + sourceName + "'.$A$1]+[$'Source_2026'.$A$1]";
         consumer.Cell(0, 1).Formula = "of:=\"" + sourceName + "\"";
-        consumer.Cell(1, 0).SetHyperlink("Link", "#$'" + sourceName + "'.A1");
+        consumer.Cell(1, 0).Hyperlink("Link", "#$'" + sourceName + "'.A1");
         source.AddNamedRange("Original", "$'" + sourceName + "'.$A$1");
         using ExcelDocument converted = source.ToExcel();
         using ExcelDocument result = ExcelDocument.Load(new MemoryStream(converted.ToBytes()));

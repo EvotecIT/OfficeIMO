@@ -77,7 +77,7 @@ public sealed partial class BookProject {
                     (item.Fragment == null ? string.Empty : "#" + Uri.EscapeDataString(item.Fragment)), Keep(item.Children), item.SemanticType);
             }
         }
-        proposed.SetNavigation(Keep(reading.TableOfContents), Keep(reading.PageList), Keep(reading.Landmarks));
+        proposed.Navigation(Keep(reading.TableOfContents), Keep(reading.PageList), Keep(reading.Landmarks));
         proposed.RemoveSpineItem(index); proposed.RemoveResource(id);
     }, cancellationToken);
 

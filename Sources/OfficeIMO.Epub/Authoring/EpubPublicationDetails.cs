@@ -1,6 +1,7 @@
 namespace OfficeIMO.Epub;
 
 /// <summary>Updates to primary descriptive Dublin Core values. Null, empty or whitespace-only fields retain existing values.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubPublicationDetails {
     /// <summary>Publisher name.</summary>
     public string? Publisher { get; set; }

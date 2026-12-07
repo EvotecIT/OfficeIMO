@@ -69,7 +69,7 @@ internal static class ManuscriptImportFixtures {
             VerifyReport(result.Report, expectedLoss);
             EpubPublication publication = result.Publication;
             if (publication.Spine.Count != expectedChapters) throw new InvalidDataException("Unexpected chapter count in the " + format + " manuscript.");
-            publication.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+            publication.AccessibilityMetadata(new EpubAccessibilityMetadata {
                 AccessModes = ["textual"],
                 SufficientAccessModes = [new[] { "textual" }],
                 Features = ["structuralNavigation", "tableOfContents"],

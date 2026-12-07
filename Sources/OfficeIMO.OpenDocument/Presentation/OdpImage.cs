@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODP image frame.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpImage : OdpShape {
     internal OdpImage(OdpPresentation presentation, XElement element) : base(presentation, element) { }
     /// <summary>Package-relative image path.</summary>

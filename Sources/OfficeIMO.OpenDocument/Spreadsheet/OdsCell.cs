@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODS cell produced without expanding surrounding repeat runs.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdsCell {
     private readonly OdsDocument _document;
     private readonly string? _inheritedStyleName;
@@ -135,7 +136,8 @@ public sealed class OdsCell {
     }
 
     /// <summary>Sets a string value and display text.</summary>
-    public void SetString(string? value) {
+    [PowerForge.Fluent.FluentMutator("Text")]
+    internal void SetString(string? value) {
         EnsureEditable();
         string text = value ?? string.Empty;
         ClearValueAttributes();
@@ -168,12 +170,15 @@ public sealed class OdsCell {
     }
 
     /// <summary>Sets a double value.</summary>
-    public void SetNumber(double value) => SetNumeric("float", OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture), value.ToString(CultureInfo.InvariantCulture));
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetNumber(double value) => SetNumeric("float", OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture), value.ToString(CultureInfo.InvariantCulture));
     /// <summary>Sets a decimal without a binary floating-point round trip.</summary>
-    public void SetDecimal(decimal value) => SetNumeric("float", value.ToString(CultureInfo.InvariantCulture), value.ToString(CultureInfo.InvariantCulture));
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDecimal(decimal value) => SetNumeric("float", value.ToString(CultureInfo.InvariantCulture), value.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>Sets a boolean value.</summary>
-    public void SetBoolean(bool value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetBoolean(bool value) {
         EnsureEditable(); ClearValueAttributes();
         string lexical = value ? "true" : "false";
         _element.SetAttributeValue(OdfNamespaces.Office + "value-type", "boolean");
@@ -182,7 +187,8 @@ public sealed class OdsCell {
     }
 
     /// <summary>Sets a local date or date-time value.</summary>
-    public void SetDate(DateTime value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDate(DateTime value) {
         string lexical = value.TimeOfDay == TimeSpan.Zero
             ? value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : value.ToString("yyyy-MM-ddTHH:mm:ss.fffffff", CultureInfo.InvariantCulture).TrimEnd('0').TrimEnd('.');
@@ -190,23 +196,28 @@ public sealed class OdsCell {
     }
 
     /// <summary>Sets an offset-aware date-time value.</summary>
-    public void SetDateTime(DateTimeOffset value) => SetDateLexical(value.ToString("o", CultureInfo.InvariantCulture), value.ToString("g", CultureInfo.InvariantCulture));
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDateTime(DateTimeOffset value) => SetDateLexical(value.ToString("o", CultureInfo.InvariantCulture), value.ToString("g", CultureInfo.InvariantCulture));
 
     /// <summary>Sets a time-of-day using the ODF duration representation.</summary>
-    public void SetTime(TimeSpan value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetTime(TimeSpan value) {
         if (value < TimeSpan.Zero || value >= TimeSpan.FromDays(1)) throw new ArgumentOutOfRangeException(nameof(value), "Time of day must be within one day.");
         SetDurationCore(value);
     }
 
     /// <summary>Sets a duration. ODF stores both time-of-day and duration values as ISO durations.</summary>
-    public void SetDuration(TimeSpan value) => SetDurationCore(value);
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDuration(TimeSpan value) => SetDurationCore(value);
 
     /// <summary>Sets a percentage from a fractional value, where 0.25 represents 25%.</summary>
-    public void SetPercentage(decimal value) => SetNumeric("percentage", value.ToString(CultureInfo.InvariantCulture),
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPercentage(decimal value) => SetNumeric("percentage", value.ToString(CultureInfo.InvariantCulture),
         (value * 100m).ToString(CultureInfo.InvariantCulture) + "%");
 
     /// <summary>Sets a currency amount and ISO currency code.</summary>
-    public void SetCurrency(decimal value, string currencyCode) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetCurrency(decimal value, string currencyCode) {
         ArgumentException.ThrowIfNullOrWhiteSpace(currencyCode);
         EnsureEditable(); ClearValueAttributes();
         string lexical = value.ToString(CultureInfo.InvariantCulture);
@@ -217,7 +228,8 @@ public sealed class OdsCell {
     }
 
     /// <summary>Sets a hyperlink display value without fetching its target.</summary>
-    public void SetHyperlink(string text, string href) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetHyperlink(string text, string href) {
         ArgumentException.ThrowIfNullOrWhiteSpace(href);
         EnsureEditable();
         if (_element.Attribute(OdfNamespaces.Office + "value-type") == null &&

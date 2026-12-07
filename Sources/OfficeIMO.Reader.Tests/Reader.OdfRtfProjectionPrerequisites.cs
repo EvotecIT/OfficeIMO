@@ -148,7 +148,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
     public void OpenDocumentProjectionKeepsLocatedTextAcrossRegisteredNativeKinds(string format) {
         OdfDocument document;
         if (format == "fodt") { OdtDocument text = OdtDocument.Create(); text.AddParagraph("visible text"); document = text; }
-        else if (format is "ods" or "fods") { OdsDocument sheets = OdsDocument.Create(); sheets.AddSheet("Data").Cell(0, 0).SetString("visible text"); document = sheets; }
+        else if (format is "ods" or "fods") { OdsDocument sheets = OdsDocument.Create(); sheets.AddSheet("Data").Cell(0, 0).Text("visible text"); document = sheets; }
         else if (format is "odp" or "fodp") { OdpPresentation slides = OdpPresentation.Create(); slides.AddSlide("Data").AddTextBox(OdfRect.FromCentimeters(1, 1, 3, 3), "visible text"); document = slides; }
         else { OdgDocument drawing = OdgDocument.Create(); drawing.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 3, 3), "visible text"); document = drawing; }
         byte[] bytes;

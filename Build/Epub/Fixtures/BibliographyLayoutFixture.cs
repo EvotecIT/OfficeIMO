@@ -44,7 +44,7 @@ internal static class BibliographyLayoutFixture {
         foreach (var entry in result.Bibliography) book.AddBibliographyEntry("references", "entries", entry.Key, entry.Content);
         book.LinkBibliographyEntry("source", "cite-one", "references", "one", "Return to source one citation");
         book.LinkBibliographyEntry("source", "cite-two", "references", "two", "Return to source two citation");
-        book.SetAccessibilityMetadata(new() {
+        book.AccessibilityMetadata(new() {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Two formatted references with separate source links and labelled return links. No images or audio."

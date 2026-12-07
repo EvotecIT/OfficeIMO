@@ -1,6 +1,7 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>Operation-level limits for template-free native Numbers creation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IWorkNumbersSaveOptions {
     /// <summary>Gets or sets the maximum sheet count.</summary>
     public int MaxSheets { get; set; } = 1_024;

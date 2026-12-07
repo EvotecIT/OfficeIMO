@@ -3,6 +3,7 @@ namespace OfficeIMO.OneNote;
 /// <summary>
 /// A OneNote notebook with ordered section groups and sections.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteNotebook {
     internal OneNoteExtendedGuid? TableOfContentsRootObjectId { get; set; }
     internal bool IsRootTableOfContentsComplete { get; private set; } = true;
@@ -57,6 +58,7 @@ public sealed class OneNoteNotebook {
 /// <summary>
 /// A nested section-group folder in a OneNote notebook.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteSectionGroup {
     internal OneNoteExtendedGuid? TableOfContentsRootObjectId { get; set; }
     internal bool IsContentComplete { get; set; } = true;
@@ -95,6 +97,7 @@ public sealed class OneNoteSectionGroup {
 /// <summary>
 /// A OneNote section and its ordered pages.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class OneNoteSection : IDisposable {
     internal OneNoteSectionPreservationState? PreservationState { get; set; }
 

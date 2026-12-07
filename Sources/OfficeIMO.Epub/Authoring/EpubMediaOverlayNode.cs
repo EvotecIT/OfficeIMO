@@ -1,6 +1,7 @@
 namespace OfficeIMO.Epub;
 
 /// <summary>A text-associated narration cue or nested sequence.</summary>
+[PowerForge.Fluent.Fluent]
 public abstract class EpubMediaOverlayNode {
     internal EpubMediaOverlayNode(string elementId) => ElementId = elementId ?? throw new ArgumentNullException(nameof(elementId));
     /// <summary>Existing unqualified id of an XHTML body element or a supported SVG element.</summary>

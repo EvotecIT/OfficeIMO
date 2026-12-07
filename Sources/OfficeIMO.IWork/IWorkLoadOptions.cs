@@ -1,6 +1,7 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>Bounds and preservation preferences applied while reading an iWork source.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IWorkLoadOptions {
     /// <summary>Gets or sets whether raw source records are included in the conversion report for inspection.</summary>
     public bool PreserveSourceRecords { get; set; } = true;

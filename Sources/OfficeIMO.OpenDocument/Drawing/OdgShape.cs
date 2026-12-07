@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>A Draw shape backed by its original XML, including elements outside the editable profile.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class OdgShape : OdfShape {
     internal OdgShape(OdgDocument document, XElement element) : base(document, element) { }
     /// <summary>Native element name, for example rect, ellipse, frame, line, or g.</summary>

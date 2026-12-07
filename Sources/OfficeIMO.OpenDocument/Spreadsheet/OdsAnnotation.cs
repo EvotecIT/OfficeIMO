@@ -3,6 +3,7 @@ using System.Globalization;
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>A spreadsheet cell annotation (the OpenDocument equivalent of an Excel note/comment).</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdsAnnotation {
     private readonly OdsDocument _document;
     private readonly XElement _element;

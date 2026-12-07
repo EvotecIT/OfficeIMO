@@ -56,8 +56,8 @@ using OfficeIMO.IWork;
 
 var document = IWorkPagesDocument.Create(); // US Letter, 72-point body margins
 // Pass width/height and four margins to Create for a different page layout.
-document.SetHeader(new IWorkTextRunData("Project report", "Arial", 14, "003366", bold: true), distancePoints: 30);
-document.SetFooter("Internal copy", distancePoints: 36);
+document.Header(new IWorkTextRunData("Project report", "Arial", 14, "003366", bold: true), distancePoints: 30);
+document.Footer("Internal copy", distancePoints: 36);
 document.AddParagraph("Project report", fontSizePoints: 24);
 document.AddRichParagraph(new[] {
     new IWorkTextRunData("Bold 😀", "Arial", 16, "003366", bold: true),
@@ -90,7 +90,7 @@ The writer creates its own native document, section, theme, style and text-stora
 
 Rich paragraphs snapshot immutable `IWorkTextRunData` runs. Plain runs explicitly clear decoration, and empty paragraphs retain their font metrics. Use the plain `AddParagraph(text, layout)` overload for TAB characters; public rich-run constructors reject them. Line breaks require separate paragraphs, and invalid UTF-16 is rejected. The receiving application flows the body over pages using its installed fonts; the writer does not measure pagination or embed fonts.
 
-`SetHeader` and `SetFooter` author one left-aligned paragraph in the single section, repeated on every page. Use a string with font/size/color arguments or one immutable `IWorkTextRunData` for decorations. Distances use points from the top or bottom page edge and must be nonnegative and smaller than the corresponding body margin. Text must contain at least one character and cannot contain tabs or line breaks; native wrapping depends on fonts and available width. `ClearHeader` and `ClearFooter` disable their area. Center/right positions, mixed runs, styled zero-length paragraphs, page-number fields and alternate first/even-page templates are not authored.
+`Header` and `Footer` author one left-aligned paragraph in the single section, repeated on every page. Use a string with font/size/color arguments or one immutable `IWorkTextRunData` for decorations. Distances use points from the top or bottom page edge and must be nonnegative and smaller than the corresponding body margin. Text must contain at least one character and cannot contain tabs or line breaks; native wrapping depends on fonts and available width. `ClearHeader` and `ClearFooter` disable their area. Center/right positions, mixed runs, styled zero-length paragraphs, page-number fields and alternate first/even-page templates are not authored.
 
 `AddTable` snapshots a scalar `IWorkTableData` grid with 1–256 rows and columns. Tables follow paragraphs and other tables in `BodyBlocks` order; each occupies its own body paragraph. Equal positive row and column dimensions must fit the page body. Cells share the requested font/size/color, white fill, black one-point grid, wrapping, top alignment and four-point padding. Formula-looking text remains literal. Names are distinct without regard to case; formulas, merges and per-cell styles are not authored. Numeric display formats use the [shared format API](#format-numeric-cells-in-new-tables).
 

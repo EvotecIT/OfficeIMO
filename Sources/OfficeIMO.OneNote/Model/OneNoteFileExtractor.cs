@@ -4,6 +4,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.OneNote;
 
 /// <summary>Selects which payloads <see cref="OneNoteFileExtractor"/> writes.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteFileExtractionOptions {
     /// <summary>Default largest payload written: 512 MiB.</summary>
     public const long DefaultMaxFileBytes = 512L * 1024L * 1024L;

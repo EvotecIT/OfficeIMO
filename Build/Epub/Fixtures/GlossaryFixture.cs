@@ -15,7 +15,7 @@ internal static class GlossaryFixture {
         book.AddGlossaryEntry("glossary", "terms", "spine", "Spine", "<p>The publication’s default reading order.</p>");
         book.LinkGlossaryTerm("source", "ref-one", "glossary", "reflowable", "Return to the first passage");
         book.LinkGlossaryTerm("source", "ref-two", "glossary", "reflowable", "Return to the second passage");
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = new[] { "textual" }, SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
             Features = new[] { "structuralNavigation", "tableOfContents" }, Hazards = new[] { "none" },
             Summary = "Two glossary terms with links from the chapter and labelled return links. No images, flashing, motion, or audio."

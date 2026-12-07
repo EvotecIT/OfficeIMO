@@ -135,17 +135,17 @@ internal sealed record PdfExtendedFormatConversionScenario(
     private static byte[] CreateOds() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Report");
-        sheet.Cell(0, 0).SetString(Heading);
-        sheet.Cell(1, 0).SetString("Record");
-        sheet.Cell(1, 1).SetString("Customer and description");
-        sheet.Cell(1, 2).SetString("Amount");
-        sheet.Cell(1, 3).SetString("Status");
+        sheet.Cell(0, 0).Text(Heading);
+        sheet.Cell(1, 0).Text("Record");
+        sheet.Cell(1, 1).Text("Customer and description");
+        sheet.Cell(1, 2).Text("Amount");
+        sheet.Cell(1, 3).Text("Status");
         for (int index = 1; index <= PdfFormatConversionRecordManifest.RecordCount; index++) {
             int row = index + 1;
-            sheet.Cell(row, 0).SetString(PdfFormatConversionRecordManifest.RecordMarker(index));
-            sheet.Cell(row, 1).SetString(PdfFormatConversionRecordManifest.CustomerMarker(index) + " " + PdfFormatConversionRecordManifest.Description);
-            sheet.Cell(row, 2).SetString(PdfFormatConversionRecordManifest.AmountMarker(index));
-            sheet.Cell(row, 3).SetString(PdfFormatConversionRecordManifest.StatusMarker(index));
+            sheet.Cell(row, 0).Text(PdfFormatConversionRecordManifest.RecordMarker(index));
+            sheet.Cell(row, 1).Text(PdfFormatConversionRecordManifest.CustomerMarker(index) + " " + PdfFormatConversionRecordManifest.Description);
+            sheet.Cell(row, 2).Text(PdfFormatConversionRecordManifest.AmountMarker(index));
+            sheet.Cell(row, 3).Text(PdfFormatConversionRecordManifest.StatusMarker(index));
         }
         return document.ToBytes();
     }

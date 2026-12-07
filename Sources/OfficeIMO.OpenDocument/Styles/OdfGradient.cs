@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed named native gradient shared by referencing shapes.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfGradient {
     private static readonly XNamespace LoExt = "urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0";
     private readonly OdfDocument _document;

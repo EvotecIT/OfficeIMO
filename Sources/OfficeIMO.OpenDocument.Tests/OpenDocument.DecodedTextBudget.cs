@@ -53,7 +53,7 @@ public sealed class OpenDocumentDecodedTextBudgetTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         OdsCell cell = sheet.Cell(0, 0);
-        cell.SetString("Header");
+        cell.Text("Header");
         cell.Element.Elements(OdfNamespaces.Text + "p").Remove();
         cell.Element.Add(ParagraphWithSpaces(HalfLimit), ParagraphWithSpaces(HalfLimit));
 

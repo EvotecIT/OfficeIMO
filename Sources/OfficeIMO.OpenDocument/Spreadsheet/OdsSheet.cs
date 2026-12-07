@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODS worksheet with sparse repeat-run editing.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class OdsSheet {
     /// <summary>Default maximum number of cells that one merge operation may materialize.</summary>
     public const long DefaultMaximumMergeCells = 100_000;

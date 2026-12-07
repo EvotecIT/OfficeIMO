@@ -306,7 +306,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         using var scope = new TempScope();
         string input = Path.Combine(scope.Path, "renamed.odt");
         OdsDocument spreadsheet = OdsDocument.Create();
-        spreadsheet.AddSheet("Data").Cell(0, 0).SetString("renamed");
+        spreadsheet.AddSheet("Data").Cell(0, 0).Text("renamed");
         spreadsheet.Save(input);
 
         OfficeProvenanceWorkflowResult result = await new OfficeWorkflowRunner().RunProvenanceAsync(

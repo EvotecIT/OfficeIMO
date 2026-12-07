@@ -126,7 +126,7 @@ public static partial class MobiReader {
             if (cover is >= 0 and < int.MaxValue) {
                 int imageIndex = cover.Value + 1;
                 if (_images.TryGetValue(imageIndex, out EpubManifestItem? image)) {
-                    book.SetCoverImage(image.Id);
+                    book.CoverImage(image.Id);
                     if (!_usedImages.Contains(imageIndex)) {
                         var coverBody = new XElement("div", new XElement("img",
                             new XAttribute("alt", book.Title + " cover"), new XAttribute("src", image.Href)));
@@ -152,7 +152,7 @@ public static partial class MobiReader {
                 }
             }
             var contents = BuildNavigation(navigation, parts);
-            if (contents.Count > 0) book.SetNavigation(contents);
+            if (contents.Count > 0) book.Navigation(contents);
 
             void AddPosition((int Part, int Offset) position) {
                 if (position.Part >= 0 && position.Part < parts.Length && position.Offset >= 0 &&

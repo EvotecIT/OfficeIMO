@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Publisher;
 
 /// <summary>Shared drawing settings for exporting a recovered publication page as SVG.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PublisherSvgOptions {
     /// <summary>Scale of the physical output surface. Drawing coordinates remain in points.</summary>
     public double Scale { get; set; } = 1;

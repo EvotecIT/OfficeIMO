@@ -13,6 +13,7 @@ public enum OdtFieldKind {
 }
 
 /// <summary>An XML-backed ODT field with cached display text.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtField {
     private readonly OdtDocument _document;
     private XElement _element;

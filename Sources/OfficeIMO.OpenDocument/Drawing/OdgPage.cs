@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>A drawing page. Page dimensions resolve through its referenced master and layout.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class OdgPage {
     private readonly OdgDocument _document;
     internal XElement Element { get; }

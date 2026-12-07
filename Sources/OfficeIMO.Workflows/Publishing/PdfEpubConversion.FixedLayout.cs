@@ -14,7 +14,7 @@ internal static partial class PdfEpubConversion {
         PdfDocumentProperties metadata = document.Properties;
         if (!string.IsNullOrWhiteSpace(metadata.Subject)) book.AddDublinCoreMetadata("description", metadata.Subject!);
         if (!string.IsNullOrWhiteSpace(metadata.Keywords)) book.AddDublinCoreMetadata("subject", metadata.Keywords!);
-        book.SetRenditionLayout(EpubRenditionLayout.PrePaginated);
+        book.RenditionLayout(EpubRenditionLayout.PrePaginated);
         var renderer = new FixedPageRenderer(document, options, maxOutputBytes, diagnostics);
         var pageList = new List<EpubNavigationEntry>(selected.Length);
         var firstOccurrence = new Dictionary<int, int>();
@@ -34,7 +34,7 @@ internal static partial class PdfEpubConversion {
 
         bool omitted = false;
         EpubNavigationEntry[] bookmarks = MapBookmarks(document.Outlines).Select(item => item.Entry).ToArray();
-        book.SetNavigation(bookmarks.Length == 0 ? pageList : bookmarks, pageList);
+        book.Navigation(bookmarks.Length == 0 ? pageList : bookmarks, pageList);
         if (omitted) diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_BOOKMARK_OMITTED", OfficeDiagnosticSeverity.Warning,
             "One or more PDF bookmarks have an unresolved or unselected destination or no title.",
             format: "PDF", lossKind: OfficeConversionLossKind.Omission));

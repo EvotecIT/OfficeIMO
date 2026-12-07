@@ -235,7 +235,7 @@ publication.AddStylesheet("style", "EPUB/style.css",
 publication.AddChapter("opening", "EPUB/opening.xhtml", "Opening",
     "<h1 id='opening'>Opening</h1><p>A chapter with <em>formatted</em> text.</p>",
     new[] { "style" });
-publication.SetNavigation(new[] {
+publication.Navigation(new[] {
     new EpubNavigationEntry("Opening", "EPUB/opening.xhtml#opening")
 });
 publication.AddMetadataProperty("schema:accessMode", "textual");
@@ -252,9 +252,9 @@ linear reading position. To create EPUB 2.0.1 with NCX navigation, pass
 `version: EpubVersion.Epub2` to `Create`.
 
 `AddResource` copies image, font, media, or other payload bytes into a manifest resource.
-`SetCoverImage` selects an existing image. Spine APIs edit positions without deduplicating
+`CoverImage` selects an existing image. Spine APIs edit positions without deduplicating
 repeated imported references. New positions require distinct manifest ids; repeated
-content needs a separate chapter resource. `SetNavigation` accepts hierarchical TOC entries, page-list entries,
+content needs a separate chapter resource. `Navigation` accepts hierarchical TOC entries, page-list entries,
 and landmarks (EPUB 2 uses NCX and guide references, with flat page-list and guide
 entries). Generated XHTML navigation links respect retained local HTML base URLs;
 navigation authoring rejects an external base that cannot address container content.
@@ -264,7 +264,7 @@ Clearing an EPUB 2 page list with retained headers or extension XML requires exp
 property; `AddMetadataProperty` adds repeatable values. `AddDublinCoreMetadata` adds
 contributors, languages, or other Dublin Core values with optional ids and language.
 EPUB 3 vocabulary prefixes, page progression, and rendition-layout declarations are
-available. `SetRenditionLayout` declares a package default; use
+available. `RenditionLayout` declares a package default; use
 [`SetFixedLayoutPage`](#fixed-layout-xhtml-pages) for an XHTML or SVG page canvas.
 
 Accessibility metadata describes supplied content and does not certify conformance.
@@ -418,7 +418,7 @@ For XHTML it creates a viewport, CSS page canvas and typed presentation override
 
 ```csharp
 // For an entirely fixed-layout book, declare the package default too.
-publication.SetRenditionLayout(EpubRenditionLayout.PrePaginated);
+publication.RenditionLayout(EpubRenditionLayout.PrePaginated);
 publication.AddChapter("plate", "EPUB/plate.xhtml", "Illustrated plate",
     "<main id='plate-content'>" +
     "<h1>Illustrated plate</h1><p>Selectable text in reading order.</p></main>");
@@ -431,7 +431,7 @@ publication.SetFixedLayoutPage("plate", new EpubFixedLayoutPage(800, 600) {
 ```
 
 For an SVG page, add an `image/svg+xml` resource with `AddResource`, place it in
-reading order with `AddSpineItem`, and include it in `SetNavigation`. The same
+reading order with `AddSpineItem`, and include it in `Navigation`. The same
 `SetFixedLayoutPage` call sets root `width`, `height` and `viewBox="0 0 width height"`
 and applies the spine overrides. It replaces any prior SVG viewport, including its
 origin; it does not translate or resize the artwork. Child elements, transforms,
@@ -950,7 +950,7 @@ collections. These append operations do not replace the primary `Creator` proper
 Titles, identifiers, subjects, and primary publication details have typed operations:
 
 ```csharp
-publication.SetPrimaryTitle("main-title", new EpubTitleMetadata {
+publication.PrimaryTitle("main-title", new EpubTitleMetadata {
     Text = "The Example Book", Kind = EpubTitleKind.Main,
     FileAs = "Example Book, The", DisplaySequence = 1, Language = "en"
 });
@@ -964,14 +964,14 @@ publication.AddIdentifier("isbn", new EpubIdentifierMetadata {
 publication.AddSubject("fiction", new EpubSubjectMetadata {
     Text = "FICTION / General", Authority = "BISAC", Code = "FIC000000"
 });
-publication.SetPublicationDetails(new EpubPublicationDetails {
+publication.PublicationDetails(new EpubPublicationDetails {
     Publisher = "Example Press", Description = "An illustrated introduction.",
     Rights = "Publisher-supplied rights statement.",
     PublicationDate = new DateTime(2026, 10, 5)
 });
 ```
 
-`SetPrimaryTitle` updates the first title; when it already has an identifier, supply
+`PrimaryTitle` updates the first title; when it already has an identifier, supply
 that same identifier to preserve inbound refinements. Null optional fields retain
 existing values. `AddTitle` appends a variant without replacing the first title;
 display sequence refines presentation order without reordering XML records.
@@ -983,7 +983,7 @@ identifier without a type refinement. Adding an identifier leaves the selected
 package identity unchanged. Neither registration nor ISBN range allocation is
 checked, and subject authority/code pairs are publisher-supplied classifications.
 
-`SetPublicationDetails` changes only supplied primary values in one atomic edit;
+`PublicationDetails` changes only supplied primary values in one atomic edit;
 null fields retain existing values and additional publishers/declarations remain.
 Publication dates use the supplied calendar date without a timezone conversion.
 All typed publishing operations above require EPUB 3. Use `AddDublinCoreMetadata`
@@ -1190,10 +1190,10 @@ speech aligns with text. Full SMIL schema validation and reader playback remain
 independent checks. `Write` preserves its existing save policy; callers use `Preflight`
 and inspect its findings before delivery.
 
-Supply publisher-reviewed discovery claims together with `SetAccessibilityMetadata`:
+Supply publisher-reviewed discovery claims together with `AccessibilityMetadata`:
 
 ```csharp
-publication.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+publication.AccessibilityMetadata(new EpubAccessibilityMetadata {
     AccessModes = new[] { "textual" },
     SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
     Features = new[] { "structuralNavigation", "tableOfContents" },
@@ -1312,7 +1312,7 @@ relationships, acyclic fallbacks, linear spine positions, navigation, direct con
 URLs, responsive image targets, and XHTML/SVG fragment ids. Imported packages need
 canonical, unique ZIP paths and a physically leading stored `mimetype` entry.
 Cover declarations are checked against the final manifest, including their image
-type and the EPUB 3 single-cover property. `SetCoverImage` also updates retained
+type and the EPUB 3 single-cover property. `CoverImage` also updates retained
 legacy cover metadata, so replacing a cover keeps both declarations consistent.
 Media-overlay associations require an
 EPUB 3 content document and a SMIL target. `AddMediaOverlay` validates its authored

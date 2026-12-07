@@ -33,9 +33,9 @@ internal static class OpenDocumentBenchmarkCorpus {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         for (var row = 0; row < scale.SpreadsheetRows; row++) {
-            sheet.Cell(row, 0).SetNumber(row + 1D);
+            sheet.Cell(row, 0).Number(row + 1D);
             for (var column = 1; column < scale.SpreadsheetColumns; column++) {
-                sheet.Cell(row, column).SetString($"R{row:D6}C{column:D2}");
+                sheet.Cell(row, column).Text($"R{row:D6}C{column:D2}");
             }
         }
         return document.ToBytes();

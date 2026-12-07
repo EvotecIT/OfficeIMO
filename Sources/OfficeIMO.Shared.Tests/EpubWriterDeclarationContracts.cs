@@ -41,7 +41,7 @@ public sealed class EpubWriterDeclarationContracts {
     public void CoverSelection_RevalidatesFinalTypeAfterImportAndMutation(EpubVersion version) {
         EpubPublication book = EpubWritingContracts.CreateBook(version);
         book.AddResource("cover", "EPUB/cover.png", "image/png", new byte[] { 1 });
-        book.SetCoverImage("cover");
+        book.CoverImage("cover");
         book = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
         book.Manifest.Single(item => item.Id == "cover").MediaType = "text/css";
         using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
@@ -106,7 +106,7 @@ public sealed class EpubWriterDeclarationContracts {
         EpubPublication book = EpubWritingContracts.CreateBook(version);
         book.AddResource("old-cover", "EPUB/old.png", "image/png", new byte[] { 1 });
         book.AddResource("new-cover", "EPUB/new.png", "image/png", new byte[] { 2 });
-        book.SetCoverImage("old-cover");
+        book.CoverImage("old-cover");
         XDocument package = book.GetPackageXml();
         XNamespace opf = "http://www.idpf.org/2007/opf";
         XElement metadata = package.Root!.Element(opf + "metadata")!;
@@ -114,7 +114,7 @@ public sealed class EpubWriterDeclarationContracts {
         metadata.Add(new XElement(opf + "meta", new XAttribute("name", "cover"), new XAttribute("content", "old-cover"), new XAttribute("id", "compat-cover")));
         byte[] source = EpubWritingContracts.ReplaceEntry(book.Write().Bytes, book.PackagePath, Encoding.UTF8.GetBytes(package.ToString()));
         book = EpubPublication.Load(new MemoryStream(source));
-        book.SetCoverImage("new-cover");
+        book.CoverImage("new-cover");
         book.RemoveResource("old-cover");
         EpubPublication output = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
         Assert.All(output.GetPackageXml().Root!.Element(opf + "metadata")!.Elements(opf + "meta").Where(meta => (string?)meta.Attribute("name") == "cover"),

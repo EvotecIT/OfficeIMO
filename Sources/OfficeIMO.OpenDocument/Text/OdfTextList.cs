@@ -24,6 +24,7 @@ public sealed class OdfTextList {
 }
 
 /// <summary>A native list item containing paragraphs and optionally nested lists.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfTextListItem {
     private readonly OdfDocument _document;
     private readonly XElement _element;

@@ -15,7 +15,7 @@ public sealed class MobiWriterTests {
         book.AddCreator("author2", new EpubContributorMetadata { Name = "Jo Chen" });
         byte[] cover = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(200, 300), OfficeImageExportFormat.Png);
         book.AddResource("cover", "EPUB/figures/cover.png", "image/png", cover);
-        book.SetCoverImage("cover");
+        book.CoverImage("cover");
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "OfficeIMOBaselineSans-Regular.ttf"));
         book.AddResource("font", "EPUB/fonts/reading.ttf", "font/ttf", font);
         book.AddStylesheet("reading", "EPUB/css/reading.css",
@@ -25,7 +25,7 @@ public sealed class MobiWriterTests {
             "<h1 id='start'>Canal</h1><h2 id='links'>Liens</h2><p><a href='two%2520canal.xhtml#écluse'>Traversez</a></p><h2 id='route'>Trajet</h2><p>" + longText + "</p>", new[] { "reading" });
         book.AddChapter("two", "EPUB/two%20canal.xhtml", "Sortie",
             "<p>Déjà passé 🙂.</p><h2 id='écluse'>Dernière écluse</h2><p><img src='figures/cover.png' alt='Canal' /></p><h3 id='arrivee'>Arrivée</h3>");
-        book.SetNavigation(new[] {
+        book.Navigation(new[] {
             new EpubNavigationEntry("Entrée", "EPUB/one.xhtml#start", new[] {
                 new EpubNavigationEntry("Liens", "EPUB/one.xhtml#links"),
                 new EpubNavigationEntry("Trajet", "EPUB/one.xhtml#route")

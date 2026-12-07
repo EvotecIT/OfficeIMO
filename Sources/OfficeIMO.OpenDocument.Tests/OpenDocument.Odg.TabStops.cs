@@ -28,7 +28,7 @@ public sealed class OpenDocumentOdgTabStopTests {
     public void TypedTabEditingRetainsAllAlignmentsAcrossPackageAndFlatRoundTrips(bool flat) {
         var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8));
         var p = shape.AddParagraph("A\tB\tC\t123,45");
-        p.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(40)), new OdfTabStop(OdfLength.Points(90), "center"),
+        p.TabStops(new[] { new OdfTabStop(OdfLength.Points(40)), new OdfTabStop(OdfLength.Points(90), "center"),
             new OdfTabStop(OdfLength.Points(140), "right"), new OdfTabStop(OdfLength.Points(200), "char", ",") });
         using var stream = new MemoryStream(); if (flat) document.SaveFlatXml(stream); else document.Save(stream); stream.Position = 0;
         var reopened = flat ? OdgDocument.LoadFlatXml(stream) : OdgDocument.Load(stream);
@@ -54,7 +54,7 @@ public sealed class OpenDocumentOdgTabStopTests {
                 new XAttribute(OdfNamespaces.Style + "tab-stop-distance", "25pt"), new XAttribute(OdfNamespaces.Text + "relative-tab-stop-position", "false"))));
         var inherited = Assert.Single(document.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0].TabStops!;
         Assert.Equal(70, Assert.Single(inherited.Stops).Position); Assert.Equal(25, inherited.DefaultInterval); Assert.Equal(-20, inherited.Origin);
-        p.SetTabStops(Array.Empty<OdfTabStop>());
+        p.TabStops(Array.Empty<OdfTabStop>());
         var cleared = Assert.Single(document.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0].TabStops!;
         Assert.Empty(cleared.Stops); Assert.Equal(25, cleared.DefaultInterval);
         Assert.Single(parent.Element.Descendants(OdfNamespaces.Style + "tab-stop"));
@@ -63,7 +63,7 @@ public sealed class OpenDocumentOdgTabStopTests {
     [Fact]
     public void UnsupportedLineLeadersAndInvalidStopsAreRetainedAndReportedWhileBodyProjects() {
         var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Tabs");
-        var p = shape.AddParagraph("A\tB"); p.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(50)) });
+        var p = shape.AddParagraph("A\tB"); p.TabStops(new[] { new OdfTabStop(OdfLength.Points(50)) });
         var container = p.EnsureStyle().ParagraphProperties!.Element(OdfNamespaces.Style + "tab-stops")!;
         container.Elements().Single().SetAttributeValue(OdfNamespaces.Style + "leader-style", "unknown-pattern");
         container.Add(new XElement(OdfNamespaces.Style + "tab-stop", new XAttribute(OdfNamespaces.Style + "position", "80%")));
@@ -73,7 +73,7 @@ public sealed class OpenDocumentOdgTabStopTests {
         Assert.Equal("A\tB", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
         Assert.Equal(before, document.GetXml("content.xml").ToString());
         Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
-        Assert.Throws<ArgumentException>(() => p.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(40)), new OdfTabStop(OdfLength.Points(40)) }));
+        Assert.Throws<ArgumentException>(() => p.TabStops(new[] { new OdfTabStop(OdfLength.Points(40)), new OdfTabStop(OdfLength.Points(40)) }));
         Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
 

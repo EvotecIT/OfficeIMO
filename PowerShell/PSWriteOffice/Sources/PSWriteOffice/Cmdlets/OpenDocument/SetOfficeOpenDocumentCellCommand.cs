@@ -45,22 +45,22 @@ public sealed class SetOfficeOpenDocumentCellCommand : PSCmdlet {
         object? value = Value is PSObject psObject ? psObject.BaseObject : Value;
         switch (value) {
             case null: cell.ClearValue(); break;
-            case bool boolean: cell.SetBoolean(boolean); break;
-            case sbyte number: cell.SetNumber(number); break;
-            case byte number: cell.SetNumber(number); break;
-            case short number: cell.SetNumber(number); break;
-            case ushort number: cell.SetNumber(number); break;
-            case int number: cell.SetNumber(number); break;
-            case uint number: cell.SetNumber(number); break;
-            case long number: cell.SetNumber(number); break;
-            case ulong number: cell.SetNumber(number); break;
-            case float number: cell.SetNumber(number); break;
-            case double number: cell.SetNumber(number); break;
-            case decimal number: cell.SetDecimal(number); break;
-            case DateTime date: cell.SetDate(date); break;
-            case DateTimeOffset dateTime: cell.SetDateTime(dateTime); break;
-            case TimeSpan time: cell.SetDuration(time); break;
-            default: cell.SetString(LanguagePrimitives.ConvertTo<string>(value)); break;
+            case bool boolean: cell.Boolean(boolean); break;
+            case sbyte number: cell.Number(number); break;
+            case byte number: cell.Number(number); break;
+            case short number: cell.Number(number); break;
+            case ushort number: cell.Number(number); break;
+            case int number: cell.Number(number); break;
+            case uint number: cell.Number(number); break;
+            case long number: cell.Number(number); break;
+            case ulong number: cell.Number(number); break;
+            case float number: cell.Number(number); break;
+            case double number: cell.Number(number); break;
+            case decimal number: cell.Decimal(number); break;
+            case DateTime date: cell.Date(date); break;
+            case DateTimeOffset dateTime: cell.DateTime(dateTime); break;
+            case TimeSpan time: cell.Duration(time); break;
+            default: cell.Text(LanguagePrimitives.ConvertTo<string>(value)); break;
         }
         if (PassThru.IsPresent) WriteObject(cell);
     }

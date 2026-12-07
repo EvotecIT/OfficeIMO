@@ -74,7 +74,7 @@ New-OfficeOpenDocument -Path ./report.odt {
 
 ## Create an ODS spreadsheet
 
-Cells are zero-based and typed: `SetString`, `SetNumber`, `SetDecimal`, `SetBoolean`, `SetDate` and `SetPercentage` write the matching OpenDocument value type. Formulas use OpenFormula syntax, and `Recalculate` fills their cached values.
+Cells are zero-based and typed: `Text`, `Number`, `Decimal`, `Boolean`, `Date` and `Percentage` write the matching OpenDocument value type. Formulas use OpenFormula syntax, and `Recalculate` fills their cached values.
 
 ### C#
 
@@ -83,13 +83,13 @@ using OfficeIMO.OpenDocument;
 
 using OdsDocument workbook = OdsDocument.Create();
 OdsSheet sheet = workbook.AddSheet("Budget");
-sheet.Cell(0, 0).SetString("Item");
-sheet.Cell(0, 1).SetString("Amount");
-sheet.Cell(1, 0).SetString("Hosting");
-sheet.Cell(1, 1).SetDecimal(1200m);
-sheet.Cell(2, 0).SetString("Licenses");
-sheet.Cell(2, 1).SetDecimal(850m);
-sheet.Cell(3, 0).SetString("Total");
+sheet.Cell(0, 0).Text("Item");
+sheet.Cell(0, 1).Text("Amount");
+sheet.Cell(1, 0).Text("Hosting");
+sheet.Cell(1, 1).Decimal(1200m);
+sheet.Cell(2, 0).Text("Licenses");
+sheet.Cell(2, 1).Decimal(850m);
+sheet.Cell(3, 0).Text("Total");
 sheet.Cell(3, 1).Formula = "of:=SUM([.B2:.B3])";
 
 OdsRecalculationReport calculation = workbook.Recalculate();

@@ -15,14 +15,14 @@ public static partial class ExcelOpenDocumentConversionExtensions {
 
     private static bool SetOdsValue(OdsCell target, object? value) {
         if (value == null) return true;
-        if (value is string text) target.SetString(text);
-        else if (value is bool boolean) target.SetBoolean(boolean);
-        else if (value is decimal decimalValue) target.SetDecimal(decimalValue);
-        else if (value is DateTime dateTime) target.SetDate(dateTime);
-        else if (value is DateTimeOffset dateTimeOffset) target.SetDateTime(dateTimeOffset);
-        else if (value is TimeSpan timeSpan) target.SetDuration(timeSpan);
-        else if (IsNumeric(value)) target.SetNumber(OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(value, CultureInfo.InvariantCulture));
-        else { target.SetString(Convert.ToString(value, CultureInfo.InvariantCulture)); return false; }
+        if (value is string text) target.Text(text);
+        else if (value is bool boolean) target.Boolean(boolean);
+        else if (value is decimal decimalValue) target.Decimal(decimalValue);
+        else if (value is DateTime dateTime) target.Date(dateTime);
+        else if (value is DateTimeOffset dateTimeOffset) target.DateTime(dateTimeOffset);
+        else if (value is TimeSpan timeSpan) target.Duration(timeSpan);
+        else if (IsNumeric(value)) target.Number(OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(value, CultureInfo.InvariantCulture));
+        else { target.Text(Convert.ToString(value, CultureInfo.InvariantCulture)); return false; }
         return true;
     }
 

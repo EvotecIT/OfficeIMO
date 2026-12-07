@@ -108,6 +108,7 @@ public sealed class OdpInlineNode {
 }
 
 /// <summary>An XML-backed ODP hyperlink. Targets are preserved and never fetched.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpHyperlink {
     private readonly OdpPresentation _presentation;
     private XElement _element;

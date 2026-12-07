@@ -14,7 +14,7 @@ internal static class IndexFixture {
         book.AddIndexEntry("index", "entries", "books", "Books — see", new[] {
             new EpubIndexLocator { ManifestId = "index", FragmentId = "publishing", Label = "Publishing" }
         });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = new[] { "textual" }, SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
             Features = new[] { "structuralNavigation", "tableOfContents", "index" }, Hazards = new[] { "none" },
             Summary = "A nested index with labelled links to a section, a chapter and another index entry. No images, flashing, motion, or audio."

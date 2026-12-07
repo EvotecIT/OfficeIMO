@@ -1,6 +1,7 @@
 namespace OfficeIMO.OneNote;
 
 /// <summary>Controls native offline OneNote serialization.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteSaveOptions {
     /// <summary>
     /// Optional namespace for reproducible generated identifiers. Use the same seed for the same logical artifact;

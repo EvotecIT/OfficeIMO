@@ -12,8 +12,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     public void RepeatedChartFramesShareParsedSeriesAndStopAtFrameLimit() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Category");
-        sheet.Cell(0, 1).SetNumber(1);
+        sheet.Cell(0, 0).Text("Category");
+        sheet.Cell(0, 1).Number(1);
         sheet.AddChart(OdsChartType.Column, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1") }, 1, 0,
             OdfRect.FromCentimeters(1, 1, 8, 5));
@@ -79,8 +79,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     public void NewChartSkipsOccupiedObjectPrefixWithoutDirectoryEntry() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("A");
-        sheet.Cell(0, 1).SetNumber(1);
+        sheet.Cell(0, 0).Text("A");
+        sheet.Cell(0, 1).Number(1);
         byte[] vendorStyles = Encoding.UTF8.GetBytes("<vendor-styles/>");
         document.Package.AddOrReplaceEntry("Object 1/styles.xml", vendorStyles, "text/xml");
 
@@ -100,8 +100,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     public void CartesianChartIgnoresInheritedPieOffset() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("A");
-        sheet.Cell(0, 1).SetNumber(1);
+        sheet.Cell(0, 0).Text("A");
+        sheet.Cell(0, 1).Number(1);
         sheet.AddChart(OdsChartType.Column, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1") }, 2, 2,
             OdfRect.FromCentimeters(1, 1, 8, 5));
@@ -125,8 +125,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         for (int index = 0; index < 3; index++) {
-            sheet.Cell(index, 0).SetString("Category " + index);
-            sheet.Cell(index, 1).SetNumber(index + 1);
+            sheet.Cell(index, 0).Text("Category " + index);
+            sheet.Cell(index, 1).Number(index + 1);
         }
         OfficeChartPointStyle?[] styles = {
             new(fillColor: OfficeColor.Parse("#228844")),
@@ -168,8 +168,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         for (int index = 0; index < 3; index++) {
-            sheet.Cell(index, 0).SetString("Category " + index);
-            sheet.Cell(index, 1).SetNumber(index + 1);
+            sheet.Cell(index, 0).Text("Category " + index);
+            sheet.Cell(index, 1).Number(index + 1);
         }
         sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
@@ -238,8 +238,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     public void ImportedRepeatedPointStylesHaveAnAggregateSeriesBound() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("A");
-        sheet.Cell(0, 1).SetNumber(1);
+        sheet.Cell(0, 0).Text("A");
+        sheet.Cell(0, 1).Number(1);
         sheet.AddChart(OdsChartType.Pie, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1").WithPointStyles(
                 new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Parse("#228844")) }) },
@@ -440,8 +440,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     public void SubMillipointOutlineIsRejectedBeforeWritingChart() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("A");
-        sheet.Cell(0, 1).SetNumber(1);
+        sheet.Cell(0, 0).Text("A");
+        sheet.Cell(0, 1).Number(1);
         Assert.Throws<NotSupportedException>(() => sheet.AddChart(OdsChartType.Pie, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1").WithPointStyles(
                 new OfficeChartPointStyle?[] {
@@ -455,8 +455,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     public void StyledLineChartRequiresVisiblePointSymbols() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("A");
-        sheet.Cell(0, 1).SetNumber(1);
+        sheet.Cell(0, 0).Text("A");
+        sheet.Cell(0, 1).Number(1);
         Assert.Throws<NotSupportedException>(() => sheet.AddChart(OdsChartType.Line, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1").WithPointStyles(
                 new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Parse("#228844")) }) },
@@ -468,8 +468,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     public void EmptyPointStyleOnLineChartInheritsSeriesAppearance() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("A");
-        sheet.Cell(0, 1).SetNumber(1);
+        sheet.Cell(0, 0).Text("A");
+        sheet.Cell(0, 1).Number(1);
         sheet.AddChart(OdsChartType.Line, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1").WithPointStyles(
                 new OfficeChartPointStyle?[] { new() }) },
@@ -485,8 +485,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         for (int index = 0; index < 2; index++) {
-            sheet.Cell(index, 0).SetString("Category " + index);
-            sheet.Cell(index, 1).SetNumber(index + 1);
+            sheet.Cell(index, 0).Text("Category " + index);
+            sheet.Cell(index, 1).Number(index + 1);
         }
         sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$2",
             new[] { new OdsChartSeries("Data.$B$1:.$B$2").WithPointStyles(
@@ -510,8 +510,8 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         for (int index = 0; index < 3; index++) {
-            sheet.Cell(index, 0).SetString("Category " + index);
-            sheet.Cell(index, 1).SetNumber(index + 1);
+            sheet.Cell(index, 0).Text("Category " + index);
+            sheet.Cell(index, 1).Number(index + 1);
         }
         sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
@@ -538,12 +538,12 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     public void AuthoredChartReopensWithSourceRanges(OdsChartType type, string chartClass, bool? vertical) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Month");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("Jan");
-        sheet.Cell(1, 1).SetNumber(10);
-        sheet.Cell(2, 0).SetString("Feb");
-        sheet.Cell(2, 1).SetNumber(20);
+        sheet.Cell(0, 0).Text("Month");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("Jan");
+        sheet.Cell(1, 1).Number(10);
+        sheet.Cell(2, 0).Text("Feb");
+        sheet.Cell(2, 1).Number(20);
         OdsChart chart = sheet.AddChart(type, "Data.$A$2:.$A$3",
             new[] { new OdsChartSeries("Data.$B$2:.$B$3", "Data.$B$1") },
             4, 2, OdfRect.FromCentimeters(1, 1, 10, 6), "Sales");

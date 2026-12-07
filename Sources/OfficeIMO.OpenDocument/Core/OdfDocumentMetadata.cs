@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>OpenDocument metadata backed by `meta.xml`.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfDocumentMetadata {
     private readonly OdfDocument _owner;
     private readonly XElement _metadata;

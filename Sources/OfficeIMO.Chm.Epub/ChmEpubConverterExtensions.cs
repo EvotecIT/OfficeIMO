@@ -170,7 +170,7 @@ public static class ChmEpubConverterExtensions {
             .Select(link => source.FindEntry(link.Target)?.Path).Where(path => path != null).Cast<string>(), StringComparer.OrdinalIgnoreCase);
         foreach (ChmTopic topic in source.Topics) if (!listed.Contains(topic.Path) && targets.TryGetValue(topic.Path, out string? target))
             navigation.Add(new EpubNavigationEntry(topic.Title, target));
-        if (navigation.Count != 0) publication.SetNavigation(navigation);
+        if (navigation.Count != 0) publication.Navigation(navigation);
         return diagnostics;
     }
 }

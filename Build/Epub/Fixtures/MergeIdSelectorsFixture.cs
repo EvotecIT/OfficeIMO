@@ -22,7 +22,7 @@ internal static class MergeIdSelectorsFixture {
             StylePolicy = EpubChapterMergeStylePolicy.AppendSecondStyles, RewriteChapterSelectors = true,
             SecondChapterIdMap = new Dictionary<string, string> { ["chapter-old"] = "revised" }
         });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = new IReadOnlyList<string>[] { ["textual"] },
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Text describing selector preservation, with heading navigation. No images, flashing, motion or audio."

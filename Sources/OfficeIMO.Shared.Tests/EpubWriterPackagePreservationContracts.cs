@@ -105,7 +105,7 @@ public sealed class EpubWriterPackagePreservationContracts {
         Assert.Equal(content.Root.Name, book.GetContentXml(id).Root!.Name);
         if (kind == "ncx") {
             book.Identifier = "urn:example:changed";
-            book.SetNavigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") });
+            book.Navigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") });
             book.AddChapter("third", "EPUB/third.xhtml", "Third", "<p>Third</p>");
             Assert.True(book.Write().Bytes.Length > 0);
         } else {

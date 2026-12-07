@@ -20,7 +20,7 @@ public sealed class EpubAccessibilityMetadataContracts {
         claims.AccessModes = new[] { "textual", "visual", "textual" };
         claims.SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual", "visual" }, new[] { "auditory" } };
         claims.Summary = "Reviewed text and navigation.";
-        book.SetAccessibilityMetadata(claims);
+        book.AccessibilityMetadata(claims);
         var reopened = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
         XElement[] metadata = reopened.GetPackageXml().Descendants(Opf + "meta").ToArray();
         Assert.Equal(new[] { "textual", "visual" }, metadata.Where(e => ((string?)e.Attribute("property"))?.EndsWith(":accessMode") == true).Select(e => e.Value));
@@ -29,7 +29,7 @@ public sealed class EpubAccessibilityMetadataContracts {
         Assert.Equal(new[] { "2026" }, Values(metadata, "copyrightYear"));
         Assert.Equal(EpubPreflightStatus.Passed, Discovery(reopened).Status);
         Assert.Empty(Discovery(reopened).Diagnostics);
-        reopened.SetAccessibilityMetadata(Claims());
+        reopened.AccessibilityMetadata(Claims());
         Assert.Empty(Values(reopened.GetPackageXml().Descendants(Opf + "meta"), "accessModeSufficient"));
         Assert.Empty(Values(reopened.GetPackageXml().Descendants(Opf + "meta"), "accessibilitySummary"));
     }
@@ -37,15 +37,15 @@ public sealed class EpubAccessibilityMetadataContracts {
     [Fact]
     public void InvalidClaimsAndReferencedDeclarationRemovalAreAtomic() {
         var book = Book();
-        book.SetAccessibilityMetadata(Claims());
+        book.AccessibilityMetadata(Claims());
         byte[] before = book.Write().Bytes;
         var invalid = Claims();
         invalid.Hazards = new[] { "bad value" };
-        Assert.Throws<ArgumentException>(() => book.SetAccessibilityMetadata(invalid));
+        Assert.Throws<ArgumentException>(() => book.AccessibilityMetadata(invalid));
         Assert.Equal(before, book.Write().Bytes);
         invalid = Claims();
         invalid.SufficientAccessModes = new IReadOnlyList<string>[] { Array.Empty<string>() };
-        Assert.Throws<ArgumentException>(() => book.SetAccessibilityMetadata(invalid));
+        Assert.Throws<ArgumentException>(() => book.AccessibilityMetadata(invalid));
         Assert.Equal(before, book.Write().Bytes);
 
         XDocument package = book.GetPackageXml();
@@ -54,11 +54,11 @@ public sealed class EpubAccessibilityMetadataContracts {
             new XElement(Opf + "meta", new XAttribute("property", "alternate-script"), new XAttribute("refines", "#summary"), new XAttribute(XNamespace.Xml + "lang", "fr"), "Résumé"));
         byte[] input = EpubIntegrityFixtures.ReplaceEntry(before, book.PackagePath, Encoding.UTF8.GetBytes(package.ToString()));
         var imported = EpubPublication.Load(new MemoryStream(input));
-        Assert.Throws<InvalidOperationException>(() => imported.SetAccessibilityMetadata(Claims()));
+        Assert.Throws<InvalidOperationException>(() => imported.AccessibilityMetadata(Claims()));
         Assert.Equal(input, imported.Write().Bytes);
         var replacement = Claims();
         replacement.Summary = "Replacement summary";
-        imported.SetAccessibilityMetadata(replacement);
+        imported.AccessibilityMetadata(replacement);
         XElement[] output = EpubPublication.Load(new MemoryStream(imported.Write().Bytes)).GetPackageXml().Descendants(Opf + "meta").ToArray();
         Assert.Contains(output, e => (string?)e.Attribute("id") == "summary" && e.Value == replacement.Summary);
         Assert.Contains(output, e => (string?)e.Attribute("refines") == "#summary" && e.Value == "Résumé");
@@ -69,12 +69,12 @@ public sealed class EpubAccessibilityMetadataContracts {
         var book = Book();
         Assert.Equal(3, Discovery(book).Diagnostics.Count(d => d.Severity == EpubDiagnosticSeverity.Error));
         Assert.Equal(2, Discovery(book).Diagnostics.Count(d => d.Severity == EpubDiagnosticSeverity.Warning));
-        book.SetAccessibilityMetadata(Claims());
+        book.AccessibilityMetadata(Claims());
         Assert.Equal(EpubPreflightStatus.Passed, Discovery(book).Status);
         Assert.Equal(2, Discovery(book).Diagnostics.Count);
         var legacy = EpubPublication.Create("Legacy", "en", version: EpubVersion.Epub2);
         Assert.Equal(EpubPreflightStatus.NotChecked, Discovery(legacy).Status);
-        Assert.Throws<NotSupportedException>(() => legacy.SetAccessibilityMetadata(Claims()));
+        Assert.Throws<NotSupportedException>(() => legacy.AccessibilityMetadata(Claims()));
     }
 
     private static IEnumerable<string> Values(IEnumerable<XElement> elements, string property) =>

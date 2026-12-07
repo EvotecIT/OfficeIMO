@@ -115,7 +115,8 @@ public sealed partial class EpubPublication {
         AddResource(id, containerPath, "text/css", new UTF8Encoding(false, true).GetBytes(css ?? throw new ArgumentNullException(nameof(css))));
 
     /// <summary>Selects a manifest image as the cover, preserving other item properties.</summary>
-    public void SetCoverImage(string manifestId) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetCoverImage(string manifestId) {
         EpubManifestItem selected = RequireManifestItem(manifestId);
         if (!IsImageMediaType(selected.MediaType)) throw new ArgumentException("Cover must be an image resource.");
         EditPackageElement(Root, proposed => {

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Publisher;
 
 /// <summary>Resource bounds for loading, editing and projecting a Publisher publication. In-memory creation uses the same bounds for its model and projection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PublisherLoadOptions {
     /// <summary>Returns fresh bounded settings for untrusted publications using the existing supported import and projection limits.</summary>
     public static PublisherLoadOptions UntrustedDefaults => new PublisherLoadOptions();

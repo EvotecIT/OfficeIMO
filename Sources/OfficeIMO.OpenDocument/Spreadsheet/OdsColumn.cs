@@ -26,6 +26,7 @@ public sealed class OdsColumnRun {
 }
 
 /// <summary>An editable ODS column definition after sparse run splitting.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdsColumn {
     private readonly OdsDocument _document;
     private readonly XElement _element;

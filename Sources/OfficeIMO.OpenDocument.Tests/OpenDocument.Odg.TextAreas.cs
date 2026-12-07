@@ -11,7 +11,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
         var p = rectangle ? shape.AddParagraph("") : shape.Paragraphs[0];
         p.Text = "Before\nA\t123,45\nAfter"; p.TextAlign = "right";
         p.FontFamily = "Liberation Sans"; p.FontSize = OdfLength.Points(12);
-        p.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(220)) });
+        p.TabStops(new[] { new OdfTabStop(OdfLength.Points(220)) });
         var style = doc.Styles.Find(OdfStyleFamily.Graphic, (string)shape.Element.Attribute(OdfNamespaces.Draw + "style-name")!)!;
         style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "textarea-horizontal-align", area);
         style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "wrap");

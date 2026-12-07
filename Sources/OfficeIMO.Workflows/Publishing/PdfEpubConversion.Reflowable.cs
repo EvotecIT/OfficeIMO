@@ -205,7 +205,7 @@ internal static partial class PdfEpubConversion {
 
         bool omitted = false;
         EpubNavigationEntry[] bookmarks = MapBookmarks(snapshot.Outlines).ToArray();
-        if (bookmarks.Length > 0) publication.SetNavigation(bookmarks, pageList);
+        if (bookmarks.Length > 0) publication.Navigation(bookmarks, pageList);
         else publication.SetManuscriptPageList(pageList);
         if (omitted) diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_BOOKMARK_OMITTED", OfficeDiagnosticSeverity.Warning,
             "One or more PDF bookmarks have an unresolved or unselected destination or no title.", null,

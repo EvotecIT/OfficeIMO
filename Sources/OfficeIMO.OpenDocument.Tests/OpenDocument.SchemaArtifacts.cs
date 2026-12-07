@@ -44,16 +44,16 @@ public class OpenDocumentSchemaArtifactTests {
             {
                 OdsDocument spreadsheet = OdsDocument.Create();
                 OdsSheet sheet = spreadsheet.AddSheet("Data");
-                sheet.Cell(0, 0).SetString("Value");
+                sheet.Cell(0, 0).Text("Value");
                 OdsCell formula = sheet.Cell(1, 0);
                 formula.Formula = "of:=SUM([.A1:.A1])";
-                formula.SetDecimal(1m);
+                formula.Decimal(1m);
                 formula.NumberFormatName = spreadsheet.AddNumberStyle("Amount", 2).Name;
                 formula.AddAnnotation("Calculated value", "OfficeIMO");
                 OdsValidation validation = spreadsheet.AddValidation("PositiveWholeNumber",
                     OdsValidationConditionSyntax.Create(OdsValidationValueKind.WholeNumber,
                         OdsValidationComparison.GreaterThan, "0"));
-                validation.SetHelpMessage("Input", "Enter a positive whole number.");
+                validation.HelpMessage("Input", "Enter a positive whole number.");
                 formula.ValidationName = validation.Name;
                 OdfStyle highlight = spreadsheet.Styles.CreateNamed("PositiveValue", OdfStyleFamily.TableCell);
                 highlight.BackgroundColor = OdfColor.Parse("#D9EAD3");
@@ -73,12 +73,12 @@ public class OpenDocumentSchemaArtifactTests {
             {
                 OdsDocument chartDocument = OdsDocument.Create();
                 OdsSheet data = chartDocument.AddSheet("ChartData");
-                data.Cell(0, 0).SetString("Month");
-                data.Cell(0, 1).SetString("Sales");
-                data.Cell(1, 0).SetString("Jan");
-                data.Cell(1, 1).SetNumber(10);
-                data.Cell(2, 0).SetString("Feb");
-                data.Cell(2, 1).SetNumber(20);
+                data.Cell(0, 0).Text("Month");
+                data.Cell(0, 1).Text("Sales");
+                data.Cell(1, 0).Text("Jan");
+                data.Cell(1, 1).Number(10);
+                data.Cell(2, 0).Text("Feb");
+                data.Cell(2, 1).Number(20);
                 data.AddChart(OdsChartType.Column, "ChartData.$A$2:.$A$3",
                     new[] { new OdsChartSeries("ChartData.$B$2:.$B$3", "ChartData.$B$1") },
                     4, 2, OdfRect.FromCentimeters(1, 1, 10, 6), "Sales");
@@ -90,10 +90,10 @@ public class OpenDocumentSchemaArtifactTests {
             {
                 OdsDocument pivotDocument = OdsDocument.Create();
                 OdsSheet data = pivotDocument.AddSheet("PivotData");
-                data.Cell(0, 0).SetString("Region");
-                data.Cell(0, 1).SetString("Sales");
-                data.Cell(1, 0).SetString("North");
-                data.Cell(1, 1).SetNumber(10);
+                data.Cell(0, 0).Text("Region");
+                data.Cell(0, 1).Text("Sales");
+                data.Cell(1, 0).Text("North");
+                data.Cell(1, 1).Number(10);
                 OdsDataPilotTable pivot = pivotDocument.AddDataPilotTable(
                     "SalesPivot", "PivotData.A1:PivotData.B2", "PivotData.D1:PivotData.E3");
                 pivot.AddField("Region", "row");

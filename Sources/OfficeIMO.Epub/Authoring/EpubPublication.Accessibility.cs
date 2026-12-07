@@ -12,7 +12,8 @@ public sealed partial class EpubPublication {
     /// removing an identified declaration referenced by a refinement is rejected. Vocabulary tokens are supplied
     /// by the publisher, not inferred or certified. Null summary and empty sufficient-mode sets remove those properties.
     /// </summary>
-    public void SetAccessibilityMetadata(EpubAccessibilityMetadata metadata) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetAccessibilityMetadata(EpubAccessibilityMetadata metadata) {
         ArgumentNullException.ThrowIfNull(metadata);
         if (PackageVersion != "3.0") throw new NotSupportedException("Typed accessibility discovery metadata requires EPUB 3.");
         if (EpubVocabulary.Expand(Root, "schema:accessMode") != SchemaVocabulary + "accessMode")

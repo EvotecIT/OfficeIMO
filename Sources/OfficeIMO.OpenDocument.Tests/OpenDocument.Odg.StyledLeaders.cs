@@ -23,7 +23,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         style.FontSize = OdfLength.Parse("150%"); style.Color = OdfColor.Parse("#0000ff");
         var paragraph = page.Shapes.AddTextBox(Bounds(), "A\tB").Paragraphs[0];
         var stop = new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style);
-        paragraph.SetTabStops(new[] { stop }); Assert.Null(stop.WithLeaderTextStyle(null).LeaderTextStyle);
+        paragraph.TabStops(new[] { stop }); Assert.Null(stop.WithLeaderTextStyle(null).LeaderTextStyle);
         Assert.Same(style, stop.WithLeader("_").WithLineLeader(new OdfTabLineLeader()).LeaderTextStyle);
         string[] before = Parts(source);
         var reads = Copies(source); Assert.Equal(before, Parts(source));
@@ -56,7 +56,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         } else {
             stop = stop.WithLineLeader(new OdfTabLineLeader(width: "0.000001pt"));
         }
-        paragraph.SetTabStops(new[] { stop });
+        paragraph.TabStops(new[] { stop });
         var reopened = OdgDocument.Load(new MemoryStream(source.ToBytes()));
         string[] before = Parts(reopened);
         var result = reopened.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
@@ -75,7 +75,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         var style = doc.Styles.CreateNamed("BlueLeader", OdfStyleFamily.Text); style.Color = OdfColor.Parse("#0000ff");
         var first = p.AddRun("A\t"); first.FontSize = OdfLength.Points(24); first.Bold = true; first.Color = OdfColor.Parse("#008800"); first.TextOpacity = .5;
         var second = p.AddRun("B\tC"); second.FontSize = OdfLength.Points(12); second.Color = OdfColor.Parse("#008800"); second.TextOpacity = .25;
-        p.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style), new OdfTabStop(OdfLength.Points(200)).WithLeader(".").WithLeaderTextStyle(style) });
+        p.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style), new OdfTabStop(OdfLength.Points(200)).WithLeader(".").WithLeaderTextStyle(style) });
         string[] before = Parts(doc); var result = doc.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
         var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value));
         var glyphs = svg.Descendants().Where(e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.')).ToArray();
@@ -137,7 +137,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         var foreign = OdgDocument.Create().Styles.CreateNamed("Foreign", OdfStyleFamily.Text);
         var wrongFamily = doc.Styles.CreateNamed("WrongFamily", OdfStyleFamily.Paragraph);
         string[] before = Parts(doc);
-        Assert.Throws<ArgumentException>(() => p.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(foreign) }));
+        Assert.Throws<ArgumentException>(() => p.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(foreign) }));
         Assert.Throws<ArgumentException>(() => new OdfTabStop(OdfLength.Points(100)).WithLeaderTextStyle(wrongFamily));
         Assert.Equal(before, Parts(doc));
     }
@@ -146,7 +146,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
     public void TabsAddedAfterFontEditingSerializeParagraphPropertiesBeforeTextProperties() {
         var doc = OdgDocument.Create(); var p = doc.AddPage().Shapes.AddTextBox(Bounds(), "A\tB").Paragraphs[0];
         p.FontSize = OdfLength.Points(14);
-        p.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".") });
+        p.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".") });
         using var output = new MemoryStream(); doc.SaveFlatXml(output); output.Position = 0;
         var xml = XDocument.Load(output);
         var style = Assert.Single(xml.Descendants(OdfNamespaces.Style + "style"), e => (string?)e.Attribute(OdfNamespaces.Style + "name") == p.StyleName);

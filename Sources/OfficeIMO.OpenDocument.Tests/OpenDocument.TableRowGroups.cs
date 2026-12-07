@@ -18,8 +18,8 @@ public sealed class OdfTableRowGroupTests {
         document.MarkPartDirty("content.xml");
 
         Assert.Equal(2, sheet.RowCount);
-        sheet.Cell(0, 0).SetString("First");
-        sheet.Cell(1, 0).SetString("Second");
+        sheet.Cell(0, 0).Text("First");
+        sheet.Cell(1, 0).Text("Second");
         Assert.Equal(new[] { "First", "Second" },
             sheet.RowRuns.Select(run => run.CellRuns[0].Value.DisplayText));
     }
@@ -30,7 +30,7 @@ public sealed class OdfTableRowGroupTests {
     public void GroupedRowsKeepLogicalPositionsAcrossSparseEdits(string containerName) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Grouped");
+        sheet.Cell(0, 0).Text("Grouped");
         XElement table = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table").Single();
         XElement original = table.Elements(OdfNamespaces.Table + "table-row").Single();
@@ -44,8 +44,8 @@ public sealed class OdfTableRowGroupTests {
         Assert.Equal(3, sheet.RowCount);
         Assert.Equal("Grouped", sheet.GetValue(0, 0).DisplayText);
         Assert.Equal("Tail", sheet.GetValue(2, 0).DisplayText);
-        sheet.Cell(1, 0).SetString("Edited");
-        sheet.Cell(2, 0).SetString("Tail2");
+        sheet.Cell(1, 0).Text("Edited");
+        sheet.Cell(2, 0).Text("Tail2");
 
         Assert.Equal(new[] { "Grouped", "Edited", "Tail2" },
             Enumerable.Range(0, 3).Select(row => sheet.GetValue(row, 0).DisplayText));

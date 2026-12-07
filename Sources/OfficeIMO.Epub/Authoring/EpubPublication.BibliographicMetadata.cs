@@ -15,7 +15,8 @@ public sealed partial class EpubPublication {
     /// Updates the first title and its EPUB 3 refinements atomically. An existing title id must match id;
     /// existing unrelated refinements and attributes are retained. Null optional fields retain their values.
     /// </summary>
-    public void SetPrimaryTitle(string id, EpubTitleMetadata title) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPrimaryTitle(string id, EpubTitleMetadata title) {
         ArgumentNullException.ThrowIfNull(title);
         if (PackageVersion != "3.0") throw new NotSupportedException("Refined publishing metadata requires EPUB 3.");
         XElement? primary = RequireSection("metadata").Element(Dc + "title");
@@ -90,7 +91,8 @@ public sealed partial class EpubPublication {
     /// Atomically updates supplied primary EPUB 3 publisher, description, rights and publication-date values.
     /// Null, empty or whitespace-only fields retain existing values. Other values, attributes and refinements remain intact.
     /// </summary>
-    public void SetPublicationDetails(EpubPublicationDetails details) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPublicationDetails(EpubPublicationDetails details) {
         ArgumentNullException.ThrowIfNull(details);
         if (PackageVersion != "3.0") throw new NotSupportedException("Typed publication details require EPUB 3.");
         var values = new[] {

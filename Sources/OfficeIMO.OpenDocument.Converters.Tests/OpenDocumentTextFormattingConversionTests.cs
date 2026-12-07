@@ -121,7 +121,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         Assert.True(odsCell.Strikethrough);
         Assert.Equal(OdfTextPosition.Superscript, odsCell.TextPosition);
 
-        odsCell.SetString("MiXeD");
+        odsCell.Text("MiXeD");
         odsCell.TextTransform = OdfTextTransform.Lowercase;
         using ExcelDocument roundTrip = OdsDocument.Load(new MemoryStream(persisted.ToBytes())).ToExcel();
         ExcelCellInfo converted = Assert.Single(roundTrip.Inspect().Worksheets.Single().Cells);
@@ -314,7 +314,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
 
         OdsDocument ods = OdsDocument.Create();
         OdsCell odsCell = ods.AddSheet("Text").Cell(0, 0);
-        odsCell.SetString("iPhone eBOOK");
+        odsCell.Text("iPhone eBOOK");
         odsCell.TextTransform = OdfTextTransform.Capitalize;
         using ExcelDocument excel = ods.ToExcel();
         Assert.Equal("IPhone EBOOK", Assert.Single(excel.Inspect().Worksheets.Single().Cells).Value);

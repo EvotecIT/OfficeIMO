@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed common or automatic ODF style.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfStyle {
     private readonly OdfDocument _document;
     private readonly XElement _element;

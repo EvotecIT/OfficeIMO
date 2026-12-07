@@ -68,8 +68,8 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
     [InlineData(true, true, "Both")]
     public void A_single_enabled_area_or_both_areas_have_complete_readback(bool header, bool footer, string text) {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Body");
-        if (header) document.SetHeader(text, distancePoints: 0);
-        if (footer) document.SetFooter(text, distancePoints: 0);
+        if (header) document.Header(text, distancePoints: 0);
+        if (footer) document.Footer(text, distancePoints: 0);
         using var result = IWorkSourceDocument.Load(new MemoryStream(document.ToBytes()), IWorkDocumentKind.Pages).ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         IWorkPagesProjection projection = IWorkSourceDocument.Load(new MemoryStream(document.ToBytes())).ReadPages();
@@ -80,19 +80,19 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
     [Fact]
     public void Invalid_page_text_updates_are_atomic_and_clearing_restores_the_original_creation_graph() {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Body"); byte[] original = document.ToBytes();
-        document.SetHeader("Header"); document.SetFooter("Footer"); byte[] authored = document.ToBytes();
+        document.Header("Header"); document.Footer("Footer"); byte[] authored = document.ToBytes();
         foreach (float distance in new[] { -1f, 72f, float.NaN, float.PositiveInfinity }) {
-            Assert.Throws<ArgumentOutOfRangeException>(() => document.SetHeader("Rejected", distancePoints: distance));
-            Assert.Throws<ArgumentOutOfRangeException>(() => document.SetFooter("Rejected", distancePoints: distance));
+            Assert.Throws<ArgumentOutOfRangeException>(() => document.Header("Rejected", distancePoints: distance));
+            Assert.Throws<ArgumentOutOfRangeException>(() => document.Footer("Rejected", distancePoints: distance));
         }
-        Assert.Throws<ArgumentNullException>(() => document.SetHeader((IWorkTextRunData)null!));
+        Assert.Throws<ArgumentNullException>(() => document.Header((IWorkTextRunData)null!));
         foreach (string text in new[] { "", "two\nlines", "two\r\nlines", "two\u2028lines", "two\u2029lines", "a\tb" }) {
-            Assert.Throws<ArgumentException>(() => document.SetHeader(text));
-            Assert.Throws<ArgumentException>(() => document.SetFooter(text));
+            Assert.Throws<ArgumentException>(() => document.Header(text));
+            Assert.Throws<ArgumentException>(() => document.Footer(text));
         }
         var emptyStyledRun = new IWorkTextRunData("", "Times New Roman", 24, "003366", bold: true);
-        Assert.Throws<ArgumentException>(() => document.SetHeader(emptyStyledRun));
-        Assert.Throws<ArgumentException>(() => document.SetFooter(emptyStyledRun));
+        Assert.Throws<ArgumentException>(() => document.Header(emptyStyledRun));
+        Assert.Throws<ArgumentException>(() => document.Footer(emptyStyledRun));
         Assert.Equal(authored, document.ToBytes());
         document.ClearHeader(); document.ClearFooter();
         Assert.Null(document.Header); Assert.Null(document.Footer);
@@ -105,7 +105,7 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
     [InlineData("runs")]
     [InlineData("characters")]
     public void Page_text_shares_creation_budgets_before_mutating_output(string budget) {
-        var document = IWorkPagesDocument.Create(); document.AddParagraph("B"); document.SetHeader("H"); document.SetFooter("F");
+        var document = IWorkPagesDocument.Create(); document.AddParagraph("B"); document.Header("H"); document.Footer("F");
         var limits = new IWorkPagesSaveOptions { MaxParagraphs = 3, MaxTextRuns = 3, MaxTextCharacters = 4 };
         byte[] expected = document.ToBytes(limits);
         switch (budget) {
@@ -120,8 +120,8 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
 
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create();
-        document.SetHeader(new IWorkTextRunData("OfficeIMO — Pages header", "Arial", 14, "003366", bold: true), 30);
-        document.SetFooter(new IWorkTextRunData("Zażółć café — footer", "Arial", 12, "555555", italic: true), 36);
+        document.Header(new IWorkTextRunData("OfficeIMO — Pages header", "Arial", 14, "003366", bold: true), 30);
+        document.Footer(new IWorkTextRunData("Zażółć café — footer", "Arial", 12, "555555", italic: true), 36);
         document.AddParagraph("Native header and footer creation", fontSizePoints: 20);
         for (int index = 1; index <= 72; index++) document.AddParagraph($"Body line {index:D2} — header/footer creation");
         return document;

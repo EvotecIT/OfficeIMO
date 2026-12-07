@@ -66,7 +66,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         var shape = page.MasterShapes.AddTextBox(R(10, 10, 160, 120), "Base", "Text");
         page.Shapes.AddTextBox(R(10, 150, 160, 40), "Local").AddList().AddItem("Local bullet");
         var paragraph = shape.Paragraphs[0]; paragraph.FontSize = P(12); paragraph.TextAlign = "center";
-        paragraph.SetTabStops(new[] { new OdfTabStop(P(30)) });
+        paragraph.TabStops(new[] { new OdfTabStop(P(30)) });
         var run = paragraph.AddRun("Styled"); run.Bold = true; run.Color = OdfColor.Parse("#2040e0");
         var link = paragraph.AddHyperlink("Link", "https://example.invalid/master"); link.Italic = true;
         var list = shape.AddList(true); var item = list.AddItem("First"); item.StartValue = 3;
@@ -75,7 +75,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         document = Reopen(document); page = document.Pages[0]; copy = document.Pages[1];
         var edited = copy.MasterShapes[0].Paragraphs[0]; edited.Runs[0].Bold = false;
         edited.Runs[0].Color = OdfColor.Parse("#ff0000"); edited.Hyperlinks[0].Href = "https://example.invalid/edited";
-        edited.SetTabStops(new[] { new OdfTabStop(P(40)) });
+        edited.TabStops(new[] { new OdfTabStop(P(40)) });
         copy.MasterShapes[0].Lists[0].Items[0].StartValue = 7;
         copy.MasterShapes[0].Lists[0].Items[0].AddParagraph("Added");
         copy.MasterShapes[0].Lists[0].Items[0].Lists[0].AddItem("Second nested");

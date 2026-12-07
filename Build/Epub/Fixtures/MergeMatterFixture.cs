@@ -8,7 +8,7 @@ internal static class MergeMatterFixture {
         book.SetDocumentMatter("one", EpubDocumentMatter.FrontMatter);
         book.SetDocumentMatter("two", EpubDocumentMatter.BodyMatter);
         if (merged) book.MergeChapters("one", "two", "chapter-start", new EpubChapterMergeOptions { PreserveDocumentMatter = true });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "A preface and main chapter with reciprocal navigation links. No images, flashing, motion or audio."

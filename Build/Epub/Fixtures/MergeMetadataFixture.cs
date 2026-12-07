@@ -8,7 +8,7 @@ internal static class MergeMetadataFixture {
         var source = EpubPublication.Create("Package refinement merge qualification", "en", "urn:officeimo:fixture:merge-metadata");
         source.AddChapter("one", "EPUB/one.xhtml", "First chapter", "<h1>First chapter</h1><p>The package records a description for each chapter.</p>");
         source.AddChapter("two", "EPUB/two.xhtml", "Second chapter", "<h1>Second chapter</h1><p>After the explicit merge, both descriptions apply to the combined chapter.</p>");
-        source.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        source.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Two text chapters with headings and table-of-contents navigation. No images, flashing, motion or audio."
