@@ -427,11 +427,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Sets a hyperlink for this run.
+        /// Sets a hyperlink for this run, or removes it when <paramref name="uri"/> is <see langword="null"/>.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetHyperlink(Uri uri, string? tooltip = null) {
-            ArgumentNullException.ThrowIfNull(uri);
+        internal void SetHyperlink(Uri? uri, string? tooltip = null) {
+            if (uri == null) {
+                ClearHyperlink();
+                return;
+            }
             PowerPointPartRef slidePart = SlidePartRef;
             if (!uri.IsAbsoluteUri && !slidePart.IsNone && slidePart.Document is { } document
                 && PowerPointHyperlinkResolver.ResolveSlideFragment(document, uri) is { IsNone: false } target) {

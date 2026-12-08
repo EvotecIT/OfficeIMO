@@ -282,7 +282,7 @@ OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Height(OfficeIMO.OfficeLength valu
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
-OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Hyperlink(System.Uri? uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Left(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.LineEnds(OfficeIMO.Drawing.OfficeLineMarkerKind? startType, OfficeIMO.Drawing.OfficeLineMarkerKind? endType, OfficeIMO.PowerPoint.PowerPointLineEndWidth? width = null, OfficeIMO.PowerPoint.PowerPointLineEndLength? length = null) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
@@ -615,7 +615,7 @@ OfficeIMO.PowerPoint.PowerPointChartScope.Height(OfficeIMO.OfficeLength value) -
 OfficeIMO.PowerPoint.PowerPointChartScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
 OfficeIMO.PowerPoint.PowerPointChartScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
 OfficeIMO.PowerPoint.PowerPointChartScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
-OfficeIMO.PowerPoint.PowerPointChartScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Hyperlink(System.Uri? uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
 OfficeIMO.PowerPoint.PowerPointChartScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointChartScope!
 OfficeIMO.PowerPoint.PowerPointChartScope.Left(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
 OfficeIMO.PowerPoint.PowerPointChartScope.Legend(OfficeIMO.Drawing.OfficeChartLegendPosition position, bool overlay = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
@@ -1806,7 +1806,7 @@ OfficeIMO.PowerPoint.PowerPointImageScope.Height(OfficeIMO.OfficeLength value) -
 OfficeIMO.PowerPoint.PowerPointImageScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageScope!
 OfficeIMO.PowerPoint.PowerPointImageScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointImageScope!
 OfficeIMO.PowerPoint.PowerPointImageScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointImageScope!
-OfficeIMO.PowerPoint.PowerPointImageScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Hyperlink(System.Uri? uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointImageScope!
 OfficeIMO.PowerPoint.PowerPointImageScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointImageScope!
 OfficeIMO.PowerPoint.PowerPointImageScope.Left(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
 OfficeIMO.PowerPoint.PowerPointImageScope.LineEnds(OfficeIMO.Drawing.OfficeLineMarkerKind? startType, OfficeIMO.Drawing.OfficeLineMarkerKind? endType, OfficeIMO.PowerPoint.PowerPointLineEndWidth? width = null, OfficeIMO.PowerPoint.PowerPointLineEndLength? length = null) -> OfficeIMO.PowerPoint.PowerPointImageScope!
@@ -3539,7 +3539,7 @@ OfficeIMO.PowerPoint.PowerPointTableScope.Height(OfficeIMO.OfficeLength value) -
 OfficeIMO.PowerPoint.PowerPointTableScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
 OfficeIMO.PowerPoint.PowerPointTableScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
 OfficeIMO.PowerPoint.PowerPointTableScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTableScope!
-OfficeIMO.PowerPoint.PowerPointTableScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Hyperlink(System.Uri? uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTableScope!
 OfficeIMO.PowerPoint.PowerPointTableScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointTableScope!
 OfficeIMO.PowerPoint.PowerPointTableScope.LastColumn(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
 OfficeIMO.PowerPoint.PowerPointTableScope.LastRow(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
@@ -3766,7 +3766,7 @@ OfficeIMO.PowerPoint.PowerPointTextBoxScope.Height(OfficeIMO.OfficeLength value)
 OfficeIMO.PowerPoint.PowerPointTextBoxScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
 OfficeIMO.PowerPoint.PowerPointTextBoxScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
 OfficeIMO.PowerPoint.PowerPointTextBoxScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
-OfficeIMO.PowerPoint.PowerPointTextBoxScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Hyperlink(System.Uri? uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
 OfficeIMO.PowerPoint.PowerPointTextBoxScope.Italic(bool italic = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
 OfficeIMO.PowerPoint.PowerPointTextBoxScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
 OfficeIMO.PowerPoint.PowerPointTextBoxScope.Left(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
@@ -3885,7 +3885,7 @@ OfficeIMO.PowerPoint.PowerPointTextRunScope.FontFamily(string! fontFamily) -> Of
 OfficeIMO.PowerPoint.PowerPointTextRunScope.FontSize(OfficeIMO.OfficeLength size) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
 OfficeIMO.PowerPoint.PowerPointTextRunScope.FontSize(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
 OfficeIMO.PowerPoint.PowerPointTextRunScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
-OfficeIMO.PowerPoint.PowerPointTextRunScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Hyperlink(System.Uri? uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
 OfficeIMO.PowerPoint.PowerPointTextRunScope.Hyperlink(string! url, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
 OfficeIMO.PowerPoint.PowerPointTextRunScope.HyperlinkTooltip(string? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
 OfficeIMO.PowerPoint.PowerPointTextRunScope.HyperlinkUsesTextColor(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
@@ -4699,7 +4699,7 @@ static OfficeIMO.PowerPoint.PowerPointShapeFluent.Height<TSelf>(this TSelf! powe
 static OfficeIMO.PowerPoint.PowerPointShapeFluent.Hidden<TSelf>(this TSelf! powerPointShape, bool value = true) -> TSelf!
 static OfficeIMO.PowerPoint.PowerPointShapeFluent.HorizontalFlip<TSelf>(this TSelf! powerPointShape, bool? value = true) -> TSelf!
 static OfficeIMO.PowerPoint.PowerPointShapeFluent.Hyperlink<TSelf>(this TSelf! powerPointShape, OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> TSelf!
-static OfficeIMO.PowerPoint.PowerPointShapeFluent.Hyperlink<TSelf>(this TSelf! powerPointShape, System.Uri! uri, string? tooltip = null) -> TSelf!
+static OfficeIMO.PowerPoint.PowerPointShapeFluent.Hyperlink<TSelf>(this TSelf! powerPointShape, System.Uri? uri, string? tooltip = null) -> TSelf!
 static OfficeIMO.PowerPoint.PowerPointShapeFluent.Language<TSelf>(this TSelf! powerPointShape, string! language) -> TSelf!
 static OfficeIMO.PowerPoint.PowerPointShapeFluent.Left<TSelf>(this TSelf! powerPointShape, OfficeIMO.OfficeLength value) -> TSelf!
 static OfficeIMO.PowerPoint.PowerPointShapeFluent.LineEnds<TSelf>(this TSelf! powerPointShape, OfficeIMO.Drawing.OfficeLineMarkerKind? startType, OfficeIMO.Drawing.OfficeLineMarkerKind? endType, OfficeIMO.PowerPoint.PowerPointLineEndWidth? width = null, OfficeIMO.PowerPoint.PowerPointLineEndLength? length = null) -> TSelf!
@@ -4882,7 +4882,7 @@ static OfficeIMO.PowerPoint.PowerPointTextRunFluent.FontFamily(this OfficeIMO.Po
 static OfficeIMO.PowerPoint.PowerPointTextRunFluent.FontSize(this OfficeIMO.PowerPoint.PowerPointTextRun! powerPointTextRun, OfficeIMO.OfficeLength size) -> OfficeIMO.PowerPoint.PowerPointTextRun!
 static OfficeIMO.PowerPoint.PowerPointTextRunFluent.FontSize(this OfficeIMO.PowerPoint.PowerPointTextRun! powerPointTextRun, OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextRun!
 static OfficeIMO.PowerPoint.PowerPointTextRunFluent.Hyperlink(this OfficeIMO.PowerPoint.PowerPointTextRun! powerPointTextRun, OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRun!
-static OfficeIMO.PowerPoint.PowerPointTextRunFluent.Hyperlink(this OfficeIMO.PowerPoint.PowerPointTextRun! powerPointTextRun, System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRun!
+static OfficeIMO.PowerPoint.PowerPointTextRunFluent.Hyperlink(this OfficeIMO.PowerPoint.PowerPointTextRun! powerPointTextRun, System.Uri? uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRun!
 static OfficeIMO.PowerPoint.PowerPointTextRunFluent.Hyperlink(this OfficeIMO.PowerPoint.PowerPointTextRun! powerPointTextRun, string! url, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRun!
 static OfficeIMO.PowerPoint.PowerPointTextRunFluent.HyperlinkTooltip(this OfficeIMO.PowerPoint.PowerPointTextRun! powerPointTextRun, string? value) -> OfficeIMO.PowerPoint.PowerPointTextRun!
 static OfficeIMO.PowerPoint.PowerPointTextRunFluent.HyperlinkUsesTextColor(this OfficeIMO.PowerPoint.PowerPointTextRun! powerPointTextRun, bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextRun!
