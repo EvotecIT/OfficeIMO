@@ -182,6 +182,24 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         Assert.Equal(new[] { "Left", "Right" }, Assert.Single(saved.Groups).Children.Select(child => child.Name));
     }
 
+    [Fact]
+    public void GradientStopsSurviveAStrictSave() {
+        using var output = new MemoryStream();
+        using (var document = ExcelDocument.Create()) {
+            document.AddSheet("Flow").AddShape("B2:C4", new ExcelShapeOptions {
+                Name = "Linear",
+                Fill = OfficeShapeFill.LinearGradient(45, new[] {
+                    new OfficeGradientStop(0, Gold), new OfficeGradientStop(0.4, OfficeColor.White), new OfficeGradientStop(1, Navy)
+                })
+            });
+            document.Save(output, new ExcelSaveOptions { StrictOpenXml = true });
+        }
+
+        output.Position = 0;
+        using var reopened = ExcelDocument.Load(output);
+        Assert.Equal(new[] { 0D, 0.4D, 1D }, reopened.Sheets[0].GetShape("Linear")!.Fill!.GradientStops.Select(stop => stop.Offset));
+    }
+
     [Theory]
     [InlineData("rot")]
     [InlineData("flipH")]

@@ -60,8 +60,9 @@ namespace OfficeIMO.Excel {
                 case "PERMUT": {
                     double n = Math.Truncate(numbers[0]), k = Math.Truncate(numbers[1]);
                     if (n < 0 || k < 0 || n < k) return double.NaN;
+                    // Count the factors with an integer so a huge n, where n - 1 rounds to n, still ends the loop.
                     double product = 1;
-                    for (double factor = n - k + 1; factor <= n && IsFinite(product); factor++) product *= factor;
+                    for (long index = 0; index < k && IsFinite(product); index++) product *= n - index;
                     return product;
                 }
                 case "PERMUTATIONA": {
@@ -74,9 +75,12 @@ namespace OfficeIMO.Excel {
                     if (trials < 0 || probability < 0 || probability > 1 || first < 0 || first > trials || last < first || last > trials)
                         return double.NaN;
                     if (last - first > 1e7) return double.NaN;
+                    // Past 2^53 consecutive success counts are no longer distinct doubles.
+                    if (last != first && last > 9007199254740992d) return double.NaN;
                     double sum = 0;
-                    for (double successes = first; successes <= last; successes++)
-                        sum += ExcelFormulaDistributions.BinomialMass(successes, trials, probability);
+                    long count = (long)(last - first);
+                    for (long step = 0; step <= count; step++)
+                        sum += ExcelFormulaDistributions.BinomialMass(first + step, trials, probability);
                     return Math.Min(1, sum);
                 }
                 case "BINOM.INV":

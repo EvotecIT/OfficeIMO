@@ -170,6 +170,12 @@ namespace OfficeIMO.Excel {
                     builder.Append(text, index, text.Length - index);
                     break;
                 }
+                if (IsExternalWorkbookQualifier(text, close)) {
+                    // [1]Rates!B2 or [Book.xlsx]Rates!B2 names another workbook, not a column of this table.
+                    builder.Append(text, index, close - index + 1);
+                    index = close + 1;
+                    continue;
+                }
                 string content = text.Substring(index + 1, close - index - 1);
                 bool qualified = builder.Length > 0 && IsTableNameCharacter(builder[builder.Length - 1]);
                 if (!qualified) builder.Append(tableName);
@@ -184,6 +190,13 @@ namespace OfficeIMO.Excel {
                 index = close + 1;
             }
             return builder.ToString();
+        }
+
+        // A bracket followed by an unquoted sheet name (possibly empty, as in [1]!Name) and '!' is a workbook qualifier.
+        private static bool IsExternalWorkbookQualifier(string text, int close) {
+            int next = close + 1;
+            while (next < text.Length && IsTableNameCharacter(text[next])) next++;
+            return next < text.Length && text[next] == '!';
         }
 
         private static bool IsTableNameCharacter(char value) => char.IsLetterOrDigit(value) || value is '_' or '.' or '\\';

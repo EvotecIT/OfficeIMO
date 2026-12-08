@@ -387,14 +387,22 @@ namespace OfficeIMO.Excel {
             var matrix = (double[,])source.Clone();
             var inverse = new double[size, size];
             for (int index = 0; index < size; index++) inverse[index, index] = 1;
-            double scale = 0;
-            foreach (double value in source) scale = Math.Max(scale, Math.Abs(value));
+            // Scaled partial pivoting: each pivot is judged against the largest entry of its own original row, so rows
+            // (or units) of very different magnitude neither pick a poor pivot nor read as singular.
+            var rowScale = new double[size];
+            for (int row = 0; row < size; row++)
+                for (int column = 0; column < size; column++) rowScale[row] = Math.Max(rowScale[row], Math.Abs(source[row, column]));
             for (int column = 0; column < size; column++) {
-                int pivot = column;
-                for (int row = column + 1; row < size; row++)
-                    if (Math.Abs(matrix[row, column]) > Math.Abs(matrix[pivot, column])) pivot = row;
-                if (Math.Abs(matrix[pivot, column]) <= scale * 1e-15) return ArrayError("#NUM!");
+                int pivot = -1;
+                double best = 0;
+                for (int row = column; row < size; row++) {
+                    if (rowScale[row] == 0) continue;
+                    double relative = Math.Abs(matrix[row, column]) / rowScale[row];
+                    if (relative > best) { best = relative; pivot = row; }
+                }
+                if (pivot < 0 || best <= 1e-15) return ArrayError("#NUM!");
                 if (pivot != column) {
+                    (rowScale[pivot], rowScale[column]) = (rowScale[column], rowScale[pivot]);
                     for (int index = 0; index < size; index++) {
                         (matrix[pivot, index], matrix[column, index]) = (matrix[column, index], matrix[pivot, index]);
                         (inverse[pivot, index], inverse[column, index]) = (inverse[column, index], inverse[pivot, index]);

@@ -89,7 +89,7 @@ namespace OfficeIMO.Excel.OpenXml {
                     if (stops.Count == MaximumGradientStops) break;
                     OfficeColor? color = resolveColor(stop);
                     if (!color.HasValue) return null;
-                    double position = Math.Max(0D, Math.Min(1D, (stop.Int32Attribute("pos") ?? 0) / 100000D));
+                    double position = Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(stop.Attribute("pos")) ?? 0) / 100000D));
                     stops.Add(new OfficeGradientStop(position, color.Value));
                 }
                 if (stops.Count < 2) return stops.Count == 1 ? OfficeShapeFill.Solid(stops[0].Color) : null;

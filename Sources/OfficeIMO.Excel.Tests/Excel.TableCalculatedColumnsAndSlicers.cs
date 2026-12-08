@@ -104,6 +104,8 @@ namespace OfficeIMO.Tests {
         [InlineData("=[@Qty]*[@Price]", "Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]")]
         [InlineData("=[@[Unit Price]]+SUM([Qty])", "Sales[[#This Row],[Unit Price]]+SUM(Sales[Qty])")]
         [InlineData("=IF([@Qty]>1,\"[@Qty]\",Other[Qty])", "IF(Sales[[#This Row],[Qty]]>1,\"[@Qty]\",Other[Qty])")]
+        [InlineData("=[1]Rates!B2*[@Qty]", "[1]Rates!B2*Sales[[#This Row],[Qty]]")]
+        [InlineData("=[Book.xlsx]Rates!B2+[1]!Rate", "[Book.xlsx]Rates!B2+[1]!Rate")]
         public void TableCalculatedColumnFormulasUseTheQualifiedStoredForm(string formula, string stored) {
             Assert.Equal(stored, ExcelSheet.NormalizeCalculatedColumnFormula("Sales", formula));
         }

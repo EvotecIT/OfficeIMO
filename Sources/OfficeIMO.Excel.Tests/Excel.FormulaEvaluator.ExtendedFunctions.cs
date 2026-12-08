@@ -27,6 +27,11 @@ public partial class Excel {
 
     [Theory]
     [InlineData("MULTINOMIAL(1E12)", "#NUM!")]
+    [InlineData("BINOM.DIST.RANGE(1E20,1,1E20)", "1")]
+    [InlineData("PERMUT(1E20,0)", "1")]
+    [InlineData("INDEX(MINVERSE({1E16,0;0,1}),1,1)*1E16", "1")]
+    [InlineData("INDEX(MINVERSE({1E16,0;0,1}),2,2)", "1")]
+    [InlineData("INDEX(MINVERSE({1,2;2,4}),1,1)", "#NUM!")]
     [InlineData("IMDIV(\"1E200+1E200i\",\"1E200+1E200i\")", "1")]
     [InlineData("IMDIV(\"1E-200+1E-200i\",\"1E-200+1E-200i\")", "1")]
     [InlineData("MULTINOMIAL(100,71)", "#NUM!")]
