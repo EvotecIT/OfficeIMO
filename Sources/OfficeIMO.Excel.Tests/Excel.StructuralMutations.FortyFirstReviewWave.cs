@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests
             Assert.Equal("SecondFilter", remaining.Name);
             Assert.Equal(first.CacheName, remaining.CacheName);
             Assert.Single(document.SdkWorkbookPart().SlicerCacheParts);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests
                     child.Part.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)));
             Assert.Single(relationshipPart.Parts, child =>
                 child.Part.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase));
-            Assert.Empty(targetDocument.ValidateOpenXml());
+            Assert.Empty(targetDocument.ValidateDocument());
         }
 
         private static string ReadConnectionPartText(OfficeIMO.Excel.OpenXml.ExcelPartRef part) {

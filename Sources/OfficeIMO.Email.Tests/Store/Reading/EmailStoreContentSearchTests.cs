@@ -22,17 +22,17 @@ public sealed class EmailStoreContentSearchTests {
         string root = CreateCorpus();
         try {
             using var session = EmailStoreSession.Open(root);
-            var scan = session.SearchWithReport(new EmailStoreQuery(subjectContains: "Fourth", maxItemsScanned: 1));
+            var scan = session.Search(new EmailStoreQuery(subjectContains: "Fourth", maxItemsScanned: 1));
             Assert.Empty(scan.Results);
             Assert.Equal(1, scan.ItemsScanned);
             Assert.True(scan.StoppedAtItemLimit);
             Assert.False(scan.IsComplete);
-            var result = session.SearchWithReport(new EmailStoreQuery(maxResults: 1));
+            var result = session.Search(new EmailStoreQuery(maxResults: 1));
             Assert.Single(result.Results);
             Assert.True(result.StoppedAtResultLimit);
-            var complete = session.SearchWithReport(new EmailStoreQuery(maxItemsScanned: 4));
+            var complete = session.Search(new EmailStoreQuery(maxItemsScanned: 4));
             Assert.True(complete.IsComplete);
-            Assert.Equal(session.Search(new EmailStoreQuery()).Select(hit => hit.Reference.Id), complete.Results.Select(hit => hit.Reference.Id));
+            Assert.Equal(session.Search(new EmailStoreQuery()).Results.Select(hit => hit.Reference.Id), complete.Results.Select(hit => hit.Reference.Id));
         } finally { Directory.Delete(root, recursive: true); }
     }
     [Fact]

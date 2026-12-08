@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
                 document.Save(new ExcelSaveOptions {
                     MaxInMemoryPackageBytes = 1,
                     MaxTemporaryPackageBytes = null,
-                    ValidateOpenXml = true
+                    Validate = true
                 });
                 Assert.True(document.UsesFileBackedPackage);
             }
@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.OpenFileBacked(path)) {
                 document.Sheets[0].Cell(2, 1).Value("edited");
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(new ExcelSaveOptions { Validate = true });
             }
 
             using (var package = SpreadsheetDocument.Open(path, false)) {

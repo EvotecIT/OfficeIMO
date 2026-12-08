@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
             Assert.True(rows[1001].Hidden!.Value);
             Assert.Equal("Keep", reopened["Data"].Cell(3, 1).GetValue().Value);
             Assert.Equal("Tail", reopened["Data"].Cell(1002, 1).GetValue().Value);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             using var canceled = new CancellationTokenSource();
             canceled.Cancel();
             Assert.Throws<OperationCanceledException>(() => sheet.SetImportedRowLayout(

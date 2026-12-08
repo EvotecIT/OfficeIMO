@@ -8404,8 +8404,6 @@ static OfficeIMO.OfficeColor.Olive.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.Orange.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.OrangeRed.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.Parse(string! value) -> OfficeIMO.OfficeColor
-static OfficeIMO.OfficeColor.ParseCss(string! value) -> OfficeIMO.OfficeColor
-static OfficeIMO.OfficeColor.ParseHex(string! value) -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.Peru.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.Pink.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.Plum.get -> OfficeIMO.OfficeColor
@@ -8425,8 +8423,6 @@ static OfficeIMO.OfficeColor.Text.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.TextMuted.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.Transparent.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.TryParse(string? value, out OfficeIMO.OfficeColor color) -> bool
-static OfficeIMO.OfficeColor.TryParseCss(string? value, out OfficeIMO.OfficeColor color) -> bool
-static OfficeIMO.OfficeColor.TryParseHex(string? value, out OfficeIMO.OfficeColor color) -> bool
 static OfficeIMO.OfficeColor.Warning.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.Wheat.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.White.get -> OfficeIMO.OfficeColor
@@ -8543,3 +8539,9 @@ virtual OfficeIMO.OfficeConversionReport.CreateLossException() -> OfficeIMO.Offi
 virtual OfficeIMO.OfficeConversionReport.GetDiagnostics() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 virtual OfficeIMO.OfficeConversionReport.HasLoss.get -> bool
 virtual OfficeIMO.OfficeConversionResult<T>.ThrowIfLoss() -> void
+static OfficeIMO.OfficeColor.Parse(string! value, OfficeIMO.OfficeColorSyntax syntax) -> OfficeIMO.OfficeColor
+static OfficeIMO.OfficeColor.TryParse(string? value, OfficeIMO.OfficeColorSyntax syntax, out OfficeIMO.OfficeColor color) -> bool
+OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeColorSyntax.Css = 1 -> OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeColorSyntax.Hex = 2 -> OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeColorSyntax.Office = 0 -> OfficeIMO.OfficeColorSyntax

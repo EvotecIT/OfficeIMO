@@ -20,7 +20,7 @@ public sealed class ExcelConditionalAggregateTypedErrorTests {
         using var reopened = ExcelDocument.Load(bytes);
         var destination = Assert.Single(reopened.Sheets);
         Verify(destination);
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
 
         destination.Cell(2, 2).Formula("5");
         Assert.Equal(count, reopened.Calculate());
@@ -33,7 +33,7 @@ public sealed class ExcelConditionalAggregateTypedErrorTests {
         using var edited = new MemoryStream(); reopened.Save(edited); edited.Position = 0;
         using var final = ExcelDocument.Load(edited);
         Assert.Equal(5d, final.Sheets[0].Cell(2, 7).GetValue<double>());
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
 
         void Verify(ExcelSheet sheet) {
             foreach (JsonElement cell in manifest.RootElement.GetProperty("typedErrorCells").EnumerateArray()) {

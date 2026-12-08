@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
                 left.RenameNamedRange("TotalValue", "GrandTotal", save: false);
                 Assert.Contains(left.ListNamedRanges(), name => name.Name == "GrandTotal");
 
-                ExcelWorkbookDiagnosticReport doctor = left.RunWorkbookDoctor(new ExcelWorkbookDoctorOptions { ValidateOpenXml = true });
+                ExcelWorkbookDiagnosticReport doctor = left.RunWorkbookDoctor(new ExcelWorkbookDoctorOptions { CheckStructure = true });
                 Assert.False(doctor.HasErrors);
                 Assert.DoesNotContain(doctor.Issues, issue => issue.Severity == ExcelFindingSeverity.Error);
 

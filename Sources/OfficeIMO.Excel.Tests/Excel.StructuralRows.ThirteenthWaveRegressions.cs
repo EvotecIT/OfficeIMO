@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             using (var snapshot = SdkPackageSnapshot.Open(document)) {
                 Assert.Null(snapshot.Worksheet("Data").Worksheet.GetFirstChild<Scenarios>());
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

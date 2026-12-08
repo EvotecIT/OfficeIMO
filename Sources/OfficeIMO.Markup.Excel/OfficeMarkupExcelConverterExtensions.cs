@@ -74,7 +74,7 @@ public static class OfficeMarkupExcelConverterExtensions {
 
     private static ExcelSaveOptions CreateDefaultSaveOptions() => new ExcelSaveOptions {
         SafePreflight = true,
-        ValidateOpenXml = true,
+        Validate = true,
         SafeRepairDefinedNames = true
     };
 

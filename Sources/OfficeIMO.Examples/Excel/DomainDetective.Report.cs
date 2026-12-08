@@ -217,18 +217,18 @@ namespace OfficeIMO.Examples.Excel
 
                 // TOC for easy navigation (first sheet)
                 doc.AddTableOfContents(placeFirst: true, includeNamedRanges: false);
-                // Validate OpenXML and print any issues (helps catch Excel repair causes)
-                var issues = doc.ValidateOpenXml();
+                // Validate the workbook and print any issues (helps catch Excel repair causes)
+                var issues = doc.ValidateDocument();
                 if (issues.Count > 0)
                 {
-                    Console.WriteLine($"[!] OpenXML validation issues: {issues.Count}");
+                    Console.WriteLine($"[!] Validation issues: {issues.Count}");
                     int show = Math.Min(issues.Count, 15);
                     for (int i = 0; i < show; i++)
-                        Console.WriteLine(" - " + issues[i]);
+                        Console.WriteLine($" - {issues[i].Description} ({issues[i].Path ?? issues[i].PartUri})");
                 }
                 else
                 {
-                    Console.WriteLine("[+] OpenXML validation clean");
+                    Console.WriteLine("[+] Validation clean");
                 }
 
                 // Save (no Excel launch yet)

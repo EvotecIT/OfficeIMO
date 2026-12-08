@@ -80,7 +80,7 @@ public sealed class CmsSecurityTests {
 
         CmsVerificationResult valid = CmsSignedDataVerifier.VerifyDetached(encoded, content, options);
         byte[] tampered = (byte[])content.Clone();
-        tampered[^1] ^= 0x5A;
+        tampered[tampered.Length - 1] ^= 0x5A;
         CmsVerificationResult invalid = CmsSignedDataVerifier.VerifyDetached(encoded, tampered, options);
 
         CmsSignerVerificationResult signer = Assert.Single(valid.Signers);
@@ -162,7 +162,7 @@ public sealed class CmsSecurityTests {
             "OfficeIMO Email Protection Only",
             new Oid("1.3.6.1.5.5.7.3.4"));
         var options = new CertificateValidationOptions {
-            ChainEvaluator = static (_, _) => true,
+            ChainEvaluator = static (_, _) => true, DisableCertificateDownloads = false,
             RevocationMode = X509RevocationMode.NoCheck
         };
 
@@ -181,7 +181,7 @@ public sealed class CmsSecurityTests {
             "OfficeIMO Email Protection",
             new Oid("1.3.6.1.5.5.7.3.4"));
         var options = new CertificateValidationOptions {
-            ChainEvaluator = static (_, _) => true,
+            ChainEvaluator = static (_, _) => true, DisableCertificateDownloads = false,
             RevocationMode = X509RevocationMode.NoCheck
         };
 
@@ -203,7 +203,7 @@ public sealed class CmsSecurityTests {
             "OfficeIMO Non-Email Signer",
             new Oid(enhancedKeyUsageOid));
         var options = new CertificateValidationOptions {
-            ChainEvaluator = static (_, _) => true,
+            ChainEvaluator = static (_, _) => true, DisableCertificateDownloads = false,
             RevocationMode = X509RevocationMode.NoCheck
         };
 
@@ -222,7 +222,7 @@ public sealed class CmsSecurityTests {
             "OfficeIMO Any Extended Key Usage",
             new Oid("2.5.29.37.0"));
         var options = new CertificateValidationOptions {
-            ChainEvaluator = static (_, _) => true,
+            ChainEvaluator = static (_, _) => true, DisableCertificateDownloads = false,
             RevocationMode = X509RevocationMode.NoCheck
         };
 
@@ -499,6 +499,7 @@ public sealed class CmsSecurityTests {
             finding => finding.Code == "CmsTimestampSizeLimitExceeded");
     }
 
+#if NET
     [Fact]
     public void Verification_AcceptsEcdsaCmsProducedByAnIndependentGenerator() {
         byte[] content = Encoding.UTF8.GetBytes("ECDSA interoperability");
@@ -524,6 +525,7 @@ public sealed class CmsSecurityTests {
         Assert.True(result.IsCryptographicallyValid);
         Assert.Equal("1.2.840.10045.4.3.2", result.Signers[0].SignatureAlgorithmOid);
     }
+#endif
 
     [Fact]
     public void TimestampVerifier_ValidatesSignatureProfileAndMessageImprint() {
@@ -532,6 +534,7 @@ public sealed class CmsSecurityTests {
         (byte[] encoded, DateTime generationTime) = CreateTimestampToken(timestampedData, certificate);
         DateTime? observedDefaultVerificationTime = null;
         var trust = new CertificateValidationOptions {
+            DisableCertificateDownloads = false,
             ChainEvaluator = (_, chain) => {
                 observedDefaultVerificationTime = chain.ChainPolicy.VerificationTime;
                 return true;
@@ -546,11 +549,12 @@ public sealed class CmsSecurityTests {
         Rfc3161TimestampVerificationResult untrusted = Rfc3161TimestampVerifier.Verify(
             encoded,
             timestampedData,
-            new CertificateValidationOptions { ChainEvaluator = static (_, _) => false });
+            new CertificateValidationOptions { ChainEvaluator = static (_, _) => false, DisableCertificateDownloads = false });
         DateTime explicitVerificationTime = generationTime.AddSeconds(30);
         DateTime? observedExplicitVerificationTime = null;
         var explicitTrust = new CertificateValidationOptions {
             VerificationTime = explicitVerificationTime,
+            DisableCertificateDownloads = false,
             ChainEvaluator = (_, chain) => {
                 observedExplicitVerificationTime = chain.ChainPolicy.VerificationTime;
                 return true;
@@ -580,7 +584,7 @@ public sealed class CmsSecurityTests {
             certificate,
             includeCertificate: false);
         var trust = new CertificateValidationOptions {
-            ChainEvaluator = static (_, _) => true
+            ChainEvaluator = static (_, _) => true, DisableCertificateDownloads = false
         };
         trust.ExtraCertificates.Add(certificate);
 
@@ -651,9 +655,32 @@ public sealed class CmsSecurityTests {
                 Array.Empty<string>()),
             findings: Array.Empty<SecurityFinding>());
 
+#if NETFRAMEWORK
+    [Fact]
+    public void ChainIsNotBuiltWhenTheRuntimeCannotTurnCertificateDownloadsOff() {
+        using X509Certificate2 certificate = CreateRsaCertificate("OfficeIMO No Downloads");
+        var options = new CertificateValidationOptions {
+            ChainEvaluator = static (_, _) => true,
+            DisableCertificateDownloads = true,
+            RevocationMode = X509RevocationMode.NoCheck
+        };
+
+        CertificateTrustValidationResult result = CertificateValidator.Validate(
+            certificate,
+            options: options,
+            purpose: CertificateValidationPurpose.DocumentSigning);
+
+        Assert.Equal(SecurityValidationStatus.Indeterminate, result.Validation.ChainStatus);
+        Assert.Contains(result.Findings, finding => finding.Code == "CertificateDownloadPolicyUnavailable");
+    }
+#endif
+
     private static CmsVerificationOptions TrustSelfSigned() {
         var options = new CmsVerificationOptions();
         options.CertificateValidation.ChainEvaluator = static (_, _) => true;
+        // .NET Framework cannot turn certificate downloads off, so it builds a chain only when the caller allows
+        // them. These self-signed test certificates name no download locations.
+        options.CertificateValidation.DisableCertificateDownloads = false;
         return options;
     }
 

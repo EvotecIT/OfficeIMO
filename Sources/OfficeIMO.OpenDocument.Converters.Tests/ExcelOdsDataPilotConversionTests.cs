@@ -24,7 +24,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
 
         using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
         Assert.Equal("WideOdsPivot", Assert.Single(target.Sheets.Single().GetPivotTables()).Name);
-        Assert.Empty(target.ValidateOpenXml());
+        Assert.Empty(target.ValidateDocument());
     }
 
     [Theory]

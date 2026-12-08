@@ -32,7 +32,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlComputedStyle style = HtmlComputedStyleEngine.Compute(document)[target];
 
         Assert.Equal("rgba(0, 255, 0, 1)", style.GetValue("color"));
-        Assert.Equal(OfficeColor.Red, OfficeColor.ParseCss(style.GetValue("background-color")));
+        Assert.Equal(OfficeColor.Red, OfficeColor.Parse(style.GetValue("background-color"), OfficeColorSyntax.Css));
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed partial class HtmlRenderingTests {
         var document = HtmlDocumentParser.ParseDocument(html);
         HtmlComputedStyle style = HtmlComputedStyleEngine.Compute(document)[document.QuerySelector("#target")!];
 
-        Assert.Equal(OfficeColor.Blue, OfficeColor.ParseCss(style.GetValue("border-color")));
+        Assert.Equal(OfficeColor.Blue, OfficeColor.Parse(style.GetValue("border-color"), OfficeColorSyntax.Css));
         Assert.Equal("rgba(255, 165, 0, 1)", style.GetValue("outline-color"));
     }
 
@@ -90,7 +90,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlComputedStyle style = HtmlComputedStyleEngine.Compute(document)[document.QuerySelector("#target")!];
 
         Assert.Equal("rgba(255, 0, 0, 1)", style.GetValue("color"));
-        Assert.Equal(OfficeColor.Red, OfficeColor.ParseCss(style.GetValue("background-color")));
+        Assert.Equal(OfficeColor.Red, OfficeColor.Parse(style.GetValue("background-color"), OfficeColorSyntax.Css));
     }
 
     [Fact]

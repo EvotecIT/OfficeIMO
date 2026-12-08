@@ -41,8 +41,8 @@ internal static partial class DocumentFeatureShowcase {
         sheet.Range(range).ToImage(OfficeImageExportFormat.Png)
             .Save(Path.Combine(folder, "preview.png"), OfficeImageExportFileConflictPolicy.Replace);
         document.Save();
-        if (!document.DocumentIsValid) {
-            throw new InvalidOperationException("Showcase workbook failed Open XML validation: " + folder);
+        if (document.ValidateDocument().Count > 0) {
+            throw new InvalidOperationException("Showcase workbook failed validation: " + folder);
         }
     }
 

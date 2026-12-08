@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
                         foreach (var cell in document.InspectFormulas().Formulas)
                             Assert.Equal(producer[cell.CellReference], cell.CachedValue);
                         document.Save();
-                        Assert.Empty(document.ValidateOpenXml());
+                        Assert.Empty(document.ValidateDocument());
                     }
                     using var reopened = ExcelDocument.Load(path);
                     foreach (var cell in reopened.InspectFormulas().Formulas)
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
                     }
                 }
                 document.Save();
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
             using var reopened = ExcelDocument.Load(path);
             Assert.Single(reopened.InspectFormulas().DependencyGraph.CircularReferences);

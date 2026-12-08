@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             var sheet = reopened.GetSheet("Source");
             Assert.Equal(total, sheet.GetPivotData("ValuePivot", "Metric").Value);
             AssertMultiFieldPivotLookups(sheet, expectedLookups);
@@ -243,7 +243,7 @@ namespace OfficeIMO.Tests
             }
 
             using var authored = ExcelDocument.Load(authoredOutput);
-            Assert.Empty(authored.ValidateOpenXml());
+            Assert.Empty(authored.ValidateDocument());
             var sheet = authored.GetSheet("Source");
             Assert.Equal(total, sheet.GetPivotData("ValuePivot", "Metric").Value);
             AssertMultiFieldPivotLookups(sheet, expectedLookups);
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests
 
             using (var authored = ExcelDocument.Load(authoredOutput))
             {
-                Assert.Empty(authored.ValidateOpenXml());
+                Assert.Empty(authored.ValidateDocument());
                 var sheet = authored.GetSheet("Source");
                 Assert.Equal(total, sheet.GetPivotData("ValuePivot", "Metric").Value);
                 AssertMultiFieldPivotLookups(sheet, expectedLookups);
@@ -377,7 +377,7 @@ namespace OfficeIMO.Tests
             var error = Assert.Throws<NotSupportedException>(() => grouped.MaterializePivotTable("ValuePivot"));
             Assert.Contains("tied cutoff", error.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(excelTotal, grouped.GetPivotData("ValuePivot", "Metric").Value);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -399,7 +399,7 @@ namespace OfficeIMO.Tests
 
             var error = Assert.Throws<NotSupportedException>(() => source.MaterializePivotTable("ValuePivot"));
             Assert.Contains("tied cutoff", error.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Theory]
@@ -497,7 +497,7 @@ namespace OfficeIMO.Tests
 
             using (var reopened = ExcelDocument.Load(authoredOutput))
             {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
                 var sheet = reopened.GetSheet("Source");
                 AssertPivotLookupOracleValue(total, sheet.GetPivotData("ValuePivot", "Metric").Value);
                 AssertWideMultiFieldPivotLookups(sheet, expectedLookups);

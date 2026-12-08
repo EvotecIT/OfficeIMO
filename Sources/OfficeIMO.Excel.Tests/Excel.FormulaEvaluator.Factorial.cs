@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FACT(A1)", reopened.Sheets[0].GetFormulaText(1, 2));
             Assert.InRange(Math.Abs(reopened.Sheets[0].Cell(1, 2).GetValue<double>() / expected - 1), 0, 1e-14);
             Assert.Contains("FACT", reopened.InspectFormulas().Capabilities.SupportedFunctions);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
     }
 }

@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(20d, sheet.Cell(2, 2).GetValue<double>());
             Assert.DoesNotContain(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()), cell =>
                 cell.Reference == "A3");
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

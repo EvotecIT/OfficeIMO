@@ -35,7 +35,7 @@ internal static class BrandedInvoice {
             File.ReadAllBytes(Path.Combine(fonts, "Carlito-Bold.ttf"))));
 
         File.WriteAllBytes(Path.Combine(folder, "example.xml"), snapshot.ToXmlBytes());
-        File.WriteAllBytes(Path.Combine(folder, "example.pdf"), snapshot.ToPdfBytes(pdfOptions));
+        File.WriteAllBytes(Path.Combine(folder, "example.pdf"), snapshot.ToPdf(pdfOptions).ToBytes());
     }
 
     private static Invoice CreateInvoice() {

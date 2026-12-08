@@ -18,6 +18,6 @@ public partial class Excel {
             Assert.Equal(expressions[i], reopened.Sheets[0].GetFormulaText(4, i + 2));
             Assert.Equal(expected[i], reopened.Sheets[0].Cell(4, i + 2).GetValue<double>());
         }
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 }

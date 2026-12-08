@@ -18,8 +18,19 @@ public sealed class EmailStoreSearchReport {
 }
 
 public sealed partial class EmailStoreSession {
-    /// <summary>Searches lightweight summaries and reports scan/result limits. Use content search for durable resumable batches.</summary>
-    public EmailStoreSearchReport SearchWithReport(EmailStoreQuery query, CancellationToken cancellationToken = default) {
+    /// <summary>
+    /// Searches bounded lightweight summaries without materializing message bodies, recipients, or attachments,
+    /// and reports whether the scan or result limit stopped the search. Use content search for durable resumable batches.
+    /// </summary>
+    public EmailStoreSearchReport Search(EmailStoreQuery query, CancellationToken cancellationToken = default) =>
+        Search(query, probeBeyondResultLimit: true, cancellationToken);
+
+    /// <summary>
+    /// Searches like <see cref="Search(EmailStoreQuery, CancellationToken)"/>. Without the probe, the search stops at the last
+    /// requested match and never reads the next reference, so <see cref="EmailStoreSearchReport.StoppedAtResultLimit"/> stays false.
+    /// Callers that only consume the matches use this to avoid failing on a reference they would never read.
+    /// </summary>
+    internal EmailStoreSearchReport Search(EmailStoreQuery query, bool probeBeyondResultLimit, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(query);
         ThrowIfDisposed();
         var enumeration = new EmailStoreEnumerationOptions(query.FolderId, query.IncludeDescendants,
@@ -37,7 +48,7 @@ public sealed partial class EmailStoreSession {
             var summary = ReadSummary(reference, cancellationToken);
             if (!Matches(query, summary)) continue;
             results.Add(new EmailStoreSearchResult(reference, summary));
-            if (results.Count >= query.MaxResults) { resultLimit = references.MoveNext(); break; }
+            if (results.Count >= query.MaxResults) { resultLimit = probeBeyondResultLimit && references.MoveNext(); break; }
         }
         cancellationToken.ThrowIfCancellationRequested();
         return new EmailStoreSearchReport(results.AsReadOnly(), scanned, scanLimit, resultLimit);

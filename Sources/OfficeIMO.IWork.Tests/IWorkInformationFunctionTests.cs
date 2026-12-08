@@ -37,7 +37,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(1, reopened.Calculate());
         Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetValue<bool>());
         IWorkFormulaCacheAssertions.HasType(reopened, 0, "A1", "b");
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Theory]

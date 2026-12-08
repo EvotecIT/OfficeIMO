@@ -14,10 +14,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NewWorkbookThemesPreserveDistinctFontsAndPalettesWithTheSameName() {
             OfficeTheme first = OfficeTheme.Modern
-                .WithPalette(OfficeTheme.Modern.Palette.With(accent1: OfficeColor.ParseHex("123456")))
+                .WithPalette(OfficeTheme.Modern.Palette.With(accent1: OfficeColor.Parse("123456")))
                 .WithFonts(OfficeTheme.Modern.Fonts.With(body: OfficeTheme.Modern.Fonts.Body.With(family: "Arial")));
             OfficeTheme second = first
-                .WithPalette(first.Palette.With(accent1: OfficeColor.ParseHex("ABCDEF")))
+                .WithPalette(first.Palette.With(accent1: OfficeColor.Parse("ABCDEF")))
                 .WithFonts(first.Fonts.With(body: first.Fonts.Body.With(family: "Georgia")));
             Assert.Equal(first.Name, second.Name);
             foreach (var item in new[] { (Theme: first, Font: "Arial", Accent: "123456"),

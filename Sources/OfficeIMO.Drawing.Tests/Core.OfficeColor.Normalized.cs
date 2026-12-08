@@ -115,8 +115,8 @@ public sealed class OfficeColorNormalizedTests {
         Assert.Equal("112080E6", precise.ToArgbHex());
         Assert.Equal("#2080e611", precise.ToCssColor());
         Assert.Equal("#2080E611", precise.ToString());
-        Assert.Equal(projected, OfficeColor.ParseHex(precise.ToHex()));
-        Assert.Equal(projected, OfficeColor.ParseCss(precise.ToCssColor()));
+        Assert.Equal(projected, OfficeColor.Parse(precise.ToHex(), OfficeColorSyntax.Hex));
+        Assert.Equal(projected, OfficeColor.Parse(precise.ToCssColor(), OfficeColorSyntax.Css));
         Assert.NotEqual(precise, projected);
         Assert.Equal((0.125D, 0.5D, 0.9D), precise.ToNormalizedRgb());
     }

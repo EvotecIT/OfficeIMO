@@ -124,7 +124,7 @@ internal struct OfficeDrawingColorTransforms {
     }
 
     internal static OfficeColor? ParseRgb(string? value) =>
-        OfficeColor.TryParseHex(value, out OfficeColor color) ? color : (OfficeColor?)null;
+        OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out OfficeColor color) ? color : (OfficeColor?)null;
 
     /// <summary>An <c>a:scrgbClr</c>, whose portions are linear light in thousandths of a percent.</summary>
     internal static OfficeColor? ParseScRgb(int? red, int? green, int? blue) {

@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                 Assert.Equal("Id", document.Sheets[0].Cell(1, 1).GetValue<string>());
                 Assert.Equal(2500D, document.Sheets[0].Cell(2501, 1).GetValue<double>());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 

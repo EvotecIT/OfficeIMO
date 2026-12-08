@@ -176,7 +176,7 @@ public static partial class OfficeSvgDrawingReader {
         string? color = ReadPresentationProperty(element, "color");
         if (!string.IsNullOrWhiteSpace(color) &&
             !TrimSvgCssWhitespace(color!).Equals("currentColor", StringComparison.OrdinalIgnoreCase) &&
-            !OfficeColor.TryParseCss(TrimSvgCssWhitespace(color!), out _)) return true;
+            !OfficeColor.TryParse(TrimSvgCssWhitespace(color!), OfficeColorSyntax.Css, out _)) return true;
         if (HasUnsupportedSvgPresentationPaint(ReadPresentationProperty(element, "fill"), requireCompleteNativeProjection: true) ||
             HasUnsupportedSvgPresentationPaint(ReadPresentationProperty(element, "stroke"), requireCompleteNativeProjection: true)) return true;
         foreach (string name in new[] {

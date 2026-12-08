@@ -26,7 +26,7 @@ public sealed class ExcelChartDataSourceIntegrityTests {
             if (kind == OfficeChartType.Line) series.AddChild(new C.Smooth { Val = false }, true);
             part.ChartSpace.Save();
         });
-        Assert.Empty(document.ValidateOpenXml());
+        Assert.Empty(document.ValidateDocument());
         document.Sheets[0].Charts.Single().UpdateData(Data(kind), dataRange);
         using (var snapshot = SdkPackageSnapshot.Open(document)) {
             var series = ChartPart(snapshot.WorkbookPart).ChartSpace.Descendants<OpenXmlCompositeElement>().Single(e => e.LocalName == "ser");
@@ -58,7 +58,7 @@ public sealed class ExcelChartDataSourceIntegrityTests {
             series.AddChild(new C.ScatterSerExtensionList(), true);
             part.ChartSpace.Save();
         });
-        Assert.Empty(document.ValidateOpenXml());
+        Assert.Empty(document.ValidateDocument());
         document.Sheets[0].Charts.Single().UpdateData(Data(OfficeChartType.Scatter), dataRange);
         using (var snapshot = SdkPackageSnapshot.Open(document)) {
             var series = ChartPart(snapshot.WorkbookPart).ChartSpace.Descendants<C.ScatterChartSeries>().Single();
@@ -78,11 +78,11 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         new[] { new ExcelChartSeries("Updated", new[] { 5d, 6d }, kind) });
 
     private static void AssertValidAfterReopen(ExcelDocument document) {
-        Assert.Empty(document.ValidateOpenXml());
+        Assert.Empty(document.ValidateDocument());
         using var stream = new MemoryStream();
         document.Save(stream);
         stream.Position = 0;
         using ExcelDocument reopened = ExcelDocument.Load(stream);
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 }

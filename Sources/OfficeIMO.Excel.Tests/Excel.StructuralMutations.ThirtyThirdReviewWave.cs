@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<A.SolidFill>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
             Assert.Equal(uniqueId, updatedSeries.GetAttribute("uniqueId", string.Empty).Value);
             Assert.Equal("Updated", updatedSeries.Descendants<Cx.VXsdstring>().First().Text);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("A1:B3", sortState.Reference!.Value);
             Assert.Equal("A2:A3", Assert.Single(sortState.Elements<SortCondition>()).Reference!.Value);
             Assert.Equal("A1:B3", table.GetFirstChild<AutoFilter>()!.Reference!.Value);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
     }
 }

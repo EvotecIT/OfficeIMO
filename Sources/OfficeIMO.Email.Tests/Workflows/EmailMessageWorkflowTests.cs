@@ -77,8 +77,8 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
             var summary = store.ReadSummary(reference);
             Assert.Equal("alice@example.test", summary.From!.Address);
             Assert.Equal("delegate@example.test", summary.Sender!.Address);
-            Assert.Single(store.Search(new EmailStoreQuery(senderContains: "alice@example.test")));
-            Assert.Single(store.SearchWithReport(new EmailStoreQuery(senderContains: "delegate@example.test")).Results);
+            Assert.Single(store.Search(new EmailStoreQuery(senderContains: "alice@example.test")).Results);
+            Assert.Single(store.Search(new EmailStoreQuery(senderContains: "delegate@example.test")).Results);
         }
         Assert.Single(EmailMessageReader.Read(path, new EmailMessageQuery {
             Folder = "Inbox", SenderContains = "alice@example.test", SubjectContains = "invoice",

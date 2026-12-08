@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
             sheet.DeleteRows(7, 2);
 
             Assert.Equal(new[] { "A7:C10" }, NamedSheetViewFilterRefs(document, "Data"));
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Theory]

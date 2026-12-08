@@ -295,7 +295,7 @@ public sealed class EarlyBiffLayoutTests {
     }
 
     private static XDocument SaveWorksheet(ExcelDocument document, MemoryStream destination, bool allowLoss = false) {
-        document.Save(destination, new ExcelSaveOptions { AllowLoss = allowLoss, ValidateOpenXml = true });
+        document.Save(destination, new ExcelSaveOptions { AllowLoss = allowLoss, Validate = true });
         destination.Position = 0;
         using var package = new ZipArchive(destination, ZipArchiveMode.Read, leaveOpen: true);
         using Stream worksheet = package.GetEntry("xl/worksheets/sheet1.xml")!.Open();

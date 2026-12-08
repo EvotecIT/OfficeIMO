@@ -453,7 +453,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Reader");
                 using IDataReader reader = source.CreateDataReader();
-                string range = sheet.InsertDataReader(reader, tableName: "ReaderTable", autoFit: true);
+                string range = sheet.InsertDataReader(reader, tableName: "ReaderTable", autoFit: true).Range;
 
                 Assert.Equal("A1:C3", range);
                 Assert.True(sheet.TryGetCellText(2, 1, out var name));
@@ -487,7 +487,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Reader");
                 using IDataReader reader = source.CreateDataReader();
-                string range = sheet.InsertDataReader(reader, includeHeaders: false, tableName: "ReaderTable");
+                string range = sheet.InsertDataReader(reader, includeHeaders: false, tableName: "ReaderTable").Range;
 
                 Assert.Equal(string.Empty, range);
                 document.Save();
@@ -541,7 +541,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
                 Assert.Equal("A1:B5", document.Sheets[0].GetTableRange("SalesTable"));
             }
 
@@ -635,7 +635,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
 
             File.Delete(filePath);

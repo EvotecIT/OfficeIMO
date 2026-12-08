@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("C3", image.CellReference);
                 Assert.Equal("Status badge", image.AltText);
                 Assert.Equal(TinyPng, image.Bytes);
-                document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(stream, new ExcelSaveOptions { Validate = true });
             }
 
             stream.Position = 0;
@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("C3", roundTripped.CellReference);
             Assert.Equal("image/png", roundTripped.ContentType);
             Assert.Equal(TinyPng, roundTripped.Bytes);
-            Assert.Empty(loaded.ValidateOpenXml());
+            Assert.Empty(loaded.ValidateDocument());
         }
 
         [Fact]
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
             Assert.True(sheet.RemoveInCellImage(1, 1));
             Assert.True(cell.InlineString.IsNone);
             Assert.Null(cell.ValueText);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

@@ -53,6 +53,6 @@ public sealed class ExcelPivotPhysicalGeometryTests {
         Assert.Equal(height.ToEmus(), transform.Cy!.Value);
         Assert.True(reopened["Sales"].TryGetCellText(2, 1, out string? region));
         Assert.Equal("East", region);
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 }

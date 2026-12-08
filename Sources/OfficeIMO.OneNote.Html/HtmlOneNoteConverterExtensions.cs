@@ -281,7 +281,7 @@ public static partial class HtmlOneNoteConverterExtensions {
 
     private static bool TryParseArgb(string? value, out uint argb) {
         argb = 0U;
-        if (!OfficeColor.TryParseCss(value, out OfficeColor color)) return false;
+        if (!OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color)) return false;
         argb = ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
         return true;
     }

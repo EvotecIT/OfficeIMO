@@ -137,7 +137,7 @@ internal static partial class JupyterPlotlyChart {
     private static bool TryReadColor(JsonElement source, out OfficeColor? color) {
         color = null;
         if (source.ValueKind == JsonValueKind.Undefined) return true;
-        if (!TryReadString(source, 128, out string? value) || !OfficeColor.TryParseCss(value, out OfficeColor parsed))
+        if (!TryReadString(source, 128, out string? value) || !OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor parsed))
             return false;
         color = parsed;
         return true;

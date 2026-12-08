@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
                 }
                 if (batched) sheet.Batch(_ => Edit());
                 else Edit();
-                document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(stream, new ExcelSaveOptions { Validate = true });
             }
 
             using (var reopened = ExcelDocument.Load(stream)) {
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
                     throw new InvalidOperationException("Rollback");
                 }, 1, new ExcelMutationPlanOptions(), default));
                 held.Cell(2, 1).Value(value);
-                document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(stream, new ExcelSaveOptions { Validate = true });
             }
 
             using var saved = ExcelDocument.Load(stream);
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
                 if (failCallback) Assert.Throws<InvalidOperationException>(() => sheet.Batch(Edit));
                 else sheet.Batch(Edit);
                 Assert.Equal(0, saves());
-                document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(stream, new ExcelSaveOptions { Validate = true });
             }
 
             using var reopened = ExcelDocument.Load(stream);
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
                 });
                 // The batch keeps its style edits in the workbook's stylesheet; the document save writes the styles part.
                 Assert.Equal(0, saves());
-                document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(stream, new ExcelSaveOptions { Validate = true });
             }
             using var reopened = ExcelDocument.Load(stream);
             for (int row = 1; row <= 20; row++) {
@@ -190,7 +190,7 @@ namespace OfficeIMO.Tests {
                     target.Cell(21, 1).Value(new TimeOnly(3, 4, 5));
 #endif
                 });
-                document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(stream, new ExcelSaveOptions { Validate = true });
             }
             using var reopened = ExcelDocument.Load(stream);
             ExcelSheet saved = reopened.Sheets.Single(sheet => sheet.Name == "Values");
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
             Assert.True(originalSnapshot.ContainsKey("Old"));
             Assert.False(originalSnapshot.ContainsKey("Newest"));
             using var destination = new MemoryStream();
-            document.Save(destination, new ExcelSaveOptions { ValidateOpenXml = true });
+            document.Save(destination, new ExcelSaveOptions { Validate = true });
             using var reopened = ExcelDocument.Load(destination);
             Assert.Equal("Newest", reopened.Sheets[0].Cell(1, 1).GetValue<string>());
             Assert.Equal("Written", reopened.Sheets[0].Cell(2, 1).GetValue<string>());
@@ -260,7 +260,7 @@ namespace OfficeIMO.Tests {
                 }, 1, new ExcelMutationPlanOptions(), default));
                 owner.Cell(2, 1).Value("Replacement");
                 held.Cell(2, 1).Value("Transient");
-                document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(stream, new ExcelSaveOptions { Validate = true });
             }
             using var reopened = ExcelDocument.Load(stream);
             Assert.Equal("Transient", reopened.Sheets.Single(sheet => sheet.Name == "Values").Cell(2, 1).GetValue<string>());

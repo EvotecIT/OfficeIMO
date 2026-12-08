@@ -39,8 +39,8 @@ public sealed class HtmlThemeCanvasTests {
             using PdfPigDocument pdf = PdfPigDocument.Open(pdfModel.ToBytes());
             var page = pdf.GetPage(1);
             Assert.Equal("CANVAS", string.Concat(page.Letters.Select(letter => letter.Value)));
-            Assert.Contains(page.Paths, path => path.IsFilled && path.FillColor is { } fill && RgbEquals(fill.ToRGBValues(), OfficeColor.ParseHex(source.Canvas)));
-            Assert.All(page.Letters, letter => Assert.True(RgbEquals(letter.Color.ToRGBValues(), OfficeColor.ParseHex(source.Text))));
+            Assert.Contains(page.Paths, path => path.IsFilled && path.FillColor is { } fill && RgbEquals(fill.ToRGBValues(), OfficeColor.Parse(source.Canvas, OfficeColorSyntax.Hex)));
+            Assert.All(page.Letters, letter => Assert.True(RgbEquals(letter.Color.ToRGBValues(), OfficeColor.Parse(source.Text, OfficeColorSyntax.Hex))));
         }
 
         using WordDocument plain = HtmlConversionDocument.Parse("<p>Plain</p>").ToWord();

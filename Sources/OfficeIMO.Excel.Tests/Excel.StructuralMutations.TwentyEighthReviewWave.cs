@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("B", dataSheet.Cell(liveRange.CategoryStartRow, liveRange.CategoryStartColumn).GetValue<string>());
             Assert.Equal(2d, dataSheet.Cell(liveRange.CategoryStartRow, liveRange.SeriesStartColumn).GetValue<double>());
             Assert.Equal("Live", live.Title);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             sheet.DeleteColumnsTransactional(2);
             Assert.Equal("A1:B1", sheet.GetTableRange(source.TableName));
             AssertQueryFieldSchema(sheet, new[] { "A", "B" });
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
     }
 }

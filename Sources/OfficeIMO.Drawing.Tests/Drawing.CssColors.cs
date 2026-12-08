@@ -16,9 +16,9 @@ public sealed class DrawingCssColorTests {
     [InlineData("hsla(0.5turn, 100%, 50%, 50%)", 0, 255, 255, 128)]
     [InlineData("hsl(-120deg 100% 50% / 0.75)", 0, 0, 255, 191)]
     public void OfficeColor_ParsesBoundedCssColorFunctions(string value, byte red, byte green, byte blue, byte alpha) {
-        Assert.True(OfficeColor.TryParseCss(value, out OfficeColor color));
+        Assert.True(OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color));
         Assert.Equal(OfficeColor.FromRgba(red, green, blue, alpha), color);
-        Assert.Equal(color, OfficeColor.ParseCss(value));
+        Assert.Equal(color, OfficeColor.Parse(value, OfficeColorSyntax.Css));
     }
 
     [Theory]
@@ -38,13 +38,13 @@ public sealed class DrawingCssColorTests {
     [InlineData("color-mix(in srgb, red 20%, blue 20%)", 128, 0, 128, 102)]
     [InlineData("color-mix(in\tsrgb, transparent, transparent)", 0, 0, 0, 0)]
     public void OfficeColor_ParsesCssColorLevelFourFunctions(string value, byte red, byte green, byte blue, byte alpha) {
-        Assert.True(OfficeColor.TryParseCss(value, out OfficeColor color));
+        Assert.True(OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color));
         Assert.Equal(OfficeColor.FromRgba(red, green, blue, alpha), color);
     }
 
     [Fact]
     public void OfficeColor_RejectsZeroWeightColorMix() {
-        Assert.False(OfficeColor.TryParseCss("color-mix(in srgb, red 0%, blue 0%)", out _));
+        Assert.False(OfficeColor.TryParse("color-mix(in srgb, red 0%, blue 0%)", OfficeColorSyntax.Css, out _));
     }
 
     [Theory]
@@ -57,18 +57,18 @@ public sealed class DrawingCssColorTests {
     [InlineData("oklch(60% none none)", "oklch(60% 0 0)")]
     [InlineData("color(display-p3 none .2 .3)", "color(display-p3 0 .2 .3)")]
     public void OfficeColor_TreatsMissingCssColorComponentsAsZeroAtRenderTime(string value, string zeroValue) {
-        Assert.True(OfficeColor.TryParseCss(value, out OfficeColor color));
-        Assert.Equal(OfficeColor.ParseCss(zeroValue), color);
+        Assert.True(OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color));
+        Assert.Equal(OfficeColor.Parse(zeroValue, OfficeColorSyntax.Css), color);
     }
 
     [Fact]
     public void OfficeColor_TreatsAMissingAlphaComponentAsTransparent() {
-        Assert.Equal(OfficeColor.FromRgba(255, 0, 0, 0), OfficeColor.ParseCss("rgb(255 0 0 / none)"));
+        Assert.Equal(OfficeColor.FromRgba(255, 0, 0, 0), OfficeColor.Parse("rgb(255 0 0 / none)", OfficeColorSyntax.Css));
     }
 
     [Fact]
     public void OfficeColor_DecodesNegativeDisplayP3ChannelsWithExtendedTransferFunction() {
-        Assert.True(OfficeColor.TryParseCss("color(display-p3 -0.8 0 0)", out OfficeColor color));
+        Assert.True(OfficeColor.TryParse("color(display-p3 -0.8 0 0)", OfficeColorSyntax.Css, out OfficeColor color));
 
         Assert.Equal(OfficeColor.FromRgb(0, 44, 28), color);
     }
@@ -79,19 +79,17 @@ public sealed class DrawingCssColorTests {
     [InlineData("prophoto-rgb", 174)]
     [InlineData("rec2020", 159)]
     public void OfficeColor_MixesWideGamutStopsBeforeFinalSrgbClipping(string colorSpace, byte expectedRed) {
-        Assert.True(OfficeColor.TryParseCss("color-mix(in srgb, color(" + colorSpace + " 1 0 0), black)", out OfficeColor color));
+        Assert.True(OfficeColor.TryParse("color-mix(in srgb, color(" + colorSpace + " 1 0 0), black)", OfficeColorSyntax.Css, out OfficeColor color));
 
         Assert.Equal(OfficeColor.FromRgb(expectedRed, 0, 0), color);
         Assert.NotEqual(OfficeColor.FromRgb(128, 0, 0), color);
-        Assert.Equal(OfficeColor.FromRgb(188, 188, 0), OfficeColor.ParseCss("color-mix(in srgb-linear, red, lime)"));
+        Assert.Equal(OfficeColor.FromRgb(188, 188, 0), OfficeColor.Parse("color-mix(in srgb-linear, red, lime)", OfficeColorSyntax.Css));
     }
 
     [Fact]
     public void OfficeColor_PreservesNestedColorMixUntilTheOutermostGamutClip() {
-        OfficeColor nested = OfficeColor.ParseCss(
-            "color-mix(in srgb-linear,color-mix(in srgb-linear,color(display-p3 1 0 0),black),black)");
-        OfficeColor direct = OfficeColor.ParseCss(
-            "color-mix(in srgb-linear,color(display-p3 1 0 0) 25%,black 75%)");
+        OfficeColor nested = OfficeColor.Parse("color-mix(in srgb-linear,color-mix(in srgb-linear,color(display-p3 1 0 0),black),black)", OfficeColorSyntax.Css);
+        OfficeColor direct = OfficeColor.Parse("color-mix(in srgb-linear,color(display-p3 1 0 0) 25%,black 75%)", OfficeColorSyntax.Css);
 
         Assert.Equal(direct, nested);
     }
@@ -110,17 +108,16 @@ public sealed class DrawingCssColorTests {
             OfficeColorSpaceConverter.ToLinearSrgbFromCssLab(lightness, a, b, out double red, out double green, out double blue);
             expected = OfficeColorSpaceConverter.FromLinearSrgb(red * .5D, green * .5D, blue * .5D);
         }
-        Assert.Equal(expected, OfficeColor.ParseCss("color-mix(in srgb-linear," + stop + ",black)"));
+        Assert.Equal(expected, OfficeColor.Parse("color-mix(in srgb-linear," + stop + ",black)", OfficeColorSyntax.Css));
 
-        OfficeColor clippedStop = OfficeColor.ParseCss(stop);
-        OfficeColor clippedMix = OfficeColor.ParseCss(
-            "color-mix(in srgb,rgb(" + clippedStop.R + " " + clippedStop.G + " " + clippedStop.B + "),black)");
-        Assert.NotEqual(clippedMix, OfficeColor.ParseCss("color-mix(in srgb," + stop + ",black)"));
+        OfficeColor clippedStop = OfficeColor.Parse(stop, OfficeColorSyntax.Css);
+        OfficeColor clippedMix = OfficeColor.Parse("color-mix(in srgb,rgb(" + clippedStop.R + " " + clippedStop.G + " " + clippedStop.B + "),black)", OfficeColorSyntax.Css);
+        Assert.NotEqual(clippedMix, OfficeColor.Parse("color-mix(in srgb," + stop + ",black)", OfficeColorSyntax.Css));
     }
 
     [Fact]
     public void OfficeColor_PreservesHighChromaLchCoordinatesUntilSrgbGamutClipping() {
-        Assert.True(OfficeColor.TryParseCss("lch(30 150 0)", out OfficeColor color));
+        Assert.True(OfficeColor.TryParse("lch(30 150 0)", OfficeColorSyntax.Css, out OfficeColor color));
 
         Assert.Equal(OfficeColorSpaceConverter.FromCssLab(30D, 150D, 0D), color);
         Assert.NotEqual(OfficeColorSpaceConverter.FromLab(30D, 150D, 0D), color);
@@ -156,15 +153,15 @@ public sealed class DrawingCssColorTests {
     [InlineData("ff0000")]
     [InlineData("fff")]
     public void OfficeColor_RejectsUnsupportedOrMalformedCssColorFunctions(string value) {
-        Assert.False(OfficeColor.TryParseCss(value, out _));
-        Assert.Throws<FormatException>(() => OfficeColor.ParseCss(value));
+        Assert.False(OfficeColor.TryParse(value, OfficeColorSyntax.Css, out _));
+        Assert.Throws<FormatException>(() => OfficeColor.Parse(value, OfficeColorSyntax.Css));
     }
 
     [Fact]
     public void OfficeColor_CssHexRequiresTheCssHashPrefix() {
-        Assert.True(OfficeColor.TryParseCss("#ff0000", out OfficeColor hex));
+        Assert.True(OfficeColor.TryParse("#ff0000", OfficeColorSyntax.Css, out OfficeColor hex));
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), hex);
-        Assert.True(OfficeColor.TryParseCss("red", out OfficeColor named));
+        Assert.True(OfficeColor.TryParse("red", OfficeColorSyntax.Css, out OfficeColor named));
         Assert.Equal(hex, named);
     }
 

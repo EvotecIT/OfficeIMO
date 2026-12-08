@@ -14,7 +14,7 @@ public sealed class HtmlBackgroundCascadeTests {
     [InlineData("background:lime!important", "background:red!important", "red")]
     public void InlineBackgroundExpansionRetainsDeclarationPriority(string stylesheet, string inline, string color) {
         HtmlComputedStyle computed = Compute("<style>#target{" + stylesheet + "}</style><div id='target' style='" + inline + "'></div>");
-        Assert.Equal(OfficeColor.ParseCss(color), OfficeColor.ParseCss(computed.GetValue("background-color")));
+        Assert.Equal(OfficeColor.Parse(color, OfficeColorSyntax.Css), OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
         Assert.Equal("none", computed.GetValue("background-image"));
     }
 
@@ -34,7 +34,7 @@ public sealed class HtmlBackgroundCascadeTests {
     public void BackgroundComponentsKeepAuthoredOrderAndComputedResets(string declaration, string color) {
         foreach (bool inline in new[] { true, false }) {
             HtmlComputedStyle computed = Compute(ForDeclaration(declaration, inline));
-            Assert.Equal(OfficeColor.ParseCss(color), OfficeColor.ParseCss(computed.GetValue("background-color")));
+            Assert.Equal(OfficeColor.Parse(color, OfficeColorSyntax.Css), OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
         }
     }
 
@@ -48,7 +48,7 @@ public sealed class HtmlBackgroundCascadeTests {
         const string earlier = "background:blue;background-position:right bottom;background-size:20px 10px;background-repeat:no-repeat;background-attachment:local;background-origin:content-box;background-clip:padding-box;";
         foreach (bool inline in new[] { true, false }) {
             HtmlComputedStyle computed = Compute("<div style='" + earlier + "'>" + ForDeclaration(earlier + declaration, inline) + "</div>");
-            Assert.Equal(OfficeColor.ParseCss(color), OfficeColor.ParseCss(computed.GetValue("background-color")));
+            Assert.Equal(OfficeColor.Parse(color, OfficeColorSyntax.Css), OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
             Assert.Equal(image, computed.GetValue("background-image"));
             Assert.Equal(position, computed.GetValue("background-position"));
             Assert.Equal(size, computed.GetValue("background-size"));
@@ -69,7 +69,7 @@ public sealed class HtmlBackgroundCascadeTests {
             Assert.Equal("no-repeat, repeat", computed.GetValue("background-repeat"));
             Assert.Equal("content-box, padding-box", computed.GetValue("background-origin"));
             Assert.Equal("content-box, padding-box", computed.GetValue("background-clip"));
-            Assert.Equal(OfficeColor.ParseCss("lime"), OfficeColor.ParseCss(computed.GetValue("background-color")));
+            Assert.Equal(OfficeColor.Parse("lime", OfficeColorSyntax.Css), OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
         }
     }
 
@@ -85,7 +85,7 @@ public sealed class HtmlBackgroundCascadeTests {
             HtmlComputedStyle computed = Compute(ForDeclaration(declaration, inline));
             Assert.Equal(gradient, computed.GetValue("background-image"));
             Assert.Equal("20px 10px", computed.GetValue("background-size"));
-            Assert.Equal(OfficeColor.FromRgb(64, 0, 191), OfficeColor.ParseCss(computed.GetValue("background-color")));
+            Assert.Equal(OfficeColor.FromRgb(64, 0, 191), OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
         }
     }
 
@@ -103,7 +103,7 @@ public sealed class HtmlBackgroundCascadeTests {
                 string html = "<style>#target{background:lime}</style>" + ForDeclaration(declaration, inline);
                 HtmlComputedStyle computed = Compute(html);
                 Assert.Equal(image, computed.GetValue("background-image"));
-                Assert.Equal(OfficeColor.Red, OfficeColor.ParseCss(computed.GetValue("background-color")));
+                Assert.Equal(OfficeColor.Red, OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
                 HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html);
                 Assert.Equal(OfficeColor.Red, Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderShape>(),
                     shape => shape.Source == "div#target").Shape.FillColor);
@@ -129,7 +129,7 @@ public sealed class HtmlBackgroundCascadeTests {
                 string declaration = variable ? "--paint:" + value + ";background:var(--paint)" : "background:" + value;
                 HtmlComputedStyle computed = Compute("<style>#target{background:blue}</style>" + ForDeclaration(declaration, inline));
                 Assert.Equal(variable ? OfficeColor.Transparent : OfficeColor.Blue,
-                    OfficeColor.ParseCss(computed.GetValue("background-color")));
+                    OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
             }
         }
     }
@@ -160,7 +160,7 @@ public sealed class HtmlBackgroundCascadeTests {
                     + (variable ? "--invalid:bogus;" + property + ":var(--invalid)" : property + ":bogus");
                 string actual = Compute(ForDeclaration(declarations, inline)).GetValue(property);
                 string expected = variable ? initial : valid;
-                if (property == "background-color") Assert.Equal(OfficeColor.ParseCss(expected), OfficeColor.ParseCss(actual));
+                if (property == "background-color") Assert.Equal(OfficeColor.Parse(expected, OfficeColorSyntax.Css), OfficeColor.Parse(actual, OfficeColorSyntax.Css));
                 else Assert.Equal(expected, actual);
             }
         }
@@ -186,7 +186,7 @@ public sealed class HtmlBackgroundCascadeTests {
                     + (variable ? "--invalid:" + value + ";background:var(--invalid)" : "background:" + value);
                 HtmlComputedStyle computed = Compute(ForDeclaration(declarations, inline));
                 Assert.Equal(variable ? OfficeColor.Transparent : OfficeColor.Red,
-                    OfficeColor.ParseCss(computed.GetValue("background-color")));
+                    OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
                 Assert.Equal("none", computed.GetValue("background-image"));
             }
         }
@@ -214,7 +214,7 @@ public sealed class HtmlBackgroundCascadeTests {
                 HtmlComputedStyle computed = Compute(ForDeclaration(declaration, inline));
                 Assert.Contains("calc(50% - 2px)", computed.GetValue("background-position"), StringComparison.Ordinal);
                 Assert.Equal("min(10px,20px) 20cqh", computed.GetValue("background-size"));
-                Assert.Equal(OfficeColor.FromRgb(64, 0, 191), OfficeColor.ParseCss(computed.GetValue("background-color")));
+                Assert.Equal(OfficeColor.FromRgb(64, 0, 191), OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
             }
         }
     }
@@ -244,7 +244,7 @@ public sealed class HtmlBackgroundCascadeTests {
     public void BackgroundLayerRevertKeepsEachLonghandsEarlierCandidate(string declaration, string color, string size) {
         HtmlComputedStyle computed = Compute("<style>@layer base,theme;@layer base{#target{background:blue;background-size:20px 10px}}"
             + "@layer theme{#target{" + declaration + "}}</style><div id='target'></div>");
-        Assert.Equal(OfficeColor.ParseCss(color), OfficeColor.ParseCss(computed.GetValue("background-color")));
+        Assert.Equal(OfficeColor.Parse(color, OfficeColorSyntax.Css), OfficeColor.Parse(computed.GetValue("background-color"), OfficeColorSyntax.Css));
         Assert.Equal(size, computed.GetValue("background-size"));
     }
 
@@ -257,7 +257,7 @@ public sealed class HtmlBackgroundCascadeTests {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<style>.target{background:lime}</style><div id='target' class='target' style='width:20px;height:12px;" + inline + "'></div>");
         IEnumerable<HtmlRenderShape> backgrounds = rendered.Pages[0].Visuals.OfType<HtmlRenderShape>().Where(shape => shape.Source == "div#target");
         if (color == "transparent") Assert.Empty(backgrounds);
-        else Assert.Equal(OfficeColor.ParseCss(color), Assert.Single(backgrounds).Shape.FillColor);
+        else Assert.Equal(OfficeColor.Parse(color, OfficeColorSyntax.Css), Assert.Single(backgrounds).Shape.FillColor);
     }
 
     private static string ForDeclaration(string declaration, bool inline) =>

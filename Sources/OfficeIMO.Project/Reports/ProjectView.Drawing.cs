@@ -24,11 +24,11 @@ public sealed class ProjectViewPage {
 }
 
 public sealed partial class ProjectView {
-    private static readonly OfficeColor Ink = OfficeColor.ParseHex("#183047");
-    private static readonly OfficeColor Accent = OfficeColor.ParseHex("#247C9C");
-    private static readonly OfficeColor Critical = OfficeColor.ParseHex("#B93848");
-    private static readonly OfficeColor Muted = OfficeColor.ParseHex("#64748B");
-    private static readonly OfficeColor Grid = OfficeColor.ParseHex("#E3EAF0");
+    private static readonly OfficeColor Ink = OfficeColor.Parse("#183047");
+    private static readonly OfficeColor Accent = OfficeColor.Parse("#247C9C");
+    private static readonly OfficeColor Critical = OfficeColor.Parse("#B93848");
+    private static readonly OfficeColor Muted = OfficeColor.Parse("#64748B");
+    private static readonly OfficeColor Grid = OfficeColor.Parse("#E3EAF0");
 
     /// <summary>Renders bounded, horizontally and vertically paginated report drawings using the shared Core drawing model.</summary>
     public IReadOnlyList<ProjectViewPage> Render(CancellationToken cancellationToken = default) {
@@ -86,7 +86,7 @@ public sealed partial class ProjectView {
         double top = y + headerHeight;
         for (int r = 0; r < count; r++) {
             var row = Rows[offset + r]; left = x;
-            if (r % 2 == 0) Rect(drawing, x, top, width, heights[r], OfficeColor.ParseHex("#F4F7FA"));
+            if (r % 2 == 0) Rect(drawing, x, top, width, heights[r], OfficeColor.Parse("#F4F7FA"));
             for (int c = 0; c < Columns.Count; c++) { Text(drawing, row.GetText(Columns[c]), left + 6, top + 8, widths[c] - 12, heights[r] - 16, 11, Ink, row.IsSummary, true); left += widths[c]; }
             top += heights[r];
         }
@@ -108,7 +108,7 @@ public sealed partial class ProjectView {
         double top = y + headerHeight;
         for (int r = 0; r < rowCount; r++) {
             var row = Rows[rowOffset + r];
-            if (r % 2 == 0) Rect(drawing, x, top, width, heights[r], OfficeColor.ParseHex("#F4F7FA"));
+            if (r % 2 == 0) Rect(drawing, x, top, width, heights[r], OfficeColor.Parse("#F4F7FA"));
             left = x;
             for (int c = 0; !timeline && c < Columns.Count; c++) {
                 double w = labelWidth * weights[c] / totalWeight;
@@ -124,7 +124,7 @@ public sealed partial class ProjectView {
                     decimal hours = row.BucketWorkHours[bucketOffset + b];
                     if (Kind == ProjectViewKind.ResourceHistogram && maximum > 0 && hours > 0) {
                         double barHeight = (double)(hours / maximum) * 24;
-                        Rect(drawing, chartX + b * cell + 3, top + 28 - barHeight, cell - 6, barHeight, OfficeColor.ParseHex("#B9DCE8"));
+                        Rect(drawing, chartX + b * cell + 3, top + 28 - barHeight, cell - 6, barHeight, OfficeColor.Parse("#B9DCE8"));
                     }
                     Text(drawing, hours.ToString("0.##", CultureInfo.InvariantCulture), chartX + b * cell + 4, top + 8, cell - 8, 18, 10, Ink);
                 }

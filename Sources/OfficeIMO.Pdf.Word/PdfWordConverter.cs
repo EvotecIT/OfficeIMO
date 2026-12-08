@@ -902,7 +902,7 @@ namespace OfficeIMO.Pdf.Word {
 
         // The default grid draws black rules; source tables use hairlines or none, so the import keeps light grey
         // rules and a little vertical room in each cell.
-        private static readonly OfficeIMO.OfficeColor LightRuleColor = OfficeIMO.OfficeColor.ParseHex("C9CED6");
+        private static readonly OfficeIMO.OfficeColor LightRuleColor = OfficeIMO.OfficeColor.Parse("C9CED6");
 
         private static void ApplyLightRules(WordTable table) {
             WordTableStyleDetails? details = table.StyleDetails;

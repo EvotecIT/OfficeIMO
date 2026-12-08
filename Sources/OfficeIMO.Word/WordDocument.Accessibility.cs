@@ -361,7 +361,7 @@ public partial class WordDocument {
 
     private static OfficeColor? TryParseWordColor(string? value) {
         if (string.IsNullOrWhiteSpace(value) || string.Equals(value, "auto", StringComparison.OrdinalIgnoreCase)) return null;
-        return OfficeColor.TryParseHex("#" + value, out OfficeColor color) ? color : null;
+        return OfficeColor.TryParse("#" + value, OfficeColorSyntax.Hex, out OfficeColor color) ? color : null;
     }
 
     // ST_HighlightColor names Word's fixed palette; several names (green, darkBlue, darkMagenta...) differ from CSS.

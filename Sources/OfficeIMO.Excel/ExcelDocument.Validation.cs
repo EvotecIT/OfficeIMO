@@ -25,14 +25,6 @@ namespace OfficeIMO.Excel {
                     issue.PartName, nodeName: null, relatedPartUri: null, relatedNodeName: null)).ToList();
         }
 
-        /// <summary>
-        /// Validates the current workbook structure and returns error messages (if any).
-        /// Useful for troubleshooting "Repaired Records" issues in Excel.
-        /// </summary>
-        public IReadOnlyList<string> ValidateOpenXml() =>
-            ValidateCurrentStructure(MaximumDocumentValidationErrors, OfficeOpenXmlFileFormatVersion.Office2007, normalizeWorksheetOrder: true)
-                .Select(issue => $"{GetValidationType(issue)}: {issue.Message} at {issue.Path}").ToList();
-
         private static OfficeOpenXmlValidationErrorType GetValidationType(ExcelPackageStructureIssue issue) =>
             issue.Code switch {
                 "package" or "workbook-part" or "sheet-relationship" or "sheet-relationship-type"

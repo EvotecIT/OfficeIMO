@@ -132,14 +132,14 @@ public class OfficeThemeBuiltInsTests {
     [Fact]
     public void SevenComponentConstructorDerivesTheRemainingComponents() {
         OfficeTheme modern = OfficeTheme.Modern;
-        var palette = modern.Palette.With(accent1: OfficeColor.ParseHex("000080"));
+        var palette = modern.Palette.With(accent1: OfficeColor.Parse("000080"));
         var custom = new OfficeTheme("Company", palette, modern.Fonts, modern.TypeScale, modern.TableStyle, modern.ChartStyle, modern.Spacing);
         Assert.Same(modern.TextStyle, custom.TextStyle);
         Assert.Same(modern.Page, custom.Page);
         Assert.Same(modern.Footer, custom.Footer);
         Assert.Equal(modern.TableStyle.BandFill, custom.Surfaces.Surface);
         Assert.Equal(modern.TableStyle.BorderColor, custom.Surfaces.Rule);
-        Assert.Equal(OfficeColor.ParseHex("E6E6F2"), custom.Surfaces.Accent1Tint);
+        Assert.Equal(OfficeColor.Parse("E6E6F2"), custom.Surfaces.Accent1Tint);
         Assert.Equal(modern.Surfaces.SuccessFill, custom.Surfaces.SuccessFill);
 
         var legacyTable = new OfficeThemeTableStyle(OfficeColor.Accent1, OfficeColor.Background, false, OfficeColor.White, OfficeColor.Gray, OfficeLength.Points(1), OfficeLength.Points(4));

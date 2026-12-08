@@ -51,7 +51,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         using ExcelDocument excel = toExcel.Value;
         var info = excel.Inspect();
 
-        Assert.Empty(excel.ValidateOpenXml());
+        Assert.Empty(excel.ValidateDocument());
         Assert.Equal(new[] { "Sheet1", "Sheet2", "DifferentTest", "Sheet3" }, info.Worksheets.Select(sheet => sheet.Name));
         Assert.Equal(ExpectedWorkbookText, info.Worksheets.SelectMany(sheet => sheet.Cells
             .Where(cell => cell.Value is string text && text.Length > 0)

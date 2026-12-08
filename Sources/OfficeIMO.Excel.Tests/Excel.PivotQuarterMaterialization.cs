@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(235d, reopened.GetSheet("Source").GetPivotData("QuarterHierarchy", "Metric").Value);
             var part = reopened.GetSheet("Source").SdkWorksheetPart().PivotTableParts.Single();
             var cacheFields = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>().ToArray();
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(150d, reopened.GetSheet("Source").GetPivotData("BoundedDate", "Metric").Value);
             var part = reopened.GetSheet("Source").SdkWorksheetPart().PivotTableParts.Single();
             Assert.Equal(5U, part.PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!.PivotCacheRecords!.Count!.Value);

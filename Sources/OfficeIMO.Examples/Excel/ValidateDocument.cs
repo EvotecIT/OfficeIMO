@@ -13,8 +13,9 @@ namespace OfficeIMO.Examples.Excel {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Test");
 
-                Console.WriteLine(document.DocumentIsValid);
-                Console.WriteLine(document.DocumentValidationErrors);
+                IReadOnlyList<OfficeOpenXmlValidationError> errors = document.ValidateDocument();
+                Console.WriteLine(errors.Count == 0);
+                foreach (OfficeOpenXmlValidationError error in errors) Console.WriteLine(error.Description);
                 document.Save();
                 if (openExcel) document.OpenInApplication();
             }
