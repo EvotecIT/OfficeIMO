@@ -13,11 +13,11 @@ public static class AsciiDocProcessor {
         ValidateOptions(options);
 
         AsciiDocParseOptions parseOptions = AsciiDocParseOptions.CreateProfile(options.Profile);
-        AsciiDocDocument sourceDocument = AsciiDocDocument.ParseResult(source, parseOptions, cancellationToken).Document;
+        AsciiDocDocument sourceDocument = AsciiDocDocument.Parse(source, parseOptions, cancellationToken).Document;
         cancellationToken.ThrowIfCancellationRequested();
         var state = new PreprocessorState(options, cancellationToken);
         AsciiDocProcessedSource processed = state.ProcessSource(source, options.SourceName, 0);
-        AsciiDocDocument document = AsciiDocDocument.ParseResult(processed.Content, parseOptions, cancellationToken).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(processed.Content, parseOptions, cancellationToken).Document;
         return new AsciiDocProcessingResult(sourceDocument, document, processed.Content, state.Attributes, state.Diagnostics,
             new AsciiDocProcessingSourceMap(processed.Entries, processed.Content.Length));
     }

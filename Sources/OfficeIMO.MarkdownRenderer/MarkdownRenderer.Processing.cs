@@ -3,16 +3,6 @@ using OfficeIMO.Markdown;
 namespace OfficeIMO.MarkdownRenderer;
 
 public static partial class MarkdownRenderer {
-    private static void CopyDiagnostics<TDiagnostic>(IReadOnlyList<TDiagnostic> source, ICollection<TDiagnostic>? target) {
-        if (target == null || source == null || source.Count == 0) {
-            return;
-        }
-
-        for (var i = 0; i < source.Count; i++) {
-            target.Add(source[i]);
-        }
-    }
-
     private static string PrepareMarkdown(
         string markdown,
         MarkdownRendererOptions options,

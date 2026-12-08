@@ -170,11 +170,11 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Throws<InvalidOperationException>(() => ConvertValue(source, preview));
         IWorkConversionReport report;
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWordResult(preview); report = result.Report;
+            using var result = source.ToWord(preview); report = result.Report;
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var result = source.ToExcelResult(preview); report = result.Report;
+            using var result = source.ToExcel(preview); report = result.Report;
         } else {
-            using var result = source.ToPowerPointResult(preview); report = result.Report;
+            using var result = source.ToPowerPoint(preview); report = result.Report;
         }
         Assert.Equal(IWorkProjectionKind.VisualFallback, report.ProjectionKind);
         Assert.False(report.HasCompleteVisualCoverage);
@@ -184,41 +184,41 @@ public sealed partial class IWorkBoundaryTests {
 
     private static void ConvertValue(IWorkSourceDocument source, IWorkConversionOptions options) {
         using IDisposable value = source.Kind switch {
-            IWorkDocumentKind.Pages => source.ToWordResult(options).RequireCompleteEditableReconstruction(),
-            IWorkDocumentKind.Numbers => source.ToExcelResult(options).RequireCompleteEditableReconstruction(),
-            _ => source.ToPowerPointResult(options).RequireCompleteEditableReconstruction()
+            IWorkDocumentKind.Pages => source.ToWord(options).RequireCompleteEditableReconstruction(),
+            IWorkDocumentKind.Numbers => source.ToExcel(options).RequireCompleteEditableReconstruction(),
+            _ => source.ToPowerPoint(options).RequireCompleteEditableReconstruction()
         };
     }
 
     private static void ConvertValue(Stream stream, IWorkDocumentKind kind, IWorkConversionOptions options) {
         using IDisposable value = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages).ToWordResult(options).RequireCompleteEditableReconstruction(),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers).ToExcelResult(options).RequireCompleteEditableReconstruction(),
-            _ => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Keynote).ToPowerPointResult(options).RequireCompleteEditableReconstruction()
+            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages).ToWord(options).RequireCompleteEditableReconstruction(),
+            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers).ToExcel(options).RequireCompleteEditableReconstruction(),
+            _ => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Keynote).ToPowerPoint(options).RequireCompleteEditableReconstruction()
         };
     }
 
     private static void ConvertValue(string path, IWorkDocumentKind kind, IWorkConversionOptions options) {
         using IDisposable value = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ToWordResult(options).RequireCompleteEditableReconstruction(),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(options).RequireCompleteEditableReconstruction(),
-            _ => IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ToPowerPointResult(options).RequireCompleteEditableReconstruction()
+            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ToWord(options).RequireCompleteEditableReconstruction(),
+            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcel(options).RequireCompleteEditableReconstruction(),
+            _ => IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ToPowerPoint(options).RequireCompleteEditableReconstruction()
         };
     }
 
     private static void ConvertValue(Stream stream, IWorkDocumentKind kind, IWorkConversionOptions options, CancellationToken token) {
         using IDisposable value = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages, null, token).ToWordResult(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers, null, token).ToExcelResult(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
-            _ => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Keynote, null, token).ToPowerPointResult(options, cancellationToken: token).RequireCompleteEditableReconstruction()
+            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages, null, token).ToWord(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
+            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers, null, token).ToExcel(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
+            _ => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Keynote, null, token).ToPowerPoint(options, cancellationToken: token).RequireCompleteEditableReconstruction()
         };
     }
 
     private static void ConvertValue(string path, IWorkDocumentKind kind, IWorkConversionOptions options, CancellationToken token) {
         using IDisposable value = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages, null, token).ToWordResult(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers, null, token).ToExcelResult(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
-            _ => IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote, null, token).ToPowerPointResult(options, cancellationToken: token).RequireCompleteEditableReconstruction()
+            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages, null, token).ToWord(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
+            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers, null, token).ToExcel(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
+            _ => IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote, null, token).ToPowerPoint(options, cancellationToken: token).RequireCompleteEditableReconstruction()
         };
     }
 }

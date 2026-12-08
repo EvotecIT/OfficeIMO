@@ -70,7 +70,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rtf = new MemoryStream();
         result.SaveAsRtf(rtf, OfficeConversionLossPolicy.Allow);
         rtf.Position = 0;
-        var linkField = Assert.Single(RtfDocument.Load(rtf).Blocks.OfType<RtfParagraph>()
+        var linkField = Assert.Single(RtfDocument.Load(rtf).Document.Blocks.OfType<RtfParagraph>()
             .SelectMany(paragraph => paragraph.Inlines).OfType<RtfField>(), field => field.Hyperlink is not null);
         Assert.Equal(link, linkField.Hyperlink?.OriginalString);
         Assert.Equal(SnapshotHint, linkField.HyperlinkField?.ScreenTip);

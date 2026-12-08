@@ -15,8 +15,8 @@ public partial class RtfDocumentRichFeatureTests {
         linked.LinkedValue = "Sheet1!A1";
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        RtfReadResult read = RtfDocument.ParseResult(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        RtfReadResult read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\userprops{\propname Client}\proptype30{\staticval Contoso}{\propname Approved}\proptype11{\staticval 1}{\propname Score}\proptype5{\staticval 98.5}{\propname External}{\linkval Sheet1!A1}}", rtf, StringComparison.Ordinal);
         Assert.Collection(read.Document.UserProperties,
@@ -48,8 +48,8 @@ public partial class RtfDocumentRichFeatureTests {
         document.Properties.Generator = "Contoso RTF Writer";
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = true });
-        RtfReadResult read = RtfDocument.ParseResult(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = true }).Value;
+        RtfReadResult read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\generator Contoso RTF Writer;}", rtf, StringComparison.Ordinal);
         Assert.Equal("Contoso RTF Writer", read.Document.Properties.Generator);
@@ -63,8 +63,8 @@ public partial class RtfDocumentRichFeatureTests {
         document.AddDocumentVariable("Region", "EMEA");
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        RtfReadResult read = RtfDocument.ParseResult(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        RtfReadResult read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\docvar {Client}{Contoso}}{\*\docvar {Region}{EMEA}}", rtf, StringComparison.Ordinal);
         Assert.Collection(read.Document.DocumentVariables,

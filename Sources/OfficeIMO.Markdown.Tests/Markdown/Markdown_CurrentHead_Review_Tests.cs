@@ -305,7 +305,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
     }
 
     [Fact]
-    public void MarkdownRenderer_ParseDocumentResult_Attaches_Final_ParseResult_To_Transformed_Document() {
+    public void MarkdownRenderer_ParseDocument_Attaches_Final_ParseResult_To_Transformed_Document() {
         var options = new MarkdownRendererOptions();
         options.DocumentTransforms.Add(new RendererInspectTransform((document, context) => {
             var replacement = MarkdownDocument.Create();
@@ -313,7 +313,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
             return replacement;
         }));
 
-        var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocumentResult("Alpha\n", options);
+        var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument("Alpha\n", options);
 
         Assert.NotNull(result.Document.AttachedParseResult);
         Assert.Same(result.FinalSyntaxTree, result.Document.AttachedParseResult!.FinalSyntaxTree);

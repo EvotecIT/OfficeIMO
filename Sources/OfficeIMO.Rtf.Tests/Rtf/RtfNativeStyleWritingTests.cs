@@ -15,9 +15,9 @@ public sealed class RtfNativeStyleWritingTests {
         RtfTableCell outer = source.AddTable(1, 1).Rows[0].Cells[0];
         outer.AddParagraph("Outer").ListText(text => text.AddText("1.").StyleId = marker.Id);
         if (nested) outer.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Inner").ListText(text => text.AddText("2.").StyleId = marker.Id);
-        var result = source.ToRtfResult();
+        var result = source.ToRtf();
         Assert.Equal("Paragraphs=0;Runs=" + (nested ? "2" : "1"), Assert.Single(result.Report.NativeDiagnostics).Detail);
-        RtfTable table = Assert.Single(RtfDocument.ParseResult(result.Value).Document.Blocks.OfType<RtfTable>());
+        RtfTable table = Assert.Single(RtfDocument.Parse(result.Value).Document.Blocks.OfType<RtfTable>());
         AssertMarker(table.Rows[0].Cells[0].Paragraphs.Single(paragraph => paragraph.ToPlainText() == "Outer"));
         if (nested) AssertMarker(Assert.Single(table.Rows[0].Cells[0].Blocks.OfType<RtfTable>()).Rows[0].Cells[0].Paragraphs.Single(paragraph => paragraph.ToPlainText() == "Inner"));
 
@@ -32,8 +32,8 @@ public sealed class RtfNativeStyleWritingTests {
     public void MaterializedOutputWritesEffectiveFormattingAndReportsLostInheritanceWithoutMutatingSource() {
         const string input = @"{\rtf1\ansi{\stylesheet{\s0 Normal;}{\s1\b\v\qc\li720 Styled;}}
 \pard\s1 Inherited {\b0\v0 Visible} {\plain Plain}\par}";
-        RtfDocument source = RtfDocument.ParseResult(input).Document;
-        var result = source.ToRtfResult();
+        RtfDocument source = RtfDocument.Parse(input).Document;
+        var result = source.ToRtf();
         RtfConversionDiagnostic loss = Assert.Single(result.Report.NativeDiagnostics);
         Assert.Equal("RtfNormalizationFormattingInheritanceMaterialized", loss.Code);
         Assert.Equal(RtfConversionAction.Flattened, loss.Action);
@@ -45,7 +45,7 @@ public sealed class RtfNativeStyleWritingTests {
         Assert.Null(original.DirectAlignment);
         Assert.Null(original.Runs[0].DirectBold);
         Assert.Null(original.Runs[0].DirectHidden);
-        RtfParagraph reopened = RtfDocument.ParseResult(result.Value).Document.Paragraphs[0];
+        RtfParagraph reopened = RtfDocument.Parse(result.Value).Document.Paragraphs[0];
         Assert.Equal(RtfTextAlignment.Center, reopened.DirectAlignment);
         Assert.Equal(720, reopened.LeftIndentTwips);
         Assert.True(reopened.Runs[0].DirectBold);
@@ -56,7 +56,7 @@ public sealed class RtfNativeStyleWritingTests {
 
         source.Styles.Single(style => style.Id == 1).Bold = false;
         Assert.False(source.ResolveRunFormatting(original, original.Runs[0]).Bold);
-        Assert.Null(RtfDocument.ParseResult(source.ToRtf(new RtfSaveOptions { MaterializeStyleFormatting = false })).Document.Paragraphs[0].DirectAlignment);
+        Assert.Null(RtfDocument.Parse(source.ToRtf(new RtfSaveOptions { MaterializeStyleFormatting = false }).Value).Document.Paragraphs[0].DirectAlignment);
     }
 
     [Fact]
@@ -64,11 +64,11 @@ public sealed class RtfNativeStyleWritingTests {
         RtfDocument source = RtfDocument.Create();
         source.AddStyle(9, "Unused").Bold = true;
         source.AddParagraph("Direct").Runs[0].Bold = true;
-        source.ToRtfResult(new RtfSaveOptions { MaterializeStyleFormatting = true }).ThrowIfLoss();
+        source.ToRtf(new RtfSaveOptions { MaterializeStyleFormatting = true }).ThrowIfLoss();
         RtfStyle used = source.AddStyle(1, "Used");
         used.Bold = true;
         source.Paragraphs[0].StyleId = used.Id;
-        source.ToRtfResult(new RtfSaveOptions { MaterializeStyleFormatting = true }).ThrowIfLoss();
+        source.ToRtf(new RtfSaveOptions { MaterializeStyleFormatting = true }).ThrowIfLoss();
     }
 
     [Fact]
@@ -85,9 +85,9 @@ public sealed class RtfNativeStyleWritingTests {
         source.AddNote(RtfNoteKind.Footnote).AddParagraph("Note").StyleId = italic.Id;
         source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Cell").StyleId = bold.Id;
 
-        var output = source.ToRtfResult(new RtfSaveOptions { MaterializeStyleFormatting = true });
+        var output = source.ToRtf(new RtfSaveOptions { MaterializeStyleFormatting = true });
         Assert.Equal("Paragraphs=0;Runs=5", Assert.Single(output.Report.NativeDiagnostics).Detail);
-        RtfDocument reopened = RtfDocument.ParseResult(output.Value).Document;
+        RtfDocument reopened = RtfDocument.Parse(output.Value).Document;
         Assert.True(reopened.Paragraphs[0].Runs[0].DirectBold);
         Assert.True(Assert.Single(reopened.Paragraphs[0].Inlines.OfType<RtfField>()).Result.Runs[0].DirectBold);
         Assert.True(reopened.HeaderFooters[0].Paragraphs[0].Runs[0].DirectItalic);

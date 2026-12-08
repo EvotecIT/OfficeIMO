@@ -50,7 +50,7 @@ public class RtfHtmlTableRowMetadataTests {
 
         Assert.All(table.Rows, row => Assert.True(row.KeepTogether));
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(
-            imported.ToRtf(new RtfSaveOptions { IncludeGenerator = false }), @"\\trkeep(?!follow)").Count);
+            imported.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value, @"\\trkeep(?!follow)").Count);
 
         RtfDocument source = RtfDocument.Create();
         source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Splittable");
@@ -133,7 +133,7 @@ public class RtfHtmlTableRowMetadataTests {
         Assert.Equal(8, roundTripRow.VerticalBorder.Width);
         Assert.Equal(blue, roundTripRow.VerticalBorder.ColorIndex);
 
-        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"\trowd\trgaph240\trkeep\trkeepfollow\trautofit0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trspdt10\trspdft3\trspdl20\trspdfl3\trspdb30\trspdfb3\trspdr40\trspdfr3", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\tabsnoovrlp\tphmrg\tpvpg\tposxc\tposyb\tdfrmtxtLeft187\tdfrmtxtRight188\tdfrmtxtTop189\tdfrmtxtBottom190", rtf, StringComparison.Ordinal);

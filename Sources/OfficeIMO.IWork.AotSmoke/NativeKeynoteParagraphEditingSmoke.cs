@@ -41,7 +41,7 @@ internal static class NativeKeynoteParagraphEditingSmoke {
             && deck.Slides[0].Images[0].Geometry!.WidthPoints == 480
             && deck.Slides[1].Images[0].Geometry!.WidthPoints == 480
             && deck.Slides[2].Images[0].Geometry!.WidthPoints == 600, "Keynote text edit changed image frames.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Keynote).ToPowerPointResult(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Keynote).ToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction(); using var bytes = new MemoryStream(); converted.Value.Save(bytes);
         bytes.Position = 0;
         using var slides = PowerPointSlideReader.Open(bytes);

@@ -26,11 +26,11 @@ public sealed class RtfEquationTests {
         Assert.DoesNotContain(conversion.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "WordRtfElementOmitted" && diagnostic.Feature == nameof(WordEquation));
 
-        string rtf = conversion.Value.ToRtf();
+        string rtf = conversion.Value.ToRtf().Value;
         Assert.Contains("\\field", rtf, StringComparison.Ordinal);
         Assert.Contains("EQ", rtf, StringComparison.Ordinal);
 
-        RtfReadResult read = RtfDocument.ParseResult(rtf);
+        RtfReadResult read = RtfDocument.Parse(rtf);
         RtfField readField = Assert.Single(Assert.Single(read.Document.Paragraphs).Inlines.OfType<RtfField>());
         Assert.True(readField.IsEquation);
         Assert.Equal("(a)/(b)", readField.ToPlainText());
@@ -138,11 +138,11 @@ public sealed class RtfEquationTests {
         Assert.Equal("link-prefix linked nested-prefix nested nested-suffix link-suffix", rtfParagraph.ToPlainText());
         Assert.All(fields, field => Assert.True(field.IsEquation));
 
-        string serialized = word.ToRtf().ToRtf();
-        RtfField parsedHyperlink = Assert.Single(Assert.Single(RtfDocument.ParseResult(serialized).Document.Paragraphs).Inlines.OfType<RtfField>());
+        string serialized = word.ToRtf().ToRtf().Value;
+        RtfField parsedHyperlink = Assert.Single(Assert.Single(RtfDocument.Parse(serialized).Document.Paragraphs).Inlines.OfType<RtfField>());
         Assert.Equal(2, parsedHyperlink.Result.Inlines.OfType<RtfField>().Count(field => field.IsEquation));
 
-        using WordDocument roundTrip = RtfDocument.ParseResult(serialized).Document.ToWord();
+        using WordDocument roundTrip = RtfDocument.Parse(serialized).Document.ToWord();
         Hyperlink roundTripHyperlink = Assert.Single(Assert.Single(roundTrip.Paragraphs).Xml().Elements<Hyperlink>());
         Assert.Equal(2, roundTripHyperlink.Elements<SimpleField>().Count());
         Assert.Equal(2, roundTrip.Equations.Count);
@@ -207,7 +207,7 @@ public sealed class RtfEquationTests {
         Assert.True(equationField.IsEquation);
         Assert.Contains("\\f(a,b)", equationField.Instruction, StringComparison.Ordinal);
 
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf.ToRtf()).Document.ToWord();
+        using WordDocument roundTrip = RtfDocument.Parse(rtf.ToRtf().Value).Document.ToWord();
         Hyperlink roundTripHyperlink = Assert.Single(Assert.Single(roundTrip.Paragraphs).Xml().Elements<Hyperlink>());
         Assert.Single(roundTripHyperlink.Elements<SimpleField>());
         WordEquation equation = Assert.Single(roundTrip.Equations);
@@ -361,7 +361,7 @@ public sealed class RtfEquationTests {
         Assert.True(field.IsEquation);
         Assert.Equal("(a)/(b)", field.ToPlainText());
         Assert.Equal("safe cached image(a)/(b)safe simple resultsafe split result", rtfParagraph.ToPlainText());
-        string serialized = word.ToRtf().ToRtf();
+        string serialized = word.ToRtf().ToRtf().Value;
         Assert.DoesNotContain("INCLUDEPICTURE", serialized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("example.test", serialized, StringComparison.OrdinalIgnoreCase);
     }

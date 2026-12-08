@@ -18,13 +18,13 @@ public sealed class AsciiDocBoundedLoadTests {
         try {
             using var stream = new MemoryStream(bytes);
             stream.Position = 2;
-            Assert.Equal(expected, AsciiDocDocument.Load(stream, encoding: encoding).ToAsciiDoc());
+            Assert.Equal(expected, AsciiDocDocument.Load(stream, encoding: encoding).Document.ToAsciiDoc());
             Assert.Equal(2, stream.Position);
-            Assert.Equal(expected, (await AsciiDocDocument.LoadAsync(stream, encoding: encoding)).ToAsciiDoc());
+            Assert.Equal(expected, (await AsciiDocDocument.LoadAsync(stream, encoding: encoding)).Document.ToAsciiDoc());
             Assert.Equal(2, stream.Position);
             Assert.True(stream.CanRead);
-            Assert.Equal(expected, AsciiDocDocument.Load(path, encoding: encoding).ToAsciiDoc());
-            Assert.Equal(expected, (await AsciiDocDocument.LoadAsync(path, encoding: encoding)).ToAsciiDoc());
+            Assert.Equal(expected, AsciiDocDocument.Load(path, encoding: encoding).Document.ToAsciiDoc());
+            Assert.Equal(expected, (await AsciiDocDocument.LoadAsync(path, encoding: encoding)).Document.ToAsciiDoc());
         } finally {
             File.Delete(path);
         }
@@ -51,12 +51,12 @@ public sealed class AsciiDocBoundedLoadTests {
         try {
             using var stream = new MemoryStream(bytes);
             stream.Position = 3;
-            Assert.Equal(source, AsciiDocDocument.Load(stream).ToAsciiDoc());
+            Assert.Equal(source, AsciiDocDocument.Load(stream).Document.ToAsciiDoc());
             Assert.Equal(3, stream.Position);
-            Assert.Equal(source, (await AsciiDocDocument.LoadAsync(stream)).ToAsciiDoc());
+            Assert.Equal(source, (await AsciiDocDocument.LoadAsync(stream)).Document.ToAsciiDoc());
             Assert.Equal(3, stream.Position);
-            Assert.Equal("Title", AsciiDocDocument.Load(path).BlocksOfType<AsciiDocHeading>().Single().Title);
-            Assert.Equal(source, (await AsciiDocDocument.LoadAsync(path)).ToAsciiDoc());
+            Assert.Equal("Title", AsciiDocDocument.Load(path).Document.BlocksOfType<AsciiDocHeading>().Single().Title);
+            Assert.Equal(source, (await AsciiDocDocument.LoadAsync(path)).Document.ToAsciiDoc());
         } finally {
             File.Delete(path);
         }
@@ -71,7 +71,7 @@ public sealed class AsciiDocBoundedLoadTests {
         if (asynchronous) {
             await Assert.ThrowsAsync<InvalidDataException>(() => AsciiDocDocument.LoadAsync(stream, options));
         } else {
-            Assert.Throws<InvalidDataException>(() => AsciiDocDocument.Load(stream, options));
+            Assert.Throws<InvalidDataException>(() => AsciiDocDocument.Load(stream, options).Document);
         }
         Assert.InRange(stream.BytesRead, 11, 8192);
         Assert.True(stream.CanRead);

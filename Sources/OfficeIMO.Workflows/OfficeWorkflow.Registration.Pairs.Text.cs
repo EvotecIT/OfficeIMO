@@ -13,7 +13,7 @@ public static partial class OfficeWorkflow {
         private async Task<OfficeConversionReport> ConvertTextAsync(Stream input, Stream output, OfficeConversionOptions options,
             OfficeWorkflowRouteSettings settings, CancellationToken token) {
             if (Id.StartsWith("asciidoc-", StringComparison.Ordinal)) {
-                var read = AsciiDocDocument.LoadResult(input, settings.AsciiDocLoad, null, token);
+                var read = AsciiDocDocument.Load(input, settings.AsciiDocLoad, null, token);
                 var source = new OfficeConversionReport("AsciiDoc", "AsciiDoc", diagnostics: read.Document.Diagnostics.Select(diagnostic =>
                     new OfficeDiagnostic(diagnostic.Code, Severity((int)diagnostic.Severity), diagnostic.Message, diagnostic.Span.ToString(),
                         "AsciiDoc", LossKind((int)diagnostic.Severity))));
@@ -27,7 +27,7 @@ public static partial class OfficeWorkflow {
                 return await RetainSourceAsync(source, () => read.Document.SaveAsMarkdownAsync(output, projection, token), projection.FailOnLoss).ConfigureAwait(false);
             }
             if (Id.StartsWith("latex-", StringComparison.Ordinal)) {
-                var read = LatexDocument.LoadResult(input, settings.LatexLoad, null, token);
+                var read = LatexDocument.Load(input, settings.LatexLoad, null, token);
                 var source = new OfficeConversionReport("LaTeX", "LaTeX", diagnostics: read.Document.Diagnostics.Select(diagnostic =>
                     new OfficeDiagnostic(diagnostic.Code, Severity((int)diagnostic.Severity), diagnostic.Message, diagnostic.Span.ToString(),
                         "LaTeX", LossKind((int)diagnostic.Severity))));

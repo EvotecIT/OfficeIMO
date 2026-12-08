@@ -21,13 +21,13 @@ public class RtfHtmlListTests {
         Assert.Equal(2, document.Paragraphs[2].ListId);
         Assert.Equal(0, document.Paragraphs[2].ListLevel);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"{\*\listtable", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\*\listoverridetable", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ls1\ilvl0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ls2\ilvl0", rtf, StringComparison.Ordinal);
 
-        RtfDocument roundTrip = RtfDocument.ParseResult(rtf).Document;
+        RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
         Assert.Equal(1, roundTrip.Paragraphs[0].ListId);
         Assert.Equal(1, roundTrip.Paragraphs[1].ListId);
         Assert.Equal(2, roundTrip.Paragraphs[2].ListId);
@@ -55,7 +55,7 @@ public class RtfHtmlListTests {
         Assert.Equal(2, roundTripParagraph.ListLevel);
         Assert.Equal("7.", roundTripParagraph.ListText?.ToPlainText());
 
-        string rtf = HtmlConversionDocument.Parse(html).ToRtf().ToRtf();
+        string rtf = HtmlConversionDocument.Parse(html).ToRtf().ToRtf().Value;
         Assert.Contains(@"\ls42\ilvl2", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\listtext 7.}", rtf, StringComparison.Ordinal);
     }

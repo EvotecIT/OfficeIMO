@@ -10,7 +10,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
         const string fixture = "pages-positioned-running-stories-v16";
         VerifyManifest(fixture + ".json");
         var source = IWorkSourceDocument.Load(Corpus("native-exports/" + fixture + ".pages"));
-        using var result = source.ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = source.ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "IWORK_PAGES_HEADER_FOOTER_TEXT_FLOW_APPROXIMATED"
             && item.LossKind == OfficeConversionLossKind.Approximation);

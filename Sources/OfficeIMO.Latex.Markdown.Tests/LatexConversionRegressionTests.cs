@@ -12,7 +12,7 @@ public sealed class LatexConversionRegressionTests {
         int secondLevel) {
         string source = "\\documentclass{" + documentClass + "}\n\\begin{document}\n" + headings + "\n\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
         var resultReport = (LatexToMarkdownReport)conversionReport1;
         HeadingBlock[] converted = result.Blocks.OfType<HeadingBlock>().ToArray();
 
@@ -28,7 +28,7 @@ public sealed class LatexConversionRegressionTests {
         string source = "\\documentclass{" + documentClass + "}\n\\begin{document}\n" +
             "\\part{Part}\\section{Section}\\subsection{Subsection}\n\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null);
         HeadingBlock[] headings = result.Blocks.OfType<HeadingBlock>().ToArray();
 
         Assert.Equal(new[] { "Part", "Section", "Subsection" }, headings.Select(heading => heading.Text));
@@ -39,7 +39,7 @@ public sealed class LatexConversionRegressionTests {
     public void Starred_Heading_State_Is_Exposed_And_Reported_As_Simplified() {
         const string source = "\\documentclass{article}\n\\begin{document}\n\\section*{Unnumbered}\n\\end{document}\n";
 
-        LatexDocument document = LatexDocument.ParseResult(source).Document;
+        LatexDocument document = LatexDocument.Parse(source).Document;
         var result = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport3);
         var resultReport = (LatexToMarkdownReport)conversionReport3;
 
@@ -60,7 +60,7 @@ public sealed class LatexConversionRegressionTests {
             "\\end{table}\n" +
             "\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport4);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport4);
         var resultReport = (LatexToMarkdownReport)conversionReport4;
 
         TableBlock table = Assert.Single(result.Blocks.OfType<TableBlock>());
@@ -75,7 +75,7 @@ public sealed class LatexConversionRegressionTests {
     public void BracedListItem_ConvertsItsVisibleContent() {
         const string source = "\\documentclass{article}\n\\begin{document}\n\\begin{itemize}\\item {Visible item}\\end{itemize}\n\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null);
 
         UnorderedListBlock list = Assert.Single(result.Blocks.OfType<UnorderedListBlock>());
         Assert.Single(list.Items);
@@ -144,7 +144,7 @@ public sealed class LatexConversionRegressionTests {
             "\\section{Start}\n\\label{sec:start}\nBody.\n" +
             "\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null);
 
         HeadingBlock heading = Assert.Single(result.Blocks.OfType<HeadingBlock>());
         Assert.Equal("sec:start", heading.Attributes.ElementId);
@@ -162,7 +162,7 @@ public sealed class LatexConversionRegressionTests {
             "\\begin{table}\n\\centering\n\\begin{tabular}{l}\nA\\\\\n\\end{tabular}\n\\end{table}\n" +
             "\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport11);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport11);
         var resultReport = (LatexToMarkdownReport)conversionReport11;
 
         Assert.Single(result.Blocks.OfType<ImageBlock>());
@@ -180,7 +180,7 @@ public sealed class LatexConversionRegressionTests {
             "Text \\textsuperscript{two} \\textsubscript{sub} \\sout{gone}\\newline Next\\linebreak[4]Done.\n" +
             "\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport12);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport12);
         var resultReport = (LatexToMarkdownReport)conversionReport12;
         ParagraphBlock paragraph = Assert.Single(result.Blocks.OfType<ParagraphBlock>());
 
@@ -217,7 +217,7 @@ public sealed class LatexConversionRegressionTests {
             "\\begin{verbatim}literal % value { \\command\\end{verbatim}\n" +
             "After.\n\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport14);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport14);
         var resultReport = (LatexToMarkdownReport)conversionReport14;
         string markdown = ((result.ToMarkdown()));
 
@@ -239,7 +239,7 @@ public sealed class LatexConversionRegressionTests {
             "\\begin {Verbatim}[numbers=left]\nopaque();\n\\end {Verbatim}\n" +
             "\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null);
         CodeBlock[] blocks = result.Blocks.OfType<CodeBlock>().ToArray();
 
         Assert.Equal(3, blocks.Length);
@@ -259,7 +259,7 @@ public sealed class LatexConversionRegressionTests {
             "\\begin{minted}\r\n[linenos]\r\n{csharp}\r\nConsole.WriteLine(1);\r\n\\end{minted}\r\n" +
             "\\end{document}\r\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null);
         CodeBlock block = Assert.Single(result.Blocks.OfType<CodeBlock>());
 
         Assert.Contains("Console.WriteLine(1);", block.Content, StringComparison.Ordinal);
@@ -272,7 +272,7 @@ public sealed class LatexConversionRegressionTests {
         const string source =
             "\\documentclass{article}\n\\begin{document}\nBefore \\verb|a%b{c}| after.\n\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport17);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport17);
         var resultReport = (LatexToMarkdownReport)conversionReport17;
         string markdown = ((result.ToMarkdown()));
 
@@ -288,7 +288,7 @@ public sealed class LatexConversionRegressionTests {
             "\\begin{unknown}Visible before.\\begin{comment}SECRET\\section{Hidden}\\end{comment}Visible after.\\end{unknown}\n" +
             "\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport18);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport18);
         var resultReport = (LatexToMarkdownReport)conversionReport18;
         string markdown = ((result.ToMarkdown()));
 
@@ -306,7 +306,7 @@ public sealed class LatexConversionRegressionTests {
     public void UnterminatedInlineVerbPreservesEveryContentCharacter() {
         const string source = "\\documentclass{article}\n\\begin{document}\nBefore \\verb|abc";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport19);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport19);
         var resultReport = (LatexToMarkdownReport)conversionReport19;
 
         Assert.Contains("`abc`", ((result.ToMarkdown())), StringComparison.Ordinal);
@@ -318,7 +318,7 @@ public sealed class LatexConversionRegressionTests {
         const string source =
             "\\documentclass{article}\n\\begin{document}\nBefore \\verb|abc\n\\section{Next}\nAfter\n\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport20);
+        var result = LatexDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport20);
         var resultReport = (LatexToMarkdownReport)conversionReport20;
         string markdown = ((result.ToMarkdown()));
 

@@ -87,7 +87,7 @@ public class RtfContinuousRunningStoryTests {
         string source = ImportedContinuousInput(lineNumberSettings,
             @"\pard\fs20\sl-240\slmult0 FIRSTBODY\par\sect", bodyPageBreak: true);
         byte[] bytes = System.Text.Encoding.ASCII.GetBytes(source);
-        RtfReadResult read = RtfDocument.LoadResult(bytes);
+        RtfReadResult read = RtfDocument.Load(bytes);
         Assert.Equal(2, read.Document.Sections.Count);
         Assert.All(read.Document.Sections, section => {
             Assert.True(section.LineNumbering.HasAnyValue);
@@ -113,7 +113,7 @@ public class RtfContinuousRunningStoryTests {
         string source = ImportedContinuousInput(@"\linex0",
             @"\pard\fs20\sl-240\slmult0 {\b0\sect}", bodyPageBreak: false);
         byte[] bytes = System.Text.Encoding.ASCII.GetBytes(source);
-        RtfReadResult read = RtfDocument.LoadResult(bytes);
+        RtfReadResult read = RtfDocument.Load(bytes);
         RtfParagraph empty = Assert.IsType<RtfParagraph>(Assert.Single(read.Document.Sections[0].Blocks));
         Assert.Empty(empty.Inlines);
         Assert.Equal(-240, empty.LineSpacingTwips);
@@ -141,7 +141,7 @@ public class RtfContinuousRunningStoryTests {
         string source = ImportedContinuousInput(@"\linex0",
             @"\pard\fs20\sl-240\slmult0 FIRSTBODY" + boundary, bodyPageBreak: false);
         byte[] bytes = System.Text.Encoding.ASCII.GetBytes(source);
-        RtfReadResult read = RtfDocument.LoadResult(bytes);
+        RtfReadResult read = RtfDocument.Load(bytes);
         Assert.Equal(firstSectionParagraphs, read.Document.Sections[0].Blocks.Count);
 
         Converted converted = Convert(read.Document, "rtf-continuous-imported-section-boundary");
@@ -164,7 +164,7 @@ public class RtfContinuousRunningStoryTests {
             @"\pard\fs20\sl-240\slmult0 FIRSTBODY\par\sect\sectd\sbknone\linex0" +
             @"{\header\pard\fs20 HEADERMID\par}\sect", bodyPageBreak: false);
         byte[] bytes = System.Text.Encoding.ASCII.GetBytes(source);
-        RtfReadResult read = RtfDocument.LoadResult(bytes);
+        RtfReadResult read = RtfDocument.Load(bytes);
         Assert.Equal(3, read.Document.Sections.Count);
         RtfParagraph empty = Assert.IsType<RtfParagraph>(Assert.Single(read.Document.Sections[1].Blocks));
         Assert.Empty(empty.Inlines);
@@ -328,9 +328,9 @@ public class RtfContinuousRunningStoryTests {
             paragraph.SpaceAfterTwips = 0;
         }
         Assert.Empty(empty.Blocks);
-        string serialized = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string serialized = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         byte[] original = System.Text.Encoding.ASCII.GetBytes(serialized);
-        RtfReadResult read = RtfDocument.LoadResult(original);
+        RtfReadResult read = RtfDocument.Load(original);
         RtfParagraph implicitParagraph = Assert.IsType<RtfParagraph>(Assert.Single(read.Document.Sections[emptyIndex].Blocks));
         Assert.Empty(implicitParagraph.Inlines);
 
@@ -363,7 +363,7 @@ public class RtfContinuousRunningStoryTests {
         double reloadedAdvance = Baseline(reloadedPdf, "FOLLOWINGPAGE") - Baseline(reloadedPdf, "BEFOREBREAK");
         Assert.Equal(reloadedAdvance, directAdvance, 3);
         Assert.Empty(empty.Blocks);
-        Assert.Equal(serialized, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
+        Assert.Equal(serialized, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value);
         Assert.Equal(original, read.ToBytesLossless());
 
         static RtfParagraph Body(RtfSection section, string text) {
@@ -417,9 +417,9 @@ public class RtfContinuousRunningStoryTests {
             paragraph.SpaceAfterTwips = 0;
         }
         Assert.Empty(empty.Blocks);
-        string serialized = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string serialized = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         byte[] original = System.Text.Encoding.ASCII.GetBytes(serialized);
-        RtfReadResult read = RtfDocument.LoadResult(original);
+        RtfReadResult read = RtfDocument.Load(original);
         RtfParagraph implicitParagraph = Assert.IsType<RtfParagraph>(Assert.Single(read.Document.Sections[emptyIndex].Blocks));
         Assert.Empty(implicitParagraph.Inlines);
         Assert.Equal(lineSpacing, implicitParagraph.LineSpacingTwips);
@@ -449,7 +449,7 @@ public class RtfContinuousRunningStoryTests {
         double reloadedAdvance = Baseline(reloadedPdf, "FOLLOWINGPAGE") - Baseline(reloadedPdf, "BEFOREBREAK");
         Assert.Equal(reloadedAdvance, directAdvance, 3);
         Assert.Empty(empty.Blocks);
-        Assert.Equal(serialized, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
+        Assert.Equal(serialized, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value);
         Assert.Equal(original, read.ToBytesLossless());
 
         static RtfParagraph Body(RtfSection section, string text) {
@@ -486,12 +486,12 @@ public class RtfContinuousRunningStoryTests {
         (bodyPageBreak ? @"\pagebb " : " ") + @"FOLLOWINGPAGE\par}";
 
     private static Converted Convert(RtfDocument source, string artifactName) {
-        string before = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string before = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
         });
         byte[] bytes = result.ToBytes();
-        Assert.Equal(before, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
+        Assert.Equal(before, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value);
         string[] pages = PdfCore.PdfReadDocument.Open(bytes,
             new PdfCore.PdfLoadOptions { IncludeArtifactText = true }).Pages
             .Select(page => new string(page.ExtractText().Where(character => !char.IsWhiteSpace(character)).ToArray())).ToArray();

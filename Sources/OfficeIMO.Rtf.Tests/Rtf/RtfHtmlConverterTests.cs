@@ -148,7 +148,7 @@ public partial class RtfHtmlConverterTests {
         Assert.Null(note.ForegroundColorIndex);
         Assert.Equal(3, note.CharacterBackgroundColorIndex);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"{\colortbl;\red12\green34\blue56;\red255\green242\blue204;\red255\green255\blue0;}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\cf1 \chcbpat2 Flag\chcbpat0  again\cf0", rtf, StringComparison.Ordinal);
     }
@@ -178,10 +178,10 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(1, document.Paragraphs[0].BackgroundColorIndex);
         Assert.Null(document.Paragraphs[1].BackgroundColorIndex);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\cbpat1", rtf, StringComparison.Ordinal);
 
-        RtfDocument roundTripDocument = RtfDocument.ParseResult(rtf).Document;
+        RtfDocument roundTripDocument = RtfDocument.Parse(rtf).Document;
         Assert.Equal(1, roundTripDocument.Paragraphs[0].BackgroundColorIndex);
         Assert.Null(roundTripDocument.Paragraphs[1].BackgroundColorIndex);
     }
@@ -222,7 +222,7 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(360, multiple.LineSpacingTwips);
         Assert.True(multiple.LineSpacingMultiple);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\sb120", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\sa240", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\sl360", rtf, StringComparison.Ordinal);
@@ -274,11 +274,11 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(2, code.FontId);
         Assert.Equal(13.5d, code.FontSize);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"{\f1 Times New Roman;}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\f2 Consolas;}", rtf, StringComparison.Ordinal);
 
-        RtfDocument roundTrip = RtfDocument.ParseResult(rtf).Document;
+        RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
         RtfParagraph readParagraph = Assert.Single(roundTrip.Paragraphs);
         Assert.Contains(readParagraph.Runs, run => run.Text == "Clinical" && run.FontId == 1 && run.FontSize == 13.5d);
         Assert.Contains(readParagraph.Runs, run => run.Text == " code" && run.FontId == 2 && run.FontSize == 13.5d);
@@ -309,11 +309,11 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(2, document.Paragraphs[1].OutlineLevel);
         Assert.Equal(RtfTextAlignment.Right, document.Paragraphs[1].Alignment);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\outlinelevel0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\outlinelevel2", rtf, StringComparison.Ordinal);
 
-        RtfDocument roundTrip = RtfDocument.ParseResult(rtf).Document;
+        RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
         Assert.Equal(0, roundTrip.Paragraphs[0].OutlineLevel);
         Assert.Equal(2, roundTrip.Paragraphs[1].OutlineLevel);
     }
@@ -348,12 +348,12 @@ public partial class RtfHtmlConverterTests {
         RtfParagraph quoted = document.Paragraphs[1];
         Assert.Equal(720, quoted.LeftIndentTwips);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\li720", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ri360", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\fi-240", rtf, StringComparison.Ordinal);
 
-        RtfDocument roundTrip = RtfDocument.ParseResult(rtf).Document;
+        RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
         Assert.Equal(720, roundTrip.Paragraphs[0].LeftIndentTwips);
         Assert.Equal(360, roundTrip.Paragraphs[0].RightIndentTwips);
         Assert.Equal(-240, roundTrip.Paragraphs[0].FirstLineIndentTwips);
@@ -379,11 +379,11 @@ public partial class RtfHtmlConverterTests {
         Assert.True(document.Paragraphs[0].PageBreakBefore);
         Assert.Contains(document.Paragraphs[1].Inlines, inline => inline is RtfBreak { Kind: RtfBreakKind.Page });
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\pagebb", rtf, StringComparison.Ordinal);
         Assert.Contains(@"After\page \par", rtf, StringComparison.Ordinal);
 
-        RtfDocument roundTrip = RtfDocument.ParseResult(rtf).Document;
+        RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
         Assert.True(roundTrip.Paragraphs[0].PageBreakBefore);
         Assert.Contains(roundTrip.Paragraphs[1].Inlines, inline => inline is RtfBreak { Kind: RtfBreakKind.Page });
     }
@@ -429,8 +429,8 @@ public partial class RtfHtmlConverterTests {
         const string html = "<p>Assessment: <strong>stable</strong></p>";
 
         RtfDocument document = HtmlConversionDocument.Parse(html).ToRtf();
-        string rtf = document.ToRtf();
-        string roundTripHtml = RtfDocument.ParseResult(rtf).Document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
+        string rtf = document.ToRtf().Value;
+        string roundTripHtml = RtfDocument.Parse(rtf).Document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
 
         Assert.Contains("Assessment:", roundTripHtml, StringComparison.Ordinal);
         Assert.Contains("<strong>stable</strong>", roundTripHtml, StringComparison.Ordinal);

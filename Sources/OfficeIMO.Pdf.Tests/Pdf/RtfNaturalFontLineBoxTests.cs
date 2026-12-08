@@ -121,8 +121,8 @@ public sealed class RtfNaturalFontLineBoxTests {
     [Fact]
     public void PlainLineBreakOnlyParagraphKeepsItsSourceDefaultFontBoxes() {
         const string prefix = @"{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}}\plain A\par";
-        RtfDocument actualSource = RtfDocument.ParseResult(prefix + @"\line\par B\par}").Document;
-        RtfDocument emptyBoxes = RtfDocument.ParseResult(prefix + @"\par\par B\par}").Document;
+        RtfDocument actualSource = RtfDocument.Parse(prefix + @"\line\par B\par}").Document;
+        RtfDocument emptyBoxes = RtfDocument.Parse(prefix + @"\par\par B\par}").Document;
         RtfPdfExportOptions options = Options();
         Assert.IsType<PdfCreateOptions>(options.PdfOptions).DefaultFontSize = global::OfficeIMO.OfficeLength.Points(64D);
 
@@ -140,8 +140,8 @@ public sealed class RtfNaturalFontLineBoxTests {
     [Fact]
     public void PlainTabOnlyParagraphOccupiesTheSameFontBoxAsAnEmptyParagraph() {
         const string prefix = @"{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}}\plain A\par";
-        RtfDocument actualSource = RtfDocument.ParseResult(prefix + @"\tab\par B\par}").Document;
-        RtfDocument emptyBox = RtfDocument.ParseResult(prefix + @"\par B\par}").Document;
+        RtfDocument actualSource = RtfDocument.Parse(prefix + @"\tab\par B\par}").Document;
+        RtfDocument emptyBox = RtfDocument.Parse(prefix + @"\par B\par}").Document;
         RtfPdfExportOptions options = Options();
         Assert.IsType<PdfCreateOptions>(options.PdfOptions).DefaultFontSize = global::OfficeIMO.OfficeLength.Points(64D);
 
@@ -323,7 +323,7 @@ public sealed class RtfNaturalFontLineBoxTests {
 
     [Fact]
     public void AbsentAfterSpacingDoesNotAddThePdfBuildersConvenienceGap() {
-        RtfDocument source = RtfDocument.ParseResult(
+        RtfDocument source = RtfDocument.Parse(
             @"{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}}\f0\fs24 A\par B\par C\par}").Document;
 
         using PdfPigDocument pdf = PdfPigDocument.Open((source.ToPdf(Options())).ToBytes());
@@ -336,7 +336,7 @@ public sealed class RtfNaturalFontLineBoxTests {
 
     [Fact]
     public void PlainResetResolvesTheSourceCharacterSizeWithoutRequiringAStyleTable() {
-        RtfDocument source = RtfDocument.ParseResult(
+        RtfDocument source = RtfDocument.Parse(
             @"{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}}\plain A\par B\par}").Document;
         RtfPdfExportOptions options = Options();
         Assert.IsType<PdfCreateOptions>(options.PdfOptions).DefaultFontSize = global::OfficeIMO.OfficeLength.Points(64D);

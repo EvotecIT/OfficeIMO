@@ -14,7 +14,7 @@ internal static partial class RtfReaderAdapter {
         ReaderRtfOptions effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
         ReaderInputLimits.EnforceFileSize(rtfPath, effectiveReaderOptions.MaxInputBytes);
         SourceMetadata source = BuildSourceMetadataFromPath(rtfPath, effectiveReaderOptions.ComputeHashes, cancellationToken);
-        RtfReadResult readResult = RtfDocument.LoadResult(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
+        RtfReadResult readResult = RtfDocument.Load(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
         return BuildRtfDocumentResult(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
     }
 
@@ -31,7 +31,7 @@ internal static partial class RtfReaderAdapter {
             long start = parseStream.CanSeek ? parseStream.Position : 0L;
             UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes, start, cancellationToken);
             if (parseStream.CanSeek) parseStream.Position = start;
-            RtfReadResult readResult = RtfDocument.LoadResult(parseStream, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
+            RtfReadResult readResult = RtfDocument.Load(parseStream, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
             return BuildRtfDocumentResult(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
         } finally {
             if (ownsParseStream) parseStream.Dispose();

@@ -157,7 +157,7 @@ public sealed partial class OfficeWorkflowRunner {
                 break;
             }
             case "rtf-pdf": {
-                RtfReadResult imported = RtfDocument.LoadResult(input, cancellationToken: cancellationToken);
+                RtfReadResult imported = RtfDocument.Load(input, cancellationToken: cancellationToken);
                 foreach (var finding in imported.Diagnostics) diagnostics.Add(new OfficeWorkflowDiagnostic(finding.Code, finding.Message,
                     finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Info ? OfficeWorkflowDiagnosticSeverity.Information :
                     finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Error ? OfficeWorkflowDiagnosticSeverity.Error : OfficeWorkflowDiagnosticSeverity.Warning,

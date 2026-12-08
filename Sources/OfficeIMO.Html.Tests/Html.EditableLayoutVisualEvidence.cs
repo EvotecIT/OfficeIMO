@@ -39,8 +39,8 @@ public sealed class HtmlEditableLayoutVisualEvidenceTests {
         byte[] wordPng = word.ToImage(new WordImageExportOptions { BackgroundColor = OfficeColor.White }).Bytes;
 
         HtmlToRtfResult rtfResult = source.ConvertToRtfWithEvidence();
-        byte[] rtf = Encoding.ASCII.GetBytes(rtfResult.Value.ToRtf());
-        RtfReadResult reopenedRtf = RtfDocument.ParseResult(Encoding.ASCII.GetString(rtf));
+        byte[] rtf = Encoding.ASCII.GetBytes(rtfResult.Value.ToRtf().Value);
+        RtfReadResult reopenedRtf = RtfDocument.Parse(Encoding.ASCII.GetString(rtf));
 
         HtmlToExcelResult excelResult = source.ConvertToExcelWithEvidence(
             new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic });

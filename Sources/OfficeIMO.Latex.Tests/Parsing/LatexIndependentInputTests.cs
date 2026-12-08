@@ -11,7 +11,7 @@ public sealed class LatexIndependentInputTests {
         byte[] bytes = File.ReadAllBytes(path);
         using (SHA256 algorithm = SHA256.Create())
             Assert.Equal(hash, BitConverter.ToString(algorithm.ComputeHash(bytes)).Replace("-", string.Empty));
-        LatexDocument document = LatexDocument.Load(path);
+        LatexDocument document = LatexDocument.Load(path).Document;
         Assert.True(document.SyntaxTree.IsLossless);
         Assert.Equal(File.ReadAllText(path), document.ToLatex());
         Assert.Equal(document.Source.Text, string.Concat(document.Tokens.Select(static token => token.Text)));

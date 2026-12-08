@@ -242,7 +242,7 @@ public sealed class AsciiDocTableCell {
     public AsciiDocDocument? GetBody(System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (Style != 'a' || Format != AsciiDocTableFormat.Psv) return null;
-        return _body ??= AsciiDocDocument.Parse(_content, _bodyOptions, cancellationToken);
+        return _body ??= AsciiDocDocument.Parse(_content, _bodyOptions, cancellationToken).Document;
     }
     internal void SetBodyOptions(AsciiDocParseOptions options) => _bodyOptions = options.Copy();
 

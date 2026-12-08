@@ -13,11 +13,11 @@ public sealed class RtfStyleDiagnosticRegressionTests {
     [InlineData(@"\tab\line\par", null)]
     public void NameCharacterControlsArePreservedWithoutFalseOmission(string controls, string? expected) {
         expected ??= "\t" + Environment.NewLine + Environment.NewLine;
-        RtfDocument document = RtfDocument.ParseResult(@"{\rtf1\ansi{\stylesheet{\s1 Named" + controls + @" Style;}}Plain\par}").Document;
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\stylesheet{\s1 Named" + controls + @" Style;}}Plain\par}").Document;
         Assert.Equal("Named" + expected + "Style", document.Styles[0].Name);
-        var result = document.ToRtfResult();
+        var result = document.ToRtf();
         result.ThrowIfLoss();
-        Assert.Equal(document.Styles[0].Name, RtfDocument.ParseResult(result.Value).Document.Styles[0].Name);
+        Assert.Equal(document.Styles[0].Name, RtfDocument.Parse(result.Value).Document.Styles[0].Name);
         document.ConvertToHtmlWithEvidence().RtfReport.ThrowIfLoss();
     }
 
@@ -26,12 +26,12 @@ public sealed class RtfStyleDiagnosticRegressionTests {
     [InlineData(@"{\*\vendorstyle Private}", "RtfNormalizationStyleDestinationOmitted", "vendorstyle")]
     public void UnsupportedStyleSyntaxCannotPassStrictSemanticConversion(string syntax, string code, string feature) {
         string input = @"{\rtf1\ansi{\stylesheet{\s1" + syntax + @" Style;}}\pard\s1 Visible\par}";
-        RtfReadResult read = RtfDocument.ParseResult(input, new RtfLoadOptions { WarnOnUnsupportedDestinations = false });
+        RtfReadResult read = RtfDocument.Parse(input, new RtfLoadOptions { WarnOnUnsupportedDestinations = false });
         Assert.Equal(input, read.ToRtfLossless());
-        var result = read.Document.ToRtfResult(new RtfSaveOptions { MaterializeStyleFormatting = false });
+        var result = read.Document.ToRtf(new RtfSaveOptions { MaterializeStyleFormatting = false });
         Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == code && item.Feature == feature);
         Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
-        Assert.Contains(read.Document.Clone().ToRtfResult().Report.Diagnostics, item => item.Code == code);
+        Assert.Contains(read.Document.Clone().ToRtf().Report.Diagnostics, item => item.Code == code);
         Assert.Contains(read.Document.ConvertToHtmlWithEvidence().RtfReport.Diagnostics, item => item.Code == code);
         Assert.Contains(read.Document.ConvertToMarkdownTextWithEvidence().Report.Diagnostics, item => item.Code == code);
         var word = read.Document.ConvertToWordWithEvidence();
@@ -50,7 +50,7 @@ public sealed class RtfStyleDiagnosticRegressionTests {
         missing.AddText("Missing again").StyleId = 7;
         document.AddParagraph("Repeated missing").StyleId = 9;
 
-        AssertDiagnostics(document.ToRtfResult().Report);
+        AssertDiagnostics(document.ToRtf().Report);
         AssertDiagnostics(document.ConvertToHtmlWithEvidence().RtfReport);
         AssertDiagnostics(document.ConvertToMarkdownTextWithEvidence().Report);
         var word = document.ConvertToWordWithEvidence();
@@ -69,8 +69,8 @@ public sealed class RtfStyleDiagnosticRegressionTests {
     [Fact]
     public void OrdinaryImplicitStyleZeroAndEncodedStyleNamesAreLossFree() {
         const string input = @"{\rtf1\ansi{\stylesheet{\s1\uc1 Named\u233?;}}Plain\par}";
-        RtfDocument document = RtfDocument.ParseResult(input).Document;
-        document.ToRtfResult().ThrowIfLoss();
+        RtfDocument document = RtfDocument.Parse(input).Document;
+        document.ToRtf().ThrowIfLoss();
         document.ConvertToHtmlWithEvidence().RtfReport.ThrowIfLoss();
         Assert.Equal("Namedé", document.Styles[0].Name);
     }

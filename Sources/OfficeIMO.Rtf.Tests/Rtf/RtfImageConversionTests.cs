@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests.Rtf;
 public sealed class RtfImageConversionTests {
     [Fact]
     public async Task ImageBridgeSelectsPagesAndSavesTheSameReportedEncoding() {
-        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw2880\paperh2880\margl144\margr144\margt144\margb144 First\page Second}");
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw2880\paperh2880\margl144\margr144\margt144\margb144 First\page Second}").Document;
         var options = new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse("2,1,2"), Scale = .5 };
         var results = await document.ToImagesAsync(options);
         Assert.Equal(3, results.Count);

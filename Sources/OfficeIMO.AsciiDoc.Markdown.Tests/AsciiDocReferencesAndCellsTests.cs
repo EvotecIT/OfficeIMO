@@ -4,7 +4,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
     [Fact]
     public void AdjacentFootnotesAndQuotedProseReachMarkdownWithoutLoss() {
         const string source = "doublefootnote:[Don't forget *this*.] and link:guide.pdf[Don't miss it].";
-        var conversion = AsciiDocDocument.Parse(source).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
+        var conversion = AsciiDocDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
         var conversionReport = (AsciiDocToMarkdownReport)conversionReport1;
 
         Assert.Single(conversion.Blocks.OfType<FootnoteDefinitionBlock>());
@@ -17,7 +17,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
 
     [Fact]
     public void ReplacingTableContentRefreshesTheTypedModelAndConversion() {
-        var document = AsciiDocDocument.Parse("[cols=\"2\"]\n|===\n|Old |Value\n|===\n");
+        var document = AsciiDocDocument.Parse("[cols=\"2\"]\n|===\n|Old |Value\n|===\n").Document;
         var block = document.BlocksOfType<AsciiDocTableBlock>().Single();
         block.Content = "|New |Cells\n";
         Assert.Equal(new[] { "New", "Cells" }, block.Table.Cells.Select(cell => cell.Value));
@@ -31,7 +31,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
 
     [Fact]
     public void InlineCellFootnotesReferencesAndEditsShareTheNativeModel() {
-        var document = AsciiDocDocument.Parse("[[section]]\n== A section\n\n[cols=\"1\"]\n|===\n|See xref:section[] footnote:note[*Cell note*].\n|===\n");
+        var document = AsciiDocDocument.Parse("[[section]]\n== A section\n\n[cols=\"1\"]\n|===\n|See xref:section[] footnote:note[*Cell note*].\n|===\n").Document;
         var cell = document.BlocksOfType<AsciiDocTableBlock>().Single().Table.Cells.Single();
         var note = cell.Inlines!.Items.OfType<AsciiDocFootnoteInline>().Single();
         note.AttributeList = "*Edited note*";
@@ -46,7 +46,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
 
     [Fact]
     public void ConvertingOneBlockUsesInheritedAttributesAndOnlyItsReferencedDefinitions() {
-        var document = AsciiDocDocument.Parse(":value: inherited\n\nFirst footnote:first[{value}].\n\nSecond footnote:second[Elsewhere].\n");
+        var document = AsciiDocDocument.Parse(":value: inherited\n\nFirst footnote:first[{value}].\n\nSecond footnote:second[Elsewhere].\n").Document;
         var paragraph = document.BlocksOfType<AsciiDocParagraph>().First();
         var attributes = document.GetBlockContexts().First(context => context.Block == paragraph).Attributes;
         MarkdownDocument converted = paragraph.ToMarkdown(attributes);
@@ -60,7 +60,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
     [InlineData("<4> Four\n<5> Five\n", "4. Four", "5. Five")]
     [InlineData("<4> Four\n<8> Eight\n", "(4) Four", "(8) Eight")]
     public void CalloutExplanationsKeepTheirNumbers(string source, string first, string second) {
-        var converted = AsciiDocDocument.Parse(source).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport6);
+        var converted = AsciiDocDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport6);
         var convertedReport = (AsciiDocToMarkdownReport)conversionReport6;
         string markdown = converted.ToMarkdown();
         Assert.Contains(first, markdown);
@@ -69,7 +69,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
     }
     [Fact]
     public void ColumnStylesAndRepetitionDriveRichCellBodies() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("[cols=\"2*a,1\"]\n|===\n|First\n\n* Item\n\n|Second\n\nParagraph\n\n|Plain\n|===\n");
+        AsciiDocDocument document = AsciiDocDocument.Parse("[cols=\"2*a,1\"]\n|===\n|First\n\n* Item\n\n|Second\n\nParagraph\n\n|Plain\n|===\n").Document;
         AsciiDocTable table = document.BlocksOfType<AsciiDocTableBlock>().Single().Table;
         Assert.Equal(3, table.ColumnCount);
         Assert.Equal(new[] { 'a', 'a', 'd' }, table.Cells.Select(cell => cell.Style));
@@ -82,7 +82,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
     [Fact]
     public void LabeledUrlsPreserveRichLabelsAndSourceOrderedAttributes() {
         const string source = ":host: example.org\n\nhttps://{host}/guide[*Read* the guide]\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source);
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
         Assert.Equal(source, document.ToAsciiDoc());
         var conversion = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport8);
         var conversionReport = (AsciiDocToMarkdownReport)conversionReport8;
@@ -93,7 +93,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
     [Fact]
     public void AnonymousAndRepeatedNamedFootnotesKeepEditsAndDefinitionAttributeState() {
         const string source = ":version: one\n\nText footnote:shared[Version {version} with *emphasis*.] and footnote:[Anonymous.].\n\n:version: two\n\nAgain footnote:shared[].\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source);
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
         var note = document.BlocksOfType<AsciiDocParagraph>().First().Inlines.Items.OfType<AsciiDocFootnoteInline>().First();
         note.AttributeList = "Version {version} with *new emphasis*.";
         Assert.Contains("with *new emphasis*", document.ToAsciiDoc());
@@ -110,7 +110,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
     [Fact]
     public void ReferenceCatalogBindsBibliographyLabelsAndReportsDuplicateOrDanglingTargets() {
         const string source = "See <<ref>> and <<missing>>.\n\n* [[[ref,12]]] First reference.\n* [[[ref,13]]] Duplicate.\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source);
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
         var catalog = AsciiDocReferenceCatalog.Create(document);
         Assert.True(catalog.Targets["ref"].IsBibliography);
         Assert.Equal("12", catalog.Targets["ref"].Label);
@@ -126,7 +126,7 @@ public sealed class AsciiDocReferencesAndCellsTests {
     [Fact]
     public void AsciiDocTableCellsKeepMultipleBlocksAndTypedEdits() {
         const string source = "[cols=\"1,1\"]\n|===\na|First paragraph.\n\nSecond paragraph.\n\n* First item\n* Second item\n\n|Other cell\n|===\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source);
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
         AsciiDocTableCell cell = document.BlocksOfType<AsciiDocTableBlock>().Single().Table.Cells.First();
         Assert.Equal(2, cell.Body!.BlocksOfType<AsciiDocParagraph>().Count());
         cell.Body.BlocksOfType<AsciiDocParagraph>().Last().Text = "Changed paragraph.";

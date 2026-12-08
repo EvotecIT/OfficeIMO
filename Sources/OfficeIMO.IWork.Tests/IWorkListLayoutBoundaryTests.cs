@@ -10,10 +10,10 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(1.2f, 8f)]
     public void Unqualified_mixed_decimal_sizes_keep_the_strict_conversion_boundary(float scale, float secondSize) {
         using var package = DecimalMixedSizeLayoutPackage(scale, secondSize);
-        using var strict = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var strict = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(strict.IsVisualFallback);
         package.Position = 0;
-        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
+        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
                 AllowPartialEditableReconstruction = true });
         Assert.False(partial.IsVisualFallback);
         Assert.Contains(partial.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_LIST_LAYOUT_APPROXIMATED");
@@ -23,7 +23,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Half_point_Pages_sizes_do_not_widen_Keynote_list_layout_qualification() {
         using var package = DecimalMixedSizeLayoutPackage(1f, 14.5f, IWorkDocumentKind.Keynote);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult(new IWorkConversionOptions {
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions {
             AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = false
         });
         Assert.True(result.IsVisualFallback);
@@ -62,7 +62,7 @@ public sealed partial class IWorkBoundaryTests {
         float scale, bool mixedFontSizes, float additionalIndent) {
         using var package = CharacterListLayoutPackage(IWorkDocumentKind.Keynote, scale,
             mixedFontSizes: mixedFontSizes, additionalIndent: additionalIndent);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult(new IWorkConversionOptions {
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions {
                 AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = false
             });
         Assert.True(result.IsVisualFallback);
@@ -84,10 +84,10 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void DOCX_character_marker_geometry_requires_partial_policy_and_reports_approximation() {
         using var package = CharacterListLayoutPackage(IWorkDocumentKind.Pages, 1.23f);
-        using var strict = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var strict = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(strict.IsVisualFallback);
         package.Position = 0;
-        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
+        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
                 AllowPartialEditableReconstruction = true });
         Assert.False(partial.IsVisualFallback);
         Assert.Contains(partial.Report.Diagnostics, diagnostic =>

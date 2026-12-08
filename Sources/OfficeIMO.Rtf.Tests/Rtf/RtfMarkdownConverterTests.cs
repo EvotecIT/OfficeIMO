@@ -249,7 +249,7 @@ public class RtfMarkdownConverterTests {
             ```
             """;
 
-        RtfDocument serialized = RtfDocument.ParseResult(MarkdownDocument.Parse(markdown).ToRtf().ToRtf()).Document;
+        RtfDocument serialized = RtfDocument.Parse(MarkdownDocument.Parse(markdown).ToRtf().ToRtf().Value).Document;
         string roundTripMarkdown = serialized.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
         CodeBlock code = Assert.IsType<CodeBlock>(Assert.Single(MarkdownDocument.Parse(roundTripMarkdown).Blocks));
 
@@ -266,7 +266,7 @@ public class RtfMarkdownConverterTests {
             ```
             """;
 
-        RtfDocument serialized = RtfDocument.ParseResult(MarkdownDocument.Parse(markdown).ToRtf().ToRtf()).Document;
+        RtfDocument serialized = RtfDocument.Parse(MarkdownDocument.Parse(markdown).ToRtf().ToRtf().Value).Document;
         string roundTripMarkdown = serialized.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
         CodeBlock code = Assert.IsType<CodeBlock>(Assert.Single(MarkdownDocument.Parse(roundTripMarkdown).Blocks));
 
@@ -365,7 +365,7 @@ public class RtfMarkdownConverterTests {
         string rtf = MarkdownDocument.Parse("""
             1. Parent
                5. Child
-            """).ToRtf().ToRtf();
+            """).ToRtf().ToRtf().Value;
 
         Assert.Contains(@"\listoverridecount0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\listoverridecount9", rtf, StringComparison.Ordinal);
@@ -599,7 +599,7 @@ public class RtfMarkdownConverterTests {
                1. second
             """;
 
-        RtfDocument serialized = RtfDocument.ParseResult(MarkdownDocument.Parse(markdown).ToRtf().ToRtf()).Document;
+        RtfDocument serialized = RtfDocument.Parse(MarkdownDocument.Parse(markdown).ToRtf().ToRtf().Value).Document;
         string roundTripMarkdown = serialized.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
 
         Assert.Contains("5. first", roundTripMarkdown, StringComparison.Ordinal);
@@ -732,7 +732,7 @@ public class RtfMarkdownConverterTests {
             """;
 
         RtfDocument document = MarkdownDocument.Parse(markdown).ToRtf();
-        RtfDocument serialized = RtfDocument.ParseResult(document.ToRtf()).Document;
+        RtfDocument serialized = RtfDocument.Parse(document.ToRtf().Value).Document;
         string roundTripMarkdown = serialized.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
         MarkdownDocument parsed = MarkdownDocument.Parse(roundTripMarkdown);
         UnorderedListBlock list = Assert.IsType<UnorderedListBlock>(Assert.Single(parsed.Blocks));

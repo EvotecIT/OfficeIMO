@@ -14,7 +14,7 @@ public sealed class AsciiDocSectionIdentifierTests {
     [InlineData("A....B", "_a_b")]
     [InlineData("A---B", "_a_b")]
     public void VisibleTitleSemanticsGenerateInteroperableIds(string title, string expected) {
-        AsciiDocDocument document = AsciiDocDocument.Parse("== " + title + "\n");
+        AsciiDocDocument document = AsciiDocDocument.Parse("== " + title + "\n").Document;
         AsciiDocReferenceCatalog catalog = AsciiDocReferenceCatalog.Create(document);
         var target = Assert.Single(catalog.Targets).Value;
         Assert.Equal(expected, target.Id);
@@ -30,7 +30,7 @@ public sealed class AsciiDocSectionIdentifierTests {
     [InlineData(":idprefix:\n", ". Spaces .", "spaces", "spaces_2")]
     [InlineData(":idseparator: xy\n", "A B", "_axb", "_axbx2")]
     public void PrefixAndSeparatorControlDuplicateSuffixes(string attributes, string title, string first, string second) {
-        AsciiDocDocument document = AsciiDocDocument.Parse(attributes + "\n== " + title + "\n\n== " + title + "\n");
+        AsciiDocDocument document = AsciiDocDocument.Parse(attributes + "\n== " + title + "\n\n== " + title + "\n").Document;
         AsciiDocReferenceCatalog catalog = AsciiDocReferenceCatalog.Create(document);
         Assert.Equal(new[] { first, second }, document.BlocksOfType<AsciiDocHeading>().Select(catalog.GetBlockId));
     }
@@ -38,7 +38,7 @@ public sealed class AsciiDocSectionIdentifierTests {
     [Fact]
     public void SourceOrderAttributesExplicitAnchorsAndDisabledSectionsShareOneNamespace() {
         const string source = "[[_same]]\nA paragraph.\n\n:project: First\n\n== {project}\n\n:project: Second\n\n== {project}\n\n:!sectids:\n\n== Disabled\n\n[[custom,Label]]\n== Explicit\n\n:sectids:\n\n== Same\n\n== Same\n\n== Inline [[inline-id]]\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source);
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
         AsciiDocReferenceCatalog catalog = AsciiDocReferenceCatalog.Create(document);
         Assert.Equal(new string?[] { "_first", "_second", null, "custom", "_same_2", "_same_3", "inline-id" }, document.BlocksOfType<AsciiDocHeading>().Select(catalog.GetBlockId));
         Assert.Equal("Label", catalog.Targets["custom"].Label);
@@ -51,7 +51,7 @@ public sealed class AsciiDocSectionIdentifierTests {
 
     [Fact]
     public void DocumentTitlesAndEmptySectionIdsHaveNoGeneratedTarget() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("= Document\n\n== !!!\n\n== Section\n");
+        AsciiDocDocument document = AsciiDocDocument.Parse("= Document\n\n== !!!\n\n== Section\n").Document;
         AsciiDocReferenceCatalog catalog = AsciiDocReferenceCatalog.Create(document);
         Assert.Equal(new string?[] { null, null, "_section" }, document.BlocksOfType<AsciiDocHeading>().Select(catalog.GetBlockId));
         Assert.Equal("ADOCREF006", Assert.Single(catalog.Diagnostics).Code);
@@ -59,7 +59,7 @@ public sealed class AsciiDocSectionIdentifierTests {
 
     [Fact]
     public void PassthroughTitlesAndSubstitutionOverridesRequireExplicitInteropReview() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("== A pass:[<b>Rich</b>] Title\n\n[subs=\"-replacements\"]\n== A--B\n");
+        AsciiDocDocument document = AsciiDocDocument.Parse("== A pass:[<b>Rich</b>] Title\n\n[subs=\"-replacements\"]\n== A--B\n").Document;
         AsciiDocReferenceCatalog catalog = AsciiDocReferenceCatalog.Create(document);
         Assert.Equal("A Rich Title", catalog.Targets["_a_rich_title"].Label);
         Assert.Equal(2, catalog.Diagnostics.Count(diagnostic => diagnostic.Code == "ADOCREF005"));

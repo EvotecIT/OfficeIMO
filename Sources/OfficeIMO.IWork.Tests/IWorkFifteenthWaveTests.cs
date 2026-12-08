@@ -22,7 +22,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithLargeTables(1,
             rotation: 30f, rows: 1, columns: 1);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint();
 
         using var bytes = new MemoryStream();
         result.Value.Save(bytes);
@@ -35,7 +35,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Pages_nested_lists_use_native_word_numbering_and_level() {
         using MemoryStream package = CreatePagesPackageWithResolvedNestedList();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord();
 
         WordParagraph paragraph = Assert.Single(result.Value.Paragraphs,
             candidate => candidate.Text == "Item");

@@ -5,36 +5,15 @@ namespace OfficeIMO.AsciiDoc;
 public sealed partial class AsciiDocDocument {
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
-    /// <summary>Loads and parses an AsciiDoc document from a caller-owned stream.</summary>
-    public static AsciiDocDocument Load(Stream stream, AsciiDocParseOptions? options = null, Encoding? encoding = null) =>
-        LoadResult(stream, options, encoding).Document;
-
-    /// <summary>Loads an AsciiDoc document from a caller-owned stream with syntax and recovery diagnostics.</summary>
-    public static AsciiDocParseResult LoadResult(Stream stream, AsciiDocParseOptions? options = null, Encoding? encoding = null) {
-        return LoadResult(stream, options, encoding, CancellationToken.None);
-    }
-
-    /// <summary>Loads bounded text with cooperative cancellation while preserving the caller's stream.</summary>
-    public static AsciiDocDocument Load(Stream stream, AsciiDocParseOptions? options, Encoding? encoding, CancellationToken cancellationToken) =>
-        LoadResult(stream, options, encoding, cancellationToken).Document;
-
     /// <summary>Loads bounded text and returns recovery diagnostics with cooperative cancellation.</summary>
-    public static AsciiDocParseResult LoadResult(Stream stream, AsciiDocParseOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
+    public static AsciiDocParseResult Load(Stream stream, AsciiDocParseOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         options ??= new AsciiDocParseOptions();
         AsciiDocParser.ValidateOptions(string.Empty, options);
-        return ParseResult(OfficeTextReader.ReadAllText(stream, options.MaxInputLength, encoding, cancellationToken), options, cancellationToken);
+        return Parse(OfficeTextReader.ReadAllText(stream, options.MaxInputLength, encoding, cancellationToken), options, cancellationToken);
     }
 
-    /// <summary>Asynchronously loads and parses an AsciiDoc file.</summary>
-    public static async Task<AsciiDocDocument> LoadAsync(
-        string path,
-        AsciiDocParseOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) =>
-        (await LoadResultAsync(path, options, encoding, cancellationToken).ConfigureAwait(false)).Document;
-
     /// <summary>Asynchronously loads an AsciiDoc file with syntax and recovery diagnostics.</summary>
-    public static async Task<AsciiDocParseResult> LoadResultAsync(
+    public static async Task<AsciiDocParseResult> LoadAsync(
         string path,
         AsciiDocParseOptions? options = null,
         Encoding? encoding = null,
@@ -42,19 +21,11 @@ public sealed partial class AsciiDocDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        return await LoadResultAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
+        return await LoadAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Asynchronously loads and parses an AsciiDoc document from a caller-owned stream.</summary>
-    public static async Task<AsciiDocDocument> LoadAsync(
-        Stream stream,
-        AsciiDocParseOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) =>
-        (await LoadResultAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false)).Document;
-
     /// <summary>Asynchronously loads an AsciiDoc stream with syntax and recovery diagnostics.</summary>
-    public static async Task<AsciiDocParseResult> LoadResultAsync(
+    public static async Task<AsciiDocParseResult> LoadAsync(
         Stream stream,
         AsciiDocParseOptions? options = null,
         Encoding? encoding = null,
@@ -63,7 +34,7 @@ public sealed partial class AsciiDocDocument {
         AsciiDocParser.ValidateOptions(string.Empty, options);
         string text = await OfficeTextReader.ReadAllTextAsync(stream, options.MaxInputLength, encoding, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        return ParseResult(text, options, cancellationToken);
+        return Parse(text, options, cancellationToken);
     }
 
     /// <summary>Encodes the current document text.</summary>

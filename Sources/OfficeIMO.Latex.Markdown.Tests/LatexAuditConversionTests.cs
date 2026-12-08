@@ -13,7 +13,7 @@ public sealed class LatexAuditConversionTests {
         string suffix = "% PRIVATE" + ending + "b";
         string body = "\\href{a" + suffix + "}{link} \\url{a" + suffix + "} \\includegraphics{a" + suffix + ".png}" +
             "\n\n$$a" + suffix + "$$";
-        var result = LatexDocument.Parse("\\author{a" + suffix + "}" + Wrap(body)).ToMarkdown(null);
+        var result = LatexDocument.Parse("\\author{a" + suffix + "}" + Wrap(body)).Document.ToMarkdown(null);
         ParagraphBlock paragraph = Assert.Single(result.Blocks.OfType<ParagraphBlock>());
         LinkInline[] links = paragraph.Inlines.Nodes.OfType<LinkInline>().ToArray();
         Assert.Equal(2, links.Length);
@@ -22,13 +22,13 @@ public sealed class LatexAuditConversionTests {
         Assert.Equal("ab", Assert.Single(result.Blocks.OfType<SemanticFencedBlock>()).Content);
         Assert.DoesNotContain("PRIVATE", result.ToMarkdown(), StringComparison.Ordinal);
         Assert.Equal("ab", result.FindFrontMatterEntry("author")?.Value.AsString());
-        MarkdownDocument twoLines = LatexDocument.Parse("\\author{a% note" + ending + ending + "b}" + Wrap("Visible")).ToMarkdown();
+        MarkdownDocument twoLines = LatexDocument.Parse("\\author{a% note" + ending + ending + "b}" + Wrap("Visible")).Document.ToMarkdown();
         Assert.Equal("a" + ending + "b", twoLines.FindFrontMatterEntry("author")?.Value.AsString());
     }
 
     [Fact]
     public void InlineVerbatimPercentDoesNotBecomeACommentOrSplitItsSyntaxSpan() {
-        var result = LatexDocument.Parse(Wrap("\\verb|100%|\n\nAfter")).ToMarkdown(null);
+        var result = LatexDocument.Parse(Wrap("\\verb|100%|\n\nAfter")).Document.ToMarkdown(null);
         ParagraphBlock[] paragraphs = result.Blocks.OfType<ParagraphBlock>().ToArray();
         Assert.Equal(2, paragraphs.Length);
         Assert.Equal("100%", Assert.Single(paragraphs[0].Inlines.Nodes.OfType<CodeSpanInline>()).Text);
@@ -39,7 +39,7 @@ public sealed class LatexAuditConversionTests {
     public void ConversionUsesEditedHeadingParagraphCellListAndMathContent() {
         LatexDocument document = LatexDocument.Parse(Wrap("\\section{Old heading}\nOld paragraph\n\n" +
             "\\begin{tabular}{ll}Old cell&B\\\\\\end{tabular}\n" +
-            "\\begin{itemize}\\item Old item\\end{itemize}\n$$old math$$"));
+            "\\begin{itemize}\\item Old item\\end{itemize}\n$$old math$$")).Document;
         document.Headings[0].Title = "New heading";
         document.Paragraphs[0].Content = "New paragraph";
         document.Tables[0].Rows[0].Cells[0].Content = "New cell";
@@ -58,7 +58,7 @@ public sealed class LatexAuditConversionTests {
         string source = preserveOnly ? Wrap("IMPORTANT CONTENT") : "IMPORTANT CONTENT";
         LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions {
             Profile = preserveOnly ? LatexDocumentProfile.PreserveOnly : LatexDocumentProfile.OfficeIMO
-        });
+        }).Document;
         var result = document.ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false }, out OfficeIMO.OfficeConversionReport conversionReport3);
         var resultReport = (LatexToMarkdownReport)conversionReport3;
         Assert.Contains("IMPORTANT CONTENT", result.ToMarkdown(), StringComparison.Ordinal);
@@ -78,7 +78,7 @@ public sealed class LatexAuditConversionTests {
 
     [Fact]
     public void UnsupportedFloatingTableContentIsVisibleAndReported() {
-        var result = LatexDocument.Parse(Wrap("\\begin{table}\\begin{tabularx}{\\linewidth}{ll}IMPORTANT&B\\\\\\end{tabularx}\\end{table}")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport5);
+        var result = LatexDocument.Parse(Wrap("\\begin{table}\\begin{tabularx}{\\linewidth}{ll}IMPORTANT&B\\\\\\end{tabularx}\\end{table}")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport5);
         var resultReport = (LatexToMarkdownReport)conversionReport5;
         Assert.Contains("IMPORTANT", result.ToMarkdown(), StringComparison.Ordinal);
         Assert.Contains(resultReport.NativeDiagnostics, static diagnostic => diagnostic.Feature == "environment:table");
@@ -87,7 +87,7 @@ public sealed class LatexAuditConversionTests {
     [Fact]
     public void QuotesProjectFormattingAndSuppressCommentEnvironmentsAndLineComments() {
         var result = LatexDocument.Parse(Wrap("\\begin{quote}Public \\textbf{bold}% PRIVATE LINE\njoined" +
-            "\\begin{comment}PRIVATE DRAFT\\end{comment}\\end{quote}")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport6);
+            "\\begin{comment}PRIVATE DRAFT\\end{comment}\\end{quote}")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport6);
         var resultReport = (LatexToMarkdownReport)conversionReport6;
         string markdown = result.ToMarkdown();
         Assert.Contains("**bold**joined", markdown, StringComparison.Ordinal);
@@ -150,7 +150,7 @@ public sealed class LatexAuditConversionTests {
     [InlineData("\\textbf\n\n", "command-arguments:textbf")]
     [InlineData("\\textbf }", "command-arguments:textbf")]
     public void UnsupportedLayoutAndArgumentSemanticsAreReported(string body, string feature) {
-        var result = LatexDocument.Parse(Wrap(body)).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport12);
+        var result = LatexDocument.Parse(Wrap(body)).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport12);
         var resultReport = (LatexToMarkdownReport)conversionReport12;
         Assert.Contains(resultReport.NativeDiagnostics, diagnostic => diagnostic.Feature == feature);
         Assert.True(resultReport.HasLoss);
@@ -161,7 +161,7 @@ public sealed class LatexAuditConversionTests {
     [InlineData("\r\n")]
     [InlineData("\r")]
     public void PercentCommentsConsumeTheirLineEndingAndPreserveFollowingBlankParagraphs(string ending) {
-        LatexDocument document = LatexDocument.Parse(Wrap("word% note" + ending + "join\n\nnext% note" + ending + " \t" + ending + "line"));
+        LatexDocument document = LatexDocument.Parse(Wrap("word% note" + ending + "join\n\nnext% note" + ending + " \t" + ending + "line")).Document;
         Assert.Equal(3, document.Paragraphs.Count);
         MarkdownDocument markdown = document.ToMarkdown();
         ParagraphBlock[] paragraphs = markdown.Blocks.OfType<ParagraphBlock>().ToArray();
@@ -176,7 +176,7 @@ public sealed class LatexAuditConversionTests {
     [InlineData("\\underline{\\emph{important}}", "underline")]
     [InlineData("\\texttt{\\href{https://example.test}{important}}", "texttt")]
     public void ScalarInlineNodesReportFlattenedChildFormatting(string source, string command) {
-        var result = LatexDocument.Parse(Wrap(source)).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport13);
+        var result = LatexDocument.Parse(Wrap(source)).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport13);
         var resultReport = (LatexToMarkdownReport)conversionReport13;
         Assert.Equal("important", PlainText(Assert.Single(result.Blocks.OfType<ParagraphBlock>()).Inlines));
         Assert.Contains(resultReport.NativeDiagnostics, diagnostic => diagnostic.Code == "LATEXMD115" && diagnostic.Feature == "inline-formatting:" + command);
@@ -189,7 +189,7 @@ public sealed class LatexAuditConversionTests {
     [InlineData("\\providecommand{\\showtitle}{\\verb|Inactive|}")]
     [InlineData("\\newtheorem{name}{\\maketitle}")]
     public void InactiveDefinitionChildrenDoNotSplitOrReplaceTheVisibleDefinitionFallback(string definition) {
-        LatexDocument document = LatexDocument.Parse(Wrap(definition + "Actual"));
+        LatexDocument document = LatexDocument.Parse(Wrap(definition + "Actual")).Document;
         Assert.Equal(definition + "Actual", Assert.Single(document.Paragraphs).Content);
         var result = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport14);
         var resultReport = (LatexToMarkdownReport)conversionReport14;
@@ -205,7 +205,7 @@ public sealed class LatexAuditConversionTests {
     [InlineData("\\href{Public\\begin{comment}PRIVATE DRAFT\\end{comment}}")]
     [InlineData("\\newcommand{\\draft}{Public% PRIVATE LINE\n}")]
     public void CommandFallbacksSuppressActualCommentSyntaxAndKeepTheEnclosingDefinition(string source) {
-        LatexDocument document = LatexDocument.Parse(Wrap(source + "\n\nActual"));
+        LatexDocument document = LatexDocument.Parse(Wrap(source + "\n\nActual")).Document;
         var result = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport15);
         var resultReport = (LatexToMarkdownReport)conversionReport15;
         string markdown = result.ToMarkdown();
@@ -226,7 +226,7 @@ public sealed class LatexAuditConversionTests {
     [InlineData("", "\\begin{table}\\caption{Public\\begin{comment}PRIVATE\\end{comment}}\\begin{tabular}{l}Value\\\\\\end{tabular}\\end{table}")]
     [InlineData("", "\\begin{theorem}[Public\\begin{comment}PRIVATE\\end{comment}]Visible\\end{theorem}")]
     public void ScalarMetadataAndCaptionsSuppressActualCommentEnvironments(string preamble, string body) {
-        var result = LatexDocument.Parse(preamble + Wrap(body)).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport16);
+        var result = LatexDocument.Parse(preamble + Wrap(body)).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport16);
         var resultReport = (LatexToMarkdownReport)conversionReport16;
         Assert.Contains("Public", result.ToMarkdown(), StringComparison.Ordinal);
         Assert.DoesNotContain("PRIVATE", result.ToMarkdown(), StringComparison.Ordinal);
@@ -237,7 +237,7 @@ public sealed class LatexAuditConversionTests {
     [InlineData("itemize")]
     [InlineData("enumerate")]
     public void CustomListLabelsRemainVisibleAndTheirMarkerSimplificationIsReported(string environment) {
-        LatexDocument document = LatexDocument.Parse(Wrap("\\begin{" + environment + "}\\item[\\textbf{URGENT}] Call now\\end{" + environment + "}"));
+        LatexDocument document = LatexDocument.Parse(Wrap("\\begin{" + environment + "}\\item[\\textbf{URGENT}] Call now\\end{" + environment + "}")).Document;
         document.Lists[0].Items[0].Label = "\\textbf{EDITED}";
         var result = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport17);
         var resultReport = (LatexToMarkdownReport)conversionReport17;
@@ -247,7 +247,7 @@ public sealed class LatexAuditConversionTests {
 
     [Fact]
     public void PdfProjectionPreservesPlainSourceAndReportsItsFallback() {
-        using var conversion = LatexDocument.Parse("IMPORTANT CONTENT").ToPdf(null, out OfficeConversionReport report);
+        using var conversion = LatexDocument.Parse("IMPORTANT CONTENT").Document.ToPdf(null, out OfficeConversionReport report);
         Assert.True(report.HasLoss);
         Assert.Contains(report.Diagnostics, static diagnostic => diagnostic.Code == "LATEXMD297");
         Assert.Contains("IMPORTANT CONTENT", PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText(), StringComparison.Ordinal);
@@ -257,7 +257,7 @@ public sealed class LatexAuditConversionTests {
     public void PreservationOnlyFallbackIncludesPreambleAndTrailerAndReportsWholeSourceOmission() {
         const string source = "\\documentclass{article}\n\\usepackage{custom}\n\\newcommand{\\greet}{Hello}\n" +
             "\\begin{document}\n\\greet World\n\\end{document}\nTRAILER";
-        LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions { Profile = LatexDocumentProfile.PreserveOnly });
+        LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions { Profile = LatexDocumentProfile.PreserveOnly }).Document;
         var preserved = document.ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false });
         Assert.Equal(source, Assert.Single(preserved.Blocks.OfType<CodeBlock>()).Content);
         var pdf = document.ToPdf(null, out OfficeConversionReport pdfReport);
@@ -277,13 +277,13 @@ public sealed class LatexAuditConversionTests {
     [InlineData(true)]
     public void PreservationOnlyFallbackKeepsOuterWhitespaceWithOrWithoutDocumentBody(bool body) {
         string source = " \n" + (body ? "\\begin{document}Body\\end{document}" : "\\newcommand{\\greet}{Hello}") + "\n ";
-        MarkdownDocument result = LatexDocument.Parse(source, new LatexParseOptions { Profile = LatexDocumentProfile.PreserveOnly })
+        MarkdownDocument result = LatexDocument.Parse(source, new LatexParseOptions { Profile = LatexDocumentProfile.PreserveOnly }).Document
             .ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false });
         Assert.Equal(source, Assert.Single(result.Blocks.OfType<CodeBlock>()).Content);
     }
     [Fact]
     public void PdfReportsParserErrorsIntroducedByNativeEdits() {
-        LatexDocument document = LatexDocument.Parse(Wrap("Original paragraph"));
+        LatexDocument document = LatexDocument.Parse(Wrap("Original paragraph")).Document;
         document.Paragraphs[0].Content = "$unterminated";
         var conversion = document.ToPdf(null, out OfficeConversionReport conversionReport);
         Assert.Contains(conversionReport.Diagnostics, static warning => warning.Code == "LATEX003");

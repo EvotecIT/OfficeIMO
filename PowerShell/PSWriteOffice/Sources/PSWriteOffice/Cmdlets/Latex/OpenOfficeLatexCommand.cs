@@ -46,11 +46,11 @@ public sealed class OpenOfficeLatexCommand : PSCmdlet
         {
             var path = inputPath!;
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' was not found.", path);
-            result = LatexDocument.LoadResult(path, Options);
+            result = LatexDocument.Load(path, Options);
         }
         else
         {
-            result = LatexDocument.ParseResult(Text ?? string.Empty, Options);
+            result = LatexDocument.Parse(Text ?? string.Empty, Options);
         }
         WriteObject(AsResult.IsPresent ? result : result.Document);
     }

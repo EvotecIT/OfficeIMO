@@ -26,7 +26,7 @@ public partial class HtmlOfficeAdapters {
         Assert.False(oneNoteResult.Report.HasLoss);
 
         HtmlToRtfResult rtfResult = source.ConvertToRtfWithEvidence();
-        RtfDocument reloaded = RtfDocument.Load(rtfResult.RequireValue().ToBytes());
+        RtfDocument reloaded = RtfDocument.Load(rtfResult.RequireValue().ToBytes()).Document;
         RtfTable rtfTable = Assert.Single(reloaded.Blocks.OfType<RtfTable>());
         Assert.Equal(2, rtfTable.Rows.Count);
         Assert.Equal(2, rtfTable.Rows[1].Cells.Count);

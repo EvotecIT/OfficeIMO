@@ -22,7 +22,7 @@ public class RtfHtmlShadingTests {
         Assert.Equal(3750, flag.CharacterShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkDiagonalCross, flag.CharacterShadingPattern);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\cfpat", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\shading6250", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\bgdkfdiag", rtf, StringComparison.Ordinal);
@@ -30,7 +30,7 @@ public class RtfHtmlShadingTests {
         Assert.Contains(@"\chshdng3750", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\chbgdkdcross", rtf, StringComparison.Ordinal);
 
-        RtfParagraph roundTripParagraph = Assert.Single(RtfDocument.ParseResult(rtf).Document.Paragraphs);
+        RtfParagraph roundTripParagraph = Assert.Single(RtfDocument.Parse(rtf).Document.Paragraphs);
         Assert.Equal(RtfShadingPattern.DarkForwardDiagonal, roundTripParagraph.ShadingPattern);
         Assert.Equal(6250, roundTripParagraph.ShadingPatternPercent);
         RtfRun roundTripFlag = Assert.Single(roundTripParagraph.Runs, run => run.Text == "flag");
