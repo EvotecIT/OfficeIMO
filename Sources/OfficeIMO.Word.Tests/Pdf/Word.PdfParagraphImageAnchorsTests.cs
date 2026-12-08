@@ -30,10 +30,14 @@ public sealed class PdfParagraphImageAnchorsTests {
         Assert.Contains("Anchor line", pdf.Reader.Text());
     }
 
-    [Fact]
-    public void LineRelativeImageWithNothingBeforeItIsPlacedFromTheParagraphTop() {
+    [Theory]
+    [InlineData(false)]
+    // Hidden text is not rendered, so it does not move the anchor off the first line.
+    [InlineData(true)]
+    public void LineRelativeImageWithNothingVisibleBeforeItIsPlacedFromTheParagraphTop(bool hiddenTextBefore) {
         using WordDocument word = WordDocument.Create();
         var paragraph = word.AddParagraph();
+        if (hiddenTextBefore) paragraph.AddText("Hidden text before the picture. ").Hidden = true;
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
         var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
