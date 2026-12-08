@@ -9,16 +9,19 @@ namespace OfficeIMO.Word {
             WordComparisonOptions options,
             out IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
             out IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
-            out Dictionary<OfficeXmlNode, OfficeXmlNode> deletedCopies) {
+            out Dictionary<OfficeXmlNode, OfficeXmlNode> deletedCopies,
+            out HashSet<WordComparisonFinding> unrelatedPairs) {
             deletedCopies = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             sourceParagraphs = GetRedlineParagraphEntries(sourceDocument);
             targetParagraphs = GetRedlineParagraphEntries(targetDocument);
             var rewrittenParagraphs = new HashSet<int>();
+            unrelatedPairs = FindUnrelatedParagraphPairs(sourceParagraphs, targetParagraphs, result, options);
+            HashSet<WordComparisonFinding> unrelated = unrelatedPairs;
             // Read before any paragraph is rewritten, so where a deleted paragraph goes doesn't depend on the order of the findings.
             DeletedParagraphPlaces? deletedParagraphPlaces = result.Findings.Any(finding =>
                 finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind == WordComparisonChangeKind.Deleted) ||
-                sourceParagraphs.Any(IsEmptySectionBreakParagraph)
-                ? new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result)
+                unrelated.Count > 0 || sourceParagraphs.Any(IsEmptySectionBreakParagraph)
+                ? new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelated)
                 : null;
             PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces,
                 out Dictionary<int, RedlineParagraphEntry> pairedInsertions, out HashSet<int> pairedDeletions);
@@ -47,7 +50,15 @@ namespace OfficeIMO.Word {
                             }
 
                             OfficeXmlNode modifiedParagraph = targetParagraphs[modifiedIndex].Paragraph;
-                            if (finding.SourceIndex is int modifiedSourceIndex &&
+                            if (unrelated.Contains(finding) && finding.SourceIndex is int unrelatedSourceIndex) {
+                                // Paragraphs that share no words are a new paragraph and a removed one, as in Word's
+                                // compare, not one paragraph rewritten word by word.
+                                RedlineParagraphEntry unrelatedSource = sourceParagraphs[unrelatedSourceIndex];
+                                TrackInsertedParagraph(modifiedParagraph, finding.TargetText, options);
+                                OfficeXmlNode removed = InsertDeletedParagraph(targetDocument, targetParagraphs, unrelatedSource,
+                                    deletedParagraphPlaces!.Find(unrelatedSource), finding.SourceText!, options);
+                                if (!removed.IsNone) deletedCopies[unrelatedSource.Paragraph] = removed;
+                            } else if (finding.SourceIndex is int modifiedSourceIndex &&
                                 modifiedSourceIndex >= 0 &&
                                 modifiedSourceIndex < sourceParagraphs.Count) {
                                 RewriteChangedParagraph(sourceParagraphs[modifiedSourceIndex], targetParagraphs[modifiedIndex], options);
@@ -107,7 +118,8 @@ namespace OfficeIMO.Word {
             }
 
             OrderDeletedCopies(sourceParagraphs, deletedCopies);
-            ApplyParagraphFormattingFindings(sourceParagraphs, targetParagraphs, result, options);
+            ApplyParagraphFormattingFindings(sourceParagraphs, targetParagraphs, result, options,
+                new HashSet<(int, int)>(unrelated.Select(finding => (finding.SourceIndex!.Value, finding.TargetIndex!.Value))));
             return rewrittenParagraphs;
         }
 
@@ -143,6 +155,36 @@ namespace OfficeIMO.Word {
         private static bool IsEmptySectionBreakParagraph(RedlineParagraphEntry entry) =>
             string.Equals(entry.PartKey, BodyPartKey, StringComparison.Ordinal) &&
             entry.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists && GetParagraphText(entry.Paragraph).Length == 0;
+
+        /// <summary>
+        /// The changed paragraphs whose old and new text share no words, so they are shown as a new paragraph and a removed
+        /// one. Read before any paragraph is rewritten. The last paragraph of a story or cell stays one edited paragraph: its
+        /// mark can't be tracked, so a new paragraph and a removed one there wouldn't give either document back.
+        /// </summary>
+        private static HashSet<WordComparisonFinding> FindUnrelatedParagraphPairs(
+            IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
+            IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
+            WordComparisonResult result,
+            WordComparisonOptions options) {
+            var pairs = new HashSet<WordComparisonFinding>();
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Paragraph ||
+                    finding.ChangeKind != WordComparisonChangeKind.Modified || !IsParagraphTextRedlineFinding(finding) ||
+                    finding.SourceIndex is not int sourceIndex || sourceIndex < 0 || sourceIndex >= sourceParagraphs.Count ||
+                    finding.TargetIndex is not int targetIndex || targetIndex < 0 || targetIndex >= targetParagraphs.Count ||
+                    string.IsNullOrWhiteSpace(finding.SourceText) || string.IsNullOrWhiteSpace(finding.TargetText) ||
+                    string.Equals(finding.SourceText, finding.TargetText, StringComparison.Ordinal) ||
+                    !string.Equals(sourceParagraphs[sourceIndex].PartKey, targetParagraphs[targetIndex].PartKey, StringComparison.Ordinal) ||
+                    IsContentControlParagraph(sourceParagraphs[sourceIndex].Paragraph) ||
+                    IsContentControlParagraph(targetParagraphs[targetIndex].Paragraph) ||
+                    !HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph) ||
+                    GetWordSimilarity(finding.SourceText, finding.TargetText) > 0) {
+                    continue;
+                }
+                pairs.Add(finding);
+            }
+            return pairs;
+        }
 
         // How alike a deleted and an inserted paragraph must be for the pair to be shown as one edited paragraph.
         private const double ReplacedParagraphSimilarity = 0.5;
@@ -300,7 +342,8 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
             IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
             WordComparisonResult result,
-            WordComparisonOptions options) {
+            WordComparisonOptions options,
+            HashSet<(int SourceIndex, int TargetIndex)> unrelatedPairs) {
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) ||
                     finding.Scope != WordComparisonScope.Paragraph ||
@@ -313,7 +356,7 @@ namespace OfficeIMO.Word {
                 }
 
                 int sourceIndex = finding.SourceIndex ?? targetIndex;
-                if (sourceIndex < 0 || sourceIndex >= sourceParagraphs.Count) {
+                if (sourceIndex < 0 || sourceIndex >= sourceParagraphs.Count || unrelatedPairs.Contains((sourceIndex, targetIndex))) {
                     continue;
                 }
 
@@ -685,7 +728,8 @@ namespace OfficeIMO.Word {
         private sealed class DeletedParagraphPlaces {
             private readonly Dictionary<string, PartPlaces> _parts = new(StringComparer.Ordinal);
 
-            internal DeletedParagraphPlaces(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, WordComparisonResult result) {
+            internal DeletedParagraphPlaces(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, WordComparisonResult result,
+                ISet<WordComparisonFinding> unrelatedPairs) {
                 ILookup<string, RedlineParagraphEntry> targetParts = targetParagraphs.ToLookup(entry => entry.PartKey, StringComparer.Ordinal);
                 foreach (IGrouping<string, RedlineParagraphEntry> sourcePart in sourceParagraphs.GroupBy(entry => entry.PartKey, StringComparer.Ordinal)) {
                     _parts.Add(sourcePart.Key, new PartPlaces(
@@ -693,8 +737,11 @@ namespace OfficeIMO.Word {
                         targetParts[sourcePart.Key].Select(entry => GetParagraphText(entry.Paragraph)).ToArray()));
                 }
 
+                // Every finding of an unrelated pair (its text and its formatting) is left out: the two aren't one paragraph.
+                var unrelated = new HashSet<(int?, int?)>(unrelatedPairs.Select(finding => (finding.SourceIndex, finding.TargetIndex)));
                 foreach (WordComparisonFinding finding in result.Findings) {
                     if (finding.Scope != WordComparisonScope.Paragraph || finding.ChangeKind != WordComparisonChangeKind.Modified ||
+                        unrelated.Contains((finding.SourceIndex, finding.TargetIndex)) ||
                         finding.SourceIndex is not int sourceIndex || sourceIndex < 0 || sourceIndex >= sourceParagraphs.Count ||
                         finding.TargetIndex is not int targetIndex || targetIndex < 0 || targetIndex >= targetParagraphs.Count) {
                         continue;
@@ -798,11 +845,7 @@ namespace OfficeIMO.Word {
 
                     // Nothing after it was matched: it goes at the end of the story, after any new paragraphs there, as
                     // Word's compare shows new content before what it replaced.
-                    for (int index = sourceIndex - 1; index >= 0; index--) {
-                        if (_matchedTarget[index] >= 0) return _targetCount;
-                    }
-
-                    return Math.Max(0, Math.Min(sourceIndex, _targetCount));
+                    return _targetCount;
                 }
             }
         }

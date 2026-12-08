@@ -203,7 +203,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// The paragraph whose mark records a whole inserted or deleted paragraph. That is its own mark, except for the
-        /// last paragraph of a story or cell, whose mark can't go: Word then tracks the mark of the nearest paragraph
+        /// last paragraph of a story or cell (one before a table counts as followed), whose mark can't go: Word then tracks the mark of the nearest paragraph
         /// before it that isn't tracked already, so the added or removed paragraph break is the one before it.
         /// </summary>
         private static OfficeXmlNode TrackedMarkParagraph(OfficeXmlNode paragraph) {
@@ -224,7 +224,8 @@ namespace OfficeIMO.Word {
 
         private static bool HasFollowingParagraph(OfficeXmlNode paragraph) {
             for (OfficeXmlNode next = paragraph.NextSibling; next.Exists; next = next.NextSibling) {
-                if (next.Is(W, "p")) return true;
+                // A table can follow a tracked mark: accepting or rejecting it removes the paragraph, as Word does.
+                if (next.Is(W, "p") || next.Is(W, "tbl")) return true;
                 if (!IsParagraphNeighbor(next)) return false;
             }
             return false;

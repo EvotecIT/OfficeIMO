@@ -150,6 +150,52 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineShowsUnrelatedParagraphsAsNewContentBeforeTheRemovedText() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Shared opening");
+                document.AddParagraph("Quarterly revenue grew");
+                document.AddParagraph("Margins held steady");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Shared opening");
+                document.AddParagraph("Hiring plans paused");
+                document.AddParagraph("Office relocation scheduled");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // Paragraphs that share no words aren't one edited paragraph: the new ones come first, whole, and the removed
+            // ones follow them, in their own order, before the next paragraph both documents keep.
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
+                Assert.Equal(new[] { "Shared opening", "Hiring plans paused", "Office relocation scheduled", "Quarterly revenue grew", "Margins held steady", "Shared closing" },
+                    body.Select(paragraph => paragraph.InnerText).ToArray());
+                Assert.All(body.Skip(1).Take(2), paragraph => Assert.Empty(paragraph.Descendants<DeletedRun>()));
+                Assert.All(body.Skip(3).Take(2), paragraph => Assert.Empty(paragraph.Descendants<InsertedRun>()));
+
+                var errors = redline.ValidateDocument();
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(new[] { "Shared opening", "Hiring plans paused", "Office relocation scheduled", "Shared closing" }, accepted.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(new[] { "Shared opening", "Quarterly revenue grew", "Margins held steady", "Shared closing" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsNumbersOfDeletedListItemsTheTargetHasNoListFor() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_list_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
