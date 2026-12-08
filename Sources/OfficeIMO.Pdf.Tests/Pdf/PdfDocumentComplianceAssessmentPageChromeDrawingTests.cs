@@ -29,7 +29,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                 CompressContentStreams = false
             })
             .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.Drawing.OfficeImageFit.Stretch, opacity: 0.2)
-            .ImageWatermark(CreateMinimalRgbPng(), 80, 40, opacity: 0.2)
+            .Watermark(PdfTestWatermarks.Image(CreateMinimalRgbPng(), 80, 40, opacity: 0.2))
             .Paragraph(paragraph => paragraph.AddText("Decorative image artifact marked content."))
             .ToBytes();
 
@@ -64,15 +64,14 @@ public partial class PdfDocumentComplianceAssessmentTests {
             .TaggedPdfCatalogMarkers()
             .Background(global::OfficeIMO.OfficeColor.White)
             .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.Drawing.OfficeImageFit.Stretch, opacity: 0.2)
-            .ImageWatermark(CreateMinimalRgbPng(), 80, 40, opacity: 0.2)
-            .Watermark("DRAFT", fontSize: 48, opacity: 0.18)
+            .Watermark(PdfTestWatermarks.Text("DRAFT", fontSize: 48, opacity: 0.18))
             .PageBorder(inset: 30, opacity: 0.4)
             .Paragraph(paragraph => paragraph.AddText("Decorative page chrome artifact marked content."))
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(pdf);
 
-        Assert.True(CountOccurrences(content, "/Artifact << /Type /Layout >> BDC") >= 5);
+        Assert.True(CountOccurrences(content, "/Artifact << /Type /Layout >> BDC") >= 4);
         Assert.Contains("/Type /StructElem /S /Document", content, StringComparison.Ordinal);
         Assert.DoesNotContain("/Figure << /Alt", content, StringComparison.Ordinal);
     }

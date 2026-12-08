@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionPlan plan = source.Redactions.Plan(areas);
             Assert.Contains(plan.Matches, match => match.Kind == PdfRedactionMatchKind.VectorPath);
 
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             Assert.Contains("Public summary", result.ToDocument().Read().Text, StringComparison.Ordinal);
@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionPlan plan = source.Redactions.Search(PreciseOptions().AddLiteral("secret"));
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
 
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             Assert.Equal(ReadFontBounds(sourceBytes), ReadFontBounds(result.Pdf));

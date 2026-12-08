@@ -27,7 +27,7 @@ public partial class PdfRedactionApplierTests {
         Assert.True(plan.IsReviewable);
         Assert.NotEmpty(plan.Areas);
         Assert.Contains(plan.Areas, static area => area.PageNumber == 1 && area.Y > 700);
-        PdfRedactionApplyResult applied = source.Redactions.ApplyWithEvidence(plan,
+        PdfRedactionApplyResult applied = source.Redactions.Apply(plan,
             new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None });
         Assert.True(applied.Evidence.IsVerified);
         Assert.Empty(applied.Evidence.ResidualMatches);

@@ -61,6 +61,9 @@ public sealed partial class PdfCreateOptions {
         clone._evenPageFooterShapes = null;
 
         clone.BackgroundColor = null;
+        clone._watermark = null;
+        clone._firstPageWatermark = null;
+        clone._evenPageWatermark = null;
         clone._textWatermark = null;
         clone._firstPageTextWatermark = null;
         clone._evenPageTextWatermark = null;

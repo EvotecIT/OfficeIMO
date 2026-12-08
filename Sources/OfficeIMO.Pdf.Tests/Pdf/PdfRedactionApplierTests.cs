@@ -11,7 +11,7 @@ public partial class PdfRedactionApplierTests {
     public void Apply_RemovesWatermarkActualTextWithItsPaintedGlyphs() {
         const string secret = "Watermark secret";
         byte[] source = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
-            .Watermark(secret, fontSize: 36, rotationAngle: 0)
+            .Watermark(PdfTestWatermarks.Text(secret, fontSize: 36, rotationDegrees: 0))
             .Paragraph(paragraph => paragraph.AddText("Public body"))
             .ToBytes();
         PdfTextSpan span = Assert.Single(PdfReadDocument.Open(source).Pages[0].GetTextSpans(),
@@ -412,7 +412,7 @@ public partial class PdfRedactionApplierTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceIgnoresReviewedPathRemovedBeforePartialTextSurvivor() {
+    public void ApplyIgnoresReviewedPathRemovedBeforePartialTextSurvivor() {
         byte[] source = BuildTextContentRedactionSource(string.Join("\n", new[] {
             "0 0 0 rg 72 695 13 25 re f",
             "BT /F1 20 Tf 72 700 Td (AB) Tj ET"
@@ -421,7 +421,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan(new[] { area });
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true

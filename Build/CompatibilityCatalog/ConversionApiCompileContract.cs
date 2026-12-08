@@ -140,7 +140,7 @@ internal static class ConversionApiCompileContract {
         _ = OfficeIMO.PowerPoint.Pdf.PowerPointPdfConverterExtensions.ToPdf(powerPoint);
         _ = OfficeIMO.Pdf.PowerPoint.PdfPowerPointConverterExtensions.ToPowerPoint(pdf);
         _ = OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdf(html);
-        _ = browserPdf.ToPdfDocumentResult();
+        _ = browserPdf.ToPdf();
         _ = OfficeIMO.Mhtml.MhtmlPdfConverterExtensions.ToPdf(mhtml);
         _ = ChmDocument.Load(stream).ToPdf();
         _ = chm.ToMarkdown();

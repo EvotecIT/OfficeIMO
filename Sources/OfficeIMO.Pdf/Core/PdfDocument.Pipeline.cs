@@ -95,9 +95,7 @@ public sealed partial class PdfDocument {
             case "NormalizeRotation":
                 return PdfMutationOperation.NormalizePageRotation;
             case "Text":
-            case "TextWatermark":
             case "Image":
-            case "ImageWatermark":
             case "OverlayPage":
             case "UnderlayPage":
                 return PdfMutationOperation.ModifyPageContent;

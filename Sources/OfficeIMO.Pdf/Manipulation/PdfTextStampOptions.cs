@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>
-/// Options used when adding a simple text stamp or watermark to parsed PDF pages.
+/// Options used when adding a simple text stamp to parsed PDF pages.
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfTextStampOptions : IPdfOperationCancellation {
@@ -60,13 +60,13 @@ public sealed class PdfTextStampOptions : IPdfOperationCancellation {
 
     /// <summary>
     /// Physical X coordinate of the text baseline origin from the unrotated PDF origin.
-    /// When null, stamps sit 36 points from the lower-left corner of the displayed page and watermarks center in it.
+    /// When null, stamps sit 36 points from the lower-left corner of the displayed page. Use <see cref="PdfDocumentStamper.Watermark"/> for a watermark centered on the page.
     /// </summary>
     public global::OfficeIMO.OfficeLength? X { get; set; }
 
     /// <summary>
     /// Physical Y coordinate of the text baseline origin from the unrotated PDF origin.
-    /// When null, stamps sit 36 points from the lower-left corner of the displayed page and watermarks center in it.
+    /// When null, stamps sit 36 points from the lower-left corner of the displayed page. Use <see cref="PdfDocumentStamper.Watermark"/> for a watermark centered on the page.
     /// </summary>
     public global::OfficeIMO.OfficeLength? Y { get; set; }
 

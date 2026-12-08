@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
             Assert.Single(plan.Areas);
 
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             string text = result.ToDocument().Read().Text;
             Assert.DoesNotContain("Alex", text, StringComparison.Ordinal);
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal(bottom, area.Y, 5);
             Assert.Equal(height, area.Height, 5);
 
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             Assert.DoesNotContain("secret", result.ToDocument().Read().Text, StringComparison.Ordinal);
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionPlan plan = source.Redactions.Search(PreciseOptions().AddLiteral("secret"));
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
 
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             Assert.DoesNotContain("secret", result.ToDocument().Read().Text, StringComparison.Ordinal);
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.True(search.IsReviewable, DescribeFindings(search));
             Assert.Collection(search.Areas, area => Assert.Equal(1, area.PageNumber), area => Assert.Equal(1, area.PageNumber));
             PdfRedactionPlan selection = source.Redactions.Plan(new[] { search.Areas[0].WithLabel("Selected occurrence") });
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(selection);
+            PdfRedactionApplyResult result = source.Redactions.Apply(selection);
             Assert.True(result.Evidence.IsVerified);
             string text = result.ToDocument().Read().Text;
             Assert.Single(Regex.Matches(text, "secret account"));
@@ -107,7 +107,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionArea area = Assert.Single(source.Redactions.Search(PreciseOptions().AddLiteral("secret")).Areas);
             PdfRedactionPlan relabeled = source.Redactions.Plan(new[] { area.WithLabel("Reviewed reason") });
             Assert.Equal("Reviewed reason", Assert.Single(relabeled.Areas).Label);
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(relabeled);
+            PdfRedactionApplyResult result = source.Redactions.Apply(relabeled);
             Assert.True(result.Evidence.IsVerified);
             string text = result.ToDocument().Read().Text;
             Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
@@ -203,7 +203,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
             Assert.Single(plan.Areas);
 
-            PdfDocument result = source.Redactions.Apply(plan);
+            PdfDocument result = source.Redactions.Apply(plan).ToDocument();
 
             string text = result.Read().Text;
             Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionPlan plan = source.Redactions.Search(PreciseOptions().AddRegex("secret[0-9]"));
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
             Assert.Equal(2, plan.Areas.Count);
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
             Assert.True(result.Evidence.IsVerified);
             string text = result.ToDocument().Read().Text;
             Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
@@ -237,7 +237,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionPlan plan = source.Redactions.Search(PreciseOptions().AddLiteral("secret account"));
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
             Assert.Equal(2, plan.Areas.Count);
-            PdfDocument result = source.Redactions.Apply(plan);
+            PdfDocument result = source.Redactions.Apply(plan).ToDocument();
             string text = result.Read().Text;
             Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
             Assert.DoesNotContain("account", text, StringComparison.Ordinal);
@@ -250,7 +250,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfDocument source = PdfDocument.Load(BuildNestedFormXObjectRedactionSource());
             PdfRedactionPlan plan = source.Redactions.Search(PreciseOptions().AddLiteral("secret"));
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
-            PdfDocument result = source.Redactions.Apply(plan);
+            PdfDocument result = source.Redactions.Apply(plan).ToDocument();
             string text = result.Read().Text;
             Assert.Contains("Nested", text, StringComparison.Ordinal);
             Assert.Contains("account 123-45", text, StringComparison.Ordinal);
@@ -266,7 +266,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfDocument source = PdfDocument.Load(bytes);
             PdfRedactionPlan plan = source.Redactions.Search(PreciseOptions().AddLiteral("secret"));
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
-            PdfDocument result = source.Redactions.Apply(plan);
+            PdfDocument result = source.Redactions.Apply(plan).ToDocument();
             (string Text, double X, double Y, string Code, string Font)[] before = ReadGlyphEvidence(bytes).ToArray();
             Assert.Equal(before.Take(6).Concat(before.Skip(12)), ReadGlyphEvidence(result.ToBytes()));
             Assert.DoesNotContain("secret", result.Read().Text, StringComparison.Ordinal);
@@ -285,7 +285,7 @@ namespace OfficeIMO.Tests.Pdf {
 
             PdfRedactionPlan whole = source.Redactions.Search(PreciseOptions().AddLiteral(actualText ? "AfiZ" : "fi"));
             Assert.True(whole.IsReviewable, DescribeFindings(whole));
-            PdfDocument output = source.Redactions.Apply(whole);
+            PdfDocument output = source.Redactions.Apply(whole).ToDocument();
             string text = output.Read().Text;
             Assert.DoesNotContain("fi", text, StringComparison.Ordinal);
             Assert.Contains("A", text, StringComparison.Ordinal);
@@ -306,7 +306,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionPlan plan = source.Redactions.Search(PreciseOptions().AddLiteral("secret"));
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
 
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             string text = result.ToDocument().Read().Text;

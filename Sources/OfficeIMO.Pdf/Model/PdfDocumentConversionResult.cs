@@ -310,6 +310,11 @@ public sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDocum
 
     internal byte[] ToBytes(System.Threading.CancellationToken cancellationToken, out int? pageCount) {
         try {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Value.TryTakeCompletedBytes(out byte[] completed)) {
+                pageCount = null;
+                return completed;
+            }
             return Value.SerializeBytes(cancellationToken, out pageCount);
         } finally {
             RefreshConversionReport();

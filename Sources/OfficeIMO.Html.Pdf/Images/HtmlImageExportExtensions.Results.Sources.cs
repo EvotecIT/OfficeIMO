@@ -108,7 +108,7 @@ public static partial class HtmlImageExportExtensions {
     }
 
     /// <summary>Executes an explicit request and encodes every retained image surface.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> RenderImages(
+    public static IReadOnlyList<OfficeImageExportResult> ToImages(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
@@ -125,7 +125,7 @@ public static partial class HtmlImageExportExtensions {
     }
 
     /// <summary>Executes an explicit request asynchronously and encodes every retained image surface.</summary>
-    public static async Task<IReadOnlyList<OfficeImageExportResult>> RenderImagesAsync(
+    public static async Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {

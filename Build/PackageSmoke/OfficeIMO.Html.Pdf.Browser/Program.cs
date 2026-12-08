@@ -33,7 +33,7 @@ bool hasOfficeBridge = typeof(HtmlBrowserPdfOfficeExtensions)
     .GetMethods()
     .Any(method => string.Equals(
         method.Name,
-        nameof(HtmlBrowserPdfOfficeExtensions.CapturePdfDocumentResultAsync),
+        nameof(HtmlBrowserPdfOfficeExtensions.ToPdfAsync),
         StringComparison.Ordinal));
 if (!hasOfficeBridge) {
     throw new InvalidOperationException(
@@ -54,7 +54,7 @@ if (args.Length == 2) {
             </body></html>
             """),
         pdfOptions: new HtmlBrowserPdfOptions(tagged: true));
-    PdfDocumentConversionResult result = await renderer.CapturePdfDocumentResultAsync(request);
+    PdfDocumentConversionResult result = await renderer.ToPdfAsync(request);
     byte[] pdf = result.ToBytes();
     using var pdfInput = new MemoryStream(pdf);
     using var inspected = PdfDocument.Load(pdfInput);

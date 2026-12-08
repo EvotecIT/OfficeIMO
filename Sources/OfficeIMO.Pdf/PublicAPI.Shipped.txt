@@ -1453,16 +1453,8 @@ OfficeIMO.Pdf.PdfCreateOptions.EmbeddedFonts.get -> System.Collections.Generic.I
 OfficeIMO.Pdf.PdfCreateOptions.EnableTaggedPdfCatalogMarkers() -> OfficeIMO.Pdf.PdfCreateOptions!
 OfficeIMO.Pdf.PdfCreateOptions.Encryption.get -> OfficeIMO.Pdf.PdfStandardEncryptionOptions?
 OfficeIMO.Pdf.PdfCreateOptions.Encryption.set -> void
-OfficeIMO.Pdf.PdfCreateOptions.EvenPageImageWatermark.get -> OfficeIMO.Pdf.PdfImageWatermark?
-OfficeIMO.Pdf.PdfCreateOptions.EvenPageImageWatermark.set -> void
-OfficeIMO.Pdf.PdfCreateOptions.EvenPageTextWatermark.get -> OfficeIMO.Pdf.PdfTextWatermark?
-OfficeIMO.Pdf.PdfCreateOptions.EvenPageTextWatermark.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.FileVersion.get -> OfficeIMO.Pdf.PdfFileVersion
 OfficeIMO.Pdf.PdfCreateOptions.FileVersion.set -> void
-OfficeIMO.Pdf.PdfCreateOptions.FirstPageImageWatermark.get -> OfficeIMO.Pdf.PdfImageWatermark?
-OfficeIMO.Pdf.PdfCreateOptions.FirstPageImageWatermark.set -> void
-OfficeIMO.Pdf.PdfCreateOptions.FirstPageTextWatermark.get -> OfficeIMO.Pdf.PdfTextWatermark?
-OfficeIMO.Pdf.PdfCreateOptions.FirstPageTextWatermark.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.FlattenRasterTransparencyForPdfX.get -> bool
 OfficeIMO.Pdf.PdfCreateOptions.FlattenRasterTransparencyForPdfX.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.FlattenVisualAnnotations.get -> bool
@@ -1474,8 +1466,6 @@ OfficeIMO.Pdf.PdfCreateOptions.HasExplicitDefaultTableStyle.get -> bool
 OfficeIMO.Pdf.PdfCreateOptions.HasNamedFontFamily(string? familyName) -> bool
 OfficeIMO.Pdf.PdfCreateOptions.ImageOptimization.get -> OfficeIMO.Pdf.PdfImageOptimizationOptions?
 OfficeIMO.Pdf.PdfCreateOptions.ImageOptimization.set -> void
-OfficeIMO.Pdf.PdfCreateOptions.ImageWatermark.get -> OfficeIMO.Pdf.PdfImageWatermark?
-OfficeIMO.Pdf.PdfCreateOptions.ImageWatermark.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.IncludePageLabels.get -> bool
 OfficeIMO.Pdf.PdfCreateOptions.IncludePageLabels.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.IncludeStandardFontToUnicodeMaps.get -> bool
@@ -1563,8 +1553,6 @@ OfficeIMO.Pdf.PdfCreateOptions.TextShapingMode.get -> OfficeIMO.Pdf.PdfTextShapi
 OfficeIMO.Pdf.PdfCreateOptions.TextShapingMode.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.TextShapingProvider.get -> OfficeIMO.Drawing.IOfficeTextShapingProvider?
 OfficeIMO.Pdf.PdfCreateOptions.TextShapingProvider.set -> void
-OfficeIMO.Pdf.PdfCreateOptions.TextWatermark.get -> OfficeIMO.Pdf.PdfTextWatermark?
-OfficeIMO.Pdf.PdfCreateOptions.TextWatermark.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.TextWhitespaceMode.get -> OfficeIMO.Pdf.PdfTextWhitespaceMode
 OfficeIMO.Pdf.PdfCreateOptions.TextWhitespaceMode.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.Theme.get -> OfficeIMO.OfficeTheme?
@@ -1752,13 +1740,11 @@ OfficeIMO.Pdf.PdfDocument.AnalyzeTextEncoding() -> System.Collections.Generic.IR
 OfficeIMO.Pdf.PdfDocument.AnalyzeTextEncoding(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
 OfficeIMO.Pdf.PdfDocument.Annotations.get -> OfficeIMO.Pdf.PdfDocumentAnnotations!
 OfficeIMO.Pdf.PdfDocument.Append(OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Pdf.PdfMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocument.Append(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfDocument!>! documents, OfficeIMO.Pdf.PdfMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocument.Append(System.IO.Stream! stream) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocument.Append(byte[]! pdf) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocument.Append(string! path) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocument.AppendMetadataRevision(System.Threading.CancellationToken cancellationToken, string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = false) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocument.AppendMetadataRevision(string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = false) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocument.AppendResult(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfDocument!>! documents, OfficeIMO.Pdf.PdfMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfMergeResult!
 OfficeIMO.Pdf.PdfDocument.AssessCompliance() -> OfficeIMO.Pdf.PdfComplianceReadinessReport!
 OfficeIMO.Pdf.PdfDocument.AssessCompliance(OfficeIMO.Pdf.PdfComplianceProfile profile) -> OfficeIMO.Pdf.PdfComplianceReadinessReport!
 OfficeIMO.Pdf.PdfDocument.AssessCompliance(OfficeIMO.Pdf.PdfComplianceProfile profile, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfComplianceReadinessReport!
@@ -2581,10 +2567,8 @@ OfficeIMO.Pdf.PdfDocumentReadResult.XmpMetadata.get -> OfficeIMO.Pdf.PdfXmpMetad
 OfficeIMO.Pdf.PdfDocumentReadResultStructuredExportExtensions
 OfficeIMO.Pdf.PdfDocumentRedactions
 OfficeIMO.Pdf.PdfDocumentRedactions.AddAnnotation(OfficeIMO.Pdf.PdfRedactionAnnotationOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocumentRedactions.Apply(OfficeIMO.Pdf.PdfRedactionPlan! plan, OfficeIMO.Pdf.PdfRedactionApplyOptions? applyOptions = null, OfficeIMO.Pdf.PdfTextLayoutOptions? layoutOptions = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentRedactions.Apply(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfRedactionArea!>! areas, OfficeIMO.Pdf.PdfRedactionApplyOptions? applyOptions = null, OfficeIMO.Pdf.PdfTextLayoutOptions? layoutOptions = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentRedactions.ApplyForSharing(OfficeIMO.Pdf.PdfRedactionPlan! plan, OfficeIMO.OfficeHiddenDataOptions! hiddenDataOptions, OfficeIMO.Pdf.PdfRedactionApplyOptions? applyOptions = null, OfficeIMO.Pdf.PdfRedactionVerificationOptions? verificationOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfRedactionSharingResult!
-OfficeIMO.Pdf.PdfDocumentRedactions.ApplyWithEvidence(OfficeIMO.Pdf.PdfRedactionPlan! plan, OfficeIMO.Pdf.PdfRedactionApplyOptions? applyOptions = null, OfficeIMO.Pdf.PdfRedactionVerificationOptions? verificationOptions = null, OfficeIMO.Pdf.PdfTextLayoutOptions? layoutOptions = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfRedactionApplyResult!
 OfficeIMO.Pdf.PdfDocumentRedactions.AssertAppliedPlan(OfficeIMO.Pdf.PdfRedactionPlan! reviewedPlan, OfficeIMO.Pdf.PdfRedactionVerificationOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfRedactionVerificationReport!
 OfficeIMO.Pdf.PdfDocumentRedactions.AssertVerified(OfficeIMO.Pdf.PdfRedactionVerificationOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfRedactionVerificationReport!
 OfficeIMO.Pdf.PdfDocumentRedactions.Plan(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfRedactionArea!>! areas, OfficeIMO.Pdf.PdfTextLayoutOptions? layoutOptions = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfRedactionPlan!
@@ -2703,10 +2687,6 @@ OfficeIMO.Pdf.PdfDocumentStamper.Image(System.IO.Stream! imageStream, OfficeIMO.
 OfficeIMO.Pdf.PdfDocumentStamper.Image(System.IO.Stream! imageStream, OfficeIMO.Pdf.PdfImageStampOptions? options, OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.Image(byte[]! imageBytes, OfficeIMO.Pdf.PdfImageStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.Image(byte[]! imageBytes, OfficeIMO.Pdf.PdfImageStampOptions? options, OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocumentStamper.ImageWatermark(System.IO.Stream! imageStream, OfficeIMO.Pdf.PdfImageStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocumentStamper.ImageWatermark(System.IO.Stream! imageStream, OfficeIMO.Pdf.PdfImageStampOptions? options, OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocumentStamper.ImageWatermark(byte[]! imageBytes, OfficeIMO.Pdf.PdfImageStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocumentStamper.ImageWatermark(byte[]! imageBytes, OfficeIMO.Pdf.PdfImageStampOptions? options, OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.OverlayPage(System.IO.Stream! sourceStream, OfficeIMO.Pdf.PdfPageOverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.OverlayPage(System.IO.Stream! sourceStream, OfficeIMO.Pdf.PdfPageOverlayOptions? options, OfficeIMO.Pdf.PdfLoadOptions? targetReadOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.OverlayPage(byte[]! sourcePdf, OfficeIMO.Pdf.PdfPageOverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
@@ -2717,8 +2697,6 @@ OfficeIMO.Pdf.PdfDocumentStamper.ReadWatermarks(OfficeIMO.Pdf.PdfLoadOptions? re
 OfficeIMO.Pdf.PdfDocumentStamper.ReadWatermarks(OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfWatermarkOptions!>!
 OfficeIMO.Pdf.PdfDocumentStamper.Text(string! text, OfficeIMO.Pdf.PdfTextStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.Text(string! text, OfficeIMO.Pdf.PdfTextStampOptions? options, OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocumentStamper.TextWatermark(string! text, OfficeIMO.Pdf.PdfTextStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocumentStamper.TextWatermark(string! text, OfficeIMO.Pdf.PdfTextStampOptions? options, OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.UnderlayPage(System.IO.Stream! sourceStream, OfficeIMO.Pdf.PdfPageOverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.UnderlayPage(System.IO.Stream! sourceStream, OfficeIMO.Pdf.PdfPageOverlayOptions? options, OfficeIMO.Pdf.PdfLoadOptions? targetReadOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.UnderlayPage(byte[]! sourcePdf, OfficeIMO.Pdf.PdfPageOverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
@@ -3197,8 +3175,6 @@ OfficeIMO.Pdf.PdfFooterBuilder.Image(OfficeIMO.Pdf.PdfHeaderFooterImage! image) 
 OfficeIMO.Pdf.PdfFooterBuilder.Image(byte[]! data, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeAlignment align = OfficeIMO.OfficeAlignment.Left, OfficeIMO.Drawing.OfficeImageFit fit = OfficeIMO.Drawing.OfficeImageFit.Stretch, string? alternativeText = null) -> OfficeIMO.Pdf.PdfFooterBuilder!
 OfficeIMO.Pdf.PdfFooterBuilder.Image(byte[]! data, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string? alternativeText) -> OfficeIMO.Pdf.PdfFooterBuilder!
 OfficeIMO.Pdf.PdfFooterBuilder.Offset(OfficeIMO.OfficeLength offset) -> OfficeIMO.Pdf.PdfFooterBuilder!
-OfficeIMO.Pdf.PdfFooterBuilder.PageNumber() -> OfficeIMO.Pdf.PdfFooterBuilder!
-OfficeIMO.Pdf.PdfFooterBuilder.PageNumberWithTotal() -> OfficeIMO.Pdf.PdfFooterBuilder!
 OfficeIMO.Pdf.PdfFooterBuilder.Shape(OfficeIMO.Drawing.OfficeShape! shape, OfficeIMO.OfficeAlignment align = OfficeIMO.OfficeAlignment.Left) -> OfficeIMO.Pdf.PdfFooterBuilder!
 OfficeIMO.Pdf.PdfFooterBuilder.StandardFont(OfficeIMO.Pdf.PdfStandardFont font) -> OfficeIMO.Pdf.PdfFooterBuilder!
 OfficeIMO.Pdf.PdfFooterBuilder.StyledZones(System.Action<OfficeIMO.Pdf.PdfFooterTextBuilder!>? left, System.Action<OfficeIMO.Pdf.PdfFooterTextBuilder!>? center, System.Action<OfficeIMO.Pdf.PdfFooterTextBuilder!>? right) -> OfficeIMO.Pdf.PdfFooterBuilder!
@@ -3566,8 +3542,6 @@ OfficeIMO.Pdf.PdfHeaderBuilder.Image(OfficeIMO.Pdf.PdfHeaderFooterImage! image) 
 OfficeIMO.Pdf.PdfHeaderBuilder.Image(byte[]! data, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeAlignment align = OfficeIMO.OfficeAlignment.Left, OfficeIMO.Drawing.OfficeImageFit fit = OfficeIMO.Drawing.OfficeImageFit.Stretch, string? alternativeText = null) -> OfficeIMO.Pdf.PdfHeaderBuilder!
 OfficeIMO.Pdf.PdfHeaderBuilder.Image(byte[]! data, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string? alternativeText) -> OfficeIMO.Pdf.PdfHeaderBuilder!
 OfficeIMO.Pdf.PdfHeaderBuilder.Offset(OfficeIMO.OfficeLength offset) -> OfficeIMO.Pdf.PdfHeaderBuilder!
-OfficeIMO.Pdf.PdfHeaderBuilder.PageNumber() -> OfficeIMO.Pdf.PdfHeaderBuilder!
-OfficeIMO.Pdf.PdfHeaderBuilder.PageNumberWithTotal() -> OfficeIMO.Pdf.PdfHeaderBuilder!
 OfficeIMO.Pdf.PdfHeaderBuilder.Shape(OfficeIMO.Drawing.OfficeShape! shape, OfficeIMO.OfficeAlignment align = OfficeIMO.OfficeAlignment.Left) -> OfficeIMO.Pdf.PdfHeaderBuilder!
 OfficeIMO.Pdf.PdfHeaderBuilder.StandardFont(OfficeIMO.Pdf.PdfStandardFont font) -> OfficeIMO.Pdf.PdfHeaderBuilder!
 OfficeIMO.Pdf.PdfHeaderBuilder.StyledZones(System.Action<OfficeIMO.Pdf.PdfHeaderTextBuilder!>? left, System.Action<OfficeIMO.Pdf.PdfHeaderTextBuilder!>? center, System.Action<OfficeIMO.Pdf.PdfHeaderTextBuilder!>? right) -> OfficeIMO.Pdf.PdfHeaderBuilder!
@@ -3868,18 +3842,6 @@ OfficeIMO.Pdf.PdfImageStyle.SpacingBefore.set -> void
 OfficeIMO.Pdf.PdfImageStyle.VerticalFlip.get -> bool
 OfficeIMO.Pdf.PdfImageStyle.VerticalFlip.set -> void
 OfficeIMO.Pdf.PdfImageStyleFluent
-OfficeIMO.Pdf.PdfImageWatermark
-OfficeIMO.Pdf.PdfImageWatermark.Clone() -> OfficeIMO.Pdf.PdfImageWatermark!
-OfficeIMO.Pdf.PdfImageWatermark.Height.get -> OfficeIMO.OfficeLength
-OfficeIMO.Pdf.PdfImageWatermark.Height.set -> void
-OfficeIMO.Pdf.PdfImageWatermark.Opacity.get -> double
-OfficeIMO.Pdf.PdfImageWatermark.Opacity.set -> void
-OfficeIMO.Pdf.PdfImageWatermark.PdfImageWatermark(byte[]! data, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> void
-OfficeIMO.Pdf.PdfImageWatermark.RotationAngle.get -> double
-OfficeIMO.Pdf.PdfImageWatermark.RotationAngle.set -> void
-OfficeIMO.Pdf.PdfImageWatermark.Width.get -> OfficeIMO.OfficeLength
-OfficeIMO.Pdf.PdfImageWatermark.Width.set -> void
-OfficeIMO.Pdf.PdfImageWatermarkFluent
 OfficeIMO.Pdf.PdfImpositionPlacement
 OfficeIMO.Pdf.PdfImpositionPlacement.Cell.get -> OfficeIMO.Pdf.PdfPageRectangle!
 OfficeIMO.Pdf.PdfImpositionPlacement.Column.get -> int
@@ -5410,18 +5372,8 @@ OfficeIMO.Pdf.PdfPageBuilder.DefaultTableStyle(OfficeIMO.Pdf.PdfTableStyle! styl
 OfficeIMO.Pdf.PdfPageBuilder.DefaultTableStyle(string! wordTableStyleName) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.DefaultTextStyle(OfficeIMO.Pdf.PdfTextStyle! style) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.DefaultTextStyle(System.Action<OfficeIMO.Pdf.PdfTextStyleBuilder!>! style) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.EvenPagesImageWatermark(OfficeIMO.Pdf.PdfImageWatermark? watermark) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.EvenPagesImageWatermark(byte[]! imageBytes, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, double? opacity = null, double? rotationAngle = null) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.EvenPagesWatermark(OfficeIMO.Pdf.PdfTextWatermark? watermark) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.EvenPagesWatermark(string! text, OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, double? opacity = null, double? rotationAngle = null, OfficeIMO.Pdf.PdfStandardFont? font = null, bool bold = true, bool italic = false) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.FirstPageImageWatermark(OfficeIMO.Pdf.PdfImageWatermark? watermark) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.FirstPageImageWatermark(byte[]! imageBytes, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, double? opacity = null, double? rotationAngle = null) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.FirstPageWatermark(OfficeIMO.Pdf.PdfTextWatermark? watermark) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.FirstPageWatermark(string! text, OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, double? opacity = null, double? rotationAngle = null, OfficeIMO.Pdf.PdfStandardFont? font = null, bool bold = true, bool italic = false) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.Footer(System.Action<OfficeIMO.Pdf.PdfFooterBuilder!>! build) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.Header(System.Action<OfficeIMO.Pdf.PdfHeaderBuilder!>! build) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.ImageWatermark(OfficeIMO.Pdf.PdfImageWatermark? watermark) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.ImageWatermark(byte[]! imageBytes, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, double? opacity = null, double? rotationAngle = null) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.Landscape() -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.Margin(OfficeIMO.OfficeLength all) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.Margin(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength right, OfficeIMO.OfficeLength bottom) -> OfficeIMO.Pdf.PdfPageBuilder!
@@ -5439,11 +5391,7 @@ OfficeIMO.Pdf.PdfPageBuilder.RegisterEmbeddedFontFallbacks(OfficeIMO.Pdf.PdfEmbe
 OfficeIMO.Pdf.PdfPageBuilder.Size(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.Size(OfficeIMO.Pdf.PdfPageSize size) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.StartOnPageParity(OfficeIMO.Pdf.PdfPageParity? parity, bool useContinuingPageNumber = false) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.SuppressEvenPagesImageWatermark() -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.SuppressEvenPagesTextWatermark() -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.SuppressEvenPagesWatermark() -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.SuppressFirstPageImageWatermark() -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.SuppressFirstPageTextWatermark() -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.SuppressFirstPageWatermark() -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.TextHyphenation(OfficeIMO.Pdf.PdfTextHyphenationCallback? callback) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.TextHyphenationDictionary(OfficeIMO.Pdf.PdfHyphenationLexicon? dictionary) -> OfficeIMO.Pdf.PdfPageBuilder!
@@ -5452,16 +5400,12 @@ OfficeIMO.Pdf.PdfPageBuilder.Theme(OfficeIMO.Pdf.PdfTheme! theme) -> OfficeIMO.P
 OfficeIMO.Pdf.PdfPageBuilder.Typography(OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.UseEmbeddedFontFallbacksFromSystem(string? familyNames, int maxFallbackFonts = 2) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilder.UseFontFamily(string! familyName, string! regularPath, string? boldPath = null, string? italicPath = null, string? boldItalicPath = null) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.Watermark(OfficeIMO.Pdf.PdfTextWatermark? watermark) -> OfficeIMO.Pdf.PdfPageBuilder!
-OfficeIMO.Pdf.PdfPageBuilder.Watermark(string! text, OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, double? opacity = null, double? rotationAngle = null, OfficeIMO.Pdf.PdfStandardFont? font = null, bool bold = true, bool italic = false) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfPageBuilderFluent
 OfficeIMO.Pdf.PdfPageCanvas
 OfficeIMO.Pdf.PdfPageCanvas.ActualText(string! text, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfPageCanvas.ActualText(string! text, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfPageCanvas.ActualText(string! text, System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfPageCanvas.Artifact(System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
-OfficeIMO.Pdf.PdfPageCanvas.CheckBox(string! name, bool isChecked, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! checkedValueName = "Yes", OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfPageCanvas!
-OfficeIMO.Pdf.PdfPageCanvas.CheckBoxWithExportValue(string! name, bool isChecked, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! checkedValueName, string! exportValue, OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfPageCanvas.ChoiceField(string! name, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfFormFieldOption!>! options, System.Collections.Generic.IEnumerable<string!>? values, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeLength? fontSize = null, bool isComboBox = true, bool allowsMultipleSelection = false, OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfPageCanvas.ChoiceField(string! name, System.Collections.Generic.IEnumerable<string!>! options, System.Collections.Generic.IEnumerable<string!>? values, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeLength? fontSize = null, bool isComboBox = true, bool allowsMultipleSelection = false, OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfPageCanvas.Clip(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.Drawing.OfficeClipPath! clipPath, System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
@@ -8429,26 +8373,6 @@ OfficeIMO.Pdf.PdfTextStyleBuilder.FontFamily(string! familyName, byte[]! regular
 OfficeIMO.Pdf.PdfTextStyleBuilder.FontFamily(string! familyName, string! regularPath, string? boldPath = null, string? italicPath = null, string? boldItalicPath = null) -> OfficeIMO.Pdf.PdfTextStyleBuilder!
 OfficeIMO.Pdf.PdfTextStyleBuilder.FontSize(OfficeIMO.OfficeLength size) -> OfficeIMO.Pdf.PdfTextStyleBuilder!
 OfficeIMO.Pdf.PdfTextStyleFluent
-OfficeIMO.Pdf.PdfTextWatermark
-OfficeIMO.Pdf.PdfTextWatermark.Bold.get -> bool
-OfficeIMO.Pdf.PdfTextWatermark.Bold.set -> void
-OfficeIMO.Pdf.PdfTextWatermark.Clone() -> OfficeIMO.Pdf.PdfTextWatermark!
-OfficeIMO.Pdf.PdfTextWatermark.Color.get -> OfficeIMO.OfficeColor
-OfficeIMO.Pdf.PdfTextWatermark.Color.set -> void
-OfficeIMO.Pdf.PdfTextWatermark.Font.get -> OfficeIMO.Pdf.PdfStandardFont
-OfficeIMO.Pdf.PdfTextWatermark.Font.set -> void
-OfficeIMO.Pdf.PdfTextWatermark.FontSize.get -> OfficeIMO.OfficeLength
-OfficeIMO.Pdf.PdfTextWatermark.FontSize.set -> void
-OfficeIMO.Pdf.PdfTextWatermark.Italic.get -> bool
-OfficeIMO.Pdf.PdfTextWatermark.Italic.set -> void
-OfficeIMO.Pdf.PdfTextWatermark.Opacity.get -> double
-OfficeIMO.Pdf.PdfTextWatermark.Opacity.set -> void
-OfficeIMO.Pdf.PdfTextWatermark.PdfTextWatermark(string! text) -> void
-OfficeIMO.Pdf.PdfTextWatermark.RotationAngle.get -> double
-OfficeIMO.Pdf.PdfTextWatermark.RotationAngle.set -> void
-OfficeIMO.Pdf.PdfTextWatermark.Text.get -> string!
-OfficeIMO.Pdf.PdfTextWatermark.Text.set -> void
-OfficeIMO.Pdf.PdfTextWatermarkFluent
 OfficeIMO.Pdf.PdfTextWhitespaceMode
 OfficeIMO.Pdf.PdfTextWhitespaceMode.Collapse = 0 -> OfficeIMO.Pdf.PdfTextWhitespaceMode
 OfficeIMO.Pdf.PdfTextWhitespaceMode.Preformatted = 2 -> OfficeIMO.Pdf.PdfTextWhitespaceMode
@@ -9307,18 +9231,10 @@ static OfficeIMO.Pdf.PdfCreateOptionsFluent.EmbeddedFontFallbacks(this OfficeIMO
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.Encryption(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfStandardEncryptionOptions? encryption) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.Encryption(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfStandardEncryptionOptions!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.Encryption(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, string! userPassword, string? ownerPassword = null, int permissions = -4) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.EvenPageImageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfImageWatermark? value) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.EvenPageImageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfImageWatermark!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.EvenPageTextWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfTextWatermark? value) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.EvenPageTextWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfTextWatermark!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FacturX(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, byte[]! ciiXml, string? conformanceLevel = null, string! version = "1.0", OfficeIMO.Pdf.PdfAssociatedFileRelationship relationship = OfficeIMO.Pdf.PdfAssociatedFileRelationship.Data, string? description = "Factur-X/ZUGFeRD invoice XML", OfficeIMO.Pdf.PdfTextFallbackFeatures textFallbacks = OfficeIMO.Pdf.PdfTextFallbackFeatures.DocumentFont) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FacturXDocument(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfCiiInvoiceDocument! invoice, string? conformanceLevel = null, string! version = "1.0", OfficeIMO.Pdf.PdfAssociatedFileRelationship relationship = OfficeIMO.Pdf.PdfAssociatedFileRelationship.Data, string? description = "Factur-X/ZUGFeRD invoice XML", OfficeIMO.Pdf.PdfTextFallbackFeatures textFallbacks = OfficeIMO.Pdf.PdfTextFallbackFeatures.DocumentFont) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FacturXFile(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, string! ciiXmlPath, string? conformanceLevel = null, string! version = "1.0", OfficeIMO.Pdf.PdfAssociatedFileRelationship relationship = OfficeIMO.Pdf.PdfAssociatedFileRelationship.Data, string? description = "Factur-X/ZUGFeRD invoice XML", OfficeIMO.Pdf.PdfTextFallbackFeatures textFallbacks = OfficeIMO.Pdf.PdfTextFallbackFeatures.DocumentFont) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FileVersion(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfFileVersion version) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.FirstPageImageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfImageWatermark? value) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.FirstPageImageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfImageWatermark!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.FirstPageTextWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfTextWatermark? value) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.FirstPageTextWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfTextWatermark!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FlattenRasterTransparencyForPdfX(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, bool value = true) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FlattenVisualAnnotations(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, bool flatten = true) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FontFamily(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfEmbeddedFontFamily! fontFamily) -> OfficeIMO.Pdf.PdfCreateOptions!
@@ -9326,8 +9242,6 @@ static OfficeIMO.Pdf.PdfCreateOptionsFluent.FontFamily(this OfficeIMO.Pdf.PdfCre
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FontFamily(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, string! familyName, string! regularPath, string? boldPath = null, string? italicPath = null, string? boldItalicPath = null) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.ImageOptimization(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfImageOptimizationOptions? value) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.ImageOptimization(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfImageOptimizationOptions!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.ImageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfImageWatermark? value) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.ImageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfImageWatermark!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.IncludePageLabels(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, bool value = true) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.IncludeStandardFontToUnicodeMaps(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, bool value = true) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.IncludeXmpMetadata(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, bool value = true) -> OfficeIMO.Pdf.PdfCreateOptions!
@@ -9384,8 +9298,6 @@ static OfficeIMO.Pdf.PdfCreateOptionsFluent.TextKerning(this OfficeIMO.Pdf.PdfCr
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.TextLineBreaks(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Func<string!, System.Collections.Generic.IReadOnlyList<int>!>? callback) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.TextShapingMode(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfTextShapingMode mode) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.TextShapingProvider(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Drawing.IOfficeTextShapingProvider? provider) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.TextWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfTextWatermark? value) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.TextWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfTextWatermark!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.TextWhitespaceMode(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfTextWhitespaceMode value) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.Theme(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.TrappingStatus(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfTrappingStatus? status) -> OfficeIMO.Pdf.PdfCreateOptions!
@@ -9684,10 +9596,6 @@ static OfficeIMO.Pdf.PdfImageStyleFluent.SourceCrop(this OfficeIMO.Pdf.PdfImageS
 static OfficeIMO.Pdf.PdfImageStyleFluent.SpacingAfter(this OfficeIMO.Pdf.PdfImageStyle! pdfImageStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfImageStyle!
 static OfficeIMO.Pdf.PdfImageStyleFluent.SpacingBefore(this OfficeIMO.Pdf.PdfImageStyle! pdfImageStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfImageStyle!
 static OfficeIMO.Pdf.PdfImageStyleFluent.VerticalFlip(this OfficeIMO.Pdf.PdfImageStyle! pdfImageStyle, bool value = true) -> OfficeIMO.Pdf.PdfImageStyle!
-static OfficeIMO.Pdf.PdfImageWatermarkFluent.Height(this OfficeIMO.Pdf.PdfImageWatermark! pdfImageWatermark, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfImageWatermark!
-static OfficeIMO.Pdf.PdfImageWatermarkFluent.Opacity(this OfficeIMO.Pdf.PdfImageWatermark! pdfImageWatermark, double value) -> OfficeIMO.Pdf.PdfImageWatermark!
-static OfficeIMO.Pdf.PdfImageWatermarkFluent.RotationAngle(this OfficeIMO.Pdf.PdfImageWatermark! pdfImageWatermark, double value) -> OfficeIMO.Pdf.PdfImageWatermark!
-static OfficeIMO.Pdf.PdfImageWatermarkFluent.Width(this OfficeIMO.Pdf.PdfImageWatermark! pdfImageWatermark, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfImageWatermark!
 static OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptionsFluent.GenerateAppearanceStreams(this OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions! pdfIncrementalFormFieldUpdateOptions, bool value = true) -> OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions!
 static OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptionsFluent.KeepNeedAppearances(this OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions! pdfIncrementalFormFieldUpdateOptions, bool value = true) -> OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions!
 static OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptionsFluent.XfaHandling(this OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions! pdfIncrementalFormFieldUpdateOptions, OfficeIMO.Pdf.PdfFormXfaHandling value) -> OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions!
@@ -10595,14 +10503,6 @@ static OfficeIMO.Pdf.PdfTextStampOptionsFluent.Y(this OfficeIMO.Pdf.PdfTextStamp
 static OfficeIMO.Pdf.PdfTextStyleFluent.Color(this OfficeIMO.Pdf.PdfTextStyle! pdfTextStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTextStyle!
 static OfficeIMO.Pdf.PdfTextStyleFluent.Font(this OfficeIMO.Pdf.PdfTextStyle! pdfTextStyle, OfficeIMO.Pdf.PdfStandardFont value) -> OfficeIMO.Pdf.PdfTextStyle!
 static OfficeIMO.Pdf.PdfTextStyleFluent.FontSize(this OfficeIMO.Pdf.PdfTextStyle! pdfTextStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTextStyle!
-static OfficeIMO.Pdf.PdfTextWatermarkFluent.Bold(this OfficeIMO.Pdf.PdfTextWatermark! pdfTextWatermark, bool value = true) -> OfficeIMO.Pdf.PdfTextWatermark!
-static OfficeIMO.Pdf.PdfTextWatermarkFluent.Color(this OfficeIMO.Pdf.PdfTextWatermark! pdfTextWatermark, OfficeIMO.OfficeColor value) -> OfficeIMO.Pdf.PdfTextWatermark!
-static OfficeIMO.Pdf.PdfTextWatermarkFluent.Font(this OfficeIMO.Pdf.PdfTextWatermark! pdfTextWatermark, OfficeIMO.Pdf.PdfStandardFont value) -> OfficeIMO.Pdf.PdfTextWatermark!
-static OfficeIMO.Pdf.PdfTextWatermarkFluent.FontSize(this OfficeIMO.Pdf.PdfTextWatermark! pdfTextWatermark, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTextWatermark!
-static OfficeIMO.Pdf.PdfTextWatermarkFluent.Italic(this OfficeIMO.Pdf.PdfTextWatermark! pdfTextWatermark, bool value = true) -> OfficeIMO.Pdf.PdfTextWatermark!
-static OfficeIMO.Pdf.PdfTextWatermarkFluent.Opacity(this OfficeIMO.Pdf.PdfTextWatermark! pdfTextWatermark, double value) -> OfficeIMO.Pdf.PdfTextWatermark!
-static OfficeIMO.Pdf.PdfTextWatermarkFluent.RotationAngle(this OfficeIMO.Pdf.PdfTextWatermark! pdfTextWatermark, double value) -> OfficeIMO.Pdf.PdfTextWatermark!
-static OfficeIMO.Pdf.PdfTextWatermarkFluent.Text(this OfficeIMO.Pdf.PdfTextWatermark! pdfTextWatermark, string! value) -> OfficeIMO.Pdf.PdfTextWatermark!
 static OfficeIMO.Pdf.PdfTheme.Compact() -> OfficeIMO.Pdf.PdfTheme!
 static OfficeIMO.Pdf.PdfTheme.FromOfficeTheme(OfficeIMO.OfficeTheme! theme) -> OfficeIMO.Pdf.PdfTheme!
 static OfficeIMO.Pdf.PdfTheme.Report() -> OfficeIMO.Pdf.PdfTheme!
@@ -10722,3 +10622,24 @@ static OfficeIMO.Pdf.PdfXIdentification.PdfX4() -> OfficeIMO.Pdf.PdfXIdentificat
 static OfficeIMO.Pdf.PdfXProductionMetadata.CreateNow() -> OfficeIMO.Pdf.PdfXProductionMetadata!
 static readonly OfficeIMO.Pdf.PdfRowStyle.DefaultGap -> OfficeIMO.OfficeLength
 virtual OfficeIMO.Pdf.PdfTextHyphenationCallback.Invoke(string! token) -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Pdf.PdfDocumentRedactions.Apply(OfficeIMO.Pdf.PdfRedactionPlan! plan, OfficeIMO.Pdf.PdfRedactionApplyOptions? applyOptions = null, OfficeIMO.Pdf.PdfRedactionVerificationOptions? verificationOptions = null, OfficeIMO.Pdf.PdfTextLayoutOptions? layoutOptions = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfRedactionApplyResult!
+OfficeIMO.Pdf.PdfDocument.Append(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfDocument!>! documents, OfficeIMO.Pdf.PdfMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfMergeResult!
+OfficeIMO.Pdf.PdfCreateOptions.EvenPageWatermark.get -> OfficeIMO.Pdf.PdfWatermarkOptions?
+OfficeIMO.Pdf.PdfCreateOptions.EvenPageWatermark.set -> void
+OfficeIMO.Pdf.PdfCreateOptions.FirstPageWatermark.get -> OfficeIMO.Pdf.PdfWatermarkOptions?
+OfficeIMO.Pdf.PdfCreateOptions.FirstPageWatermark.set -> void
+OfficeIMO.Pdf.PdfCreateOptions.Watermark.get -> OfficeIMO.Pdf.PdfWatermarkOptions?
+OfficeIMO.Pdf.PdfCreateOptions.Watermark.set -> void
+OfficeIMO.Pdf.PdfPageBuilder.EvenPagesWatermark(OfficeIMO.Pdf.PdfWatermarkOptions? watermark) -> OfficeIMO.Pdf.PdfPageBuilder!
+OfficeIMO.Pdf.PdfPageBuilder.FirstPageWatermark(OfficeIMO.Pdf.PdfWatermarkOptions? watermark) -> OfficeIMO.Pdf.PdfPageBuilder!
+OfficeIMO.Pdf.PdfPageBuilder.Watermark(OfficeIMO.Pdf.PdfWatermarkOptions? watermark) -> OfficeIMO.Pdf.PdfPageBuilder!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.EvenPageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfWatermarkOptions? value) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.EvenPageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfWatermarkOptions!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.FirstPageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfWatermarkOptions? value) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.FirstPageWatermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfWatermarkOptions!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.Watermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfWatermarkOptions? value) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.Watermark(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfWatermarkOptions!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Pdf.PdfFooterBuilder.PageNumber(bool includeTotal = false) -> OfficeIMO.Pdf.PdfFooterBuilder!
+OfficeIMO.Pdf.PdfHeaderBuilder.PageNumber(bool includeTotal = false) -> OfficeIMO.Pdf.PdfHeaderBuilder!
+OfficeIMO.Pdf.PdfPageCanvas.CheckBox(string! name, bool isChecked, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! checkedValueName = "Yes", OfficeIMO.Pdf.PdfFormFieldStyle? style = null, string? exportValue = null) -> OfficeIMO.Pdf.PdfPageCanvas!
+static OfficeIMO.Pdf.PdfWatermarkOptions.FromImage(byte[]! imageBytes) -> OfficeIMO.Pdf.PdfWatermarkOptions!

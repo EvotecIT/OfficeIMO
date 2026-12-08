@@ -131,7 +131,7 @@ public sealed class HtmlUsedLayoutHeightTests {
         foreach (string? lineHeight in new string?[] { null, "normal" }) {
             HtmlConversionDocument document = HtmlConversionDocument.Parse(Source(content + Tail, lineHeight));
             HtmlRenderDocument actual = HtmlRenderTestDriver.Render(document, options);
-            HtmlRenderDocument pdfScene = document.RenderToPdfResult(HtmlRenderRequest.Create(
+            HtmlRenderDocument pdfScene = document.ToPdf(HtmlRenderRequest.Create(
                 HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions(options)))
                 .RenderResult.Document;
 

@@ -6,9 +6,7 @@ namespace OfficeIMO.Tests.Pdf;
 public class PdfStampReadOptionsTests {
     [Theory]
     [InlineData("Text")]
-    [InlineData("TextWatermark")]
     [InlineData("Image")]
-    [InlineData("ImageWatermark")]
     [InlineData("OverlayPage")]
     [InlineData("UnderlayPage")]
     [InlineData("Content")]
@@ -23,9 +21,7 @@ public class PdfStampReadOptionsTests {
 
         PdfDocument stamped = operation switch {
             "Text" => source.Stamp.Text("Stamp", null, explicitOptions),
-            "TextWatermark" => source.Stamp.TextWatermark("Watermark", null, explicitOptions),
             "Image" => source.Stamp.Image(image, new PdfImageStampOptions { Width = global::OfficeIMO.OfficeLength.Points(24D), Height = global::OfficeIMO.OfficeLength.Points(24D) }, explicitOptions),
-            "ImageWatermark" => source.Stamp.ImageWatermark(image, new PdfImageStampOptions { Width = global::OfficeIMO.OfficeLength.Points(24D), Height = global::OfficeIMO.OfficeLength.Points(24D) }, explicitOptions),
             "OverlayPage" => source.Stamp.OverlayPage(overlay, null, explicitOptions),
             "UnderlayPage" => source.Stamp.UnderlayPage(overlay, null, explicitOptions),
             "Content" => source.Stamp.Content((canvas, _) => canvas.Text("Canvas", global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(24D)), readOptions: explicitOptions),

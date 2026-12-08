@@ -37,7 +37,7 @@ public sealed partial class HtmlRenderingTests {
         OfficeImageExportBatchLimitException legacy = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
             document.ToImages(format, options));
         OfficeImageExportBatchLimitException explicitRequest = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-            document.RenderImages(request));
+            document.ToImages(request));
         OfficeImageExportBatchLimitException retainedResult = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
             HtmlRenderEngine.Execute(document, request).ToImages());
         OfficeImageExportBatchLimitException asynchronous = await Assert.ThrowsAsync<OfficeImageExportBatchLimitException>(() =>
@@ -71,7 +71,7 @@ public sealed partial class HtmlRenderingTests {
         OfficeImageExportLimitException legacy = Assert.Throws<OfficeImageExportLimitException>(() =>
             document.ToImage(OfficeImageExportFormat.Png, options));
         OfficeImageExportLimitException explicitRequest = Assert.Throws<OfficeImageExportLimitException>(() =>
-            document.RenderImages(request));
+            document.ToImages(request));
         OfficeImageExportLimitException retainedResult = Assert.Throws<OfficeImageExportLimitException>(() =>
             HtmlRenderEngine.Execute(document, request).ToImages());
         OfficeImageExportLimitException asynchronous = await Assert.ThrowsAsync<OfficeImageExportLimitException>(() =>

@@ -24,7 +24,7 @@ public sealed class PdfRedactionAdjacentTextPreservationTests {
             CheckManagedRendering = true
         }.RequireRemovedText("123-45-6789");
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan, verificationOptions: verification);
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan, verificationOptions: verification);
 
         Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
         AssertSavedText(result.ToDocument().ToBytes());
@@ -46,7 +46,7 @@ public sealed class PdfRedactionAdjacentTextPreservationTests {
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { area });
         Assert.DoesNotContain(plan.Matches, match => match.Text?.Contains("Supplier", StringComparison.Ordinal) == true);
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan,
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
             }.RequireRemovedText("123-45-6789"));
