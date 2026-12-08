@@ -294,8 +294,9 @@
     },
     {
       "task": "exec",
-      "id": "test-reference-navigation",
+      "id": "sync-reference-navigation",
       "dependsOn": [
+        "sync-pswriteoffice-content",
         "build-documentation-catalog"
       ],
       "command": "pwsh",
@@ -303,8 +304,7 @@
         "-NoLogo",
         "-NoProfile",
         "-File",
-        "./scripts/Sync-ReferenceNavigation.ps1",
-        "-Verify"
+        "./scripts/Sync-ReferenceNavigation.ps1"
       ],
       "workingDirectory": "."
     },
@@ -835,7 +835,7 @@
       "id": "build-site",
       "dependsOn": [
         "test-documentation-contracts",
-        "test-reference-navigation",
+        "sync-reference-navigation",
         "update-cli-catalog",
         "build-api-net10-0-optional",
         "build-release-hub",

@@ -19,7 +19,9 @@
     page, a package without an API reference, or an example that is missing or does not parse; when a command
     family is on no format page; and when an exported cmdlet has no help example.
 
-    With -Verify it changes nothing and also fails when a generated page is missing, stale or orphaned.
+    The website pipeline runs it after the PSWriteOffice sync, so the built pages always follow the current
+    cmdlet help. With -Verify it changes nothing and also fails when a committed page is missing, stale or
+    orphaned against the data on disk.
 
 .EXAMPLE
     ./scripts/Sync-ReferenceNavigation.ps1
