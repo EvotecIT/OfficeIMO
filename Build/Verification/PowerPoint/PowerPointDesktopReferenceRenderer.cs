@@ -91,11 +91,21 @@ namespace OfficeIMO.Verification.PowerPoint {
                     "PowerPoint Desktop reference rendering could not inspect the source package: "
                     + GetRootMessage(ex));
             }
+            // PowerPoint is single-instance, so overlapping renders share one application. One render at a
+            // time owns the interval from reading its macro setting to restoring it or quitting.
+            lock (PowerPointSession) {
+                return ExportWithPowerPoint(powerPointType, fullPath, fullOutput, expectedSlideCount, slidesWithVisibleContent);
+            }
+        }
+
+        private static readonly object PowerPointSession = new object();
+
+        private static PowerPointReferenceRenderResult ExportWithPowerPoint(Type powerPointType, string fullPath,
+            string fullOutput, int expectedSlideCount, bool[] slidesWithVisibleContent) {
             object? application = null;
             object? presentations = null;
             object? presentation = null;
-            // PowerPoint is single-instance: never quit an instance the user already had open,
-            // and give such an instance its own macro setting back.
+            // Never quit an instance the user already had open, and give such an instance its own macro setting back.
             bool ownsApplication = System.Diagnostics.Process.GetProcessesByName("POWERPNT").Length == 0;
             bool presentationClosed = false;
             bool applicationQuit = false;
