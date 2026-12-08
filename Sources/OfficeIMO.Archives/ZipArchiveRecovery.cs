@@ -1,4 +1,3 @@
-using System.Text;
 using OfficeIMO.Archives.Compression;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
@@ -53,7 +52,8 @@ public sealed class ZipRecoveryReport {
 /// <remarks>The input is scanned for local file headers. A member is recovered only when its payload decodes completely
 /// and matches its CRC-32: stored and Deflate members, with sizes in the local header, in a ZIP64 extra field, or in a
 /// data descriptor after a Deflate payload. Encrypted members, other methods, stored members whose sizes are only in a
-/// data descriptor, unsafe or duplicate paths and members beyond the limits are skipped and reported. Recovered members
+/// data descriptor, unsafe or duplicate paths and members beyond the limits are skipped and reported. Unflagged non-ASCII
+/// names need <see cref="ArchiveExtractionOptions.ZipLegacyCodePage"/>, as for extraction. Recovered members
 /// are written to a new deterministic archive by <see cref="ZipArchiveWriter"/>, so the repaired archive passes the
 /// normal inspection and extraction checks; their last-write times come from the local headers.</remarks>
 public static class ZipArchiveRecovery {
@@ -82,7 +82,7 @@ public static class ZipArchiveRecovery {
         var skipped = new List<ZipSkippedRange>();
         var names = new HashSet<string>(StringComparer.Ordinal);
         var budget = new ArchiveBlockBudget(limits);
-        long expanded = 0;
+        long expanded = 0, metadata = 0;
         using (var writer = new ZipArchiveWriter(destination, settings, leaveOpen: true)) {
             long length = data.Length, position = 0, gapStart = 0;
             string? gapReason = null;
@@ -95,21 +95,26 @@ public static class ZipArchiveRecovery {
                 Member? member = null;
                 string? reason;
                 try {
-                    reason = TryRead(data, candidate, length, header, limits, budget, ref expanded, out member, cancellationToken);
+                    reason = TryRead(data, candidate, length, header, limits, budget, ref expanded, ref metadata, out member,
+                        cancellationToken);
+                } catch (Exception error) when (error is InvalidDataException or NotSupportedException) {
+                    // ArchiveCorruptionException derives from IOException, not InvalidDataException.
+                    reason = error.Message;
                 } catch (ArchiveCorruptionException error) {
                     reason = error.Message;
-                } catch (InvalidDataException error) {
-                    reason = error.Message;
                 }
-                if (member != null && !names.Add(member.Path)) { reason = "The member repeats an earlier path."; member = null; }
-                if (member != null && members.Count >= limits.Entries)
-                    throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
+                if (member != null && names.Contains(member.Path)) { reason = "The member repeats an earlier path."; member = null; }
                 if (member != null) {
+                    if (members.Count >= limits.Entries)
+                        throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
+                    limits.Operation.AdmitEntries(1);
                     try {
+                        // The writer checks the path before it writes or registers anything, so a refused path does not
+                        // affect later members.
                         if (member.IsDirectory) writer.AddDirectory(member.Path, member.Time);
                         else writer.AddFile(member.Path, member.Content!, member.Time);
+                        names.Add(member.Path);
                     } catch (Exception error) when (error is ArgumentException or InvalidDataException) {
-                        // The writer refuses unsafe, nonportable and colliding paths before writing the member.
                         reason = error.Message;
                         member = null;
                     }
@@ -141,9 +146,10 @@ public static class ZipArchiveRecovery {
     /// <summary>Reads the member whose local header starts at <paramref name="offset"/>. Returns null with the member, or
     /// the reason it cannot be recovered.</summary>
     private static string? TryRead(Stream data, long offset, long length, byte[] header, ArchiveLimits limits,
-        ArchiveBlockBudget budget, ref long expanded, out Member? member, CancellationToken token) {
+        ArchiveBlockBudget budget, ref long expanded, ref long metadata, out Member? member, CancellationToken token) {
         member = null;
         if (length - offset < LocalHeaderBytes) return "A local header is truncated.";
+        ArchiveLimits.Add(ref metadata, LocalHeaderBytes, limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
         Read(data, offset, header);
         ushort flags = U16(header, 6), method = U16(header, 8);
         uint crc = U32(header, 14);
@@ -153,12 +159,14 @@ public static class ZipArchiveRecovery {
         if (payload > length) return "A local header's name or extra field is truncated.";
         if ((flags & 0x0001) != 0) return "The member is encrypted.";
         if (method != 0 && method != 8) return $"The member uses compression method {method}, which recovery does not decode.";
+        // Every examined header, name and extra field counts, so overlapping candidates cannot reread metadata without limit.
+        ArchiveLimits.Add(ref metadata, nameLength + (long)extraLength, limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
         var name = new byte[nameLength];
         Read(data, offset + LocalHeaderBytes, name);
         var extra = new byte[extraLength];
         Read(data, offset + LocalHeaderBytes + nameLength, extra);
-        string? path = DecodeName(name, (flags & 0x0800) != 0);
-        if (path == null) return "The member name is not UTF-8 or ASCII.";
+        if (nameLength == 0) return "The member has no name.";
+        string path = ArchiveZipNames.Decode(name, flags, limits.ZipLegacyCodePage, "name");
         bool descriptor = (flags & 0x0008) != 0;
         if (!descriptor && (packed == uint.MaxValue || plain == uint.MaxValue)) {
             if (!TryZip64Sizes(extra, plain == uint.MaxValue, packed == uint.MaxValue, ref plain, ref packed))
@@ -251,14 +259,6 @@ public static class ZipArchiveRecovery {
             index += 4 + size;
         }
         return false;
-    }
-
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
-
-    private static string? DecodeName(byte[] name, bool utf8) {
-        if (name.Length == 0) return null;
-        if (!utf8 && name.Any(value => value > 127)) return null;
-        try { return StrictUtf8.GetString(name); } catch (DecoderFallbackException) { return null; }
     }
 
     private static DateTimeOffset? DosTime(ushort date, ushort time) {

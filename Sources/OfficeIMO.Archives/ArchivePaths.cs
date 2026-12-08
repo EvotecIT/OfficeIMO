@@ -25,6 +25,7 @@ internal sealed class ArchivePaths {
         string path = Validate(authored);
         string key = path.Normalize(NormalizationForm.FormC);
         if (_files.Contains(key) || _directories.ContainsKey(key)) throw Invalid(_writing, "Archive member paths collide: " + authored);
+        CheckParents(path, authored);
         ChargeIndex(key, 0);
         _files.Add(key);
         AddParents(path, authored);
@@ -35,6 +36,7 @@ internal sealed class ArchivePaths {
         string path = Validate(authored);
         string key = path.Normalize(NormalizationForm.FormC);
         if (_explicitDirectories.Contains(key)) throw Invalid(_writing, "Archive directory records collide: " + authored);
+        CheckParents(path + "/", authored);
         ChargeIndex(key, 0);
         _explicitDirectories.Add(key);
         AddParents(path + "/", authored);
@@ -50,6 +52,18 @@ internal sealed class ArchivePaths {
         ArchiveLimits.Check(parts.Length, _limits.Depth, "MaxPathDepth");
         return path;
     }
+    /// <summary>Rejects a path whose parents collide with registered paths before anything is registered, so a refused
+    /// path leaves the set unchanged.</summary>
+    private void CheckParents(string path, string authored) {
+        for (int separator = path.IndexOf('/'); separator >= 0; separator = path.IndexOf('/', separator + 1)) {
+            string parent = path.Substring(0, separator);
+            string parentKey = parent.Normalize(NormalizationForm.FormC);
+            if (_files.Contains(parentKey)) throw Invalid(_writing, "An archive file is also a parent directory: " + authored);
+            if (_directories.TryGetValue(parentKey, out string? existing) && !string.Equals(existing, parent, StringComparison.Ordinal))
+                throw Invalid(_writing, "Archive directory paths collide by case or Unicode normalization: " + authored);
+        }
+    }
+
     private void AddParents(string path, string authored) {
         int separator = path.IndexOf('/');
         while (separator >= 0) {

@@ -125,4 +125,34 @@ public sealed class ZipArchiveRecoveryTests {
         Assert.Equal(0, skipped.Offset);
         Assert.Equal(damaged.Length, skipped.Length);
     }
+
+    [Fact]
+    public void AMemberRefusedForAParentCollisionDoesNotBlockLaterMembers() {
+        using var output = new MemoryStream();
+        using (var writer = new ZipArchiveWriter(output, leaveOpen: true)) {
+            writer.AddFile("Docs/first.txt", Text("first"), Time);
+            writer.AddFile("Xocs/second.txt", Text("refused"), Time);
+            writer.AddFile("Docs/second.txt", Text("second"), Time);
+            writer.Finish();
+        }
+        byte[] zip = output.ToArray();
+        int refused = LocalHeader(zip, "Xocs/second.txt");
+        zip[refused + 30] = (byte)'d'; // the parent now differs from "Docs" only by case
+
+        var (report, files, inspection) = Recover(zip);
+        using (inspection) {
+            Assert.Equal(new[] { "Docs/first.txt", "Docs/second.txt" }, report.Members.Select(member => member.Path));
+            Assert.Equal(Text("second"), files["Docs/second.txt"]);
+        }
+    }
+
+    [Fact]
+    public void RecoveredMembersAreAdmittedToTheSharedOperationBudget() {
+        byte[] zip = Archive(descriptors: false);
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 2 });
+
+        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ZipArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), new ArchiveExtractionOptions { OperationBudget = budget }));
+        Assert.Equal(2, budget.Usage.EntryCount);
+    }
 }
