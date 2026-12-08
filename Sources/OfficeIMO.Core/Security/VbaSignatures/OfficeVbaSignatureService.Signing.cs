@@ -91,7 +91,7 @@ internal static partial class OfficeVbaSignatureService {
                     cms, signingCertificate.RawData);
             }
         } catch (Exception exception) when (exception is CryptographicException or InvalidOperationException
-            or NotSupportedException or ArgumentException or OverflowException) {
+            or NotSupportedException or ArgumentException or OverflowException || IsTimestampTransportFailure(exception)) {
             findings.Add(Finding("VbaCmsCreationFailed", OfficePackageSignatureValidationState.Failed,
                 "The security provider could not create all VBA CMS profiles. " + exception.Message));
             return SigningResult(fullPath, true, false, null, findings);
@@ -147,6 +147,16 @@ internal static partial class OfficeVbaSignatureService {
             throw new NotSupportedException("Managed VBA signature creation currently requires SHA-256 CMS signatures.");
         }
     }
+
+    /// <summary>
+    /// A timestamp provider such as <c>Rfc3161TimestampClient.GetTimestamp</c> passes on a transport's I/O, HTTP or
+    /// timeout failure, or every failover transport failing as an <see cref="AggregateException"/>. A cancellation
+    /// still propagates.
+    /// </summary>
+    private static bool IsTimestampTransportFailure(Exception exception) =>
+        exception is IOException or TimeoutException or System.Net.Http.HttpRequestException ||
+        exception is AggregateException aggregate &&
+        !aggregate.Flatten().InnerExceptions.Any(inner => inner is OperationCanceledException);
 
     private static CmsSigningOptions CopyCmsSigningOptions(CmsSigningOptions source) => new CmsSigningOptions {
         DigestAlgorithm = source.DigestAlgorithm,
