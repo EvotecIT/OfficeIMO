@@ -31,7 +31,7 @@ search_terms:
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
 | Create the PDF | [`New-OfficePdf`](/api/powershell/new-officepdf/) | [`PdfDocument.Create`](/api/pdf/officeimo-pdf-pdfdocument/#method-create-officeimo-pdf-pdfcreateoptions) |
-| Add headings and text | [`Add-OfficePdfHeading`](/api/powershell/add-officepdfheading/)<br>[`Add-OfficePdfParagraph`](/api/powershell/add-officepdfparagraph/) | — |
+| Add headings and text | [`Add-OfficePdfHeading`](/api/powershell/add-officepdfheading/), [`Add-OfficePdfParagraph`](/api/powershell/add-officepdfparagraph/) | — |
 | Add a table | [`Add-OfficePdfTable`](/api/powershell/add-officepdftable/) | — |
 | Set title and author | [`Set-OfficePdfMetadata`](/api/powershell/set-officepdfmetadata/) | — |
 

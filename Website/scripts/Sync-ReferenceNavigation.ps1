@@ -324,8 +324,8 @@ foreach ($task in $navigation.tasks) {
     $body.Add('| Step | PowerShell (PSWriteOffice) | .NET |')
     $body.Add('| --- | --- | --- |')
     foreach ($step in $task.steps) {
-        $ps = @($step.powershell | Where-Object { $_ } | ForEach-Object { Format-Command $_ $context }) -join '<br>'
-        $net = @($step.dotnet | Where-Object { $_ } | ForEach-Object { Format-Api $_ $context }) -join '<br>'
+        $ps = @($step.powershell | Where-Object { $_ } | ForEach-Object { Format-Command $_ $context }) -join ', '
+        $net = @($step.dotnet | Where-Object { $_ } | ForEach-Object { Format-Api $_ $context }) -join ', '
         if (-not $ps) { $ps = '—' }
         if (-not $net) { $net = '—' }
         $body.Add("| $(ConvertTo-TableText $step.does) | $ps | $net |")

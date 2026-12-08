@@ -32,7 +32,7 @@ search_terms:
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
 | Merge files | [`Merge-OfficeDocument`](/api/powershell/merge-officedocument/) | [`PdfDocument.Append`](/api/pdf/officeimo-pdf-pdfdocument/#method-append-officeimo-pdf-pdfdocument-officeimo-pdf-pdfmergeoptions-threading-cancellationtoken) |
-| Move or remove pages | [`Move-OfficePdfPage`](/api/powershell/move-officepdfpage/)<br>[`Remove-OfficePdfPage`](/api/powershell/remove-officepdfpage/) | [`PdfDocument.Pages`](/api/pdf/officeimo-pdf-pdfdocument/#property-pages) |
+| Move or remove pages | [`Move-OfficePdfPage`](/api/powershell/move-officepdfpage/), [`Remove-OfficePdfPage`](/api/powershell/remove-officepdfpage/) | [`PdfDocument.Pages`](/api/pdf/officeimo-pdf-pdfdocument/#property-pages) |
 | Split into parts | [`Split-OfficeDocument`](/api/powershell/split-officedocument/) | — |
 
 ## Example

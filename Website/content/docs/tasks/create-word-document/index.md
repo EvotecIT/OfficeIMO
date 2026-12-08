@@ -37,7 +37,7 @@ search_terms:
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
 | Create the document | [`New-OfficeWord`](/api/powershell/new-officeword/) | [`WordDocument.Create`](/api/word/officeimo-word-worddocument/#method-create-officeimo-word-wordcreateoptions) |
-| Add headings and paragraphs | [`Add-OfficeWordParagraph`](/api/powershell/add-officewordparagraph/)<br>[`Add-OfficeWordHeading`](/api/powershell/add-officewordheading/) | [`WordDocument.AddParagraph`](/api/word/officeimo-word-worddocument/#method-addparagraph-officeimo-word-wordparagraph)<br>[`WordDocument.AddHeading`](/api/word/officeimo-word-worddocument/#method-addheading-string-int32) |
+| Add headings and paragraphs | [`Add-OfficeWordParagraph`](/api/powershell/add-officewordparagraph/), [`Add-OfficeWordHeading`](/api/powershell/add-officewordheading/) | [`WordDocument.AddParagraph`](/api/word/officeimo-word-worddocument/#method-addparagraph-officeimo-word-wordparagraph), [`WordDocument.AddHeading`](/api/word/officeimo-word-worddocument/#method-addheading-string-int32) |
 | Add a table from objects | [`Add-OfficeWordTable`](/api/powershell/add-officewordtable/) | [`WordDocument.AddTable`](/api/word/officeimo-word-worddocument/#method-addtable-collections-generic-ienumerable-system-collections-generic-ireadonlylist-system-string-officeimo-officetableoptions) |
 | Save | [`Save-OfficeWord`](/api/powershell/save-officeword/) | [`WordDocument.Save`](/api/word/officeimo-word-worddocument/#method-save) |
 
