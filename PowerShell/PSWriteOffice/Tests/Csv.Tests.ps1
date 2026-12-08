@@ -821,6 +821,50 @@ Describe 'CSV cmdlets' {
         )
     }
 
+    It 'writes typed IDataReader columns the same with and without the PowerShell value wrapper (<Name>)' -TestCases @(
+        @{ Name = 'defaults'; Options = @{} }
+        @{ Name = 'date format'; Options = @{ DateTimeFormat = 'yyyy-MM-dd HH:mm:ss.fffffff' } }
+        @{ Name = 'UTC and null marker'; Options = @{ UseUtc = $true; NullValue = 'NULL' } }
+    ) {
+        param($Name, $Options)
+
+        $table = [System.Data.DataTable]::new('Rows')
+        [void] $table.Columns.Add('Id', [int])
+        [void] $table.Columns.Add('Name', [string])
+        [void] $table.Columns.Add('Score', [decimal])
+        [void] $table.Columns.Add('Ratio', [double])
+        [void] $table.Columns.Add('Active', [bool])
+        [void] $table.Columns.Add('Created', [datetime])
+        [void] $table.Columns.Add('Offset', [datetimeoffset])
+        [void] $table.Rows.Add(1, 'needs, "quotes"', [decimal] 12.5, 0.1, $true, [datetime]::new(2026, 7, 8, 9, 10, 11, [System.DateTimeKind]::Local), [datetimeoffset]::new(2026, 7, 8, 9, 10, 11, [timespan]::FromHours(2)))
+        [void] $table.Rows.Add([DBNull]::Value, [DBNull]::Value, [DBNull]::Value, [DBNull]::Value, [DBNull]::Value, [DBNull]::Value, [DBNull]::Value)
+
+        # The cmdlet passes a reader of typed scalar columns through as is; the wrapper is the one it uses otherwise.
+        $assembly = [PSWriteOffice.Cmdlets.Csv.ExportOfficeCsvCommand].Assembly
+        $normalizerOptions = [Activator]::CreateInstance($assembly.GetType('PSWriteOffice.Services.PowerShellObjectNormalizerOptions'), $true)
+        $normalizerOptions.Culture = [cultureinfo]::InvariantCulture
+        $normalizerOptions.FormatScalarValuesAsText = -not ($Options.DateTimeFormat -or $Options.UseUtc)
+        $normalizerOptions.RoundTripScalarText = $true
+
+        $rawPath = Join-Path $TestDrive "reader-raw-$($Name -replace ' ', '-').csv"
+        $wrappedPath = Join-Path $TestDrive "reader-wrapped-$($Name -replace ' ', '-').csv"
+        $reader = $table.CreateDataReader()
+        $wrapped = [Activator]::CreateInstance(
+            $assembly.GetType('PSWriteOffice.Services.PowerShellNormalizingDataReader'),
+            [System.Reflection.BindingFlags] 'Instance, NonPublic', $null, @($table.CreateDataReader(), $normalizerOptions), $null)
+        try {
+            Export-OfficeCsv -InputObject $reader -Path $rawPath @Options
+            Export-OfficeCsv -InputObject $wrapped -Path $wrappedPath @Options
+        } finally {
+            $reader.Dispose()
+            $wrapped.Dispose()
+        }
+
+        $raw = [System.IO.File]::ReadAllBytes($rawPath)
+        [System.Convert]::ToBase64String($raw) | Should -Be ([System.Convert]::ToBase64String([System.IO.File]::ReadAllBytes($wrappedPath)))
+        (Get-Content -LiteralPath $rawPath)[1] | Should -Match '^1,"needs, ""quotes""",12.5,'
+    }
+
     It 'appends IDataReader rows using an existing CSV header order' {
         $path = Join-Path $TestDrive 'reader-append.csv'
         Set-Content -LiteralPath $path -Value "Value,Name`n1,Alpha" -Encoding UTF8

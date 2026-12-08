@@ -83,10 +83,106 @@ internal sealed class CsvDateTemplate
         }
 
 #if NET8_0_OR_GREATER
+        written = Write(value, destination);
+        return true;
+    }
+
+    /// <summary>
+    /// The template of a format for the invariant culture, or null when the runtime formats it. A writer resolves
+    /// it once rather than looking it up for every value.
+    /// </summary>
+    internal static CsvDateTemplate? Create(string format)
+    {
+        var template = new CsvDateTemplate(format);
+        return template._parts is null ? null : template;
+    }
+
+    /// <summary>The length of every text the template writes.</summary>
+    internal int Length => _length;
+
+    /// <summary>Whether the text is ASCII without a comma, quote or line break, so comma output needs no quotes.</summary>
+    internal bool IsPlainAscii
+    {
+        get
+        {
+            foreach ((byte kind, char literal) in _parts!)
+            {
+                if (kind == Literal && (literal >= 128 || literal is ',' or '"' or '\r' or '\n'))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>Writes the text as UTF-16 or, for an ASCII template, UTF-8 units into room for <see cref="Length"/> of them.</summary>
+    internal int Write<TChar>(DateTime value, Span<TChar> destination)
+        where TChar : unmanaged
+    {
         value.Deconstruct(out int year, out int month, out int day);
+        long dayTicks = value.Ticks % TimeSpan.TicksPerDay;
+        int seconds = (int)(dayTicks / TimeSpan.TicksPerSecond);
+        int fraction = (int)(dayTicks % TimeSpan.TicksPerSecond);
+        int position = 0;
+        foreach ((byte kind, char literal) in _parts!)
+        {
+            switch (kind)
+            {
+                case Year:
+                    WriteTwoDigits(destination, position, year / 100);
+                    WriteTwoDigits(destination, position + 2, year % 100);
+                    position += 4;
+                    break;
+                case Month:
+                    WriteTwoDigits(destination, position, month);
+                    position += 2;
+                    break;
+                case Day:
+                    WriteTwoDigits(destination, position, day);
+                    position += 2;
+                    break;
+                case Hour:
+                    WriteTwoDigits(destination, position, seconds / 3600);
+                    position += 2;
+                    break;
+                case Minute:
+                    WriteTwoDigits(destination, position, seconds / 60 % 60);
+                    position += 2;
+                    break;
+                case Second:
+                    WriteTwoDigits(destination, position, seconds % 60);
+                    position += 2;
+                    break;
+                case Fraction:
+                    int digits = literal;
+                    int truncated = fraction / FractionDivisors[digits];
+                    for (int index = position + digits - 1; index >= position; index--)
+                    {
+                        destination[index] = CsvShortestDouble.Unit<TChar>((char)('0' + truncated % 10));
+                        truncated /= 10;
+                    }
+
+                    position += digits;
+                    break;
+                default:
+                    destination[position++] = CsvShortestDouble.Unit<TChar>(literal);
+                    break;
+            }
+        }
+
+        return position;
+    }
+
+    private static void WriteTwoDigits<TChar>(Span<TChar> destination, int position, int value)
+        where TChar : unmanaged
+    {
+        destination[position] = CsvShortestDouble.Unit<TChar>((char)('0' + value / 10));
+        destination[position + 1] = CsvShortestDouble.Unit<TChar>((char)('0' + value % 10));
+    }
 #else
         GetDate(value.Ticks, out int year, out int month, out int day);
-#endif
         long dayTicks = value.Ticks % TimeSpan.TicksPerDay;
         int seconds = (int)(dayTicks / TimeSpan.TicksPerSecond);
         int fraction = (int)(dayTicks % TimeSpan.TicksPerSecond);
@@ -141,6 +237,13 @@ internal sealed class CsvDateTemplate
         return true;
     }
 
+    private static void WriteTwoDigits(Span<char> destination, int position, int value)
+    {
+        destination[position] = (char)('0' + value / 10);
+        destination[position + 1] = (char)('0' + value % 10);
+    }
+#endif
+
 #if !NET8_0_OR_GREATER
     private static readonly int[] DaysToMonth365 = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365 };
     private static readonly int[] DaysToMonth366 = { 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366 };
@@ -171,12 +274,6 @@ internal sealed class CsvDateTemplate
         day = days - monthStarts[month - 1] + 1;
     }
 #endif
-
-    private static void WriteTwoDigits(Span<char> destination, int position, int value)
-    {
-        destination[position] = (char)('0' + value / 10);
-        destination[position + 1] = (char)('0' + value % 10);
-    }
 
     /// <summary>
     /// Splits the format into parts, or returns null for anything else: a one-character format is a standard
