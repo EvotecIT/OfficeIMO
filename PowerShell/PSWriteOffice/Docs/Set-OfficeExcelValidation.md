@@ -11,12 +11,12 @@ Changes existing validation rules: their criteria, prompt and error messages.
 ## SYNTAX
 ### Range (Default)
 ```powershell
-Set-OfficeExcelValidation [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <string>] [-Operator <string>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank <Boolean>] [-SuppressDropDown <Boolean>] [-PassThru] [<CommonParameters>]
+Set-OfficeExcelValidation [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <string>] [-Operator <string>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank] [-SuppressDropDown] [-PassThru] [<CommonParameters>]
 ```
 
 ### Header
 ```powershell
-Set-OfficeExcelValidation -Header <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <string>] [-Operator <string>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank <Boolean>] [-SuppressDropDown <Boolean>] [-PassThru] [-Table <string>] [-HeaderRow <Int32>] [-IncludeHeader] [<CommonParameters>]
+Set-OfficeExcelValidation -Header <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <string>] [-Operator <string>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank] [-SuppressDropDown] [-PassThru] [-Table <string>] [-HeaderRow <Int32>] [-IncludeHeader] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -61,7 +61,7 @@ Keeps the rule and its messages but reads the dropdown items from the Lists shee
 ```powershell
 Open-OfficeExcel -Path .\Forms\Budget.xlsx {
     ExcelSheet 'Budget' {
-        Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank $false
+        Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank:$false
     }
 }
 ```
@@ -71,10 +71,10 @@ Accepts amounts from 0 to 25,000 and no longer allows empty cells.
 ## PARAMETERS
 
 ### -AllowBlank
-Whether empty cells pass validation.
+Lets empty cells pass validation; -AllowBlank:$false rejects them. Omit it to keep the rule's setting.
 
 ```yaml
-Type: Boolean
+Type: SwitchParameter
 Parameter Sets: Range, Header
 Aliases: None
 Possible values:
@@ -343,10 +343,10 @@ Accept wildcard characters: False
 ```
 
 ### -SuppressDropDown
-Hides the in-cell dropdown of a list rule.
+Hides the in-cell dropdown of a list rule; -SuppressDropDown:$false shows it again. Omit it to keep the rule's setting.
 
 ```yaml
-Type: Boolean
+Type: SwitchParameter
 Parameter Sets: Range, Header
 Aliases: None
 Possible values:

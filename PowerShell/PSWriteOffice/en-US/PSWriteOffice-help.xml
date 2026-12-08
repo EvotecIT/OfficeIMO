@@ -203155,11 +203155,11 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AllowBlank</maml:name>
           <maml:description>
-            <maml:para>Whether empty cells pass validation.</maml:para>
+            <maml:para>Lets empty cells pass validation; -AllowBlank:$false rejects them. Omit it to keep the rule's setting.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">Boolean</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
-            <maml:name>Boolean</maml:name>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -203333,11 +203333,11 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SuppressDropDown</maml:name>
           <maml:description>
-            <maml:para>Hides the in-cell dropdown of a list rule.</maml:para>
+            <maml:para>Hides the in-cell dropdown of a list rule; -SuppressDropDown:$false shows it again. Omit it to keep the rule's setting.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">Boolean</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
-            <maml:name>Boolean</maml:name>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -203370,11 +203370,11 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AllowBlank</maml:name>
           <maml:description>
-            <maml:para>Whether empty cells pass validation.</maml:para>
+            <maml:para>Lets empty cells pass validation; -AllowBlank:$false rejects them. Omit it to keep the rule's setting.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">Boolean</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
-            <maml:name>Boolean</maml:name>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -203572,11 +203572,11 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SuppressDropDown</maml:name>
           <maml:description>
-            <maml:para>Hides the in-cell dropdown of a list rule.</maml:para>
+            <maml:para>Hides the in-cell dropdown of a list rule; -SuppressDropDown:$false shows it again. Omit it to keep the rule's setting.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">Boolean</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
-            <maml:name>Boolean</maml:name>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -203621,11 +203621,11 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AllowBlank</maml:name>
         <maml:description>
-          <maml:para>Whether empty cells pass validation.</maml:para>
+          <maml:para>Lets empty cells pass validation; -AllowBlank:$false rejects them. Omit it to keep the rule's setting.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">Boolean</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
-          <maml:name>Boolean</maml:name>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -203835,11 +203835,11 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SuppressDropDown</maml:name>
         <maml:description>
-          <maml:para>Hides the in-cell dropdown of a list rule.</maml:para>
+          <maml:para>Hides the in-cell dropdown of a list rule; -SuppressDropDown:$false shows it again. Omit it to keep the rule's setting.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">Boolean</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
-          <maml:name>Boolean</maml:name>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -203930,7 +203930,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <maml:title>Change the allowed range of numbers</maml:title>
         <dev:code>Open-OfficeExcel -Path .\Forms\Budget.xlsx {
                 ExcelSheet 'Budget' {
-                    Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank $false
+                    Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank:$false
                 }
             }</dev:code>
         <dev:remarks>
