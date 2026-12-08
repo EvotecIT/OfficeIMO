@@ -10643,3 +10643,5 @@ OfficeIMO.Pdf.PdfFooterBuilder.PageNumber(bool includeTotal = false) -> OfficeIM
 OfficeIMO.Pdf.PdfHeaderBuilder.PageNumber(bool includeTotal = false) -> OfficeIMO.Pdf.PdfHeaderBuilder!
 OfficeIMO.Pdf.PdfPageCanvas.CheckBox(string! name, bool isChecked, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! checkedValueName = "Yes", OfficeIMO.Pdf.PdfFormFieldStyle? style = null, string? exportValue = null) -> OfficeIMO.Pdf.PdfPageCanvas!
 static OfficeIMO.Pdf.PdfWatermarkOptions.FromImage(byte[]! imageBytes) -> OfficeIMO.Pdf.PdfWatermarkOptions!
+OfficeIMO.Pdf.PdfLoadOptions.MaxDegreeOfParallelism.get -> int?
+OfficeIMO.Pdf.PdfLoadOptions.MaxDegreeOfParallelism.init -> void

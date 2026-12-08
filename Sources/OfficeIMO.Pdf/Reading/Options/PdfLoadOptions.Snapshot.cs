@@ -30,6 +30,7 @@ public sealed partial class PdfLoadOptions {
             UseWinAnsiFallback = effective.UseWinAnsiFallback,
             AdjustKerningFromTJ = effective.AdjustKerningFromTJ,
             IncludeArtifactText = effective.IncludeArtifactText,
+            MaxDegreeOfParallelism = effective.MaxDegreeOfParallelism,
             InputMode = includeInput ? effective.InputMode : PdfInputMode.Buffered,
             InputLength = includeInput ? effective.InputLength : null
         };
