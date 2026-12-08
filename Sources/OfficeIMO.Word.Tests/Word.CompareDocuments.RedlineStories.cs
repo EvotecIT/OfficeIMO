@@ -636,6 +636,46 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsAnEmptiedChoiceAheadOfTheChoiceWithThePicture() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_compatibility_choices_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                document.PageSetup.Header!.AddParagraph("Logo").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.Save();
+            }
+
+            // Beside the shown picture, compatibility markup whose first supported choice holds only a bookmark and whose
+            // second, which the source didn't show, holds another copy of the picture.
+            using (WordprocessingDocument source = WordprocessingDocument.Open(sourcePath, true)) {
+                Header header = source.MainDocumentPart!.HeaderParts.Single().Header!;
+                if (header.LookupNamespace("wp") == null) header.AddNamespaceDeclaration("wp", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing");
+                Run picture = header.Descendants<Run>().Single(run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                picture.InsertAfterSelf(new AlternateContent(
+                    new AlternateContentChoice(new BookmarkStart { Id = "7", Name = "Mark" }, new BookmarkEnd { Id = "7" }) { Requires = "wp" },
+                    new AlternateContentChoice(picture.CloneNode(true)) { Requires = "wp" },
+                    new AlternateContentFallback(new Run(new Text("[logo]")))));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_compatibility_choices_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_compatibility_choices_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
+                AlternateContent compatibility = Assert.Single(SectionHeaderPart(output, 0).Header!.Descendants<AlternateContent>());
+                AlternateContentChoice[] choices = compatibility.Elements<AlternateContentChoice>().ToArray();
+                Assert.Equal(2, choices.Length);
+                Assert.Empty(choices[0].Descendants<Run>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareRedlineDoesNotReportAHyperlinkOfADeletedHeaderAsUntracked() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_header_hyperlink_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

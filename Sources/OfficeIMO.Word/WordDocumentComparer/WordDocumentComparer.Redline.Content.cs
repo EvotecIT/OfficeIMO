@@ -219,14 +219,20 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode child in container.Children().ToList()) {
                 if (child.Is(W, revisionName)) continue;
                 // Compatibility markup holds tracked runs too when a copy keeps its pictures: it stays while a branch does.
-                if (child.NamespaceId == W && TrackedContentContainers.Contains(child.LocalName) ||
-                    child.Is(Mc, "AlternateContent") || child.Is(Mc, "Choice") || child.Is(Mc, "Fallback")) {
+                if (child.Is(Mc, "AlternateContent")) {
                     KeepOnlyTrackedContent(child, revisionName);
                     // Compatibility markup whose choice went keeps none of it: its fallback wasn't what the source showed.
-                    if (child.Is(Mc, "AlternateContent") && child.Child(Mc, "Choice").IsNone) {
-                        child.Remove();
-                        continue;
-                    }
+                    if (child.Child(Mc, "Choice").Exists && child.DescendantElements(W, revisionName).Any()) continue;
+                    child.Remove();
+                    continue;
+                }
+                // Every branch stays, emptied or not, so a consumer still picks the branch the source showed.
+                if (child.Is(Mc, "Choice") || child.Is(Mc, "Fallback")) {
+                    KeepOnlyTrackedContent(child, revisionName);
+                    continue;
+                }
+                if (child.NamespaceId == W && TrackedContentContainers.Contains(child.LocalName)) {
+                    KeepOnlyTrackedContent(child, revisionName);
                     if (child.DescendantElements(W, revisionName).Any()) continue;
                 }
                 if (child.NamespaceId == W && child.LocalName.EndsWith("Pr", StringComparison.Ordinal)) continue;
