@@ -199,7 +199,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlTree application = package.CreateXmlPart(name, PowerPointPackageModel.ExtendedPropertiesContentType,
                 OfficeXmlNamespaces.ExtendedProperties, "Properties");
             package.AddRelationship(null, ExtendedPropertiesRelationshipType, name,
-                id: useGeneratedRelationshipId || occupied ? NewRelationshipId() : null);
+                id: useGeneratedRelationshipId || occupied ? OfficeOpcEditablePackage.RandomRelationshipId() : null);
             return new OfficeXmlNode(application, application.Root);
         }
 

@@ -121,7 +121,7 @@ namespace OfficeIMO.PowerPoint {
             int modern = package.Namespaces.GetId(ModernReviewNamespace);
             OfficeXmlTree tree = package.CreateXmlPart(part, contentType, modern, root);
             tree.DeclareNamespace(tree.Root, "p188", ModernReviewNamespace);
-            package.AddRelationship(owner.Name, relationship, part, id: NewRelationshipId());
+            package.AddRelationship(owner.Name, relationship, part, id: OfficeOpcEditablePackage.RandomRelationshipId());
             PackageStructureChanged();
             return PowerPointPartRef.Package(this, part);
         }

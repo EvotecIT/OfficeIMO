@@ -374,7 +374,7 @@ namespace OfficeIMO.Excel {
                     : "MaxRichValuePartBytes";
             OfficeIMO.OpenXml.Internal.OfficeXmlNode Read(string name) {
                 using Stream stream = _parts.OpenPart(name, maximumBytes, _options.CancellationToken, limitName: limitName);
-                return ExcelReaderPackage.ReadPartRoot(stream, _options.CancellationToken, maximumBytes);
+                return ExcelReaderPackage.ReadPartRoot(stream, _options.CancellationToken, maximumBytes, partName: name);
             }
             return RichValueErrorLookup.FromRoots(Read(metadata), Read(values), Read(structures));
         }

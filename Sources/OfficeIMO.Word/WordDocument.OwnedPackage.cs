@@ -124,7 +124,6 @@ namespace OfficeIMO.Word {
                 FilePath = filePath,
                 OriginalStream = stream,
                 _persistenceMode = persistenceMode,
-                _tableNormalizationRequired = false,
                 _creationTheme = OfficeTheme.Default,
                 _ownedModel = model,
                 _loadState = new WordLoadState(readOnly: false, openSettings: null),
@@ -197,7 +196,9 @@ namespace OfficeIMO.Word {
 
         /// <summary>Applies pending package changes before either the DOCX or the native DOC writer reads them.</summary>
         private void PrepareOwnedDocumentForSave(WordPackageModel model) {
-            NormalizeTablesForOnline(RepairEmptyTableStructure());
+            Dictionary<OfficeXmlNode, List<OfficeXmlNode>> tables = RepairEmptyTableStructure();
+            // A save without changes writes the tables, nested ones included, exactly as they were loaded.
+            if (model.IsChanged) NormalizeTablesForOnline(tables);
             if (AutoUpdateToc) TableOfContent?.Update();
             RefreshGeneratedTableOfContent();
             if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);

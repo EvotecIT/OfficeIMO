@@ -76,6 +76,8 @@ namespace OfficeIMO.Word {
                     target = InsertBeforeTerminalExtension(control, control.CreateElement(W, "r"));
                 else if (!_ownedHyperlink.IsNone)
                     target = GetOrAddHyperlinkRun();
+                else if (_ownedRunNode == NoNode && OwnedSimpleField is { IsNone: false } simple)
+                    target = InsertBeforeTerminalExtension(simple, simple.CreateElement(W, "r"));
             }
             int run = target.IsNone ? EnsureOwnedRun(tree) : target.Node;
             int properties = tree.FindChild(run, W, "rPr");

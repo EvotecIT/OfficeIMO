@@ -83,7 +83,7 @@ public sealed partial class PowerPointDocument {
             relationships.AddRange(references);
             relationships.AddRange(hyperlinks);
             relationships.AddRange(dataReferences);
-            relationships.Add(new CopiedPartRelationship(NewRelationshipId(), SlideMasterRelationshipType, master, false));
+            relationships.Add(new CopiedPartRelationship(OfficeOpcEditablePackage.RandomRelationshipId(), SlideMasterRelationshipType, master, false));
             OmitSurfaceSlideLinks(copies, copyIndex, omittedSlideLinks);
             return new ImportedPackageLayout(source, destination, root.Child(p, "cSld").Attribute("name"), root.Attribute("type"));
         }

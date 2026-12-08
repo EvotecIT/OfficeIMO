@@ -37,13 +37,7 @@ namespace OfficeIMO.PowerPoint {
                 maximumPartXmlCharacters: _deferredOpenSettings?.MaxCharactersInPart ?? 0);
             try {
                 if (_loadedPackage?.HasInterleavedParts == true) {
-#if NET8_0
-                    var assembledRelationships = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
-                    AssemblePackagePieces(package, default, assembledRelationships);
-                    _assembledRelationshipParts = assembledRelationships;
-#else
                     AssemblePackagePieces(package, default);
-#endif
                 }
                 return package;
             } catch {
