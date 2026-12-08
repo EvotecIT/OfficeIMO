@@ -345,6 +345,31 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// Adds the hyperlink findings the story pass tracked: links in a header, footer or note it copied as deleted
+        /// or rewrote as inserted, whose revisions it wrote with the rest of that story.
+        /// </summary>
+        private static void AddStoryTrackedHyperlinks(RedlineStories stories, List<OfficeXmlNode> sourceHyperlinks, List<OfficeXmlNode> targetHyperlinkRoots, WordComparisonResult result, WordComparisonOptions options, HashSet<WordComparisonFinding> tracked) {
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (finding.Scope != WordComparisonScope.Hyperlink || !ShouldTrackFinding(finding, options) || tracked.Contains(finding)) continue;
+                bool deleted = finding.SourceIndex is int sourceIndex && sourceIndex >= 0 && sourceIndex < sourceHyperlinks.Count &&
+                    stories.CopiedSource(sourceHyperlinks[sourceIndex]);
+                bool inserted = finding.TargetIndex is int targetIndex && targetIndex >= 0 && targetIndex < targetHyperlinkRoots.Count &&
+                    stories.RewroteTarget(targetHyperlinkRoots[targetIndex]);
+                bool written = finding.ChangeKind switch {
+                    WordComparisonChangeKind.Deleted => deleted,
+                    WordComparisonChangeKind.Inserted => inserted,
+                    _ => deleted && inserted
+                };
+                if (written) tracked.Add(finding);
+            }
+        }
+
+        private static OfficeXmlNode RootElement(OfficeXmlNode node) {
+            while (node.Parent.Exists) node = node.Parent;
+            return node;
+        }
+
+        /// <summary>
         /// Notes the findings the tracked-changes document has no revision for. Word's Compare doesn't add text to the
         /// compared document, so they stay in the comparison result only.
         /// </summary>

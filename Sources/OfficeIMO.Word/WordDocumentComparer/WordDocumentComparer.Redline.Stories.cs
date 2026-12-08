@@ -76,6 +76,8 @@ namespace OfficeIMO.Word {
             private readonly HashSet<string> _trackedDeletedParts;
             private readonly HashSet<string> _trackedInsertedParts;
             private readonly HashSet<string> _targetStoryKeys;
+            private readonly HashSet<OfficeXmlNode> _copiedSources = new();
+            private readonly HashSet<OfficeXmlNode> _rewrittenTargets = new();
 
             private RedlineStories(WordPackageView source, WordPackageView target, WordComparisonResult result, WordComparisonOptions options) {
                 _previous = ActiveStories.Value;
@@ -282,6 +284,7 @@ namespace OfficeIMO.Word {
 
                 if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName));
                 if (target != null && _targetOriginals.TryGetValue(target, out OfficeXmlNode original)) {
+                    _rewrittenTargets.Add(target.RootNamed(W, kind.RootName));
                     AppendInsertedStoryContent(root, original, target, part);
                     DeclareRequiredPrefixes(root, original);
                 }
@@ -330,6 +333,7 @@ namespace OfficeIMO.Word {
                 if (root.IsNone || !_targetOriginals.TryGetValue(part, out OfficeXmlNode original)) return;
 
                 foreach (OfficeXmlNode child in root.Children().ToList()) child.Remove();
+                _rewrittenTargets.Add(root);
                 if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName));
                 AppendInsertedStoryContent(root, original, part, part);
                 if (source != null) DeclareRequiredPrefixes(root, source.RootNamed(W, kind.RootName));
@@ -344,6 +348,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode to = twin.RootNamed(W, kind.RootName);
                 if (from.IsNone || to.IsNone) return;
 
+                _rewrittenTargets.Add(to);
                 foreach (OfficeXmlNode child in to.Children().ToList()) child.Remove();
                 foreach (OfficeXmlNode child in from.Children().ToList()) {
                     OfficeXmlNode copy = InsertRedlineCopy(to, child.Clone(preserveMarkup: true));
@@ -357,6 +362,7 @@ namespace OfficeIMO.Word {
             /// Appends <paramref name="sourceRoot"/>'s content as deleted, with its formatting and pictures.
             /// </summary>
             private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot) {
+                _copiedSources.Add(sourceRoot);
                 foreach (OfficeXmlNode child in sourceRoot.Children().ToList()) {
                     if (child.Is(W, "p")) {
                         container.Append(CreateDeletedStoryParagraph(container, child));
@@ -477,6 +483,17 @@ namespace OfficeIMO.Word {
             /// A story's last paragraph mark stays: resolving the revisions leaves its paragraph, and a story that is
             /// empty or ends with a table gets an empty paragraph after it.
             /// </summary>
+            /// <summary>Whether this pass copied <paramref name="sourceNode"/> into the redline as deleted content.</summary>
+            internal bool CopiedSource(OfficeXmlNode sourceNode) {
+                for (OfficeXmlNode node = sourceNode; node.Exists; node = node.Parent) {
+                    if (_copiedSources.Contains(node)) return true;
+                }
+                return false;
+            }
+
+            /// <summary>Whether this pass rewrote the target story whose root element is <paramref name="targetRoot"/> as inserted content.</summary>
+            internal bool RewroteTarget(OfficeXmlNode targetRoot) => _rewrittenTargets.Contains(targetRoot);
+
             /// <summary>
             /// Declares on <paramref name="root"/> the prefixes that copied compatibility branches require, as
             /// <paramref name="from"/> declares them: the copy leaves the source root's declarations behind.

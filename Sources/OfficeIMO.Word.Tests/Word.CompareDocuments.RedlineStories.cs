@@ -635,6 +635,38 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineDoesNotReportAHyperlinkOfADeletedHeaderAsUntracked() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_header_hyperlink_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                document.PageSetup.Header!.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/portal"));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_header_hyperlink_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_header_hyperlink_output.docx");
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                RevisionAuthor = "OfficeIMO Tests",
+                RevisionDate = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc),
+                TrackFeatureFindings = true
+            });
+
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Hyperlink && finding.ChangeKind == WordComparisonChangeKind.Deleted);
+            using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
+                Hyperlink link = Assert.Single(SectionHeaderPart(output, 0).Header!.Descendants<Hyperlink>());
+                Assert.Equal("Open portal", string.Concat(link.Descendants<DeletedRun>().Select(run => run.InnerText)));
+            }
+            Assert.DoesNotContain(result.Limitations, limitation => limitation.Code == "redline-report-only-findings");
+            AssertValidRedline(outputPath);
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();
