@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Description>Unified command-line interface for OfficeIMO document conversion, extraction, markup, provenance, output, intake, and capability discovery.</Description>
-    <VersionPrefix>3.6.2</VersionPrefix>
+    <VersionPrefix>4.0.0</VersionPrefix>
     <InformationalVersion Condition="'$(PackageVersion)' != ''">$(PackageVersion)</InformationalVersion>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
