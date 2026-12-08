@@ -32,6 +32,7 @@ namespace OfficeIMO.Word {
                             if (paragraph.Parent.Exists) throw new InvalidOperationException("The paragraph is already attached.");
                             wordParagraph.InsertDetached(this, ownedBody, GetBodyInsertionBoundary(ownedBody));
                         }
+                        WordRevisionRecorder.RecordInsertedParagraph(this, wordParagraph.ParagraphNode);
                         model.MarkChanged();
                         wordParagraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;
                         return wordParagraph;
@@ -47,6 +48,7 @@ namespace OfficeIMO.Word {
             if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
             WordParagraph.EnsureParagraphCanBeInserted(this, body, wordParagraph, "append a paragraph to the document body");
             InsertAuthoredBodyBlock(body, wordParagraph.ParagraphNode);
+            WordRevisionRecorder.RecordInsertedParagraph(this, wordParagraph.ParagraphNode);
             wordParagraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;
             return wordParagraph;
         }
@@ -417,6 +419,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode reference = index == paragraphs.Length ? GetBodyInsertionBoundary(body) : paragraphs[index];
             if (paragraph != null) paragraph.InsertDetached(this, body, reference);
             else body.InsertBefore(inserted, reference);
+            WordRevisionRecorder.RecordInsertedParagraph(this, result.ParagraphNode);
             _ownedModel?.MarkChanged();
             return result;
         }

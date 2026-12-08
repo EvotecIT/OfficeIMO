@@ -3122,3 +3122,7 @@ static OfficeIMO.Word.WordArtOptionsFluent.OutlineColor(this OfficeIMO.Word.Word
 static OfficeIMO.Word.WordArtOptionsFluent.OutlineWidth(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordArtOptions!
 static OfficeIMO.Word.WordArtOptionsFluent.Shadow(this OfficeIMO.Word.WordArtOptions! wordArtOptions, bool value = true) -> OfficeIMO.Word.WordArtOptions!
 static OfficeIMO.Word.WordArtOptionsFluent.Warp(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordArtOptions!
+OfficeIMO.Word.WordDocument.RevisionAuthor.get -> string!
+OfficeIMO.Word.WordDocument.RevisionAuthor.set -> void
+OfficeIMO.Word.WordDocumentScope.RevisionAuthor(string! value) -> OfficeIMO.Word.WordDocumentScope!
+static OfficeIMO.Word.WordDocumentFluent.RevisionAuthor(this OfficeIMO.Word.WordDocument! wordDocument, string! value) -> OfficeIMO.Word.WordDocument!

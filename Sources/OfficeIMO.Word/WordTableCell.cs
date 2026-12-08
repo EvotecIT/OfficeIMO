@@ -144,6 +144,7 @@ namespace OfficeIMO.Word {
                 RemoveExisting(ownedCell);
                 OfficeXmlNode inserted = WordTableXml.AppendContent(ownedCell, "p");
                 inserted.Append(inserted.CreateElement(W, "pPr"));
+                WordRevisionRecorder.RecordInsertedParagraph(_document, inserted);
                 WordParagraph attached = WordParagraph.Wrap(_document, inserted);
                 attached.Parent = this;
                 return attached;
@@ -160,6 +161,7 @@ namespace OfficeIMO.Word {
             RemoveExisting(cell);
             // A paragraph detached in another tree, such as the body's for a cell of a header table, is copied into the cell.
             paragraph.InsertDetached(_document, cell, WordTableXml.TerminalExtension(cell));
+            WordRevisionRecorder.RecordInsertedParagraph(_document, paragraph.ParagraphNode);
             paragraph.Parent = this;
             return paragraph;
 

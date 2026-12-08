@@ -63,11 +63,34 @@ namespace OfficeIMO.Word {
                     OfficeXmlNode visible = before.GetVisibleRun(run, out var updated);
                     VisibleRunNode = visible == run ? default : visible;
                     VisibleRunSourceChildren = updated;
+                } else if (_document.RecordsRevisions) {
+                    WriteTrackedText(run, value ?? string.Empty, sourceRuns);
                 } else {
                     WordOwnedText.Write(run, value ?? string.Empty, sourceRuns);
                 }
                 ApplyDefaultTableNumberAlignment();
             }
+        }
+
+        /// <summary>
+        /// Replaces run text as a tracked change: the old text is kept as deleted text before the run and the run with the
+        /// new text is marked inserted. Text the current author inserted is replaced in place; replacing field results
+        /// isn't recorded.
+        /// </summary>
+        private void WriteTrackedText(OfficeXmlNode run, string value, IReadOnlyList<OfficeXmlNode>? sourceRuns) {
+            IReadOnlyList<OfficeXmlNode> runs = sourceRuns ?? new[] { run };
+            if (WordRevisionRecorder.HasFieldMarkup(runs) ||
+                runs.All(source => WordRevisionRecorder.IsOwnInsertion(_document, source))) {
+                WordOwnedText.Write(run, value, sourceRuns);
+                return;
+            }
+            string current = string.Concat(runs.Select(source =>
+                source.Tree is { } tree && WordOwnedText.TryRead(tree, source.Node, out string text) ? text : ReadVisibleText(source)));
+            if (string.Equals(current, value.Replace("\r\n", "\n").Replace('\r', '\n'), StringComparison.Ordinal)) return;
+            OfficeXmlNode deleted = WordRevisionRecorder.CaptureReplacedText(_document, runs);
+            WordOwnedText.Write(run, value, sourceRuns);
+            if (!deleted.IsNone) run.Parent.InsertBefore(deleted, run);
+            if (value.Length > 0) WordRevisionRecorder.MarkInserted(_document, run);
         }
 
         private OfficeXmlNode ResolveTextSetterRun(out IReadOnlyList<OfficeXmlNode>? sourceRuns) {

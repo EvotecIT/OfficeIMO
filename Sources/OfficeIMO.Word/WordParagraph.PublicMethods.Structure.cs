@@ -27,6 +27,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <exception cref="InvalidOperationException"></exception>
         public void Remove() {
+            if (_document.RecordsRevisions && TryRecordRemoval()) return;
             _list?.RemoveItem(this);
             OfficeXmlNode paragraph = ParagraphNode;
             if (paragraph.IsNone)
@@ -77,6 +78,26 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// Records the removal as a tracked change: the run this paragraph wraps when the paragraph holds other runs, or
+        /// the whole paragraph and its mark otherwise. Content controls and equations are removed without a revision, as
+        /// is a paragraph the current author inserted.
+        /// </summary>
+        private bool TryRecordRemoval() {
+            OfficeXmlNode paragraph = ParagraphNode;
+            if (paragraph.IsNone || paragraph.Parent.IsNone || !InlineControl.IsNone || !InlineEquationNode.IsNone) return false;
+            List<OfficeXmlNode> runs = WordRevisionRecorder.LiveRuns(paragraph);
+            OfficeXmlNode run = InlineRunNode;
+            if (!run.IsNone && (runs.Count > 1 || !run.Ancestor(W, "hyperlink").IsNone)) {
+                WordRevisionRecorder.MarkDeleted(_document, run);
+                MarkInlineEdit(paragraph);
+                return true;
+            }
+            if (!WordRevisionRecorder.RecordRemovedParagraph(_document, paragraph)) return false;
+            MarkInlineEdit(paragraph);
+            return true;
+        }
+
+        /// <summary>
         /// Add paragraph right after existing paragraph.
         /// This can be useful to add empty lines, or moving cursor to next line
         /// </summary>
@@ -94,6 +115,7 @@ namespace OfficeIMO.Word {
             if (inserted.Parent.Exists) throw new InvalidOperationException("The supplied paragraph is already attached.");
             // A paragraph detached in another tree, such as the body's for a paragraph added in a header, is copied here.
             wordParagraph.InsertDetached(_document, source.Parent, source.NextSibling);
+            WordRevisionRecorder.RecordInsertedParagraph(_document, wordParagraph.ParagraphNode);
             MarkInlineEdit(source);
             wordParagraph.RefreshParent();
             return wordParagraph;
@@ -119,7 +141,8 @@ namespace OfficeIMO.Word {
             if (text != null) Wrap(_document, paragraph).Text = text;
             MarkInlineEdit(source);
             OfficeXmlNode attached = source.Parent.InsertBefore(paragraph, after ? source.NextSibling : source);
-            WordParagraph result = Wrap(_document, attached, attached.WElements("r").LastOrDefault());
+            WordRevisionRecorder.RecordInsertedParagraph(_document, attached);
+            WordParagraph result = Wrap(_document, attached, WordRevisionRecorder.LiveRuns(attached).LastOrDefault());
             result.RefreshParent();
             return result;
         }

@@ -199,13 +199,19 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets whether Word tracks revisions.</summary>
         public bool TrackRevisions {
             get => IsSettingEnabled("trackRevisions");
-            set => SetSettingPresence("trackRevisions", value);
+            set {
+                SetSettingPresence("trackRevisions", value);
+                _document.ResetRevisionRecording();
+            }
         }
 
         /// <summary>Gets or sets whether Word tracks formatting changes.</summary>
         public bool TrackFormatting {
             get => !IsSettingEnabled("doNotTrackFormatting");
-            set => SetSettingPresence("doNotTrackFormatting", !value);
+            set {
+                SetSettingPresence("doNotTrackFormatting", !value);
+                _document.ResetRevisionRecording();
+            }
         }
 
         /// <summary>Gets or sets whether Word tracks move operations.</summary>
