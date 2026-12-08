@@ -21,7 +21,10 @@ internal static class ExcelFormulaStorage {
         "BITLSHIFT", "BITRSHIFT", "WEIBULL.DIST", "ACOT", "ACOTH", "COT", "COTH",
         "CSC", "CSCH", "SEC", "SECH", "CONFIDENCE.NORM", "CONFIDENCE.T", "F.DIST",
         "F.DIST.RT", "F.INV", "F.INV.RT", "AGGREGATE", "CEILING.PRECISE", "FLOOR.PRECISE", "GAMMA",
-        "GAMMALN.PRECISE", "ERF.PRECISE", "ERFC.PRECISE"
+        "GAMMALN.PRECISE", "ERF.PRECISE", "ERFC.PRECISE", "IMCOSH", "IMCOT", "IMCSC", "IMCSCH", "IMSEC", "IMSECH",
+        "IMSINH", "IMTAN", "ARABIC", "BASE", "DECIMAL", "COMBINA", "MUNIT", "PERMUTATIONA", "BINOM.DIST.RANGE",
+        "BINOM.INV", "CHISQ.TEST", "F.TEST", "T.TEST", "Z.TEST", "HYPGEOM.DIST", "NEGBINOM.DIST", "SKEW.P",
+        "ARRAYTOTEXT", "VALUETOTEXT", "PERCENTOF"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
