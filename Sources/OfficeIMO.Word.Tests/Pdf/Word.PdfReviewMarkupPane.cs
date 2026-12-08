@@ -140,8 +140,11 @@ public partial class Word {
         Assert.DoesNotContain("AllMarkup", omitted.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void SaveAsPdf_CountsOnlyOmittedCommentsAsCrossingATable() {
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup)]
+    [InlineData(WordPdfMarkupView.Inline)]
+    [InlineData(WordPdfMarkupView.Final)]
+    public void SaveAsPdf_CountsOnlyOmittedCommentsAsCrossingATable(WordPdfMarkupView view) {
         using WordDocument document = WordDocument.Create();
         WordParagraph reviewed = document.AddParagraph("Reviewed");
         WordComment parent = reviewed.AddComment("Anna Smith", "AS", "Spans the table.");
@@ -154,8 +157,11 @@ public partial class Word {
         reference.Remove();
         after.ParagraphNode.Append(end);
         after.ParagraphNode.Append(reference);
-        // A reply with its own range on plain text is still drawn.
+        // A reply with its own range on plain text is still drawn. The markers that share the parent's range
+        // are taken out, so the reply keeps only its own.
         WordComment reply = parent.AddReply("Bob Jones", "BJ", "Answered here.");
+        RemoveCommentMarkers(reviewed.ParagraphNode, reply.Id!);
+        RemoveCommentMarkers(after.ParagraphNode, reply.Id!);
         WordParagraph answered = document.AddParagraph("Answered");
         OfficeXmlNode answeredNode = answered.ParagraphNode;
         OfficeXmlNode start = answeredNode.CreateElement(WordXml.W, "commentRangeStart");
@@ -167,13 +173,31 @@ public partial class Word {
         referenceRun.Append(referenceRun.CreateElement(WordXml.W, "commentReference")).SetAttribute(WordXml.W, "id", reply.Id);
         document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Left out.");
 
-        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup }, out OfficeConversionReport report);
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = view }, out OfficeConversionReport report);
 
-        // The parent and the header comment are left out; only the parent crosses the table.
+        // Only the parent crosses the table, in every view: All Markup draws the reply, so it is not counted with it.
         var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
-        Assert.StartsWith("2 comment(s)", omitted.Message, StringComparison.Ordinal);
         Assert.Contains(" 1 of them cross a table boundary", omitted.Message, StringComparison.Ordinal);
-        Assert.Contains("comments in headers, footers and notes are left out", omitted.Message, StringComparison.Ordinal);
+        if (view == WordPdfMarkupView.AllMarkup) {
+            // The parent and the header comment are left out.
+            Assert.StartsWith("2 comment(s)", omitted.Message, StringComparison.Ordinal);
+            Assert.Contains("comments in headers, footers and notes are left out", omitted.Message, StringComparison.Ordinal);
+        } else {
+            // No balloon is drawn, and All Markup would show the reply.
+            Assert.StartsWith("3 comment(s)", omitted.Message, StringComparison.Ordinal);
+            Assert.Contains("set Markup to AllMarkup", omitted.Message, StringComparison.Ordinal);
+        }
+    }
+
+    private static void RemoveCommentMarkers(OfficeXmlNode paragraph, string id) {
+        var markers = new List<OfficeXmlNode>();
+        for (OfficeXmlNode child = paragraph.FirstChild; !child.IsNone; child = child.NextSibling) {
+            OfficeXmlNode marker = child.Is(WordXml.W, "r") ? child.Child(WordXml.W, "commentReference") : child;
+            if (marker.Is(WordXml.W, "commentRangeStart") || marker.Is(WordXml.W, "commentRangeEnd") || marker.Is(WordXml.W, "commentReference")) {
+                if (marker.WAttr("id") == id) markers.Add(child);
+            }
+        }
+        foreach (OfficeXmlNode marker in markers) marker.Remove();
     }
 
     [Fact]

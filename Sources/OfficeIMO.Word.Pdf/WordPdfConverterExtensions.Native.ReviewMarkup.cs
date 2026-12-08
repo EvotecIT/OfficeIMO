@@ -268,15 +268,17 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             /// <summary>
-            /// The number of omitted body comments, replies included, that no markup view can show because their range,
-            /// or the range of the comment they answer, crosses a table boundary. Comments the pane draws are not
-            /// counted, so a reply with its own range under a crossing comment stays out of the subtotal.
+            /// The number of body comments, replies included, that no markup view can show because their range, or the
+            /// range of the comment they answer, crosses a table boundary. Comments the All Markup pane can draw are not
+            /// counted in any view, so a reply with its own range under a crossing comment stays out of the subtotal.
             /// </summary>
             internal static int CountCommentsCrossingTables(WordDocument document, NativeReviewMarkup? markup) {
                 OfficeXmlNode body = document.BodyNode();
                 if (body.IsNone) return 0;
                 var crossing = new HashSet<string>(FindCommentsCrossingTables(body), StringComparer.Ordinal);
                 if (crossing.Count == 0) return 0;
+                // Eligibility comes from the All Markup pane, not from the selected view, which may draw no balloons.
+                NativeReviewMarkup pane = markup is { ShowsCommentsInPane: true } ? markup : new NativeReviewMarkup(document, WordPdfMarkupView.AllMarkup);
                 List<WordComment> comments = document.Comments.Where(comment => comment.Id != null).ToList();
                 var byId = new Dictionary<string, WordComment>(StringComparer.Ordinal);
                 var byParagraph = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -312,7 +314,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 int count = 0;
                 foreach (WordComment comment in comments)
-                    if (markup?.IsCommentShown(comment.Id!) != true && Crosses(comment.Id!)) count++;
+                    if (!pane.IsCommentShown(comment.Id!) && Crosses(comment.Id!)) count++;
                 return count;
             }
 
