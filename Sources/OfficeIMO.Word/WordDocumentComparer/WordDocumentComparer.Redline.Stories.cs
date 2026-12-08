@@ -225,7 +225,12 @@ namespace OfficeIMO.Word {
                 if (paired) {
                     // The comparison read the part this one repeats: give it the same revisions.
                     if (targetKeys.Twins.TryGetValue(target, out WordPartView? keyedPart) && copiedTwins.Add(target)) {
-                        CopyRunningStory(kind, keyedPart, target);
+                        if (HaveSameOriginal(keyedPart, target)) {
+                            CopyRunningStory(kind, keyedPart, target);
+                        } else if (sourceKey != null ? _trackedDeletedParts.Contains(sourceKey) : _trackedInsertedParts.Contains(targetKey)) {
+                            // Same text, other formatting: the twin keeps its own markup, with the source story deleted before it.
+                            RewriteRunningStory(kind, target, source);
+                        }
                     }
                     return false;
                 }
@@ -269,6 +274,26 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode before = section.FirstChild;
                 while (before.Exists && (before.Is(W, "headerReference") || before.Is(W, "footerReference"))) before = before.NextSibling;
                 section.InsertBefore(reference, before);
+            }
+
+            /// <summary>Whether two target parts held the same markup before the redline changed either.</summary>
+            private bool HaveSameOriginal(WordPartView first, WordPartView second) =>
+                _targetOriginals.TryGetValue(first, out OfficeXmlNode firstOriginal) &&
+                _targetOriginals.TryGetValue(second, out OfficeXmlNode secondOriginal) &&
+                firstOriginal.OuterXmlPreservingMarkup().SequenceEqual(secondOriginal.OuterXmlPreservingMarkup());
+
+            /// <summary>
+            /// Rewrites <paramref name="part"/> in place as <paramref name="source"/>'s content deleted and the part's own
+            /// original content inserted.
+            /// </summary>
+            private void RewriteRunningStory(RunningStoryKind kind, WordPartView part, WordPartView? source) {
+                OfficeXmlNode root = part.RootNamed(W, kind.RootName);
+                if (root.IsNone || !_targetOriginals.TryGetValue(part, out OfficeXmlNode original)) return;
+
+                foreach (OfficeXmlNode child in root.Children().ToList()) child.Remove();
+                if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName), source, part);
+                AppendInsertedStoryContent(root, original, part, part);
+                EndStory(root);
             }
 
             /// <summary>Gives <paramref name="twin"/> the content of <paramref name="keyedPart"/>, with its revisions and relationships.</summary>
@@ -315,11 +340,13 @@ namespace OfficeIMO.Word {
                         OfficeXmlNode paragraph = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
                         CopyStoryRelationships(paragraph, originalPart, part);
                         TrackInsertedParagraphContent(paragraph, _options);
+                        TrackUntrackedRunsAsInserted(paragraph);
                         TrackParagraphMark(paragraph, "ins", _options);
                     } else if (child.Is(W, "tbl")) {
                         OfficeXmlNode table = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
                         CopyStoryRelationships(table, originalPart, part);
                         RewriteTableWithTrackedText(table, trackInserted: true, _options);
+                        TrackUntrackedRunsAsInserted(table);
                         RemoveEmptyWordColorAttributes(table);
                     } else if (child.Is(W, "sdt")) {
                         AppendInsertedStoryContent(container, child.Child(W, "sdtContent"), originalPart, part);
@@ -327,6 +354,27 @@ namespace OfficeIMO.Word {
                         AppendInsertedStoryContent(container, child, originalPart, part);
                     }
                 }
+            }
+
+            /// <summary>
+            /// Puts the runs the text pass left alone, such as pictures, in an insertion: the image pass ran before this
+            /// story existed, so nothing else tracks them and rejecting the revisions would keep them.
+            /// </summary>
+            private void TrackUntrackedRunsAsInserted(OfficeXmlNode content) {
+                foreach (OfficeXmlNode run in content.DescendantElements(W, "r").ToList()) {
+                    if (IsInRevision(run, content)) continue;
+                    OfficeXmlNode inserted = run.Parent.InsertBefore(run.CreateElement(W, "ins"), run);
+                    SetRevisionAttributes(inserted, _options.RevisionAuthor, _options.RevisionDate ?? DateTime.Now);
+                    run.Tree!.MoveWithLeadingMarkup(run.Node, inserted.Node, OfficeXmlTree.NoNode);
+                }
+            }
+
+            private static bool IsInRevision(OfficeXmlNode node, OfficeXmlNode stop) {
+                for (OfficeXmlNode parent = node.Parent; parent.Exists && parent != stop; parent = parent.Parent) {
+                    if (parent.Is(W, "ins") || parent.Is(W, "del") || parent.Is(W, "moveTo") || parent.Is(W, "moveFrom")) return true;
+                }
+
+                return false;
             }
 
             /// <summary>
