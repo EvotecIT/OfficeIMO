@@ -51,6 +51,26 @@ namespace OfficeIMO.Tests {
             Assert.Single(main.Document.Descendants<HeaderReference>());
         }
         [Fact]
+        public void UnlinkingAHeaderGivesItsCopyOwnBookmarks() {
+            byte[] saved;
+            using (var document = WordDocument.Create()) {
+                document.AddParagraph("First section");
+                document.Sections[0].PageSetup.Header.AddParagraph("Shared header").AddBookmark("HeaderMark");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section");
+                second.PageSetup.LinkHeaderToPrevious(WordHeaderFooterType.Default, linked: false);
+                saved = document.ToBytes();
+            }
+
+            using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+            BookmarkStart[] bookmarks = package.MainDocumentPart!.HeaderParts
+                .SelectMany(part => part.Header.Descendants<BookmarkStart>()).ToArray();
+            Assert.Equal(2, bookmarks.Length);
+            Assert.Equal(2, bookmarks.Select(bookmark => bookmark.Name!.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Equal(2, bookmarks.Select(bookmark => bookmark.Id!.Value).Distinct().Count());
+        }
+
+        [Fact]
         public void UnlinkingAHeaderWithAPictureAndChartGivesTheCopyItsOwnIdentifiersAndChart() {
             byte[] saved;
             using (var document = WordDocument.Create()) {

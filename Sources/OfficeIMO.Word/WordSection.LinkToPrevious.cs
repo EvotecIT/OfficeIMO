@@ -34,6 +34,8 @@ public partial class WordSection {
             TryAddOwnedStory(header, token);
             return;
         }
+        // Identifiers in use are read before the copy exists, so its bookmarks and paragraphs get their own.
+        var identifiers = new WordDocumentMerge.DestinationIdentifiers(WordPackageView.For(_document).Main!);
         string name = header ? "header" : "footer";
         string copy = model.Package.NumberedPartName("/word/" + name, ".xml");
         model.Package.CreateBinaryPart(copy, model.Package.GetContentType(source), model.Package.ReadPartBytes(source));
@@ -51,9 +53,11 @@ public partial class WordSection {
                 model.Package.AddRelationship(copy, relationship.Type, relationship.Target, relationship.IsExternal, relationship.Id);
             }
         }
-        // Drawing and content control identifiers are unique across the document, so the copy gets its own.
+        // Drawing, content control, bookmark and paragraph identifiers are unique across the document, so the copy gets its own.
         OfficeXmlTree story = model.Package.GetXml(copy);
         OfficeXmlNode storyRoot = new(story, story.Root);
+        WordDocumentMerge.RemapBookmarks(new[] { storyRoot }, identifiers);
+        WordDocumentMerge.RemapParagraphIds(new[] { storyRoot }, identifiers);
         WordDrawingIdAllocator.Reassign(_document, storyRoot);
         _document.AssignNewSdtIds(storyRoot);
         ReadOwnedStories(model);
