@@ -37,20 +37,26 @@ internal static partial class ArchiveReaderAdapter {
         var effectiveZipOptions = zipOptions ?? new ArchiveTraversalOptions();
         ReaderArchiveOptions archiveOptions = Normalize(readerArchiveOptions);
         ReaderInputLimits.EnforceFileSize(zipPath, effectiveReaderOptions.MaxInputBytes);
-        using var fs = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        Stream archiveStream = ReaderInputLimits.EnsureSeekableReadStream(fs, InputLimit(effectiveReaderOptions, archiveOptions),
-            cancellationToken, out bool ownsArchiveStream);
-        try {
-            var source = BuildArchiveSourceMetadataFromPath(zipPath, archiveStream, effectiveReaderOptions.ComputeHashes);
-            var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken);
-            foreach (var chunk in ReadContainer(archiveStream, source.Path, nestedDepth: 0,
-                         archiveOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
-                yield return chunk;
-            }
-            context.PublishSkippedMembers();
-        } finally {
-            if (ownsArchiveStream) archiveStream.Dispose();
+        // The archive is read in place, without a copy: only its directory and the selected members are read. Other
+        // processes may keep reading or writing the file, so a change in its length or write time during the read fails it.
+        using var archiveStream = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        ReaderInputLimits.EnforceSeekableStreamSize(archiveStream, InputLimit(effectiveReaderOptions, archiveOptions));
+        long length = archiveStream.Length;
+        DateTime lastWrite = File.GetLastWriteTimeUtc(zipPath);
+        var source = BuildArchiveSourceMetadataFromPath(zipPath, archiveStream, effectiveReaderOptions.ComputeHashes);
+        var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken);
+        foreach (var chunk in ReadContainer(archiveStream, source.Path, nestedDepth: 0,
+                     archiveOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
+            ThrowIfChanged(zipPath, archiveStream, length, lastWrite);
+            yield return chunk;
         }
+        ThrowIfChanged(zipPath, archiveStream, length, lastWrite);
+        context.PublishSkippedMembers();
+    }
+
+    private static void ThrowIfChanged(string path, FileStream stream, long length, DateTime lastWrite) {
+        if (stream.Length != length || File.GetLastWriteTimeUtc(path) != lastWrite)
+            throw new IOException($"Archive file '{path}' changed while it was being read.");
     }
 
     /// <summary>Reads supported files from an archive stream and emits normalized chunks.</summary>
