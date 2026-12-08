@@ -640,7 +640,7 @@ namespace OfficeIMO.Word.Pdf {
                             nested = element.WChild("sdtContent");
                         }
                     }
-                } else if (element.IsW("customXml")) {
+                } else if (element.IsW("customXml") || element.IsW("smartTag")) {
                     nested = element;
                 } else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) {
                     nested = revision;

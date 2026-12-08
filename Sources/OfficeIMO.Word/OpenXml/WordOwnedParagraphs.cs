@@ -155,6 +155,7 @@ internal static class WordOwnedParagraphs {
                 case "ins":
                 case "moveTo":
                 case "customXml":
+                case "smartTag":
                     foreach (OfficeXmlNode child in element.SelectedChildren()) AppendInline(child, depth + 1);
                     break;
                 case "bookmarkStart":
@@ -203,14 +204,14 @@ internal static class WordOwnedParagraphs {
 
     /// <summary>
     /// Whether the paragraph's inline content holds a deletion, looking through the wrappers that paragraph
-    /// projection enters without a handle of their own (<c>w:ins</c>, <c>w:moveTo</c> and <c>w:customXml</c>).
+    /// projection enters without a handle of their own (<c>w:ins</c>, <c>w:moveTo</c>, <c>w:customXml</c> and <c>w:smartTag</c>).
     /// </summary>
     private static bool HasDeletedRevisionContent(OfficeXmlNode container, int depth = 0) {
         if (depth >= 128) return false;
         foreach (OfficeXmlNode child in container.SelectedChildren()) {
             if (child.NamespaceId != W) continue;
             if (child.LocalName is "del" or "moveFrom") return true;
-            if (child.LocalName is "ins" or "moveTo" or "customXml" && HasDeletedRevisionContent(child, depth + 1)) return true;
+            if (child.LocalName is "ins" or "moveTo" or "customXml" or "smartTag" && HasDeletedRevisionContent(child, depth + 1)) return true;
         }
         return false;
     }
