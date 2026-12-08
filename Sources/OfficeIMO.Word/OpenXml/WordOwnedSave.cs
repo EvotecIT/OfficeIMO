@@ -4,10 +4,9 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>
-/// The changes a load and save through the SDK path make to a document the owned layer holds, applied to the owned
-/// package so both paths write the same XML: a body without final section properties gets Word's default ones, section
-/// breaks without a revision identifier get one, the final section properties move before trailing extensions, and
-/// absolute relationship targets become relative, as Word writes them.
+/// The changes a save makes to the package so saved files keep the shape 3.x wrote: a body without final section
+/// properties gets Word's default ones, section breaks without a revision identifier get one, the final section
+/// properties move before trailing extensions, and absolute relationship targets become relative, as Word writes them.
 /// </summary>
 internal static class WordOwnedSave {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
@@ -58,8 +57,8 @@ internal static class WordOwnedSave {
     }
 
     /// <summary>
-    /// Appends Word's default section properties to a body that has none, as the SDK path does when it loads such a
-    /// document: Letter paper with Normal margins and a new revision identifier.
+    /// Appends Word's default section properties to a body that has none, so saved files keep the shape 3.x wrote:
+    /// Letter paper with Normal margins and a new revision identifier.
     /// </summary>
     internal static void EnsureBodySectionProperties(WordPackageModel model) {
         if (EnsureBodySectionProperties(model.Document, model.Body)) model.MarkChanged();
@@ -88,8 +87,8 @@ internal static class WordOwnedSave {
         return true;
     }
 
-    // The SDK path gives each section break it loads a revision identifier when it has none. After hidden-data removal
-    // took them out, the SDK path saves without them.
+    // Each section break without a revision identifier gets one, as 3.x wrote them. After hidden-data removal took
+    // them out, the document saves without them.
     private static void EnsureSectionRevisionIds(WordPackageModel model) {
         if (model.RevisionIdentifiersRemoved) return;
         OfficeXmlTree document = model.Document;
@@ -113,8 +112,7 @@ internal static class WordOwnedSave {
 
     /// <summary>
     /// Puts picture bullets, abstract numberings and numbering instances in schema order when they are out of it, as
-    /// the SDK path's save does. Other elements, such as <c>w:numIdMacAtCleanup</c>, stay after them; the SDK path drops
-    /// those, Word keeps them.
+    /// 3.x saved them. Other elements, such as <c>w:numIdMacAtCleanup</c>, stay after them, as Word keeps them.
     /// </summary>
     private static void OrderNumbering(WordPackageModel model) {
         string? part = RelatedParts(model, WordPackageView.NumberingRelationshipType).FirstOrDefault();

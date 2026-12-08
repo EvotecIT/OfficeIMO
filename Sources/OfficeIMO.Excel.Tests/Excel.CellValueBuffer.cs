@@ -197,6 +197,35 @@ namespace OfficeIMO.Tests {
             Assert.Equal(Widths(materializeFirst: true), Widths(materializeFirst: false));
         }
 
+        // The first date after the cells mirrored to the worksheet adds the date format; AutoFit measures the date, not its serial.
+        [Fact]
+        public void CellValueBuffer_AutoFitMeasuresADateThatAddsItsFormat() {
+            static double[] Widths(bool materializeFirst) {
+                using ExcelDocument document = CreateBufferedWorkbook();
+                ExcelSheet sheet = document.AddSheet("Data");
+                for (int row = 1; row <= 5000; row++) {
+                    sheet.Cell(row, 1).Value(row);
+                }
+
+                sheet.Cell(5001, 2).Value(new DateTime(2024, 12, 31));
+                if (materializeFirst) {
+                    sheet.MaterializePendingDirectCellValues();
+                }
+
+                sheet.AutoFitColumns();
+                Assert.Equal(!materializeFirst, document.HasPendingDirectCellValues);
+                using var output = new MemoryStream();
+                document.Save(output);
+                output.Position = 0;
+                using ExcelDocument reopened = ExcelDocument.Load(output);
+                return reopened.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Column>()
+                    .Select(column => column.Width!.Value)
+                    .ToArray();
+            }
+
+            Assert.Equal(Widths(materializeFirst: true), Widths(materializeFirst: false));
+        }
+
         private static CellFormat FormatOf(ExcelDocument document, string reference) {
             var workbookPart = document.SdkSnapshot().WorkbookPart!;
             ExcelGridCell cell = ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData())

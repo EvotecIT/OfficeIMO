@@ -795,7 +795,6 @@ These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel]
 - [ ] Read and edit custom geometry paths and the adjustment values of preset shapes.
 - [ ] Read and replace the poster frame of an existing video.
 - [ ] Extend SmartArt authoring beyond the seven basic layouts.
-- [ ] Define and test what happens when a loaded encrypted presentation is saved without a password: it should stay encrypted unless the caller removes the password explicitly.
 
 ## Document-format depth
 

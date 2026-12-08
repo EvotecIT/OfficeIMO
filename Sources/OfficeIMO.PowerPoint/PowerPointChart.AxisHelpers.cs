@@ -158,7 +158,7 @@ namespace OfficeIMO.PowerPoint {
                 return this;
             }
 
-            // A value axis keeps its extension list in its own type, which the SDK lookup never found: new units go last.
+            // A value axis's c:extLst is not the generic extension list new elements go before: new units go last.
             OfficeXmlNode displayUnits = GetOrAppend(axis, CNs, "dispUnits");
             configureUnits(displayUnits);
             ApplyDisplayUnitsLabel(displayUnits, showLabel, labelText);
@@ -317,7 +317,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void ValidateEffectiveAxisScale(OfficeXmlNode scaling, double? minimum, double? maximum, bool? logScale, double? logBase) {
-            // A kept bound that can't be read throws, as the SDK's typed value did; a missing one is automatic.
+            // A kept bound that can't be read throws; a missing one is automatic.
             double? effectiveMinimum = minimum ?? OfficeChartXml.DoubleVal(scaling.Child(CNs, "min"));
             double? effectiveMaximum = maximum ?? OfficeChartXml.DoubleVal(scaling.Child(CNs, "max"));
             if (effectiveMinimum != null && effectiveMaximum != null && effectiveMinimum.Value >= effectiveMaximum.Value) {

@@ -21,8 +21,11 @@ namespace OfficeIMO.Word {
             return note;
         }
 
-        /// <summary>Distinguishes ordinary notes, whose type defaults to normal, from special separator stories.</summary>
-        /// <summary>Whether a <c>w:footnote</c> or <c>w:endnote</c> is an ordinary note; a type the SDK doesn't parse throws as it does.</summary>
+        /// <summary>
+        /// Whether a <c>w:footnote</c> or <c>w:endnote</c> is an ordinary note, whose type defaults to normal. Separator,
+        /// continuation separator and continuation notice stories return false; an unrecognized type throws
+        /// <see cref="FormatException"/>.
+        /// </summary>
         internal static bool IsOrdinary(OfficeXmlNode note) {
             string? type = note.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.WordprocessingML, "type");
             switch (type) {

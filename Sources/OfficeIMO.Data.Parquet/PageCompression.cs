@@ -120,7 +120,8 @@ internal static class Snappy {
         // A block never grows beyond its length plus one literal header per 60 bytes and the length prefix.
         long bound = 32L + length + length / 6;
         if (output.Capacity < bound) output.Capacity = (int)Math.Min(bound, int.MaxValue);
-        output.SetLength(output.Capacity);
+        // Only this page's bound is exposed: extending to the retained capacity would clear all of it on every page.
+        output.SetLength((int)Math.Min(bound, int.MaxValue));
         byte[] buffer = output.GetBuffer();
         int at = 0;
         for (uint rest = (uint)length; ; rest >>= 7) {

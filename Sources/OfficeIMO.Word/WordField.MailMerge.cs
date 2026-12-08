@@ -24,7 +24,6 @@ namespace OfficeIMO.Word {
                 _simpleField.Remove();
             } else {
                 foreach (OfficeXmlNode run in _runs) run.Remove();
-                _replaceSdkRuns?.Invoke(replacement);
             }
             _runs.Clear();
             _runs.Add(replacement);

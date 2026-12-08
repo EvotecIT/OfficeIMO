@@ -7,7 +7,7 @@ internal static partial class PdfWriter {
     /// the request-sized residual expansion tier. Does not measure, shape or consume runs.
     /// </summary>
     private static bool PreferWordExpansionBreak(IReadOnlyList<RichSeg> preceding,
-        IReadOnlyList<RichSeg> candidate, double precedingNaturalWidth, double candidateNaturalWidth,
+        double candidateCapacity, double precedingNaturalWidth, double candidateNaturalWidth,
         double availableWidth) {
         double expansion = availableWidth - precedingNaturalWidth;
         double compression = candidateNaturalWidth - availableWidth;
@@ -19,7 +19,7 @@ internal static partial class PdfWriter {
         double preferred = 0D;
         for (int index = WordCompressionStart(preceding); index < preceding.Count; index++)
             preferred += WordPreferredExpansionCapacity(preceding[index]);
-        double capacity = MeasureWordCompressionCapacity(candidate);
+        double capacity = candidateCapacity;
         if (!IsFiniteWordBreakMetric(preferred) || !IsFiniteWordBreakMetric(capacity) ||
             preferred <= 0D || capacity <= 0D) return false;
 

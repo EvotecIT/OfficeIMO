@@ -119,7 +119,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-Optional Word redline, Excel findings workbook or visual HTML gallery.
+Optional output: for Word, the difference document with tracked changes (or a report, through the options); for Excel, a findings workbook; with -Visual, an HTML gallery.
 
 ```yaml
 Type: String

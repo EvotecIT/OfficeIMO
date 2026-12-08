@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
         //     Represents a chart on a slide.
         public partial class PowerPointChart : PowerPointShape {
-        /// <summary>The series type a <c>c:ser</c> is, from the chart group that holds it, as the SDK types it.</summary>
+        /// <summary>The series type a <c>c:ser</c> is, from the chart group that holds it.</summary>
         private enum ChartSeriesKind {
             None,
             Bar,
@@ -206,8 +206,8 @@ namespace OfficeIMO.PowerPoint {
         private static void ReplaceAxisChild(OfficeXmlNode axis, string localName, string value) =>
             OfficeChartXml.SetOrdered(axis, axis.CreateVal(CNs, localName, value), AxisOrder(axis));
 
-        // The SDK looked the axis c:spPr up as the chart space's shape properties type, which an axis never holds, so it
-        // isn't among the elements new gridlines go before.
+        // The axis c:spPr is not among the elements new gridlines go before, which keeps the order earlier versions
+        // wrote.
         private static OfficeXmlNode InsertAxisGridlines(OfficeXmlNode axis, string gridlinesName) {
             OfficeXmlNode insertBefore = gridlinesName == "majorGridlines" ? axis.Child(CNs, "minorGridlines") : default;
             if (insertBefore.IsNone) {

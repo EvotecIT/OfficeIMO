@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Xml;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Office2010.Word;
 using OfficeIMO.Word;
@@ -61,6 +63,40 @@ public sealed class HtmlWordMarkupPlacementTests {
 
         Assert.Equal(expected, actual);
         Assert.Contains("old wording", actual, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void XmlCommentsCountTowardTheElementLimit() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("Counted");
+        int limit = 1;
+        while (!ExportsWithin(document, limit)) limit++;
+
+        paragraph.Edit(sdkParagraph => sdkParagraph.AppendChild(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--note-->")));
+
+        Assert.False(ExportsWithin(document, limit));
+        Assert.True(ExportsWithin(document, limit + 1));
+    }
+
+    [Fact]
+    public void AddingHtmlToACellKeepsAParagraphHoldingAnXmlComment() {
+        using var document = WordDocument.Create();
+        WordTable table = document.AddTable(1, 1);
+        WordTableCell cell = table.Rows[0].Cells[0];
+        cell.Edit(sdkCell => sdkCell.Elements<W.Paragraph>().Single().AppendChild(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--keep-->")));
+
+        cell.AddHtml("<p>Added</p>");
+
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XDocument saved;
+        using (var package = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read))
+        using (Stream part = package.GetEntry("word/document.xml")!.Open()) {
+            saved = XDocument.Load(part);
+        }
+        List<XElement> paragraphs = saved.Descendants(w + "tc").Single().Elements(w + "p").ToList();
+        Assert.Equal(2, paragraphs.Count);
+        Assert.Equal("keep", Assert.Single(paragraphs[0].Nodes().OfType<XComment>()).Value);
+        Assert.Equal("Added", paragraphs[1].Value);
     }
 
     private static bool ExportsWithin(WordDocument document, int limit) {

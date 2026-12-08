@@ -4,9 +4,8 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
-    /// The paragraph's elements as <see cref="OfficeXmlNode"/> handles: in OfficeIMO's own tree while the document works
-    /// without the Open XML SDK, or the SDK's elements once the SDK holds it. Formatting members read and edit through
-    /// these, so each has one implementation for both.
+    /// The paragraph's elements as <see cref="OfficeXmlNode"/> handles in the document's own tree. Formatting members
+    /// read and edit through these.
     /// </summary>
     public partial class WordParagraph {
         /// <summary>The paragraph element.</summary>

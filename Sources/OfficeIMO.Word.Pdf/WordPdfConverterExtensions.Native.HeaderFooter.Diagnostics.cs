@@ -815,11 +815,44 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeSharedContentControlName(OfficeXmlNode sdtRun, string property, string name) {
             OfficeXmlNode root = sdtRun;
             while (root.Parent.Exists) root = root.Parent;
-            int count = 0;
+            if (NativeContentControlNameCounts.Value is { } index) {
+                // Within a conversion each part's names are counted once, so naming every control stays linear.
+                if (!index.TryGetValue(root, out Dictionary<(string Property, string Name), int>? counts)) {
+                    counts = new Dictionary<(string Property, string Name), int>();
+                    foreach (OfficeXmlNode other in root.Descendants(WordXml.W, "sdtPr")) {
+                        foreach (string key in NativeContentControlNameProperties) {
+                            if (other.WChild(key).WVal() is string value) {
+                                counts.TryGetValue((key, value), out int seen);
+                                counts[(key, value)] = seen + 1;
+                            }
+                        }
+                    }
+                    index[root] = counts;
+                }
+                return counts.TryGetValue((property, name), out int count) && count > 1;
+            }
+            int found = 0;
             foreach (OfficeXmlNode other in root.Descendants(WordXml.W, "sdtPr")) {
-                if (other.WChild(property).WVal() == name && ++count > 1) return true;
+                if (other.WChild(property).WVal() == name && ++found > 1) return true;
             }
             return false;
+        }
+
+        private static readonly string[] NativeContentControlNameProperties = { "tag", "alias" };
+
+        private static readonly System.Threading.AsyncLocal<Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>?> NativeContentControlNameCounts = new();
+
+        private sealed class NativeContentControlNameScope : IDisposable {
+            private readonly Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>? _previous;
+            internal NativeContentControlNameScope(Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>? previous) => _previous = previous;
+            public void Dispose() => NativeContentControlNameCounts.Value = _previous;
+        }
+
+        /// <summary>Counts shared content-control names once per part for one conversion of an unchanging snapshot.</summary>
+        private static IDisposable UseNativeContentControlNameIndex() {
+            Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>? previous = NativeContentControlNameCounts.Value;
+            NativeContentControlNameCounts.Value = new Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>();
+            return new NativeContentControlNameScope(previous);
         }
 
 

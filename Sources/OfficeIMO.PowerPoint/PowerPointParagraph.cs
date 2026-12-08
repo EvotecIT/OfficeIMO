@@ -98,7 +98,7 @@ namespace OfficeIMO.PowerPoint {
         private void MarkEdited() => OwnerPartRef.MarkEdited();
 
         // A run wrapper for a child of this paragraph, bound the same way the paragraph is.
-        // A node taken from the package tree binds by its place there, even when the SDK opened after it was taken.
+        // A node taken from the package tree binds by its place there.
         private PowerPointTextRun RunFor(OfficeXmlNode element) =>
             _packageSlide != null && element.Tree != null
                 ? new PowerPointTextRun(_packageSlide, element.Tree, element.Node)

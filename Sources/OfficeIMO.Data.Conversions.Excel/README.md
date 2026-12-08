@@ -12,6 +12,7 @@ dotnet add package OfficeIMO.Data.Conversions.Excel
 
 ```csharp
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using OfficeIMO.Data.Conversions;
 using OfficeIMO.Excel;
 
@@ -33,14 +34,14 @@ using FileStream orders = File.OpenRead("orders.json");
 OfficeConversionReport imported = report["Orders"].ImportData(orders, DataFormat.Json, startRow: 3, startColumn: 2);
 
 // XML written by ToXml has rows under root/item; Select picks them.
-XDocument q3 = workbook["Q3"].ToXml(new DataConversionOptions { Range = "A1:F200" });
-report["Q3"].ImportData(q3, options: new DataConversionOptions { Select = "root.item" });
+XDocument q3Xml = workbook["Q3"].ToXml(new DataConversionOptions { Range = "A1:F200" });
+report["Q3"].ImportData(q3Xml, options: new DataConversionOptions { Select = "root.item" });
 report.Save();
 ```
 
 ## Convert files and streams
 
-`ExcelDataFormats.Provider` lets `DataConversion.Convert` read and write XLSX (with XLSM, XLTX, XLTM and XLAM input), XLSB and XLS. CSV and TSV hold one sheet, the first unless `Sheet` names another; JSON, YAML, TOML and XML hold every sheet keyed by name. Between Excel formats the whole workbook is converted.
+`ExcelDataFormats.Provider` lets `DataConversion.Convert` read and write XLSX (with XLSM, XLTX, XLTM and XLAM input), XLSB and XLS. CSV and TSV hold one sheet, the first unless `Sheet` names another; JSON, YAML, TOML and XML hold every sheet keyed by name; a workbook with one sheet, or a conversion where `Sheet` names one, gives that sheet's rows without the name key. Between Excel formats the whole workbook is converted; a macro-enabled workbook saved as XLSX loses its VBA project, which the report lists as a loss.
 
 ```csharp
 var options = new DataConversionOptions { Formats = { ExcelDataFormats.Provider } };

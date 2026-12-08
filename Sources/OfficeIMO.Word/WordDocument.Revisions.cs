@@ -132,37 +132,82 @@ namespace OfficeIMO.Word {
                 .Where(candidate => scope.IsNone || candidate.Element == scope || candidate.Element.IsInside(scope))
                 .ToList();
 
+            // Range markers bracket a move or a custom XML change; they go with it but are not revisions of their own.
             WordRevisionInfo[] matchedInfo = matches
+                .Where(candidate => !IsRevisionRangeMarker(candidate.Element))
                 .Select((candidate, index) => candidate.ToInfo(index))
                 .ToArray();
 
             if (matches.Count != 0) MarkRevisionMutation();
+            var paragraphJoins = new List<OfficeXmlNode>();
             foreach (RevisionCandidate match in matches) {
                 if (match.Element.Parent.Exists && match.Element.IsInside(match.Story)) {
-                    ApplyRevisionOperation(operation, match, filter);
+                    ApplyRevisionOperation(operation, match, filter, paragraphJoins);
                 }
+            }
+            foreach (OfficeXmlNode paragraph in paragraphJoins) {
+                if (paragraph.IsAttached) RemoveParagraphMark(paragraph);
             }
 
             return new WordRevisionOperationReport(operation, matchedInfo);
         }
 
+        /// <summary>
+        /// Every tracked change in the parts that can hold one: the body, headers, footers, notes, comments, style
+        /// definitions and numbering definitions. Previous properties stored inside a property change are not live
+        /// content, so marks inside them are left to the change that holds them.
+        /// </summary>
         private List<RevisionCandidate> CollectRevisionCandidates() {
             WordPartView mainPart = WordPackageView.For(this).Main
                 ?? throw new InvalidOperationException("MainDocumentPart is missing.");
             var candidates = new List<RevisionCandidate>();
 
-            foreach (WordFieldInventory.NodeFieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
-                WordReviewLocationKind locationKind = MapLocationKind(root.LocationKind);
-                foreach (OfficeXmlNode element in root.Root.DescendantElements(excludeUnknownContent: true)) {
-                    if (!TryGetWordRevision(element, out WordReviewRevisionType revisionType)) {
+            foreach (RevisionStory story in EnumerateRevisionStories(mainPart)) {
+                foreach (OfficeXmlNode element in story.Root.DescendantElements(excludeUnknownContent: true)) {
+                    if (!TryGetResolvableRevision(element, out WordReviewRevisionType revisionType) || IsInsidePropertyChange(element, story.Root)) {
                         continue;
                     }
 
-                    candidates.Add(new RevisionCandidate(element, revisionType, locationKind, root.PartUri, root.Root));
+                    candidates.Add(new RevisionCandidate(element, revisionType, story.LocationKind, story.PartUri, story.Root));
                 }
             }
 
             return candidates;
+        }
+
+        private static IEnumerable<RevisionStory> EnumerateRevisionStories(WordPartView mainPart) {
+            foreach (WordFieldInventory.NodeFieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
+                yield return new RevisionStory(root.Root, MapLocationKind(root.LocationKind), root.PartUri);
+            }
+
+            if (PartRoot(WordPackageView.CommentsRelationshipType, "comments") is { } comments) yield return comments;
+            if (PartRoot(WordPackageView.StylesRelationshipType, "styles") is { } styles) yield return styles;
+            if (PartRoot(WordPackageView.StylesWithEffectsRelationshipType, "styles") is { } stylesWithEffects) yield return stylesWithEffects;
+            if (PartRoot(WordPackageView.NumberingRelationshipType, "numbering") is { } numbering) yield return numbering;
+
+            RevisionStory? PartRoot(string relationshipType, string rootName) {
+                WordPartView? part = mainPart.FirstPart(relationshipType);
+                OfficeXmlNode root = part?.RootNamed(W, rootName) ?? default;
+                if (root.IsNone) return null;
+                WordReviewLocationKind kind = rootName switch {
+                    "comments" => WordReviewLocationKind.Comment,
+                    "styles" => WordReviewLocationKind.Styles,
+                    _ => WordReviewLocationKind.Numbering
+                };
+                return new RevisionStory(root, kind, part!.PartName);
+            }
+        }
+
+        private readonly struct RevisionStory {
+            internal RevisionStory(OfficeXmlNode root, WordReviewLocationKind locationKind, string partUri) {
+                Root = root;
+                LocationKind = locationKind;
+                PartUri = partUri;
+            }
+
+            internal OfficeXmlNode Root { get; }
+            internal WordReviewLocationKind LocationKind { get; }
+            internal string PartUri { get; }
         }
 
         private static bool MatchesFilter(RevisionCandidate candidate, WordRevisionFilter filter) {
@@ -226,108 +271,6 @@ namespace OfficeIMO.Word {
         private static bool TryGetWordRevision(OfficeXmlNode element, out WordReviewRevisionType type) {
             type = WordReviewRevisionType.Unknown;
             return element.NamespaceId == W && element.IsModelElement() && TryGetRevisionType(element.LocalName, out type);
-        }
-
-        private static void ApplyRevisionOperation(WordRevisionOperationKind operation, RevisionCandidate candidate, WordRevisionFilter filter) {
-            bool accept = operation == WordRevisionOperationKind.Accept;
-            switch (candidate.RevisionType) {
-                case WordReviewRevisionType.Insertion:
-                case WordReviewRevisionType.MoveTo:
-                    if (accept) PromoteRevisionRuns(candidate, restoreDeletedText: false, operation, filter);
-                    else candidate.Element.RemoveKeepingLeadingMarkup();
-                    break;
-                case WordReviewRevisionType.Deletion:
-                case WordReviewRevisionType.MoveFrom:
-                    if (accept) candidate.Element.RemoveKeepingLeadingMarkup();
-                    else PromoteRevisionRuns(candidate, restoreDeletedText: true, operation, filter);
-                    break;
-                case WordReviewRevisionType.RunFormatting:
-                case WordReviewRevisionType.ParagraphFormatting:
-                case WordReviewRevisionType.TableFormatting:
-                case WordReviewRevisionType.TableRowFormatting:
-                case WordReviewRevisionType.TableCellFormatting:
-                case WordReviewRevisionType.SectionFormatting:
-                    if (accept) candidate.Element.RemoveKeepingLeadingMarkup();
-                    else RestorePreviousProperties(candidate.Element);
-                    break;
-                default:
-                    candidate.Element.RemoveKeepingLeadingMarkup();
-                    break;
-            }
-        }
-
-        private static void PromoteRevisionRuns(RevisionCandidate candidate, bool restoreDeletedText,
-            WordRevisionOperationKind operation, WordRevisionFilter filter) {
-            OfficeXmlNode[] children = candidate.Element.Elements().ToArray();
-            LiftRevision(candidate.Element, restoreDeletedText: false);
-            foreach (OfficeXmlNode promoted in children) {
-                if (restoreDeletedText) RestoreDeletedTextInRuns(promoted);
-
-                // Finish matching nested revisions from the inside out. The original handles stay attached as their
-                // parents are lifted, so the document-level scan can ignore matches that have already been finalized.
-                foreach (OfficeXmlNode nested in promoted.DescendantElements(excludeUnknownContent: true).Reverse().ToArray()) {
-                    FinalizeIfMatching(nested);
-                }
-                FinalizeIfMatching(promoted);
-            }
-
-            void FinalizeIfMatching(OfficeXmlNode element) {
-                if (!element.IsInside(candidate.Story) || !TryGetWordRevision(element, out WordReviewRevisionType type)) return;
-                var nested = new RevisionCandidate(element, type, candidate.LocationKind, candidate.PartUri, candidate.Story);
-                if (MatchesFilter(nested, filter)) FinalizeNestedRevision(element, type, operation);
-            }
-        }
-
-        private static void RestoreDeletedTextInRuns(OfficeXmlNode element) {
-            if (element.Is(W, "r")) RestoreDeletedText(element);
-            foreach (OfficeXmlNode run in element.DescendantElements(excludeUnknownContent: true).Where(node => node.Is(W, "r")).ToArray()) {
-                RestoreDeletedText(run);
-            }
-        }
-
-        private static void RestoreDeletedText(OfficeXmlNode run) {
-            foreach (OfficeXmlNode deleted in run.DescendantElements(excludeUnknownContent: true).Where(node => node.Is(W, "delText")).ToArray()) {
-                OfficeXmlNode restored = deleted.Parent.CreateElement(W, "t");
-                restored.SetInnerText(deleted.InnerText);
-                if (deleted.Attribute(Xml, "space") is { } space) restored.SetAttribute(Xml, "space", space);
-                deleted.InsertAfterSelf(restored);
-                deleted.RemoveKeepingLeadingMarkup();
-            }
-        }
-
-        private static void FinalizeNestedRevision(OfficeXmlNode revision, WordReviewRevisionType type, WordRevisionOperationKind operation) {
-            bool accept = operation == WordRevisionOperationKind.Accept;
-            switch (type) {
-                case WordReviewRevisionType.Insertion:
-                case WordReviewRevisionType.MoveTo:
-                    if (accept) LiftRevision(revision, restoreDeletedText: false);
-                    else revision.RemoveKeepingLeadingMarkup();
-                    break;
-                case WordReviewRevisionType.Deletion:
-                case WordReviewRevisionType.MoveFrom:
-                    if (accept) revision.RemoveKeepingLeadingMarkup();
-                    else LiftRevision(revision, restoreDeletedText: true);
-                    break;
-                default:
-                    if (accept) revision.RemoveKeepingLeadingMarkup();
-                    else RestorePreviousProperties(revision);
-                    break;
-            }
-        }
-
-        private static void LiftRevision(OfficeXmlNode revision, bool restoreDeletedText) {
-            if (restoreDeletedText) RestoreDeletedTextInRuns(revision);
-            revision.Tree?.UnwrapElement(revision.Node);
-        }
-
-        private static void RestorePreviousProperties(OfficeXmlNode revision) {
-            OfficeXmlNode container = revision.Parent;
-            if (container.IsNone) return;
-            OfficeXmlNode previous = revision.FirstChild;
-            foreach (OfficeXmlNode child in container.Elements().Where(child => child != revision).ToArray()) child.RemoveKeepingLeadingMarkup();
-            foreach (OfficeXmlNode child in revision.Elements().Where(child => child != previous).ToArray()) child.RemoveKeepingLeadingMarkup();
-            if (previous.Exists) LiftRevision(previous, restoreDeletedText: false);
-            LiftRevision(revision, restoreDeletedText: false);
         }
 
         private static void MoveReviewNode(OfficeXmlNode node, OfficeXmlNode destination, OfficeXmlNode before = default) {

@@ -18,7 +18,8 @@ public static partial class WordRtfConverterExtensions {
 
     private static bool TryCopyImageBlocks(WordParagraph source, Func<RtfImage, RtfImage> addImage) {
         OfficeXmlNode sourceParagraph = source.Node();
-        if (WordConverterNodes.ChildNodesIncludingMarkup(sourceParagraph).Any(child =>
+        if (WordConverterNodes.HasMarkupInside(sourceParagraph) ||
+            WordConverterNodes.ChildNodesIncludingMarkup(sourceParagraph).Any(child =>
                 !child.IsModelElement() || (!child.IsW("pPr") && !child.IsW("r")))) {
             return false;
         }

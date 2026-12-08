@@ -28,6 +28,10 @@ namespace OfficeIMO.Excel {
                 int start = _valueStarts![cellIndex];
                 int length = _valueLengths![cellIndex];
                 if (kind == Utf8CellKind.SharedString) {
+                    // A formula without a cached result stores nothing, as for the other cell kinds.
+                    if (length < 0 && length != SharedStringIndexValueLength && _formulaLengths != null && _formulaLengths[cellIndex] >= 0) {
+                        return true;
+                    }
                     int index = start;
                     if (length != SharedStringIndexValueLength
                         && (length < 0 || !TryParseInt32(_buffer.AsSpan(start, length), out index))) {

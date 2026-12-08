@@ -45,7 +45,6 @@ namespace OfficeIMO.Word {
             };
             // Statistics walk the whole document several times; the text-structure snapshot stays internal and never reads them.
             if (!textStructureOnly) snapshot.Statistics = new WordDocumentStatisticsInfo(Statistics);
-            // Chart statistics can still open the SDK package. Capture story handles after reading them.
             var expansionContext = new InspectionExpansionContext(BuildParagraphStyleNameLookup(),
                 WordDocumentTraversal.BuildResolvedListMarkers(this, cancellationToken)) {
                 IncludeImageBytes = includeImageBytes,

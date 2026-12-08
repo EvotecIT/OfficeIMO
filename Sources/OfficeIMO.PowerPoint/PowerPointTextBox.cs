@@ -95,8 +95,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        // A paragraph wrapper bound the same way the shape is; a node taken from the package tree binds by its place
-        // there, even when the SDK opened after it was taken.
+        // A paragraph wrapper bound the same way the shape is; a node taken from the package tree binds by its place there.
         private PowerPointParagraph ParagraphFor(OfficeXmlNode paragraph) =>
             paragraph.Tree != null && PackagePart.IsNone && OwnerSlide != null && ReferenceEquals(paragraph.Tree, PackageTree)
                 ? new PowerPointParagraph(OwnerSlide, paragraph.Tree, paragraph.Node)

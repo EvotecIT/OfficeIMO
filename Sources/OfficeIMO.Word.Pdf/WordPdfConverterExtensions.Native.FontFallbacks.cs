@@ -18,8 +18,21 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeLatinFontFamilies GetNativeRunFontFamilies(WordDocument? document, OfficeXmlNode fonts) =>
             fonts.IsNone ? default : new(
-                FirstNonWhiteSpace(ResolveNativeThemeFontFamily(document, fonts.WAttr("asciiTheme")), fonts.WAttr("ascii")),
-                FirstNonWhiteSpace(ResolveNativeThemeFontFamily(document, fonts.WAttr("hAnsiTheme")), fonts.WAttr("hAnsi")));
+                FirstNonWhiteSpace(ResolveNativeThemeFontFamily(document, fonts.WAttr("asciiTheme")), ReadNativeFontSlotName(fonts.WAttr("ascii"))),
+                FirstNonWhiteSpace(ResolveNativeThemeFontFamily(document, fonts.WAttr("hAnsiTheme")), ReadNativeFontSlotName(fonts.WAttr("hAnsi"))));
+
+        // Word substitutes this face for a font name it cannot match.
+        private const string NativeUnmatchedFontSubstitute = "Cambria";
+
+        /// <summary>
+        /// Word reads a font slot as one font name. A name copied from a CSS font list that starts with a
+        /// quoted family matches no installed font, so Word draws it with its substitute face.
+        /// </summary>
+        private static string? ReadNativeFontSlotName(string? value) {
+            if (string.IsNullOrWhiteSpace(value)) return value;
+            char first = value!.TrimStart()[0];
+            return first == '"' || first == '\'' ? NativeUnmatchedFontSubstitute : value;
+        }
 
         private static IEnumerable<string> EnumerateNativeFontFamilies(string? primary, NativeLatinFontFamilies families) =>
             families.Primary != null ? families.Enumerate() :

@@ -338,6 +338,13 @@ internal static partial class PdfWriter {
             double xCursor = dx;
             double currentTextRise = 0;
             string? lineActualText = suppressActualText ? null : reorderedLineActualText?[li];
+            // Tagged content closes and reopens the paragraph's marked content around links, inline elements and tab
+            // leaders, and the line span must not interleave with it; those lines keep each run's ActualText instead.
+            if (lineActualText != null && markedContentId.HasValue &&
+                (!textMarkedContentOpen || segs.Any(static seg => !string.IsNullOrEmpty(seg.Uri) || !string.IsNullOrEmpty(seg.DestinationName) ||
+                    seg.InlineElement != null || (seg.LeadingSpace && seg.LeadingTabLeader != PdfTabLeaderStyle.None)))) {
+                lineActualText = null;
+            }
             bool suppressRunActualText = suppressActualText || lineActualText != null;
             if (lineActualText != null) {
                 content.BreakTextRun();

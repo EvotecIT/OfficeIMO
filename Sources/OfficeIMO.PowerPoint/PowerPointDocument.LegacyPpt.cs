@@ -201,8 +201,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// The projected slides by binary slide id. Each lookup reads the slide's part as the scratch presentation holds it
-        /// then, a part of its package or, once the SDK opened, the SDK part.
+        /// The projected slides by binary slide id. Each lookup reads the slide's part as the scratch presentation's package
+        /// holds it then.
         /// </summary>
         private sealed class LegacyPptSlidePartMap : IReadOnlyDictionary<uint, PowerPointPartRef> {
             private readonly Dictionary<uint, PowerPointSlide> _slides = new();

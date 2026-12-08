@@ -40,7 +40,7 @@ internal static class Values {
     internal static ParquetField Infer(string name, Type type) {
         type = Nullable.GetUnderlyingType(type) ?? type;
         if (type.IsEnum) throw new NotSupportedException($"Parquet schema inference does not support enum {type}.");
-        if (type == typeof(decimal)) return ParquetField.Primitive(name, ParquetType.Decimal, precision: 56, scale: 28);
+        if (type == typeof(decimal)) return ParquetField.Primitive(name, ParquetType.Decimal, precision: 57, scale: 28);
         if (type == typeof(Guid)) return ParquetField.Primitive(name, ParquetType.Uuid);
         if (type == typeof(byte[])) return ParquetField.Primitive(name, ParquetType.Binary);
         if (type == typeof(DateTime)) return ParquetField.Primitive(name, ParquetType.TimestampMicros);

@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
                     $"Package part '{_partName}' exceeds its declared decompressed length of {_declaredLength} bytes.");
             }
             if (read == 0 && requestedBytes && _consumed != _declaredLength) {
-                // Integrity failures must propagate through the XML/SDK fallback
+                // Integrity failures must propagate through the XML and package fallback
                 // routes, which can recover from ordinary IO failures.
                 throw ExcelPackagePartLengthFailure.Create(
                     $"Package part '{_partName}' ended after {_consumed} of {_declaredLength} declared bytes.");

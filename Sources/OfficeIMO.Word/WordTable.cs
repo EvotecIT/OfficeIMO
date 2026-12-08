@@ -179,7 +179,33 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the table's rows in document order, including rows inside content controls and custom XML.
         /// </summary>
-        public IReadOnlyList<WordTableRow> Rows => EnumerateRows().ToList();
+        public IReadOnlyList<WordTableRow> Rows {
+            get {
+                // Loops that index Rows would otherwise rebuild the list on every access. The list is kept until the
+                // table's tree changes, and it is read-only because callers share it.
+                OfficeXmlNode table = TableNode;
+                int version = table.Tree?.Version ?? 0;
+                RowsSnapshot? snapshot = _rows;
+                if (snapshot != null && snapshot.Table == table && snapshot.Version == version) return snapshot.Rows;
+                snapshot = new RowsSnapshot(table, version,
+                    new System.Collections.ObjectModel.ReadOnlyCollection<WordTableRow>(EnumerateRows().ToArray()));
+                _rows = snapshot;
+                return snapshot.Rows;
+            }
+        }
+
+        private RowsSnapshot? _rows;
+
+        private sealed class RowsSnapshot {
+            internal RowsSnapshot(OfficeXmlNode table, int version, IReadOnlyList<WordTableRow> rows) {
+                Table = table;
+                Version = version;
+                Rows = rows;
+            }
+            internal OfficeXmlNode Table { get; }
+            internal int Version { get; }
+            internal IReadOnlyList<WordTableRow> Rows { get; }
+        }
 
         /// <summary>
         /// Gets the first row of the table.

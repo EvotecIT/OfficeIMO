@@ -118,8 +118,11 @@ public sealed class NativeWordApiSupportTests {
             Assert.DoesNotContain(result.Findings, finding => finding.SourceText == "UNCHANGED CASE" || finding.TargetText == "unchanged case");
             using (var redline = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
                 var body = WordPartXml.Body(redline);
-                Assert.Contains("source LIVE", string.Concat(body.Descendants<DeletedRun>().Select(run => run.InnerText)));
-                Assert.Contains("target LIVE", string.Concat(body.Descendants<InsertedRun>().Select(run => run.InnerText)));
+                // A tracked-changes document marks only the changed word; a report lists the whole paragraph.
+                bool wordLevel = mode == WordComparisonOutputMode.TrackedChanges;
+                Assert.Contains(wordLevel ? "source" : "source LIVE", string.Concat(body.Descendants<DeletedRun>().Select(run => run.InnerText)));
+                Assert.Contains(wordLevel ? "target" : "target LIVE", string.Concat(body.Descendants<InsertedRun>().Select(run => run.InnerText)));
+                if (wordLevel) Assert.DoesNotContain("LIVE", string.Concat(body.Descendants<DeletedRun>().Select(run => run.InnerText)));
                 Assert.All(body.Descendants<InsertedRun>(), run => Assert.Equal("Native contract", run.Author!.Value));
                 Assert.All(body.Descendants<DeletedRun>(), run => Assert.Equal("Native contract", run.Author!.Value));
                 Assert.All(body.Descendants<InsertedRun>(), run => Assert.Equal(options.RevisionDate, run.Date?.Value));

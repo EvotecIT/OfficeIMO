@@ -271,7 +271,7 @@ namespace OfficeIMO.Excel {
             lock (_sheetCacheRebuildGate) {
                 if (_deferredWorkbook is { } deferred) {
                     UpdateDeferredSheetIdCache(deferred);
-                    // The SDK elements are bound into this list when the package opens.
+                    // The sheet elements are bound into this list when the package opens.
                     _cachedSheetElements = new List<CachedSheetElement>();
                     _cachedSheets = SheetCachingEnabled ? MaterializeDeferredSheets(deferred) : null;
                     _sheetCacheDirty = false;

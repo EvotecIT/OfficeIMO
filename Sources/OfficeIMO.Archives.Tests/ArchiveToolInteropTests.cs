@@ -4,7 +4,7 @@ using System.Diagnostics;
 namespace OfficeIMO.Archives.Tests;
 
 /// <summary>Checks that independent tools accept the writers' output. Opt in with OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1;
-/// it needs unzip, tar (GNU tar or bsdtar), gzip and python3 on PATH. For Zstandard, set
+/// it needs unzip, tar (GNU tar or bsdtar), gzip, python3, xz, bzip2 and lz4 on PATH. For Zstandard, set
 /// OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 and provide zstd and a tar that supports .tar.zst. Set OFFICEIMO_7Z_TOOL for 7z checks or
 /// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks.</summary>
 public sealed class ArchiveToolInteropTests {
@@ -255,7 +255,7 @@ public sealed class ArchiveToolInteropTests {
     private sealed class ToolInteropFactAttribute : FactAttribute {
         public ToolInteropFactAttribute() {
             if (Environment.GetEnvironmentVariable("OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP") != "1")
-                Skip = "Set OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1 to check the output with unzip, tar, gzip and python3.";
+                Skip = "Set OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1 to check the output with unzip, tar, gzip, python3, xz, bzip2 and lz4.";
         }
     }
 }

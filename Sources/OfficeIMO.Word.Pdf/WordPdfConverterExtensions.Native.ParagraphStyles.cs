@@ -46,7 +46,8 @@ namespace OfficeIMO.Word.Pdf {
             if (resolvedSpacing.BeforeAuto == true) {
                 // Automatic (HTML) spacing replaces the authored value. Word omits it
                 // before the first paragraph of the document.
-                style.SpacingBefore = NativeSpacingLength(IsNativeFirstBodyParagraph(paragraph) ? 0D : NativeAutomaticParagraphSpacing, before: true);
+                style.SpacingBefore = NativeSpacingLength(IsNativeFirstBodyParagraph(paragraph) || IsNativeAdjacentListItem(paragraph, next: false)
+                    ? 0D : NativeAutomaticParagraphSpacing, before: true);
             } else if (spacingInLines.Before.HasValue) {
                 style.SpacingBefore = NativeSpacingLength(spacingInLines.Before.Value, before: true);
             } else if (paragraph.LineSpacingBefore.HasValue) {
@@ -60,7 +61,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (resolvedSpacing.AfterAuto == true) {
-                style.SpacingAfter = NativeSpacingLength(NativeAutomaticParagraphSpacing, before: false);
+                style.SpacingAfter = NativeSpacingLength(IsNativeAdjacentListItem(paragraph, next: true) ? 0D : NativeAutomaticParagraphSpacing, before: false);
             } else if (spacingInLines.After.HasValue) {
                 style.SpacingAfter = NativeSpacingLength(spacingInLines.After.Value, before: false);
             } else if (paragraph.LineSpacingAfter.HasValue) {
@@ -132,6 +133,14 @@ namespace OfficeIMO.Word.Pdf {
                        GetNativeParagraphStyleIdentity(paragraph),
                        GetNativeParagraphStyleIdentity(nextParagraph),
                        StringComparison.Ordinal);
+        }
+
+        // Automatic (HTML) spacing separates a list from its surroundings, not the
+        // items of the list from each other.
+        private static bool IsNativeAdjacentListItem(WordParagraph paragraph, bool next) {
+            if (!paragraph.IsListItem) return false;
+            OfficeXmlNode sibling = next ? paragraph.Node().NextSibling : paragraph.Node().PreviousSibling;
+            return sibling.IsW("p") && paragraph._document.ParagraphView(sibling).IsListItem;
         }
 
         private static bool UsesNativeContextualSpacing(WordParagraph paragraph) =>

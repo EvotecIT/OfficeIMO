@@ -86,8 +86,18 @@ namespace OfficeIMO.Excel {
         /// Take it once per read, not once per cell.
         /// </summary>
         internal Locking.ReadScope EnterCellReadLock() {
-            _excelDocument.FlushPendingPackageEditsIfAny();
-            return Locking.EnterRead(_excelDocument.EnsureLock());
+            while (true) {
+                _excelDocument.FlushPendingPackageEditsIfAny();
+                Locking.ReadScope scope = Locking.EnterRead(_excelDocument.EnsureLock());
+                // A deletion another thread queued before the lock was taken would otherwise apply inside this read,
+                // where its write lock cannot be entered.
+                if (!scope.Taken
+                    || _excelDocument.CurrentPendingRowDeletes is not { } pending
+                    || pending.OwnerThreadId == Environment.CurrentManagedThreadId) {
+                    return scope;
+                }
+                scope.Dispose();
+            }
         }
 
         private void WriteLock(Action action) {

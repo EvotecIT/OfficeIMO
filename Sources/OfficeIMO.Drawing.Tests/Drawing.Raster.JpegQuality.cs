@@ -18,6 +18,18 @@ namespace OfficeIMO.Tests {
             Assert.Equal(interpolated.GetPixels(), decoded!.GetPixels());
         }
 
+        [Fact]
+        public void TruncatedJpegDecodesOnlyWhenTheRequestAllowsIt() {
+            byte[] jpeg = EncodeChromaEdges(OfficeJpegSubsampling.Y420, progressive: false);
+            byte[] truncated = jpeg.Take(jpeg.Length * 3 / 4).ToArray();
+            var options = new OfficeRasterDecodeOptions { JpegAllowTruncatedData = true };
+
+            Assert.False(OfficeRasterImageDecoder.TryDecode(truncated, out _));
+            OfficeRasterImage image = OfficeRasterImageDecoder.Decode(truncated, options.Clone());
+            OfficeRasterImage complete = OfficeRasterImageDecoder.Decode(jpeg);
+            Assert.Equal((complete.Width, complete.Height), (image.Width, image.Height));
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

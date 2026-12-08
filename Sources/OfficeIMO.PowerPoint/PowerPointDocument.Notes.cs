@@ -69,7 +69,7 @@ namespace OfficeIMO.PowerPoint {
 
         // The notes master the model adds: a body, slide image, date, slide number and footer placeholder, the standard
         // color map and en-US notes styles. Built when needed: a static field here would run in the class's static
-        // constructor, which the SDK-bound members share.
+        // constructor.
         private static byte[] CreateDefaultNotesMaster() => Encoding.UTF8.GetBytes(
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
             + "<p:notesMaster xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\">"
@@ -142,7 +142,7 @@ namespace OfficeIMO.PowerPoint {
             return added;
         }
 
-        // A relationship id as the SDK makes them: R and sixteen hex digits.
+        // A random relationship id: R and sixteen hex digits.
         internal static string NewRelationshipId() => OfficeOpcEditablePackage.RandomRelationshipId();
     }
 }

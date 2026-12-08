@@ -40,7 +40,7 @@ public static partial class ArchiveInspector {
             try {
                 IReadOnlyList<Stream> ordered = volumes;
                 ArchiveFormatKind format = ArchiveVolumes.Detect(ref ordered, options?.MaxSevenZipPrefixBytes ?? 0,
-                    options?.MaxZipPrefixBytes ?? 0, cancellationToken);
+                    options?.MaxZipPrefixBytes ?? 0, options?.MaxInputBytes ?? long.MaxValue, cancellationToken);
                 return format switch {
                     ArchiveFormatKind.Zip => OpenZipVolumes(ordered, options, cancellationToken),
                     ArchiveFormatKind.SevenZip => OpenSevenZipVolumes(ordered, options, cancellationToken),

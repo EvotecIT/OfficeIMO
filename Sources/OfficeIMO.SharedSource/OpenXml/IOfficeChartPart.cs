@@ -2,9 +2,8 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     /// <summary>
-    /// A chart part as the shared chart reader and writer see it, wherever the host holds it: an engine's own package
-    /// part or an Open XML SDK part. Elements come back as <see cref="OfficeXmlNode"/>, so the shared code reads and edits
-    /// both the same way.
+    /// A chart part as the shared chart reader and writer see it, a part of an engine's own package. Elements come
+    /// back as <see cref="OfficeXmlNode"/>, so the shared code reads and edits every format's charts the same way.
     /// </summary>
     internal interface IOfficeChartPart {
         /// <summary>The part's <c>c:chartSpace</c> root element, or none when the part has no content.</summary>

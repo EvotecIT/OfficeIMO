@@ -307,8 +307,8 @@ namespace OfficeIMO.Tests {
             Assert.True(paragraphs[0].Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             Assert.Empty(paragraphs[0].Descendants<InsertedRun>());
             Assert.Empty(paragraphs[0].Descendants<DeletedRun>());
-            Assert.Contains(paragraphs[1].Descendants<DeletedRun>(), run => run.InnerText == "Stable text");
-            Assert.Contains(paragraphs[1].Descendants<InsertedRun>(), run => run.InnerText == "Changed text");
+            Assert.Contains(paragraphs[1].Descendants<DeletedRun>(), run => run.InnerText == "Stable");
+            Assert.Contains(paragraphs[1].Descendants<InsertedRun>(), run => run.InnerText == "Changed");
         }
 
         [Fact]
@@ -788,7 +788,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompareStructureInPlaceParagraphRewriteRemovesTargetHyperlinkTextContainers() {
+        public void CompareStructureInPlaceParagraphRewriteKeepsTargetHyperlink() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_paragraph_hyperlink_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 WordPartXml.EditBody(document, body => body.Append(new Paragraph(new Run(new Text("Original link text") { Space = SpaceProcessingModeValues.Preserve }))));
@@ -818,8 +818,10 @@ namespace OfficeIMO.Tests {
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>());
-            Assert.Empty(paragraph.Descendants<Hyperlink>());
-            Assert.Equal(1, paragraph.Descendants<InsertedRun>().Count(run => run.InnerText == "Changed link text"));
+            Hyperlink hyperlink = Assert.Single(paragraph.Descendants<Hyperlink>());
+            Assert.Equal("ChangedBookmark", hyperlink.Anchor?.Value);
+            Assert.Equal("Changed link text", Assert.Single(hyperlink.Elements<InsertedRun>()).InnerText);
+            Assert.Equal("Original link text", Assert.Single(paragraph.Elements<DeletedRun>()).InnerText);
         }
 
         [Fact]
@@ -1111,7 +1113,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompareStructureInPlaceRedlinesReviewFindings() {
+        public void CompareStructureInPlaceReportsReviewFindingsWithoutAddingText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_review_in_place_source.docx");
             CreateRevisionRegressionDocument(sourcePath);
 
@@ -1133,11 +1135,11 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Revision);
 
+            // Revision differences stay in the comparison result; Word's Compare doesn't add text for them either.
+            Assert.Contains(result.Limitations, limitation => limitation.Code == "redline-report-only-findings");
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Assert.Contains("Tracked Review Changes", WordPartXml.Body(redline).InnerText, StringComparison.Ordinal);
-            Assert.Contains(WordPartXml.Body(redline).Descendants<InsertedRun>(), run =>
-                run.Author?.Value == "Redline Bot" &&
-                run.InnerText.Contains("New review text", StringComparison.Ordinal));
+            Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.Author?.Value == "Redline Bot");
+            Assert.DoesNotContain("Tracked Review Changes", WordPartXml.Body(redline).InnerText, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -1168,7 +1170,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             Assert.True(redline.InspectSignatures().HasSignatures);
-            Assert.Contains(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText.Contains("Changed text", StringComparison.Ordinal));
+            Assert.Contains(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Changed");
         }
 
         [Fact]

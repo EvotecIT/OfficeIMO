@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
         private int _chartDataNextRow;
         private const int SpreadsheetMl = OfficeXmlNamespaces.SpreadsheetML;
 
-        // The workbook children a new definedNames element goes before, where the SDK's typed setter put it.
+        // The workbook children a new definedNames element goes before, in schema order.
         private static bool FollowsDefinedNames(OfficeXmlNode child) =>
             child.NamespaceId == SpreadsheetMl && child.LocalName switch {
                 "calcPr" or "oleSize" or "customWorkbookViews" or "pivotCaches" or "webPublishing" or "fileRecoveryPr"

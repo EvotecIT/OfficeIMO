@@ -3,8 +3,8 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     /// <summary>
-    /// Element helpers for chart markup. New elements are always created from the element they go under, so an SDK-held
-    /// chart gets the same typed elements it got when the chart was built from SDK classes.
+    /// Element helpers for chart markup. New elements are always created from the element they go under, so they take
+    /// that element's namespace and place in its chart part's tree.
     /// </summary>
     public partial class WordChart {
         private const int NsC = OfficeXmlNamespaces.Chart;

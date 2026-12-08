@@ -112,6 +112,7 @@ function Save-Oracle($Book, $Cases, $Rejected, [string] $Name, [hashtable] $Chec
                 if ($case.Key -notlike 'Chart*') { throw "$Name $address unexpectedly uses an external link." }
                 $authored = [regex]::Match($case.Value, '^SUM\(([^!]+)!A1\)$').Groups[1].Value.Trim("'")
                 Assert-Equal $external[[int]$Matches[1] - 1].target $authored "$Name $address external link target"
+                if ($formula -notmatch '^SUM\(\[\d+\][^!]+!A1\)$') { throw "$Name $address external link does not reference the authored A1 cell: $formula" }
             } elseif ($case.Key -ceq 'Chart as first endpoint') {
                 Assert-Equal $formula "SUM(HeadChart:'RightData'!A1)" "$Name $address unresolved name token"
             } else {

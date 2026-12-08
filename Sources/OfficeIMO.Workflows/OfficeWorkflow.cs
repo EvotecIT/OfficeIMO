@@ -48,7 +48,7 @@ public static partial class OfficeWorkflow {
 
     /// <summary>
     /// Creates a PDF/A copy with captured conversion settings, or the library defaults when <paramref name="options"/> is null.
-    /// Use <see cref="OfficeWorkflowBuilder.WithPdfPassword"/> with the owner password for an encrypted source.
+    /// Call <c>PdfPassword(ownerPassword)</c> on the returned builder for an encrypted source.
     /// </summary>
     public static OfficeWorkflowBuilder ConvertToPdfA(string inputPath, OfficeIMO.Pdf.PdfAConversionOptions? options = null) =>
         new(new OfficeWorkflowRequest { Operation = OfficeWorkflowOperation.ConvertToPdfA, InputPath = inputPath,

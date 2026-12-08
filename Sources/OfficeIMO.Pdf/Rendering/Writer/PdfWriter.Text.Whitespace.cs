@@ -15,8 +15,7 @@ internal static partial class PdfWriter {
         internal void AddSpace() { Count++; Advance += Style.LeadingAdvance; }
     }
 
-    private static List<RichSeg> ConsumePreservedSpaceFragments(PendingSpaceFragments pending, double advance) {
-        var result = new List<RichSeg>();
+    private static void ConsumePreservedSpaceFragments(PendingSpaceFragments pending, double advance, List<RichSeg> result) {
         // A complete group has a signed net advance. A positive prefix can
         // exceed that net when a later source run has negative tracking.
         bool consumeAll = Math.Abs(advance - pending.TotalAdvance) <= 0.001D;
@@ -51,7 +50,6 @@ internal static partial class PdfWriter {
             if (fragment.Advance <= 0.001D) pending.RemoveFirst();
             else break;
         }
-        return result;
     }
 
     private static RichSeg CreatePreservedTabFragment(RichSeg style, double advance,

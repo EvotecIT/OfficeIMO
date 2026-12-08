@@ -76,10 +76,10 @@ faster on the rest, with allocation within 1% to 3%.
 ## PDF reading
 
 **Libraries:** PdfPig 0.1.15, iText 9.7.0, OnePDF 1.23.0, PDFium through
-Docnet.Core 2.6.0, PdfOxide 0.3.78, Tabula 1.0.1. Every read lane uses the same
-15 inputs: 1-, 20- and 100-page reports from five generators, pinned by hash.
-Before timing, every case checks the page count and the complete text and
-table content.
+Docnet.Core 2.6.0, PdfOxide 0.3.78, Tabula 1.0.1. Text extraction uses 15
+inputs: 1-, 20- and 100-page reports from five generators, pinned by hash.
+Before timing, every case checks the page count, a page marker on each page, a
+minimum text length and the scenario's required text and table fragments.
 
 Text extraction (`PdfReadBenchmarks`). `OnePdf` reads one page at a time;
 `OnePdfParallel`, its default, reads up to four pages at once.
@@ -114,8 +114,9 @@ OfficeIMO's failures are password-encrypted files, which raise
 `PdfPasswordRequiredException`. PdfOxide returns empty text for them. Median
 text similarity against PDFium is 1.00 for every engine.
 
-Table extraction (`PdfTableExtractionBenchmarks`) against Tabula on inputs with
-fully drawn grids: OfficeIMO takes 0.61x to 0.92x the time and 0.30x to 0.43x
+Table extraction (`PdfTableExtractionBenchmarks`) against Tabula on six inputs
+with fully drawn grids (the Easy and Medium reports from PeachPDF, MigraDoc and
+iText): OfficeIMO takes 0.61x to 0.92x the time and 0.30x to 0.43x
 the allocation in all six cases.
 
 **Where OfficeIMO is slower:**
@@ -199,7 +200,9 @@ These runs switched one feature off at a time and none switched all four off
 together. If the savings simply added up, the High report would take about
 29.7 ms (44.8 ms less 15.1 ms), about 1.7 times miPDFlib's 17.9 ms. That is a
 projection: the loss check and per-cell clipping both touch each cell's ink,
-so their savings may overlap. The rest is layout. In a profile of the High report, preparing and
+so their savings may overlap, and the probe's 44.8 ms base is lower than the
+56.2 ms OfficeIMO took in the miPDFlib session. Applied to that figure, the same
+savings leave about 41 ms, 2.3 times miPDFlib. The rest is layout. In a profile of the High report, preparing and
 painting the 5,200 table cells takes about 16 ms, paragraph wrapping 6.5 ms
 and headings 1.3 ms, and none of it shapes the same text twice. The per-page
 operator counts are within 1% of miPDFlib's, so the time goes to work per
@@ -210,14 +213,17 @@ cell, not to extra output.
 **Libraries:** NPOI 2.8.1, Open XML SDK 3.5.1 (`Minimal` writes only the
 required parts; `Equivalent` writes the same parts as OfficeIMO),
 OneDocument.Documents 1.0.0. Every lane re-checks its output.
+The create rows were measured again on the same host after the Word table
+row index and Word to PDF allocation changes; the other rows are from the
+build above.
 
 | Lane | OfficeIMO | Fastest other | Least-allocating other | Time gap | Alloc gap |
 |---|---|---|---|---:|---:|
-| Create paragraphs, 100 | 0.183 ms / 0.214 MB | SDK Minimal 0.077 ms | SDK Minimal 0.153 MB | 2.39 | 1.40 |
-| Create paragraphs, 1,000 | 0.605 ms / 0.625 MB | SDK Minimal 0.677 ms | SDK Minimal 1.04 MB | 0.89 | 0.60 |
-| Create paragraphs, 10,000 | 5.28 ms / 4.45 MB | SDK Minimal 10.1 ms | SDK Minimal 11.1 MB | 0.52 | 0.40 |
-| Create report, 100 rows | 0.849 ms / 0.349 MB | SDK Minimal 0.415 ms | SDK Minimal 0.510 MB | 2.05 | 0.68 |
-| Create report, 1,000 rows | 17.3 ms / 0.957 MB | SDK Minimal 4.19 ms | SDK Minimal 3.91 MB | 4.14 | 0.24 |
+| Create paragraphs, 100 | 0.147 ms / 0.212 MB | SDK Minimal 0.070 ms | SDK Minimal 0.153 MB | 2.09 | 1.38 |
+| Create paragraphs, 1,000 | 0.568 ms / 0.623 MB | SDK Minimal 0.649 ms | SDK Minimal 1.04 MB | 0.88 | 0.60 |
+| Create paragraphs, 10,000 | 5.18 ms / 4.45 MB | SDK Minimal 9.29 ms | SDK Minimal 11.1 MB | 0.56 | 0.40 |
+| Create report, 100 rows | 0.532 ms / 0.257 MB | SDK Minimal 0.365 ms | SDK Minimal 0.496 MB | 1.46 | 0.52 |
+| Create report, 1,000 rows | 2.43 ms / 0.573 MB | SDK Minimal 3.76 ms | SDK Minimal 3.78 MB | 0.65 | 0.15 |
 | Create with images, 10 | 1.19 ms / 2.62 MB | SDK 1.47 ms | SDK 1.20 MB | 0.81 | 2.19 |
 | Create with images, 100 | 10.8 ms / 22.6 MB | OneDocument 15.9 ms | SDK 13.5 MB | 0.67 | 1.68 |
 | Read paragraphs, 1,000 | 0.312 ms / 0.324 MB | OneDocument 0.329 ms | OneDocument 0.680 MB | 0.95 | 0.48 |
@@ -231,11 +237,10 @@ other library's reader in this suite.
 
 **Where OfficeIMO is slower or allocates more:**
 
-- **Create report, 1,000 rows (4.1x).** Filling a table cell by cell finds
-  each row by walking the table's children, so the fill is O(rows²).
-- **Create paragraphs, 100 (2.4x).** This is the fixed cost of a complete
-  document. OfficeIMO writes the same parts as the SDK `Equivalent` lane and
-  takes 0.183 ms against its 0.322 ms.
+- **Create paragraphs, 100 (2.1x) and report, 100 rows (1.5x).** This is the
+  fixed cost of a complete document. OfficeIMO writes the same parts as the SDK
+  `Equivalent` lane and takes 0.147 ms against its 0.304 ms for the paragraphs,
+  and 0.532 ms against 0.609 ms for the report.
 - **Images and template fill (1.6x to 2.3x the SDK's allocation).** The
   template lane calls the document-level `Replace` once per field, while the
   SDK lane fills every field in one pass.
