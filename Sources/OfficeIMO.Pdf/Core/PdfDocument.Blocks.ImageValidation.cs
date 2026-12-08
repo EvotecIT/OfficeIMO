@@ -146,6 +146,8 @@ public sealed partial class PdfDocument {
     internal static PreparedImage PrepareImageKeepingSvg(byte[] data, CancellationToken cancellationToken = default) {
         Guard.NotNullOrEmpty(data, nameof(data));
         cancellationToken.ThrowIfCancellationRequested();
+        // Windows metafiles are drawn as vectors through their SVG form.
+        if (OfficeMetafileSvgConverter.TryConvert(data, out byte[] metafileSvg, cancellationToken)) data = metafileSvg;
         if (!IsSvgImage(data, out OfficeImageInfo svgInfo)) return PrepareImageBytes(data, cancellationToken);
 
         // A caller that passes back a snapshot returned here (validation, then admission) reuses its parse.
