@@ -97,7 +97,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(new HtmlRenderOptions {
                 ViewportWidth = 240D, Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false
             }));
-        var actual = Assert.Single(document.RenderImages(request));
+        var actual = Assert.Single(document.ToImages(request));
         var continuous = request.Options;
         continuous.Mode = HtmlRenderMode.Continuous;
         var expected = Assert.Single(document.ToImages(OfficeImageExportFormat.Png, continuous));

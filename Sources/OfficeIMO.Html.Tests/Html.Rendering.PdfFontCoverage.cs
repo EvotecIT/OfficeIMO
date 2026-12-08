@@ -20,7 +20,7 @@ public sealed class HtmlPdfFontCoverageTests {
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
         });
 
-        HtmlPdfRenderRequestResult result = document.RenderToPdfResult(request);
+        HtmlPdfRenderRequestResult result = document.ToPdf(request);
 
         Assert.Contains("A−B", PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Output.Report.Warnings,
@@ -38,7 +38,7 @@ public sealed class HtmlPdfFontCoverageTests {
         });
 
         HtmlConversionException failure = Assert.Throws<HtmlConversionException>(() =>
-            HtmlConversionDocument.Parse("<p>A−B</p>").RenderToPdfDocumentResult(request));
+            HtmlConversionDocument.Parse("<p>A−B</p>").ToPdf(request).Output);
 
         HtmlDiagnostic diagnostic = Assert.Single(failure.Diagnostics, item => item.Code == "unsupported-text-glyph");
         Assert.Equal(OfficeConversionLossKind.Failure, diagnostic.LossKind);
@@ -140,7 +140,7 @@ public sealed class HtmlPdfFontCoverageTests {
         if (!PdfCore.PdfEmbeddedFontFamily.TryFromSystem("Arial", out PdfCore.PdfEmbeddedFontFamily? arial) || arial?.Bold == null) return;
         const string html = "<style>@page{@bottom-center{content:'Page ' counter(page)}}body{font:12px Helvetica,sans-serif}</style><h1>Heading</h1><p>Body</p>";
 
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions()));
 
         result.ToBytes();
@@ -152,7 +152,7 @@ public sealed class HtmlPdfFontCoverageTests {
     private static HtmlPdfRenderRequestResult RenderWithWebFont(byte[] font, string text) {
         string html = "<style>@font-face{font-family:Scoped;src:url(data:font/ttf;base64," + Convert.ToBase64String(font)
             + ")}</style><p style='font-family:Scoped;font-size:40px'>" + text + "</p>";
-        return HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        return HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions()));
     }
 }

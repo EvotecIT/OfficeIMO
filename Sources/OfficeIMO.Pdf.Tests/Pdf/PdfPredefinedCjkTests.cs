@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests.Pdf {
             }.AddLiteral(term));
             Assert.True(plan.IsReviewable, string.Join("; ", plan.Findings.Select(static finding => finding.Message)));
             Assert.Single(plan.Areas);
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan).ThrowIfUnverified();
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan).ThrowIfUnverified();
             string text = result.ToDocument().Read().Text;
             Assert.DoesNotContain(term, text);
             Assert.Contains("Before", text);

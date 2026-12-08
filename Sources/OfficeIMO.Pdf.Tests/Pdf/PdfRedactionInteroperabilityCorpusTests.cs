@@ -37,7 +37,7 @@ public sealed class PdfRedactionInteroperabilityCorpusTests {
         verificationOptions.ExternalValidators.Add(new PdfPigTextAbsenceValidator(target.Span.Text));
 
         if (expectedOutcome == CorpusOutcome.MutationBlocked) {
-            PdfMutationBlockedException exception = Assert.Throws<PdfMutationBlockedException>(() => document.Redactions.ApplyWithEvidence(
+            PdfMutationBlockedException exception = Assert.Throws<PdfMutationBlockedException>(() => document.Redactions.Apply(
                 plan,
                 new PdfRedactionApplyOptions(),
                 verificationOptions));
@@ -45,7 +45,7 @@ public sealed class PdfRedactionInteroperabilityCorpusTests {
             return;
         }
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             new PdfRedactionApplyOptions(),
             verificationOptions);

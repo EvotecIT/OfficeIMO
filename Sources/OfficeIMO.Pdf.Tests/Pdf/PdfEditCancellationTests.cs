@@ -21,12 +21,8 @@ public sealed class PdfEditCancellationTests {
         Action[] routes = {
             () => target.Stamp.Text("Draft", text, cancellationToken: token),
             () => target.Stamp.TextResult("Draft", PdfOperationCancellation.Bind(text, createWhenNull: true, token)!),
-            () => target.Stamp.TextWatermark("Draft", text, cancellationToken: token),
-            () => target.Stamp.TextWatermarkResult("Draft", PdfOperationCancellation.Bind(text, createWhenNull: true, token)!),
             () => target.Stamp.Image(imageInput, image, cancellationToken: token),
             () => target.Stamp.ImageResult(imageInput, PdfOperationCancellation.Bind(image, createWhenNull: true, token)!),
-            () => target.Stamp.ImageWatermark(imageInput, image, cancellationToken: token),
-            () => target.Stamp.ImageWatermarkResult(imageInput, PdfOperationCancellation.Bind(image, createWhenNull: true, token)!),
             () => target.Stamp.OverlayPage(pdfInput, overlay, cancellationToken: token),
             () => target.Stamp.OverlayPageResult(pdfInput, PdfOperationCancellation.Bind(overlay, createWhenNull: true, token)!),
             () => target.Stamp.UnderlayPage(pdfInput, overlay, cancellationToken: token),

@@ -243,7 +243,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             .TaggedPdfCatalogMarkers()
             .Meta(title: "Accessible title")
             .BackgroundImage(png, OfficeIMO.Drawing.OfficeImageFit.Stretch, opacity: 0.2)
-            .ImageWatermark(png, 80, 40, opacity: 0.2)
+            .Watermark(PdfTestWatermarks.Image(png, 80, 40, opacity: 0.2))
             .Paragraph(paragraph => paragraph.AddText("Decorative image readiness."));
 
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfUa1);

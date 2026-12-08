@@ -1,74 +1,40 @@
-using PdfCore = OfficeIMO.Pdf;
-
 namespace OfficeIMO.Html.Pdf;
 
 //Explicit render-request HTML-to-PDF entry points.
 public static partial class HtmlPdfConverterExtensions {
-    /// <summary>Executes an explicit PDF render request and serializes the resulting document.</summary>
-    public static byte[] RenderToPdfBytes(
+    /// <summary>Executes an explicit PDF render request and returns its retained surfaces together with the PDF output.</summary>
+    public static HtmlPdfRenderRequestResult ToPdf(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(request);
-        return HtmlPdfRenderedConverter.ConvertToBytes(
-            document, request, ResolvePdfOptions(request), cancellationToken);
+        return HtmlPdfRenderedConverter.Complete(document, ResolvePdfOptions(request), cancellationToken,
+            CompleteRequestResult, request);
     }
 
-    /// <summary>Executes an explicit PDF render request and asynchronously serializes the result.</summary>
-    public static async Task<byte[]> RenderToPdfBytesAsync(
+    /// <summary>Asynchronously executes an explicit PDF render request and returns its retained surfaces with the PDF output.</summary>
+    public static async Task<HtmlPdfRenderRequestResult> ToPdfAsync(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(request);
-        return await HtmlPdfRenderedConverter.ConvertToBytesAsync(
-            document, request, ResolvePdfOptions(request), cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Executes an explicit request and returns its retained surfaces together with the PDF output.</summary>
-    public static HtmlPdfRenderRequestResult RenderToPdfResult(
-        this HtmlConversionDocument document,
-        HtmlRenderRequest request,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(document);
-        ArgumentNullException.ThrowIfNull(request);
-        HtmlPdfRenderResult rendered = HtmlPdfRenderedConverter.Convert(
-            document, request, ResolvePdfOptions(request), cancellationToken);
-        return CreateRequestResult(rendered);
-    }
-
-    /// <summary>Asynchronously executes an explicit request and returns its retained surfaces with the PDF output.</summary>
-    public static async Task<HtmlPdfRenderRequestResult> RenderToPdfResultAsync(
-        this HtmlConversionDocument document,
-        HtmlRenderRequest request,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(document);
-        ArgumentNullException.ThrowIfNull(request);
-        HtmlPdfRenderResult rendered = await HtmlPdfRenderedConverter.ConvertAsync(
-            document, request, ResolvePdfOptions(request), cancellationToken).ConfigureAwait(false);
-        return CreateRequestResult(rendered);
-    }
-
-    /// <summary>Executes an explicit PDF render request and returns the PDF plus its conversion report.</summary>
-    public static PdfCore.PdfDocumentConversionResult RenderToPdfDocumentResult(
-        this HtmlConversionDocument document,
-        HtmlRenderRequest request,
-        CancellationToken cancellationToken = default) {
-        return RenderToPdfResult(document, request, cancellationToken).Output;
-    }
-
-    /// <summary>Asynchronously executes an explicit PDF render request and returns the PDF plus its conversion report.</summary>
-    public static async Task<PdfCore.PdfDocumentConversionResult> RenderToPdfDocumentResultAsync(
-        this HtmlConversionDocument document,
-        HtmlRenderRequest request,
-        CancellationToken cancellationToken = default) {
-        return (await RenderToPdfResultAsync(document, request, cancellationToken).ConfigureAwait(false)).Output;
+        return await HtmlPdfRenderedConverter.CompleteAsync(document, ResolvePdfOptions(request), cancellationToken,
+            (rendered, token) => Task.FromResult(CompleteRequestResult(rendered, token)), request).ConfigureAwait(false);
     }
 
     private static HtmlPdfExportOptions ResolvePdfOptions(HtmlRenderRequest request) {
         HtmlRenderOptions settings = request.Options;
         return settings is HtmlPdfExportOptions pdf ? pdf.ClonePdf() : new HtmlPdfExportOptions(settings);
+    }
+
+    // Serialize inside the render deadline, as ToPdf(options) does, so the returned bytes are already complete.
+    private static HtmlPdfRenderRequestResult CompleteRequestResult(HtmlPdfRenderResult rendered, CancellationToken cancellationToken) {
+        HtmlPdfRenderRequestResult result = CreateRequestResult(rendered);
+        OfficeIMO.Pdf.PdfConversionEvidence.CompleteModel(result.Output, "Html", failOnLoss: false,
+            System.Diagnostics.Stopwatch.StartNew(), cancellationToken, out _);
+        return result;
     }
 
     private static HtmlPdfRenderRequestResult CreateRequestResult(HtmlPdfRenderResult rendered) {

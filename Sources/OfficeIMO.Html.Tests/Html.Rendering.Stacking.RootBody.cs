@@ -32,7 +32,7 @@ public sealed partial class HtmlRenderingTests {
             + "<span style='position:relative;z-index:1'><a href='https://example.test/beta'>BETA</a></span></" + tag + ">";
         var options = new HtmlPdfExportOptions();
         options.PdfOptions.CompressContentStreams = false;
-        var result = HtmlConversionDocument.Parse(html).RenderToPdfResult(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
+        var result = HtmlConversionDocument.Parse(html).ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         byte[] pdf = result.ToBytes();
         var rendered = result.RenderResult.Document;
         Assert.Contains("/ActualText", System.Text.Encoding.ASCII.GetString(pdf));

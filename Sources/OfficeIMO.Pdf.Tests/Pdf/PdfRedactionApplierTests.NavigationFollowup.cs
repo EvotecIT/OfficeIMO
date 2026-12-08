@@ -28,12 +28,12 @@ public partial class PdfRedactionApplierTests {
         if (variant == "SyntaxCommand") Assert.Empty(plan.Areas);
         else Assert.NotEmpty(plan.Areas);
         if (variant is "UnknownReference" or "UnknownSubtypeReference") {
-            PdfMutationBlockedException blocked = Assert.Throws<PdfMutationBlockedException>(() => source.Redactions.ApplyWithEvidence(plan));
+            PdfMutationBlockedException blocked = Assert.Throws<PdfMutationBlockedException>(() => source.Redactions.Apply(plan));
             Assert.Contains("FullRewrite.ProofFailed.RewritePreservation", blocked.Plan.BlockerCodes);
             Assert.Equal(input, source.ToBytes());
             return;
         }
-        var result = source.Redactions.ApplyWithEvidence(plan, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None });
+        var result = source.Redactions.Apply(plan, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None });
         Assert.True(result.Evidence.IsVerified);
         Assert.DoesNotContain("secret", Encoding.GetEncoding(28591).GetString(result.Pdf), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("secret", DecodeSavedResidueBytes(result.Pdf), StringComparison.OrdinalIgnoreCase);

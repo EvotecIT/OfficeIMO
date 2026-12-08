@@ -67,7 +67,7 @@ public partial class PdfFontFamilyTests {
         var family = new PdfEmbeddedFontFamily("Oblique Watermark", File.ReadAllBytes(regularPath));
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }
                 .RegisterFontFamily(PdfStandardFont.Helvetica, family))
-            .Watermark("DRAFT", fontSize: 32, rotationAngle: 0, bold: false, italic: true)
+            .Watermark(PdfTestWatermarks.Text("DRAFT", fontSize: 32, rotationDegrees: 0, font: PdfStandardFont.HelveticaOblique))
             .Paragraph(paragraph => paragraph.AddText("Watermark proof"))
             .ToBytes();
 
@@ -3253,7 +3253,7 @@ public partial class PdfFontFamilyTests {
                 CompressContentStreams = false
             })
             .UseFontFamily("OfficeIMO Watermark Font", fontPath)
-            .Watermark("DRAFT", fontSize: 32, opacity: 0.25)
+            .Watermark(PdfTestWatermarks.Text("DRAFT", fontSize: 32, opacity: 0.25))
             .Paragraph(paragraph => paragraph.AddText("Watermark font proof"))
             .ToBytes();
 
@@ -3279,7 +3279,7 @@ public partial class PdfFontFamilyTests {
                 CompressContentStreams = false
             })
             .RegisterEmbeddedFontFallbacks(fallbackSet)
-            .Watermark("DRAFT Łódź", fontSize: 32, opacity: 0.25)
+            .Watermark(PdfTestWatermarks.Text("DRAFT Łódź", fontSize: 32, opacity: 0.25))
             .Paragraph(paragraph => paragraph.AddText("Watermark fallback proof"))
             .ToBytes();
 

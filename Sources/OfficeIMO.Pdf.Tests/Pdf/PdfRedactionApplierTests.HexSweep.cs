@@ -31,10 +31,10 @@ public partial class PdfRedactionApplierTests {
         Assert.Equal(!retainedHexMatch, plan.IsReviewable);
         if (retainedHexMatch) {
             Assert.Contains(plan.Findings, static finding => finding.Code == "redaction-search-unplanned-residue");
-            Assert.Throws<InvalidOperationException>(() => source.Redactions.ApplyWithEvidence(plan));
+            Assert.Throws<InvalidOperationException>(() => source.Redactions.Apply(plan));
             Assert.False(source.Redactions.VerifyAppliedPlan(plan, new PdfRedactionVerificationOptions()).IsVerified);
         } else {
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
             Assert.True(result.Evidence.IsVerified);
             Assert.Equal(input, result.Pdf);
             using var reader = UglyToad.PdfPig.PdfDocument.Open(result.Pdf);

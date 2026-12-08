@@ -81,7 +81,7 @@ public sealed partial class HtmlRenderingTests {
         string html = SourceOrderStyles(400)
             + "<section><h1>Heading</h1><input name='source' value='FieldValue'>"
             + "<p>Summary</p>" + SourceOrderTable(2) + "</section>";
-        byte[] pdf = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        byte[] pdf = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, SourceOrderOptions())).ToBytes();
         var root = SourceOrderRoot(pdf, out var elements);
         Assert.Equal(new[] { "H1", "Form", "P", "Table" }, root.ChildElementObjectNumbers

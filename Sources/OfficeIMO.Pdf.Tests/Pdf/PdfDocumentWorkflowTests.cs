@@ -1573,8 +1573,8 @@ public class PdfDocumentWorkflowTests {
     [Fact]
     public void AnalyzeTextEncoding_PreflightsVariantTextWatermarks() {
         var options = new PdfCreateOptions {
-            FirstPageTextWatermark = new PdfTextWatermark("First \u2603"),
-            EvenPageTextWatermark = new PdfTextWatermark("Even \u2602")
+            FirstPageWatermark = new PdfWatermarkOptions { Text = "First \u2603" },
+            EvenPageWatermark = new PdfWatermarkOptions { Text = "Even \u2602" }
         };
 
         PdfDocument document = PdfDocument.Create(options);

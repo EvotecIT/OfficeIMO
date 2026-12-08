@@ -20,7 +20,7 @@ public sealed class MhtmlDocumentTests {
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf,
             new HtmlPdfExportOptions { ViewportWidth = 816, ViewportHeight = 900 });
 
-        PdfCore.PdfDocumentConversionResult result = await archive.RenderToPdfDocumentResultAsync(request);
+        PdfCore.PdfDocumentConversionResult result = (await archive.ToPdfAsync(request)).Output;
         string text = PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText();
 
         Assert.Contains("VisibleBody", text, StringComparison.Ordinal);
@@ -40,7 +40,7 @@ public sealed class MhtmlDocumentTests {
         double headingY = Assert.Single(rendered.Headings).Y;
         Assert.True(headingY < 0D, $"Heading Y was {headingY}.");
 
-        PdfCore.PdfDocumentConversionResult result = await archive.RenderToPdfDocumentResultAsync(request);
+        PdfCore.PdfDocumentConversionResult result = (await archive.ToPdfAsync(request)).Output;
 
         Assert.Contains(PdfCore.PdfInspector.Inspect(result.ToBytes()).Outlines,
             outline => outline.Title == "ShiftedHeading");

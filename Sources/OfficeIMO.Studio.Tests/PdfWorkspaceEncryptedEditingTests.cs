@@ -27,7 +27,8 @@ public sealed partial class PdfWorkspaceTests {
             Assert.Contains("1 / 1", ReadProtectedWorkspaceText(numbered, PdfStandardPermissions.All), StringComparison.Ordinal);
             await encrypted.ApplyWatermarkAsync("draft", CancellationToken.None);
             byte[] edited = encrypted.CopyBytes();
-            Assert.Contains("draft", ReadProtectedWorkspaceText(edited, PdfStandardPermissions.All), StringComparison.Ordinal);
+            _ = ReadProtectedWorkspaceText(edited, PdfStandardPermissions.All);
+            Assert.Equal("draft", Assert.Single(ReadProtectedWatermarks(edited)).Text);
             Assert.True(encrypted.IsEncrypted);
             Assert.True(encrypted.IsDirty);
             Assert.Equal([PdfWorkspaceOperationKind.PageNumbers, PdfWorkspaceOperationKind.Watermark],
@@ -52,7 +53,7 @@ public sealed partial class PdfWorkspaceTests {
             string text = ReadProtectedWorkspaceText(savedBytes, PdfStandardPermissions.All);
             Assert.Contains("Keep encrypted", text, StringComparison.Ordinal);
             Assert.Contains("1 / 1", text, StringComparison.Ordinal);
-            Assert.Contains("draft", text, StringComparison.Ordinal);
+            Assert.Equal("draft", Assert.Single(ReadProtectedWatermarks(savedBytes)).Text);
             Assert.Equal(original, await File.ReadAllBytesAsync(protectedCopy));
             Assert.False(encrypted.IsDirty);
             Assert.False(encrypted.HasRecovery);
@@ -89,6 +90,9 @@ public sealed partial class PdfWorkspaceTests {
             Assert.Contains("Restricted content", ReadProtectedWorkspaceText(original, permissions), StringComparison.Ordinal);
         } finally { Directory.Delete(root, recursive: true); }
     }
+
+    private static IReadOnlyList<PdfWatermarkOptions> ReadProtectedWatermarks(byte[] bytes) =>
+        PdfDocument.Load(new System.IO.MemoryStream(bytes), new PdfLoadOptions { Password = "open" }).Stamp.ReadWatermarks();
 
     private static string ReadProtectedWorkspaceText(byte[] bytes, PdfStandardPermissions permissions) {
         Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect());

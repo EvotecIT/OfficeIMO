@@ -41,19 +41,19 @@ var options = new HtmlPdfExportOptions {
     Margins = HtmlRenderMargins.All(24)
 };
 
-HtmlPdfRenderRequestResult print = source.RenderToPdfResult(
+HtmlPdfRenderRequestResult print = source.ToPdf(
     HtmlRenderRequest.Create(
         HtmlRenderIntentProfile.PrintPaged,
         HtmlRenderEncoder.Pdf,
         options));
 
-HtmlPdfRenderRequestResult screenReflow = source.RenderToPdfResult(
+HtmlPdfRenderRequestResult screenReflow = source.ToPdf(
     HtmlRenderRequest.Create(
         HtmlRenderIntentProfile.ScreenMediaPaged,
         HtmlRenderEncoder.Pdf,
         options));
 
-HtmlPdfRenderRequestResult screenSnapshot = source.RenderToPdfResult(
+HtmlPdfRenderRequestResult screenSnapshot = source.ToPdf(
     HtmlRenderRequest.Create(
         HtmlRenderIntentProfile.ScreenSnapshotPaged,
         HtmlRenderEncoder.Pdf,
@@ -134,7 +134,7 @@ using OfficeIMO.Html.Pdf;
 
 using Stream source = File.OpenRead("saved-site.zip");
 HtmlSiteBundle bundle = await HtmlSiteBundle.LoadAsync(source);
-HtmlPdfRenderRequestResult result = await bundle.RenderToPdfResultAsync(
+HtmlPdfRenderRequestResult result = await bundle.ToPdfAsync(
     HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
 File.WriteAllBytes("saved-site.pdf", result.ToBytes());
 ```
@@ -307,7 +307,7 @@ HtmlConversionDocument source = HtmlConversionDocument.Parse("""
     <!doctype html><html lang="en"><head><title>Service review</title></head>
     <body><h1>Service review</h1><p>All scheduled checks are complete.</p></body></html>
     """);
-HtmlPdfRenderRequestResult rendered = source.RenderToPdfResult(
+HtmlPdfRenderRequestResult rendered = source.ToPdf(
     HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
 HtmlPdfAccessibilityValidationResult validation = HtmlPdfAccessibilityValidator.Validate(rendered);
 if (!validation.IsValid) {
@@ -513,13 +513,12 @@ var options = new HtmlPdfExportOptions {
 };
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
-var result = await source.ToPdfDocumentResultAsync(options);
+OfficeConversionReport report = await source.SaveAsPdfAsync("report.pdf", options);
 var pngResult = await source.ExportImageAsync(OfficeImageExportFormat.Png, options);
 var svgResult = await source.ExportImageAsync(OfficeImageExportFormat.Svg, options);
-await result.SaveAsync("report.pdf");
 
-foreach (var warning in result.Report.Warnings) {
-    Console.WriteLine($"{warning.Code}: {warning.Message}");
+foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
+    Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 
 foreach (var diagnostic in pngResult.Diagnostics) {
