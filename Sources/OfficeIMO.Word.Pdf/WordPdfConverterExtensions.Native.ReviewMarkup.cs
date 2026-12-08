@@ -104,6 +104,7 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _revisionRuns = new();
             private readonly Dictionary<string, NativeComment> _comments = new(StringComparer.Ordinal);
             private bool _hasRevisions;
+            private bool _hasDeletedCells;
 
             internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view) {
                 _view = view;
@@ -113,7 +114,8 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>True when the output needs a page overlay: change bars or the markup pane.</summary>
             internal bool HasMarkup => _hasRevisions || ShowsPane;
 
-            private bool ShowsPane => _view == WordPdfMarkupView.AllMarkup && _comments.Count > 0;
+            // Deleted table cells get a balloon of their own, so they open the pane even without comments.
+            private bool ShowsPane => _view == WordPdfMarkupView.AllMarkup && (_comments.Count > 0 || _hasDeletedCells);
 
             /// <summary>The number of comments, replies included, drawn in the markup pane.</summary>
             internal int ShownCommentCount => ShowsPane ? _comments.Count : 0;
@@ -149,11 +151,13 @@ namespace OfficeIMO.Word.Pdf {
                 // Comments are drawn for the body; comments in other stories stay reported as omitted.
                 OfficeXmlNode body = document.BodyNode();
                 if (body.IsNone) return;
+                _hasDeletedCells = body.DescendantElements().Any(element => element.IsW("cellDel"));
                 bool pane = _view == WordPdfMarkupView.AllMarkup;
                 Dictionary<string, WordComment> commentsById = pane
                     ? document.Comments.Where(comment => comment.Id != null).GroupBy(comment => comment.Id!, StringComparer.Ordinal)
                         .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal)
                     : new Dictionary<string, WordComment>(StringComparer.Ordinal);
+                foreach (string id in FindCommentsCrossingTables(body)) commentsById.Remove(id);
                 var open = new List<string>();
                 var covered = new HashSet<string>(StringComparer.Ordinal);
                 OfficeXmlNode previousTextRun = default;
@@ -221,6 +225,37 @@ namespace OfficeIMO.Word.Pdf {
                     }
                 }
                 NumberComments();
+            }
+
+            // Word draws no balloon for a comment whose range crosses a table boundary: it starts in a table and ends
+            // outside it, ends in a different table, or encloses a table. The comment stays in the document, but its
+            // balloon, highlight and connector are left out of the export, and a document whose comments are all like
+            // this gets no markup pane for them.
+            private static IEnumerable<string> FindCommentsCrossingTables(OfficeXmlNode body) {
+                var starts = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+                var open = new HashSet<string>(StringComparer.Ordinal);
+                var crossing = new HashSet<string>(StringComparer.Ordinal);
+                foreach (OfficeXmlNode element in body.DescendantElements()) {
+                    if (element.NamespaceId != WordXml.W) continue;
+                    switch (element.LocalName) {
+                        case "tbl":
+                            crossing.UnionWith(open);
+                            break;
+                        case "commentRangeStart":
+                            if (element.WAttr("id") is string startId && !starts.ContainsKey(startId)) {
+                                starts[startId] = element.Ancestor(WordXml.W, "tbl");
+                                open.Add(startId);
+                            }
+                            break;
+                        case "commentRangeEnd":
+                            if (element.WAttr("id") is string endId && starts.TryGetValue(endId, out OfficeXmlNode startTable) && open.Remove(endId) &&
+                                startTable != element.Ancestor(WordXml.W, "tbl")) {
+                                crossing.Add(endId);
+                            }
+                            break;
+                    }
+                }
+                return crossing;
             }
 
             private static bool HasNativeReviewText(OfficeXmlNode run) =>
