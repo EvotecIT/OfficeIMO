@@ -102,6 +102,22 @@ namespace OfficeIMO.Verification.PowerPoint {
 
         private static PowerPointReferenceRenderResult ExportWithPowerPoint(Type powerPointType, string fullPath,
             string fullOutput, int expectedSlideCount, bool[] slidesWithVisibleContent) {
+            string? restoreFailure = null;
+            PowerPointReferenceRenderResult result = ExportThroughPowerPoint(powerPointType, fullPath, fullOutput,
+                expectedSlideCount, slidesWithVisibleContent, ref restoreFailure);
+            if (restoreFailure == null) return result;
+
+            // A user's PowerPoint left with macros force-disabled is a failure even when the export worked; an
+            // export error stays first in the message.
+            string restoreMessage = "PowerPoint Desktop could not restore the macro setting of the instance that was already open: "
+                + restoreFailure;
+            return result.IsSuccessful
+                ? new PowerPointReferenceRenderResult(PowerPointReferenceRenderStatus.Failed, restoreMessage, result.ImagePaths)
+                : new PowerPointReferenceRenderResult(result.Status, result.Message + " " + restoreMessage, result.ImagePaths);
+        }
+
+        private static PowerPointReferenceRenderResult ExportThroughPowerPoint(Type powerPointType, string fullPath,
+            string fullOutput, int expectedSlideCount, bool[] slidesWithVisibleContent, ref string? restoreFailure) {
             object? application = null;
             object? presentations = null;
             object? presentation = null;
@@ -143,7 +159,7 @@ namespace OfficeIMO.Verification.PowerPoint {
             } finally {
                 if (!presentationClosed) TryCloseDocument(presentation);
                 if (ownsApplication && !applicationQuit) TryQuitApplication(application);
-                if (!ownsApplication && previousSecurity != null) TryRestoreApplicationSecurity(application, previousSecurity);
+                if (!ownsApplication && previousSecurity != null) restoreFailure = TryRestoreApplicationSecurity(application, previousSecurity);
                 ReleaseComObject(presentation);
                 ReleaseComObject(presentations);
                 ReleaseComObject(application);
@@ -328,9 +344,15 @@ namespace OfficeIMO.Verification.PowerPoint {
             try { InvokeMethod(application, "Quit"); } catch { }
         }
 
-        private static void TryRestoreApplicationSecurity(object? application, object previousSecurity) {
-            if (application == null) return;
-            try { SetRequiredProperty(application, "AutomationSecurity", previousSecurity); } catch { }
+        /// <summary>Restores the macro setting and returns why that failed, or null when it was restored.</summary>
+        private static string? TryRestoreApplicationSecurity(object? application, object previousSecurity) {
+            if (application == null) return null;
+            try {
+                SetRequiredProperty(application, "AutomationSecurity", previousSecurity);
+                return null;
+            } catch (Exception exception) {
+                return GetRootMessage(exception);
+            }
         }
 
         internal static void SetRequiredProperty(object target, string name,
