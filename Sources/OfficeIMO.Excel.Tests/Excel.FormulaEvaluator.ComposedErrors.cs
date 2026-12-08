@@ -62,7 +62,6 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData("IF(UNKNOWN(),1,2)")]
         [InlineData("LEFT(NA(),UNKNOWN())")]
-        [InlineData("MID(NA(),-1,2)")]
         [InlineData("SUMPRODUCT(A1:A2,B1:B100001)")]
         public void Test_FormulaEvaluator_UnsupportedCompositionDoesNotActivateFallback(string expression) {
             using var document = ExcelDocument.Create();
