@@ -109,7 +109,17 @@ namespace OfficeIMO.Word {
         private static string? ChartExTitle(WordPartView part) {
             OfficeXmlNode title = part.Root.Child(OfficeOpenXmlChartExWriter.Namespace, "chart")
                 .Child(OfficeOpenXmlChartExWriter.Namespace, "title");
-            return title.IsNone ? null : title.InnerText;
+            OfficeXmlNode text = title.Child(OfficeOpenXmlChartExWriter.Namespace, "tx");
+            // A title linked to a cell keeps its formula in cx:f; its text is the cached cx:v.
+            OfficeXmlNode data = text.Child(OfficeOpenXmlChartExWriter.Namespace, "txData");
+            if (data.Exists) {
+                OfficeXmlNode value = data.Child(OfficeOpenXmlChartExWriter.Namespace, "v");
+                return value.Exists ? value.InnerText : null;
+            }
+            OfficeXmlNode rich = text.Child(OfficeOpenXmlChartExWriter.Namespace, "rich");
+            if (rich.IsNone) return null;
+            return string.Join("\n", rich.Children(OfficeXmlNamespaces.DrawingML, "p").ToList().Select(paragraph =>
+                string.Concat(paragraph.Descendants(OfficeXmlNamespaces.DrawingML, "t").Select(run => run.InnerText))));
         }
 
         private static byte[] ChartExMarkup(WordDocument document, OfficeChartType kind, OfficeChartData data, string? title, string workbookId) {

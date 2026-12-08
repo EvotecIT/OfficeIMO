@@ -154,6 +154,37 @@ public sealed class WordChartFamilyTests {
         Assert.Empty(reopened.ValidateDocument());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ChartExChart_KeepsItsTitleTextWhenTakingNewData(bool linkedToCell) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Funnel, Data(new[] { "Sales" }, 0), new WordChartOptions { Title = "Sales" });
+        byte[] created = document.ToBytes();
+        var stream = new MemoryStream();
+        stream.Write(created, 0, created.Length);
+        if (linkedToCell) {
+            using WordprocessingDocument package = WordprocessingDocument.Open(stream, true);
+            ExtendedChartPart part = package.MainDocumentPart!.ExtendedChartParts.Single();
+            string xml;
+            using (var reader = new StreamReader(part.GetStream())) xml = reader.ReadToEnd();
+            string linked = xml.Replace("<cx:v>Sales</cx:v></cx:txData></cx:tx></cx:title>",
+                "<cx:f>Sheet1!$B$1</cx:f><cx:v>Sales</cx:v></cx:txData></cx:tx></cx:title>");
+            Assert.NotEqual(xml, linked);
+            using var writer = new StreamWriter(part.GetStream(FileMode.Create));
+            writer.Write(linked);
+        }
+        stream.Position = 0;
+
+        using WordDocument loaded = WordDocument.Load(stream);
+        loaded.Charts.Single().Data(OfficeChartType.Funnel, Data(new[] { "Sales" }, 20));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(loaded);
+        OpenXmlElement title = saved.MainDocumentPart!.ExtendedChartParts.Single().ChartSpace!.Descendants()
+            .Single(element => element.LocalName == "title");
+        Assert.Equal("Sales", title.Descendants().Single(element => element.LocalName == "v").InnerText);
+    }
+
     [Fact]
     public void ChartExChart_RejectsCombinationsBeforeChangingTheDocument() {
         using WordDocument document = WordDocument.Create();
