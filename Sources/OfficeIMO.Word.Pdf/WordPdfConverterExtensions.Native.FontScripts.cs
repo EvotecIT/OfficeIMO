@@ -32,8 +32,10 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>A run is complex script when its own, its character style's, its paragraph style's or the document's cs or rtl setting says so.</summary>
         private static bool IsNativeComplexScriptRun(WordParagraph run, OfficeXmlNode properties) {
-            bool? direct = ReadNativeOnOff(properties.WChild("cs")) ?? ReadNativeOnOff(properties.WChild("rtl"));
-            if (direct.HasValue) return direct.Value;
+            bool? complexScript = ReadNativeOnOff(properties.WChild("cs"));
+            bool? rightToLeft = ReadNativeOnOff(properties.WChild("rtl"));
+            if (complexScript == true || rightToLeft == true) return true;
+            if (complexScript.HasValue && rightToLeft.HasValue) return false;
             return GetNativeDocumentDefaults(run._document).ComplexScript
                 .Merge(GetNativeParagraphStyleDefaults(run).ComplexScript)
                 .Merge(GetNativeCharacterStyleDefaults(run._document, properties).ComplexScript).Enabled == true;

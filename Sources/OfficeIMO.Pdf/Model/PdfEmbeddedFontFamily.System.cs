@@ -560,7 +560,8 @@ public sealed partial class PdfEmbeddedFontFamily {
     private static System.Collections.Generic.IEnumerable<string> EnumerateSystemTrueTypeFontFiles() {
         var seenRoots = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
         // A root can sit inside a later one (Supplemental inside /System/Library/Fonts); each file is probed once, where it first appears.
-        var seenFiles = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        // Enumeration returns each path spelled the same way, so an ordinal comparison keeps case-distinct files apart.
+        var seenFiles = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
         foreach (string root in GetSystemFontRoots()) {
             if (root.Length == 0 || !seenRoots.Add(root) || !System.IO.Directory.Exists(root)) {
                 continue;
