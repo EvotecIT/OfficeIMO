@@ -141,6 +141,13 @@ public class OfficeVbaSignatureInspectionOptions {
     public int MaxRelationships { get; set; } = 128;
     /// <summary>Whether CMS, trust, revocation, and timestamps are validated when a provider is supplied.</summary>
     public bool ValidateCms { get; set; } = true;
+    /// <summary>
+    /// Whether validation requires the highest-precedence signature to be the V3 profile. Defaults to true.
+    /// Set it to false to accept a project signed only with the legacy or agile profile.
+    /// </summary>
+    public bool RequireV3Signature { get; set; } = true;
+    /// <summary>Whether validation requires the highest-precedence signature to carry a verified timestamp. Defaults to false.</summary>
+    public bool RequireTimestamp { get; set; }
 }
 
 /// <summary>VBA signature validation result including Office SIP content binding.</summary>
@@ -165,7 +172,10 @@ public sealed class OfficeVbaSignatureValidationResult {
     public bool RevocationRequired { get; }
     /// <summary>Combined findings.</summary>
     public IReadOnlyList<OfficeVbaSignatureFinding> Findings { get; }
-    /// <summary>Whether the highest profile binds to the package and satisfies CMS/trust policy.</summary>
+    /// <summary>
+    /// Whether the highest-precedence profile binds to the package and satisfies CMS, trust, V3 and timestamp policy.
+    /// Lower-precedence profiles are checked as CMS only; their content binding is not validated.
+    /// </summary>
     public bool IsValidUnderPolicy {
         get {
             OfficeVbaSignaturePartInfo? selected = SignatureInfo.Signatures.OrderByDescending(signature => signature.Profile).FirstOrDefault();

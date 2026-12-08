@@ -38,7 +38,7 @@ public partial class WordDocument {
             OpenSettings = _loadState?.OpenSettings
         }, captureSourcePackageSecurity: false, detectXml: false);
         WordTable.CopyPackageGridNormalizationState(WordPackageView.For(this), WordPackageView.For(copy));
-        copy._tableNormalizationRequired = _tableNormalizationRequired;
+        copy._tableNormalizationRequired = TableNormalizationRequired;
         if (preserveGeneratedToc) copy._generatedTableOfContent = _generatedTableOfContent?.CopyToOwnedSnapshot(copy);
         _bibliography?.WriteSnapshot(copy);
         return copy;

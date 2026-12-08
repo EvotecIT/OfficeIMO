@@ -278,6 +278,71 @@ public partial class Word {
     }
 
     [Fact]
+    public void MergeEditedThroughAVmlTextBoxTableIsNormalizedOnSave() {
+        byte[] stored = CreateVmlTextBoxTableFixture(merged: false);
+        using (WordDocument document = WordDocument.Load(new MemoryStream(stored))) {
+            WordTable table = Assert.Single(document.TextBoxes[0].Elements.OfType<WordTable>());
+            table.Rows[0].Cells[0].HorizontalMerge = WordCellMerge.Restart;
+            table.Rows[0].Cells[1].HorizontalMerge = WordCellMerge.Continue;
+
+            XNamespace w = TableExtensionWordNamespace;
+            XElement saved = Assert.Single(ReopenTableTestBody(document).Descendants(w + "txbxContent")).Element(w + "tbl")!;
+            Assert.Empty(saved.Descendants(w + "hMerge"));
+            Assert.Equal("2", Assert.Single(saved.Descendants(w + "gridSpan")).Attribute(w + "val")?.Value);
+        }
+
+        // Reading the same kind of table and editing something else keeps the stored merge.
+        stored = CreateVmlTextBoxTableFixture(merged: true);
+        using (WordDocument document = WordDocument.Load(new MemoryStream(stored))) {
+            Assert.Single(document.TextBoxes[0].Elements.OfType<WordTable>()).Rows[0].Cells.ToList();
+            document.AddParagraph("Unrelated");
+
+            XNamespace w = TableExtensionWordNamespace;
+            XElement saved = Assert.Single(ReopenTableTestBody(document).Descendants(w + "txbxContent")).Element(w + "tbl")!;
+            Assert.Equal(2, saved.Descendants(w + "hMerge").Count());
+        }
+    }
+
+    [Fact]
+    public void MergeEditedThroughATextBoxTableMovedIntoAHeaderIsNormalizedOnSave() {
+        byte[] stored = CreateVmlTextBoxTableFixture(merged: false);
+        using WordDocument document = WordDocument.Load(new MemoryStream(stored));
+        WordTable table = Assert.Single(document.TextBoxes[0].Elements.OfType<WordTable>());
+        WordParagraph holder = document.Paragraphs.First(paragraph => paragraph.Xml().Descendants<V.TextBox>().Any());
+        WordParagraph headerParagraph = document.PageSetup.Header!.AddParagraph("Header");
+
+        holder.Remove();
+        headerParagraph.AddParagraph(holder);
+        table.Rows[0].Cells[0].HorizontalMerge = WordCellMerge.Restart;
+        table.Rows[0].Cells[1].HorizontalMerge = WordCellMerge.Continue;
+
+        using var output = new MemoryStream(document.ToBytes());
+        using var archive = new ZipArchive(output, ZipArchiveMode.Read);
+        XNamespace w = TableExtensionWordNamespace;
+        XElement saved = archive.Entries.Where(entry => entry.FullName.StartsWith("word/header", StringComparison.Ordinal))
+            .Select(entry => { using Stream part = entry.Open(); return XDocument.Load(part).Root!; })
+            .SelectMany(root => root.Descendants(w + "txbxContent")).Single().Element(w + "tbl")!;
+        Assert.Empty(saved.Descendants(w + "hMerge"));
+        Assert.Equal("2", Assert.Single(saved.Descendants(w + "gridSpan")).Attribute(w + "val")?.Value);
+    }
+
+    private static byte[] CreateVmlTextBoxTableFixture(bool merged) {
+        using WordDocument document = WordDocument.Create();
+        TableCell Cell(MergedCellValues? merge) {
+            var properties = new TableCellProperties(new TableCellWidth { Width = "2400", Type = TableWidthUnitValues.Dxa });
+            if (merge != null) properties.Append(new HorizontalMerge { Val = merge });
+            return new TableCell(properties, new Paragraph(new Run(new Text("Cell"))));
+        }
+        var table = new Table(new TableProperties(new TableWidth { Width = "0", Type = TableWidthUnitValues.Auto }),
+            new TableGrid(new GridColumn { Width = "2400" }, new GridColumn { Width = "2400" }),
+            new TableRow(Cell(merged ? MergedCellValues.Restart : null), Cell(merged ? MergedCellValues.Continue : null)));
+        var textBox = new TextBoxContent(table, new Paragraph(new Run(new Text("Box text"))));
+        document.AddParagraph().Edit(markup => markup.Append(new Run(new Picture(
+            new V.Shape(new V.TextBox(textBox)) { Id = "TextBox1", Style = "width:240pt;height:72pt" }))));
+        return document.ToBytes();
+    }
+
+    [Fact]
     public void RejectedCellBorderEditsLeaveTheCellAsItWas() {
         using var document = WordDocument.Create();
         WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];

@@ -477,29 +477,52 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_DigitalSignature_BoundsAggregateDigestWorkBeforeReadingDuplicateParts() {
-            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureDigestWorkBudget.docx");
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph(new string('x', 4096));
-                document.Save();
+        public void Test_DigitalSignature_ChargesEveryDuplicateReferenceReadToTheDigestBudget() {
+            string documentContentType = "application%2Fvnd.openxmlformats-officedocument.wordprocessingml.document.main%2Bxml";
+            string CreatePackage(string name, int referenceCount, out string reference) {
+                string path = Path.Combine(_directoryWithFiles, name);
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph(new string('x', 4096));
+                    document.Save();
+                }
+                reference = "<Reference URI=\"/word/document.xml?ContentType=" + documentContentType + "\">" +
+                    "<DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\" /><DigestValue>" +
+                    ComputePackagePartSha256Digest(path, "/word/document.xml") + "</DigestValue></Reference>";
+                var references = new StringBuilder();
+                for (int i = 0; i < referenceCount; i++) references.Append(reference);
+                AddDigitalSignatureMetadata(path, Encoding.UTF8.GetBytes(
+                    "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignedInfo>" +
+                    "<SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\" />" +
+                    references + "</SignedInfo></Signature>"));
+                return path;
             }
-            string documentDigest = ComputePackagePartSha256Digest(filePath, "/word/document.xml");
-            string reference = "<Reference URI=\"/word/document.xml\"><DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\" /><DigestValue>" + documentDigest + "</DigestValue></Reference>";
-            byte[] signatureBytes = Encoding.UTF8.GetBytes(
-                "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignedInfo>" +
-                "<SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\" />" +
-                reference + reference +
-                "</SignedInfo></Signature>");
-            AddDigitalSignatureMetadata(filePath, signatureBytes);
+            string single = CreatePackage("WordDigitalSignatureDigestWorkSingle.docx", 1, out _);
+            string duplicate = CreatePackage("WordDigitalSignatureDigestWorkDuplicate.docx", 2, out string referenceXml);
+            long documentPartBytes;
+            using (ZipArchive archive = ZipFile.OpenRead(duplicate)) {
+                documentPartBytes = archive.GetEntry("word/document.xml")!.Length;
+            }
+
+            OfficePackageSignatureValidationReport singleControl = WordDocument.ValidateSignatures(single, SecurityProvider);
+            OfficePackageSignatureValidationReport duplicateControl = WordDocument.ValidateSignatures(duplicate, SecurityProvider);
+
+            OfficePackageSignaturePartInfo controlPart = Assert.Single(duplicateControl.SignatureInfo.SignatureParts);
+            Assert.False(controlPart.HasParseError, controlPart.ParseError);
+            Assert.Equal(2, controlPart.SignedReferences.Count);
+            Assert.All(controlPart.SignedReferences, reference =>
+                Assert.Equal(OfficePackageSignatureValidationState.Passed, reference.DigestVerificationStatus));
+            // The second reference adds its own XML and a second full read of the part.
+            Assert.Equal(Encoding.UTF8.GetByteCount(referenceXml) + documentPartBytes,
+                duplicateControl.SignatureInfo.InspectionBytes - singleControl.SignatureInfo.InspectionBytes);
+
             var options = new OfficePackageSignatureValidationOptions();
-            options.Inspection.MaxTotalDigestBytes = 1;
+            options.Inspection.MaxTotalDigestBytes = duplicateControl.SignatureInfo.InspectionBytes - 1;
+            OfficePackageSignatureValidationReport limited = WordDocument.ValidateSignatures(duplicate, SecurityProvider, options);
 
-            OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatures(filePath, SecurityProvider, options);
-
-            OfficePackageSignaturePartInfo part = Assert.Single(validation.SignatureInfo.SignatureParts);
-            Assert.True(part.HasParseError);
-            Assert.Empty(part.SignedReferences);
-            Assert.False(validation.IsValidUnderPolicy);
+            OfficePackageSignaturePartInfo limitedPart = Assert.Single(limited.SignatureInfo.SignatureParts);
+            Assert.True(limitedPart.HasParseError);
+            Assert.Contains("aggregate", limitedPart.ParseError, StringComparison.OrdinalIgnoreCase);
+            Assert.False(limited.IsCryptographicallyValid);
         }
 
         [Fact]
@@ -1654,7 +1677,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_DigitalSignature_ReportsUnsupportedTimestampCanonicalizationWithoutFailure() {
+        public void Test_DigitalSignature_RejectsUnsupportedTimestampCanonicalizationUnderPolicy() {
             string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureUnsupportedTimestampCanonicalization.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Unsupported timestamp canonicalization");
@@ -1676,6 +1699,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficePackageSignatureValidationState.Unsupported, signature.TimestampStatus);
             Assert.Contains(signature.Findings, finding => finding.Code == "OpcTimestampCanonicalizationUnsupported");
             Assert.DoesNotContain(signature.Findings, finding => finding.Code == "OpcTimestampValidationFailed");
+            Assert.True(validation.IsCryptographicallyValid);
+            Assert.False(signature.IsValidUnderPolicy);
         }
 
         [Fact]
@@ -1965,7 +1990,7 @@ namespace OfficeIMO.Tests {
             XmlElement unsignedProperties = signatureXml.CreateElement("xades", "UnsignedProperties", qualifyingProperties.NamespaceURI);
             XmlElement unsignedSignatureProperties = signatureXml.CreateElement("xades", "UnsignedSignatureProperties", qualifyingProperties.NamespaceURI);
             XmlElement signatureTimeStamp = signatureXml.CreateElement("xades", "SignatureTimeStamp", qualifyingProperties.NamespaceURI);
-            if (!string.IsNullOrWhiteSpace(canonicalizationAlgorithm)) {
+            if (canonicalizationAlgorithm != null) {
                 XmlElement canonicalizationMethod = signatureXml.CreateElement("ds", "CanonicalizationMethod", SignedXml.XmlDsigNamespaceUrl);
                 canonicalizationMethod.SetAttribute("Algorithm", canonicalizationAlgorithm);
                 if (!string.IsNullOrWhiteSpace(inclusiveNamespacesPrefixList)) {

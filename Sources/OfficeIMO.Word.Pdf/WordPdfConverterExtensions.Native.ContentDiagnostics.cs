@@ -141,8 +141,9 @@ namespace OfficeIMO.Word.Pdf {
             int count = comments.WElements("comment").Count() - shown;
             if (count <= 0) return;
 
-            string message = count.ToString(CultureInfo.InvariantCulture) + (shown > 0
-                ? " comment(s), replies included, are not shown in the PDF. The markup pane shows comments on body text; comments in headers, footers and notes are left out."
+            // With AllMarkup selected, every comment the pane can show is shown, so the rest sit where the pane has no anchor.
+            string message = count.ToString(CultureInfo.InvariantCulture) + (shown > 0 || options.Markup == WordPdfMarkupView.AllMarkup
+                ?" comment(s), replies included, are not shown in the PDF. The markup pane shows comments on body text; comments in headers, footers and notes are left out."
                 : " comment(s), replies included, are not shown in the PDF. The commented text is kept without the comment balloons; set Markup to AllMarkup to show them in the markup pane.");
             AddNativeExportWarning(options, "comments-omitted", "comments", message);
         }

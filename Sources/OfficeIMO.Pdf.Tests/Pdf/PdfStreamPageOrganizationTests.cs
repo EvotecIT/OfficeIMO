@@ -16,7 +16,7 @@ public sealed class PdfStreamPageOrganizationTests {
         PdfDocument copies = duplicated.RequireValue();
         Assert.Equal(document.Inspect().PageCount + 1, copies.Inspect().PageCount);
         Assert.Equal(PdfMutationExecutionMode.FullRewrite, duplicated.MutationPlan!.ExecutionMode);
-        PdfDocument reversed = copies.Pages.Reorder(Enumerable.Range(1, copies.Inspect().PageCount).Reverse().ToArray());
+        PdfDocument reversed = copies.Pages.Reorder(Enumerable.Range(1, copies.Inspect().PageCount).Reverse().ToArray()).ToDocument();
         PdfDocument deleted = reversed.Pages.Delete(1);
         Assert.Equal(document.Inspect().PageCount, deleted.Inspect().PageCount);
         using var independent = UglyToad.PdfPig.PdfDocument.Open(deleted.ToBytes());

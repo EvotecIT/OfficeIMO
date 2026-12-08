@@ -1,3 +1,7 @@
 #nullable enable
 OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
 OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void

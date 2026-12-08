@@ -24,6 +24,7 @@ OfficeIMO keeps package structure and cryptography separate. Document packages c
 Word, Excel, PowerPoint, and Visio use the same bounded OPC implementation:
 
 ```csharp
+using System.Security.Cryptography.X509Certificates;
 using OfficeIMO.Excel;
 using OfficeIMO.Security;
 
@@ -33,12 +34,15 @@ ExcelDocument.SignPackage("report.xlsx", security, signingCertificate);
 var options = new OfficePackageSignatureValidationOptions {
     ValidateCertificateTrust = true
 };
+// Revocation is checked only when asked for; the default RevocationMode is NoCheck.
+options.CertificateValidation.RevocationMode = X509RevocationMode.Online;
 OfficePackageSignatureValidationReport report =
     ExcelDocument.ValidateSignatures("report.xlsx", security, options);
 ```
 
 `ValidateSignatures(...)` and `SignPackage(...)` are the same on Word, Excel, PowerPoint and Visio. Validation checks
-package digests, XML signature math, signer trust and revocation, and RFC 3161 timestamp tokens; a valid timestamp
+package digests, XML signature math, signer trust, revocation when `CertificateValidation.RevocationMode` asks for it,
+and RFC 3161 timestamp tokens; a valid timestamp
 also sets the time the signer certificate is checked at. `SignPackage(...)` throws only for caller errors (missing
 arguments or file, invalid limits, a certificate without a private key) and reports every other failure in the result,
 leaving the file unchanged. Word's instance `InspectSignatures()` describes the document as it is now, including

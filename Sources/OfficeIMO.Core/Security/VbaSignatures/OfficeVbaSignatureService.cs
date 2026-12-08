@@ -46,6 +46,16 @@ internal static partial class OfficeVbaSignatureService {
             return new OfficeVbaSignatureValidationResult(info, true,
                 OfficePackageSignatureValidationState.NotPresent, IsRevocationRequired(options), findings);
         }
+        if (options.RequireV3Signature && selected.Profile != OfficeVbaSignatureProfile.V3) {
+            findings.Add(Finding("VbaV3SignatureRequired", OfficePackageSignatureValidationState.Failed,
+                "Policy requires a V3 VBA signature, but the highest-precedence signature is the " + selected.Profile + " profile.",
+                selected.Profile));
+        }
+        if (options.RequireTimestamp && selected.TimestampStatus != OfficePackageSignatureValidationState.Passed) {
+            findings.Add(Finding("VbaTimestampRequired", OfficePackageSignatureValidationState.Failed,
+                "Policy requires a verified timestamp, but the selected VBA signature's timestamp status is " + selected.TimestampStatus + ".",
+                selected.Profile));
+        }
         if (string.IsNullOrWhiteSpace(selected.SubjectDigestAlgorithmOid) || selected.SubjectDigest == null) {
             findings.Add(Finding("VbaSubjectDigestMissing", OfficePackageSignatureValidationState.Failed,
                 "The highest VBA signature profile does not contain a bounded Authenticode Office SIP digest.", selected.Profile));
