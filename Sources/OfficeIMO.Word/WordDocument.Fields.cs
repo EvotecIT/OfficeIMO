@@ -17,8 +17,8 @@ namespace OfficeIMO.Word {
         /// <remarks>Locked fields and fields inside a locked table of contents keep their results. A table of contents is
         /// regenerated only when <see cref="WordFieldUpdateOptions.UpdateTablesOfContents"/> or
         /// <see cref="WordFieldUpdateOptions.TablesOfContentsOnly"/> is set. Otherwise it is reported as skipped and left as it is,
-        /// together with <c>Settings.UpdateFieldsOnOpen</c>: a table of contents added with OfficeIMO already asks Word to rebuild it
-        /// on open, but one in a loaded document may not. Set <c>Settings.UpdateFieldsOnOpen</c> to have Word rebuild it.</remarks>
+        /// together with <c>Settings.UpdateFieldsOnOpen</c>: a table of contents added with OfficeIMO asks Word to rebuild it on open
+        /// until it is regenerated, and one in a loaded document may not. Set <c>Settings.UpdateFieldsOnOpen</c> to have Word rebuild it.</remarks>
         public WordFieldUpdateReport UpdateFields(WordFieldUpdateOptions? options = null) {
             return WordFieldUpdater.Update(this, options ?? WordFieldUpdateOptions.Default);
         }

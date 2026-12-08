@@ -804,7 +804,7 @@ contents.UpdateField = true;
 contents.Paragraph.Style = WordParagraphStyles.Normal;
 ```
 
-`UpdateFields()` evaluates the full deterministic field subset and returns a `WordFieldUpdateReport` with the outcome of every field. Options narrow or extend the refresh. By default it leaves tables of contents as they are and does not change `Settings.UpdateFieldsOnOpen`: a table of contents added with OfficeIMO already asks Word to rebuild it on open, but one in a loaded document may not, so set `document.Settings.UpdateFieldsOnOpen = true` to have Word rebuild it. Locked fields keep their stored results. To write final entries without Word, regenerate them and take page numbers from OfficeIMO's own page layout, the engine behind PDF conversion:
+`UpdateFields()` evaluates the full deterministic field subset in the body, headers, footers, footnotes and endnotes, and returns a `WordFieldUpdateReport` with the outcome of each field it found there. Fields inside comments are not scanned. Options narrow or extend the refresh. By default it leaves tables of contents as they are and does not change `Settings.UpdateFieldsOnOpen`: a table of contents added with OfficeIMO asks Word to rebuild it on open until it is regenerated with `UpdateTablesOfContents`, and one in a loaded document may not, so set `document.Settings.UpdateFieldsOnOpen = true` to have Word rebuild it. Locked fields keep their stored results. To write final entries without Word, regenerate them and take page numbers from OfficeIMO's own page layout, the engine behind PDF conversion:
 
 ```csharp
 document.UpdateFields(new WordFieldUpdateOptions {
