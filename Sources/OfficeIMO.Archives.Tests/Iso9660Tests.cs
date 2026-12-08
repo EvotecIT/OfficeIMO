@@ -208,6 +208,17 @@ public sealed class Iso9660Tests {
     }
 
     [Fact]
+    public void TruncatedPrimaryNamesAvoidWindowsDeviceNames() {
+        byte[] image = Write(new[] { ArchiveWriteEntry.File("CONSOLE.abcdefghijklmnopqrstuvwxyza", new byte[] { 1 }) },
+            new() { Level = Iso9660InterchangeLevel.Level2, RockRidge = false, Joliet = false });
+
+        using var output = new ArchiveFixtures();
+        var result = ArchiveExtractor.Extract(new MemoryStream(image), output.Destination);
+        string name = Assert.Single(result.Files).RelativePath;
+        Assert.NotEqual("CON", name.Substring(0, name.IndexOf('.')), StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void JolietAliasesStayDistinctWhenTheyDifferOnlyByCase() {
         byte[] image = Write(new[] {
             ArchiveWriteEntry.File("a;b.txt", new byte[] { 1 }),

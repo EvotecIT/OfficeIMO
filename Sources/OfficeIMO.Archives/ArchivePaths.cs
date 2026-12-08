@@ -124,7 +124,7 @@ internal sealed class ArchivePaths {
         string trimmed = full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         return trimmed.Length < rootLength ? full.Substring(0, rootLength) : trimmed;
     }
-    private static bool IsDevice(string value) => value.Equals("CON", StringComparison.OrdinalIgnoreCase)
+    internal static bool IsDevice(string value) => value.Equals("CON", StringComparison.OrdinalIgnoreCase)
         || value.Equals("CONIN$", StringComparison.OrdinalIgnoreCase) || value.Equals("CONOUT$", StringComparison.OrdinalIgnoreCase)
         || value.Equals("PRN", StringComparison.OrdinalIgnoreCase) || value.Equals("AUX", StringComparison.OrdinalIgnoreCase)
         || value.Equals("NUL", StringComparison.OrdinalIgnoreCase)

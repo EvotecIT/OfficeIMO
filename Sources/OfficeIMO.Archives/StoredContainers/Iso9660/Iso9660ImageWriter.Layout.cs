@@ -68,7 +68,7 @@ internal sealed partial class Iso9660ImageWriter {
         if (joliet && extension.Length == 0) name = name.TrimEnd(' ', '.');
         if (name.Length == 0) name = "_";
         string trailing = extension.Length == 0 ? string.Empty : "." + extension;
-        if (aliases.TryAdd(name + trailing)) return (name, extension);
+        if (!IsDevice(name) && aliases.TryAdd(name + trailing)) return (name, extension);
         // Members of one collision family probe the same suffix sequence, and every suffix below the last one chosen
         // is already taken, so each family resumes where its previous member stopped.
         string family = name + "\0" + extension + "\0" + nameLimit.ToString(CultureInfo.InvariantCulture);
@@ -86,9 +86,15 @@ internal sealed partial class Iso9660ImageWriter {
                 state.NameLimit++;
             }
             string candidate = Truncate(name, state.NameLimit - suffix.Length) + suffix;
-            if (aliases.TryAdd(candidate + (state.Extension.Length == 0 ? string.Empty : "." + state.Extension)))
+            if (!IsDevice(candidate) && aliases.TryAdd(candidate + (state.Extension.Length == 0 ? string.Empty : "." + state.Extension)))
                 return (candidate, state.Extension);
         }
+    }
+
+    // Truncation and suffixes can turn a valid name into a Windows device name such as CON or COM1, which extraction refuses.
+    private static bool IsDevice(string stem) {
+        int dot = stem.IndexOf('.');
+        return ArchivePaths.IsDevice((dot < 0 ? stem : stem.Substring(0, dot)).TrimEnd(' '));
     }
 
     // Extraction compares member paths by their NFC form, ignoring case, so aliases are reserved under the same key.
