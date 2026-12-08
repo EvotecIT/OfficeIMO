@@ -269,7 +269,7 @@ internal static partial class OfficeMetafileSvgConverter {
             advances = new List<double>(count);
             for (int index = 0; index < count; index++) advances.Add(ReadInt16(data, advancesOffset + index * 2));
         }
-        DrawClippedText(canvas, x, y, text, advances, clip);
+        DrawClippedText(canvas, x, y, text, advances, null, clip);
     }
 
     private static void PlayWmfBitmap(SvgCanvas canvas, byte[] data, int offset, int size, int function) {

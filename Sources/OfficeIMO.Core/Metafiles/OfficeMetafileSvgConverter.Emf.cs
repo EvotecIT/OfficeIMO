@@ -196,6 +196,10 @@ internal static partial class OfficeMetafileSvgConverter {
             case 59: canvas.BeginPath(); break;
             case 60: canvas.LastPath = canvas.EndPath(); break;
             case 61: canvas.AppendPathData("Z"); break;
+            case 68: // ABORTPATH
+                canvas.EndPath();
+                canvas.LastPath = null;
+                break;
             case 62: // FILLPATH
             case 63: // STROKEANDFILLPATH
             case 64: { // STROKEPATH
@@ -441,14 +445,19 @@ internal static partial class OfficeMetafileSvgConverter {
             value = DecodeAnsi(data, offset + stringOffset, count, canvas.State.Font.Charset);
         }
 
-        List<double>? advances = null;
-        bool pairs = (options & 0x2000) != 0;
+        List<double>? advances = null, verticalAdvances = null;
+        bool pairs = (options & 0x2000) != 0; // ETO_PDY: each advance is an x and y pair.
         int advanceSize = pairs ? 8 : 4;
         if (advancesOffset > 0 && (long)advancesOffset + (long)count * advanceSize <= end - offset) {
             advances = new List<double>(count);
-            for (int index = 0; index < count; index++) advances.Add(ReadInt32(data, offset + advancesOffset + index * advanceSize));
+            if (pairs) verticalAdvances = new List<double>(count);
+            for (int index = 0; index < count; index++) {
+                int advance = offset + advancesOffset + index * advanceSize;
+                advances.Add(ReadInt32(data, advance));
+                verticalAdvances?.Add(ReadInt32(data, advance + 4));
+            }
         }
 
-        DrawClippedText(canvas, x, y, value, advances, (options & 0x4) != 0 && hasRectangle ? (left, top, right, bottom) : null);
+        DrawClippedText(canvas, x, y, value, advances, verticalAdvances, (options & 0x4) != 0 && hasRectangle ? (left, top, right, bottom) : null);
     }
 }

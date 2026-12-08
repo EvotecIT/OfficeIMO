@@ -329,7 +329,10 @@ internal static partial class OfficeMetafileSvgConverter {
         (double x1, double y1) = canvas.Map(left, top);
         (double x2, double y2) = canvas.Map(right, bottom);
         (double x3, double y3) = canvas.Map(right, top);
-        bool axisAligned = Math.Abs(y3 - y1) < 1e-6 || Math.Abs(x3 - x1) < 1e-6;
+        (double x4, double y4) = canvas.Map(left, bottom);
+        // Both edges must follow the axes: a shear keeps one edge aligned and turns the rectangle into a parallelogram.
+        bool axisAligned = Math.Abs(y3 - y1) < 1e-6 && Math.Abs(x4 - x1) < 1e-6 ||
+            Math.Abs(x3 - x1) < 1e-6 && Math.Abs(y4 - y1) < 1e-6;
         if (!axisAligned) return null;
         return (Math.Min(x1, x2), Math.Min(y1, y2), Math.Max(x1, x2), Math.Max(y1, y2));
     }
@@ -458,9 +461,9 @@ internal static partial class OfficeMetafileSvgConverter {
 
     /// <summary>Draws text restricted to a logical rectangle (ETO_CLIPPED) for this one record.</summary>
     private static void DrawClippedText(SvgCanvas canvas, double x, double y, string text, IReadOnlyList<double>? advances,
-        (double Left, double Top, double Right, double Bottom)? clip) {
+        IReadOnlyList<double>? verticalAdvances, (double Left, double Top, double Right, double Bottom)? clip) {
         if (clip is not { } rectangle) {
-            DrawText(canvas, x, y, text, advances);
+            DrawText(canvas, x, y, text, advances, verticalAdvances);
             return;
         }
 
@@ -469,7 +472,7 @@ internal static partial class OfficeMetafileSvgConverter {
         (double Left, double Top, double Right, double Bottom)? clipRectangle = state.ClipRectangle;
         canvas.IntersectClip(MappedRectanglePath(canvas, rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom),
             MappedAxisRectangle(canvas, rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom));
-        DrawText(canvas, x, y, text, advances);
+        DrawText(canvas, x, y, text, advances, verticalAdvances);
         state.ClipIds = clipIds;
         state.ClipRectangle = clipRectangle;
     }
@@ -486,7 +489,8 @@ internal static partial class OfficeMetafileSvgConverter {
     }
 
     /// <summary>Draws text at a logical reference point with the selected font and alignment.</summary>
-    private static void DrawText(SvgCanvas canvas, double x, double y, string text, IReadOnlyList<double>? advances) {
+    private static void DrawText(SvgCanvas canvas, double x, double y, string text, IReadOnlyList<double>? advances,
+        IReadOnlyList<double>? verticalAdvances = null) {
         DeviceContext state = canvas.State;
         text = CleanText(text);
         if (text.Trim().Length == 0) return;
@@ -502,6 +506,9 @@ internal static partial class OfficeMetafileSvgConverter {
         if (verticalScale <= 0) verticalScale = 1;
         double angle = Math.Atan2(uy - oy, ux - ox) * 180D / Math.PI;
         if (ux - ox < 0) angle = Math.Atan2(-(uy - oy), -(ux - ox)) * 180D / Math.PI;
+        // The device length of one logical unit down the text's own vertical axis, signed by the mapping.
+        double baselineRadians = angle * Math.PI / 180D;
+        double signedVerticalScale = -(vx - ox) * Math.Sin(baselineRadians) + (vy - oy) * Math.Cos(baselineRadians);
         angle -= font.Escapement / 10D;
         double height = Math.Abs(font.Height);
         double size = font.Height < 0 ? height : height > 0 ? height / 1.15D : 12D;
@@ -528,6 +535,16 @@ internal static partial class OfficeMetafileSvgConverter {
         if (vertical == 0) baseline = oy + size * 0.905D;
         else if (vertical == 8) baseline = oy - size * 0.212D;
 
+        double logicalAdvance = advances != null && total > 0 ? Sum(advances) : EstimateTextAdvance(font, text.Length);
+        double width = advances != null && total > 0 ? total : logicalAdvance * baselineScale;
+        double left = anchor == "middle" ? start - width / 2D : anchor == "end" ? start - width : start;
+        string rotation = Math.Abs(angle) > 0.01D
+            ? " transform=\"rotate(" + Number(angle) + " " + Number(ox) + " " + Number(oy) + ")\""
+            : string.Empty;
+        // An opaque background mode paints the character cells in the background colour before the glyphs.
+        if (state.BackgroundMode == 2) AddBar(baseline - size * 0.905D, size * 1.117D, state.BackgroundColor);
+
+        bool staggered = verticalAdvances != null && verticalAdvances.Count == text.Length && verticalAdvances.Any(advance => advance != 0);
         var element = new StringBuilder();
         element.Append("<text x=\"");
         if (advances != null && total > 0 && text.Length == advances.Count) {
@@ -540,10 +557,18 @@ internal static partial class OfficeMetafileSvgConverter {
         } else {
             element.Append(Number(start));
         }
-        element.Append("\" y=\"").Append(Number(baseline)).Append('"');
-        if (Math.Abs(angle) > 0.01D) {
-            element.Append(" transform=\"rotate(").Append(Number(angle)).Append(' ').Append(Number(ox)).Append(' ').Append(Number(oy)).Append(")\"");
+        element.Append("\" y=\"");
+        if (staggered) {
+            double offset = 0;
+            for (int index = 0; index < text.Length; index++) {
+                if (index > 0) element.Append(' ');
+                element.Append(Number(baseline + offset * signedVerticalScale));
+                offset += verticalAdvances![index];
+            }
+        } else {
+            element.Append(Number(baseline));
         }
+        element.Append('"').Append(rotation);
         element.Append(" font-family=\"").Append(EscapeXml(font.FaceName.Length == 0 ? "Arial" : font.FaceName)).Append('"');
         element.Append(" font-size=\"").Append(Number(size)).Append('"');
         if (font.Weight >= 600) element.Append(" font-weight=\"bold\"");
@@ -552,24 +577,15 @@ internal static partial class OfficeMetafileSvgConverter {
         element.Append(" fill=\"").Append(Color(state.TextColor)).Append("\" xml:space=\"preserve\">").Append(EscapeXml(text)).Append("</text>");
         canvas.AddElement(element.ToString());
 
-        double logicalAdvance = advances != null && total > 0 ? Sum(advances) : EstimateTextAdvance(font, text.Length);
-        if (font.Underline || font.StrikeOut) {
-            // Decorations are drawn as filled bars: the SVG drawing reader does not paint text-decoration.
-            double width = advances != null && total > 0 ? total : logicalAdvance * baselineScale;
-            double left = anchor == "middle" ? start - width / 2D : anchor == "end" ? start - width : start;
-            double thickness = Math.Max(size * 0.05D, 0.5D);
-            string rotation = Math.Abs(angle) > 0.01D
-                ? " transform=\"rotate(" + Number(angle) + " " + Number(ox) + " " + Number(oy) + ")\""
-                : string.Empty;
-            string fill = Color(state.TextColor);
-            if (font.Underline) AddBar(baseline + size * 0.1D);
-            if (font.StrikeOut) AddBar(baseline - size * 0.28D);
+        // Decorations are drawn as filled bars: the SVG drawing reader does not paint text-decoration.
+        double thickness = Math.Max(size * 0.05D, 0.5D);
+        if (font.Underline) AddBar(baseline + size * 0.1D, thickness, state.TextColor);
+        if (font.StrikeOut) AddBar(baseline - size * 0.28D, thickness, state.TextColor);
 
-            void AddBar(double top) => canvas.AddElement("<rect x=\"" + Number(left) + "\" y=\"" + Number(top) + "\" width=\"" + Number(width) +
-                "\" height=\"" + Number(thickness) + "\"" + rotation + " fill=\"" + fill + "\"/>");
-        }
+        if (updatePosition) state.Position = (x + logicalAdvance, y + (staggered ? Sum(verticalAdvances!) : 0));
 
-        if (updatePosition) state.Position = (x + logicalAdvance, y);
+        void AddBar(double top, double height, int color) => canvas.AddElement("<rect x=\"" + Number(left) + "\" y=\"" + Number(top) +
+            "\" width=\"" + Number(width) + "\" height=\"" + Number(height) + "\"" + rotation + " fill=\"" + Color(color) + "\"/>");
     }
 
     private static double Sum(IReadOnlyList<double> values) {
@@ -617,9 +633,13 @@ internal static partial class OfficeMetafileSvgConverter {
         string mediaType;
         byte[] image;
         if (compression is 4 or 5) {
-            mediaType = compression == 4 ? "image/jpeg" : "image/png";
             image = new byte[bitsSize];
             Buffer.BlockCopy(data, bitsOffset, image, 0, bitsSize);
+            // The SVG reader rejects the whole picture for an unreadable embedded image, so only a readable one is kept.
+            OfficeImageFormat expected = compression == 4 ? OfficeImageFormat.Jpeg : OfficeImageFormat.Png;
+            if (!OfficeImageReader.TryIdentifyByContent(image, null, out OfficeImageInfo? info) || info == null || info.Format != expected ||
+                !OfficeRasterGuards.TryEnsurePixelCount(info.Width, info.Height, out _)) return;
+            mediaType = compression == 4 ? "image/jpeg" : "image/png";
         } else {
             var bitmap = new byte[14 + infoSize + bitsSize];
             bitmap[0] = (byte)'B';
