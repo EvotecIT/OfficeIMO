@@ -57,6 +57,27 @@ public sealed class WordPackagePartsTests {
     }
 
     [Fact]
+    public void ReplacingAPartKeepsPendingEditsThatBelongToOtherParts() {
+        using var document = WordDocument.Create();
+        document.AddParagraph("Body");
+        document.PackageParts.Add("/customXml/item9.xml", "application/xml",
+            Encoding.UTF8.GetBytes("<order xmlns=\"urn:test:orders\"><id>1</id></order>"), CustomXmlRelationship, "/word/document.xml");
+        document.DocumentVariables["Region"] = "North";
+        document.CustomProperties["Reviewer"] = new WordCustomProperty("Ada");
+
+        document.PackageParts["/customXml/item9.xml"].ReplaceXml("<order xmlns=\"urn:test:orders\"><id>2</id></order>");
+
+        Assert.Equal("North", document.DocumentVariables["Region"]);
+        Assert.Equal("Ada", document.CustomProperties["Reviewer"].Value);
+        byte[] saved = document.ToBytes();
+        using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+        Assert.Contains(package.MainDocumentPart!.DocumentSettingsPart!.Settings.Descendants<DocumentFormat.OpenXml.Wordprocessing.DocumentVariable>(),
+            variable => variable.Name == "Region" && variable.Val == "North");
+        Assert.Contains(package.CustomFilePropertiesPart!.Properties.Elements<DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty>(),
+            property => property.Name == "Reviewer" && property.InnerText == "Ada");
+    }
+
+    [Fact]
     public void StoryPartsBookkeepingAndMalformedMarkupAreRefused() {
         using var document = WordDocument.Create();
         document.AddParagraph("Body");

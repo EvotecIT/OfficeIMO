@@ -107,7 +107,7 @@ namespace OfficeIMO.Word {
             byte[] stored = xml || contentType != null && IsXmlContentType(contentType) ? NormalizeXml(content) : (byte[])content.Clone();
             model.Package.ReplacePart(name, stored, stored.Length);
             model.MarkChanged();
-            _document.ForgetPartReads();
+            _document.ForgetPartReads(name, contentType);
         }
 
         internal IReadOnlyList<WordPackageRelationship> ReadRelationships(string? source) {
