@@ -187,6 +187,10 @@ namespace OfficeIMO.Word {
             FieldEvaluationState state,
             DateTime updateDateTime,
             WordFieldEvaluationReason dateTimeEvaluationReason) {
+            if (WordConditionalField.GetKeyword(candidate.InstructionText) == "IF") {
+                return UpdateIfField(document, candidate);
+            }
+
             WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
 
             if (parsed.Diagnostics.Count > 0 || parsed.FieldType == null) {

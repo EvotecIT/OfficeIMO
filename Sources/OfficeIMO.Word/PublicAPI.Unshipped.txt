@@ -3199,3 +3199,11 @@ OfficeIMO.Word.WordStructuredDocumentTag.DataBindingPrefixMappings.get -> string
 OfficeIMO.Word.WordStructuredDocumentTag.DataBindingStoreItemId.get -> string?
 OfficeIMO.Word.WordStructuredDocumentTag.Bind(OfficeIMO.Word.WordCustomXmlPart! part, string! xpath, string? prefixMappings = null) -> OfficeIMO.Word.WordStructuredDocumentTag!
 OfficeIMO.Word.WordStructuredDocumentTag.RemoveDataBinding() -> void
+*REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField = 9 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+*REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMergeFieldFormatting = 10 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+*REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 11 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMergeFieldFormatting = 9 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 10 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+OfficeIMO.Word.WordMailMergeExecutionReport.RecordSkipped.get -> bool
+OfficeIMO.Word.WordMailMergeBatchItemResult.RecordCount.get -> int
+OfficeIMO.Word.WordMailMergeBatchResult.SkippedRecordIndexes.get -> System.Collections.Generic.IReadOnlyList<int>!
