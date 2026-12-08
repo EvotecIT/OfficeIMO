@@ -34,7 +34,7 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     /// <summary>Nonnegative physical top offset on the visual page; null centers the rectangle vertically.</summary>
     public global::OfficeIMO.OfficeLength? Y { get; set; }
 
-    /// <summary>Physical unrotated rectangle width. Defaults to 360 points.</summary>
+    /// <summary>Physical unrotated rectangle width. Defaults to 360 points. A centered watermark shrinks to fit a narrower page.</summary>
     public global::OfficeIMO.OfficeLength Width { get; set; } = global::OfficeIMO.OfficeLength.Points(360D);
 
     /// <summary>Physical unrotated rectangle height. Defaults to 100 points.</summary>

@@ -135,6 +135,46 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Contains("20 0 0 20", thirdPageStream, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WatermarkVariant_ReplacesInheritedWatermarkOfTheOtherKind(bool imageVariant) {
+        byte[] image = CreateMinimalRgbPng();
+        PdfWatermarkOptions text = PdfTestWatermarks.Text("GLOBAL", fontSize: 30, opacity: 0.18);
+        PdfWatermarkOptions picture = PdfTestWatermarks.Image(image, width: 20, height: 20, opacity: 0.18);
+        var options = new PdfCreateOptions {
+            PageSetup = { DifferentFirstPage = true },
+            Watermark = imageVariant ? text : picture,
+            FirstPageWatermark = imageVariant ? picture : PdfTestWatermarks.Text("FIRST", fontSize: 30, opacity: 0.18)
+        };
+
+        byte[] bytes = PdfDocument.Create(options)
+            .Paragraph(p => p.AddText("Page one body."))
+            .PageBreak()
+            .Paragraph(p => p.AddText("Page two body."))
+            .ToBytes();
+
+        PdfReadDocument read = PdfReadDocument.Open(bytes);
+        string firstStream = Assert.Single(GetPageContentStreams(bytes, pageNumber: 1));
+        string secondStream = Assert.Single(GetPageContentStreams(bytes, pageNumber: 2));
+        Assert.DoesNotContain("GLOBAL", read.Pages[0].ExtractText(), StringComparison.Ordinal);
+        Assert.Equal(imageVariant, firstStream.Contains("/Im", StringComparison.Ordinal));
+        Assert.Equal(!imageVariant, read.Pages[0].ExtractText().Contains("FIRST", StringComparison.Ordinal));
+        Assert.Equal(imageVariant, read.Pages[1].ExtractText().Contains("GLOBAL", StringComparison.Ordinal));
+        Assert.Equal(!imageVariant, secondStream.Contains("/Im", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Watermark_RejectedImageKeepsThePreviousWatermark() {
+        var options = new PdfCreateOptions { Watermark = PdfTestWatermarks.Text("KEEP") };
+
+        Assert.ThrowsAny<Exception>(() => options.Watermark = new PdfWatermarkOptions { ImageBytes = new byte[] { 1, 2, 3, 4 } });
+
+        Assert.Equal("KEEP", options.Watermark!.Text);
+        Assert.Null(options.Watermark.ImageBytes);
+        Assert.Contains("KEEP", PdfReadDocument.Open(PdfDocument.Create(options).Paragraph(p => p.AddText("Body")).ToBytes()).ExtractText(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void WatermarkVariants_DoNotEnableHeaderFooterVariantsByThemselves() {
         var options = new PdfCreateOptions {

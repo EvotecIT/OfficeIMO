@@ -18,6 +18,28 @@ public sealed class PdfWatermarkWorkflowTests {
         Assert.All(PdfPageInteractionMap.Create(source, 1).Regions, region => Assert.Null(region.WatermarkId));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CenteredWatermarkFitsPagesSmallerThanItsBox(bool image) {
+        byte[] narrow = PdfDocument.Create(document => document.Page(page => page
+            .Size(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(80))
+            .Margin(global::OfficeIMO.OfficeLength.Points(10))
+            .Content(content => content.Paragraph("Label")))).ToBytes();
+        var settings = new PdfWatermarkOptions {
+            Text = "REVIEW", FontSize = global::OfficeIMO.OfficeLength.Points(24),
+            ImageBytes = image ? PdfPngTestImages.CreateRgbPng(240, 20, 20) : null
+        };
+
+        byte[] stamped = PdfDocument.Load(narrow).Stamp.Watermark(settings).ToBytes();
+
+        var regions = PdfPageInteractionMap.Create(stamped, 1).Regions.Where(item => item.WatermarkId == settings.Id).ToArray();
+        Assert.NotEmpty(regions);
+        double left = regions.Min(item => item.Quad.Left), right = regions.Max(item => item.Quad.Right);
+        Assert.InRange((left + right) / 2D, 95D, 105D);
+        Assert.Equal(settings.Width, Assert.Single(PdfDocument.Load(stamped).Stamp.ReadWatermarks()).Width);
+    }
+
     [Fact]
     public void RevisionRetainsResourcesWhenUnusedFormExceedsUsageAnalysisLimit() {
         var settings = Options(false);

@@ -91,6 +91,7 @@ public sealed partial class PdfDocumentRedactions {
         PdfTextLayoutOptions? layoutOptions = null,
         PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
+        verificationOptions ??= new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true, CheckManagedRendering = true };
         verificationOptions = PdfOperationCancellation.Bind(verificationOptions, createWhenNull: true, cancellationToken);
         return _document.ApplyRedactionsWithEvidence(plan, applyOptions, verificationOptions, layoutOptions, options);
     }

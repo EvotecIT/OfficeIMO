@@ -80,7 +80,7 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds an interactive check box at fixed top-left page coordinates.</summary>
-    /// <param name="name">The fully qualified field name.</param>
+    /// <param name="name">The partial field name; it cannot contain periods.</param>
     /// <param name="isChecked">Whether the box starts checked.</param>
     /// <param name="x">The left edge measured from the page's left side.</param>
     /// <param name="y">The top edge measured from the page's top side.</param>

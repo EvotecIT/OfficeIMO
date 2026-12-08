@@ -166,7 +166,11 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.True(plan.Areas.Count >= 2);
         Assert.Throws<InvalidOperationException>(() => PdfRedactionApplier.VerifySearchedTextRemoved(
             pdf, pdf, plan, null, null, default, CancellationToken.None));
-        Assert.Empty(document.Redactions.Apply(plan).ToDocument().Text.Find("Alpha Beta"));
+        using var cancellation = new CancellationTokenSource();
+        PdfRedactionApplyResult applied = document.Redactions.Apply(plan, cancellationToken: cancellation.Token);
+        Assert.True(applied.Evidence.Verification.CompleteStreamInspectionRequired);
+        Assert.True(applied.Evidence.Verification.ManagedRenderingChecked);
+        Assert.Empty(applied.ToDocument().Text.Find("Alpha Beta"));
     }
 
     [Fact]

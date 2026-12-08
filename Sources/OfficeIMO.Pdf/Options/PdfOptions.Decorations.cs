@@ -24,8 +24,9 @@ public sealed partial class PdfCreateOptions {
         get => _firstPageWatermark?.Clone();
         set {
             SetWatermark(value, nameof(FirstPageWatermark), out _firstPageWatermark, out _firstPageTextWatermark, out _firstPageImageWatermark);
-            _suppressFirstPageTextWatermark = false;
-            _suppressFirstPageImageWatermark = false;
+            // A variant replaces the inherited watermark whichever kind each one is.
+            _suppressFirstPageTextWatermark = _firstPageWatermark is not null && _firstPageTextWatermark is null;
+            _suppressFirstPageImageWatermark = _firstPageWatermark is not null && _firstPageImageWatermark is null;
         }
     }
     /// <summary>Optional even-page watermark drawn behind page content when odd/even variants are enabled.</summary>
@@ -33,17 +34,20 @@ public sealed partial class PdfCreateOptions {
         get => _evenPageWatermark?.Clone();
         set {
             SetWatermark(value, nameof(EvenPageWatermark), out _evenPageWatermark, out _evenPageTextWatermark, out _evenPageImageWatermark);
-            _suppressEvenPageTextWatermark = false;
-            _suppressEvenPageImageWatermark = false;
+            _suppressEvenPageTextWatermark = _evenPageWatermark is not null && _evenPageTextWatermark is null;
+            _suppressEvenPageImageWatermark = _evenPageWatermark is not null && _evenPageImageWatermark is null;
         }
     }
     private static void SetWatermark(PdfWatermarkOptions? value, string name, out PdfWatermarkOptions? options,
         out PdfTextWatermark? text, out PdfImageWatermark? image) {
         PdfWatermarkOptions? snapshot = value?.Clone();
         snapshot?.ValidateForComposition(name);
+        // Prepare both forms before the caller's fields change, so a rejected image keeps the previous watermark.
+        PdfTextWatermark? preparedText = snapshot?.ToTextWatermark();
+        PdfImageWatermark? preparedImage = snapshot?.ToImageWatermark();
         options = snapshot;
-        text = snapshot?.ToTextWatermark();
-        image = snapshot?.ToImageWatermark();
+        text = preparedText;
+        image = preparedImage;
     }
     internal PdfTextWatermark? TextWatermarkSnapshot => _textWatermark?.Clone();
     internal PdfTextWatermark? FirstPageTextWatermarkSnapshot => _firstPageTextWatermark?.Clone();
