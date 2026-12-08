@@ -740,9 +740,8 @@ These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel]
 
 ### Excel
 
-- [ ] Evaluate `GROUPBY`, `PIVOTBY` and the `FORECAST.ETS` family, checked against workbooks Excel calculated. Formulas that use them keep their cached values until then.
-- [ ] Create external workbook links from formulas such as `=[Book2.xlsx]Sheet1!A1`, writing the external link part with its cached values.
-- [ ] Author group shapes, connectors, and gradient, pattern and picture fills on worksheet shapes.
+- [ ] Evaluate the `FORECAST.ETS` family, checked against workbooks Excel calculated. Excel's parameter search and season detection aren't reproduced yet, so formulas that use them keep their cached values.
+- [ ] Draw pattern and picture fills, pictures inside groups, and rotated or flipped groups in Excel image and PDF export.
 
 ### PowerPoint
 
