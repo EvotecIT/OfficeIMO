@@ -3236,8 +3236,9 @@ Describe 'Excel DSL surface' {
         $worksheetXml | Should -Match 'prompt="Keep prompt text hidden"'
         $worksheetXml | Should -Match 'errorTitle="Invalid sales"'
         $worksheetXml | Should -Match 'error="Use 1-1000"'
-        $worksheetXml | Should -Match 'showInputMessage="(?:0|false)"'
-        $worksheetXml | Should -Match 'showErrorMessage="(?:0|false)"'
+        # Hidden messages stay hidden: the flags are false, which is also what an omitted attribute means.
+        $worksheetXml | Should -Not -Match 'showInputMessage="(?:1|true)"'
+        $worksheetXml | Should -Not -Match 'showErrorMessage="(?:1|true)"'
     }
 
     It 'preserves omitted prompt and error fields per matched data validation rule' {
@@ -3308,7 +3309,7 @@ Describe 'Excel DSL surface' {
 
         $hiddenRule.promptTitle | Should -Be 'Hidden sales'
         $hiddenRule.prompt | Should -Be 'Shared prompt'
-        $hiddenRule.showInputMessage | Should -Match '^(0|false)$'
+        $hiddenRule.showInputMessage | Should -Not -Match '^(1|true)$'
         $newMessageRule.promptTitle | Should -BeNullOrEmpty
         $newMessageRule.prompt | Should -Be 'Shared prompt'
         $newMessageRule.showInputMessage | Should -Match '^(1|true)$'

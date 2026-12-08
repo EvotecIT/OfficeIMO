@@ -43,7 +43,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Change the allowed range of numbers</summary>
 /// <code>Open-OfficeExcel -Path .\Forms\Budget.xlsx {
 ///     ExcelSheet 'Budget' {
-///         Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank $false
+///         Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank:$false
 ///     }
 /// }</code>
 /// <para>Accepts amounts from 0 to 25,000 and no longer allows empty cells.</para>
@@ -105,13 +105,13 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
     [Parameter()]
     public string? Formula2 { get; set; }
 
-    /// <summary>Whether empty cells pass validation.</summary>
+    /// <summary>Lets empty cells pass validation; <c>-AllowBlank:$false</c> rejects them. Omit it to keep the rule's setting.</summary>
     [Parameter()]
-    public bool? AllowBlank { get; set; }
+    public SwitchParameter AllowBlank { get; set; }
 
-    /// <summary>Hides the in-cell dropdown of a list rule.</summary>
+    /// <summary>Hides the in-cell dropdown of a list rule; <c>-SuppressDropDown:$false</c> shows it again. Omit it to keep the rule's setting.</summary>
     [Parameter()]
-    public bool? SuppressDropDown { get; set; }
+    public SwitchParameter SuppressDropDown { get; set; }
 
     /// <summary>Emits the native result after the operation.</summary>
     [Parameter()]
@@ -143,8 +143,8 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
             if (IsBound(nameof(Operator))) options.Operator = Operator;
             if (IsBound(nameof(Formula1))) options.Formula1 = Formula1;
             if (IsBound(nameof(Formula2))) options.Formula2 = Formula2;
-            if (AllowBlank.HasValue) options.AllowBlank = AllowBlank.Value;
-            if (SuppressDropDown.HasValue) options.SuppressDropDown = SuppressDropDown.Value;
+            if (IsBound(nameof(AllowBlank))) options.AllowBlank = AllowBlank.IsPresent;
+            if (IsBound(nameof(SuppressDropDown))) options.SuppressDropDown = SuppressDropDown.IsPresent;
             if (!HasMessageOption()) return;
             bool hadPrompt = HasMessageText(options.PromptTitle, options.Prompt);
             bool hadError = HasMessageText(options.ErrorTitle, options.Error);
@@ -171,7 +171,7 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
 
     private bool HasCriteriaOption() {
         return IsBound(nameof(Type)) || IsBound(nameof(Operator)) || IsBound(nameof(Formula1)) || IsBound(nameof(Formula2))
-            || AllowBlank.HasValue || SuppressDropDown.HasValue;
+            || IsBound(nameof(AllowBlank)) || IsBound(nameof(SuppressDropDown));
     }
 
     private bool IsBound(string name) => MyInvocation.BoundParameters.ContainsKey(name);
