@@ -54,6 +54,7 @@ namespace OfficeIMO.Word {
             foreach (MutableFieldCandidate candidate in ordered.Where(candidate => !pageDependent.Contains(candidate.Sequence))) Process(candidate);
             state.Layout = LayOutWithPageFieldBookmarks(document, options.LayoutPaginationProvider!, state);
             foreach (MutableFieldCandidate candidate in ordered.Where(candidate => pageDependent.Contains(candidate.Sequence))) Process(candidate);
+            document.RememberLayoutPageCount(state.Layout.PageCount);
             return new WordFieldUpdateReport(results.OrderBy(result => result.Index).ToArray());
 
             void Process(MutableFieldCandidate candidate) {
