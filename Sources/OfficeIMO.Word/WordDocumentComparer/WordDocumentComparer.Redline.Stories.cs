@@ -240,10 +240,16 @@ namespace OfficeIMO.Word {
                 if (paired) {
                     // The comparison read the part this one repeats: give it the same revisions.
                     if (targetKeys.Twins.TryGetValue(target, out WordPartView? keyedPart) && copiedTwins.Add(target)) {
-                        if (HaveSameOriginal(keyedPart, target)) {
+                        // The revisions carry over only when both sides of this section match the pair the comparison read.
+                        bool sameSource = source == null || !sourceKeys.KeyedParts.TryGetValue(sourceKey!, out WordPartView? keyedSource) ||
+                            HaveSameMarkup(source.RootNamed(W, kind.RootName), keyedSource.RootNamed(W, kind.RootName));
+                        // A part the comparison left as it was has no revisions to give, and the twin stays as it is too.
+                        bool revised = _targetOriginals.TryGetValue(keyedPart, out OfficeXmlNode keyedOriginal) &&
+                            !HaveSameMarkup(keyedPart.RootNamed(W, kind.RootName), keyedOriginal);
+                        if (revised && sameSource && HaveSameOriginal(keyedPart, target)) {
                             CopyRunningStory(kind, keyedPart, target);
-                        } else if (sourceKey != null ? _trackedDeletedParts.Contains(sourceKey) : _trackedInsertedParts.Contains(targetKey)) {
-                            // Same text, other formatting: the twin keeps its own markup, with the source story deleted before it.
+                        } else if (revised) {
+                            // Same text, other formatting on either side: the twin keeps its own markup, with its own source story deleted before it.
                             RewriteRunningStory(kind, target, source);
                         }
                     }
@@ -277,6 +283,7 @@ namespace OfficeIMO.Word {
                 if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName));
                 if (target != null && _targetOriginals.TryGetValue(target, out OfficeXmlNode original)) AppendInsertedStoryContent(root, original, target, part);
                 EndStory(root);
+                ReassignDrawingIds(root);
 
                 AddStoryReference(kind, section, type, id);
             }
@@ -295,7 +302,20 @@ namespace OfficeIMO.Word {
             private bool HaveSameOriginal(WordPartView first, WordPartView second) =>
                 _targetOriginals.TryGetValue(first, out OfficeXmlNode firstOriginal) &&
                 _targetOriginals.TryGetValue(second, out OfficeXmlNode secondOriginal) &&
-                firstOriginal.OuterXmlPreservingMarkup().SequenceEqual(secondOriginal.OuterXmlPreservingMarkup());
+                HaveSameMarkup(firstOriginal, secondOriginal);
+
+            private static bool HaveSameMarkup(OfficeXmlNode first, OfficeXmlNode second) =>
+                first.Exists && second.Exists && first.OuterXmlPreservingMarkup().SequenceEqual(second.OuterXmlPreservingMarkup());
+
+            /// <summary>
+            /// Gives drawings copied into a story this pass writes ids of their own: the content they were copied from
+            /// stays in the package, and a document can't hold two drawings with one id.
+            /// </summary>
+            private void ReassignDrawingIds(OfficeXmlNode root) {
+                if (_target.Document is not { } document) return;
+                WordDrawingIdAllocator.Reassign(document, root);
+                RefreshClonedVmlIds(_target, root);
+            }
 
             /// <summary>
             /// Rewrites <paramref name="part"/> in place as <paramref name="source"/>'s content deleted and the part's own
@@ -309,6 +329,7 @@ namespace OfficeIMO.Word {
                 if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName));
                 AppendInsertedStoryContent(root, original, part, part);
                 EndStory(root);
+                ReassignDrawingIds(root);
             }
 
             /// <summary>Gives <paramref name="twin"/> the content of <paramref name="keyedPart"/>, with its revisions and relationships.</summary>
@@ -322,6 +343,8 @@ namespace OfficeIMO.Word {
                     OfficeXmlNode copy = InsertRedlineCopy(to, child.Clone(preserveMarkup: true));
                     CopyStoryRelationships(copy, keyedPart, twin);
                 }
+
+                ReassignDrawingIds(to);
             }
 
             /// <summary>
@@ -472,7 +495,12 @@ namespace OfficeIMO.Word {
                             continue;
                         }
 
-                        string? copied = CopyRelationship(from, to, attribute.Value);
+                        // Within one package, a part the content relates to (a chart, an embedded object, a picture) is
+                        // shared rather than copied; across packages only what CopyRelationship can copy comes along.
+                        string? copied = ReferenceEquals(from.Package.OwnedPackage, to.Package.OwnedPackage) &&
+                                         from.GetPartById(attribute.Value) is { } related && from.PartRelationshipType(attribute.Value) is { } relatedType
+                            ? to.AddPartRelationship(relatedType, related.PartName)
+                            : CopyRelationship(from, to, attribute.Value);
                         element.RemoveAttribute(OfficeXmlNamespaces.Relationships, attribute.LocalName);
                         if (copied != null) element.SetAttribute(OfficeXmlNamespaces.Relationships, attribute.LocalName, copied);
                     }
@@ -544,6 +572,7 @@ namespace OfficeIMO.Word {
                         root.Append(note);
                         stories.AppendDeletedStoryContent(note, sourceNote);
                         EndStory(note);
+                        stories.ReassignDrawingIds(note);
                     }
                 }
             }

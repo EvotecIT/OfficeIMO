@@ -372,7 +372,19 @@ namespace OfficeIMO.Tests {
 
             using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
                 Assert.Equal(new[] { "Header A" }, SectionStoryText<HeaderReference>(accepted, 1, HeaderFooterValues.Default));
-                Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                HeaderPart header = SectionHeaderPart(accepted, 1);
+                Assert.Single(header.Header!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                DocumentFormat.OpenXml.Drawing.Blip blip = Assert.Single(header.Header.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.IsAssignableFrom<ImagePart>(header.GetPartById(blip.Embed!.Value!));
+            }
+
+            // The copy of the target's header holds its own drawing ids: the original header is still in use.
+            using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
+                List<uint> ids = output.MainDocumentPart!.HeaderParts
+                    .SelectMany(part => part.Header!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties>())
+                    .Select(properties => properties.Id!.Value).ToList();
+                Assert.Equal(2, ids.Count);
+                Assert.Equal(ids.Count, ids.Distinct().Count());
             }
 
             AssertValidRedline(outputPath);
@@ -470,6 +482,45 @@ namespace OfficeIMO.Tests {
                 SdtBlock control = Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<SdtBlock>());
                 Assert.Equal("classification", control.SdtProperties!.GetFirstChild<Tag>()!.Val!.Value);
                 Assert.Equal("Header A", control.SdtContentBlock!.InnerText);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareRedlineGivesAMatchingHeaderItsOwnSourceFormatting() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_twin_source_formatting_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Same header");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Same header").Bold = true;
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_twin_source_formatting_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Same header").Italic = true;
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Same header").Italic = true;
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_twin_source_formatting_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Run run = Assert.Single(SectionHeaderPart(rejected, 1).Header!.Descendants<Run>(), item => item.InnerText == "Same header");
+                Assert.NotNull(run.RunProperties?.Bold);
+                Assert.Null(run.RunProperties?.Italic);
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Run run = Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<Run>(), item => item.InnerText == "Same header");
+                Assert.NotNull(run.RunProperties?.Italic);
             }
 
             AssertValidRedline(outputPath);
