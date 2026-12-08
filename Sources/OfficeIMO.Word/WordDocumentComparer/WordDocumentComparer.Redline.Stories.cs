@@ -260,14 +260,17 @@ namespace OfficeIMO.Word {
                     if (targetKeys.Twins.TryGetValue(target, out WordPartView? keyedPart) && copiedTwins.Add(target)) {
                         // The revisions carry over only when both sides of this section match the pair the comparison read.
                         bool sameSource = source == null || !sourceKeys.KeyedParts.TryGetValue(sourceKey!, out WordPartView? keyedSource) ||
-                            HaveSameMarkup(source.RootNamed(W, kind.RootName), keyedSource.RootNamed(W, kind.RootName));
+                            HaveSameContent(source.RootNamed(W, kind.RootName), keyedSource.RootNamed(W, kind.RootName));
                         // A part the comparison left as it was has no revisions to give, and the twin stays as it is too.
                         bool revised = _targetOriginals.TryGetValue(keyedPart, out OfficeXmlNode keyedOriginal) &&
                             !HaveSameMarkup(keyedPart.RootNamed(W, kind.RootName), keyedOriginal);
                         if (revised && sameSource && HaveSameOriginal(keyedPart, target)) {
                             CopyRunningStory(kind, keyedPart, target);
-                        } else if (revised) {
-                            // Same text, other formatting on either side: the twin keeps its own markup, with its own source story deleted before it.
+                        } else if (revised || !sameSource && _options.TrackFormattingFindings && _options.CompareRunFormatting &&
+                            _targetOriginals.TryGetValue(target, out OfficeXmlNode twinOriginal) &&
+                            !HaveSameContent(source!.RootNamed(W, kind.RootName), twinOriginal)) {
+                            // Same text, other formatting on either side: the twin keeps its own markup, with its own source story
+                            // deleted before it. That holds even when the pair the comparison read had nothing to revise.
                             RewriteRunningStory(kind, target, source);
                         }
                     }
@@ -345,6 +348,37 @@ namespace OfficeIMO.Word {
                 _targetOriginals.TryGetValue(first, out OfficeXmlNode firstOriginal) &&
                 _targetOriginals.TryGetValue(second, out OfficeXmlNode secondOriginal) &&
                 HaveSameMarkup(firstOriginal, secondOriginal);
+
+            /// <summary>Whether two stories hold the same content and formatting, leaving out save ids and paragraph ids.</summary>
+            private static bool HaveSameContent(OfficeXmlNode first, OfficeXmlNode second) {
+                if (!first.Exists || !second.Exists) return false;
+                var firstSignature = new System.Text.StringBuilder();
+                var secondSignature = new System.Text.StringBuilder();
+                AppendContentSignature(first, firstSignature);
+                AppendContentSignature(second, secondSignature);
+                return string.Equals(firstSignature.ToString(), secondSignature.ToString(), StringComparison.Ordinal);
+            }
+
+            private static void AppendContentSignature(OfficeXmlNode node, System.Text.StringBuilder signature) {
+                signature.Append('<').Append(node.NamespaceUri).Append(' ').Append(node.LocalName);
+                foreach (OfficeXmlAttribute attribute in node.Attributes().Where(IsContentAttribute)
+                    .OrderBy(attribute => attribute.NamespaceUri, StringComparer.Ordinal).ThenBy(attribute => attribute.LocalName, StringComparer.Ordinal)) {
+                    signature.Append(' ').Append(attribute.NamespaceUri).Append(' ').Append(attribute.LocalName).Append('=').Append(attribute.Value);
+                }
+                signature.Append('>');
+                bool hasChildren = false;
+                foreach (OfficeXmlNode child in node.Children()) {
+                    hasChildren = true;
+                    AppendContentSignature(child, signature);
+                }
+                if (!hasChildren) signature.Append(node.InnerText);
+                signature.Append("</>");
+            }
+
+            private static bool IsContentAttribute(OfficeXmlAttribute attribute) =>
+                attribute.NamespaceUri != "http://www.w3.org/2000/xmlns/" &&
+                !(attribute.NamespaceUri == WordprocessingNamespaceUri && attribute.LocalName.StartsWith("rsid", StringComparison.Ordinal)) &&
+                !(attribute.NamespaceUri == "http://schemas.microsoft.com/office/word/2010/wordml" && attribute.LocalName is "paraId" or "textId");
 
             private static bool HaveSameMarkup(OfficeXmlNode first, OfficeXmlNode second) =>
                 first.Exists && second.Exists && first.OuterXmlPreservingMarkup().SequenceEqual(second.OuterXmlPreservingMarkup());

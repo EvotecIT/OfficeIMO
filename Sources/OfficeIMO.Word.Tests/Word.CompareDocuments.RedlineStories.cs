@@ -786,6 +786,42 @@ namespace OfficeIMO.Tests {
             document.Save();
         }
 
+        [Fact]
+        public void CompareRedlineGivesAMatchingHeaderItsOwnSourceFormattingWhenTheReadPairIsUnchanged() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_twin_unchanged_pair_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Same header");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Same header").Bold = true;
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_twin_unchanged_pair_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Same header");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Same header");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_twin_unchanged_pair_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Null(Assert.Single(SectionHeaderPart(rejected, 0).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold);
+                Assert.NotNull(Assert.Single(SectionHeaderPart(rejected, 1).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold);
+            }
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Null(Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();
