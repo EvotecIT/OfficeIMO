@@ -720,10 +720,6 @@ The [Core entity recognition guide](officeimo.entities.md) covers field validati
 
 These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel](officeimo.excel-support-matrix.md) and [PowerPoint](officeimo.powerpoint-support-matrix.md) support matrices list as missing or partial, ordered within each format by how often documents need them. Each item closes when the matrix row reads `Yes` with a test behind it.
 
-### Word
-
-- [ ] Author bubble, stock and surface charts and the newer chart types (waterfall, histogram, Pareto, box and whisker, treemap, sunburst, funnel), matching what `OfficeIMO.Excel` already writes.
-
 ### Excel
 
 - [ ] Lock and unlock cells and hide formulas on cells, ranges and named styles, so a protected sheet can keep input cells editable.
