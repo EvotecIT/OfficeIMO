@@ -167,6 +167,9 @@ public sealed class IppPrinterDeliveryTests {
         IppDeliveryPlan scaled = Plan(card, PdfPrintContentKind.Raster, options, fine);
         Assert.Equal((IppDocumentKind.UrfRaster, 1200, 4), (scaled.Kind, scaled.RasterDpi, scaled.RasterScale));
         Assert.Equal(IppDocumentKind.RasterPdf, Plan(card, PdfPrintContentKind.Raster, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, fine).Kind);
+        // A 600 dpi printer that also takes PDF gets raster PDF at a 72 dpi limit rather than 600 dpi rendering.
+        var laser = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS600"], MaxCopies = 99 };
+        Assert.Equal(IppDocumentKind.RasterPdf, Plan(card, PdfPrintContentKind.Raster, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, laser).Kind);
     }
 
     [Fact]
