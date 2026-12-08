@@ -139,7 +139,7 @@ internal static partial class PdfWriter {
                     textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(style), currentOpts,
                     style?.TabStops.ToArray(), lineSpacing: style?.LineSpacing,
                     textWhitespaceMode: style?.TextWhitespaceMode,
-                    wordJustificationMode: style?.UseWordJustificationSpacing == true && paragraph.Align == OfficeAlignment.Justify ? style.JustificationMode : null,
+                    wordJustificationMode: style?.WordCompressionMode(paragraph.Align),
                     rowLayout: rowLayout, cancellationToken: cancellationToken));
         }
 
