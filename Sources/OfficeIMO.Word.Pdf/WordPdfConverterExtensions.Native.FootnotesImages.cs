@@ -272,6 +272,14 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
+        // A 1x1 PNG with one fully transparent pixel.
+        private static readonly byte[] NativeTransparentPlaceholderImage = {
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01,
+            0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0B, 0x49, 0x44, 0x41,
+            0x54, 0x78, 0x9C, 0x63, 0x60, 0x00, 0x02, 0x00, 0x00, 0x05, 0x00, 0x01, 0x7A, 0x5E, 0xAB, 0x3F, 0x00, 0x00, 0x00, 0x00,
+            0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82
+        };
+
         // Probes that leave unavailable-image warnings to the ordinary renderer still report an SVG fallback through svgFallbackReport.
         private static bool TryPrepareNativeBodyImage(WordImage image, WordPdfExportOptions? options, string source, out byte[] bytes,
             string unsupportedCode = "NativeBodyImageUnsupported", System.Threading.CancellationToken cancellationToken = default,
@@ -295,9 +303,20 @@ namespace OfficeIMO.Word.Pdf {
                     svgFailed = true;
                 }
                 bytes = System.Array.Empty<byte>();
-                if (options != null) AddNativeExportWarning(options, unsupportedCode, source,
-                    "Word image was not exported because the shared PDF image pipeline could not prepare it. " + unsupportedReason);
-                return false;
+                if (unsupportedReason == null || image.DrawingNode().Child(WordXml.Wp, "inline").IsNone) {
+                    if (options != null) AddNativeExportWarning(options, unsupportedCode, source,
+                        "Word image was not exported because the shared PDF image pipeline could not prepare it. " + unsupportedReason);
+                    return false;
+                }
+                // Word keeps an inline picture's box whatever it can draw in it, so the header height and line heights
+                // stay as authored. A transparent stand-in holds that box. Floating pictures take no room in the flow,
+                // so they are left out as before. Probes report through
+                // their report target too, because the stand-in means the ordinary renderer never sees the picture.
+                if (svgFallbackReport != null && svgFallbackReport.DiagnosedPlaceholderImages.Add(image.OccurrenceNode()))
+                    AddNativeExportWarning(svgFallbackReport, unsupportedCode, source,
+                        "Word image was not drawn because the shared PDF image pipeline could not prepare it; its space on the page is kept. " + unsupportedReason);
+                bytes = (byte[])NativeTransparentPlaceholderImage.Clone();
+                return true;
             } catch (InvalidOperationException ex) {
                 bytes = System.Array.Empty<byte>();
                 if (options != null) {

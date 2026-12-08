@@ -152,6 +152,7 @@ namespace OfficeIMO.Word.Pdf {
         internal HashSet<OfficeXmlNode> DiagnosedImageWrapElements { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedWrappedImageClippingElements { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedSvgFallbackImages { get; } = new();
+        internal HashSet<OfficeXmlNode> DiagnosedPlaceholderImages { get; } = new();
 
         /// <summary>
         /// Determines whether generated page numbers are rendered when the Word source has no page-number field. Defaults to false.
