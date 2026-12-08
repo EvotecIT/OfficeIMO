@@ -92,6 +92,11 @@ internal sealed class ArchiveWriteBuffer {
 
     private ArchiveWriteEntry Copy(string path, Stream content, DateTimeOffset? lastWriteTime, int unixExecuteBits,
         CancellationToken token) {
+        if (_checkSizes != null && content.CanSeek) {
+            long remaining = content.Length - content.Position;
+            if (remaining < 0) throw new IOException("An archive member starts beyond the end of its stream: " + path);
+            _checkSizes(remaining, checked(_copiedBytes + remaining));
+        }
         var copy = new ArchiveSpillStream();
         _copies.Add(copy);
         var buffer = new byte[81920];

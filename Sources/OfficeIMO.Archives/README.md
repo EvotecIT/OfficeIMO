@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2 and Unix compress as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, xz, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, cpio, ISO 9660 and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2 and Unix compress as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -47,7 +47,7 @@ foreach (var member in batch.Members) {
 
 `Entries` preserves ZIP central-directory order, CAB CFFILE order or MSI File-table row order. ZIP entries retain raw decoded paths, compressed lengths, compression methods, directory flags and DOS timestamps. `RawName` retains the ZIP/CAB member name or MSI File identifier. MSI entries also retain the unmodified `FileName` field, File sequence, Media cabinet reference and assembled authored target path. Aliases and duplicate CAB names stay separate and are selected by ordinal. Inspection preserves names such as traversal paths because it never uses member names to write files. The filesystem safety checks below apply to extraction.
 
-ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar and cpio inventory checks structure and declared member bounds without decoding file payloads. For compressed TAR and standalone wrappers, inventory decodes the stream and checks the wrapper's available checksums. `CanRead` means the declared source and compression are supported. `OpenRead` checks member length and applicable integrity before returning a read-only stream. CAB/MSI reads also check the complete containing folder. `FolderFrameCount` and `FolderChecksumFrameCount` describe that folder and its nonzero checksum declarations. A successful read checks those nonzero frame checksums. A caller can hash the complete returned stream.
+ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar, cpio and ISO 9660 inventory checks structure and declared member bounds without decoding file payloads. For compressed TAR and standalone wrappers, inventory decodes the stream and checks the wrapper's available checksums. `CanRead` means the declared source and compression are supported. `OpenRead` checks member length and applicable integrity before returning a read-only stream. CAB/MSI reads also check the complete containing folder. `FolderFrameCount` and `FolderChecksumFrameCount` describe that folder and its nonzero checksum declarations. A successful read checks those nonzero frame checksums. A caller can hash the complete returned stream.
 
 `ReadMembers(ordinals, maxSelectedBytes, cancellationToken)` reads selected members together. It decodes each selected cabinet folder once, including its gaps and unselected siblings, and preserves the requested ordinal order. The selected payload byte sum, distinct ordinals, supported sources and remaining expansion allowance are checked before decoding. Duplicate names and aliases retain their separate inventory identities; repeating the same ordinal in a request is an error. A corruption, cancellation or work-limit failure returns no batch or partial member. Each call retains its complete selected payloads in memory under the explicit `maxSelectedBytes` bound. `SelectedBytes`, `DecodedBytes` and `DecompressionWorkBytes` report retained payload, complete folder expansion and charged frame-processing work respectively. These limits bound parser buffers and retained payloads; they do not establish a hard process peak-memory limit.
 
@@ -109,6 +109,28 @@ See [SUPPORT.md](SUPPORT.md) for supported compression and MSI profiles. There a
 Pass a readable stream to `ArchiveExtractor.Extract` to extract content from its current position through EOF. The stream stays open. Supply `sourceName` to name a standalone compressed file when the wrapper carries no name.
 
 Unfiltered ZIP and TAR extraction preserves explicit directories, including empty ones, and restores representable file and directory modification times. When a file selector is set, extraction creates the directories needed by selected files. Set `RestoreUnixExecutePermissions` to restore archived execute bits on a supported Unix runtime.
+
+## Read and write ISO 9660 images
+
+Use `ArchiveInspector.Open("disc.iso")` to list files with Joliet and Rock Ridge
+names. Use the existing ordinal-based read methods to copy files directly, or
+`ArchiveExtractor.Extract("disc.iso", "disc")` to extract a regular-file image.
+Rock Ridge links and devices appear in the inventory as metadata.
+
+```csharp
+using OfficeIMO.Archives;
+using System;
+
+Iso9660ArchiveWriter.CreateFromDirectory("disc", "disc.iso",
+    new Iso9660ArchiveWriterOptions {
+        Timestamp = DateTimeOffset.FromUnixTimeSeconds(0)
+    });
+```
+
+Joliet and Rock Ridge are enabled by default. The primary view uses Level 1
+8.3 aliases unless you set `Level` to `Iso9660InterchangeLevel.Level2`. The
+writer accepts regular files smaller than 4 GiB and directories. See
+[ISO 9660 support](SUPPORT.md#iso-9660-images) for naming limits and profiles.
 
 ## Create ZIP archives
 
