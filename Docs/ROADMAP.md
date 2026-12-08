@@ -107,10 +107,8 @@ Completion evidence: a visitor can choose a task, find the supported surface, in
 
 Printing lives in `Sources/OfficeIMO.Workflows/Printing`, outside the PDF engine; the [workflows guide](officeimo.workflows-guide.md#print-a-document) describes the current contract. Jobs carry vector PDF content. Windows delivery rasterizes one sheet at a time through GDI; IPP printers and CUPS queues receive PDF, PWG raster, Apple raster or PCLm over IPP, with the CUPS command-line tools as a fallback.
 
-- [ ] Exercise the Windows spooler calls (`GetJob`, `SetJob`, `GetPrinter`, `DocumentProperties`, GDI delivery) on Windows; only their pure mappings are tested on other platforms.
 - [ ] Run the opt-in CUPS qualification (`OFFICEIMO_RUN_CUPS_QUALIFICATION=1`) on Linux; it is qualified on macOS.
-- [ ] Carry finishings and borderless printing to Windows queues through PrintTicket; DEVMODE has no fields for them, so Windows queues refuse them today.
-- [ ] Choose a Windows vector path from measured evidence: XPS passthrough for XPS-capable drivers through the existing `OfficeIMO.Xps` writer, GDI vector drawing from the page scene, PDF passthrough to printers that accept PDF over IPP, or the Print Document Package API. Compare fidelity, spool size, driver coverage and service-context support; keep raster delivery as the fallback.
+- [ ] Send Windows queues vector content instead of one bitmap per sheet. A four-page Word PDF is a 203 KB vector job, while GDI delivery hands the driver 33 MB of gray or 99 MB of color bitmap at 300 dpi. PDF passthrough over IPP is the first route: it needs no new writer, and a WSD-attached HP LaserJet Pro M404 lists `application/pdf` over both `ipp://` and `ipps://`. It needs the queue's IPP endpoint, because a WSD port names only the device's WSD address. XPS passthrough and the Print Document Package API both need a PDF-to-XPS page writer, which `OfficeIMO.Xps` does not have; GDI vector drawing from the page scene remains the route for drivers with no IPP device behind them. Keep raster delivery as the fallback.
 - [ ] Qualify printer delivery on native macOS and physical Windows/CUPS printers, including duplex, trays, margins, finishings and driver failures. Preserve queue acceptance as a separate contract from confirmed physical delivery.
 
 ## Image engine

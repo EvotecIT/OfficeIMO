@@ -1,0 +1,243 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using OfficeIMO.Pdf;
+using Xunit;
+
+namespace OfficeIMO.Workflows.Tests;
+
+/// <summary>
+/// Runs the Windows spooler calls against the built-in Microsoft Print to PDF queue: discovery, driver capabilities,
+/// DEVMODE merging, GDI delivery, printer state, and reading and deleting a job. Opt in with
+/// OFFICEIMO_RUN_WINDOWS_PRINT_QUALIFICATION=1; it changes no queue settings and writes only under the test's temporary folder.
+/// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+public sealed class WindowsSpoolerQualificationTests : IDisposable {
+    internal const string PdfQueue = "Microsoft Print to PDF";
+    private static readonly TimeSpan JobTimeout = TimeSpan.FromSeconds(60);
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-WindowsPrint-" + Guid.NewGuid().ToString("N"));
+
+    public WindowsSpoolerQualificationTests() => Directory.CreateDirectory(_folder);
+
+    public void Dispose() {
+        try { Directory.Delete(_folder, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    [WindowsPrintQualificationFact]
+    public async Task FilePrinterIsDiscoveredWithItsDriverMediaAndState() {
+        var service = new PdfPrinterService();
+
+        PdfPrinterInfo printer = Assert.Single(await service.GetPrintersAsync(), info => info.Name == PdfQueue);
+        Assert.True(printer.RequiresOutputFile);
+        PdfPrinterCapabilities capabilities = await service.GetCapabilitiesAsync(PdfQueue);
+        Assert.Contains(capabilities.Media, media => Near(media.Size, PdfPageSizes.A4));
+        Assert.Contains(capabilities.Media, media => Near(media.Size, PdfPageSizes.Letter));
+        Assert.Empty(capabilities.Finishings);
+        Assert.NotEqual(true, capabilities.SupportsBorderless);
+
+        PdfPrinterStatus status = await service.GetPrinterStatusAsync(PdfQueue);
+        Assert.Equal(PdfPrinterState.Idle, status.State);
+        Assert.True(status.IsAcceptingJobs);
+        await foreach (PdfPrinterStatus watched in service.WatchPrinterAsync(PdfQueue, TimeSpan.FromMilliseconds(100))) {
+            Assert.Equal(PdfPrinterState.Idle, watched.State);
+            break;
+        }
+        await Assert.ThrowsAsync<Win32Exception>(() => service.GetPrinterStatusAsync("OfficeIMO queue that does not exist " + Guid.NewGuid().ToString("N")));
+    }
+
+    [WindowsPrintQualificationFact]
+    public async Task GdiDeliveryWritesEachSheetInItsOwnOrientation() {
+        var service = new PdfPrinterService();
+        string output = Path.Combine(_folder, "mixed.pdf");
+        PdfPrintJob job = PdfPrintJob.Create(PdfDocument.Create(document => {
+            document.Page(page => page.Size(PdfPageSizes.A4).Background(OfficeColor.Red));
+            document.Page(page => page.Size(PdfPageSizes.A4.Landscape()).Background(OfficeColor.Blue));
+        }), new PdfPrintPlanRequest { InputPath = "mixed.pdf" });
+
+        PdfPrintSubmission receipt = await service.SubmitAsync(job, new PdfPrintDeliveryOptions {
+            PrinterName = PdfQueue, DocumentName = "officeimo-windows-qualification", OutputFilePath = output, MaximumRasterDpi = 72
+        });
+
+        Assert.Equal(output, receipt.OutputFilePath);
+        Assert.True(uint.TryParse(receipt.JobId, out _));
+        PdfPrintJobStatus done = await service.WaitForJobAsync(PdfQueue, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(100));
+        Assert.True(done.State is PdfPrintJobState.Completed or PdfPrintJobState.Removed, done.State.ToString());
+        IReadOnlyList<PdfPageLayoutInfo> pages = await ReadPagesAsync(output);
+        Assert.Equal(2, pages.Count);
+        AssertPage(pages[0], 595, 842);
+        AssertPage(pages[1], 842, 595);
+    }
+
+    [WindowsPrintQualificationFact]
+    public async Task CopiesOfAJobArriveAsWholeSetsOnThePaperRequested() {
+        var service = new PdfPrinterService();
+        string output = Path.Combine(_folder, "copies.pdf");
+        PdfPrintJob job = PdfPrintJob.Create(PdfDocument.Create(document => {
+            document.Page(page => page.Size(PdfPageSizes.Letter).Background(OfficeColor.Green));
+            document.Page(page => page.Size(PdfPageSizes.Letter).Background(OfficeColor.Blue));
+        }), new PdfPrintPlanRequest { InputPath = "copies.pdf", PaperSize = PdfPageSizes.Letter, ColorMode = PdfPrintColorMode.Grayscale });
+
+        PdfPrintSubmission receipt = await service.SubmitAsync(job, new PdfPrintDeliveryOptions {
+            PrinterName = PdfQueue, OutputFilePath = output, Copies = 2, MaximumRasterDpi = 72
+        });
+
+        Assert.Equal((2, 2), (receipt.SheetCount, receipt.Copies));
+        await service.WaitForJobAsync(PdfQueue, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(100));
+        IReadOnlyList<PdfPageLayoutInfo> pages = await ReadPagesAsync(output);
+        Assert.Equal(4, pages.Count);
+        foreach (PdfPageLayoutInfo page in pages) AssertPage(page, 612, 792);
+    }
+
+    [WindowsPrintQualificationFact]
+    public async Task SettingsTheDriverDoesNotKeepAreRefusedBeforeAJobStarts() {
+        var service = new PdfPrinterService();
+        PdfPrintJob job = PdfPrintJob.Create(PdfDocument.Create(document => document.Page(page => page.Size(PdfPageSizes.A4))),
+            new PdfPrintPlanRequest { InputPath = "quality.pdf" });
+        string output = Path.Combine(_folder, "quality.pdf");
+
+        // The PDF driver has no quality setting, so DocumentProperties drops the request and nothing is spooled.
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => service.SubmitAsync(job, new PdfPrintDeliveryOptions {
+            PrinterName = PdfQueue, OutputFilePath = output, Quality = PdfPrintQuality.High
+        }));
+        Assert.Contains("quality", refused.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(File.Exists(output));
+        // The PDF driver's print capabilities offer no finishing or borderless printing.
+        await Assert.ThrowsAsync<NotSupportedException>(() => service.SubmitAsync(job, new PdfPrintDeliveryOptions {
+            PrinterName = PdfQueue, OutputFilePath = output, Finishings = { PdfPrintFinishing.StapleTopLeft }
+        }));
+        await Assert.ThrowsAsync<NotSupportedException>(() => service.SubmitAsync(job, new PdfPrintDeliveryOptions {
+            PrinterName = PdfQueue, OutputFilePath = output, Borderless = true
+        }));
+        Assert.False(File.Exists(output));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(job, new PdfPrintDeliveryOptions { PrinterName = PdfQueue }));
+    }
+
+    [WindowsPrintQualificationFact]
+    public async Task OpenJobIsReadAndDeletedThroughTheSpooler() {
+        var service = new PdfPrinterService();
+        // A document started and not yet ended stays in the queue as spooling, which gives the job calls a live job to read.
+        using var open = OpenSpoolJob.Start(PdfQueue, Path.Combine(_folder, "open.prn"));
+        string jobId = open.JobId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        PdfPrintJobStatus running = await service.GetJobAsync(PdfQueue, jobId);
+        Assert.Equal(PdfPrintJobState.Processing, running.State);
+        Assert.Contains("spooling", running.StateReasons);
+
+        PdfPrintJobStatus deleted = await service.CancelJobAsync(PdfQueue, jobId);
+        Assert.True(deleted.State is PdfPrintJobState.Canceled or PdfPrintJobState.Removed, deleted.State.ToString());
+        open.End();
+        PdfPrintJobStatus gone = await service.WaitForJobAsync(PdfQueue, jobId, JobTimeout, TimeSpan.FromMilliseconds(100));
+        Assert.True(gone.State is PdfPrintJobState.Canceled or PdfPrintJobState.Removed, gone.State.ToString());
+        Assert.Equal(PdfPrintJobState.Removed, (await service.CancelJobAsync(PdfQueue, "4294967295")).State);
+        Assert.Equal(PdfPrintJobState.Removed, (await service.GetJobAsync(PdfQueue, "4294967295")).State);
+    }
+
+    [WindowsPrintQualificationFact]
+    public void PrintTicketSelectionsAreMergedIntoTheDriverSettings() {
+        // The driver turns a ticket's orientation into dmOrientation, which shows the ticket reached the settings the job uses.
+        byte[] landscape = WindowsPdfPrinter.ApplyTicketToDefaults(PdfQueue, [new("PageOrientation", "Landscape")]);
+        byte[] portrait = WindowsPdfPrinter.ApplyTicketToDefaults(PdfQueue, [new("PageOrientation", "Portrait")]);
+
+        Assert.Equal(2, BitConverter.ToInt16(landscape, WindowsPrinterSettings.DevModeOrientation));
+        Assert.Equal(1, BitConverter.ToInt16(portrait, WindowsPrinterSettings.DevModeOrientation));
+        // An option the driver does not have is dropped while merging and refused rather than printed without it.
+        var dropped = Assert.Throws<InvalidOperationException>(() => WindowsPdfPrinter.ApplyTicketToDefaults(PdfQueue, [new("PageBorderless", "Borderless")]));
+        Assert.Contains("borderless", dropped.Message);
+    }
+
+    private static bool Near(PdfPageSize? size, PdfPageSize expected) =>
+        size is PdfPageSize actual && Math.Abs(actual.Width.ToPoints() - expected.Width.ToPoints()) < 1 && Math.Abs(actual.Height.ToPoints() - expected.Height.ToPoints()) < 1;
+
+    private static async Task<IReadOnlyList<PdfPageLayoutInfo>> ReadPagesAsync(string path) {
+        await WaitForFileAsync(path);
+        using PdfDocument printed = PdfDocument.Load(path);
+        return printed.GetPrintablePageLayouts();
+    }
+
+    private static void AssertPage(PdfPageLayoutInfo page, double width, double height) {
+        Assert.InRange(page.Width, width - 2, width + 2);
+        Assert.InRange(page.Height, height - 2, height + 2);
+    }
+
+    /// <summary>The PDF driver finishes writing the file after the spooler reports the job.</summary>
+    private static async Task WaitForFileAsync(string path) {
+        DateTime limit = DateTime.UtcNow + JobTimeout;
+        while (DateTime.UtcNow < limit) {
+            try {
+                if (File.Exists(path)) {
+                    using FileStream stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
+                    if (stream.Length > 0) return;
+                }
+            } catch (IOException) { }
+            await Task.Delay(100);
+        }
+        throw new TimeoutException("The PDF printer did not finish " + path + ".");
+    }
+
+    /// <summary>A raw spooler document left open, so its job stays in the queue until ended.</summary>
+    private sealed class OpenSpoolJob : IDisposable {
+        private IntPtr _printer;
+        private bool _ended;
+
+        private OpenSpoolJob(IntPtr printer, uint jobId) {
+            _printer = printer;
+            JobId = jobId;
+        }
+
+        public uint JobId { get; }
+
+        public static OpenSpoolJob Start(string queue, string outputFile) {
+            if (!OpenPrinter(queue, out IntPtr printer, IntPtr.Zero)) throw new Win32Exception();
+            var info = new DocInfo1 { DocumentName = "officeimo-open-job", OutputFile = outputFile, DataType = "RAW" };
+            uint job = StartDocPrinter(printer, 1, ref info);
+            if (job == 0) {
+                int error = Marshal.GetLastWin32Error();
+                _ = ClosePrinter(printer);
+                throw new Win32Exception(error);
+            }
+            return new OpenSpoolJob(printer, job);
+        }
+
+        public void End() {
+            if (_ended) return;
+            _ended = true;
+            _ = EndDocPrinter(_printer);
+        }
+
+        public void Dispose() {
+            if (_printer == IntPtr.Zero) return;
+            End();
+            _ = ClosePrinter(_printer);
+            _printer = IntPtr.Zero;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct DocInfo1 {
+            [MarshalAs(UnmanagedType.LPWStr)] public string DocumentName;
+            [MarshalAs(UnmanagedType.LPWStr)] public string? OutputFile;
+            [MarshalAs(UnmanagedType.LPWStr)] public string? DataType;
+        }
+
+        [DllImport("winspool.drv", EntryPoint = "OpenPrinterW", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool OpenPrinter(string name, out IntPtr handle, IntPtr defaults);
+        [DllImport("winspool.drv", EntryPoint = "StartDocPrinterW", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern uint StartDocPrinter(IntPtr printer, uint level, ref DocInfo1 info);
+        [DllImport("winspool.drv", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool EndDocPrinter(IntPtr printer);
+        [DllImport("winspool.drv", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ClosePrinter(IntPtr printer);
+    }
+}
+
+/// <summary>Runs only on Windows with OFFICEIMO_RUN_WINDOWS_PRINT_QUALIFICATION=1 and the Microsoft Print to PDF queue installed.</summary>
+public sealed class WindowsPrintQualificationFactAttribute : FactAttribute {
+    public WindowsPrintQualificationFactAttribute() {
+        if (!OperatingSystem.IsWindows()) Skip = "The Windows spooler is only available on Windows.";
+        else if (Environment.GetEnvironmentVariable("OFFICEIMO_RUN_WINDOWS_PRINT_QUALIFICATION") != "1")
+            Skip = "Set OFFICEIMO_RUN_WINDOWS_PRINT_QUALIFICATION=1 to print to the Microsoft Print to PDF queue.";
+        else if (!WindowsPdfPrinter.GetPrinters(CancellationToken.None).Any(printer => printer.Name == WindowsSpoolerQualificationTests.PdfQueue))
+            Skip = "The Microsoft Print to PDF queue is not installed.";
+    }
+}
