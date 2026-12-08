@@ -8,13 +8,7 @@
     Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointConnectionShapeFluent")]
 [assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
     Justification = "Generated fluent methods mirror the existing Set... overloads.",
-    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointGroupShapeFluent")]
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
-    Justification = "Generated fluent methods mirror the existing Set... overloads.",
     Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointMediaFluent")]
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
-    Justification = "Generated fluent methods mirror the existing Set... overloads.",
-    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointSmartArtFluent")]
 [assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
     Justification = "Generated fluent methods mirror the existing Set... overloads.",
     Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointTableFluent")]
