@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using System.Security;
 using OfficeIMO;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
@@ -104,10 +105,9 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             watermark.Height = OfficeLength.Points(pages.Max(page => page.VisualHeight));
         } else {
             string path = ResolveOne(ImagePath!);
-            long limit = new PdfImageStampOptions().MaximumEncodedImageBytes;
-            if (new FileInfo(path).Length > limit)
-                throw new InvalidDataException($"The image is larger than the {limit}-byte limit for PDF stamps.");
-            byte[] image = File.ReadAllBytes(path);
+            byte[] image;
+            using (FileStream source = File.OpenRead(path))
+                image = OfficeStreamReader.ReadAllBytes(source, new PdfImageStampOptions().MaximumEncodedImageBytes);
             OfficeImageInfo info = OfficeImageReader.Identify(image);
             watermark.ImageBytes = image;
             watermark.Width = Width ?? OfficeLength.Points(info.Width);
