@@ -448,7 +448,7 @@ internal sealed partial class WordPartView {
         return partName;
     }
 
-    internal WordPartView AddCoverPageDataPart(byte[] content, byte[] properties) {
+    internal WordPartView AddCustomXmlPart(byte[] content, byte[] properties) {
         OfficeOpcEditablePackage package = Package.OwnedPackage;
         string partName = Allocate("item");
         string propsName = Allocate("itemProps");

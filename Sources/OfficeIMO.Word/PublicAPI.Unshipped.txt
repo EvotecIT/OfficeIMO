@@ -3185,3 +3185,17 @@ OfficeIMO.Word.WordFormField.Remove() -> void
 OfficeIMO.Word.WordDocument.FormFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFormField!>!
 OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
 OfficeIMO.Word.WordParagraph.AddFormField(OfficeIMO.Word.WordFormFieldType type, string! name) -> OfficeIMO.Word.WordFormField!
+OfficeIMO.Word.WordCustomXmlPart
+OfficeIMO.Word.WordCustomXmlPart.StoreItemId.get -> string?
+OfficeIMO.Word.WordCustomXmlPart.RootNamespace.get -> string?
+OfficeIMO.Word.WordCustomXmlPart.SchemaReferences.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Word.WordCustomXmlPart.Xml.get -> string!
+OfficeIMO.Word.WordCustomXmlPart.Xml.set -> void
+OfficeIMO.Word.WordDocument.CustomXmlParts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCustomXmlPart!>!
+OfficeIMO.Word.WordDocument.AddCustomXmlPart(string! xml) -> OfficeIMO.Word.WordCustomXmlPart!
+OfficeIMO.Word.WordDocument.GetCustomXmlPart(string! storeItemIdOrNamespace) -> OfficeIMO.Word.WordCustomXmlPart?
+OfficeIMO.Word.WordStructuredDocumentTag.DataBindingXPath.get -> string?
+OfficeIMO.Word.WordStructuredDocumentTag.DataBindingPrefixMappings.get -> string?
+OfficeIMO.Word.WordStructuredDocumentTag.DataBindingStoreItemId.get -> string?
+OfficeIMO.Word.WordStructuredDocumentTag.Bind(OfficeIMO.Word.WordCustomXmlPart! part, string! xpath, string? prefixMappings = null) -> OfficeIMO.Word.WordStructuredDocumentTag!
+OfficeIMO.Word.WordStructuredDocumentTag.RemoveDataBinding() -> void

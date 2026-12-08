@@ -156,6 +156,26 @@ namespace OfficeIMO.Word {
             return FormFields.FirstOrDefault(field => string.Equals(field.Name, name, StringComparison.OrdinalIgnoreCase));
         }
 
+        /// <summary>Gets the custom XML data parts related to the main document.</summary>
+        public IReadOnlyList<WordCustomXmlPart> CustomXmlParts => WordCustomXmlPart.Collect(this);
+
+        /// <summary>Adds a custom XML data part with a new store item identifier.</summary>
+        /// <param name="xml">XML of the part. The root element's namespace is recorded as the part's schema reference.</param>
+        /// <returns>The added part.</returns>
+        /// <exception cref="System.Xml.XmlException">The value is not well-formed XML.</exception>
+        public WordCustomXmlPart AddCustomXmlPart(string xml) => WordCustomXmlPart.Add(this, xml);
+
+        /// <summary>Finds a custom XML data part by its store item identifier or by the namespace of its root element.</summary>
+        /// <param name="storeItemIdOrNamespace">Store item identifier, with or without braces, or root namespace.</param>
+        /// <returns>The first matching part, or <see langword="null"/>.</returns>
+        public WordCustomXmlPart? GetCustomXmlPart(string storeItemIdOrNamespace) {
+            ArgumentNullException.ThrowIfNull(storeItemIdOrNamespace);
+            string key = storeItemIdOrNamespace.Trim();
+            string id = key.Trim('{', '}');
+            return CustomXmlParts.FirstOrDefault(part => string.Equals(part.StoreItemId?.Trim('{', '}'), id, StringComparison.OrdinalIgnoreCase))
+                ?? CustomXmlParts.FirstOrDefault(part => string.Equals(part.RootNamespace, key, StringComparison.Ordinal));
+        }
+
         /// <summary>
         /// Provides a list of all tables within the document from all the sections, excluding nested tables
         /// </summary>
