@@ -282,9 +282,11 @@ namespace OfficeIMO.PowerPoint {
                 : element.Child(LayoutPresentationNamespace, container).Child(LayoutPresentationNamespace, "nvPr").Child(LayoutPresentationNamespace, "ph");
         }
 
+        // Compatibility branches are saved too, so their drawing ids count.
         private static uint GetNextShapeId(OfficeXmlNode tree) {
             uint maxId = 0U;
-            foreach (OfficeXmlNode drawing in tree.ContentDescendants(LayoutPresentationNamespace, "cNvPr")) maxId = Math.Max(maxId, drawing.UInt32Attribute("id") ?? 0U);
+            foreach (OfficeXmlNode drawing in PowerPointHeaderFooterXml.AllBranchDescendants(tree, "cNvPr")) maxId = Math.Max(maxId, drawing.UInt32Attribute("id") ?? 0U);
+            if (maxId == uint.MaxValue) throw new InvalidOperationException("The layout has no free drawing id for the placeholder.");
             return maxId + 1U;
         }
 

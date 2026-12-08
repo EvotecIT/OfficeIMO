@@ -345,7 +345,7 @@ namespace OfficeIMO.PowerPoint {
             level.SetAttribute("algn", align);
         }
 
-        private static IEnumerable<OfficeXmlNode> AllBranchDescendants(OfficeXmlNode node, string localName) {
+        internal static IEnumerable<OfficeXmlNode> AllBranchDescendants(OfficeXmlNode node, string localName) {
             foreach (OfficeXmlNode child in node.Children()) {
                 if (child.LocalName == "extLst") continue;
                 if (child.Is(P, localName)) yield return child;

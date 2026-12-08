@@ -290,6 +290,22 @@ public class PowerPointFillAndHeaderFooterTests {
         Assert.Null(added.DateText);
     }
 
+    // A layout's compatibility branches are saved too, so its new footer placeholder takes an id after theirs.
+    [Fact]
+    public void A_layout_footer_placeholder_takes_an_id_after_compatibility_branches() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = presentation.AddSlide();
+        PowerPointPackagePart layout = presentation.GetPackagePart(slide.Layout!.PartRef.Name)!;
+        string xml = System.Text.RegularExpressions.Regex.Replace(layout.ReadXml(),
+            "<p:sp>(?:(?!</p:sp>).)*?type=\"ftr\".*?</p:sp>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+        layout.ReplaceXml(xml.Replace("</p:spTree>",
+            "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"p14\">"
+            + "<p:sp><p:nvSpPr><p:cNvPr id=\"90\" name=\"Branch\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/></p:sp></mc:Choice></mc:AlternateContent></p:spTree>"));
+
+        presentation.ApplyHeaderFooter(new PowerPointHeaderFooter { ShowFooter = true, FooterText = "Footer" });
+        Assert.Matches("<p:cNvPr id=\"91\" name=\"Footer", layout.ReadXml());
+    }
+
     [Fact]
     public void Notes_and_handout_settings_create_masters_and_update_existing_notes_pages() {
         using var stream = new MemoryStream();

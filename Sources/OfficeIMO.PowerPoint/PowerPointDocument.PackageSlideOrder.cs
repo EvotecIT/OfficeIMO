@@ -144,29 +144,29 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Whether every slide at <paramref name="indexes"/> can be removed, each on its own and together: removing several
-        /// slides can empty a custom show that removing any one of them leaves.
+        /// Whether the slides at <paramref name="indexes"/>, highest first, can all be removed: the removal runs on a copy
+        /// of the current package first, since removing one slide can change what removing the next one needs, such as a
+        /// comment author or a custom show the slides share.
         /// </summary>
-        private bool CanRemovePackageSlides(IReadOnlyCollection<int> indexes) {
-            foreach (int index in indexes) {
-                if (!TryRemovePackageSlide(index, checkOnly: true)) return false;
-            }
-            if (GetPackage(edit: true) is not { } package) return false;
+        private bool CanRemovePackageSlides(IReadOnlyList<int> indexes) {
+            using var package = new MemoryStream();
+            CapturePackage(package);
+            package.Position = 0;
+            using PowerPointDocument copy = Load(package, new PowerPointLoadOptions {
+                MaxInputBytes = package.Length,
+                OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = _maximumSlideXmlCharacters },
+                PersistenceMode = DocumentPersistenceMode.Explicit
+            });
             try {
-                PackageSlideList? slides = PackageSlideList.Read(package, requireConsistentNamespaces: true);
-                if (slides == null) return false;
-                var relationships = new HashSet<string>(indexes.Select(index => slides.Entries[index].Relationship), StringComparer.Ordinal);
-                return TryPlanPackageSlideCustomShows(package, slides, relationships.Contains, out _);
-            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+                foreach (int index in indexes) copy.RemoveSlide(index);
+                return true;
+            } catch (InvalidDataException) {
                 return false;
             }
         }
 
-        /// <summary>
-        /// Removes a slide from the package, or returns false, having changed nothing, for the model to remove it. With
-        /// <paramref name="checkOnly"/> it only says whether the slide could be removed.
-        /// </summary>
-        private bool TryRemovePackageSlide(int index, bool checkOnly = false) {
+        /// <summary>Removes a slide from the package, or returns false, having changed nothing, for the model to remove it.</summary>
+        private bool TryRemovePackageSlide(int index) {
             if (GetPackage(edit: true) is not { } package) return false;
             try {
                 PackageSlideList? slides = PackageSlideList.Read(package, requireConsistentNamespaces: true);
@@ -207,7 +207,6 @@ namespace OfficeIMO.PowerPoint {
                 if (!PowerPointTreeSections.TryPlan(presentation, package.Namespaces.GetId(PowerPointTreeSections.P14Namespace), ids, out PowerPointTreeSections.Plan? sections)) return false;
 
                 if (!TryPlanPackageSlideCustomShows(package, slides, relationship, out SlideCustomShowPruning? customShows)) return false;
-                if (checkOnly) return true;
 
                 presentation.RemoveKeepingAdjacentMarkup(entry);
                 if (customShows != null) ApplyPackageSlideCustomShows(customShows);

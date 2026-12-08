@@ -190,6 +190,27 @@ public class PowerPointGeometryPasswordPosterTests {
         Assert.Throws<NotSupportedException>(() => presentation.VerifyModifyPassword(longPassword));
     }
 
+    // Connection sites are in the shape's own coordinates, so a new outline keeps them for glued connectors.
+    [Fact]
+    public void A_new_freeform_outline_keeps_the_connection_sites() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        OfficeShape triangle = OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(0, 100), OfficePathCommand.LineTo(50, 0), OfficePathCommand.LineTo(100, 100), OfficePathCommand.Close());
+        triangle.FillRule = OfficeFillRule.NonZero;
+        shape.SetCustomGeometry(triangle);
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+        string xml = part.ReadXml();
+        string sites = xml.Replace("<a:pathLst>", "<a:cxnLst><a:cxn ang=\"0\"><a:pos x=\"0\" y=\"0\"/></a:cxn><a:cxn ang=\"0\"><a:pos x=\"9144\" y=\"9144\"/></a:cxn></a:cxnLst><a:pathLst>");
+        Assert.NotEqual(xml, sites);
+        part.ReplaceXml(sites);
+
+        PowerPointAutoShape reread = presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single();
+        Assert.Equal(2, reread.ConnectionSites.Count);
+        reread.SetCustomGeometry(reread.CustomGeometry!);
+        Assert.Equal(2, presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().ConnectionSites.Count);
+        Assert.Empty(presentation.ValidateWithSchema());
+    }
+
     // PowerPoint's default verifier form: cryptAlgorithmSid, spinCount, saltData and hashData, hashed as the ISO form is.
     [Fact]
     public void Password_to_modify_in_the_legacy_verifier_form_is_verified() {

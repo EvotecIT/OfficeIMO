@@ -24,7 +24,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         /// Replaces the shape's outline, preset or freeform, with <paramref name="geometry"/> scaled to the shape's bounds.
-        /// The fill, outline and text are kept.
+        /// The fill, outline and text are kept, and so are a freeform's connection sites and text area.
         /// </summary>
         public void SetCustomGeometry(OfficeShape geometry) {
             ArgumentNullException.ThrowIfNull(geometry);
@@ -43,6 +43,16 @@ namespace OfficeIMO.PowerPoint {
                     "DrawingML custom geometry cannot faithfully encode the even-odd fill rule. Use a non-zero fill rule or split the geometry into separate shapes.");
             }
             OfficeXmlNode replacement = PowerPointSlide.CreateCustomGeometry(properties, geometry, commands);
+            // A freeform's connection sites, with the adjustments and guides they're placed by, and its text area stay:
+            // they're in the shape's own coordinates, so connectors glued to the shape keep their sites.
+            OfficeXmlNode previous = properties.Child(GeometryDrawing, "custGeom");
+            OfficeXmlNode paths = replacement.Child(GeometryDrawing, "pathLst");
+            foreach (string kept in new[] { "avLst", "gdLst", "cxnLst", "rect" }) {
+                OfficeXmlNode source = previous.Child(GeometryDrawing, kept);
+                if (source.IsNone) continue;
+                replacement.RemoveChildren(GeometryDrawing, kept);
+                replacement.InsertBefore(source.Clone(preserveMarkup: true), paths);
+            }
             properties.RemoveChildren(GeometryDrawing, "prstGeom");
             properties.RemoveChildren(GeometryDrawing, "custGeom");
             if (transform.Exists) properties.InsertBefore(replacement, transform.NextNode());

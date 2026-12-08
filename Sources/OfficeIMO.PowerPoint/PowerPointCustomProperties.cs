@@ -30,7 +30,7 @@ namespace OfficeIMO.PowerPoint {
         /// <exception cref="KeyNotFoundException">Reading a property the presentation doesn't have.</exception>
         /// <exception cref="ArgumentException">The value isn't text, a number, a yes/no value or a date.</exception>
         public object this[string name] {
-            get => TryGetValue(name, out object value) ? value : throw new KeyNotFoundException("The presentation has no custom property '" + name + "'.");
+            get => TryGetValue(name, out object? value) ? value : throw new KeyNotFoundException("The presentation has no custom property '" + name + "'.");
             set => Set(name, value);
         }
 
@@ -47,7 +47,11 @@ namespace OfficeIMO.PowerPoint {
         public bool ContainsKey(string key) => !Find(key).IsNone;
 
         /// <summary>Reads a property's value.</summary>
-        public bool TryGetValue(string key, out object value) {
+        public bool TryGetValue(string key,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)]
+#endif
+            out object value) {
             OfficeXmlNode property = Find(key);
             value = property.IsNone ? null! : ReadValue(property);
             return !property.IsNone;
