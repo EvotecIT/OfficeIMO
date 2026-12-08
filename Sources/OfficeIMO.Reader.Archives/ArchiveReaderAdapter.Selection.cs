@@ -17,9 +17,6 @@ internal static partial class ArchiveReaderAdapter {
         int limit = Math.Max(1, context.Traversal.MaxSelectedEntryCount);
         int depthLimit = Math.Max(1, context.Traversal.MaxPathDepth);
         long? maxEntry = context.Traversal.MaxEntryBytes is { } entryLimit ? Math.Max(1, entryLimit) : null;
-        long? maxExpanded = context.Traversal.MaxExpandedBytes is { } expandedLimit ? Math.Max(1, expandedLimit) : null;
-        double? maxRatio = context.Traversal.MaxCompressionRatio is { } ratio ? ratio <= 0 ? 1 : ratio : null;
-        long selectedBytes = 0;
         var selected = new List<ArchiveEntry>();
         if (context.Traversal.DeterministicOrder) source = source.OrderBy(name, StringComparer.Ordinal);
         foreach (ArchiveEntry entry in source) {
@@ -46,16 +43,6 @@ internal static partial class ArchiveReaderAdapter {
                 warnings.Add(path, $"Skipped archive entry because its size {length} exceeds MaxEntryBytes ({maxEntry.Value}).", context);
                 continue;
             }
-            if (maxRatio.HasValue && ArchiveLimits.ExceedsCompressionRatio(entry, maxRatio.Value)) {
-                warnings.Add(path, "Skipped archive entry because its compression ratio exceeds MaxCompressionRatio ("
-                    + maxRatio.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + ").", context);
-                continue;
-            }
-            if (maxExpanded.HasValue && length > maxExpanded.Value - selectedBytes) {
-                warnings.Add(path, $"Stopped archive traversal because MaxExpandedBytes ({maxExpanded.Value}) would be exceeded.", context);
-                break;
-            }
-            selectedBytes += length;
             selected.Add(entry);
         }
         return selected.ToArray();

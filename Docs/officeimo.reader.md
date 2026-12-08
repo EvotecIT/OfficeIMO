@@ -418,7 +418,8 @@ and reads CAB and MSI files into memory. It lists the archive first and decodes 
 for ZIP, TAR, ISO and single compressed files, and all selected members together for 7z, CAB, MSI and solid RAR groups.
 A stream input is first copied into a private snapshot (in memory up to 64 MiB, then a private temporary file), so pass
 a path for large archives. By default an archive above 512 MiB is refused before it is read, a member above 128 MiB is
-skipped with a warning chunk, and selection stops with a warning after 512 MiB of decoded members. Each read also has a
+skipped with a warning chunk, and an archive holding more than 512 MiB ends the read (a ZIP stops with a warning there instead,
+and a nested archive is skipped). Each read also has a
 cumulative operation budget (1 GiB input, 1 GiB selected, 2 GiB decoded, 4 GiB decompression work) that ends the read
 with `ReaderResourceLimitException`. `ReaderOptions.MaxInputBytes` lowers the archive limit, so `CreateSafeIngestion()`
 refuses archives above 64 MiB, and its `MaxNestedInputBytes` counts every decoded member. The

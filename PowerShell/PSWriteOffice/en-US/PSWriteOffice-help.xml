@@ -174646,11 +174646,12 @@ options retain their owner password, permission mask, algorithm, metadata settin
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Archives are read without extracting anything to disk. ZIP, 7z, RAR, TAR and ISO paths are read in place; CAB and MSI
+      <maml:para>Archives are read without extracting their members to a folder. Compressed TAR streams over 8 MiB are decoded to a private
+temporary file, and stream inputs over 64 MiB are copied to one, so pass a path for large archives. ZIP, 7z, RAR, TAR and ISO paths are read in place; CAB and MSI
 files are read into memory. Documents inside ZIP, TAR and ISO archives are decoded one at a time; 7z, CAB, MSI and solid RAR
 archives decode all selected documents together. By default an archive above 512 MiB is refused before it is read, a member
-above 128 MiB is skipped with a warning (7z, CAB and MSI end the read instead), selection stops with a warning after 512 MiB of
-decoded members, and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass ReaderArchiveOptions,
+above 128 MiB is skipped with a warning (7z, CAB and MSI end the read instead), an archive holding more than 512 MiB ends the read
+(a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass ReaderArchiveOptions,
 with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options to raise these limits for archives you trust.</maml:para>
     </maml:description>
     <command:syntax>

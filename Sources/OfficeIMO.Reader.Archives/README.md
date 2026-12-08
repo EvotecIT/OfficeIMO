@@ -142,7 +142,7 @@ Temporary files are created with private permissions and removed when enumeratio
 | `ReaderArchiveOptions.MaxEntryCount` | 10,000 physical entries | Top level: the read fails before metadata is loaded. Nested: that archive is skipped with a warning. |
 | `ArchiveTraversalOptions.MaxSelectedEntryCount` | 5,000 | Selection stops with a warning chunk; later members are not read |
 | `ArchiveTraversalOptions.MaxEntryBytes` | 128 MiB | That member is skipped with a warning chunk and the rest are read |
-| `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB of selected members | Selection stops with a warning chunk; later members are not read |
+| `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB | ZIP: selection stops with a warning chunk once the selected members reach it; later members are not read. Other formats check the listed total of the whole archive: a top-level archive over it ends the read with `ReaderResourceLimitException`, and a nested one is skipped with a warning. |
 | `ArchiveTraversalOptions.MaxCompressionRatio` | 300 | That member is skipped with a warning chunk and the rest are read |
 | `ArchiveTraversalOptions.MaxPathDepth` | 16 | That member is skipped with a warning chunk and the rest are read |
 | `ArchiveTraversalOptions.MaxWarnings` | 256 | Later warnings are summarized in one chunk |
@@ -151,7 +151,7 @@ Temporary files are created with private permissions and removed when enumeratio
 | `ReaderOptions.MaxInputBytes` | not set | Members larger than it are skipped with a warning chunk |
 | `ReaderArchiveOptions.OperationBudget` | a new budget per read: 1 GiB of archive input, 1 GiB of selected members, 2 GiB decoded, 4 GiB of decompression work, nesting depth 8 | The read ends with `ReaderResourceLimitException` |
 
-7z, CAB and MSI decode whole folders, so they check `MaxEntryBytes` and `MaxExpandedBytes` when the archive is listed: a member or folder over the limit ends the read with `ReaderResourceLimitException` instead of being skipped. Decompression work is charged per format; a ZIP member costs its compressed bytes plus twice its decoded bytes. A member larger than 2 GiB is always skipped with a warning, because members are decoded into memory. Set `MaxEntryBytes`, `MaxExpandedBytes` or `MaxCompressionRatio` to `null` to remove that limit, and raise limits only for archives you trust.
+7z, CAB and MSI decode whole folders, so they also check `MaxEntryBytes` when the archive is listed: a member over the limit ends the read with `ReaderResourceLimitException` instead of being skipped. Decompression work is charged per format; a ZIP member costs its compressed bytes plus twice its decoded bytes. A member larger than 2 GiB is always skipped with a warning, because members are decoded into memory. Set `MaxEntryBytes`, `MaxExpandedBytes` or `MaxCompressionRatio` to `null` to remove that limit, and raise limits only for archives you trust.
 
 To raise the operation budget, pass `new ArchiveOperationBudget(new ArchiveOperationLimits { ... })` as `OperationBudget`. A budget you pass is shared by every read through that reader and is never reset, so give each large read, or each batch, its own reader.
 

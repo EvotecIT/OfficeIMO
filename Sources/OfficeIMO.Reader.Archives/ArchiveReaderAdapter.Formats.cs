@@ -16,13 +16,12 @@ internal static partial class ArchiveReaderAdapter {
         var warnings = new SelectionWarnings();
         bool groupedFolders = format is ArchiveFormatKind.Cab or ArchiveFormatKind.Msi or ArchiveFormatKind.SevenZip;
         try {
-            // 7z, CAB and MSI folders decode every member they hold, so their declared sizes are enforced while the archive is
-            // listed. Other formats read members one at a time, and selection skips oversized members with a warning.
+            // The archive's total size is enforced while it is listed. 7z, CAB and MSI folders decode every member they hold, so
+            // their member size is enforced there too; other formats read members one at a time, and selection skips an
+            // oversized member with a warning.
             ArchiveInspectionOptions options = InspectionOptions(context.Archive, budget);
-            if (groupedFolders) {
-                options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryBytes ?? long.MaxValue);
-                options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxExpandedBytes ?? long.MaxValue);
-            }
+            options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxExpandedBytes ?? long.MaxValue);
+            if (groupedFolders) options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryBytes ?? long.MaxValue);
             inspection = ArchiveInspection.UsesStreamInventory(format)
                 ? ArchiveInspector.OpenArchiveSnapshot(source, format, options, context.Token, SourceName(archivePath, nestedDepth, context))
                 : ArchiveInspector.Open(source, options, context.Token);
