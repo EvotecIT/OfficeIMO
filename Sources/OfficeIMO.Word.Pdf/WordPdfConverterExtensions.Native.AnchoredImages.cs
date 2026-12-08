@@ -28,9 +28,9 @@ public static partial class WordPdfConverterExtensions {
         bool marginX = layout.HorizontalRelativeFrom is "margin" or "column";
         bool marginY = layout.VerticalRelativeFrom == "margin";
         // A line-relative position is measured from the top of the line holding the anchor. The paragraph top is
-        // the nearest edge the flow exposes, and it is the same edge whenever the anchor sits on the first line.
-        // An explicit line break before the anchor puts it on a later line, which the flow cannot locate.
-        if (layout.VerticalRelativeFrom == "line" && HasNativeLineBreakBefore(drawing)) return false;
+        // the nearest edge the flow exposes, and it is the same edge only when the anchor is known to sit on the
+        // first line. Content before the anchor can wrap or break onto a later line, which the flow cannot locate.
+        if (layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(drawing)) return false;
         bool paragraphY = layout.VerticalRelativeFrom is "paragraph" or "line";
         if ((marginX || marginY) && section == null) return false;
         // A flowing multi-column position needs the actual column chosen by pagination.
@@ -46,12 +46,19 @@ public static partial class WordPdfConverterExtensions {
         return true;
     }
 
-    private static bool HasNativeLineBreakBefore(OfficeXmlNode drawing) {
+    /// <summary>
+    /// True when anything that takes up line space comes before the anchor in its paragraph: text, tabs, symbols,
+    /// line breaks or inline objects. Only an anchor with none of these is known to be on the first line.
+    /// </summary>
+    private static bool HasNativeLineContentBefore(OfficeXmlNode drawing) {
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
         if (paragraph.IsNone) return false;
         foreach (OfficeXmlNode element in paragraph.DescendantElements()) {
             if (element == drawing) return false;
-            if (element.IsW("cr") || element.IsW("br") && element.WAttr("type") is null or "textWrapping") return true;
+            if (element.IsW("t") && element.InnerText.Length > 0 ||
+                element.IsW("cr") || element.IsW("br") && element.WAttr("type") is null or "textWrapping" ||
+                element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") || element.IsW("sym") ||
+                element.IsW("noBreakHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) return true;
         }
         return false;
     }

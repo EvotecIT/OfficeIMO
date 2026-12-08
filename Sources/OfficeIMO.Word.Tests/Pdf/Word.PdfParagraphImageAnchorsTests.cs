@@ -7,10 +7,15 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Tests;
 
 public sealed class PdfParagraphImageAnchorsTests {
-    [Fact]
-    public void LineRelativeImageReportsFlowFallbackRatherThanUsingTheFirstParagraphLine() {
+    [Theory]
+    // An explicit break puts the anchor on the second line.
+    [InlineData("First line\nAnchor line")]
+    // Text long enough to wrap naturally can put the anchor on a later line too.
+    [InlineData("Wrapping text before the picture runs past the width of one line, so its anchor can sit on a later " +
+        "line that the flow does not expose. Anchor line")]
+    public void LineRelativeImageReportsFlowFallbackRatherThanUsingTheFirstParagraphLine(string text) {
         using WordDocument word = WordDocument.Create();
-        var paragraph = word.AddParagraph("First line\nAnchor line");
+        var paragraph = word.AddParagraph(text);
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
         var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
@@ -23,6 +28,24 @@ public sealed class PdfParagraphImageAnchorsTests {
         var pdf = PdfCore.PdfDocument.Load(conversion.ToBytes());
         Assert.Single(pdf.Images.Placements());
         Assert.Contains("Anchor line", pdf.Reader.Text());
+    }
+
+    [Fact]
+    public void LineRelativeImageWithNothingBeforeItIsPlacedFromTheParagraphTop() {
+        using WordDocument word = WordDocument.Create();
+        var paragraph = word.AddParagraph();
+        using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
+            new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
+        var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+        image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
+        image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
+        image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0);
+        paragraph.AddText(" Text after the anchor.");
+        var conversion = word.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
+        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.Placements());
+        Assert.Equal(30D, placement.X, 3);
     }
 
     [Theory]
