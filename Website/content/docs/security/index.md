@@ -66,10 +66,13 @@ using X509Certificate2 certificate = request.CreateSelfSigned(DateTimeOffset.Utc
 WordDocument.SignPackage("report.docx", security, certificate);
 
 OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatures("report.docx", security);
+Console.WriteLine($"Content intact: {validation.IsCryptographicallyValid}, valid under policy: {validation.IsValidUnderPolicy}");
 foreach (OfficePackageSignaturePartValidationResult signature in validation.Signatures) {
     Console.WriteLine($"Signature math: {signature.CryptographicStatus}, signer trust: {signature.CertificateChainStatus}");
 }
 ```
+
+`IsCryptographicallyValid` also covers the signed parts' digests, so it turns false when a signed part changes even if the signature math and certificate still pass. Both properties are false for a package with no signatures.
 
 With default options the test certificate's chain is reported as untrusted, because no root vouches for it. [Choose a trust policy](/docs/security/sign-documents/#choose-a-trust-policy) shows how to pin a certificate or a private root.
 
