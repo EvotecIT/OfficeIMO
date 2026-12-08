@@ -1,6 +1,6 @@
 # OfficeIMO Excel support matrix
 
-Last reviewed: 2026-12-04
+Last reviewed: 2026-12-08
 
 This matrix lists what `OfficeIMO.Excel` does with each SpreadsheetML capability in `.xlsx`, `.xlsm`, `.xltx` and `.xltm` workbooks. It covers the engine's own package layer; no Open XML SDK or Office installation is involved. A cell reads `Yes` only when a test or a runnable example exercises that operation. The [compatibility matrix](../Sources/OfficeIMO.Excel/COMPATIBILITY.md) covers XLS, XLSB and XML Spreadsheet 2003, and the [Excel guide](officeimo.excel-guide.md) shows the APIs with examples.
 
@@ -70,13 +70,13 @@ Columns:
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Conditional formatting | Yes | Yes | Yes | Yes | Cell value, formula, colour scales, data bars, icon sets, top/bottom, above average, duplicate and unique values, text, blanks, errors and dates occurring, including the Excel 2010 extensions. Rules can be read, updated, cloned, reordered and removed. Unknown imported rule types are editable only in their common fields. |
-| Data validation | Yes | Yes | Partial | Yes | Lists (inline, range, named range), whole number, decimal, date, time, text length and custom formulas, with input and error messages. Existing rules can have their messages updated or be removed; their criteria can't be changed in place. The Excel 2010 cross-sheet form is read and remapped but not written. |
-| Tables | Yes | Yes | Yes | Yes | `AddTable`, styles and banding options, totals row, resize, rename, schema and append. Calculated columns are preserved and remapped but can't be authored. |
+| Data validation | Yes | Yes | Yes | Yes | Lists (inline, range, named range), whole number, decimal, date, time, text length and custom formulas, with input and error messages. `UpdateDataValidations` changes an existing rule's type, operator, formulas, blank and dropdown flags and messages in place, keeping its range; rules can also be removed. Rules that refer to another sheet are written in the Excel 2010 extension form, as Excel does. |
+| Tables | Yes | Yes | Yes | Yes | `AddTable`, styles and banding options, totals row, resize, rename, schema and append. `CalculatedColumn` sets a column's formula, which is written to every row and to rows added later through append and resize; `ClearCalculatedColumn` removes it and keeps the values. `ExcelTableColumnInfo.CalculatedColumnFormula` reads it. |
 | Structured references | Yes | Yes | Yes | Yes | In formulas; the calculation engine evaluates the common forms. |
 | AutoFilter | Yes | Yes | Yes | Yes | Value lists, custom criteria, top 10, blanks and dynamic filters. Filter state is written; rows aren't hidden until Excel applies the filter. |
 | Pivot tables | Yes | Yes | Yes | Yes | Worksheet-range sources with rows, columns, values, filters, calculated fields, date and number grouping and styles; read back, materialize, update the source and refresh on open. OLAP and data-model sources aren't supported. |
 | Pivot charts | Yes | Partial | Partial | Yes | `AddPivotChartFromRange`. |
-| Slicers and timelines | Yes | Yes | Partial | Yes | Pivot slicers and timelines can be added, read and removed. Table slicers are read and preserved only. |
+| Slicers and timelines | Yes | Yes | Yes | Yes | `AddSlicer` adds a slicer for a pivot table or an Excel table field, `AddPivotTimeline` a timeline; both can be read and removed. A table slicer goes with its table's worksheet when that sheet is removed. |
 | Query tables and connections | Partial | Yes | Partial | Yes | Connection and query-table chains can be authored, inspected and refreshed through a caller-provided host. Power Query definitions are kept as metadata and never executed. |
 
 ## Charts and drawings
