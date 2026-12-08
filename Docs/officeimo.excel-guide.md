@@ -1096,6 +1096,15 @@ sheet.SetTableTotalsByName("Orders", new Dictionary<string, ExcelTableTotalsFunc
 
 `AddTable` right-aligns a header whose column holds only numbers, so the label sits over the values. It also gives the sheet print settings when you have not chosen any: the header row repeats on every printed page, a table wider than a portrait page prints in landscape, and one wider than a landscape page is fitted to the page width. `AutoFitColumns` re-evaluates the orientation after it changes the widths. Calling `SetOrientation` or `SetPageSetup` takes over, and the defaults stop changing.
 
+### Calculated columns
+
+`ExcelTable.CalculatedColumn` makes a column an Excel calculated column. The formula is stored in the table and written, with its computed value, into every data row; rows added later with `AppendDataTable` or `Resize` get it too, and so do rows added in Excel. `ClearCalculatedColumn` removes it and clears the cells that still hold that formula.
+
+```csharp
+sheet.Table("Sales").CalculatedColumn("Total", "=[@Qty]*[@Price]");
+// Stored like Excel stores it: Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]
+```
+
 ### Append to an existing table
 
 Inspect named table definitions with `document.GetTables()` for the workbook or `sheet.GetTables()` for one worksheet. The snapshots include names, ranges, columns, filters and table-style metadata. An ordinary cell grid or named range is not a named Excel table.
@@ -1210,7 +1219,14 @@ to use `Load`.
 
 ### Validation lists and typed reads
 
-Inline lists allow at most 255 characters in the complete quoted formula. Use a worksheet range or named range for longer lists or items containing commas. Imported validation extension markup remains in the package; `GetDataValidations()` projects standard `Formula1` and `Formula2` fields and does not decode AlternateContent list payloads.
+Inline lists allow at most 255 characters in the complete quoted formula. Use a worksheet range or named range for longer lists or items containing commas. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
+
+```csharp
+sheet.UpdateDataValidations("E2:E500", rule => {
+    rule.Formula1 = "Lists!$A$2:$A$40";   // a list on another sheet
+    rule.ErrorTitle = "Cost centre";
+});
+```
 
 ```csharp
 using var document = ExcelDocument.Load("input.xlsx");
@@ -1463,7 +1479,7 @@ sheet.Cell(5, 2).Value("Beta");
 sheet.Cell(5, 3).Value("Q2");
 sheet.Cell(5, 4).Value(87000);
 sheet.UpdatePivotTableSource("SalesPivot", sheet, "A1:D5");
-document.AddPivotSlicer(
+document.AddSlicer(
     "SalesPivot",
     "Region",
     sheet.Name,
@@ -1480,7 +1496,7 @@ chart.SetPivotSource("SalesPivot");
 document.Save();
 ```
 
-Pivot support covers source-range pivots, row/column/page/data fields, styles, layouts, filters, calculated fields, grouping metadata, shared-cache-aware source updates, refresh-on-open, and readback. `AddPivotSlicer` authors native slicer caches, worksheet views, and drawing anchors for supported fields. `AddPivotTimeline` does the same for date-only fields. Compatible views reuse shared caches; removing the last view can prune its cache. Unsupported imported siblings remain preserved.
+Pivot support covers source-range pivots, row/column/page/data fields, styles, layouts, filters, calculated fields, grouping metadata, shared-cache-aware source updates, refresh-on-open, and readback. `AddSlicer` authors native slicer caches, worksheet views, and drawing anchors for supported pivot fields; given an Excel table name instead, it adds a slicer that filters that table column (`document.AddSlicer("Sales", "Region", "Dashboard")`). `AddPivotTimeline` does the same for date-only fields. Compatible views reuse shared caches; removing the last view can prune its cache. Unsupported imported siblings remain preserved.
 
 Read an existing saved pivot value with `GetPivotData`. The lookup uses the pivot's
 saved output cells and axis metadata; changing source cells does not refresh it.
