@@ -9078,11 +9078,12 @@
       "name": "Get-OfficePrinter",
       "alias": null,
       "status": "existing",
-      "synopsis": "Lists printers, or the paper sources of one printer, for printing documents.",
+      "synopsis": "Lists printers, or the paper sources or current state of one printer, for printing documents.",
       "outputType": "PdfPrinterInfo",
       "outputTypes": [
         "PdfPrinterInfo",
-        "PdfPaperSourceInfo"
+        "PdfPaperSourceInfo",
+        "PdfPrinterStatus"
       ],
       "shouldProcess": false,
       "parameterSets": [
@@ -9116,6 +9117,66 @@
               "type": "SwitchParameter",
               "mandatory": true,
               "pipeline": "none"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            }
+          ]
+        },
+        {
+          "name": "Status",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Name",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "Status",
+              "type": "SwitchParameter",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Watch",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Writes the state each time it changes until the command is stopped."
+            },
+            {
+              "name": "PollSeconds",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
             }
           ]
         }
@@ -9131,6 +9192,11 @@
           "title": "Print from a specific tray",
           "description": "Finds the letterhead tray of the finance printer and prints a statement from it.",
           "code": "$tray = Get-OfficePrinter -Name 'Finance-HP' -PaperSource | Where-Object Name -like '*Tray 2*'\nSend-OfficePrinter -Path .\\Finance\\Statement-September.pdf -PrinterName 'Finance-HP' -PaperSourceId $tray.Id"
+        },
+        {
+          "title": "Check why a printer stopped",
+          "description": "Shows the printer state with reasons such as media-empty, then follows it until Ctrl+C.",
+          "code": "Get-OfficePrinter -Name 'Finance-HP' -Status\nGet-OfficePrinter -Name 'ipp://printer.local/ipp/print' -Status -Watch"
         }
       ]
     },
@@ -9160,6 +9226,20 @@
               "mandatory": true,
               "position": 0,
               "pipeline": "propertyName"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
             }
           ]
         }
@@ -9210,6 +9290,20 @@
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
             }
           ]
         }
@@ -9248,6 +9342,20 @@
               "mandatory": true,
               "position": 1,
               "pipeline": "propertyName"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
             }
           ]
         }
@@ -9374,6 +9482,46 @@
               "type": "SecureString",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Finishing",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Staple, punch and fold positions the printer reports."
+            },
+            {
+              "name": "Quality",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "PrinterDefault, Draft, Normal or High."
+            },
+            {
+              "name": "MediaTypeId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Borderless",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
             }
           ]
         },
@@ -9489,6 +9637,46 @@
               "type": "SecureString",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Finishing",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Staple, punch and fold positions the printer reports."
+            },
+            {
+              "name": "Quality",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "PrinterDefault, Draft, Normal or High."
+            },
+            {
+              "name": "MediaTypeId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Borderless",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
             }
           ]
         }
