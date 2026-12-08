@@ -134,6 +134,16 @@ namespace OfficeIMO.Excel {
                         excludedTablePartName: tablePart.Name);
                 }
 
+                // A slicer reads its items from its table column; refuse to drop a column a slicer is bound to.
+                if (table.UInt32Attribute("id") is uint tableId) {
+                    uint[] droppedColumnIds = table.Child(OfficeXmlNamespaces.SpreadsheetML, "tableColumns")
+                        .Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn").ToList().Skip(names.Length)
+                        .Select(column => column.UInt32Attribute("id")).OfType<uint>().ToArray();
+                    if (droppedColumnIds.Length > 0 && _excelDocument.FindTableSlicerCacheName(tableId, droppedColumnIds) is string cacheName) {
+                        throw new InvalidOperationException($"Slicer cache '{cacheName}' uses a column this change would remove from table '{table.Attribute("name")}'. Remove the slicer first.");
+                    }
+                }
+
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
                 OfficeXmlNode columns = table.Child(spreadsheet, "tableColumns");
                 if (columns.IsNone) {

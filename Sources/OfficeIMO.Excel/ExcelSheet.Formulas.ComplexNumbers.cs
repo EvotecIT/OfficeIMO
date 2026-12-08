@@ -283,8 +283,15 @@ namespace OfficeIMO.Excel {
 
         private static (double Real, double Imaginary) ComplexDivide(double a, double b, double c, double d) {
             if (c == 0 && d == 0) return (double.NaN, double.NaN);
-            double denominator = c * c + d * d;
-            return ((a * c + b * d) / denominator, (b * c - a * d) / denominator);
+            // Smith's method: divide through by the larger denominator part so the intermediate products neither
+            // overflow nor underflow when the quotient itself is representable.
+            if (Math.Abs(c) >= Math.Abs(d)) {
+                double ratio = d / c, denominator = c + d * ratio;
+                return ((a + b * ratio) / denominator, (b - a * ratio) / denominator);
+            } else {
+                double ratio = c / d, denominator = c * ratio + d;
+                return ((a * ratio + b) / denominator, (b * ratio - a) / denominator);
+            }
         }
 
         private static (double Real, double Imaginary) ComplexDivide((double Real, double Imaginary) left, (double Real, double Imaginary) right) =>

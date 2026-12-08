@@ -27,6 +27,8 @@ public partial class Excel {
 
     [Theory]
     [InlineData("MULTINOMIAL(1E12)", "#NUM!")]
+    [InlineData("IMDIV(\"1E200+1E200i\",\"1E200+1E200i\")", "1")]
+    [InlineData("IMDIV(\"1E-200+1E-200i\",\"1E-200+1E-200i\")", "1")]
     [InlineData("MULTINOMIAL(100,71)", "#NUM!")]
     [InlineData("FIXED(1E30,20)", "1,000,000,000,000,000,000,000,000,000,000.00000000000000000000")]
     [InlineData("DOLLAR(1E30,16)", "$1,000,000,000,000,000,000,000,000,000,000.0000000000000000")]
@@ -36,6 +38,23 @@ public partial class Excel {
         sheet.Cell(1, 1).Formula(formula);
         Assert.Equal(1, document.Calculate());
         Assert.Equal(expected, Assert.Single(sheet.InspectFormulas().Formulas).CachedValue);
+    }
+
+    // Reference values from an independent 40-digit evaluation; past 1e5 the work no longer grows with the argument.
+    [Theory]
+    [InlineData("BESSELJ(1E9,0)", 2.4687471886269195e-5)]
+    [InlineData("BESSELJ(250000.5,7)", 0.0014850539691540783)]
+    [InlineData("BESSELJ(200000,1000)", -0.00012887575231912138)]
+    [InlineData("BESSELY(1E9,0)", -5.2104226538976137e-6)]
+    [InlineData("BESSELY(250000.5,3)", -0.00058414680334271938)]
+    [InlineData("BESSELY(200000,1000)", 0.0017794745549667086)]
+    public void FormulaEvaluator_BesselOfLargeArgumentsIsAccurateAndBounded(string formula, double expected) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Cases");
+        sheet.Cell(1, 1).Formula(formula);
+        Assert.Equal(1, document.Calculate());
+        double actual = double.Parse(Assert.Single(sheet.InspectFormulas().Formulas).CachedValue!, CultureInfo.InvariantCulture);
+        Assert.Equal(expected, actual, Math.Abs(expected) * 1e-9);
     }
 
     [Theory]

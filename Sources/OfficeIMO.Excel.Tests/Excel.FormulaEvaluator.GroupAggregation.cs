@@ -104,6 +104,24 @@ public partial class Excel {
         Assert.Equal(new[] { "", "SUM", "PERCENTOF", "Region", "Qty", "Qty", "East", "7", "0.7", "West", "3", "0.3", "Total", "10", "1" }, spill);
     }
 
+    [Fact]
+    public void FormulaEvaluator_GroupByKeepsDefinedNamesThatShareAnAggregationName() {
+        string path = Path.Combine(_directoryWithFiles, "groupby-defined-name.xlsx");
+        using (var workbook = ExcelDocument.Create(path)) {
+            var sheet = workbook.AddSheet("Data");
+            object[,] data = { { "Product", "Qty" }, { "Pen", 6 }, { "Ink", 3 }, { "Pen", 1 } };
+            for (int row = 0; row < 4; row++)
+                for (int column = 0; column < 2; column++) sheet.Cell(row + 1, column + 1).Value(data[row, column]);
+            workbook.SetNamedRange("Product", "'Data'!A2:A4", save: false);
+            sheet.SetDynamicArrayFormula("D1", "GROUPBY(Product,B2:B4,VSTACK(SUM,PRODUCT),0)+0*COUNT(Product)");
+            workbook.Save();
+        }
+
+        using var document = SpreadsheetDocument.Open(path, false);
+        Assert.Equal("_xlfn.GROUPBY(Product,B2:B4,_xlfn.VSTACK(_xleta.SUM,_xleta.PRODUCT),0)+0*COUNT(Product)",
+            ReadDatabaseOracleCells(document, "Data").Single(cell => cell.CellReference!.Value == "D1").CellFormula!.Text);
+    }
+
     private static string ReadGroupCellText(Cell cell, SharedStringTablePart? strings) {
         string text = cell.CellValue!.Text;
         if (cell.DataType?.Value == CellValues.SharedString)

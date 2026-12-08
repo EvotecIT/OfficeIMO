@@ -175,6 +175,17 @@ namespace OfficeIMO.Excel {
             InvalidateDefinedNameInputs();
         }
 
+        /// <summary>The name of a slicer cache bound to one of the given columns of a table, or null when none is.</summary>
+        internal string? FindTableSlicerCacheName(uint tableId, IReadOnlyCollection<uint> columnIds) {
+            foreach (ExcelPartRef part in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.SlicerCache)) {
+                PivotXml.SlicerCacheDefinition? definition = part.ReadPivotXml<PivotXml.SlicerCacheDefinition>();
+                if (ReadTableSlicerBinding(definition) is { } binding && binding.TableId == tableId && columnIds.Contains(binding.ColumnId)) {
+                    return definition!.Name ?? string.Empty;
+                }
+            }
+            return null;
+        }
+
         /// <summary>The table id and table column id a slicer cache is bound to, or null for a PivotTable cache.</summary>
         private static (uint TableId, uint ColumnId)? ReadTableSlicerBinding(PivotXml.SlicerCacheDefinition? definition) {
             if (definition == null) return null;

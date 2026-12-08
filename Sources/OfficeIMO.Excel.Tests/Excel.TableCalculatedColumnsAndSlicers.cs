@@ -174,5 +174,19 @@ namespace OfficeIMO.Tests {
             Assert.Empty(document.GetPivotInteractions());
             Assert.Empty(document.ValidateDocument());
         }
+
+        [Fact]
+        public void TableResizeKeepsTheColumnsSlicersUse() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = AddSalesTable(document);
+            document.AddSlicer("Sales", "Price", "Data", new ExcelSlicerViewOptions { Row = 8, Column = 6 });
+
+            Assert.Throws<InvalidOperationException>(() => sheet.ResizeTable("Sales", "A1:B5"));
+            Assert.Equal("A1:D5", Assert.Single(sheet.GetTables()).Range);
+
+            Assert.Equal(new[] { "Region", "Qty", "Price" }, sheet.ResizeTable("Sales", "A1:C5").Select(column => column.Name));
+            Assert.Equal("Price", Assert.Single(document.GetPivotInteractions()).SourceName);
+            Assert.Empty(document.ValidateDocument());
+        }
     }
 }

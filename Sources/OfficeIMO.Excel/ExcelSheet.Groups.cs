@@ -116,6 +116,12 @@ namespace OfficeIMO.Excel {
             double scaleX = childWidth > 0 ? bounds.Width / (double)childWidth : 1D;
             double scaleY = childHeight > 0 ? bounds.Height / (double)childHeight : 1D;
 
+            // A rotated or flipped group turns its members as well; releasing them would need that transform composed
+            // into each member, so refuse rather than change how they look.
+            if ((groupFrame.Int64Attribute("rot") ?? 0L) % 21600000L != 0L || groupFrame.BooleanAttribute("flipH") == true || groupFrame.BooleanAttribute("flipV") == true) {
+                throw new InvalidOperationException("The group is rotated or flipped; ungrouping it would change how its drawings look.");
+            }
+
             // Charts (graphicFrame) and content parts can't be re-anchored on their own yet; refuse before moving anything
             // rather than lose them with the group's anchor.
             foreach (OfficeXmlNode child in group.Children()) {

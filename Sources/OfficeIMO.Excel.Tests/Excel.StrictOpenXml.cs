@@ -168,4 +168,23 @@ public partial class Excel {
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void StrictSaveToTheAssociatedFileStaysStrictWhenDisposeSavesIt() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-strict-" + Guid.NewGuid().ToString("N") + ".xlsx");
+        try {
+            using (var document = ExcelDocument.Create(path, new ExcelCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
+                document.AddSheet("Data").Cell(1, 1).Value("First");
+                document.Save(path, new ExcelSaveOptions { StrictOpenXml = true });
+                document["Data"].Cell(2, 1).Value("Second");
+            }
+
+            using (var saved = new MemoryStream(File.ReadAllBytes(path))) AssertStrictPackage(saved);
+            using var reloaded = ExcelDocument.Load(path);
+            Assert.True(reloaded["Data"].TryGetCellText(2, 1, out string text));
+            Assert.Equal("Second", text);
+        } finally {
+            File.Delete(path);
+        }
+    }
 }

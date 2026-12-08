@@ -6,6 +6,9 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         // Set while the Transitional save that a Strict save translates runs, so that save stays Transitional.
         private bool _stagingStrictSave;
+        // The file a Strict save last wrote, so a later Save() of that file without options, the save on dispose
+        // included, writes Strict again instead of overwriting it with Transitional output.
+        private string? _strictSavedFilePath;
 
         /// <summary>
         /// Whether this save writes Strict Open XML: when the options ask for it, or when the workbook was loaded in its
@@ -15,6 +18,7 @@ namespace OfficeIMO.Excel {
         private bool SavesStrict(ExcelSaveOptions? options, string? path = null, ExcelFileFormat format = ExcelFileFormat.Xlsx) {
             if (_stagingStrictSave) return false;
             if (options?.StrictOpenXml == true) return true;
+            if (options == null && path != null && _strictSavedFilePath != null && SameFilePath(path, _strictSavedFilePath)) return true;
             if (IsPackageDeferred || _deferredCreated || format != ExcelFileFormat.Xlsx
                 || (options != null && options.Format != ExcelFileFormat.Xlsx)
                 || (path != null && (ExcelDocumentLoadRouting.HasLegacyXlsExtension(path) || ExcelDocumentLoadRouting.HasXlsbExtension(path)))) {
@@ -51,6 +55,15 @@ namespace OfficeIMO.Excel {
             return password == null ? package : OfficeEncryption.EncryptPackage(package, password);
         }
 
+        private static bool SameFilePath(string left, string right) {
+            try {
+                return string.Equals(Path.GetFullPath(left), Path.GetFullPath(right),
+                    Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+            } catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) {
+                return false;
+            }
+        }
+
         private void SaveStrictToStream(Stream destination, ExcelSaveOptions options) {
             ArgumentNullException.ThrowIfNull(destination);
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
@@ -72,6 +85,7 @@ namespace OfficeIMO.Excel {
             byte[] package = CreateStrictPackage(options, path, out string? password);
             OfficeFileCommit.WriteAllBytes(path, package);
             FilePath = path;
+            _strictSavedFilePath = Path.GetFullPath(path);
             if (password != null) {
                 // As with the Transitional encrypted save: a later Save() of this file keeps it encrypted.
                 _loadedPassword = password;

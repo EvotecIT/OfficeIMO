@@ -19,6 +19,7 @@ internal static class ExcelFormulaBessel {
         if (x == 0) return n == 0 ? 1 : 0;
         // The power series has no damaging cancellation while its terms only shrink.
         if (x < 5 || x * x / 4 <= n + 1) return sign * PowerSeries(x, n, alternating: true);
+        if (x > AsymptoticThreshold) return sign * UpwardFromAsymptotic(x, n, secondKind: false);
         // The integrand of Bessel's integral is smooth and periodic, so the trapezoidal rule converges geometrically.
         int points = 2 * (int)Math.Ceiling((x + n) / 2) + 64;
         double step = Math.PI / points, sum = 0;
@@ -51,6 +52,7 @@ internal static class ExcelFormulaBessel {
 
     /// <summary>Second-kind Bessel function Y_n(x) for x greater than zero.</summary>
     internal static double Y(double x, int n) {
+        if (x > AsymptoticThreshold) return UpwardFromAsymptotic(x, n, secondKind: true);
         double previous = YIntegral(x, 0);
         if (n == 0) return previous;
         double current = YIntegral(x, 1);
@@ -61,6 +63,40 @@ internal static class ExcelFormulaBessel {
             current = next;
         }
         return current;
+    }
+
+    // Above this argument the quadratures would need work in proportion to x; Hankel's expansion is exact to double
+    // precision there for orders 0 and 1, and with the order at most 1000 the upward recurrence stays stable.
+    private const double AsymptoticThreshold = 1e5;
+
+    private static double UpwardFromAsymptotic(double x, int n, bool secondKind) {
+        double previous = Hankel(x, 0, secondKind);
+        if (n == 0) return previous;
+        double current = Hankel(x, 1, secondKind);
+        for (int order = 1; order < n; order++) {
+            double next = 2 * order / x * current - previous;
+            previous = current;
+            current = next;
+        }
+        return current;
+    }
+
+    /// <summary>J or Y of order 0 or 1 from Hankel's asymptotic expansion, for large x.</summary>
+    private static double Hankel(double x, int order, bool secondKind) {
+        double mu = 4.0 * order * order, eight = 8 * x;
+        double p = 0, q = 0, term = 1;
+        for (int k = 0; k < 30; k++) {
+            if (k > 0) term *= (mu - (2 * k - 1) * (double)(2 * k - 1)) / (k * eight);
+            double signed = (k / 2) % 2 == 0 ? term : -term;
+            if ((k & 1) == 0) p += signed; else q += signed;
+            if (Math.Abs(term) < 1e-17) break;
+        }
+        // cos and sin of x - pi/4 from those of x itself, so a large x loses no precision to the subtraction.
+        double cos = Math.Cos(x), sin = Math.Sin(x);
+        double c = (cos + sin) / Math.Sqrt(2), s = (sin - cos) / Math.Sqrt(2);
+        double cosChi = order == 0 ? c : s, sinChi = order == 0 ? s : -c;
+        double scale = Math.Sqrt(2 / (Math.PI * x));
+        return scale * (secondKind ? p * sinChi + q * cosChi : p * cosChi - q * sinChi);
     }
 
     private static double PowerSeries(double x, int n, bool alternating) {
