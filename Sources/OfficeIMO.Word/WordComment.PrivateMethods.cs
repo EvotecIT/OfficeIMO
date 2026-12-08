@@ -102,19 +102,27 @@ namespace OfficeIMO.Word {
                 : position >= 0 && position < extensions.Count ? extensions[position] : default;
         }
 
+        // Word keys comment metadata by the paragraph id of the comment's last paragraph.
         internal static string? GetCommentParagraphId(OfficeXmlNode comment) {
+            string? last = null;
             foreach (OfficeXmlNode paragraph in comment.Children(W, "p")) {
                 string? id = paragraph.Attr(WordXml.W14, "paraId");
-                if (!string.IsNullOrWhiteSpace(id)) return id;
+                if (!string.IsNullOrWhiteSpace(id)) last = id;
             }
-            return null;
+            return last;
+        }
+
+        internal static OfficeXmlNode GetCommentIdentityParagraph(OfficeXmlNode comment) {
+            OfficeXmlNode last = default;
+            foreach (OfficeXmlNode paragraph in comment.Children(W, "p")) last = paragraph;
+            return last;
         }
 
         private static string EnsureCommentParaId(WordComment comment, WordCommentIdentityState identities, OfficeXmlNode commentsEx) {
             string? id = comment.ParaId;
             if (string.IsNullOrWhiteSpace(id)) {
                 id = identities.NextParagraphId();
-                SetParagraphId(comment.CommentNode.WChild("p"), id);
+                SetParagraphId(GetCommentIdentityParagraph(comment.CommentNode), id);
             }
 
             OfficeXmlNode extension = comment.FindCommentEx();

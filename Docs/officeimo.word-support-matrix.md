@@ -126,7 +126,7 @@ Columns:
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Footnotes and endnotes | Yes | Yes | Yes | Yes | `AddFootNote`, `AddEndNote`, numbering and placement properties. |
-| Comments | Yes | Yes | Yes | Yes | `AddComment`, replies, threads, resolved state, `Remove`, `RemoveAllComments`. Comment authors aren't written to the people part. |
+| Comments | Yes | Yes | Yes | Yes | `AddComment`, replies, threads, resolved state, `Remove`, `RemoveAllComments`. Comment authors aren't written to the people part. PDF export draws comments in Word's markup pane. |
 | Reading tracked changes | n/a | Yes | n/a | Yes | `InspectReview`, `GetRevisionsByAuthor`, `WordRevisionInfo`. |
 | Accepting and rejecting changes | n/a | n/a | Yes | Yes | All changes, or filtered by author, type, date, ID or paragraph. |
 | Recording tracked changes | Partial | Yes | n/a | Yes | `AddInsertedText` and `AddDeletedText` write insertions and deletions; document comparison produces a full redline. Setting `TrackChanges` turns tracking on for people editing in Word but doesn't record changes made through the API. Formatting changes aren't recorded. |

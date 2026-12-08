@@ -155,6 +155,12 @@ internal static partial class PdfWriter {
             public List<(int GroupId, PdfCreateOptions Options)>? ContinuedPageGroups { get; set; }
             public PdfPageContentHandle Content { get; set; }
             public System.Collections.Generic.List<LinkAnnotation> Annotations { get; } = new();
+            /// <summary>Laid-out rectangles of anchored runs, in unscaled page coordinates.</summary>
+            public System.Collections.Generic.List<PdfLayoutAnchorRectangle> LayoutAnchors { get; } = new();
+            /// <summary>Content drawn over the page after any page scale, such as a markup pane.</summary>
+            public string? OverlayContent { get; set; }
+            /// <summary>Transform, in PDF page space, applied to all of the page's own content beneath <see cref="OverlayContent"/>, or null.</summary>
+            public global::OfficeIMO.Drawing.OfficeTransform? ContentTransform { get; set; }
             public System.Collections.Generic.List<TextAnnotation> TextAnnotations { get; } = new();
             public System.Collections.Generic.List<FreeTextAnnotation> FreeTextAnnotations { get; } = new();
             public System.Collections.Generic.List<HighlightAnnotation> HighlightAnnotations { get; } = new();
@@ -209,6 +215,8 @@ internal static partial class PdfWriter {
         public string? Uri { get; set; }
         public string? DestinationName { get; set; }
         public string? Contents { get; set; }
+        /// <summary>Marks a laid-out anchor rectangle rather than a link; the page moves these to <see cref="LayoutResult.Page.LayoutAnchors"/>.</summary>
+        public string? LayoutAnchor { get; set; }
         public int? StructParentIndex { get; set; }
         public int? StructElementIndex { get; set; }
         public PageStructElement? StructureParentElement { get; set; }

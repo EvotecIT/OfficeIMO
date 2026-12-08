@@ -633,6 +633,12 @@ internal static partial class PdfWriter {
                     double y2 = baselineY + asc;
                     AddRichTextLinkAnnotation(annots, structurePage, x1, y1, x2, y2, s.Uri, s.DestinationName, s.Contents, linkStructElementIndex);
                 }
+                if (s.LayoutAnchor != null) {
+                    double asc = GetAscenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
+                    double desc = GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
+                    double x1 = lineXOrigin + segmentStartX;
+                    AddLayoutAnchorRectangle(annots, s.LayoutAnchor, x1, baselineY - desc, x1 + wSeg, baselineY + asc);
+                }
                 xCursor += wSeg;
             }
 
@@ -878,6 +884,25 @@ internal static partial class PdfWriter {
         }
 
         annots.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Uri = uri, DestinationName = destinationName, Contents = contents, StructElementIndex = structElementIndex });
+    }
+
+    /// <summary>
+    /// Records where an anchored run was laid out. The rectangle travels with the page's link
+    /// annotations so clipping and transforms apply to it, and the page moves it to its anchor list.
+    /// </summary>
+    private static void AddLayoutAnchorRectangle(System.Collections.Generic.List<LinkAnnotation> annots, string anchor, double x1, double y1, double x2, double y2) {
+        if (y2 <= y1) return;
+        for (int index = annots.Count - 1; index >= 0; index--) {
+            LinkAnnotation previous = annots[index];
+            if (previous.LayoutAnchor == null) break;
+            if (!string.Equals(previous.LayoutAnchor, anchor, System.StringComparison.Ordinal)) continue;
+            if (Math.Abs(previous.Y1 - y1) <= 0.5D && Math.Abs(previous.Y2 - y2) <= 0.5D && x1 >= previous.X1 - 0.25D && x1 - previous.X2 <= 18D) {
+                previous.X2 = Math.Max(previous.X2, x2);
+                return;
+            }
+            break;
+        }
+        annots.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = Math.Max(x1, x2), Y2 = y2, LayoutAnchor = anchor });
     }
 
     private static bool TryMergeLinkStructureElements(LayoutResult.Page structurePage, int targetStructElementIndex, int mergedStructElementIndex) {

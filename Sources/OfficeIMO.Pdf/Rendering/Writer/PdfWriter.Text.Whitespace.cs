@@ -42,7 +42,7 @@ internal static partial class PdfWriter {
                 horizontalTextScaling: source.HorizontalTextScaling, characterSpacing: source.CharacterSpacing,
                 fontMetricScale: source.FontMetricScale, leadingSpaceCount: count,
                 leadingSpaceRemainder: remainder, leadingSpaceUnitAdvance: unit,
-                contributesLineBoxDescent: source.ContributesLineBoxDescent, formField: source.FormField,
+                contributesLineBoxDescent: source.ContributesLineBoxDescent, formField: source.FormField, layoutAnchor: source.LayoutAnchor,
                 footnoteReference: source.TakeFootnoteReference(), leadingIsOrdinarySpace: source.LeadingIsOrdinarySpace,
                 baselineShift: source.BaselineShift).WithFootnoteReferenceOrigin(source).WithSourceTabRun(source.SourceTabRun));
             remaining -= consumed;
@@ -63,7 +63,7 @@ internal static partial class PdfWriter {
             textDirection: style.TextDirection, leadingTabStop: stop, leadingIsTab: true,
             leadingTabAlignment: alignment, horizontalTextScaling: style.HorizontalTextScaling,
             characterSpacing: style.CharacterSpacing, fontMetricScale: style.FontMetricScale,
-            leadingSpaceCount: 0, contributesLineBoxDescent: style.ContributesLineBoxDescent, formField: style.FormField,
+            leadingSpaceCount: 0, contributesLineBoxDescent: style.ContributesLineBoxDescent, formField: style.FormField, layoutAnchor: style.LayoutAnchor,
             footnoteReference: style.TakeFootnoteReference(), baselineShift: style.BaselineShift).WithFootnoteReferenceOrigin(style).WithSourceTabRun(style.SourceTabRun);
 
     private static void AppendPreservedSpaceRuns(List<PdfTextRun> runs, RichSeg segment) {
