@@ -416,9 +416,10 @@ archive, decompression and asset limits to control allocations inside that engin
 The archive handler extracts nothing to disk. It reads ZIP, 7z, RAR, TAR and ISO paths in place without copying them,
 and reads CAB and MSI files into memory. It lists the archive first and decodes only the selected members: one at a time
 for ZIP, TAR, ISO and single compressed files, and all selected members together for 7z, CAB, MSI and solid RAR groups.
-A stream input is first copied into a private snapshot (in memory up to 64 MiB, then a private temporary file), so pass
+A stream input is first copied into a private snapshot (in memory up to 64 MiB when the stream reports its length, otherwise a
+private temporary file), so pass
 a path for large archives. By default an archive above 512 MiB is refused before it is read, a member above 128 MiB is
-skipped with a warning chunk, and an archive holding more than 512 MiB ends the read (a ZIP stops with a warning there instead,
+skipped with a warning chunk, and once the selected members reach 512 MiB the read ends (a ZIP stops with a warning there instead,
 and a nested archive is skipped). Each read also has a
 cumulative operation budget (1 GiB input, 1 GiB selected, 2 GiB decoded, 4 GiB decompression work) that ends the read
 with `ReaderResourceLimitException`. `ReaderOptions.MaxInputBytes` lowers the archive limit, so `CreateSafeIngestion()`

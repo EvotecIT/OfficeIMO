@@ -10,12 +10,12 @@ using PSWriteOffice.Services.Reader;
 namespace PSWriteOffice.Cmdlets.Reader;
 
 /// <summary>Reads supported documents once and projects text, structure or ingestion views.</summary>
-/// <para>Archives are read without extracting their members to a folder. Compressed TAR streams over 8 MiB are decoded to a private
-/// temporary file, and stream inputs over 64 MiB are copied to one, so pass a path for large archives. ZIP, 7z, RAR, TAR and ISO paths are read in place; CAB and MSI
+/// <para>Archives are read without extracting their members to a folder. A compressed TAR is decoded to a private temporary file once
+/// the decoded TAR passes 8 MiB, and a stream input is copied to one when it is over 64 MiB or cannot report its length, so pass a path for large archives. ZIP, 7z, RAR, TAR and ISO paths are read in place; CAB and MSI
 /// files are read into memory. Documents inside ZIP, TAR and ISO archives are decoded one at a time; 7z, CAB, MSI and solid RAR
 /// archives decode all selected documents together. By default an archive above 512 MiB is refused before it is read, a member
-/// above 128 MiB is skipped with a warning (7z, CAB and MSI end the read instead), an archive holding more than 512 MiB ends the read
-/// (a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass ReaderArchiveOptions,
+/// above 128 MiB is skipped with a warning (7z, CAB and MSI end the read instead), the read ends once the selected documents reach
+/// 512 MiB (a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass ReaderArchiveOptions,
 /// with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options to raise these limits for archives you trust.</para>
 /// <example><summary>Read a folder as text.</summary>
 /// <code>Read-OfficeDocument ./Reports -Recurse -As Text</code></example>

@@ -126,8 +126,8 @@ Nothing is extracted to disk. ZIP, 7z, RAR, TAR and ISO files given as a path ar
 | --- | --- |
 | A ZIP, 7z, RAR, TAR or ISO file given as a path | Read in place, never copied |
 | A CAB or MSI file | The whole file, in memory |
-| A stream input | Copied once into a private snapshot so every check sees the same bytes: in memory up to 64 MiB, then a private temporary file deleted when the read ends. Pass a path for large archives to avoid the copy. |
-| `.tar.gz`, `.tar.zst`, `.tar.xz`, `.tar.br`, `.tar.lz`, `.tar.bz2`, `.tar.Z` | The decoded TAR stream: in memory up to 8 MiB, then a private temporary file |
+| A stream input | Copied once into a private snapshot so every check sees the same bytes, deleted when the read ends. A seekable stream of up to 64 MiB is copied in memory; a larger one goes to a private temporary file. A stream that cannot report its length is copied in memory only when the input limit is 64 MiB or less, and otherwise goes to a temporary file from the start. Pass a path for large archives to avoid the copy. |
+| `.tar.gz`, `.tar.zst`, `.tar.xz`, `.tar.br`, `.tar.lz`, `.tar.bz2`, `.tar.Z` | The decoded TAR stream: in memory up to 8 MiB of decoded bytes, then a private temporary file, so a small compressed file can still need temporary storage |
 | A selected member of a ZIP, TAR, ISO, single compressed file or non-solid RAR | Its decoded bytes, in memory, released once its handler has read it |
 | Selected members of a 7z, CAB, MSI or solid RAR group | All of them, in memory together, up to `MaxExpandedBytes` |
 | A nested archive | In memory, bounded by `MaxNestedArchiveBytes` |
@@ -142,8 +142,8 @@ Temporary files are created with private permissions and removed when enumeratio
 | `ReaderArchiveOptions.MaxEntryCount` | 10,000 physical entries | Top level: the read fails before metadata is loaded. Nested: that archive is skipped with a warning. |
 | `ArchiveTraversalOptions.MaxSelectedEntryCount` | 5,000 | Selection stops with a warning chunk; later members are not read |
 | `ArchiveTraversalOptions.MaxEntryBytes` | 128 MiB | That member is skipped with a warning chunk and the rest are read |
-| `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB | ZIP: selection stops with a warning chunk once the selected members reach it; later members are not read. Other formats check the listed total of the whole archive: a top-level archive over it ends the read with `ReaderResourceLimitException`, and a nested one is skipped with a warning. |
-| `ArchiveTraversalOptions.MaxCompressionRatio` | 300 | That member is skipped with a warning chunk and the rest are read |
+| `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB of selected members | Counts only the members that pass selection. ZIP: selection stops with a warning chunk and later members are not read. Other formats: a top-level archive ends the read with `ReaderResourceLimitException`, and a nested one is skipped with a warning. |
+| `ArchiveTraversalOptions.MaxCompressionRatio` | 300 | ZIP only: that member is skipped with a warning chunk and the rest are read. Other formats do not check it; the decompression work budget bounds them. |
 | `ArchiveTraversalOptions.MaxPathDepth` | 16 | That member is skipped with a warning chunk and the rest are read |
 | `ArchiveTraversalOptions.MaxWarnings` | 256 | Later warnings are summarized in one chunk |
 | `ReaderArchiveOptions.MaxNestedDepth` | 2 | Deeper archives are skipped with a warning chunk |
