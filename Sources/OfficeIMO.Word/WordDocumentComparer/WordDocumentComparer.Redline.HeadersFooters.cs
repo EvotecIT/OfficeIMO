@@ -81,25 +81,18 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Keeps the section break of a deleted source paragraph on its deleted copy, as Word's compare does, so the pages
-        /// keep the source's sections until the change is accepted. Its headers and footers are copied from the source; a
-        /// reference that can't be copied is dropped, and the section then uses the previous section's.
+        /// keep the source's sections until the change is accepted. Its header and footer references are left out, so the
+        /// section uses the previous section's: Word can't open a document whose deleted section break names a header or
+        /// footer holding a field such as a page number.
         /// </summary>
-        private static void KeepDeletedSectionBreak(WordPackageView targetDocument, OfficeXmlNode properties, OfficeXmlNode sourceParagraph) {
+        private static void KeepDeletedSectionBreak(OfficeXmlNode properties, OfficeXmlNode sourceParagraph) {
             OfficeXmlNode section = properties.Child(W, "sectPr");
             if (section.IsNone) return;
-            section.RemoveChildren(W, "sectPrChange");
-            WordPartView? sourceMain = WordPackageView.OwnedPartContaining(sourceParagraph);
-            WordPartView? targetMain = targetDocument.Main;
-            if (sourceMain == null || targetMain == null || !sourceParagraph.Parent.Is(W, "body")) {
+            if (!sourceParagraph.Parent.Is(W, "body")) {
                 section.Remove();
                 return;
             }
-
-            foreach (OfficeXmlNode reference in section.Children().ToList()) {
-                if (reference.NamespaceId != W || reference.LocalName is not ("headerReference" or "footerReference")) continue;
-                if (CopySectionStory(sourceMain, targetMain, reference) is { } id) reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
-                else reference.Remove();
-            }
+            foreach (string name in new[] { "sectPrChange", "headerReference", "footerReference" }) section.RemoveChildren(W, name);
         }
 
         /// <summary>

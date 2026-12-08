@@ -537,7 +537,7 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode copy = paragraph.InsertBefore(ImportWordDiffElement(paragraph, sourceProperties), properties);
             copy.RemoveChildren(W, "pPrChange");
-            KeepDeletedSectionBreak(targetDocument, copy, sourceParagraph);
+            KeepDeletedSectionBreak(copy, sourceParagraph);
             OfficeXmlNode numbering = copy.Child(W, "numPr");
             if (numbering.Exists && numbering.Child(W, "numId").Attribute(W, "val") is { } numId && !CarryNumbering(targetDocument, numId)) {
                 numbering.Remove();

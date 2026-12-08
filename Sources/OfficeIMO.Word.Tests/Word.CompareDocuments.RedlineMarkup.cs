@@ -123,19 +123,20 @@ namespace OfficeIMO.Tests {
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
             using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                // Like Word, the deleted paragraph that ended the first section keeps its section break, with the header it had.
+                // Like Word, the deleted paragraph that ended the first section keeps its section break. Its header isn't
+                // referenced: Word can't open a deleted section break whose header or footer holds a field.
                 Paragraph deleted = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), paragraph => paragraph.ParagraphProperties?.SectionProperties != null);
                 Assert.NotNull(deleted.ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
                 SectionProperties section = deleted.ParagraphProperties.SectionProperties!;
-                Assert.Single(section.Elements<HeaderReference>());
-                Assert.Contains(WordPartXml.Headers(redline), header => header.InnerText.Contains("Cover header", StringComparison.Ordinal));
+                Assert.Empty(section.Elements<HeaderReference>());
+                Assert.Empty(section.Elements<FooterReference>());
                 Assert.Equal(2, redline.Sections.Count);
 
                 var errors = redline.ValidateDocument();
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
 
-            // Rejecting the deletion gives the source back: the cover page in its own section, with its header.
+            // Rejecting the deletion gives the source's sections back, with the cover page in its own section.
             using WordDocument rejected = WordDocument.Load(outputPath);
             rejected.RejectRevisions();
             Assert.Equal(2, rejected.Sections.Count);
