@@ -49,6 +49,4 @@ public sealed class OfficeDocumentInfo {
     public OfficeIMO.Security.OfficePackageSignatureInfo? PackageSignatures { get; internal set; }
     /// <summary>VBA signature metadata, when requested.</summary>
     public OfficeVbaSignatureInfo? VbaSignatures { get; internal set; }
-    /// <summary>Word macro project signature evidence, when requested.</summary>
-    public WordMacroProjectSignatureInfo? WordMacroSignatures { get; internal set; }
 }

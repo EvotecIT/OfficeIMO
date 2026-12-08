@@ -89,9 +89,6 @@ namespace OfficeIMO.PowerPoint {
             _pendingRelationships = null;
             _classicCommentReadPackage = null;
             _classicCommentAuthors = null;
-#if NET8_0
-            _assembledRelationshipParts = null;
-#endif
             ResetClassicCommentAddValidation();
             Stream? source = _pendingSource;
             _pendingSource = null;

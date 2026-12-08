@@ -220,6 +220,9 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode _simpleField;
         private readonly List<OfficeXmlNode> _runs;
 
+        /// <summary>The w:fldSimple element of a simple field, or none for a field stored as runs.</summary>
+        internal OfficeXmlNode SimpleFieldNode => _simpleField;
+
         /// <summary>
         /// Gets the type of the current field.
         /// </summary>

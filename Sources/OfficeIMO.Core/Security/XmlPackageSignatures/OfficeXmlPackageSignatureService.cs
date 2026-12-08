@@ -15,20 +15,11 @@ internal static class OfficeXmlPackageSignatureService {
     private static readonly XNamespace OdfSignatureNamespace =
         "urn:oasis:names:tc:opendocument:xmlns:digitalsignature:1.0";
 
-    /// <summary>Creates a signature, validates the staged package, and commits it atomically.</summary>
+    /// <summary>
+    /// Creates a signature, validates the staged package, and commits it atomically.
+    /// Throws for caller errors; reports every other failure in the result.
+    /// </summary>
     public static OfficeXmlPackageSigningResult Sign(
-        string filePath,
-        OfficeXmlPackageSignatureFormat format,
-        IOfficeSecurityProvider securityProvider,
-        X509Certificate2 signingCertificate,
-        OfficeXmlPackageSignatureOptions? options = null) {
-        OfficeXmlPackageSigningResult result = TrySign(filePath, format, securityProvider, signingCertificate, options);
-        if (!result.Succeeded) throw new InvalidOperationException(string.Join(" ", result.Findings));
-        return result;
-    }
-
-    /// <summary>Attempts atomic signature creation and returns structured failure evidence.</summary>
-    public static OfficeXmlPackageSigningResult TrySign(
         string filePath,
         OfficeXmlPackageSignatureFormat format,
         IOfficeSecurityProvider securityProvider,
@@ -40,8 +31,10 @@ internal static class OfficeXmlPackageSignatureService {
         ValidateOptions(options);
         string fullPath = NormalizePath(filePath);
         var findings = new List<string>();
-        if (!File.Exists(fullPath)) return Failed(fullPath, "The package file does not exist.");
-        if (!signingCertificate.HasPrivateKey) return Failed(fullPath, "The signing certificate does not have a private key.");
+        if (!signingCertificate.HasPrivateKey) {
+            throw new ArgumentException("The signing certificate does not have a private key.", nameof(signingCertificate));
+        }
+        if (!File.Exists(fullPath)) throw new FileNotFoundException("The package file does not exist.", fullPath);
         if (new FileInfo(fullPath).Length > options.MaxPackageBytes) return Failed(fullPath, "The package exceeds the configured byte limit.");
 
         string stagingPath = string.Empty;

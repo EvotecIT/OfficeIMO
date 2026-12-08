@@ -6,6 +6,22 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Fact]
+    public void BoldOnASimpleFieldParagraphFormatsTheFieldRun() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        paragraph.AddField(WordFieldType.Page);
+        paragraph.Bold = true;
+
+        using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+        Paragraph saved = Assert.Single(package.MainDocumentPart!.Document.Body!.Elements<Paragraph>(),
+            item => item.Elements<SimpleField>().Any());
+        SimpleField field = Assert.Single(saved.Elements<SimpleField>());
+        Assert.Empty(saved.Elements<Run>());
+        Assert.NotNull(Assert.Single(field.Elements<Run>()).RunProperties?.Bold);
+        Assert.True(paragraph.Bold);
+    }
+
+    [Fact]
     public void ReplacingRunTextRemovesTextControlsAndKeepsThePageBreakPosition() {
         using var fixture = WordDocument.Create();
         AddFieldTestParagraph(fixture, new Run(new Text("A"), new CarriageReturn(), new NoBreakHyphen(),

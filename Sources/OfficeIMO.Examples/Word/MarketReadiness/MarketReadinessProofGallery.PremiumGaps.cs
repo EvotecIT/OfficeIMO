@@ -195,10 +195,8 @@ namespace OfficeIMO.Examples.Word {
 
             PremiumWorkflowExampleUtilities.AddSyntheticSignatureMetadata(signaturePath);
 
-            WordSignatureValidationReport validationReport;
-            using (WordDocument document = WordDocument.Load(signaturePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                validationReport = document.ValidateSignatures(OfficeIMO.Security.OfficeSecurityProvider.Default);
-            }
+            OfficeIMO.Security.OfficePackageSignatureValidationReport validationReport =
+                WordDocument.ValidateSignatures(signaturePath, OfficeIMO.Security.OfficeSecurityProvider.Default);
 
             string savePolicyMessage;
             using (WordDocument document = WordDocument.Load(signaturePath)) {

@@ -179,7 +179,7 @@ public partial class WordTableOfContent {
     }
 
     internal bool TryRemoveOwnedTable() {
-        if (_ownedSdt.IsNone || _document._ownedModel == null) return false;
+        if (_ownedSdt.IsNone) return false;
         if (!_removed) {
             _ownedSdt.RemoveKeepingLeadingMarkup();
             _removed = true;

@@ -15,7 +15,6 @@ public class WordWorkflowBenchmarks {
     private Dictionary<string, string> _mergeValues = null!;
     private string _sourcePath = string.Empty;
     private string _targetPath = string.Empty;
-    private string _macroPath = string.Empty;
     private string _temporaryDirectory = string.Empty;
 
     [Params(100, 1000)]
@@ -27,7 +26,6 @@ public class WordWorkflowBenchmarks {
         Directory.CreateDirectory(_temporaryDirectory);
         _sourcePath = Path.Combine(_temporaryDirectory, "source.docx");
         _targetPath = Path.Combine(_temporaryDirectory, "target.docx");
-        _macroPath = Path.Combine(_temporaryDirectory, "macro.docm");
         _mergeValues = new Dictionary<string, string>(ItemCount, StringComparer.OrdinalIgnoreCase);
 
         using (WordDocument fields = WordDocument.Create()) {
@@ -61,15 +59,8 @@ public class WordWorkflowBenchmarks {
             target.Save();
         }
 
-        byte[] macroProject = new byte[ItemCount * 1024];
-        new Random(31 + ItemCount).NextBytes(macroProject);
-        using (WordDocument macro = WordDocument.Create(_macroPath)) {
-            macro.AddMacro(macroProject);
-            macro.Save();
-        }
-
         WordBenchmarkCorpus.Check("OfficeIMO", string.Empty,
-            $"ItemCount={ItemCount}; field, merge, load, HTML (parsed with AngleSharp), macro and comparison results match the corpus",
+            $"ItemCount={ItemCount}; field, merge, load, HTML (parsed with AngleSharp) and comparison results match the corpus",
             ValidateWorkflowResults);
     }
 
@@ -109,18 +100,12 @@ public class WordWorkflowBenchmarks {
     [BenchmarkCategory("library:OfficeIMO", "case:CompareStructure")]
     public int CompareStructure() => WordDocumentComparer.Compare(_sourcePath, _targetPath).Findings.Count;
 
-    [Benchmark]
-    [BenchmarkCategory("library:OfficeIMO", "case:InspectMacroSignatures")]
-    public long InspectMacroSignatures() =>
-        WordDocument.InspectMacroProjectSignatures(_macroPath).MacroProjectLength ?? 0;
-
     private void ValidateWorkflowResults() {
         EnsureEqual(nameof(UpdateFields), ItemCount, UpdateFields());
         EnsureEqual(nameof(ExecuteMailMerge), ItemCount, ExecuteMailMerge());
         EnsureEqual(nameof(LoadDocument), ItemCount, LoadDocument());
         ValidateHtmlOutput(nameof(ExportHtml), ExportHtmlDocument());
         ValidateHtmlOutput(nameof(ExportLoadedHtml), _loadedHtmlDocument.ToHtml());
-        EnsureEqual(nameof(InspectMacroSignatures), ItemCount * 1024L, InspectMacroSignatures());
 
         WordComparisonResult comparison = WordDocumentComparer.Compare(_sourcePath, _targetPath);
         if (!comparison.HasChanges ||

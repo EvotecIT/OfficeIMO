@@ -255,7 +255,7 @@ namespace OfficeIMO.PowerPoint {
                     presentation.Name.Substring(0, presentation.Name.LastIndexOf('/') + 1) + "viewProps.xml");
                 package.CreateXmlPart(path, ViewContentType, ViewPml, "viewPr", 16);
                 try {
-                    package.AddRelationship(presentation.Name, ViewRelationshipType, path, id: NewRelationshipId());
+                    package.AddRelationship(presentation.Name, ViewRelationshipType, path, id: OfficeOpcEditablePackage.RandomRelationshipId());
                 } catch {
                     package.DeletePart(path);
                     throw;

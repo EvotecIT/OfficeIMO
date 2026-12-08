@@ -26,7 +26,7 @@ namespace OfficeIMO.PowerPoint {
                 if (!IsReferenceRelationship(normalized) &&
                     owner.RelationshipIdOf(relationship.TargetPart, normalized) is { } existing) return existing;
             }
-            string id = package.AddRelationship(owner.Name, relationship.Type, target, relationship.IsExternal, NewRelationshipId());
+            string id = package.AddRelationship(owner.Name, relationship.Type, target, relationship.IsExternal, OfficeOpcEditablePackage.RandomRelationshipId());
             PackageStructureChanged();
             return id;
         }

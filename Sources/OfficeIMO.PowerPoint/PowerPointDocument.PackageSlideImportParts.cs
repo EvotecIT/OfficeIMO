@@ -170,7 +170,7 @@ public sealed partial class PowerPointDocument {
             }
             links.AddRange(references);
             links.AddRange(hyperlinks);
-            links.Add(new CopiedPartRelationship(NewRelationshipId(), NotesMasterRelationshipType, notesMaster, false));
+            links.Add(new CopiedPartRelationship(OfficeOpcEditablePackage.RandomRelationshipId(), NotesMasterRelationshipType, notesMaster, false));
             links.AddRange(dataReferences);
             long cursor = 1;
             string id = ReserveSlideRelationshipId(new HashSet<string>(related.Select(link => link.Id), StringComparer.Ordinal), ref cursor);
@@ -193,14 +193,14 @@ public sealed partial class PowerPointDocument {
             string master = Allocate("/ppt/notesMasters/notesMaster", ".xml", NotesMasterContentType);
             string theme = Allocate(PartDirectory(master) + "theme/theme", ".xml", ThemeContentType);
             copies.Add(new CopiedSlidePart(master, NotesMasterContentType, CreateDefaultNotesMaster(), new[] {
-                new CopiedPartRelationship(NewRelationshipId(), MasterThemeRelationship, theme, false)
+                new CopiedPartRelationship(OfficeOpcEditablePackage.RandomRelationshipId(), MasterThemeRelationship, theme, false)
             }));
             copies.Add(new CopiedSlidePart(theme, ThemeContentType, themeContent, Array.Empty<CopiedPartRelationship>()));
-            PlannedNotesMaster = (master, NewRelationshipId());
+            PlannedNotesMaster = (master, OfficeOpcEditablePackage.RandomRelationshipId());
             if (addPresentationTheme) {
                 string part = Allocate(PartDirectory(presentation.Main) + "theme/theme", ".xml", ThemeContentType);
                 copies.Add(new CopiedSlidePart(part, ThemeContentType, themeContent, Array.Empty<CopiedPartRelationship>()));
-                PlannedPresentationTheme = (part, NewRelationshipId());
+                PlannedPresentationTheme = (part, OfficeOpcEditablePackage.RandomRelationshipId());
             }
             return master;
         }

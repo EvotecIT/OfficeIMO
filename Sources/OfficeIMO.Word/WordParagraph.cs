@@ -54,8 +54,14 @@ namespace OfficeIMO.Word {
             OfficeXmlNode control = OwnedControlContent;
             bool useControl = !ignoreContentControl && !control.IsNone && (!hyperlinkInContentControl || _ownedHyperlink.IsNone);
             if (useControl) return control.ContentDescendants(W, "r").FirstOrDefault();
-            return !_ownedHyperlink.IsNone ? OwnedHyperlinkRun : new OfficeXmlNode(_ownedTree!, _ownedRunNode);
+            if (!_ownedHyperlink.IsNone) return OwnedHyperlinkRun;
+            // A paragraph that holds only a simple field formats the field's result run.
+            if (_ownedRunNode == NoNode && OwnedSimpleField is { IsNone: false } simple) return simple.Child(W, "r");
+            return new OfficeXmlNode(_ownedTree!, _ownedRunNode);
         }
+
+        private OfficeXmlNode OwnedSimpleField => _authoredField?.SimpleFieldNode is { Exists: true } simple
+            && simple.Tree == _ownedTree && simple.Parent.Node == _ownedParagraphNode ? simple : default;
 
         private OfficeXmlNode GetOrAddHyperlinkRun() {
             OfficeXmlNode existing = OwnedHyperlinkRun;

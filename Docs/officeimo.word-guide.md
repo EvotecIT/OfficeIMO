@@ -928,21 +928,18 @@ The report distinguishes merged fields, missing values, and unsupported formatti
 using OfficeIMO.Security;
 
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
-WordDocument.SignPackage("report.docx", security, "CERTIFICATE-THUMBPRINT");
+OfficePackageSigningResult signing = WordDocument.SignPackage("report.docx", security, signingCertificate);
+if (!signing.Succeeded) Console.WriteLine(string.Join(Environment.NewLine, signing.Details));
 
-using WordDocument signed = WordDocument.Load("report.docx");
-WordSignatureValidationReport validation = signed.ValidateSignatures(
-    security,
-    new WordSignatureValidationOptions());
+OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatures("report.docx", security);
 ```
 
-OPC package signing does not sign VBA code. `WordSigningCapabilities.Package` and
-`WordSigningCapabilities.MacroProject` report the two surfaces independently. `InspectSignatures()` remains available
-without `OfficeIMO.Security`; it projects the shared bounded OPC inspector and does not claim digest, signature, or
-certificate trust. The cross-host `OfficeDocument.Inspect(path, options).PackageSignatures`, `ValidateSignatures(...)`,
-`SignPackage(...)`, and `TrySignPackage(...)` APIs expose the same result types used by Excel,
-PowerPoint, and Visio. The established `ValidateSignatures(...)` API additionally retains Word-specific timestamp and
-diagnostic evidence.
+OPC package signing does not sign VBA code. `SignPackage(...)` throws only for caller errors and reports every other
+failure in the result, leaving the file unchanged. `ValidateSignatures(...)` takes a path or a stream, so a document
+saved to memory can be validated before it is written out; it checks digests, signature math, signer trust and RFC 3161
+timestamps. `InspectSignatures()` remains available without `OfficeIMO.Security`; it describes the loaded document's
+signature markup and does not claim digest, signature, or certificate trust. Excel, PowerPoint and Visio use the same
+methods and result types.
 
 Saving a signed document is blocked by default with `WordSignatureSavePolicyException`, because the rewritten
 package invalidates existing signatures. Set `WordSaveOptions.SignatureMutationPolicy` to
@@ -964,15 +961,16 @@ Signature parts in saved `.docm` and `.dotm` files can be inspected on every
 supported platform without executing VBA:
 
 ```csharp
-WordMacroProjectSignatureInfo signatures =
+OfficeVbaSignatureInfo signatures =
     OfficeIMO.OfficeDocument.Inspect("automation.docm", new OfficeIMO.OfficeInspectOptions {
-        IncludeContent = false, WordMacroSignatures = new WordMacroProjectSignatureInspectionOptions()
-    }).WordMacroSignatures!;
+        IncludeContent = false, VbaSignatures = new OfficeVbaSignatureInspectionOptions()
+    }).VbaSignatures!;
 ```
 
 Managed VBA signing and content-binding validation work on every supported
-platform. The workflow blocks existing OPC package signatures by default
-(`WordMacroProjectSigningOptions.SignatureMutationPolicy`),
+platform through `SignVbaProject(...)` and `ValidateVbaSignatures(...)`, the same
+methods Excel and PowerPoint use. Signing blocks existing OPC package signatures
+by default (`OfficeVbaSigningOptions.AllowPackageSignatureInvalidation`),
 clears existing VBA signatures, creates and verifies the legacy, agile, and V3
 profiles, proves that `vbaProject.bin` and the source package did not change
 concurrently, and atomically replaces the package only after final validation.

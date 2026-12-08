@@ -6,6 +6,10 @@ namespace OfficeIMO.Word;
 
 public partial class WordDocument {
     /// <summary>Normalizes table grid widths in the document body, headers, and footers for online viewers.</summary>
+    /// <remarks>
+    /// Saving applies the same normalization only to a changed document whose tables were created or edited through
+    /// this instance. A loaded document saved without changes keeps its tables, nested ones included, as stored.
+    /// </remarks>
     public void NormalizeTablesForOnline() => NormalizeTablesForOnline(knownTables: null, force: true);
 
     private void NormalizeTablesForOnline(Dictionary<OfficeXmlNode, List<OfficeXmlNode>>? knownTables, bool force = false) {

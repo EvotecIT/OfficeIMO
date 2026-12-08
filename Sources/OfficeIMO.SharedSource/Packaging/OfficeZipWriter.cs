@@ -16,9 +16,11 @@ namespace OfficeIMO.SharedSource.Packaging;
 /// <para>Each entry's local header is written when its first bytes arrive, so a destination that fails before any
 /// content leaves the caller's own error in charge. On a seekable destination the header's CRC and sizes are filled
 /// in afterwards; on a forward-only one the entry carries a data descriptor (general purpose bit 3).</para>
-/// <para>ZIP64 extra fields and end records (section 4.5.3 and 4.3.14) are added only for values that do not fit
-/// in 32 bits. An entry whose sizes outgrow its local header on a seekable destination switches to a ZIP64 data
-/// descriptor, which the central directory then describes.</para>
+/// <para>ZIP64 extra fields and end records (section 4.5.3 and 4.3.14) are added for values that do not fit in 32
+/// bits. An entry's sizes are unknown when its local header is written, so the header leaves room for them: on a
+/// forward-only destination it carries a ZIP64 extra field and its data descriptor has 8-byte sizes (section 4.3.9.2);
+/// on a seekable one it reserves the same space with a growth hint (header 0xA220, section 4.6), which becomes the
+/// ZIP64 extra field when the entry outgrows 32-bit sizes.</para>
 /// </remarks>
 internal sealed class OfficeZipWriter : IDisposable {
     private const ushort DescriptorFlag = 1 << 3;
@@ -304,9 +306,8 @@ internal sealed class OfficeZipWriter : IDisposable {
         part.Crc = crc;
         part.Size = size;
         part.CompressedSize = count;
-        // ZIP64 sizes need the extra field the descriptor path writes; every other copy has a complete local header.
-        part.HeaderComplete = !part.NeedsZip64Sizes;
-        if (!part.HeaderComplete && !_seekable) part.Flags |= DescriptorFlag;
+        // The sizes are known, so the local header carries them, in a ZIP64 extra field when they need 64 bits.
+        part.HeaderComplete = true;
         try {
             WriteLocalHeader(part);
             _sink.Write(compressed, offset, count);
@@ -331,47 +332,83 @@ internal sealed class OfficeZipWriter : IDisposable {
 
     private void WriteLocalHeader(Part part) {
         part.HeaderOffset = _offset;
-        byte[] header = new byte[30 + part.Name.Length];
+        // Section 4.5.3: a local ZIP64 extra field holds both sizes, and the 32-bit fields then read 0xFFFFFFFF.
+        // An entry written with a data descriptor keeps zeros there and gives its sizes in the descriptor.
+        part.LocalZip64 = part.HeaderComplete ? part.NeedsZip64Sizes : (part.Flags & DescriptorFlag) != 0;
+        bool reserve = !part.HeaderComplete && !part.LocalZip64;
+        int extraLength = part.LocalZip64 || reserve ? Zip64LocalExtraLength : 0;
+        byte[] header = new byte[30 + part.Name.Length + extraLength];
         WriteUInt32(header, 0, 0x0403_4B50);
-        WriteUInt16(header, 4, Version20);
+        WriteUInt16(header, 4, part.LocalZip64 ? Version45 : Version20);
         WriteUInt16(header, 6, part.Flags);
         WriteUInt16(header, 8, part.Method);
         WriteUInt16(header, 10, part.DosTime ?? _dosTime);
         WriteUInt16(header, 12, part.DosDate ?? _dosDate);
-        if (part.HeaderComplete) {
-            WriteUInt32(header, 14, part.Crc);
+        if (part.HeaderComplete) WriteUInt32(header, 14, part.Crc);
+        if (part.LocalZip64) {
+            WriteUInt32(header, 18, uint.MaxValue);
+            WriteUInt32(header, 22, uint.MaxValue);
+        } else if (part.HeaderComplete) {
             WriteUInt32(header, 18, (uint)part.CompressedSize);
             WriteUInt32(header, 22, (uint)part.Size);
         }
         // Otherwise CRC-32 and both sizes (offsets 14-25) stay zero until the entry completes.
         WriteUInt16(header, 26, checked((ushort)part.Name.Length));
+        WriteUInt16(header, 28, (ushort)extraLength);
         part.Name.CopyTo(header, 30);
+        int extraOffset = 30 + part.Name.Length;
+        if (part.LocalZip64) {
+            WriteLocalZip64Extra(header, extraOffset, part.HeaderComplete ? part : null);
+        } else if (reserve) {
+            // Growth hint: its signature, the padding length, then that many zero bytes.
+            WriteUInt16(header, extraOffset, 0xA220);
+            WriteUInt16(header, extraOffset + 2, Zip64LocalExtraLength - 4);
+            WriteUInt16(header, extraOffset + 4, 0xA028);
+            WriteUInt16(header, extraOffset + 6, Zip64LocalExtraLength - 8);
+        }
         _sink.Write(header, 0, header.Length);
+    }
+
+    private const int Zip64LocalExtraLength = 20;
+
+    /// <summary>Writes a local ZIP64 extra field with <paramref name="sizes"/>' sizes, or zeros when they follow in a descriptor.</summary>
+    private static void WriteLocalZip64Extra(byte[] output, int offset, Part? sizes) {
+        WriteUInt16(output, offset, 0x0001);
+        WriteUInt16(output, offset + 2, Zip64LocalExtraLength - 4);
+        WriteUInt64(output, offset + 4, sizes == null ? 0 : (ulong)sizes.Size);
+        WriteUInt64(output, offset + 12, sizes == null ? 0 : (ulong)sizes.CompressedSize);
     }
 
     private void CompletePart(Part part) {
         _current = null;
         bool large = part.NeedsZip64Sizes;
-        if ((part.Flags & DescriptorFlag) == 0 && large) {
-            part.Flags |= DescriptorFlag;
-            byte[] versionAndFlags = new byte[4];
-            WriteUInt16(versionAndFlags, 0, Version45);
-            WriteUInt16(versionAndFlags, 2, part.Flags);
-            Overwrite(part.HeaderOffset + 4, versionAndFlags);
-        }
         if ((part.Flags & DescriptorFlag) != 0) {
             part.DescriptorOffset = _offset;
-            byte[] descriptor = new byte[large ? 24 : 16];
+            // Section 4.3.9.2: the local header has a ZIP64 extra field, so a reader takes 8-byte sizes.
+            byte[] descriptor = new byte[24];
             WriteUInt32(descriptor, 0, 0x0807_4B50);
             WriteUInt32(descriptor, 4, part.Crc);
-            if (large) {
-                WriteUInt64(descriptor, 8, (ulong)part.CompressedSize);
-                WriteUInt64(descriptor, 16, (ulong)part.Size);
-            } else {
-                WriteUInt32(descriptor, 8, (uint)part.CompressedSize);
-                WriteUInt32(descriptor, 12, (uint)part.Size);
-            }
+            WriteUInt64(descriptor, 8, (ulong)part.CompressedSize);
+            WriteUInt64(descriptor, 16, (ulong)part.Size);
             _sink.Write(descriptor, 0, descriptor.Length);
+        } else if (!part.HeaderComplete && large) {
+            // The reserved growth hint becomes the ZIP64 extra field (section 4.5.3), so the local header stays complete.
+            part.LocalZip64 = true;
+            int nameLength = part.Name.Length;
+            byte[] header = new byte[26 + nameLength + Zip64LocalExtraLength];
+            WriteUInt16(header, 0, Version45);
+            WriteUInt16(header, 2, part.Flags);
+            WriteUInt16(header, 4, part.Method);
+            WriteUInt16(header, 6, part.DosTime ?? _dosTime);
+            WriteUInt16(header, 8, part.DosDate ?? _dosDate);
+            WriteUInt32(header, 10, part.Crc);
+            WriteUInt32(header, 14, uint.MaxValue);
+            WriteUInt32(header, 18, uint.MaxValue);
+            WriteUInt16(header, 22, checked((ushort)nameLength));
+            WriteUInt16(header, 24, Zip64LocalExtraLength);
+            part.Name.CopyTo(header, 26);
+            WriteLocalZip64Extra(header, 26 + nameLength, part);
+            Overwrite(part.HeaderOffset + 4, header);
         } else if (!part.HeaderComplete) {
             byte[] crcAndSizes = new byte[12];
             WriteUInt32(crcAndSizes, 0, part.Crc);
@@ -401,7 +438,7 @@ internal sealed class OfficeZipWriter : IDisposable {
         byte[] header = new byte[46 + part.Name.Length + extraLength];
         WriteUInt32(header, 0, 0x0201_4B50);
         WriteUInt16(header, 4, Version45);
-        WriteUInt16(header, 6, zip64Length == 0 ? Version20 : Version45);
+        WriteUInt16(header, 6, zip64Length == 0 && !part.LocalZip64 ? Version20 : Version45);
         WriteUInt16(header, 8, part.Flags);
         WriteUInt16(header, 10, part.Method);
         WriteUInt16(header, 12, part.DosTime ?? _dosTime);
@@ -492,6 +529,8 @@ internal sealed class OfficeZipWriter : IDisposable {
         internal long Size { get; set; }
         // The local header was written with the CRC and sizes, so completing the entry changes nothing.
         internal bool HeaderComplete { get; set; }
+        // The local header carries a ZIP64 extra field.
+        internal bool LocalZip64 { get; set; }
         internal bool NeedsZip64Sizes => Size >= uint.MaxValue || CompressedSize >= uint.MaxValue;
     }
 

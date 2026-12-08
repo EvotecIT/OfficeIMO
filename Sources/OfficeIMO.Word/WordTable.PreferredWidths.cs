@@ -119,6 +119,8 @@ public partial class WordTable {
             }
             GridColumnWidth = columns;
             SetDerivedGridState(TableNode, true);
+            // Save refreshes a derived grid from the cell preferences edited after it.
+            _document.MarkTableNormalizationRequired();
         } catch (NotSupportedException) {
             // Unsupported native preferences retain their original declarations and grid.
         } catch (OverflowException) {

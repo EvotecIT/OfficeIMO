@@ -28,6 +28,7 @@ public sealed class OfficeZipWriterZip64Tests {
         byte[] bytes = archive.ToArray();
         Assert.Equal(0xFFFF, BitConverter.ToUInt16(bytes, bytes.Length - 22 + 8));
         Assert.Equal(0xFFFF, BitConverter.ToUInt16(bytes, bytes.Length - 22 + 10));
+        AssertLocalRecordsMatchDescriptors(archive, count);
 
         archive.Position = 0;
         using (OfficeZipPackageReader reader = OfficeZipPackageReader.Open(archive, leaveOpen: true)) {
@@ -75,6 +76,7 @@ public sealed class OfficeZipWriterZip64Tests {
             archive, archive.Length, 16, records);
         Assert.True(scan.IsValid, scan.Error);
         Assert.Equal(2, records.Count);
+        AssertLocalRecordsMatchDescriptors(archive, records);
         OfficeArchiveSafety.ZipCentralDirectoryRecord large = records[0], after = records[1];
         Assert.True(large.UsesZip64Sizes);
         Assert.Equal(largeSize, large.UncompressedSize);
@@ -121,6 +123,92 @@ public sealed class OfficeZipWriterZip64Tests {
         using (var text = new StreamReader(zip.GetEntry("after.txt")!.Open(), Encoding.ASCII)) {
             Assert.Equal(Encoding.ASCII.GetString(trailing), text.ReadToEnd());
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CopiedMemberWithZip64SizesHasACompleteLocalHeader(bool seekable) {
+        // The copy takes the member's CRC and sizes on trust, so its payload need not inflate to the declared size.
+        const long declaredSize = (long)uint.MaxValue + 1;
+        byte[] payload = Encoding.ASCII.GetBytes("deflated member payload");
+        using var archive = new MemoryStream();
+        Stream destination = seekable ? archive : new ForwardOnlyStream(archive);
+        using (var writer = new OfficeZipWriter(destination, new DateTime(2026, 12, 7))) {
+            writer.WriteStored("copied.bin", method: 8, deflateOption: 0, dosTime: 0, dosDate: 0x5B87, crc: 0x1234_5678,
+                size: declaredSize, payload, 0, payload.Length);
+            using Stream entry = writer.OpenEntry("after.txt", CompressionLevel.Optimal);
+            entry.Write(payload, 0, payload.Length);
+        }
+
+        byte[] bytes = archive.ToArray();
+        Assert.Equal(0, BitConverter.ToUInt16(bytes, 6) & 0x0008);
+        Assert.Equal(uint.MaxValue, BitConverter.ToUInt32(bytes, 22));
+        Assert.Equal(declaredSize, (long)BitConverter.ToUInt64(bytes, 30 + "copied.bin".Length + 4));
+        AssertLocalRecordsMatchDescriptors(archive, 2);
+
+        archive.Position = 0;
+        using var zip = new ZipArchive(archive, ZipArchiveMode.Read, leaveOpen: true);
+        Assert.Equal(declaredSize, zip.GetEntry("copied.bin")!.Length);
+        using var text = new StreamReader(zip.GetEntry("after.txt")!.Open(), Encoding.ASCII);
+        Assert.Equal(Encoding.ASCII.GetString(payload), text.ReadToEnd());
+    }
+
+    private static void AssertLocalRecordsMatchDescriptors(Stream archive, int expectedCount) {
+        var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
+        archive.Position = 0;
+        OfficeArchiveSafety.ZipCentralDirectoryScanResult scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(
+            archive, archive.Length, expectedCount, records);
+        Assert.True(scan.IsValid, scan.Error);
+        Assert.Equal(expectedCount, records.Count);
+        AssertLocalRecordsMatchDescriptors(archive, records);
+    }
+
+    /// <summary>
+    /// Walks each local record as a streaming reader would (APPNOTE 4.3.9.2): a local ZIP64 extra field means a data
+    /// descriptor with 8-byte sizes, otherwise 4-byte sizes, and the next record starts right after it.
+    /// </summary>
+    private static void AssertLocalRecordsMatchDescriptors(Stream archive, IReadOnlyList<OfficeArchiveSafety.ZipCentralDirectoryRecord> records) {
+        for (int index = 0; index < records.Count; index++) {
+            OfficeArchiveSafety.ZipCentralDirectoryRecord record = records[index];
+            byte[] header = ReadAt(archive, record.LocalHeaderOffset, 30);
+            Assert.Equal(0x0403_4B50u, BitConverter.ToUInt32(header, 0));
+            ushort flags = BitConverter.ToUInt16(header, 6);
+            int nameLength = BitConverter.ToUInt16(header, 26), extraLength = BitConverter.ToUInt16(header, 28);
+            byte[] extra = ReadAt(archive, record.LocalHeaderOffset + 30 + nameLength, extraLength);
+            bool localZip64 = false;
+            for (int field = 0; field + 4 <= extra.Length; field += 4 + BitConverter.ToUInt16(extra, field + 2)) {
+                localZip64 |= BitConverter.ToUInt16(extra, field) == 0x0001;
+            }
+            Assert.Equal(localZip64, BitConverter.ToUInt32(header, 18) == uint.MaxValue);
+            Assert.Equal(localZip64, BitConverter.ToUInt32(header, 22) == uint.MaxValue);
+            Assert.True(BitConverter.ToUInt16(header, 4) >= (localZip64 ? 45 : 20));
+
+            long end = record.LocalHeaderOffset + 30 + nameLength + extraLength + record.CompressedSize;
+            if ((flags & 0x0008) != 0) {
+                byte[] descriptor = ReadAt(archive, end, localZip64 ? 24 : 16);
+                Assert.Equal(0x0807_4B50u, BitConverter.ToUInt32(descriptor, 0));
+                Assert.Equal(record.Crc32, BitConverter.ToUInt32(descriptor, 4));
+                Assert.Equal(record.CompressedSize, localZip64 ? (long)BitConverter.ToUInt64(descriptor, 8) : BitConverter.ToUInt32(descriptor, 8));
+                Assert.Equal(record.UncompressedSize, localZip64 ? (long)BitConverter.ToUInt64(descriptor, 16) : BitConverter.ToUInt32(descriptor, 12));
+                end += descriptor.Length;
+            } else if (localZip64) {
+                Assert.Equal(record.UncompressedSize, (long)BitConverter.ToUInt64(extra, 4));
+                Assert.Equal(record.CompressedSize, (long)BitConverter.ToUInt64(extra, 12));
+            }
+            long next = index + 1 < records.Count ? records[index + 1].LocalHeaderOffset : records[0].CentralHeaderOffset;
+            Assert.Equal(next, end);
+        }
+    }
+
+    private static byte[] ReadAt(Stream archive, long offset, int length) {
+        byte[] bytes = new byte[length];
+        archive.Position = offset;
+        for (int read = 0, count; read < length; read += count) {
+            count = archive.Read(bytes, read, length - read);
+            Assert.True(count > 0);
+        }
+        return bytes;
     }
 
     private static string EntryName(int index) => "parts/" + index.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".txt";
