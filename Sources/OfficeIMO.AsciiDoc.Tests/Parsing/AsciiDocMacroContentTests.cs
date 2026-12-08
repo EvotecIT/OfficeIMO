@@ -7,7 +7,7 @@ public sealed class AsciiDocMacroContentTests {
     [InlineData("Text footnote:[Use \\] here.].", "Use \\] here.")]
     [InlineData("doublefootnote:[A note.]", "A note.")]
     public void ProseFootnotesAreTypedAndCatalogued(string source, string content) {
-        AsciiDocDocument document = AsciiDocDocument.Parse(source);
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
         AsciiDocParagraph paragraph = Assert.Single(document.BlocksOfType<AsciiDocParagraph>());
         AsciiDocFootnoteInline note = Assert.Single(paragraph.Inlines.Items.OfType<AsciiDocFootnoteInline>());
 
@@ -26,7 +26,7 @@ public sealed class AsciiDocMacroContentTests {
     [InlineData("link:guide.pdf[Read, title=\"Don't miss it\"]", "Read, title=\"Don't miss it\"")]
     [InlineData("image:icon.svg[\"A ] symbol\",title=\"Don't miss it\"]", "\"A ] symbol\",title=\"Don't miss it\"")]
     public void MacroBodiesDistinguishProseQuotesFromQuotedAttributes(string source, string attributes) {
-        AsciiDocDocument document = AsciiDocDocument.Parse(source);
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
         AsciiDocMacroInline macro = Assert.Single(Assert.Single(document.BlocksOfType<AsciiDocParagraph>()).Inlines.Items.OfType<AsciiDocMacroInline>());
 
         Assert.Equal(attributes, macro.AttributeList);

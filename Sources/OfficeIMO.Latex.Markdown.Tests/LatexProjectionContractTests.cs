@@ -14,7 +14,7 @@ public sealed class LatexProjectionContractTests {
     [InlineData("A\\textasciitilde{B} C", "A~B C")]
     [InlineData("A\\% B", "A% B")]
     public void LiteralControlWordsDiscardDelimiterWhitespaceInTextAndScalars(string source, string expected) {
-        MarkdownDocument markdown = LatexDocument.Parse("\\author{" + source + "}" + Wrap(source)).ToMarkdown();
+        MarkdownDocument markdown = LatexDocument.Parse("\\author{" + source + "}" + Wrap(source)).Document.ToMarkdown();
         Assert.Equal(expected, markdown.FindFrontMatterEntry("author")?.Value.AsString());
         var text = new StringBuilder();
         foreach (IPlainTextMarkdownInline inline in Assert.Single(markdown.Blocks.OfType<ParagraphBlock>()).Inlines.Nodes.OfType<IPlainTextMarkdownInline>()) inline.AppendPlainText(text);
@@ -23,7 +23,7 @@ public sealed class LatexProjectionContractTests {
 
     [Fact]
     public void LiteralControlWordDelimitersDoNotConsumeParagraphsOrExplicitGroupSpaces() {
-        MarkdownDocument markdown = LatexDocument.Parse(Wrap("A\\textasciitilde \n\nB\n\nC\\newline D")).ToMarkdown();
+        MarkdownDocument markdown = LatexDocument.Parse(Wrap("A\\textasciitilde \n\nB\n\nC\\newline D")).Document.ToMarkdown();
         ParagraphBlock[] paragraphs = markdown.Blocks.OfType<ParagraphBlock>().ToArray();
         Assert.Equal(3, paragraphs.Length);
         Assert.Equal("A~", PlainText(paragraphs[0].Inlines));
@@ -35,7 +35,7 @@ public sealed class LatexProjectionContractTests {
     [Fact]
     public void ResourceLiteralCommandsShareControlWordDelimiterHandling() {
         MarkdownDocument markdown = LatexDocument.Parse(Wrap("\\url{https://example.test/\\textasciitilde alice} " +
-            "\\href{https://example.test/\\textasciitilde alice}{Link} \\includegraphics{\\textasciitilde images/a.png}")).ToMarkdown();
+            "\\href{https://example.test/\\textasciitilde alice}{Link} \\includegraphics{\\textasciitilde images/a.png}")).Document.ToMarkdown();
         InlineSequence inlines = Assert.Single(markdown.Blocks.OfType<ParagraphBlock>()).Inlines;
         Assert.All(inlines.Nodes.OfType<LinkInline>(), static link => Assert.Equal("https://example.test/~alice", link.Url));
         Assert.Equal("~images/a.png", Assert.Single(inlines.Nodes.OfType<ImageInline>()).Src);
@@ -46,7 +46,7 @@ public sealed class LatexProjectionContractTests {
     [InlineData("[ ]")]
     [InlineData("[\\label{item}]")]
     public void EmptyCustomListLabelsDoNotInjectVisiblePunctuation(string label) {
-        MarkdownDocument markdown = LatexDocument.Parse(Wrap("\\begin{itemize}\\item" + label + " Body\\end{itemize}")).ToMarkdown();
+        MarkdownDocument markdown = LatexDocument.Parse(Wrap("\\begin{itemize}\\item" + label + " Body\\end{itemize}")).Document.ToMarkdown();
         ListItem item = Assert.Single(Assert.Single(markdown.Blocks.OfType<UnorderedListBlock>()).Items);
         using var addedDocument = MarkdownDocument.Create();
         addedDocument.Add(new ParagraphBlock(item.Content));
@@ -67,7 +67,7 @@ public sealed class LatexProjectionContractTests {
         string body = "\\begin{figure}\\includegraphics{~/a.png}\\caption{\\textbf{R\\&D} 100\\%}\\end{figure}\n" +
             "\\begin{table}\\caption{\\emph{Cost} 50\\%}\\begin{tabular}{l}A\\\\\\end{tabular}\\end{table}\n" +
             "\\begin{theorem}[\\textbf{Useful}~100\\%]Body\\end{theorem}";
-        var result = LatexDocument.Parse("\\title{Cost 100\\%}\\author{\\textbf{Alice\\_Doe}}\\date{R\\&D}" + Wrap(body)).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
+        var result = LatexDocument.Parse("\\title{Cost 100\\%}\\author{\\textbf{Alice\\_Doe}}\\date{R\\&D}" + Wrap(body)).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
         var resultReport = (LatexToMarkdownReport)conversionReport1;
         Assert.Equal("Cost 100%", result.FindFrontMatterEntry("title")?.Value.AsString());
         Assert.Equal("Alice_Doe", result.FindFrontMatterEntry("author")?.Value.AsString());
@@ -95,7 +95,7 @@ public sealed class LatexProjectionContractTests {
     [InlineData("\\emph{A\\textbf{B\\label{x}C}D}", "**BC**")]
     [InlineData("$A\\label{x}B$", "$AB$")]
     public void TheoremLabelsDoNotSliceEnclosingInlineSyntax(string body, string expected) {
-        var result = LatexDocument.Parse(Wrap("\\begin{theorem}" + body + "\\end{theorem}")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2);
+        var result = LatexDocument.Parse(Wrap("\\begin{theorem}" + body + "\\end{theorem}")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2);
         var resultReport = (LatexToMarkdownReport)conversionReport2;
         CalloutBlock callout = Assert.Single(result.Blocks.OfType<CalloutBlock>());
         Assert.Equal("x", callout.Attributes.ElementId);
@@ -106,7 +106,7 @@ public sealed class LatexProjectionContractTests {
 
     [Fact]
     public void BatchedBlocksAndFigureImagesHaveCompleteObjectTreeNavigation() {
-        MarkdownDocument result = LatexDocument.Parse(Wrap("First\n\n\\begin{figure}\\includegraphics{a.png}\\includegraphics{b.png}\\end{figure}\nLast")).ToMarkdown();
+        MarkdownDocument result = LatexDocument.Parse(Wrap("First\n\n\\begin{figure}\\includegraphics{a.png}\\includegraphics{b.png}\\end{figure}\nLast")).Document.ToMarkdown();
         Assert.Equal(4, result.Blocks.Count);
         for (int index = 0; index < result.Blocks.Count; index++) {
             MarkdownObject block = (MarkdownObject)result.Blocks[index];
@@ -123,7 +123,7 @@ public sealed class LatexProjectionContractTests {
     [InlineData("\\textasciitilde{}")]
     public void UrlAndHrefDestinationsRetainLiteralTildes(string tilde) {
         string destination = "https://example.test/" + tilde + "alice";
-        MarkdownDocument markdown = LatexDocument.Parse(Wrap("\\url{" + destination + "} \\href{" + destination + "}{Alice}")).ToMarkdown();
+        MarkdownDocument markdown = LatexDocument.Parse(Wrap("\\url{" + destination + "} \\href{" + destination + "}{Alice}")).Document.ToMarkdown();
         LinkInline[] links = Assert.Single(markdown.Blocks.OfType<ParagraphBlock>()).Inlines.Nodes.OfType<LinkInline>().ToArray();
         Assert.Equal(2, links.Length);
         Assert.All(links, static link => Assert.Equal("https://example.test/~alice", link.Url));
@@ -135,7 +135,7 @@ public sealed class LatexProjectionContractTests {
     [InlineData(true)]
     public void InlineAndFigureResourcesRetainTildePaths(bool figure) {
         string image = "\\includegraphics{~/images/a.png}";
-        MarkdownDocument markdown = LatexDocument.Parse(Wrap(figure ? "\\begin{figure}" + image + "\\end{figure}" : image)).ToMarkdown();
+        MarkdownDocument markdown = LatexDocument.Parse(Wrap(figure ? "\\begin{figure}" + image + "\\end{figure}" : image)).Document.ToMarkdown();
         string path = figure ? Assert.Single(markdown.Blocks.OfType<ImageBlock>()).Path
             : Assert.Single(Assert.Single(markdown.Blocks.OfType<ParagraphBlock>()).Inlines.Nodes.OfType<ImageInline>()).Src;
         Assert.Equal("~/images/a.png", path);
@@ -143,7 +143,7 @@ public sealed class LatexProjectionContractTests {
 
     [Fact]
     public void ProseStillMapsTildeToSpacingAndExplicitTildeToLiteralText() {
-        MarkdownDocument markdown = LatexDocument.Parse(Wrap("Hello~world \\textasciitilde{}")).ToMarkdown();
+        MarkdownDocument markdown = LatexDocument.Parse(Wrap("Hello~world \\textasciitilde{}")).Document.ToMarkdown();
         var text = new StringBuilder();
         foreach (IPlainTextMarkdownInline inline in Assert.Single(markdown.Blocks.OfType<ParagraphBlock>()).Inlines.Nodes.OfType<IPlainTextMarkdownInline>()) inline.AppendPlainText(text);
         Assert.Equal("Hello world ~", text.ToString());
@@ -154,7 +154,7 @@ public sealed class LatexProjectionContractTests {
         string body = "\\begin{unknown}First% PRIVATE1\n\\begin{comment}PRIVATE2\\end{comment}Tail\\end{unknown}\n" +
             "Next \\textbf{bold} \\verb|100%|% PRIVATE3\n\n" +
             "\\begin{unknown}Last% PRIVATE4\nEnd\\end{unknown}";
-        var result = LatexDocument.Parse(Wrap(body)).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport3);
+        var result = LatexDocument.Parse(Wrap(body)).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport3);
         var resultReport = (LatexToMarkdownReport)conversionReport3;
         Assert.Equal(3, result.Blocks.Count);
         string markdown = ((result.ToMarkdown()));
@@ -170,7 +170,7 @@ public sealed class LatexProjectionContractTests {
     [InlineData(false)]
     [InlineData(true)]
     public void RangeEnumerationHonorsCancellationAfterItHasStarted(bool comments) {
-        LatexDocument document = LatexDocument.Parse(Wrap("\\textbf{a}% one\n\\textit{b}% two\n"));
+        LatexDocument document = LatexDocument.Parse(Wrap("\\textbf{a}% one\n\\textit{b}% two\n")).Document;
         using var cancellation = new CancellationTokenSource();
         var context = new LatexProjectionContext(document, cancellation.Token);
         IEnumerable<object> values = comments ? context.Comments(document.SyntaxTree.Root.Span).Cast<object>()
@@ -183,7 +183,7 @@ public sealed class LatexProjectionContractTests {
 
     [Fact]
     public void SourceExtractionHonorsCancellationDuringInputEnumeration() {
-        LatexDocument document = LatexDocument.Parse(Wrap("Visible text"));
+        LatexDocument document = LatexDocument.Parse(Wrap("Visible text")).Document;
         using var cancellation = new CancellationTokenSource();
         var context = new LatexProjectionContext(document, cancellation.Token);
         IEnumerable<LatexSourceSpan> Represented() {

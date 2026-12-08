@@ -20,15 +20,15 @@ public sealed partial class IWorkBoundaryTests {
         using var saved = new MemoryStream();
         var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult(options);
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(options);
             Assert.Empty(result.Report.SourceDeclarationIssues);
             result.Value.Save(saved);
         } else if (kind == IWorkDocumentKind.Keynote) {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult(options);
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(options);
             Assert.Empty(result.Report.SourceDeclarationIssues);
             result.Value.Save(saved);
         } else {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(options);
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(options);
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_EXCEL_RICH_TEXT_PARTIAL");
             Assert.Equal("Value", result.Value.Sheets[0].Cell(1, 1).GetValue<string>());
             return;

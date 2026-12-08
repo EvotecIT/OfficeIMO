@@ -1255,7 +1255,7 @@ x^2 + 1
         var opts = new MarkdownRendererOptions();
         opts.DocumentTransforms.Add(new RendererAppendParagraphTransform("tail"));
 
-        var document = MarkdownRenderer.MarkdownRenderer.ParseDocument("hello", opts);
+        var document = MarkdownRenderer.MarkdownRenderer.ParseDocument("hello", opts).Document;
 
         Assert.Equal(2, document.Blocks.Count);
         Assert.Equal("hello", Assert.IsType<ParagraphBlock>(document.Blocks[0]).Inlines.RenderMarkdown());
@@ -1266,9 +1266,9 @@ x^2 + 1
     public void MarkdownRenderer_ParseDocument_Can_Report_Transform_Diagnostics() {
         var opts = new MarkdownRendererOptions();
         opts.DocumentTransforms.Add(new RendererAppendParagraphTransform("tail"));
-        var diagnostics = new List<MarkdownDocumentTransformDiagnostic>();
-
-        var document = MarkdownRenderer.MarkdownRenderer.ParseDocument("hello", opts, diagnostics);
+        var result = MarkdownRenderer.MarkdownRenderer.ParseDocument("hello", opts);
+        var document = result.Document;
+        var diagnostics = result.TransformDiagnostics;
 
         Assert.Equal(2, document.Blocks.Count);
         var diagnostic = Assert.Single(diagnostics, diagnostic =>
@@ -1285,34 +1285,7 @@ x^2 + 1
     }
 
     [Fact]
-    public void MarkdownRenderer_ParseDocument_Can_Report_PreProcessor_And_Transform_Diagnostics() {
-        var opts = new MarkdownRendererOptions {
-            NormalizeCompactFenceBodyBoundaries = true
-        };
-        opts.DocumentTransforms.Add(new RendererAppendParagraphTransform("tail"));
-        opts.MarkdownPreProcessors.Add((markdown, _) =>
-            markdown.Replace("```mermaid\nflowchart LR", "```mermaid\ngraph TD"));
-        var transformDiagnostics = new List<MarkdownDocumentTransformDiagnostic>();
-        var preProcessorDiagnostics = new List<MarkdownRendererPreProcessorDiagnostic>();
-
-        var document = MarkdownRenderer.MarkdownRenderer.ParseDocument(
-            "```mermaidflowchart LR A-->B\n```",
-            opts,
-            transformDiagnostics,
-            preProcessorDiagnostics);
-
-        Assert.Equal(2, document.Blocks.Count);
-        Assert.Equal(2, preProcessorDiagnostics.Count);
-        Assert.Equal(MarkdownRendererPreProcessorStage.InputNormalization, preProcessorDiagnostics[0].Stage);
-        Assert.Equal(MarkdownRendererPreProcessorStage.CustomPreProcessor, preProcessorDiagnostics[1].Stage);
-        var diagnostic = Assert.Single(transformDiagnostics, diagnostic =>
-            diagnostic.Source == MarkdownDocumentTransformSource.MarkdownRenderer
-            && diagnostic.TransformName.Contains(nameof(RendererAppendParagraphTransform), StringComparison.Ordinal));
-        Assert.Null(diagnostic.AffectedSourceSpan);
-    }
-
-    [Fact]
-    public void MarkdownRenderer_ParseDocumentResult_Returns_SyntaxTree_And_Both_Diagnostic_Streams() {
+    public void MarkdownRenderer_ParseDocument_Returns_SyntaxTree_And_Both_Diagnostic_Streams() {
         var opts = new MarkdownRendererOptions {
             NormalizeCompactFenceBodyBoundaries = true
         };
@@ -1320,7 +1293,7 @@ x^2 + 1
         opts.MarkdownPreProcessors.Add((markdown, _) =>
             markdown.Replace("```mermaid\nflowchart LR", "```mermaid\ngraph TD"));
 
-        var result = MarkdownRenderer.MarkdownRenderer.ParseDocumentResult("```mermaidflowchart LR A-->B\n```", opts);
+        var result = MarkdownRenderer.MarkdownRenderer.ParseDocument("```mermaidflowchart LR A-->B\n```", opts);
 
         Assert.Equal(2, result.Document.Blocks.Count);
         Assert.Single(result.SyntaxTree.Children);
@@ -1332,11 +1305,11 @@ x^2 + 1
     }
 
     [Fact]
-    public void MarkdownRenderer_ParseDocumentResult_Provides_Final_SyntaxTree_And_Lookup_Helpers() {
+    public void MarkdownRenderer_ParseDocument_Provides_Final_SyntaxTree_And_Lookup_Helpers() {
         var opts = new MarkdownRendererOptions();
         opts.DocumentTransforms.Add(new RendererRewriteFirstParagraphTransform("hello renderer"));
 
-        var result = MarkdownRenderer.MarkdownRenderer.ParseDocumentResult("hello", opts);
+        var result = MarkdownRenderer.MarkdownRenderer.ParseDocument("hello", opts);
 
         Assert.Single(result.SyntaxTree.Children);
         Assert.Single(result.FinalSyntaxTree.Children);
@@ -1349,8 +1322,8 @@ x^2 + 1
     }
 
     [Fact]
-    public void MarkdownRenderer_ParseDocumentResult_Provides_Position_Based_Syntax_Lookups() {
-        var result = MarkdownRenderer.MarkdownRenderer.ParseDocumentResult("Use **bold** [docs](https://example.com) and `code`.", new MarkdownRendererOptions());
+    public void MarkdownRenderer_ParseDocument_Provides_Position_Based_Syntax_Lookups() {
+        var result = MarkdownRenderer.MarkdownRenderer.ParseDocument("Use **bold** [docs](https://example.com) and `code`.", new MarkdownRendererOptions());
 
         Assert.Equal(MarkdownSyntaxKind.InlineText, result.FindDeepestNodeAtPosition(1, 8)!.Kind);
         Assert.Equal(MarkdownSyntaxKind.InlineLinkTarget, result.FindDeepestNodeAtPosition(1, 30)!.Kind);
@@ -1360,12 +1333,12 @@ x^2 + 1
     }
 
     [Fact]
-    public void MarkdownRenderer_ParseDocumentResult_Includes_Reader_And_Renderer_Transform_Diagnostics() {
+    public void MarkdownRenderer_ParseDocument_Includes_Reader_And_Renderer_Transform_Diagnostics() {
         var opts = new MarkdownRendererOptions();
         opts.ReaderOptions.DocumentTransforms.Add(new ReaderAppendParagraphTransform("reader tail"));
         opts.DocumentTransforms.Add(new RendererAppendParagraphTransform("renderer tail"));
 
-        var result = MarkdownRenderer.MarkdownRenderer.ParseDocumentResult("hello", opts);
+        var result = MarkdownRenderer.MarkdownRenderer.ParseDocument("hello", opts);
 
         Assert.Equal(3, result.Document.Blocks.Count);
         Assert.True(result.TransformDiagnostics.Count >= 3);
@@ -1380,12 +1353,12 @@ x^2 + 1
     }
 
     [Fact]
-    public void MarkdownRenderer_ParseDocumentResult_Preserves_SourceSpans_For_RendererDiagnostics_After_ReaderBlockInsertions() {
+    public void MarkdownRenderer_ParseDocument_Preserves_SourceSpans_For_RendererDiagnostics_After_ReaderBlockInsertions() {
         var opts = new MarkdownRendererOptions();
         opts.ReaderOptions.DocumentTransforms.Add(new ReaderAppendParagraphTransform("reader tail"));
         opts.DocumentTransforms.Add(new RendererRewriteFirstParagraphTransform("hello renderer"));
 
-        var result = MarkdownRenderer.MarkdownRenderer.ParseDocumentResult("hello", opts);
+        var result = MarkdownRenderer.MarkdownRenderer.ParseDocument("hello", opts);
 
         Assert.Equal(2, result.Document.Blocks.Count);
         var rendererDiagnostic = Assert.Single(result.TransformDiagnostics, diagnostic =>
@@ -1395,11 +1368,11 @@ x^2 + 1
     }
 
     [Fact]
-    public void MarkdownRenderer_ParseDocumentResult_Preserves_SourceSpans_When_FrontMatter_Is_Present() {
+    public void MarkdownRenderer_ParseDocument_Preserves_SourceSpans_When_FrontMatter_Is_Present() {
         var opts = new MarkdownRendererOptions();
         opts.DocumentTransforms.Add(new RendererRewriteSecondParagraphTransform("second renderer"));
 
-        var result = MarkdownRenderer.MarkdownRenderer.ParseDocumentResult("""
+        var result = MarkdownRenderer.MarkdownRenderer.ParseDocument("""
 ---
 title: Sample
 ---
@@ -1416,7 +1389,7 @@ second
     }
 
     [Fact]
-    public void MarkdownRenderer_ParseDocumentResult_Provides_SourceMarkdown_To_Renderer_Transforms() {
+    public void MarkdownRenderer_ParseDocument_Provides_SourceMarkdown_To_Renderer_Transforms() {
         var opts = new MarkdownRendererOptions();
         bool createdSourceSlice = false;
         string sourceText = string.Empty;
@@ -1427,7 +1400,7 @@ second
             return document;
         }));
 
-        MarkdownRenderer.MarkdownRenderer.ParseDocumentResult("hello\n\nworld", opts);
+        MarkdownRenderer.MarkdownRenderer.ParseDocument("hello\n\nworld", opts);
 
         Assert.True(createdSourceSlice);
         Assert.Equal("hello", sourceText);
@@ -2048,7 +2021,7 @@ Lead[^1]
             return document;
         }));
 
-        MarkdownRenderer.MarkdownRenderer.ParseDocumentResult("*[HTML]: Hyper Text\nHTML", options);
+        MarkdownRenderer.MarkdownRenderer.ParseDocument("*[HTML]: Hyper Text\nHTML", options);
 
         Assert.Equal(new MarkdownSourceSpan(2, 1, 2, 4), seenSpan);
     }

@@ -24,7 +24,7 @@ public partial class WordRtfConverterTests {
             }
         });
 
-        RtfDocument converted = RtfDocument.Parse(word.ToRtf().ToRtf());
+        RtfDocument converted = RtfDocument.Parse(word.ToRtf().ToRtf().Value).Document;
 
         Assert.NotEmpty(converted.ListDefinitions);
         Assert.All(converted.ListDefinitions.SelectMany(definition => definition.Levels),

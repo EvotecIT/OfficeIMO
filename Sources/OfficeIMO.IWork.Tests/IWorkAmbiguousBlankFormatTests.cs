@@ -37,6 +37,6 @@ public sealed partial class IWorkBoundaryTests {
             && d.Kind == IWorkSourceDeclarationIssueKind.UnsupportedField);
         if (kind != IWorkDocumentKind.Numbers) return;
         package.Position = 0;
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly }));
+        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly }));
     }
 }

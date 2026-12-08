@@ -2,7 +2,7 @@ namespace OfficeIMO.AsciiDoc;
 
 public sealed partial class AsciiDocDocument {
     /// <summary>Creates an empty editable AsciiDoc document.</summary>
-    public static AsciiDocDocument Create() => Parse(string.Empty);
+    public static AsciiDocDocument Create() => Parse(string.Empty).Document;
 
     /// <summary>Appends parsed AsciiDoc blocks, including their metadata and source trivia.</summary>
     public AsciiDocDocument Add(string source, AsciiDocParseOptions? options = null) {
@@ -15,8 +15,8 @@ public sealed partial class AsciiDocDocument {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(index, Blocks.Count);
         EnsureInsertionBoundary(index);
-        AsciiDocParseResult parsed = ParseResult(source, options);
-        if (parsed.HasErrors) throw new ArgumentException("Inserted AsciiDoc must parse without recovery errors. Inspect ParseResult before insertion.", nameof(source));
+        AsciiDocParseResult parsed = Parse(source, options);
+        if (parsed.HasErrors) throw new ArgumentException("Inserted AsciiDoc must parse without recovery errors. Inspect the Parse result before insertion.", nameof(source));
         return InsertParsed(index, parsed.Document);
     }
 
@@ -32,7 +32,7 @@ public sealed partial class AsciiDocDocument {
     /// <exception cref="ArgumentException">The source is empty or contains more than one paragraph.</exception>
     public AsciiDocDocument AddParagraph(string inlineSource) {
         ArgumentNullException.ThrowIfNull(inlineSource);
-        AsciiDocParseResult parsed = ParseResult(AsciiDocLiteralText.EscapeBlockStarts(inlineSource));
+        AsciiDocParseResult parsed = Parse(AsciiDocLiteralText.EscapeBlockStarts(inlineSource));
         AsciiDocBlock[] semantic = parsed.Document.Blocks.Where(block => !(block is AsciiDocBlankLine)).ToArray();
         if (parsed.HasErrors || semantic.Length != 1 || !(semantic[0] is AsciiDocParagraph))
             throw new ArgumentException("The source must contain one nonempty paragraph. Use Add for multiple blocks.", nameof(inlineSource));

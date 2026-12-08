@@ -65,7 +65,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
 
     [Fact]
     public void LoadedRtfProjectionPreservesOriginalDiagnosticsAndSourcePayloadAfterSemanticEdits() {
-        RtfReadResult loaded = RtfDocument.ParseResult(@"{\rtf1 visible{\pict\pngblip 414243}{\object\objemb{\*\objdata 444546}}}",
+        RtfReadResult loaded = RtfDocument.Parse(@"{\rtf1 visible{\pict\pngblip 414243}{\object\objemb{\*\objdata 444546}}}",
             new RtfLoadOptions { DeferBinaryPayloads = true });
         Assert.NotEmpty(loaded.Diagnostics);
         loaded.Document.ReplaceText("visible", "edited native text");
@@ -89,7 +89,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
     [InlineData("rtf")]
     public void LoadedProjectionEnforcesOutputScopeAndCancellationThenRestoresOrdinaryProjection(string format) {
         OdtDocument odf = OdtDocument.Create(); odf.AddParagraph("visible text");
-        RtfReadResult rtf = RtfDocument.ParseResult(@"{\rtf1 visible text}");
+        RtfReadResult rtf = RtfDocument.Parse(@"{\rtf1 visible text}");
         OfficeDocumentReadResult Project(ReaderOptions? options = null, CancellationToken token = default) => format == "odf"
             ? odf.ReadDocument("logical.odt", options, cancellationToken: token)
             : rtf.ReadDocument("logical.rtf", options, cancellationToken: token);
@@ -100,7 +100,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         Assert.Throws<OperationCanceledException>(() => Project(token: canceled.Token));
         Assert.NotNull(Project().Markdown);
         OfficeDocumentReadResult empty = format == "odf" ? OdtDocument.Create().ReadDocument()
-            : RtfDocument.ParseResult(@"{\rtf1}").ReadDocument();
+            : RtfDocument.Parse(@"{\rtf1}").ReadDocument();
         Assert.Equal(format == "odf" ? "document.odf" : "document.rtf", empty.Source.Path);
     }
 

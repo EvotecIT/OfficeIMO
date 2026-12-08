@@ -9,36 +9,9 @@ namespace OfficeIMO.MarkdownRenderer;
 public static partial class MarkdownRenderer {
     /// <summary>
     /// Parses Markdown using renderer preprocessing and renderer-owned AST transforms,
-    /// returning the final <see cref="MarkdownDocument"/> that would be rendered to HTML.
-    /// </summary>
-    public static MarkdownDocument ParseDocument(
-        string markdown,
-        MarkdownRendererOptions? options = null,
-        ICollection<MarkdownDocumentTransformDiagnostic>? diagnostics = null,
-        ICollection<MarkdownRendererPreProcessorDiagnostic>? preProcessorDiagnostics = null) {
-        if (diagnostics == null && preProcessorDiagnostics == null) {
-            options ??= new MarkdownRendererOptions();
-            var readerOptions = CreateEffectiveReaderOptions(options);
-            if (RequiresSyntaxBackedParse(options, readerOptions)) {
-                return ParseDocumentResult(markdown, options).Document;
-            }
-
-            markdown = PrepareMarkdown(markdown, options, renderErrorAsException: true);
-            var doc = MarkdownDocument.Parse(markdown, readerOptions);
-            return ApplyRendererDocumentTransforms(doc, options, readerOptions, diagnostics: null, sourceMarkdown: markdown);
-        }
-
-        var result = ParseDocumentResult(markdown, options);
-        CopyDiagnostics(result.TransformDiagnostics, diagnostics);
-        CopyDiagnostics(result.PreProcessorDiagnostics, preProcessorDiagnostics);
-        return result.Document;
-    }
-
-    /// <summary>
-    /// Parses Markdown using renderer preprocessing and renderer-owned AST transforms,
     /// returning the final document, original syntax tree, and diagnostics together.
     /// </summary>
-    public static MarkdownRendererParseResult ParseDocumentResult(
+    public static MarkdownRendererParseResult ParseDocument(
         string markdown,
         MarkdownRendererOptions? options = null) {
         options ??= new MarkdownRendererOptions();
@@ -98,7 +71,7 @@ public static partial class MarkdownRenderer {
     public static MarkdownNativeDocument ParseNativeDocument(
         string markdown,
         MarkdownRendererOptions? options = null) {
-        var result = ParseDocumentResult(markdown, options);
+        var result = ParseDocument(markdown, options);
         var parseResult = new MarkdownParseInfo(
             result.Document,
             result.SyntaxTree,

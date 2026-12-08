@@ -18,8 +18,8 @@ public class WordRtfCharacterFormattingTests {
         paragraph.AddText("O");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal("2nd H2O", rtfParagraph.ToPlainText());
@@ -45,8 +45,8 @@ public class WordRtfCharacterFormattingTests {
         paragraph.AddText(" shown");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "Hidden" && run.Hidden);
@@ -64,8 +64,8 @@ public class WordRtfCharacterFormattingTests {
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "Double" && run.DoubleStrikethrough);
@@ -108,8 +108,8 @@ public class WordRtfCharacterFormattingTests {
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "Outline" && run.Outline);
@@ -152,8 +152,8 @@ public class WordRtfCharacterFormattingTests {
         paragraph.AddText(" done");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         RtfRun marked = Assert.Single(rtfParagraph.Runs, run => run.Text == "Marked");
@@ -184,8 +184,8 @@ public class WordRtfCharacterFormattingTests {
         paragraph.AddText(" done");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfFont consolasFont = Assert.Single(rtfDocument.Fonts, font => font.Name == "Consolas");
         Assert.Contains(rtfDocument.Colors, color => color.Red == 0x44 && color.Green == 0x72 && color.Blue == 0xC4);

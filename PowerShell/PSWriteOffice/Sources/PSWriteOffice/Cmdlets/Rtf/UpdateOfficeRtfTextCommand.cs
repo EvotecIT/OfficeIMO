@@ -82,7 +82,7 @@ public sealed class UpdateOfficeRtfTextCommand : PSCmdlet
             return;
         }
 
-        var editor = RtfDocument.LoadResult(sourcePath).EditLossless();
+        var editor = RtfDocument.Load(sourcePath).EditLossless();
         if (!string.IsNullOrEmpty(OldText))
         {
             editor.ReplaceText(

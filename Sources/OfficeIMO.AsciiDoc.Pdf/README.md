@@ -7,7 +7,7 @@ using OfficeIMO.AsciiDoc;
 using OfficeIMO.AsciiDoc.Pdf;
 using OfficeIMO.Pdf;
 
-AsciiDocDocument document = AsciiDocDocument.Load("guide.adoc");
+AsciiDocDocument document = AsciiDocDocument.Load("guide.adoc").Document;
 OfficeConversionReport report = document.SaveAsPdf("guide.pdf");
 
 report.ThrowIfLoss(); // optional strict conversion gate

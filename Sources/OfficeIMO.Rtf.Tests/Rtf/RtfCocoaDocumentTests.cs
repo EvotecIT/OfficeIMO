@@ -36,14 +36,14 @@ public class RtfCocoaDocumentTests {
     [InlineData("\r\n")]
     [InlineData("\r")]
     public void BackslashLineEndingsEndParagraphs(string lineEnding) {
-        RtfDocument document = RtfDocument.Parse("{\\rtf1\\ansi First\\" + lineEnding + "Second\\par}");
+        RtfDocument document = RtfDocument.Parse("{\\rtf1\\ansi First\\" + lineEnding + "Second\\par}").Document;
 
         Assert.Equal(new[] { "First", "Second" }, document.Blocks.OfType<RtfParagraph>().Select(paragraph => paragraph.ToPlainText()));
     }
 
     [Fact]
     public void BackslashLineEndingKeepsCellParagraphsApartAndLeavesPrecedingTextOutOfTheTable() {
-        RtfDocument document = RtfDocument.Parse(Report);
+        RtfDocument document = RtfDocument.Parse(Report).Document;
 
         Assert.Equal(new[] { "Heading", "Body text", "Item" },
             document.Blocks.OfType<RtfParagraph>().Select(paragraph => paragraph.ToPlainText()));
@@ -56,7 +56,7 @@ public class RtfCocoaDocumentTests {
 
     [Fact]
     public void UngroupedFontTableEntriesAreRead() {
-        RtfDocument document = RtfDocument.Parse(Report);
+        RtfDocument document = RtfDocument.Parse(Report).Document;
 
         Assert.Equal(new[] { "Times-Bold", "Times-Roman" }, document.Fonts.Select(font => font.Name));
         Assert.Equal(new[] { 0, 1 }, document.Fonts.Select(font => font.Id));
@@ -65,14 +65,14 @@ public class RtfCocoaDocumentTests {
 
     [Fact]
     public void FontTableReadsUngroupedAndGroupedEntriesTogether() {
-        RtfDocument document = RtfDocument.Parse("{\\rtf1\\ansi{\\fonttbl\\f0\\fswiss Helvetica;{\\f1\\froman Georgia;}}\\f1 Text\\par}");
+        RtfDocument document = RtfDocument.Parse("{\\rtf1\\ansi{\\fonttbl\\f0\\fswiss Helvetica;{\\f1\\froman Georgia;}}\\f1 Text\\par}").Document;
 
         Assert.Equal(new[] { "Helvetica", "Georgia" }, document.Fonts.Select(font => font.Name));
     }
 
     [Fact]
     public void ExpandedColorTableIsNotALoss() {
-        RtfReadResult result = RtfDocument.ParseResult(Report);
+        RtfReadResult result = RtfDocument.Parse(Report);
 
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101");
     }
@@ -80,7 +80,7 @@ public class RtfCocoaDocumentTests {
     [Fact]
     public void PdfKeepsParagraphsOutsideTheTableAndAddsNoTableFills() {
         var options = new RtfPdfExportOptions();
-        using var pdf = PdfPigDocument.Open(RtfDocument.Parse(Report).ConvertToPdfWithEvidence(options).ToBytes());
+        using var pdf = PdfPigDocument.Open(RtfDocument.Parse(Report).Document.ConvertToPdfWithEvidence(options).ToBytes());
         var page = pdf.GetPage(1);
         double Baseline(string word) => page.GetWords().Single(candidate => candidate.Text == word).BoundingBox.Bottom;
 
@@ -95,7 +95,7 @@ public class RtfCocoaDocumentTests {
 
     [Fact]
     public void ReadingThePdfKeepsAHangingBulletWithItsText() {
-        byte[] bytes = RtfDocument.Parse(Report).ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes();
+        byte[] bytes = RtfDocument.Parse(Report).Document.ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes();
 
         PdfCore.PdfLogicalListItem item = Assert.Single(PdfCore.PdfDocument.Load(bytes).Read(new PdfCore.PdfLoadOptions()).Pages[0].ListItems);
 
@@ -108,7 +108,7 @@ public class RtfCocoaDocumentTests {
         byte[] bytes = RtfDocument.Parse(Report.Replace("\\clvertalc \\clshdrawnil \\clwWidth693\\clftsWidth3 \\gaph\\cellx4320",
                 "\\clvertalc \\clshdrawnil \\clwWidth693\\clftsWidth3 \\clbrdrt\\brdrs\\brdrw20\\brdrcf2 \\clbrdrl\\brdrs\\brdrw20\\brdrcf2 \\clbrdrb\\brdrs\\brdrw20\\brdrcf2 \\clbrdrr\\brdrs\\brdrw20\\brdrcf2 \\gaph\\cellx4320")
             .Replace("\\clvertalc \\clshdrawnil \\clwWidth506\\clftsWidth3 \\gaph\\cellx8640",
-                "\\clvertalc \\clshdrawnil \\clwWidth506\\clftsWidth3 \\clbrdrt\\brdrs\\brdrw20\\brdrcf2 \\clbrdrl\\brdrs\\brdrw20\\brdrcf2 \\clbrdrb\\brdrs\\brdrw20\\brdrcf2 \\clbrdrr\\brdrs\\brdrw20\\brdrcf2 \\gaph\\cellx8640"))
+                "\\clvertalc \\clshdrawnil \\clwWidth506\\clftsWidth3 \\clbrdrt\\brdrs\\brdrw20\\brdrcf2 \\clbrdrl\\brdrs\\brdrw20\\brdrcf2 \\clbrdrb\\brdrs\\brdrw20\\brdrcf2 \\clbrdrr\\brdrs\\brdrw20\\brdrcf2 \\gaph\\cellx8640")).Document
             .ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes();
 
         PdfCore.PdfLogicalPage page = PdfCore.PdfDocument.Load(bytes).Read(new PdfCore.PdfLoadOptions()).Pages[0];
@@ -120,7 +120,7 @@ public class RtfCocoaDocumentTests {
     [Fact]
     public void ShortLinesAfterAnIndentedListStayAfterIt() {
         byte[] bytes = RtfDocument.Parse("{\\rtf1\\ansi\\margl1440\\pard\\sa240 A full width introduction that reaches across most of the page body.\\par" +
-            "\\pard\\li2880 First item\\par Second item\\par\\pard Region\\par Sales\\par North\\par}")
+            "\\pard\\li2880 First item\\par Second item\\par\\pard Region\\par Sales\\par North\\par}").Document
             .ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes();
 
         PdfCore.PdfLogicalPage page = PdfCore.PdfDocument.Load(bytes).Read(new PdfCore.PdfLoadOptions()).Pages[0];
@@ -131,7 +131,7 @@ public class RtfCocoaDocumentTests {
 
     [Fact]
     public void CocoaListMarkerSitsAtItsTabStop() {
-        using var pdf = PdfPigDocument.Open(RtfDocument.Parse(Report).ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes());
+        using var pdf = PdfPigDocument.Open(RtfDocument.Parse(Report).Document.ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes());
         var letters = pdf.GetPage(1).Letters;
 
         Assert.Equal(83D, letters.Single(letter => letter.Value == "\u2022").StartBaseLine.X, 0);
@@ -140,16 +140,16 @@ public class RtfCocoaDocumentTests {
 
     [Fact]
     public void EditingAFontInAnUngroupedTableReplacesIt() {
-        RtfLosslessEditor editor = RtfDocument.ParseResult(Report).EditLossless();
+        RtfLosslessEditor editor = RtfDocument.Parse(Report).EditLossless();
         editor.SetFont(1, "Georgia");
 
-        RtfDocument document = RtfDocument.Parse(editor.ToRtf());
+        RtfDocument document = RtfDocument.Parse(editor.ToRtf()).Document;
         Assert.Equal(new[] { "Times-Bold", "Georgia" }, document.Fonts.Select(font => font.Name));
     }
 
     [Fact]
     public void ColumnNarrowerThanItsPaddingStillConverts() {
-        byte[] bytes = RtfDocument.Parse("{\\rtf1\\ansi\\trowd\\trgaph108\\cellx14\\cellx3000\\pard\\intbl\\cell Wide\\cell\\row}")
+        byte[] bytes = RtfDocument.Parse("{\\rtf1\\ansi\\trowd\\trgaph108\\cellx14\\cellx3000\\pard\\intbl\\cell Wide\\cell\\row}").Document
             .ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes();
 
         using var pdf = PdfPigDocument.Open(bytes);
@@ -158,9 +158,9 @@ public class RtfCocoaDocumentTests {
 
     [Fact]
     public void BorderWidthIsReadAsTwips() {
-        RtfTable table = Assert.Single(RtfDocument.Parse(Report).Blocks.OfType<RtfTable>());
+        RtfTable table = Assert.Single(RtfDocument.Parse(Report).Document.Blocks.OfType<RtfTable>());
 
-        PdfCore.PdfCellBorder border = RtfPdfMapping.ToPdfTableStyle(RtfDocument.Parse(Report), table, new RtfPdfExportOptions()).CellBorders![(0, 0)];
+        PdfCore.PdfCellBorder border = RtfPdfMapping.ToPdfTableStyle(RtfDocument.Parse(Report).Document, table, new RtfPdfExportOptions()).CellBorders![(0, 0)];
 
         Assert.Equal(1D, border.TopBorder!.Width.ToPoints(), 6);
     }
@@ -171,7 +171,7 @@ public class RtfCocoaDocumentTests {
             "{\\rtf1\\ansi{\\fonttbl{\\f0\\froman Times New Roman;}}" +
             "{\\*\\listtable{\\list\\listtemplateid1{\\listlevel\\levelnfc23\\leveljc0\\levelfollow0\\levelstartat1{\\leveltext\\'01\\u8226 ?;}{\\levelnumbers;}\\fi-360\\li720}\\listid1}}" +
             "{\\*\\listoverridetable{\\listoverride\\listid1\\listoverridecount0\\ls1}}" +
-            "\\pard\\li720\\fi-360\\ls1\\f0\\fs24 Alpha\\par\\pard\\li720\\fi-360\\ls1\\f0\\fs24 Beta\\par}").ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes());
+            "\\pard\\li720\\fi-360\\ls1\\f0\\fs24 Alpha\\par\\pard\\li720\\fi-360\\ls1\\f0\\fs24 Beta\\par}").Document.ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes());
         var words = pdf.GetPage(1).GetWords().ToArray();
 
         double advance = words.Single(word => word.Text.EndsWith("Alpha", StringComparison.Ordinal)).BoundingBox.Bottom -
@@ -182,7 +182,7 @@ public class RtfCocoaDocumentTests {
     [Fact]
     public void TabStopsAreMeasuredFromTheMarginInsideALeftIndent() {
         using var pdf = PdfPigDocument.Open(RtfDocument.Parse(
-            "{\\rtf1\\ansi\\margl1440\\pard\\li720\\tx2880 A\\tab B\\par}").ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes());
+            "{\\rtf1\\ansi\\margl1440\\pard\\li720\\tx2880 A\\tab B\\par}").Document.ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes());
         var letters = pdf.GetPage(1).Letters;
 
         Assert.Equal(216D, letters.Single(letter => letter.Value == "B").StartBaseLine.X, 0);
@@ -191,7 +191,7 @@ public class RtfCocoaDocumentTests {
     [Fact]
     public void HangingMarkerTabReachesTheLeftIndent() {
         using var pdf = PdfPigDocument.Open(RtfDocument.Parse(
-            "{\\rtf1\\ansi\\margl1440\\pard\\tx220\\tx720\\li720\\fi-720 A\\tab B\\par}").ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes());
+            "{\\rtf1\\ansi\\margl1440\\pard\\tx220\\tx720\\li720\\fi-720 A\\tab B\\par}").Document.ConvertToPdfWithEvidence(new RtfPdfExportOptions()).ToBytes());
         var letters = pdf.GetPage(1).Letters;
 
         Assert.Equal(108D, letters.Single(letter => letter.Value == "B").StartBaseLine.X, 0);

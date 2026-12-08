@@ -26,7 +26,7 @@ public class RtfHtmlBookmarkTests {
             },
             inline => Assert.Equal(" text", Assert.IsType<RtfRun>(inline).Text));
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"{\*\bkmkstart Anchor}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\*\bkmkend Anchor}", rtf, StringComparison.Ordinal);
     }

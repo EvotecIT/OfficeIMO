@@ -98,7 +98,7 @@ public sealed class PdfConversionScenarioManifestTests {
             "* Native AsciiDoc parser\n" +
             "* Shared Markdown PDF renderer\n";
 
-        var result = AsciiDocDocument.ParseResult(source).Document.ConvertToPdfWithEvidence(null, default);
+        var result = AsciiDocDocument.Parse(source).Document.ConvertToPdfWithEvidence(null, default);
         byte[] pdf = result.ToBytes();
         string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
         AsciiDocToMarkdownReport projection = Assert.IsType<AsciiDocToMarkdownReport>(
@@ -127,7 +127,7 @@ public sealed class PdfConversionScenarioManifestTests {
             "Semantic route marker with citation \\cite{officeimo} and math $x^2$.\n" +
             "\\end{document}\n";
 
-        var result = LatexDocument.ParseResult(source).Document.ConvertToPdfWithEvidence(null, default);
+        var result = LatexDocument.Parse(source).Document.ConvertToPdfWithEvidence(null, default);
         byte[] pdf = result.ToBytes();
         string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
         LatexToMarkdownReport projection = Assert.IsType<LatexToMarkdownReport>(
@@ -325,7 +325,7 @@ public sealed class PdfConversionScenarioManifestTests {
         PdfCore.PdfReadDocument read = PdfCore.PdfReadDocument.Open(pdf);
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf, layoutOptions);
         RtfDocument imported = logical.ToRtf(new PdfRtfExportOptions());
-        string importedRtf = imported.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string importedRtf = imported.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         string importedText = string.Join("\n", imported.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
 
         Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(pdf, 0, 5), StringComparison.Ordinal);

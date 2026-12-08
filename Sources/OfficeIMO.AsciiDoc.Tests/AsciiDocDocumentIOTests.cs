@@ -9,10 +9,10 @@ public sealed class AsciiDocDocumentIOTests {
     public void ParseAndLoadExposeDirectAndStructuredLifecycleResults() {
         const string source = "= Title\n\nBody\n";
 
-        AsciiDocDocument direct = AsciiDocDocument.Parse(source);
-        AsciiDocParseResult parsed = AsciiDocDocument.ParseResult(source);
+        AsciiDocDocument direct = AsciiDocDocument.Parse(source).Document;
+        AsciiDocParseResult parsed = AsciiDocDocument.Parse(source);
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(source));
-        AsciiDocDocument loaded = AsciiDocDocument.Load(stream);
+        AsciiDocDocument loaded = AsciiDocDocument.Load(stream).Document;
 
         Assert.Equal(source, direct.ToAsciiDoc());
         Assert.Equal(source, loaded.ToAsciiDoc());
@@ -27,7 +27,7 @@ public sealed class AsciiDocDocumentIOTests {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source));
         input.Position = 4;
 
-        AsciiDocParseResult loaded = await AsciiDocDocument.LoadResultAsync(input);
+        AsciiDocParseResult loaded = await AsciiDocDocument.LoadAsync(input);
 
         Assert.Equal(4, input.Position);
         input.ReadByte();
@@ -44,7 +44,7 @@ public sealed class AsciiDocDocumentIOTests {
 
     [Fact]
     public async Task AsyncLifecycle_HonorsPreCanceledTokensWithoutMutatingStreams() {
-        AsciiDocDocument document = AsciiDocDocument.ParseResult("Body\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("Body\n").Document;
         using var output = new MemoryStream(new byte[] { 1, 2, 3 });
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

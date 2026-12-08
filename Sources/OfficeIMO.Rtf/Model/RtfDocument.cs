@@ -125,57 +125,41 @@ public sealed partial class RtfDocument {
         return document;
     }
 
-    /// <summary>Parses RTF text into the semantic document model.</summary>
-    public static RtfDocument Parse(string rtf, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        ParseResult(rtf, options, cancellationToken).Document;
-
     /// <summary>Parses RTF text and returns the semantic document, lossless syntax, and diagnostics.</summary>
-    public static RtfReadResult ParseResult(string rtf, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static RtfReadResult Parse(string rtf, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(rtf);
         RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
         RtfSyntaxTree tree = RtfSyntaxTree.Parse(rtf, readOptions, cancellationToken);
         return RtfSemanticReader.Read(tree, readOptions, cancellationToken);
     }
 
-    /// <summary>Loads RTF from a file into the semantic document model.</summary>
-    public static RtfDocument Load(string path, RtfLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) =>
-        LoadResult(path, options, encoding, cancellationToken).Document;
-
-    /// <summary>Loads RTF from a file with lossless syntax and diagnostics.</summary>
-    public static RtfReadResult LoadResult(string path, RtfLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    /// <summary>Loads RTF from a file and returns the semantic document, lossless syntax, and diagnostics.</summary>
+    public static RtfReadResult Load(string path, RtfLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
         string fullPath = Path.GetFullPath(path);
         using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        RtfReadResult result = LoadResult(stream, readOptions, encoding, cancellationToken);
+        RtfReadResult result = Load(stream, readOptions, encoding, cancellationToken);
         result.Document.FilePath = fullPath;
         return result;
     }
 
-    /// <summary>Loads RTF bytes into the semantic document model.</summary>
-    public static RtfDocument Load(byte[] bytes, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        LoadResult(bytes, options, cancellationToken).Document;
-
     /// <summary>Loads RTF from source bytes using the byte-preserving lossless representation.</summary>
-    public static RtfReadResult LoadResult(byte[] bytes, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static RtfReadResult Load(byte[] bytes, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bytes);
         RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
         new RtfReadLimitGuard(readOptions, cancellationToken).CheckInputBytes(bytes.LongLength);
-        return ParseResult(RtfBytePreservingEncoding.GetString(bytes), readOptions, cancellationToken)
+        return Parse(RtfBytePreservingEncoding.GetString(bytes), readOptions, cancellationToken)
             .AttachOwnedOriginalBytes((byte[])bytes.Clone());
     }
 
-    /// <summary>Loads RTF from a stream into the semantic document model.</summary>
-    public static RtfDocument Load(Stream stream, RtfLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) =>
-        LoadResult(stream, options, encoding, cancellationToken).Document;
-
-    /// <summary>Loads RTF from a stream with lossless syntax and diagnostics.</summary>
-    public static RtfReadResult LoadResult(Stream stream, RtfLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    /// <summary>Loads RTF from a stream and returns the semantic document, lossless syntax, and diagnostics.</summary>
+    public static RtfReadResult Load(Stream stream, RtfLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
         byte[] bytes = RtfBytePreservingEncoding.ReadBytesToEnd(stream, readOptions.Limits.MaxInputBytes, cancellationToken);
         string rtf = DecodeInput(bytes, encoding);
-        return ParseResult(rtf, readOptions, cancellationToken).AttachOwnedOriginalBytes(bytes);
+        return Parse(rtf, readOptions, cancellationToken).AttachOwnedOriginalBytes(bytes);
     }
 
     private static string DecodeInput(byte[] bytes, Encoding? encoding) {
@@ -408,12 +392,11 @@ public sealed partial class RtfDocument {
         return xmlNamespace;
     }
 
-    /// <summary>Serializes the document to RTF.</summary>
-    public string ToRtf(RtfSaveOptions? options = null) => RtfDocumentWriter.Write(this, options ?? new RtfSaveOptions());
+    internal string WriteRtf(RtfSaveOptions? options = null) => RtfDocumentWriter.Write(this, options ?? new RtfSaveOptions());
 
     /// <summary>Serializes the document to encoded RTF bytes.</summary>
     public byte[] ToBytes(RtfSaveOptions? options = null, Encoding? encoding = null) {
-        return (encoding ?? CreateDefaultOutputEncoding()).GetBytes(ToRtf(options));
+        return (encoding ?? CreateDefaultOutputEncoding()).GetBytes(WriteRtf(options));
     }
 
     /// <summary>Serializes the document to encoded RTF bytes, observing cancellation while the RTF is written.</summary>
@@ -446,7 +429,7 @@ public sealed partial class RtfDocument {
 
     private byte[] ToFileBytes(RtfSaveOptions? options, Encoding? encoding) {
         Encoding outputEncoding = encoding ?? CreateDefaultOutputEncoding();
-        byte[] content = outputEncoding.GetBytes(ToRtf(options));
+        byte[] content = outputEncoding.GetBytes(WriteRtf(options));
         byte[] preamble = outputEncoding.GetPreamble();
         if (preamble.Length == 0) return content;
 

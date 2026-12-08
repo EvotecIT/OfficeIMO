@@ -43,7 +43,7 @@ public sealed class CanonicalConversionTests {
                 file.Diagnostics.Select(d => (d.Code, d.LossKind)));
             Assert.Throws<OfficeConversionException>(() => file.ThrowIfLoss());
 
-            LatexDocument reopened = LatexDocument.Parse(File.ReadAllText(path));
+            LatexDocument reopened = LatexDocument.Parse(File.ReadAllText(path)).Document;
             string markdownPath = Path.Combine(directory, "back.md");
             OfficeConversionReport markdown = asynchronous
                 ? await reopened.SaveAsMarkdownAsync(markdownPath)

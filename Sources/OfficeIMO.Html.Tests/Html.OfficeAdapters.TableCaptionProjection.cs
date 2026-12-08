@@ -107,7 +107,7 @@ public partial class HtmlOfficeAdapters {
         Assert.Contains(RegulatoryTableLink, wordHtml, StringComparison.Ordinal);
 
         HtmlToRtfResult rtfResult = source.ConvertToRtfWithEvidence();
-        RtfDocument reopenedRtf = RtfDocument.Load(rtfResult.RequireValue().ToBytes());
+        RtfDocument reopenedRtf = RtfDocument.Load(rtfResult.RequireValue().ToBytes()).Document;
         string rtfHtml = reopenedRtf.ToHtml();
         Assert.Contains(RegulatoryTableCaption, rtfHtml, StringComparison.Ordinal);
         Assert.Contains(RegulatoryTableLink, rtfHtml, StringComparison.Ordinal);

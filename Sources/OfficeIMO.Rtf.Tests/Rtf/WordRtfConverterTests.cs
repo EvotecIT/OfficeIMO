@@ -18,8 +18,8 @@ public partial class WordRtfConverterTests {
         paragraph.AddHyperLink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal("Hello RTF at OfficeIMO", rtfParagraph.ToPlainText());
@@ -42,8 +42,8 @@ public partial class WordRtfConverterTests {
         paragraph.AddDeletedText("Removed", "Bob", new DateTime(2026, 1, 2));
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         Assert.Collection(rtfDocument.RevisionAuthors,
             author => Assert.Equal("Alice", author.Name),
@@ -65,8 +65,8 @@ public partial class WordRtfConverterTests {
         paragraph.AddComment("Alice Reviewer", "AR", "Review note");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfRun run = Assert.Single(Assert.Single(rtfDocument.Paragraphs).Runs);
         Assert.NotNull(run.Note);
@@ -159,7 +159,7 @@ public partial class WordRtfConverterTests {
             source.AddParagraph().AddText(item.Target).Note(note);
         }
 
-        using WordDocument converted = RtfDocument.Parse(source.ToRtf()).ToWord();
+        using WordDocument converted = RtfDocument.Parse(source.ToRtf().Value).Document.ToWord();
         using var stream = new MemoryStream();
         converted.Save(stream);
         stream.Position = 0;
@@ -194,8 +194,8 @@ public partial class WordRtfConverterTests {
         paragraph.AddText("\tAmount");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal("Name\tAmount", rtfParagraph.ToPlainText());
@@ -212,7 +212,7 @@ public partial class WordRtfConverterTests {
             });
         Assert.Contains(@"\tx1440", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\tldot\tqr\tx2880", rtf, StringComparison.Ordinal);
-        Assert.Equal("Name\tAmount", Assert.Single(RtfDocument.ParseResult(rtf).Document.Paragraphs).ToPlainText());
+        Assert.Equal("Name\tAmount", Assert.Single(RtfDocument.Parse(rtf).Document.Paragraphs).ToPlainText());
 
         WordParagraph roundTripParagraph = Assert.Single(roundTrip.Paragraphs.GroupBy(item => item.ParagraphNode).Select(group => group.First()));
         Assert.Equal(2, roundTripParagraph.TabStops.Count);
@@ -233,15 +233,15 @@ public partial class WordRtfConverterTests {
         paragraph.AddText("Column");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Contains(rtfParagraph.Inlines, inline => inline is RtfBreak { Kind: RtfBreakKind.Line });
         Assert.Contains(rtfParagraph.Inlines, inline => inline is RtfBreak { Kind: RtfBreakKind.Page });
         Assert.Contains(rtfParagraph.Inlines, inline => inline is RtfBreak { Kind: RtfBreakKind.Column });
         Assert.Equal("Before" + Environment.NewLine + "Line\fPage\vColumn",
-            Assert.Single(RtfDocument.ParseResult(rtf).Document.Paragraphs).ToPlainText());
+            Assert.Single(RtfDocument.Parse(rtf).Document.Paragraphs).ToPlainText());
 
         IReadOnlyList<WordBreak> breaks = roundTrip.Breaks;
         Assert.Contains(breaks, item => item.BreakType == null);

@@ -91,7 +91,7 @@ internal static class RtfBenchmarkBudgetRunner {
             string.Equals(operation, "Lossless", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(operation, "SemanticWrite", StringComparison.OrdinalIgnoreCase)
             ? null
-            : RtfDocument.ParseResult(fixture.Rtf).Document;
+            : RtfDocument.Parse(fixture.Rtf).Document;
         RtfPdfExportOptions? preparedPdfOptions = string.Equals(operation, "Pdf", StringComparison.OrdinalIgnoreCase)
             ? RtfBenchmarkSupport.CreatePdfOptions()
             : null;
@@ -105,15 +105,15 @@ internal static class RtfBenchmarkBudgetRunner {
         long outputBytes;
 
         if (string.Equals(operation, "Parse", StringComparison.OrdinalIgnoreCase)) {
-            RtfReadResult result = RtfDocument.ParseResult(fixture.Rtf);
+            RtfReadResult result = RtfDocument.Parse(fixture.Rtf);
             outputBytes = Encoding.UTF8.GetByteCount(result.ToRtfLossless());
         } else if (string.Equals(operation, "ParseUntrusted", StringComparison.OrdinalIgnoreCase)) {
-            RtfReadResult result = RtfDocument.ParseResult(fixture.Rtf, RtfLoadOptions.UntrustedDefaults);
+            RtfReadResult result = RtfDocument.Parse(fixture.Rtf, RtfLoadOptions.UntrustedDefaults);
             outputBytes = Encoding.UTF8.GetByteCount(result.ToRtfLossless());
         } else if (string.Equals(operation, "Lossless", StringComparison.OrdinalIgnoreCase)) {
-            outputBytes = Encoding.UTF8.GetByteCount(RtfDocument.ParseResult(fixture.Rtf).EditLossless().ToRtf());
+            outputBytes = Encoding.UTF8.GetByteCount(RtfDocument.Parse(fixture.Rtf).EditLossless().ToRtf());
         } else if (string.Equals(operation, "SemanticWrite", StringComparison.OrdinalIgnoreCase)) {
-            outputBytes = Encoding.UTF8.GetByteCount(RtfDocument.ParseResult(fixture.Rtf).Document.ToRtf());
+            outputBytes = Encoding.UTF8.GetByteCount(RtfDocument.Parse(fixture.Rtf).Document.ToRtf().Value);
         } else if (string.Equals(operation, "Html", StringComparison.OrdinalIgnoreCase)) {
             outputBytes = Encoding.UTF8.GetByteCount(preparedDocument!.ToHtml());
         } else if (string.Equals(operation, "HtmlWebSafe", StringComparison.OrdinalIgnoreCase)) {

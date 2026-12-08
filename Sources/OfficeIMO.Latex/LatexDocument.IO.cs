@@ -5,54 +5,29 @@ namespace OfficeIMO.Latex;
 public sealed partial class LatexDocument {
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
-    /// <summary>Loads and parses a LaTeX document from a caller-owned stream.</summary>
-    public static LatexDocument Load(Stream stream, LatexParseOptions? options = null, Encoding? encoding = null) =>
-        LoadResult(stream, options, encoding).Document;
-
-    /// <summary>Loads a LaTeX document from a caller-owned stream with syntax and recovery diagnostics.</summary>
-    public static LatexParseResult LoadResult(Stream stream, LatexParseOptions? options = null, Encoding? encoding = null) {
-        return LoadResult(stream, options, encoding, CancellationToken.None);
-    }
-
     /// <summary>Loads a caller-owned stream with byte and character limits and cooperative cancellation.</summary>
-    public static LatexParseResult LoadResult(Stream stream, LatexParseOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
+    public static LatexParseResult Load(Stream stream, LatexParseOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         options = (options ?? new LatexParseOptions()).Clone();
         cancellationToken.ThrowIfCancellationRequested();
         LatexTokenizer.Validate(string.Empty, options);
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
         cancellationToken.ThrowIfCancellationRequested();
-        return ParseResult(Decode(bytes, encoding, options), options, cancellationToken);
+        return Parse(Decode(bytes, encoding, options), options, cancellationToken);
     }
 
-    /// <summary>Asynchronously loads and parses a LaTeX file.</summary>
-    public static async Task<LatexDocument> LoadAsync(
-        string path,
-        LatexParseOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) =>
-        (await LoadResultAsync(path, options, encoding, cancellationToken).ConfigureAwait(false)).Document;
-
     /// <summary>Asynchronously loads a LaTeX file with syntax and recovery diagnostics.</summary>
-    public static async Task<LatexParseResult> LoadResultAsync(
+    public static async Task<LatexParseResult> LoadAsync(
         string path,
         LatexParseOptions? options = null,
         Encoding? encoding = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        return await LoadResultAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
+        return await LoadAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Asynchronously loads and parses a LaTeX document from a caller-owned stream.</summary>
-    public static async Task<LatexDocument> LoadAsync(
-        Stream stream,
-        LatexParseOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) =>
-        (await LoadResultAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false)).Document;
-
     /// <summary>Asynchronously loads a LaTeX stream with syntax and recovery diagnostics.</summary>
-    public static async Task<LatexParseResult> LoadResultAsync(
+    public static async Task<LatexParseResult> LoadAsync(
         Stream stream,
         LatexParseOptions? options = null,
         Encoding? encoding = null,
@@ -66,7 +41,7 @@ public sealed partial class LatexDocument {
             options.MaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         string source = Decode(bytes, encoding, options);
-        return ParseResult(source, options, cancellationToken);
+        return Parse(source, options, cancellationToken);
     }
 
     private static string Decode(byte[] bytes, Encoding? requestedEncoding, LatexParseOptions options) {

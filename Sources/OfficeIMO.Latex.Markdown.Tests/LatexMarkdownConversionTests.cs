@@ -16,7 +16,7 @@ public sealed class LatexMarkdownConversionTests {
 
     [Fact]
     public void TechnicalLatex_ConvertsToTypedMarkdownWithExplicitMathAndCitationLoss() {
-        var result = LatexDocument.ParseResult(Source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
+        var result = LatexDocument.Parse(Source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
         var resultReport = (LatexToMarkdownReport)conversionReport1;
 
         Assert.Equal("Guide", result.Blocks.OfType<HeadingBlock>().First().Text);
@@ -33,12 +33,12 @@ public sealed class LatexMarkdownConversionTests {
         Assert.Single(result.Blocks.OfType<CalloutBlock>());
         Assert.Single(result.Blocks.OfType<SemanticFencedBlock>());
         Assert.Contains(resultReport.Diagnostics, diagnostic => diagnostic.Code == "LATEXMD102");
-        Assert.Equal(Source, LatexDocument.ParseResult(Source).Document.ToLatex());
+        Assert.Equal(Source, LatexDocument.Parse(Source).Document.ToLatex());
     }
 
     [Fact]
     public void LatexProjection_UsesExistingWordBridge() {
-        var conversion = LatexDocument.ParseResult(Source).Document.ToMarkdown(null);
+        var conversion = LatexDocument.Parse(Source).Document.ToMarkdown(null);
 
         using var word = conversion.ToWord();
         string text = string.Join(" ", word.Paragraphs.Select(paragraph => paragraph.Text));
@@ -51,7 +51,7 @@ public sealed class LatexMarkdownConversionTests {
 
     [Fact]
     public void DirectPdfAdapter_PreservesProjectionDiagnosticsAndProducesPdf() {
-        var result = LatexDocument.ParseResult(Source).Document.ConvertToPdfWithEvidence(null, default);
+        var result = LatexDocument.Parse(Source).Document.ConvertToPdfWithEvidence(null, default);
         byte[] bytes = result.ToBytes();
         LatexToMarkdownReport projection = Assert.IsType<LatexToMarkdownReport>(
             Assert.Single(result.SourceConversionReports));

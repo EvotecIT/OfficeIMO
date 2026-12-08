@@ -24,7 +24,7 @@ foreach (var (name, hash) in fixtures) {
     using var input = new MemoryStream(bytes, writable: false);
     using var saved = new MemoryStream();
     if (name.EndsWith(".pages", StringComparison.Ordinal)) {
-        using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages).ToWordResult();
+        using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages).ToWord();
         result.RequireCompleteEditableReconstruction();
         Require(!result.IsVisualFallback, "Pages unexpectedly used visual fallback.");
         result.Value.Save(saved); saved.Position = 0;
@@ -32,7 +32,7 @@ foreach (var (name, hash) in fixtures) {
         Require(reopened.Paragraphs.Any(p => p.Text == "hello pages"), "Saved DOCX lost Pages body text.");
         Require(result.Report.PreservedRecords.Count > 0, "Pages lost source evidence.");
     } else if (name.EndsWith(".key", StringComparison.Ordinal)) {
-        using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote).ToPowerPointResult();
+        using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote).ToPowerPoint();
         result.RequireCompleteEditableReconstruction();
         Require(!result.IsVisualFallback, "Keynote unexpectedly used visual fallback.");
         result.Value.Save(saved); saved.Position = 0;
@@ -49,7 +49,7 @@ foreach (var (name, hash) in fixtures) {
         Require(!reopened.ValidateDocument().Any(), "Saved PPTX failed validation.");
         Require(result.Report.PreservedRecords.Count > 0, "Keynote lost source evidence.");
     } else {
-        using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers).ToExcelResult(new() {
+        using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers).ToExcel(new() {
             Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = name != "simple.numbers"
         });
         Require(result.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"),

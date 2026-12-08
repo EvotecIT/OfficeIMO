@@ -6,7 +6,7 @@ public sealed class LatexTokenInspectionProjectionTests {
         string source = "\\documentclass{article}\\begin{document}\\section{Title}" +
             string.Concat(Enumerable.Repeat("Visible % hidden\ntext \\textbf{bold}.\n\n", 300)) +
             "End\\footnote{Note body.}\\end{document}";
-        LatexDocument document = LatexDocument.Parse(source);
+        LatexDocument document = LatexDocument.Parse(source).Document;
         var expected = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
         var expectedReport = (LatexToMarkdownReport)conversionReport1;
         foreach (LatexToken token in document.Tokens) {

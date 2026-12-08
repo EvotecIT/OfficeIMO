@@ -12,7 +12,7 @@ public sealed class ReaderRtfModularTests {
     public void DocumentReaderRtf_ReportsMissingStylesInChunksAndRichDocuments() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Unknown style").StyleId = 9;
-        var result = RtfReaderAdapter.ReadResult(document);
+        var result = RtfReaderAdapter.Read(document);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "RtfStyleReferenceMissing");
         Assert.Contains(result.Value[0].Warnings!, item => item.StartsWith("RtfStyleReferenceMissing:", StringComparison.Ordinal));
         Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
@@ -104,7 +104,7 @@ public sealed class ReaderRtfModularTests {
         var chunks = RtfReaderAdapter.Read(
             document,
             sourceName: "inline.rtf",
-            readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToList();
+            readerOptions: new ReaderOptions { MaxChars = 8_000 }).Value.ToList();
 
         Assert.Equal(2, chunks.Count);
         Assert.All(chunks, chunk => {
@@ -131,7 +131,7 @@ public sealed class ReaderRtfModularTests {
         ReaderChunk chunk = Assert.Single(RtfReaderAdapter.Read(
             document,
             sourceName: "table.rtf",
-            readerOptions: new ReaderOptions { MaxChars = 8_000 }));
+            readerOptions: new ReaderOptions { MaxChars = 8_000 }).Value);
 
         Assert.Equal(ReaderInputKind.Rtf, chunk.Kind);
         Assert.NotNull(chunk.Tables);
@@ -160,7 +160,7 @@ public sealed class ReaderRtfModularTests {
         ReaderChunk chunk = Assert.Single(RtfReaderAdapter.Read(
             document,
             sourceName: "nested.rtf",
-            readerOptions: new ReaderOptions { MaxChars = 8_000 }));
+            readerOptions: new ReaderOptions { MaxChars = 8_000 }).Value);
 
         Assert.Equal(1, chunk.Diagnostics?.LinkCount);
         Assert.Equal(1, chunk.Diagnostics?.FormFieldCount);
@@ -194,7 +194,7 @@ public sealed class ReaderRtfModularTests {
         var ex = Assert.Throws<IOException>(() => RtfReaderAdapter.Read(
             stream,
             sourceName: "limited.rtf",
-            readerOptions: new ReaderOptions { MaxInputBytes = 16 }).ToList());
+            readerOptions: new ReaderOptions { MaxInputBytes = 16 }).Value.ToList());
 
         Assert.Contains("Input exceeds MaxInputBytes", ex.Message, StringComparison.Ordinal);
     }
@@ -250,7 +250,7 @@ public sealed class ReaderRtfModularTests {
         document.AddShape().AddTextBoxParagraph("Shape text");
         var options = ReaderRtfOptions.CreateTrustedProfile();
 
-        RtfConversionResult<IReadOnlyList<ReaderChunk>> conversion = RtfReaderAdapter.ReadResult(document, rtfOptions: options);
+        RtfConversionResult<IReadOnlyList<ReaderChunk>> conversion = RtfReaderAdapter.Read(document, rtfOptions: options);
         IReadOnlyList<ReaderChunk> chunks = conversion.Value;
 
         Assert.Contains(chunks, chunk => chunk.Text.Contains("Object text", StringComparison.Ordinal));
@@ -265,7 +265,7 @@ public sealed class ReaderRtfModularTests {
 
         RtfDocument cleanDocument = RtfDocument.Create();
         cleanDocument.AddParagraph("Clean RTF reader operation.");
-        RtfConversionResult<IReadOnlyList<ReaderChunk>> clean = RtfReaderAdapter.ReadResult(cleanDocument, rtfOptions: options);
+        RtfConversionResult<IReadOnlyList<ReaderChunk>> clean = RtfReaderAdapter.Read(cleanDocument, rtfOptions: options);
 
         Assert.DoesNotContain(clean.Report.Diagnostics, diagnostic => diagnostic.Code == "ReaderRtfObjectFlattened");
         Assert.Contains(conversion.Report.Diagnostics, diagnostic => diagnostic.Code == "ReaderRtfObjectFlattened");
@@ -274,7 +274,7 @@ public sealed class ReaderRtfModularTests {
     private static string CreateSampleRtf(string text) {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph(text);
-        return document.ToRtf();
+        return document.ToRtf().Value;
     }
 
     private sealed class NonSeekableReadStream : Stream {

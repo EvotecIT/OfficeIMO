@@ -45,7 +45,7 @@ public sealed class RtfPdfKerningRegressionTests {
     [Fact]
     public void ParsedKerningStateInheritsIntoGroupsAndExplicitZeroDisablesIt() {
         const string rtf = @"{\rtf1\ansi\fs24\kerning24\pard {TA}\par\kerning0 TA\par}";
-        RtfReadResult parsed = RtfDocument.ParseResult(rtf);
+        RtfReadResult parsed = RtfDocument.Parse(rtf);
         RtfParagraph[] paragraphs = parsed.Document.Paragraphs.ToArray();
         Assert.Equal(2, paragraphs.Length);
         Assert.Equal(24, Assert.Single(paragraphs[0].Runs).KerningHalfPoints);
@@ -101,7 +101,7 @@ public sealed class RtfPdfKerningRegressionTests {
 
     private static IReadOnlyList<(Letter Left, Letter Right)> ReadPairs(RtfDocument source, string artifactName,
         RtfPdfExportOptions? options = null) {
-        string before = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string before = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         RtfPdfExportOptions caller = options ?? PortableOptions(12);
         PdfCore.PdfCreateOptions callerPdfOptions = caller.PdfOptions!;
         Assert.True(callerPdfOptions.TextKerning);
@@ -121,7 +121,7 @@ public sealed class RtfPdfKerningRegressionTests {
                 pairs.Add((letters[index], letters[index + 1]));
             }
         }
-        Assert.Equal(before, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
+        Assert.Equal(before, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "RunFormattingFlattened" &&
             warning.Details.TryGetValue("Features", out string? features) &&
             features?.Split(',').Contains("character-metrics") == true);

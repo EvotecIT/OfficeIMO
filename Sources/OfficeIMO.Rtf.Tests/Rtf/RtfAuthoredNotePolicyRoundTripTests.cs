@@ -31,8 +31,8 @@ public sealed class RtfAuthoredNotePolicyRoundTripTests {
         Assert.Null(source.Settings.NoteMode);
         Assert.Empty(source.Notes);
 
-        string saved = source.ToRtf();
-        RtfDocument reopened = RtfDocument.ParseResult(saved).Document;
+        string saved = source.ToRtf().Value;
+        RtfDocument reopened = RtfDocument.Parse(saved).Document;
         RtfNote added = Assert.Single(reopened.Paragraphs).AddFootnote("1", "Added after save").Note!;
         Assert.Equal(RtfNoteKind.Footnote, added.Kind);
         using WordDocument word = reopened.ToWord();

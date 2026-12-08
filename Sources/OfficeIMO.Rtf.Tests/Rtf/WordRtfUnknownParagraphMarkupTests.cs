@@ -78,7 +78,7 @@ public sealed class WordRtfUnknownParagraphMarkupTests {
         RtfDocument rtf = document.ToRtf(null, out OfficeConversionReport report);
         string diagnostics = string.Join("\n", report.Diagnostics.Select(diagnostic =>
             diagnostic.Code + " " + diagnostic.Message));
-        return (rtf.ToRtf(new RtfSaveOptions { IncludeGenerator = false }), diagnostics);
+        return (rtf.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value, diagnostics);
     }
 
     // Built as unknown markup with inner XML, the way the package holds it when loaded: the Word elements inside stay untyped.

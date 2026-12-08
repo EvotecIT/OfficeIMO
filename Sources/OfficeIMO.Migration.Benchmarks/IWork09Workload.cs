@@ -28,7 +28,7 @@ internal sealed class IWork09Workload : MigrationWorkload {
         _source = IWorkSourceDocument.Load(Input);
         if (operation == "LoadInspect") _projection = _source.ReadPages();
         else if (operation == "ConvertSave") {
-            _converted = _source.ToWordResult(new IWorkConversionOptions {
+            _converted = _source.ToWord(new IWorkConversionOptions {
                 Mode = IWorkConversionMode.EditableOnly,
                 AllowPartialEditableReconstruction = true
             });

@@ -57,9 +57,9 @@ internal sealed record PdfExtendedFormatConversionScenario(
         using var stream = new MemoryStream(source, writable: false);
         return kind switch {
             PdfExtendedFormatConversionKind.AsciiDoc =>
-                Serialize(AsciiDocDocument.ParseResult(Encoding.UTF8.GetString(source)).Document.ToPdf()),
+                Serialize(AsciiDocDocument.Parse(Encoding.UTF8.GetString(source)).Document.ToPdf()),
             PdfExtendedFormatConversionKind.Latex =>
-                Serialize(LatexDocument.ParseResult(Encoding.UTF8.GetString(source)).Document.ToPdf()),
+                Serialize(LatexDocument.Parse(Encoding.UTF8.GetString(source)).Document.ToPdf()),
             PdfExtendedFormatConversionKind.Mhtml => Serialize(MhtmlDocument.Load(stream).ToPdf()),
             PdfExtendedFormatConversionKind.OneNote => Serialize(OneNoteSection.Load(stream).ToPdf()),
             PdfExtendedFormatConversionKind.Odt => Serialize(OdtDocument.Load(stream).ToPdf()),

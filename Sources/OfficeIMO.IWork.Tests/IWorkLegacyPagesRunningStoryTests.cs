@@ -29,7 +29,7 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
         Assert.Equal(string.Empty, Assert.Single(projection.Body.Paragraphs).Text);
         Assert.DoesNotContain(projection.Diagnostics, diagnostic => diagnostic.Code == StoryLoss);
 
-        using var result = source.ToWordResult(PartialConversion());
+        using var result = source.ToWord(PartialConversion());
         using var output = new MemoryStream();
         result.Value.Save(output);
         byte[] savedBytes = output.ToArray();
@@ -85,7 +85,7 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
         Assert.NotEmpty(projection.Body.Paragraphs);
         Assert.Single(projection.Diagnostics, diagnostic => diagnostic.Code == StoryLoss
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
-        using var result = source.ToWordResult(PartialConversion());
+        using var result = source.ToWord(PartialConversion());
         Assert.Single(result.Report.Diagnostics, diagnostic => diagnostic.Code == StoryLoss
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Equal(projection.Body.Paragraphs.Select(paragraph => paragraph.Text),
@@ -111,7 +111,7 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
         Assert.Empty(section.FirstPageFooterContents);
         Assert.Empty(section.EvenPageFooterContents);
         Assert.DoesNotContain(projection.Diagnostics, diagnostic => diagnostic.Code == StoryLoss);
-        using var result = source.ToWordResult(PartialConversion());
+        using var result = source.ToWord(PartialConversion());
         using var output = new MemoryStream();
         result.Value.Save(output);
         output.Position = 0;

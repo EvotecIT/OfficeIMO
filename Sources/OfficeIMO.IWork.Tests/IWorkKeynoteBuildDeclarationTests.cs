@@ -11,14 +11,14 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(43)]
     public void Keynote_selected_build_declarations_require_explicit_partial_conversion(int field) {
         using MemoryStream package = KeynoteWithBuildDeclarations(BytesField(field, Message()));
-        using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(fallback.IsVisualFallback);
         Assert.False(fallback.Projection.HasEditableContent);
         IWorkSourceDeclarationIssue issue = Assert.Single(fallback.Report.SourceDeclarationIssues);
         Assert.Equal(field.ToString(), issue.FieldPath);
         Assert.Equal(IWorkSourceDeclarationIssueKind.UnsupportedField, issue.Kind);
         package.Position = 0;
-        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
+        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
                 AllowPartialEditableReconstruction = true });
         Assert.False(partial.IsVisualFallback);
         Assert.Contains(partial.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_BUILDS_UNSUPPORTED"
@@ -33,7 +33,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_malformed_build_envelope_retains_physical_field_evidence() {
         using MemoryStream package = KeynoteWithBuildDeclarations(
             Message(VarintField(43, 1), BytesField(43, Message())));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         IWorkSourceDeclarationIssue issue = Assert.Single(result.Report.SourceDeclarationIssues);
         Assert.Equal("43", issue.FieldPath);
@@ -44,7 +44,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_unused_slide_builds_do_not_gate_selected_content() {
         using MemoryStream package = KeynoteWithBuildDeclarations(Message(),
             ArchiveRecord(9, 5, Message(BytesField(2, Message()))));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPointResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint();
         Assert.False(result.IsVisualFallback);
         Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_BUILDS_UNSUPPORTED");
     }
