@@ -398,9 +398,13 @@ namespace OfficeIMO.Excel {
                 throw new InvalidOperationException($"Native slicer cache '{requestedCacheName}' was not found with the requested PivotTable binding.");
             }
 
-            string name = ResolveNativeInteractionName(null, "SlicerCache_" + sourceField, ExcelPartRef.Workbook(this)
+            OfficeXmlNode workbook = ExcelPartRef.Workbook(this).Root;
+            string name = ResolveNativeInteractionName(null, "SlicerCache_" + ToDefinedNameText(sourceField), ExcelPartRef.Workbook(this)
                 .PartsOfKind(ExcelPartKind.SlicerCache)
-                .Select(part => part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.Name ?? string.Empty));
+                .Select(part => part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.Name ?? string.Empty)
+                .Concat(workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames")
+                    .Children(OfficeXmlNamespaces.SpreadsheetML, "definedName").ToList()
+                    .Select(definedName => definedName.Attribute("name") ?? string.Empty)));
             PivotXml.CacheField cacheField = GetPivotSourceCacheField(pivotPart, sourceField, out _);
             var items = new PivotXml.TabularSlicerCacheItems();
             int itemCount = cacheField.SharedItems?.ChildElements.Count ?? 0;
@@ -422,6 +426,9 @@ namespace OfficeIMO.Excel {
                 Name = name,
                 SourceName = sourceField
             });
+            // Excel gives every slicer cache a workbook name that evaluates to #N/A.
+            AppendDefinedName(GetOrCreateDefinedNameList(workbook), name, SlicerCacheNameExpression, sheetIndex: null);
+            InvalidateDefinedNameInputs();
             EnsureWorkbookSlicerReference(part);
             EnsurePivotCacheInteractionExtensions(pivotPart, pivot.CacheId, slicer: true, timeline: false);
             return part;

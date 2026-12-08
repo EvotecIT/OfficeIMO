@@ -65,6 +65,8 @@ namespace OfficeIMO.Tests
                     uint stableSalesSheetId = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name!.Value == "Sales").SheetId!.Value;
                     Assert.Equal(2U, stableSalesSheetId);
                     Assert.All(workbookPart.SlicerCacheParts.SelectMany(part => part.SlicerCacheDefinition!.SlicerCachePivotTables!.Elements<X14.SlicerCachePivotTable>()), target => Assert.Equal(stableSalesSheetId, target.TabId!.Value));
+                    Assert.All(workbookPart.SlicerCacheParts, part => Assert.Single(workbookPart.Workbook.DefinedNames!.Elements<DefinedName>(),
+                        name => name.Name == part.SlicerCacheDefinition!.Name && name.Text == "#N/A" && name.LocalSheetId == null));
                     Assert.Single(workbookPart.TimeLineCacheParts);
                 }
                 Assert.Empty(document.ValidateDocument());
@@ -89,6 +91,7 @@ namespace OfficeIMO.Tests
                 Assert.Contains(slicerPivotCache.PivotCacheDefinitionExtensionList!.Elements<PivotCacheDefinitionExtension>(), extension => extension.Uri?.Value == "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}");
                 Assert.True(document.RemovePivotInteraction("SalesFilter"));
                 Assert.Empty(document.SdkSnapshot().WorkbookPart.SlicerCacheParts);
+                Assert.DoesNotContain(document.SdkSnapshot().WorkbookPart.Workbook.DefinedNames?.Elements<DefinedName>() ?? Enumerable.Empty<DefinedName>(), name => name.Text == "#N/A");
                 slicerPivotCache = data.SdkWorksheetPart().PivotTableParts.First().PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
                 Assert.DoesNotContain(slicerPivotCache.PivotCacheDefinitionExtensionList?.Elements<PivotCacheDefinitionExtension>() ?? Enumerable.Empty<PivotCacheDefinitionExtension>(), extension => extension.Uri?.Value == "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}");
                 Assert.Single(document.GetPivotInteractions());
