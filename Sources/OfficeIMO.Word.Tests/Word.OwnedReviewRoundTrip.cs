@@ -45,6 +45,8 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         });
 
         using WordDocument document = WordDocument.Load(fixture);
+        // The fixture tracks changes; these edits are meant to land as plain content.
+        document.TrackChanges = false;
         WordParagraph held = document.AddParagraph("Pending edit");
         if (accept) document.AcceptRevisions();
         else document.RejectRevisions();
