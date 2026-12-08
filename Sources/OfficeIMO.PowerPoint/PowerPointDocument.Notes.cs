@@ -51,8 +51,8 @@ namespace OfficeIMO.PowerPoint {
             if (master == null && !TryAddPackageNotesMaster(package, slides, out master, out masterId, out _, rootedTargets: true)) return null;
             if (themeContent != null) AddNotesMasterTheme(package, master!, themeContent, rootedTargets: true,
                 defaultThemeOwner: addPresentationTheme ? slides.Main : null);
-            if (needsSlide) package.AddRelationship(notes, PowerPointPartRef.SlideRelationshipType, slidePart, id: NewRelationshipId());
-            if (needsMaster) package.AddRelationship(notes, NotesMasterRelationshipType, master!, id: NewRelationshipId());
+            if (needsSlide) package.AddRelationship(notes, PowerPointPartRef.SlideRelationshipType, slidePart, id: OfficeOpcEditablePackage.RandomRelationshipId());
+            if (needsMaster) package.AddRelationship(notes, NotesMasterRelationshipType, master!, id: OfficeOpcEditablePackage.RandomRelationshipId());
             EnsureNotesMasterId(slides.Presentation, masterId!);
             if (emptyNotes) {
                 OfficeXmlTree blank = OfficeXmlTree.Create(package.Namespaces, OfficeXmlNamespaces.PresentationML, "notes", 32);
@@ -102,7 +102,7 @@ namespace OfficeIMO.PowerPoint {
             string masterPart = NextPartName(package, NotesMasterContentType, "/ppt/notesMasters/notesMaster", ".xml");
             package.CreateBinaryPart(masterPart, NotesMasterContentType, CreateDefaultNotesMaster());
             relationship = package.AddRelationship(slides.Main, NotesMasterRelationshipType,
-                rootedTargets ? masterPart : OfficeOpcPartNames.GetRelativeTarget(slides.Main, masterPart), id: NewRelationshipId());
+                rootedTargets ? masterPart : OfficeOpcPartNames.GetRelativeTarget(slides.Main, masterPart), id: OfficeOpcEditablePackage.RandomRelationshipId());
             AddNotesMasterTheme(package, masterPart, themeContent, rootedTargets,
                 defaultThemeOwner: addedPresentationTheme ? slides.Main : null);
             EnsureNotesMasterId(slides.Presentation, relationship);
@@ -125,7 +125,7 @@ namespace OfficeIMO.PowerPoint {
                 string theme = NextPartName(package, ThemeContentType, PartDirectory(owner) + "theme/theme", ".xml");
                 package.CreateBinaryPart(theme, ThemeContentType, content);
                 package.AddRelationship(owner, PowerPointPartRef.ThemeRelationshipType,
-                    rootedTargets ? theme : OfficeOpcPartNames.GetRelativeTarget(owner, theme), id: NewRelationshipId());
+                    rootedTargets ? theme : OfficeOpcPartNames.GetRelativeTarget(owner, theme), id: OfficeOpcEditablePackage.RandomRelationshipId());
             }
         }
 
@@ -141,8 +141,5 @@ namespace OfficeIMO.PowerPoint {
             added.SetAttribute(r, "id", relationship);
             return added;
         }
-
-        // A random relationship id: R and sixteen hex digits.
-        internal static string NewRelationshipId() => OfficeOpcEditablePackage.RandomRelationshipId();
     }
 }

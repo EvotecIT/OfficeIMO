@@ -35,8 +35,7 @@ using OfficeIMO.Word;
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
 WordDocument.SignPackage("report.docx", security, signingCertificate);
 
-using WordDocument signed = WordDocument.Load("report.docx");
-WordSignatureValidationReport validation = signed.ValidateSignatures(security);
+OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatures("report.docx", security);
 ```
 
 `OfficeIMO.Pdf` accepts it through `PdfCmsExternalSigner` and

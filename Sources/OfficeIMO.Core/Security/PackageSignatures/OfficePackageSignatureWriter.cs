@@ -104,21 +104,24 @@ namespace OfficeIMO.Security {
             IOfficeSecurityProvider securityProvider,
             OfficePackageSigningOptions? options = null) {
             options ??= new OfficePackageSigningOptions();
-            if (string.IsNullOrWhiteSpace(filePath)) return Failed(filePath ?? string.Empty, "A package path is required.");
+            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            ArgumentNullException.ThrowIfNull(certificate);
+            ArgumentNullException.ThrowIfNull(securityProvider);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxPackageParts, nameof(options.MaxPackageParts));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxPackageBytes, nameof(options.MaxPackageBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxPartBytes, nameof(options.MaxPartBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTotalDigestBytes, nameof(options.MaxTotalDigestBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxSignedReferences, nameof(options.MaxSignedReferences));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxSignatureBytes, nameof(options.MaxSignatureBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxCertificates, nameof(options.MaxCertificates));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxCertificateBytes, nameof(options.MaxCertificateBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTotalCertificateBytes, nameof(options.MaxTotalCertificateBytes));
+            if (!certificate.HasPrivateKey) {
+                throw new ArgumentException("The signing certificate must include a private key.", nameof(certificate));
+            }
 
             string fullPath = Path.GetFullPath(filePath);
-            if (!File.Exists(fullPath)) return Failed(fullPath, "The package file does not exist.");
-            if (certificate == null) return Failed(fullPath, "A signing certificate is required.");
-            if (securityProvider == null) return Failed(fullPath, "An OfficeIMO security provider is required.");
-            if (options.MaxPackageParts <= 0) return Failed(fullPath, "MaxPackageParts must be greater than zero.");
-            if (options.MaxPackageBytes <= 0) return Failed(fullPath, "MaxPackageBytes must be greater than zero.");
-            if (options.MaxPartBytes <= 0) return Failed(fullPath, "MaxPartBytes must be greater than zero.");
-            if (options.MaxTotalDigestBytes <= 0) return Failed(fullPath, "MaxTotalDigestBytes must be greater than zero.");
-            if (options.MaxSignedReferences <= 0) return Failed(fullPath, "MaxSignedReferences must be greater than zero.");
-            if (options.MaxSignatureBytes <= 0) return Failed(fullPath, "MaxSignatureBytes must be greater than zero.");
-            if (options.MaxCertificates <= 0) return Failed(fullPath, "MaxCertificates must be greater than zero.");
-            if (options.MaxCertificateBytes <= 0) return Failed(fullPath, "MaxCertificateBytes must be greater than zero.");
-            if (options.MaxTotalCertificateBytes <= 0) return Failed(fullPath, "MaxTotalCertificateBytes must be greater than zero.");
+            if (!File.Exists(fullPath)) throw new FileNotFoundException("The package file does not exist.", fullPath);
             long packageLength = new FileInfo(fullPath).Length;
             if (packageLength > options.MaxPackageBytes) {
                 return Failed(fullPath, "The package exceeds the " + options.MaxPackageBytes + " byte signing limit.");
@@ -126,7 +129,6 @@ namespace OfficeIMO.Security {
 
             string stagingPath = string.Empty;
             try {
-                if (!certificate.HasPrivateKey) return Failed(fullPath, "The signing certificate must include a private key.");
                 IReadOnlyList<X509Certificate2> signingCertificates = ValidateSigningCertificates(certificate, options);
 
                 stagingPath = OfficeFileCommit.CreateStagingPath(fullPath);

@@ -287,7 +287,7 @@ namespace OfficeIMO.PowerPoint {
                     partName = NextPartName(package, MasterThemeContentType, PartDirectory(master.Name) + "theme/theme", ".xml");
                     OfficeXmlTree tree = package.CreateXmlPart(partName, MasterThemeContentType, ThemeNamespace, "theme");
                     try {
-                        package.AddRelationship(master.Name, PowerPointPartRef.ThemeRelationshipType, partName, id: NewRelationshipId());
+                        package.AddRelationship(master.Name, PowerPointPartRef.ThemeRelationshipType, partName, id: OfficeOpcEditablePackage.RandomRelationshipId());
                     } catch {
                         package.DeletePart(partName);
                         throw;

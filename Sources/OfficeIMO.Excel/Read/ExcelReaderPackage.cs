@@ -44,7 +44,12 @@ namespace OfficeIMO.Excel {
                 }
                 using OfficePooledBytes bytes = package.ReadPart(workbookName);
                 byte[] markup = bytes.Array.AsSpan(0, bytes.Length).ToArray();
-                OfficeXmlNode workbook = ParseRoot(markup, package.Namespaces, limits?.CancellationToken ?? default);
+                OfficeXmlNode workbook;
+                try {
+                    workbook = ParseRoot(markup, package.Namespaces, limits?.CancellationToken ?? default);
+                } catch (Exception ex) when (ExcelPackagePartFailure.Record(ex, workbookName)) {
+                    throw;
+                }
                 if (!workbook.Is(Spreadsheet, "workbook")) throw new InvalidDataException("Workbook is null.");
                 // Resolve the workbook relationship set before the immutable view is shared.
                 foreach (OfficeOpcRelationship relationship in package.GetRelationships(workbookName)) {
@@ -118,7 +123,7 @@ namespace OfficeIMO.Excel {
             string? name = FindWorkbookPart(ExcelReadWorkbookParts.Styles);
             if (name == null) return default;
             using Stream stream = Parts.OpenPart(name!, int.MaxValue, cancellationToken);
-            return ReadPartRoot(stream, cancellationToken);
+            return ReadPartRoot(stream, cancellationToken, partName: name);
         }
 
         internal RichValueErrorLookup ReadRichValueErrors(ExcelReaderOptions options) {
@@ -132,17 +137,20 @@ namespace OfficeIMO.Excel {
             }
             OfficeXmlNode Read(string name) {
                 using Stream stream = Parts.OpenPart(name, limit, options.CancellationToken, limitName: nameof(ExcelReaderOptions.MaxMetadataPartBytes));
-                return ReadPartRoot(stream, options.CancellationToken, limit);
+                return ReadPartRoot(stream, options.CancellationToken, limit, partName: name);
             }
             return RichValueErrorLookup.FromRoots(Read(metadata), Read(values), Read(structures));
         }
 
         internal static OfficeXmlNode ReadPartRoot(Stream stream, CancellationToken cancellationToken, int? maximumBytes = null,
-            bool validateMarkup = false, bool allowEmpty = false) {
+            bool validateMarkup = false, bool allowEmpty = false, string? partName = null) {
             byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, maximumBytes);
-            return allowEmpty && bytes.Length == 0
-                ? default
-                : ParseRoot(bytes, new OfficeXmlNamespaces.Table(), cancellationToken, validateMarkup);
+            if (allowEmpty && bytes.Length == 0) return default;
+            try {
+                return ParseRoot(bytes, new OfficeXmlNamespaces.Table(), cancellationToken, validateMarkup);
+            } catch (XmlException ex) when (partName != null && ExcelPackagePartFailure.Record(ex, partName)) {
+                throw;
+            }
         }
 
         private static OfficeXmlNode ParseRoot(byte[] bytes, OfficeXmlNamespaces.Table namespaces, CancellationToken cancellationToken,
@@ -237,7 +245,7 @@ namespace OfficeIMO.Excel {
         internal OfficeXmlNode ReadTableRoot(string name, ExcelReaderOptions options) {
             using Stream stream = Parts.OpenPart(name, options.MaxMetadataPartBytes, options.CancellationToken,
                 limitName: nameof(ExcelReaderOptions.MaxMetadataPartBytes));
-            OfficeXmlNode root = ReadPartRoot(stream, options.CancellationToken, options.MaxMetadataPartBytes, allowEmpty: true);
+            OfficeXmlNode root = ReadPartRoot(stream, options.CancellationToken, options.MaxMetadataPartBytes, allowEmpty: true, partName: name);
             if (root.Exists && !root.Is(Spreadsheet, "table")) {
                 throw new InvalidDataException($"The table part '{name}' has an unexpected XML root '{root.LocalName}'.");
             }

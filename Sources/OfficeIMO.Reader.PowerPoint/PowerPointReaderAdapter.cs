@@ -25,12 +25,10 @@ internal static class PowerPointReaderAdapter {
             if (file != null) return ReadDocument(file, path, readerOptions, options, cancellationToken);
             if (streamText) return ReadSharedSnapshot(path, readerOptions, options, cancellationToken);
         }
-        return ReadModel(path, readerOptions, options, cancellationToken);
+        using PowerPointDocument presentation = Load(path, readerOptions, cancellationToken);
+        return Project(presentation, path, readerOptions, options, cancellationToken);
     }
 
-    // The methods that build the presentation model stay apart from the ones above, and are not inlined, so a
-    // streamed read finishes without the JIT compiling the model path.
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static OfficeDocumentReadResult ReadSharedSnapshot(string path, ReaderOptions readerOptions, ReaderPowerPointOptions options,
         CancellationToken cancellationToken) {
         using var shared = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -42,23 +40,10 @@ internal static class PowerPointReaderAdapter {
         return ReadDocument(snapshot, path, readerOptions, options, cancellationToken);
     }
 
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static OfficeDocumentReadResult ReadModel(string path, ReaderOptions readerOptions, ReaderPowerPointOptions options,
-        CancellationToken cancellationToken) {
-        using PowerPointDocument presentation = Load(path, readerOptions, cancellationToken);
-        return Project(presentation, path, readerOptions, options, cancellationToken);
-    }
-
     internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? sourceName, ReaderOptions readerOptions, ReaderPowerPointOptions options, CancellationToken cancellationToken) {
         string name = string.IsNullOrWhiteSpace(sourceName) ? "presentation.pptx" : sourceName!;
         if (PowerPointStreamingTextReader.Applies(readerOptions) && !IsLegacySourceName(sourceName)
             && PowerPointStreamingTextReader.TryRead(stream, name, readerOptions, options, cancellationToken) is { } streamed) return streamed;
-        return ReadModel(stream, sourceName, name, readerOptions, options, cancellationToken);
-    }
-
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static OfficeDocumentReadResult ReadModel(Stream stream, string? sourceName, string name, ReaderOptions readerOptions,
-        ReaderPowerPointOptions options, CancellationToken cancellationToken) {
         using PowerPointDocument presentation = Load(stream, sourceName, readerOptions, cancellationToken);
         return Project(presentation, name, readerOptions, options, cancellationToken);
     }

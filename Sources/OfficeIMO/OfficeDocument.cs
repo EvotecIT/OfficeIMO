@@ -67,9 +67,6 @@ public static partial class OfficeDocument {
         cancellationToken.ThrowIfCancellationRequested();
         if (settings.PackageSignatures != null) result.PackageSignatures = OfficePackageSignatureService.Inspect(source, settings.PackageSignatures);
         if (settings.VbaSignatures != null) result.VbaSignatures = OfficeVbaSignatureService.Inspect(source, settings.VbaSignatures);
-        if (settings.WordMacroSignatures != null) result.WordMacroSignatures = settings.SecurityProvider == null
-            ? WordDocument.InspectMacroProjectSignatures(source, settings.WordMacroSignatures)
-            : WordDocument.InspectMacroProjectSignatures(source, settings.SecurityProvider, settings.WordMacroSignatures);
         cancellationToken.ThrowIfCancellationRequested();
         if (settings.IncludeSummary) {
             using var input = File.OpenRead(source);

@@ -49,10 +49,6 @@ public sealed class OfficeInspectOptions {
     public OfficePackageSignatureInspectionOptions? PackageSignatures { get; set; }
     /// <summary>Inspects VBA signature metadata when supplied.</summary>
     public OfficeVbaSignatureInspectionOptions? VbaSignatures { get; set; }
-    /// <summary>Inspects Word macro project signature evidence when supplied.</summary>
-    public WordMacroProjectSignatureInspectionOptions? WordMacroSignatures { get; set; }
-    /// <summary>Optional cryptographic provider for Word macro signature evidence; no provider is selected implicitly.</summary>
-    public IOfficeSecurityProvider? SecurityProvider { get; set; }
 
     private static ReaderOptions CreateReaderOptions() {
         ReaderOptions options = ReaderOptions.CreateSafeIngestion();

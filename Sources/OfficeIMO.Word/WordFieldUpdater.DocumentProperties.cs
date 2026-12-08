@@ -95,7 +95,7 @@ internal static partial class WordFieldUpdater {
     }
 
     private static KeyValuePair<string, string> ReadFieldVariable(WordDocument document, string variableName, bool includePendingProperties) {
-        if (includePendingProperties || document.HasLoadedDocumentVariables || document._ownedModel == null) {
+        if (includePendingProperties || document.HasLoadedDocumentVariables) {
             return document.DocumentVariables.FirstOrDefault(pair =>
                 string.Equals(pair.Key, variableName, StringComparison.OrdinalIgnoreCase));
         }

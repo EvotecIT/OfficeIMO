@@ -113,7 +113,7 @@ namespace OfficeIMO.PowerPoint {
             List<CopiedSlidePart>? copies = PlanDuplicatedPartGraph(package, original.TargetPart.Name, destination, contentType);
             if (copies == null) return null;
             return () => {
-                string id = isChart ? LegacyPptImportParts.SmallestFreeRelationshipId(package, owner.Name) : NewRelationshipId();
+                string id = isChart ? LegacyPptImportParts.SmallestFreeRelationshipId(package, owner.Name) : OfficeOpcEditablePackage.RandomRelationshipId();
                 WriteDuplicatedSlideParts(package, copies);
                 package.AddRelationship(owner.Name, type, destination, id: id);
                 RememberOpaqueCopies(copies);

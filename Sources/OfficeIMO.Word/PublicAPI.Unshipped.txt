@@ -367,9 +367,7 @@ OfficeIMO.Word.WordTextBox.FillColor.set -> void
 *REMOVED*OfficeIMO.Word.WordWatermark.ColorHex.get -> string!
 *REMOVED*OfficeIMO.Word.WordWatermark.ColorHex.set -> void
 *REMOVED*static OfficeIMO.Word.WordDocument.FindAndReplace(System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>! paragraphs, string! textToFind, string! textToReplace, System.StringComparison stringComparison = System.StringComparison.OrdinalIgnoreCase) -> int
-static OfficeIMO.Word.WordDocument.SignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options) -> OfficeIMO.Security.OfficePackageSigningResult!
 *REMOVED*static OfficeIMO.Word.WordDocument.SignPackageSignature(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options = null) -> OfficeIMO.Security.OfficePackageSigningResult!
-static OfficeIMO.Word.WordDocument.TrySignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options) -> OfficeIMO.Security.OfficePackageSigningResult!
 *REMOVED*static OfficeIMO.Word.WordDocument.TrySignPackageSignature(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options = null) -> OfficeIMO.Security.OfficePackageSigningResult!
 *REMOVED*static OfficeIMO.Word.WordDocument.ValidatePackageSignatures(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Security.OfficePackageSignatureValidationOptions? options = null) -> OfficeIMO.Security.OfficePackageSignatureValidationReport!
 static OfficeIMO.Word.WordDocument.ValidateSignatures(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Security.OfficePackageSignatureValidationOptions? options = null) -> OfficeIMO.Security.OfficePackageSignatureValidationReport!
@@ -679,8 +677,6 @@ OfficeIMO.Word.WordSearchResult.Ranges.get -> System.Collections.Generic.IReadOn
 *REMOVED*OfficeIMO.Word.WordSignedDocumentSavePolicy.Block = 0 -> OfficeIMO.Word.WordSignedDocumentSavePolicy
 OfficeIMO.Word.WordImageOptimizationOptions.SignatureMutationPolicy.get -> OfficeIMO.OfficeSignatureMutationPolicy
 OfficeIMO.Word.WordImageOptimizationOptions.SignatureMutationPolicy.set -> void
-OfficeIMO.Word.WordMacroProjectSigningOptions.SignatureMutationPolicy.get -> OfficeIMO.OfficeSignatureMutationPolicy
-OfficeIMO.Word.WordMacroProjectSigningOptions.SignatureMutationPolicy.set -> void
 OfficeIMO.Word.WordSaveOptions.SignatureMutationPolicy.get -> OfficeIMO.OfficeSignatureMutationPolicy
 OfficeIMO.Word.WordSaveOptions.SignatureMutationPolicy.set -> void
 OfficeIMO.Word.WordDocumentMergeOptions.StyleConflictMode.get -> OfficeIMO.Word.WordStyleConflictMode
@@ -811,12 +807,7 @@ OfficeIMO.Word.WordLineFluent
 OfficeIMO.Word.WordListFluent
 OfficeIMO.Word.WordListLevelFluent
 OfficeIMO.Word.WordLoadOptionsFluent
-OfficeIMO.Word.WordMacroProjectSignatureInspectionOptionsFluent
-OfficeIMO.Word.WordMacroProjectSignatureValidationOptionsFluent
-OfficeIMO.Word.WordMacroProjectSigningOptionsFluent
 OfficeIMO.Word.WordMarginsFluent
-OfficeIMO.Word.WordPackageCertificateStoreOptionsFluent
-OfficeIMO.Word.WordPackageSigningOptionsFluent
 OfficeIMO.Word.WordPageNumberFluent
 OfficeIMO.Word.WordPageNumberSettingsFluent
 OfficeIMO.Word.WordPageSetupFluent
@@ -834,7 +825,6 @@ OfficeIMO.Word.WordSetFieldFluent
 OfficeIMO.Word.WordSettingsFluent
 OfficeIMO.Word.WordShapeFluent
 OfficeIMO.Word.WordShapeGroupItemFluent
-OfficeIMO.Word.WordSignatureValidationOptionsFluent
 OfficeIMO.Word.WordSmartArtNodeFluent
 OfficeIMO.Word.WordStructuredDocumentTagFluent
 OfficeIMO.Word.WordStyleFluent
@@ -970,44 +960,6 @@ static OfficeIMO.Word.WordLoadOptionsFluent.PackageSecurity(this OfficeIMO.Word.
 static OfficeIMO.Word.WordLoadOptionsFluent.Password(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, string? value) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.PersistenceMode(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.ReportUnsupportedContent(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, bool value = true) -> OfficeIMO.Word.WordLoadOptions!
-static OfficeIMO.Word.WordMacroProjectSignatureInspectionOptionsFluent.CmsVerification(this OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions! wordMacroProjectSignatureInspectionOptions, System.Action<OfficeIMO.Security.CmsVerificationOptions!>! configure) -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions!
-static OfficeIMO.Word.WordMacroProjectSignatureInspectionOptionsFluent.MaxMacroProjectBytes(this OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions! wordMacroProjectSignatureInspectionOptions, long value) -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions!
-static OfficeIMO.Word.WordMacroProjectSignatureInspectionOptionsFluent.MaxRelationships(this OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions! wordMacroProjectSignatureInspectionOptions, int value) -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions!
-static OfficeIMO.Word.WordMacroProjectSignatureInspectionOptionsFluent.MaxSignatureBytes(this OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions! wordMacroProjectSignatureInspectionOptions, long value) -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions!
-static OfficeIMO.Word.WordMacroProjectSignatureInspectionOptionsFluent.MaxTotalSignatureBytes(this OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions! wordMacroProjectSignatureInspectionOptions, long value) -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions!
-static OfficeIMO.Word.WordMacroProjectSignatureInspectionOptionsFluent.PackageSecurity(this OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions! wordMacroProjectSignatureInspectionOptions, System.Action<OfficeIMO.OfficePackageSecurityOptions!>! configure) -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions!
-static OfficeIMO.Word.WordMacroProjectSignatureInspectionOptionsFluent.ValidateCms(this OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions! wordMacroProjectSignatureInspectionOptions, bool value = true) -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions!
-static OfficeIMO.Word.WordMacroProjectSignatureValidationOptionsFluent.Inspection<TSelf>(this TSelf! wordMacroProjectSignatureValidationOptions, System.Action<OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions!>! configure) -> TSelf!
-static OfficeIMO.Word.WordMacroProjectSignatureValidationOptionsFluent.RequireTimestamp<TSelf>(this TSelf! wordMacroProjectSignatureValidationOptions, bool value = true) -> TSelf!
-static OfficeIMO.Word.WordMacroProjectSignatureValidationOptionsFluent.RequireV3Signature<TSelf>(this TSelf! wordMacroProjectSignatureValidationOptions, bool value = true) -> TSelf!
-static OfficeIMO.Word.WordMacroProjectSigningOptionsFluent.MaxToolOutputCharacters(this OfficeIMO.Word.WordMacroProjectSigningOptions! wordMacroProjectSigningOptions, int value) -> OfficeIMO.Word.WordMacroProjectSigningOptions!
-static OfficeIMO.Word.WordMacroProjectSigningOptionsFluent.OfficeSipsDirectory(this OfficeIMO.Word.WordMacroProjectSigningOptions! wordMacroProjectSigningOptions, string? value) -> OfficeIMO.Word.WordMacroProjectSigningOptions!
-static OfficeIMO.Word.WordMacroProjectSigningOptionsFluent.SignToolPath(this OfficeIMO.Word.WordMacroProjectSigningOptions! wordMacroProjectSigningOptions, string? value) -> OfficeIMO.Word.WordMacroProjectSigningOptions!
-static OfficeIMO.Word.WordMacroProjectSigningOptionsFluent.SignatureMutationPolicy(this OfficeIMO.Word.WordMacroProjectSigningOptions! wordMacroProjectSigningOptions, OfficeIMO.OfficeSignatureMutationPolicy value) -> OfficeIMO.Word.WordMacroProjectSigningOptions!
-static OfficeIMO.Word.WordMacroProjectSigningOptionsFluent.StoreLocation(this OfficeIMO.Word.WordMacroProjectSigningOptions! wordMacroProjectSigningOptions, System.Security.Cryptography.X509Certificates.StoreLocation value) -> OfficeIMO.Word.WordMacroProjectSigningOptions!
-static OfficeIMO.Word.WordMacroProjectSigningOptionsFluent.StoreName(this OfficeIMO.Word.WordMacroProjectSigningOptions! wordMacroProjectSigningOptions, System.Security.Cryptography.X509Certificates.StoreName value) -> OfficeIMO.Word.WordMacroProjectSigningOptions!
-static OfficeIMO.Word.WordMacroProjectSigningOptionsFluent.TimestampAuthorityUrl(this OfficeIMO.Word.WordMacroProjectSigningOptions! wordMacroProjectSigningOptions, System.Uri? value) -> OfficeIMO.Word.WordMacroProjectSigningOptions!
-static OfficeIMO.Word.WordMacroProjectSigningOptionsFluent.ToolTimeout(this OfficeIMO.Word.WordMacroProjectSigningOptions! wordMacroProjectSigningOptions, System.TimeSpan value) -> OfficeIMO.Word.WordMacroProjectSigningOptions!
-static OfficeIMO.Word.WordPackageCertificateStoreOptionsFluent.IncludeInvalidCertificates(this OfficeIMO.Word.WordPackageCertificateStoreOptions! wordPackageCertificateStoreOptions, bool value = true) -> OfficeIMO.Word.WordPackageCertificateStoreOptions!
-static OfficeIMO.Word.WordPackageCertificateStoreOptionsFluent.RequirePrivateKey(this OfficeIMO.Word.WordPackageCertificateStoreOptions! wordPackageCertificateStoreOptions, bool value = true) -> OfficeIMO.Word.WordPackageCertificateStoreOptions!
-static OfficeIMO.Word.WordPackageCertificateStoreOptionsFluent.StoreLocation(this OfficeIMO.Word.WordPackageCertificateStoreOptions! wordPackageCertificateStoreOptions, System.Security.Cryptography.X509Certificates.StoreLocation value) -> OfficeIMO.Word.WordPackageCertificateStoreOptions!
-static OfficeIMO.Word.WordPackageCertificateStoreOptionsFluent.StoreName(this OfficeIMO.Word.WordPackageCertificateStoreOptions! wordPackageCertificateStoreOptions, System.Security.Cryptography.X509Certificates.StoreName value) -> OfficeIMO.Word.WordPackageCertificateStoreOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.AdditionalCertificates(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, System.Collections.Generic.IReadOnlyCollection<System.Security.Cryptography.X509Certificates.X509Certificate2!>? value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.HashAlgorithm(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, string! value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.IncludePackageRelationships(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, bool value = true) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.IncludePartRelationships(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, bool value = true) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.MaxCertificateBytes(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, long value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.MaxCertificates(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, int value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.MaxPackageBytes(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, long value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.MaxPackageParts(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, int value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.MaxPartBytes(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, long value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.MaxSignatureBytes(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, long value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.MaxSignedReferences(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, int value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.MaxTotalCertificateBytes(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, long value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.MaxTotalDigestBytes(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, long value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.PartUris(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, System.Collections.Generic.IReadOnlyCollection<string!>? value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.SignatureId(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, string? value) -> OfficeIMO.Word.WordPackageSigningOptions!
-static OfficeIMO.Word.WordPackageSigningOptionsFluent.SigningTime(this OfficeIMO.Word.WordPackageSigningOptions! wordPackageSigningOptions, System.DateTimeOffset? value) -> OfficeIMO.Word.WordPackageSigningOptions!
 static OfficeIMO.Word.WordPageNumberSettingsFluent.NumberingFormat(this OfficeIMO.Word.WordPageNumberSettings! wordPageNumberSettings, OfficeIMO.Word.WordNumberFormat? value) -> OfficeIMO.Word.WordPageNumberSettings!
 static OfficeIMO.Word.WordPageNumberSettingsFluent.StartNumber(this OfficeIMO.Word.WordPageNumberSettings! wordPageNumberSettings, int? value) -> OfficeIMO.Word.WordPageNumberSettings!
 static OfficeIMO.Word.WordPageSetupFluent.DifferentFirstPage(this OfficeIMO.Word.WordPageSetup! wordPageSetup, bool value = true) -> OfficeIMO.Word.WordPageSetup!
@@ -1044,22 +996,6 @@ static OfficeIMO.Word.WordSaveOptionsFluent.Password(this OfficeIMO.Word.WordSav
 static OfficeIMO.Word.WordSaveOptionsFluent.SignatureMutationPolicy(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, OfficeIMO.OfficeSignatureMutationPolicy value) -> OfficeIMO.Word.WordSaveOptions!
 static OfficeIMO.Word.WordShapeGroupItemFluent.FillColor(this OfficeIMO.Word.WordShapeGroupItem! wordShapeGroupItem, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordShapeGroupItem!
 static OfficeIMO.Word.WordShapeGroupItemFluent.StrokeColor(this OfficeIMO.Word.WordShapeGroupItem! wordShapeGroupItem, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordShapeGroupItem!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.CertificateValidation(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, System.Action<OfficeIMO.Security.CertificateValidationOptions!>! configure) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxCertificateBytes(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, long value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxCertificates(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, int value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxPackageBytes(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, long value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxPackageParts(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, int value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxPartBytes(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, long value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxSignatureBytes(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, long value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxSignatureParts(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, int value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxSignedReferences(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, int value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxTimestampBytes(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, long value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxTimestampTokens(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, int value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxTotalCertificateBytes(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, long value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.MaxTotalDigestBytes(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, long value) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.TimestampCertificateValidation(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, System.Action<OfficeIMO.Security.CertificateValidationOptions!>! configure) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.ValidateCryptographicSignature(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, bool value = true) -> OfficeIMO.Word.WordSignatureValidationOptions!
-static OfficeIMO.Word.WordSignatureValidationOptionsFluent.ValidateTimestamps(this OfficeIMO.Word.WordSignatureValidationOptions! wordSignatureValidationOptions, bool value = true) -> OfficeIMO.Word.WordSignatureValidationOptions!
 static OfficeIMO.Word.WordSmartArtNodeFluent.Text(this OfficeIMO.Word.WordSmartArtNode! wordSmartArtNode, string! value) -> OfficeIMO.Word.WordSmartArtNode!
 static OfficeIMO.Word.WordStyleFluent.AvoidWidowAndOrphan(this OfficeIMO.Word.WordStyle! wordStyle, bool? value = true) -> OfficeIMO.Word.WordStyle!
 static OfficeIMO.Word.WordStyleFluent.BasedOnStyleId(this OfficeIMO.Word.WordStyle! wordStyle, string? value) -> OfficeIMO.Word.WordStyle!
@@ -2747,6 +2683,252 @@ static OfficeIMO.Word.WordComparisonOptionsFluent.TrackReviewFindings(this Offic
 static OfficeIMO.Word.WordComparisonOptionsFluent.TrackTextFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordDocumentComparer.Compare(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocument! target, string? outputPath = null, OfficeIMO.Word.WordComparisonOptions? options = null) -> OfficeIMO.Word.WordComparisonResult!
 static OfficeIMO.Word.WordDocumentComparer.Compare(string! sourcePath, string! targetPath, string? outputPath = null, OfficeIMO.Word.WordComparisonOptions? options = null) -> OfficeIMO.Word.WordComparisonResult!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.ToolTimeout.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxTotalCertificateBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.SignedRelationshipSelectorCount.get -> int
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.MaxMacroProjectBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.SignedPartCount.get -> int
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.ValidateCryptographicSignature.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationResult.ContentBindingStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxCertificateBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxCertificateBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.SignedPartCoverageStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationOptions.Inspection.get -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.ValidateCms.get -> bool
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxPackageBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.Succeeded.get -> bool
+*REMOVED*OfficeIMO.Word.WordSigningCapability.IsSupported.get -> bool
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.SignatureCount.get -> int
+*REMOVED*OfficeIMO.Word.WordPackageSigningException
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxPackageParts.get -> int
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.IncludePartRelationships.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.MacroProjectSha256.get -> string?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.OfficeSipsDirectory.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningException.Result.get -> OfficeIMO.Word.WordMacroProjectSigningResult!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationFinding.State.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*const OfficeIMO.Word.WordPackageSigningOptions.Sha256HashAlgorithm = "http://www.w3.org/2001/04/xmlenc#sha256" -> string!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.Uri.get -> string!
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.TimestampTokens.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Security.Rfc3161TimestampVerificationResult!>!
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.HashAlgorithm.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxTotalDigestBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.StoreLocation.get -> System.Security.Cryptography.X509Certificates.StoreLocation
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordSignatureValidationFinding!>!
+*REMOVED*static OfficeIMO.Word.WordSigningCapabilities.MacroProject.get -> OfficeIMO.Word.WordSigningCapability!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxCertificates.get -> int
+*REMOVED*OfficeIMO.Word.WordSignatureValidationFinding
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.TimestampAuthorityUrl.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningResult.ValidationResult.get -> OfficeIMO.Word.WordMacroProjectSignatureValidationResult?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationOptions.WordMacroProjectSignatureValidationOptions() -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.RelationshipType.get -> string!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordMacroProjectSignatureFinding!>!
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.PartUris.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxTotalDigestBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.MaxRelationships.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxPartBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.IsSupported.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureFinding.Message.get -> string!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxSignedReferences.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxPartBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxTimestampBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxPackageParts.get -> int
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.SignatureInfo.get -> OfficeIMO.Word.WordSignatureInfo!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.PackageStructureStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.SignedContentDigestAlgorithmOid.get -> string?
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.HasSignatures.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationResult.IsSupported.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.CertificateChainStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxSignatureBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxPackageBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordDocument.ValidateSignatures(OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Word.WordSignatureValidationOptions? options = null) -> OfficeIMO.Word.WordSignatureValidationReport!
+*REMOVED*static OfficeIMO.Word.WordDocument.SignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, string! certificateThumbprint, OfficeIMO.Word.WordPackageCertificateStoreOptions? certificateOptions = null, OfficeIMO.Word.WordPackageSigningOptions? signingOptions = null) -> OfficeIMO.Word.WordPackageSigningResult!
+*REMOVED*static OfficeIMO.Word.WordSignatureValidationReport.From(OfficeIMO.Word.WordSignatureInfo! signatureInfo) -> OfficeIMO.Word.WordSignatureValidationReport!
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.HashAlgorithm.get -> string!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.SignerThumbprint.get -> string?
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.CryptographicStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordMacroProjectSignatureFinding!>!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.HasV3Signature.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.SignedContentDigest.get -> byte[]?
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxPackageParts.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions.StoreLocation.get -> System.Security.Cryptography.X509Certificates.StoreLocation
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.Length.get -> long
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.TimestampStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxSignatureBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.SignToolPath.get -> string?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationResult.SignatureInfo.get -> OfficeIMO.Word.WordMacroProjectSignatureInfo!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordSignatureValidationFinding!>!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationFinding.ReferenceUri.get -> string?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.Signatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordMacroProjectSignaturePartInfo!>!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningResult.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordMacroProjectSignatureFinding!>!
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.CertificateValidation.get -> OfficeIMO.Security.CertificateValidationResult?
+*REMOVED*OfficeIMO.Word.WordSignatureValidationState.Unsupported = 4 -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.CryptographicStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*static OfficeIMO.Word.WordDocument.SignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! certificate, OfficeIMO.Word.WordPackageSigningOptions? options = null) -> OfficeIMO.Word.WordPackageSigningResult!
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.RevocationStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxTimestampTokens.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.FilePath.get -> string!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.TimestampStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxTotalCertificateBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.FilePath.get -> string!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningResult
+*REMOVED*static OfficeIMO.Word.WordSigningCapabilities.Package.get -> OfficeIMO.Word.WordSigningCapability!
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.CryptographicStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxPackageParts.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.SignatureAlgorithmOid.get -> string?
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxCertificates.set -> void
+*REMOVED*OfficeIMO.Word.WordSigningCapabilities
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.PartUris.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningException
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxSignatureParts.get -> int
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.WordPackageSigningOptions() -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.CertificateValidation.get -> OfficeIMO.Security.CertificateValidationOptions!
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions.StoreName.get -> System.Security.Cryptography.X509Certificates.StoreName
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.IncludePartRelationships.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.CmsVerification.get -> OfficeIMO.Security.CmsVerificationOptions!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.RevocationStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureFinding.State.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.SignatureId.get -> string?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.IsMacroEnabledFormat.get -> bool
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxCertificates.get -> int
+*REMOVED*OfficeIMO.Word.WordSignatureValidationState.Passed = 1 -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.SigningTime.get -> System.DateTimeOffset?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningResult.IsSupported.get -> bool
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions.StoreLocation.set -> void
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.TimestampStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationResult
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.ValidateCryptographicSignature.get -> bool
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.IsValidUnderPolicy.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.OfficeSipsDirectory.get -> string?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationResult.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordMacroProjectSignatureFinding!>!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.MacroProjectLength.get -> long?
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxPackageBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.TimestampAuthorityUrl.get -> System.Uri?
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions.StoreName.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.ToolTimeout.get -> System.TimeSpan
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.SignedPartDigestStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxTotalCertificateBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.StoreName.set -> void
+*REMOVED*OfficeIMO.Word.WordSigningCapability.Message.get -> string!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.Profile.get -> OfficeIMO.Word.WordMacroProjectSignatureProfile
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.XmlSignatureStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningResult.Succeeded.get -> bool
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.IsStructurallyValid.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.SigningTime.get -> System.DateTimeOffset?
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureFinding.Code.get -> string!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureProfile.V3 = 3 -> OfficeIMO.Word.WordMacroProjectSignatureProfile
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxTimestampBytes.set -> void
+*REMOVED*static OfficeIMO.Word.WordDocument.TrySignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! certificate, OfficeIMO.Word.WordPackageSigningOptions? options = null) -> OfficeIMO.Word.WordPackageSigningResult!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.ValidateCms.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxTotalDigestBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.MaxRelationships.get -> int
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationOptions
+*REMOVED*static OfficeIMO.Word.WordDocument.ValidateMacroProjectSignature(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Word.WordMacroProjectSignatureValidationOptions? options = null) -> OfficeIMO.Word.WordMacroProjectSignatureValidationResult!
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.AdditionalCertificates.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationState.Failed = 2 -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureProfile.Legacy = 1 -> OfficeIMO.Word.WordMacroProjectSignatureProfile
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxTimestampTokens.get -> int
+*REMOVED*OfficeIMO.Word.WordSigningCapabilityKind.VbaMacroProject = 1 -> OfficeIMO.Word.WordSigningCapabilityKind
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureFinding
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.MaxTotalSignatureBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningResult.MacroProjectPreserved.get -> bool
+*REMOVED*OfficeIMO.Word.WordSigningCapability
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationOptions.RequireV3Signature.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxPartBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.SignaturePartUri.get -> string?
+*REMOVED*OfficeIMO.Word.WordSignatureValidationState.NotChecked = 3 -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureProfile.Unknown = 0 -> OfficeIMO.Word.WordMacroProjectSignatureProfile
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.AdditionalCertificates.get -> System.Collections.Generic.IReadOnlyCollection<System.Security.Cryptography.X509Certificates.X509Certificate2!>?
+*REMOVED*OfficeIMO.Word.WordPackageSigningException.Result.get -> OfficeIMO.Word.WordPackageSigningResult!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationFinding.Code.get -> string!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.MaxMacroProjectBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.CmsParsed.get -> bool
+*REMOVED*OfficeIMO.Word.WordSigningCapability.Kind.get -> OfficeIMO.Word.WordSigningCapabilityKind
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureFinding.Profile.get -> OfficeIMO.Word.WordMacroProjectSignatureProfile?
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.WordSignatureValidationOptions() -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureProfile.Agile = 2 -> OfficeIMO.Word.WordMacroProjectSignatureProfile
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.MaxSignatureBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.CertificateChainStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxSignedReferences.get -> int
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.MaxTotalSignatureBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxSignatureBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.Signatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordSignaturePartValidationResult!>!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxCertificateBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.WordMacroProjectSigningOptions() -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.ValidationReport.get -> OfficeIMO.Word.WordSignatureValidationReport?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.HasSignatures.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationResult.IsValidUnderPolicy.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.HasMacroProject.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningResult.FilePath.get -> string!
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.SigningTime.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.CreatedSignatureValidation.get -> OfficeIMO.Word.WordSignaturePartValidationResult?
+*REMOVED*OfficeIMO.Word.WordSigningCapabilityKind.OpcPackage = 0 -> OfficeIMO.Word.WordSigningCapabilityKind
+*REMOVED*OfficeIMO.Word.WordSignatureValidationFinding.SignaturePartUri.get -> string?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.StoreName.get -> System.Security.Cryptography.X509Certificates.StoreName
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.RevocationStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureProfile
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationOptions.RequireV3Signature.get -> bool
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.Findings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions.IncludeInvalidCertificates.set -> void
+*REMOVED*static OfficeIMO.Word.WordDocument.TrySignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, string! certificateThumbprint, OfficeIMO.Word.WordPackageCertificateStoreOptions? certificateOptions = null, OfficeIMO.Word.WordPackageSigningOptions? signingOptions = null) -> OfficeIMO.Word.WordPackageSigningResult!
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxSignedReferences.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInfo.MacroProjectPartUri.get -> string?
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.TimestampCertificateValidation.get -> OfficeIMO.Security.CertificateValidationOptions!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.PackageSecurity.get -> OfficeIMO.OfficePackageSecurityOptions!
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.WordMacroProjectSignatureInspectionOptions() -> void
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions.RequirePrivateKey.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxCertificateBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.CertificateChainStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxPartBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.SignaturePart.get -> OfficeIMO.Word.WordSignaturePartInfo!
+*REMOVED*static OfficeIMO.Word.WordDocument.TrySignMacroProject(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, string! certificateThumbprint, OfficeIMO.Word.WordMacroProjectSigningOptions? options = null) -> OfficeIMO.Word.WordMacroProjectSigningResult!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxTotalDigestBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationReport.IsValidUnderPolicy.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationOptions.RequireTimestamp.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureReferenceInfo.DigestVerificationStatus.get -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.MaxToolOutputCharacters.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationFinding.Message.get -> string!
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxTotalCertificateBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxCertificates.set -> void
+*REMOVED*OfficeIMO.Word.WordSigningCapabilityKind
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.SignatureId.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxSignatureParts.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions.RequirePrivateKey.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.StoreLocation.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.MaxSignatureBytes.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.DigestAlgorithmOid.get -> string?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.SignerSubject.get -> string?
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.MaxToolOutputCharacters.get -> int
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.IncludePackageRelationships.set -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxSignedReferences.get -> int
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions.MaxSignatureBytes.get -> long
+*REMOVED*static OfficeIMO.Word.WordDocument.SignMacroProject(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, string! certificateThumbprint, OfficeIMO.Word.WordMacroProjectSigningOptions? options = null) -> OfficeIMO.Word.WordMacroProjectSigningResult!
+*REMOVED*OfficeIMO.Word.WordPackageSigningResult.Details.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.ValidateTimestamps.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignatureValidationOptions.RequireTimestamp.get -> bool
+*REMOVED*OfficeIMO.Word.WordSignatureValidationState.NotPresent = 0 -> OfficeIMO.Word.WordSignatureValidationState
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions.IncludeInvalidCertificates.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSigningOptions.SignToolPath.set -> void
+*REMOVED*OfficeIMO.Word.WordPackageCertificateStoreOptions.WordPackageCertificateStoreOptions() -> void
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.ValidateTimestamps.set -> void
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.TimestampTime.get -> System.DateTimeOffset?
+*REMOVED*OfficeIMO.Word.WordSignatureValidationOptions.MaxPackageBytes.get -> long
+*REMOVED*OfficeIMO.Word.WordPackageSigningOptions.IncludePackageRelationships.get -> bool
+*REMOVED*OfficeIMO.Word.WordSignaturePartValidationResult.RevocationCheckRequired.get -> bool
+*REMOVED*OfficeIMO.Word.WordMacroProjectSignaturePartInfo.ContentType.get -> string!
+*REMOVED*static OfficeIMO.Word.WordDocument.TrySignVbaProject(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficeVbaSigningOptions? options = null, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>? certificateChain = null) -> OfficeIMO.Security.OfficeVbaSigningResult!
+static OfficeIMO.Word.WordDocument.SignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options = null) -> OfficeIMO.Security.OfficePackageSigningResult!
+static OfficeIMO.Word.WordDocument.ValidateSignatures(System.IO.Stream! source, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Security.OfficePackageSignatureValidationOptions? options = null) -> OfficeIMO.Security.OfficePackageSignatureValidationReport!
+OfficeIMO.Word.WordSignatureReferenceInfo.DigestVerificationStatus.get -> OfficeIMO.Security.OfficePackageSignatureValidationState
 OfficeIMO.Word.WordReviewLocationKind.Comment = 5 -> OfficeIMO.Word.WordReviewLocationKind
 OfficeIMO.Word.WordReviewLocationKind.Numbering = 7 -> OfficeIMO.Word.WordReviewLocationKind
 OfficeIMO.Word.WordReviewLocationKind.Styles = 6 -> OfficeIMO.Word.WordReviewLocationKind

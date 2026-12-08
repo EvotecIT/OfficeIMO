@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel {
                 return OpenPackage(OpenXmlPackagePartBufferReader.TryOpen(bytes, ignoreWhitespaceNames: true), options);
             } catch (Exception ex) when (CanRetryWithNormalizedContentTypes(ex)) {
                 if (!normalize) return OpenFromBytes(bytes, options, normalize: true, context);
-                throw new IOException($"Failed to open {context} after normalizing package content types. The package may declare an invalid content type for '/docProps/app.xml'. See inner exception for details.", ex);
+                throw ExcelPackagePartFailure.CreateLoadException(context, ex);
             }
         }
 
