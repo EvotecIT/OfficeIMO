@@ -25,6 +25,8 @@ internal sealed partial class PdfFontResource {
     /// <summary>The fallback known so far, without decoding the embedded program to find out whether there is one.</summary>
     internal PdfCidTextFallback? KnownCidTextFallback =>
         _deferredCidTextFallback is { } deferred ? deferred.IsValueCreated ? deferred.Value : null : _cidTextFallback;
+    /// <summary>True while finding out whether there is a fallback would still decode the embedded program.</summary>
+    internal bool HasPendingCidTextFallback => _deferredCidTextFallback is { IsValueCreated: false };
     private PdfCidTextFallback? _cidTextFallback;
     private Lazy<PdfCidTextFallback?>? _deferredCidTextFallback;
     /// <summary>True when ToUnicode names Identity-H or Identity-V: each code is its own UTF-16 value.</summary>
@@ -57,6 +59,13 @@ internal sealed partial class PdfFontResource {
     internal byte[]? RawEmbeddedTrueTypeFont => OwnEmbeddedTrueTypeFont ?? RetainedDrawingResource?.OwnEmbeddedTrueTypeFont;
     /// <summary>The encoded copy of an embedded program that is not decoded yet, for retention accounting.</summary>
     internal long PendingEmbeddedProgramBytes => _embeddedTrueTypeFontSource?.PendingEncodedBytes ?? 0;
+    /// <summary>
+    /// The program decoded so far, including a CIDFontType2 program that does not load on its own and is kept for
+    /// composite text, for retention accounting; this never decodes it.
+    /// </summary>
+    internal byte[]? DecodedEmbeddedProgram => _embeddedTrueTypeFont ?? _embeddedTrueTypeFontSource?.DecodedAnyProgram;
+    /// <summary>Reports when a program deferred until first read is decoded, whichever reader decodes it.</summary>
+    internal void ObserveEmbeddedProgramDecoded(Action decoded) => _embeddedTrueTypeFontSource?.ObserveDecoded(decoded);
     /// <summary>The embedded program already decoded, for retention accounting; this never decodes it.</summary>
     internal byte[]? DecodedEmbeddedTrueTypeFont =>
         _embeddedTrueTypeFont ?? _embeddedTrueTypeFontSource?.DecodedLoadingProgram ??

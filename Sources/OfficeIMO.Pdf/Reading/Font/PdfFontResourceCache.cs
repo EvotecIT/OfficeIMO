@@ -74,20 +74,33 @@ internal sealed class PdfFontResourceCache {
         LinkedListNode<CachedFont> node = _recency.AddFirst(entry);
         fonts.Add(font, node);
         _estimatedRetainedFontBytes += estimatedBytes;
-        created.ObserveDrawingResolution(resolved => {
-            lock (_sync) {
-                if (!fonts.TryGetValue(font, out LinkedListNode<CachedFont>? current) || !ReferenceEquals(current, node)) return;
-                long projected = EstimateRetainedBytes(resolved);
-                long withoutCurrent = _estimatedRetainedFontBytes - entry.EstimatedBytes;
-                if (projected > MaxEstimatedRetainedFontBytes - withoutCurrent) {
-                    Evict(fonts, node);
-                } else {
-                    _estimatedRetainedFontBytes = withoutCurrent + projected;
-                    entry.EstimatedBytes = projected;
-                }
-            }
-        });
+        // A font kept by a text span outlives the document, so these observers hold the cache and its entry weakly.
+        var owner = new WeakReference<PdfFontResourceCache>(this);
+        var current = new WeakReference<LinkedListNode<CachedFont>>(node);
+        created.ObserveDrawingResolution(resolved => Recharge(owner, current, resolved));
+        created.ObserveEmbeddedProgramDecoded(() => Recharge(owner, current, created));
         return created;
+    }
+
+    // Charges the entry what it retains now: a drawing program once drawing resolves, or the decoded program once
+    // text extraction or drawing decodes it. An entry that no longer fits the budget is evicted.
+    private static void Recharge(WeakReference<PdfFontResourceCache> owner, WeakReference<LinkedListNode<CachedFont>> current,
+        PdfFontResource retained) {
+        if (!owner.TryGetTarget(out PdfFontResourceCache? cache) || !current.TryGetTarget(out LinkedListNode<CachedFont>? node)) return;
+        lock (cache._sync) {
+            Dictionary<PdfDictionary, LinkedListNode<CachedFont>>? fonts = cache._fonts;
+            if (fonts == null || !fonts.TryGetValue(node.Value.Font, out LinkedListNode<CachedFont>? cached) ||
+                !ReferenceEquals(cached, node)) return;
+            CachedFont entry = node.Value;
+            long projected = EstimateRetainedBytes(retained);
+            long withoutCurrent = cache._estimatedRetainedFontBytes - entry.EstimatedBytes;
+            if (projected > MaxEstimatedRetainedFontBytes - withoutCurrent) {
+                cache.Evict(fonts, node);
+            } else {
+                cache._estimatedRetainedFontBytes = withoutCurrent + projected;
+                entry.EstimatedBytes = projected;
+            }
+        }
     }
 
     private void Evict(Dictionary<PdfDictionary, LinkedListNode<CachedFont>> fonts, LinkedListNode<CachedFont> node) {
@@ -111,7 +124,9 @@ internal sealed class PdfFontResourceCache {
     // Reads only what the font already holds: estimating never decodes a program or builds a drawing program that resolves on read.
     private static long EstimateRetainedBytes(PdfFontResource font) {
         if (font.RetainedDrawingResource is PdfFontResource resolved) return EstimateRetainedBytes(resolved);
-        long embeddedBytes = font.DecodedEmbeddedTrueTypeFont?.LongLength ?? font.PendingEmbeddedProgramBytes;
+        // A decoded CIDFontType2 program that does not load on its own is still kept for composite text.
+        byte[]? decodedProgram = font.DecodedEmbeddedTrueTypeFont ?? font.DecodedEmbeddedProgram;
+        long embeddedBytes = decodedProgram?.LongLength ?? font.PendingEmbeddedProgramBytes;
         long drawingBytes = 0;
         if (font.RawDrawingProgram is PdfDrawingFontProgram drawing) {
             // The rebuilt program normally is EmbeddedTrueTypeFont. Its glyph delegates also
@@ -128,7 +143,7 @@ internal sealed class PdfFontResourceCache {
         long type3Bytes = font.Type3?.EstimatedRetainedBytes ?? 0;
         // A composite text fallback holds its own copy of a program that did not load as the embedded font.
         long fallbackBytes = font.KnownCidTextFallback?.PendingProgramBytes is byte[] fallbackProgram &&
-            !ReferenceEquals(fallbackProgram, font.DecodedEmbeddedTrueTypeFont)
+            !ReferenceEquals(fallbackProgram, decodedProgram)
                 ? fallbackProgram.LongLength
                 : 0;
         return embeddedBytes + drawingBytes + cmapBytes + differencesBytes + type3Bytes + fallbackBytes + 1024L;

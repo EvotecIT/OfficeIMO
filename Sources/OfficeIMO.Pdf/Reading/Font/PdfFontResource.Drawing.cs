@@ -46,7 +46,11 @@ internal sealed partial class PdfFontResource {
     /// <summary>Materializes outlines only for drawing. Aliases share successful work; failed operations can retry.</summary>
     internal PdfFontResource ForDrawing(CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        PdfFontResource resolved = _deferredDrawing is { IsActive: true } deferred ? deferred.Get(cancellationToken) : this;
+        PdfFontResource resolved = this;
+        if (_deferredDrawing is DeferredDrawing deferred) {
+            if (deferred.IsActive) resolved = deferred.Get(cancellationToken);
+            else deferred.Retire();
+        }
         return resolved.WithResourceName(ResourceName);
     }
 
@@ -74,6 +78,17 @@ internal sealed partial class PdfFontResource {
         // These decode a pending program: the answer depends on whether it decodes.
         internal bool ResolvesOnRead => _program == null ? _resolvesOnRead : _program.Program != null;
         internal bool IsActive => _program == null || _hasOtherProgram || _program.Program != null;
+
+        /// <summary>
+        /// Drops the factory and observer once the program is known not to load and the font has nothing else to
+        /// draw with: that answer cannot change, and a font kept by a text span should not keep them.
+        /// </summary>
+        internal void Retire() {
+            lock (_sync) {
+                _factory = null;
+                OnResolved = null;
+            }
+        }
 
         internal PdfFontResource Get(CancellationToken cancellationToken) {
             lock (_sync) {

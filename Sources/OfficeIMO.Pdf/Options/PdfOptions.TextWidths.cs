@@ -62,6 +62,8 @@ public sealed partial class PdfCreateOptions {
         private const int MaximumEntries = 16384;
 
         private readonly long _fontConfigurationVersion;
+        private readonly long _embeddedFontsStamp;
+        private readonly object? _embeddedFontFallbacks;
         private readonly PdfTextShapingMode _shapingMode;
         private readonly string? _language;
         private readonly bool _fontUnitLayout;
@@ -71,6 +73,8 @@ public sealed partial class PdfCreateOptions {
 
         internal TextWidthMemo(PdfCreateOptions options) {
             _fontConfigurationVersion = options._fontConfigurationAssignmentVersion;
+            _embeddedFontsStamp = options._embeddedFonts?.Stamp ?? 0;
+            _embeddedFontFallbacks = options._embeddedFontFallbacks;
             _shapingMode = options._textShapingMode;
             _language = options.EffectiveTextShapingLanguage;
             _fontUnitLayout = options.UseFontUnitTextLayout;
@@ -89,6 +93,9 @@ public sealed partial class PdfCreateOptions {
 
         internal bool Matches(PdfCreateOptions options) =>
             _fontConfigurationVersion == options._fontConfigurationAssignmentVersion &&
+            // Embedding, replacing or clearing a font face changes the map's stamp without a new assignment version.
+            _embeddedFontsStamp == (options._embeddedFonts?.Stamp ?? 0) &&
+            ReferenceEquals(_embeddedFontFallbacks, options._embeddedFontFallbacks) &&
             _shapingMode == options._textShapingMode &&
             options._textShapingProvider == null &&
             _fontUnitLayout == options.UseFontUnitTextLayout &&

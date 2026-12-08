@@ -595,7 +595,7 @@ internal static partial class ResourceResolver {
         if (NamesIndirectObject(program.Dictionary.Items.TryGetValue("Filter", out PdfObject? filter) ? filter : null) ||
             NamesIndirectObject(program.Dictionary.Items.TryGetValue("DecodeParms", out PdfObject? parameters) ? parameters : null)) {
             PdfEmbeddedTrueTypeProgramSource.DecodedProgram decoded = DecodeEmbeddedTrueTypeProgram(program, objects, subtype, programFontSubtype);
-            return new PdfEmbeddedTrueTypeProgramSource(() => decoded);
+            return new PdfEmbeddedTrueTypeProgramSource(decoded);
         }
         var encoded = new byte[program.DataLength];
         program.CopyDataTo(encoded, 0);
