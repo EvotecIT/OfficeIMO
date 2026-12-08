@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal;
 using System.Text;
 using System.Threading;
 
@@ -28,7 +29,8 @@ internal static partial class OfficeMetafileSvgConverter {
         string? text;
         try {
             text = emf ? ConvertEmf(data, cancellationToken) : ConvertWmf(data, cancellationToken);
-        } catch (InvalidDataException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OverflowException or ArgumentException or IndexOutOfRangeException) {
+            // A malformed record leaves the picture unconverted instead of failing the document.
             return false;
         }
 
@@ -137,7 +139,8 @@ internal static partial class OfficeMetafileSvgConverter {
         internal (double X, double Y) ViewportOrigin { get; set; }
         internal (double X, double Y) ViewportExtent { get; set; } = (1, 1);
         internal Matrix World { get; set; } = Matrix.Identity;
-        internal string? ClipId { get; set; }
+        // Space-separated clip ids, outermost first; an intersection adds one more clipped group around each element.
+        internal string? ClipIds { get; set; }
         internal (double Left, double Top, double Right, double Bottom)? ClipRectangle { get; set; }
         internal (double X, double Y) Position { get; set; }
 
@@ -237,17 +240,22 @@ internal static partial class OfficeMetafileSvgConverter {
         internal string? LastPath { get; set; }
 
         internal void AppendPathData(string data) {
-            if (Path != null) Path.Append(data);
+            if (Path == null || data.Length == 0) return;
+            // A path bracket opened after MOVETO starts its first line or curve at the current position.
+            if (Path.Length == 0 && data[0] is 'L' or 'C') {
+                (double x, double y) = Map(State.Position.X, State.Position.Y);
+                Path.Append('M').Append(Number(x)).Append(' ').Append(Number(y));
+            }
+            Path.Append(data);
         }
 
         internal void AddElement(string element) {
             if (_body.Length + element.Length > MaximumSvgCharacters) throw new InvalidDataException("The metafile is too large to convert.");
-            string? clip = State.ClipId;
-            if (clip != null) {
-                int insert = element.IndexOf(' ');
-                element = element.Substring(0, insert) + " clip-path=\"url(#" + clip + ")\"" + element.Substring(insert);
-            }
-            _body.Append(element).Append('\n');
+            string[] clips = State.ClipIds?.Split(' ') ?? Array.Empty<string>();
+            foreach (string clip in clips) _body.Append("<g clip-path=\"url(#").Append(clip).Append(")\">");
+            _body.Append(element);
+            for (int index = 0; index < clips.Length; index++) _body.Append("</g>");
+            _body.Append('\n');
             _elementCount++;
         }
 
@@ -261,21 +269,20 @@ internal static partial class OfficeMetafileSvgConverter {
                 return;
             }
 
-            SetClip(pathData, State.ClipId == null ? rectangle : null, nested: State.ClipId != null);
+            SetClip(pathData, State.ClipIds == null ? rectangle : null, nested: State.ClipIds != null);
         }
 
         internal void SetClip(string? pathData, (double Left, double Top, double Right, double Bottom)? rectangle, bool nested) {
             if (pathData == null) {
-                State.ClipId = null;
+                State.ClipIds = null;
                 State.ClipRectangle = null;
                 return;
             }
 
             string id = "c" + (++_clipCount).ToString(CultureInfo.InvariantCulture);
             _definitions.Append("<clipPath id=\"").Append(id).Append("\" clipPathUnits=\"userSpaceOnUse\"");
-            if (nested && State.ClipId != null) _definitions.Append(" clip-path=\"url(#").Append(State.ClipId).Append(")\"");
             _definitions.Append("><path d=\"").Append(pathData).Append("\"/></clipPath>\n");
-            State.ClipId = id;
+            State.ClipIds = nested && State.ClipIds != null ? State.ClipIds + " " + id : id;
             State.ClipRectangle = nested ? null : rectangle;
         }
 
@@ -556,6 +563,8 @@ internal static partial class OfficeMetafileSvgConverter {
             bitmapHeight = ReadInt32(data, infoOffset + 8);
             compression = ReadInt32(data, infoOffset + 16);
         }
+        // A negative height marks a top-down bitmap; int.MinValue has no positive counterpart.
+        if (bitmapHeight == int.MinValue) return;
         bitmapHeight = Math.Abs(bitmapHeight);
         if (bitmapWidth <= 0 || bitmapHeight <= 0) return;
 
@@ -616,23 +625,29 @@ internal static partial class OfficeMetafileSvgConverter {
 
     /// <summary>Decodes single-byte text for a GDI character set.</summary>
     private static string DecodeAnsi(byte[] data, int offset, int length, int charset) {
-        var text = new StringBuilder(length);
-        for (int index = 0; index < length; index++) {
-            byte value = data[offset + index];
-            if (charset == 2) {
-                text.Append((char)(0xF000 + value));
-            } else if (value >= 0x80 && value < 0xA0) {
-                text.Append(Windows1252High[value - 0x80]);
-            } else {
-                text.Append((char)value);
-            }
+        if (charset == 2) {
+            // Symbol fonts address their glyphs through the private-use range.
+            var symbols = new StringBuilder(length);
+            for (int index = 0; index < length; index++) symbols.Append((char)(0xF000 + data[offset + index]));
+            return symbols.ToString();
         }
-        return text.ToString();
+        return OfficeLegacySingleByteEncoding.Decode(data, offset, length, CodePageForCharset(charset));
     }
 
-    private static readonly char[] Windows1252High = {
-        '€', '\u0081', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u008D', 'Ž', '\u008F',
-        '\u0090', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u009D', 'ž', 'Ÿ'
+    // The single-byte code page of a GDI character set. Double-byte sets are read as Windows-1252.
+    private static int CodePageForCharset(int charset) => charset switch {
+        77 => 10000,
+        161 => 1253,
+        162 => 1254,
+        163 => 1258,
+        177 => 1255,
+        178 => 1256,
+        186 => 1257,
+        204 => 1251,
+        222 => 874,
+        238 => 1250,
+        255 => 437,
+        _ => 1252
     };
 
     private static MetafileBrush StockBrush(int index) => index switch {
