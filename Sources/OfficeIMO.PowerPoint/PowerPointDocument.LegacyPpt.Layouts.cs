@@ -232,6 +232,13 @@ namespace OfficeIMO.PowerPoint {
             _ => type
         };
 
+        // Kinds with no slide-master placeholder, such as a header or a content placeholder, stay plain shapes
+        // on a slide master so their text and geometry are kept. Layouts keep every placeholder type.
+        internal static bool IsSlideMasterPlaceholderKind(LegacyPptPlaceholderKind kind) =>
+            MapSlideMasterPlaceholder(MapPlaceholder(kind)) is PowerPointPlaceholderType.Title
+                or PowerPointPlaceholderType.Body or PowerPointPlaceholderType.DateAndTime
+                or PowerPointPlaceholderType.Footer or PowerPointPlaceholderType.SlideNumber;
+
         private static void ApplyLegacyPlaceholder(OfficeXmlNode target,
             LegacyPptShape source) {
             if (source.Placeholder == null || target.IsNone || target.NamespaceId != LegacyPptXml.P) return;
