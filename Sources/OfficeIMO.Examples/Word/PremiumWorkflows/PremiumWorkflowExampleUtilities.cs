@@ -57,8 +57,8 @@ namespace OfficeIMO.Examples.Word {
         private static readonly XNamespace ExtendedProperties = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
         private static readonly XNamespace VariantTypes = "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes";
 
-        internal static void WriteSignaturePreflightReport(string path, WordSignatureValidationReport validationReport, string savePolicyMessage) {
-            WordSignatureInfo signatureInfo = validationReport.SignatureInfo;
+        internal static void WriteSignaturePreflightReport(string path, OfficeIMO.Security.OfficePackageSignatureValidationReport validationReport, string savePolicyMessage) {
+            OfficeIMO.Security.OfficePackageSignatureInfo signatureInfo = validationReport.SignatureInfo;
             var builder = new StringBuilder();
             builder.AppendLine("# Signature Preflight");
             builder.AppendLine();
@@ -66,33 +66,35 @@ namespace OfficeIMO.Examples.Word {
             builder.AppendLine("- Has signature origin part: " + signatureInfo.HasDigitalSignatureOriginPart);
             builder.AppendLine("- Has application signature metadata: " + signatureInfo.HasApplicationSignatureMetadata);
             builder.AppendLine("- Signature parts: " + signatureInfo.SignatureParts.Count);
-            builder.AppendLine("- Package structure: " + validationReport.PackageStructureStatus);
-            builder.AppendLine("- XML signature structure: " + validationReport.XmlSignatureStatus);
-            builder.AppendLine("- Cryptographic validation: " + validationReport.CryptographicStatus);
-            builder.AppendLine("- Certificate-chain trust: " + validationReport.CertificateChainStatus);
-            builder.AppendLine("- Revocation: " + validationReport.RevocationStatus);
-            builder.AppendLine("- Timestamp: " + validationReport.TimestampStatus);
-            builder.AppendLine("- Signed-part coverage: " + validationReport.SignedPartCoverageStatus);
+            builder.AppendLine("- Cryptographically valid: " + validationReport.IsCryptographicallyValid);
+            builder.AppendLine("- Valid under policy: " + validationReport.IsValidUnderPolicy);
+            foreach (OfficeIMO.Security.OfficePackageSignaturePartValidationResult signature in validationReport.Signatures) {
+                builder.AppendLine("- " + signature.SignaturePart.Uri + ": signature " + signature.CryptographicStatus +
+                                   ", certificate chain " + signature.CertificateChainStatus +
+                                   ", revocation " + signature.RevocationStatus +
+                                   ", timestamp " + signature.TimestampStatus);
+            }
             builder.AppendLine("- Save policy: " + savePolicyMessage);
             builder.AppendLine();
 
-            foreach (WordSignaturePartInfo part in signatureInfo.SignatureParts) {
+            foreach (OfficeIMO.Security.OfficePackageSignaturePartInfo part in signatureInfo.SignatureParts) {
                 builder.AppendLine("## " + part.Uri);
                 builder.AppendLine();
                 builder.AppendLine("- Signature method: " + (part.SignatureMethodAlgorithm ?? string.Empty));
-                builder.AppendLine("- Digest methods: " + string.Join(", ", part.DigestMethodAlgorithms));
-                foreach (WordSignatureTimestampInfo timestamp in part.Timestamps) {
+                builder.AppendLine("- Digest methods: " + string.Join(", ", part.SignedReferences
+                    .Select(reference => reference.DigestMethodAlgorithm).Where(algorithm => algorithm != null).Distinct()));
+                foreach (OfficeIMO.Security.OfficePackageSignatureTimestampInfo timestamp in part.Timestamps) {
                     builder.AppendLine("- Timestamp metadata: " + timestamp.Kind +
                                        " = " + (timestamp.Value ?? string.Empty) +
                                        (string.IsNullOrWhiteSpace(timestamp.Format) ? string.Empty : " (" + timestamp.Format + ")"));
                 }
 
                 builder.AppendLine("- X509 subjects: " + string.Join(", ", part.X509SubjectNames));
-                foreach (WordSignatureReferenceInfo reference in part.SignedReferences) {
+                foreach (OfficeIMO.Security.OfficePackageSignatureReferenceInfo reference in part.SignedReferences) {
                     builder.AppendLine("- Signed reference: " + (reference.Uri ?? string.Empty) +
                                        " -> " + (reference.TargetPartUri ?? "not a package part") +
                                        " (" + (reference.TargetPartExists?.ToString() ?? "not checked") + ")" +
-                                       "; digest value present: " + reference.HasDigestValue);
+                                       "; digest: " + reference.DigestVerificationStatus);
                 }
 
                 builder.AppendLine();

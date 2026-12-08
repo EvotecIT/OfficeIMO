@@ -75,14 +75,8 @@ namespace OfficeIMO.Word {
             var state = new BindingState(document, options ?? new WordTemplateOptions());
             var scope = new TemplateScope(model, parent: null, allowReflection);
 
-            try {
-                foreach (var story in WordTemplateStories.EditStories(document)) {
-                    ProcessContainer(story.Root, story.Part, scope, state);
-                }
-            } finally {
-                // Repeated blocks number their bookmark copies from their own scan, and a failed binding can
-                // leave finished copies in place.
-                if (document._ownedModel == null) document.InvalidateIdentifierState();
+            foreach (var story in WordTemplateStories.EditStories(document)) {
+                ProcessContainer(story.Root, story.Part, scope, state);
             }
 
             return new WordTemplateResult(

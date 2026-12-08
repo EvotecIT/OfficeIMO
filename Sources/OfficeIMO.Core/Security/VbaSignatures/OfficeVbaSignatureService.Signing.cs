@@ -5,8 +5,11 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Security;
 
 internal static partial class OfficeVbaSignatureService {
-    /// <summary>Creates legacy, agile, and V3 VBA signatures with managed MS-OVBA canonicalization and provider-backed CMS.</summary>
-    public static OfficeVbaSigningResult TrySign(
+    /// <summary>
+    /// Creates legacy, agile, and V3 VBA signatures with managed MS-OVBA canonicalization and provider-backed CMS.
+    /// Throws for caller errors; reports every other failure in the result.
+    /// </summary>
+    public static OfficeVbaSigningResult Sign(
         string filePath,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
@@ -17,7 +20,11 @@ internal static partial class OfficeVbaSignatureService {
         options ??= new OfficeVbaSigningOptions();
         ValidateOptions(options);
         ValidateSigningOptions(options);
+        if (!signingCertificate.HasPrivateKey) {
+            throw new ArgumentException("The signing certificate has no accessible private key.", nameof(signingCertificate));
+        }
         string fullPath = NormalizePath(filePath);
+        if (!File.Exists(fullPath)) throw new FileNotFoundException("The package file does not exist.", fullPath);
         var findings = new List<OfficeVbaSignatureFinding>();
         OfficeVbaSignatureInfo source = Inspect(fullPath, options);
         if (!source.IsMacroEnabledFormat || !source.HasMacroProject || string.IsNullOrWhiteSpace(source.MacroProjectUri)
@@ -25,11 +32,6 @@ internal static partial class OfficeVbaSignatureService {
             findings.AddRange(source.Findings);
             findings.Add(Finding("VbaSigningPreflightFailed", OfficePackageSignatureValidationState.Failed,
                 "VBA signing requires a valid macro-enabled package with one bounded vbaProject.bin."));
-            return SigningResult(fullPath, true, false, null, findings);
-        }
-        if (!signingCertificate.HasPrivateKey) {
-            findings.Add(Finding("VbaSigningPrivateKeyMissing", OfficePackageSignatureValidationState.Failed,
-                "The signing certificate has no accessible private key."));
             return SigningResult(fullPath, true, false, null, findings);
         }
         OfficePackageSignatureInfo packageSignatures = OfficePackageSignatureService.Inspect(fullPath,
@@ -119,21 +121,6 @@ internal static partial class OfficeVbaSignatureService {
         } finally {
             if (!string.IsNullOrWhiteSpace(stagingPath)) OfficeFileCommit.DeleteIfExists(stagingPath);
         }
-    }
-
-    /// <summary>Creates portable managed VBA profiles and throws unless validated atomic signing completes.</summary>
-    public static OfficeVbaSigningResult Sign(
-        string filePath,
-        IOfficeSecurityProvider securityProvider,
-        X509Certificate2 signingCertificate,
-        OfficeVbaSigningOptions? options = null,
-        IEnumerable<X509Certificate2>? certificateChain = null) {
-        OfficeVbaSigningResult result = TrySign(
-            filePath, securityProvider, signingCertificate, options, certificateChain);
-        if (!result.Succeeded) {
-            throw new InvalidOperationException(string.Join(" ", result.Findings.Select(finding => finding.Message)));
-        }
-        return result;
     }
 
     private static void ValidateSigningOptions(OfficeVbaSigningOptions options) {

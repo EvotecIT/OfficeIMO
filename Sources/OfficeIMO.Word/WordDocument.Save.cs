@@ -103,9 +103,8 @@ namespace OfficeIMO.Word {
             SaveFileCore(filePath, options);
         }
 
-        // Note: Save() already normalizes table grids for consistent viewing across
-        // Word Online/Google Docs without changing authoring semantics. No extra
-        // save variants are needed.
+        // Save() normalizes the table grids of a changed document whose tables this instance created or edited, for
+        // consistent viewing across Word Online and Google Docs. NormalizeTablesForOnline() applies it on request.
 
         private void SaveCopyCore(string filePath, WordSaveOptions? options) {
             if (FileOpenAccess == FileAccess.Read) {

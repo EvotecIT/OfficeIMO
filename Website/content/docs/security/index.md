@@ -65,9 +65,10 @@ using X509Certificate2 certificate = request.CreateSelfSigned(DateTimeOffset.Utc
 
 WordDocument.SignPackage("report.docx", security, certificate);
 
-using WordDocument signed = WordDocument.Load("report.docx");
-WordSignatureValidationReport validation = signed.ValidateSignatures(security);
-Console.WriteLine($"Signature math: {validation.CryptographicStatus}, signer trust: {validation.CertificateChainStatus}");
+OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatures("report.docx", security);
+foreach (OfficePackageSignaturePartValidationResult signature in validation.Signatures) {
+    Console.WriteLine($"Signature math: {signature.CryptographicStatus}, signer trust: {signature.CertificateChainStatus}");
+}
 ```
 
 With default options the test certificate's chain is reported as untrusted, because no root vouches for it. [Choose a trust policy](/docs/security/sign-documents/#choose-a-trust-policy) shows how to pin a certificate or a private root.

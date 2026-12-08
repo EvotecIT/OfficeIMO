@@ -18,7 +18,12 @@ internal static partial class ExcelPackageUtilities {
             DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
             MaxCharactersInDocument = maxCharactersInPart > 0 ? Math.Min(maxCharactersInPart, MaximumContentTypesEntryBytes) : MaximumContentTypesEntryBytes
         });
-        XElement? root = XDocument.Load(reader).Root;
+        XElement? root;
+        try {
+            root = XDocument.Load(reader).Root;
+        } catch (Exception ex) when (ExcelPackagePartFailure.Record(ex, "/_rels/.rels")) {
+            throw;
+        }
         return (FindRootPart(archive, root, "/officeDocument"), FindRootPart(archive, root, "/extended-properties"),
             FindRootPart(archive, root, "/metadata/core-properties"));
     }

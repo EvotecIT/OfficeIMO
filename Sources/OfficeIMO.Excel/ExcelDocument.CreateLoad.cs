@@ -245,10 +245,7 @@ namespace OfficeIMO.Excel {
                 return captureSourcePackageSecurity ? WithSourcePackageInspection(document, bytes, options) : document;
             } catch (Exception ex) when (ex is InvalidDataException || ex is XmlException) {
                 normalizedStream?.Dispose();
-                var contextMessage = filePath != null
-                    ? $"Failed to open '{filePath}' after normalizing package content types. The package may declare an invalid content type for '/docProps/app.xml'."
-                    : "Failed to open workbook stream after normalizing package content types. The package may declare an invalid content type for '/docProps/app.xml'.";
-                throw new IOException($"{contextMessage} See inner exception for details.", ex);
+                throw ExcelPackagePartFailure.CreateLoadException(filePath != null ? $"'{filePath}'" : "workbook stream", ex);
             } catch {
                 DisposeStream(normalizedStream);
                 throw;

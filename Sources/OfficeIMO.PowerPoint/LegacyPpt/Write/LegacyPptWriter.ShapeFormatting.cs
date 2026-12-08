@@ -958,22 +958,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     /// write catalogs.
     /// </summary>
     internal static class LegacyPptWriterXml {
-        /// <summary>
-        /// The shape's markup as an element of an Open XML layer tree: the package element itself, or a detached copy
-        /// parsed from its markup when it lives outside a tree. Read it; don't compare it by identity.
-        /// </summary>
+        /// <summary>The shape's markup: its element in the package tree.</summary>
         internal static OfficeXmlNode ShapeXml(PowerPointShape shape) {
             ArgumentNullException.ThrowIfNull(shape);
-            return Readable(shape.XmlElement);
-        }
-
-        /// <summary>The element itself when it lives in a layer tree, otherwise a detached copy parsed from its markup.</summary>
-        internal static OfficeXmlNode Readable(OfficeXmlNode element) {
-            if (element.IsNone || element.Tree != null) return element;
-            byte[] markup = element.OuterXml();
-            OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length,
-                new OfficeXmlNamespaces.Table());
-            return new OfficeXmlNode(tree, tree.Root);
+            return shape.XmlElement;
         }
 
         internal static OfficeXmlNode FirstDescendant(OfficeXmlNode element,
@@ -1006,11 +994,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         internal static List<(int NamespaceId, string LocalName, string Value)> Attributes(
             OfficeXmlNode element) {
             var attributes = new List<(int, string, string)>();
-            OfficeXmlNode readable = Readable(element);
-            if (readable.Tree is not { } tree) return attributes;
-            int count = tree.AttributeCountOf(readable.Node);
+            if (element.Tree is not { } tree) return attributes;
+            int count = tree.AttributeCountOf(element.Node);
             for (int index = 0; index < count; index++) {
-                tree.GetAttributeAt(readable.Node, index, out int namespaceId,
+                tree.GetAttributeAt(element.Node, index, out int namespaceId,
                     out string localName, out string value);
                 if (namespaceId == OfficeXmlNamespaces.Xmlns
                     || namespaceId == OfficeXmlNamespaces.MarkupCompatibility
@@ -1026,11 +1013,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// <summary>The value of the attribute with this namespace URI and local name, or null.</summary>
         internal static string? AttributeIn(OfficeXmlNode element,
             string namespaceUri, string localName) {
-            OfficeXmlNode readable = Readable(element);
-            if (readable.Tree is not { } tree) return null;
-            int count = tree.AttributeCountOf(readable.Node);
+            if (element.Tree is not { } tree) return null;
+            int count = tree.AttributeCountOf(element.Node);
             for (int index = 0; index < count; index++) {
-                tree.GetAttributeAt(readable.Node, index, out int namespaceId,
+                tree.GetAttributeAt(element.Node, index, out int namespaceId,
                     out string name, out string value);
                 if (string.Equals(name, localName, StringComparison.Ordinal)
                     && string.Equals(tree.Namespaces.GetUri(namespaceId),

@@ -34,95 +34,56 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_LoadInvalidAppPropsContentType_ThrowsHelpfulIOException()
-        {
-            string sourcePath = Path.Combine(_directoryDocuments, "BasicExcel.xlsx");
-            string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
-            File.Copy(sourcePath, filePath, overwrite: true);
-
-            using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-            using (var archive = new ZipArchive(fileStream, ZipArchiveMode.Update, leaveOpen: false))
-            {
-                Assert.NotNull(archive.GetEntry("docProps/app.xml"));
-                var contentTypes = archive.GetEntry("[Content_Types].xml") ?? throw new InvalidOperationException("Missing content types.");
-                contentTypes.Delete();
-                var replacement = archive.CreateEntry("[Content_Types].xml", CompressionLevel.NoCompression);
-                using var replacementStream = replacement.Open();
-                using var writer = new StreamWriter(replacementStream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-                writer.Write("<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\n");
-                writer.Write("  <Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\n");
-                writer.Write("  <Default Extension=\"xml\" ContentType=\"application/xml\"/>\n");
-                writer.Write("  <Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\n");
-                writer.Write("  <Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/>\n");
-                writer.Write("  <Override PartName=\"/docProps/app.xml\" ContentType=\"application/xml\">");
-                // Intentionally omit the closing tag to mimic a corrupted declaration that still references /docProps/app.xml
-            }
+        public void Test_LoadMalformedContentTypes_NamesTheFailedPart() {
+            string filePath = CreateWorkbookWithTruncatedContentTypes();
 
             var exception = Assert.Throws<IOException>(() => ExcelDocument.Load(filePath));
-            Assert.Contains("invalid content type for '/docProps/app.xml'", exception.Message);
+            Assert.Contains("'/[Content_Types].xml'", exception.Message);
+            Assert.DoesNotContain("app.xml", exception.Message);
             Assert.IsType<XmlException>(exception.InnerException);
         }
 
         [Fact]
-        public void Test_ReaderOpenInvalidAppPropsContentType_ThrowsHelpfulIOException()
-        {
-            string sourcePath = Path.Combine(_directoryDocuments, "BasicExcel.xlsx");
-            string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
-            File.Copy(sourcePath, filePath, overwrite: true);
+        public void Test_ReaderOpenMalformedContentTypes_NamesTheFailedPart() {
+            string filePath = CreateWorkbookWithTruncatedContentTypes();
 
-            using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-            using (var archive = new ZipArchive(fileStream, ZipArchiveMode.Update, leaveOpen: false))
-            {
-                Assert.NotNull(archive.GetEntry("docProps/app.xml"));
-                var contentTypes = archive.GetEntry("[Content_Types].xml") ?? throw new InvalidOperationException("Missing content types.");
-                contentTypes.Delete();
-                var replacement = archive.CreateEntry("[Content_Types].xml", CompressionLevel.NoCompression);
-                using var replacementStream = replacement.Open();
-                using var writer = new StreamWriter(replacementStream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-                writer.Write("<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\n");
-                writer.Write("  <Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\n");
-                writer.Write("  <Default Extension=\"xml\" ContentType=\"application/xml\"/>\n");
-                writer.Write("  <Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\n");
-                writer.Write("  <Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/>\n");
-                writer.Write("  <Override PartName=\"/docProps/app.xml\" ContentType=\"application/xml\">");
-            }
-
-            var exception = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(filePath));
-            Assert.Contains("invalid content type for '/docProps/app.xml'", exception.Message);
-            Assert.IsType<XmlException>(exception.InnerException);
-        }
-
-        [Fact]
-        public void Test_ReaderOpenInvalidAppPropsContentTypeStream_ThrowsHelpfulIOException()
-        {
-            string sourcePath = Path.Combine(_directoryDocuments, "BasicExcel.xlsx");
-            string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
-            File.Copy(sourcePath, filePath, overwrite: true);
-
-            using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-            using (var archive = new ZipArchive(fileStream, ZipArchiveMode.Update, leaveOpen: false))
-            {
-                Assert.NotNull(archive.GetEntry("docProps/app.xml"));
-                var contentTypes = archive.GetEntry("[Content_Types].xml") ?? throw new InvalidOperationException("Missing content types.");
-                contentTypes.Delete();
-                var replacement = archive.CreateEntry("[Content_Types].xml", CompressionLevel.NoCompression);
-                using var replacementStream = replacement.Open();
-                using var writer = new StreamWriter(replacementStream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-                writer.Write("<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\n");
-                writer.Write("  <Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\n");
-                writer.Write("  <Default Extension=\"xml\" ContentType=\"application/xml\"/>\n");
-                writer.Write("  <Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\n");
-                writer.Write("  <Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/>\n");
-                writer.Write("  <Override PartName=\"/docProps/app.xml\" ContentType=\"application/xml\">");
-            }
-
+            var pathException = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(filePath));
             using var stream = new MemoryStream(File.ReadAllBytes(filePath));
-            var exception = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(stream));
-            Assert.Contains("invalid content type for '/docProps/app.xml'", exception.Message);
+            var streamException = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(stream));
+
+            foreach (IOException exception in new[] { pathException, streamException }) {
+                Assert.Contains("'/[Content_Types].xml'", exception.Message);
+                Assert.DoesNotContain("app.xml", exception.Message);
+                Assert.IsType<XmlException>(exception.InnerException);
+            }
+        }
+
+        [Fact]
+        public void Test_LoadMalformedWorkbookPart_NamesTheFailedPart() {
+            byte[] package = EditBasicExcelEntry("xl/workbook.xml", xml => xml.Substring(0, xml.Length / 2));
+
+            var exception = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(package));
+            Assert.Contains("'/xl/workbook.xml'", exception.Message);
             Assert.IsType<XmlException>(exception.InnerException);
+        }
+
+        private string CreateWorkbookWithTruncatedContentTypes() {
+            string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
+            File.Copy(Path.Combine(_directoryDocuments, "BasicExcel.xlsx"), filePath, overwrite: true);
+
+            using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            using var archive = new ZipArchive(fileStream, ZipArchiveMode.Update, leaveOpen: false);
+            archive.GetEntry("[Content_Types].xml")!.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("[Content_Types].xml", CompressionLevel.NoCompression).Open(),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+            writer.Write("<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\n");
+            writer.Write("  <Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\n");
+            writer.Write("  <Default Extension=\"xml\" ContentType=\"application/xml\"/>\n");
+            writer.Write("  <Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\n");
+            // The declaration is cut off mid-element, so the content-types part is not well-formed XML.
+            writer.Write("  <Override PartName=\"/docProps/app.xml\" ContentType=\"application/xml\">");
+            return filePath;
         }
 
         [Fact]

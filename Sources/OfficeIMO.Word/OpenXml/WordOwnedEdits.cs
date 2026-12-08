@@ -52,26 +52,4 @@ internal static class WordOwnedEdits {
         int existing = tree.FindChild(parent, W, localName);
         if (existing != OfficeXmlTree.NoNode) tree.Remove(existing);
     }
-
-    /// <summary>
-    /// Reads an on/off property: missing is off, present with no value or with a true value is on. Returns false for
-    /// a value that isn't a valid on/off token, so the caller can handle that case.
-    /// </summary>
-    internal static bool TryReadOnOff(OfficeXmlTree tree, int element, out bool value) {
-        value = false;
-        if (element == OfficeXmlTree.NoNode) return true;
-        if (!tree.HasAttribute(element, W, "val")) {
-            value = true;
-            return true;
-        }
-        // The usual spellings are compared as written, without decoding the value.
-        if (tree.AttributeEquals(element, W, "val", "true") || tree.AttributeEquals(element, W, "val", "1")) {
-            value = true;
-            return true;
-        }
-        if (tree.AttributeEquals(element, W, "val", "false") || tree.AttributeEquals(element, W, "val", "0")) return true;
-        if (OfficeXmlViewValues.ParseOnOff(tree.GetAttribute(element, W, "val")) is not bool parsed) return false;
-        value = parsed;
-        return true;
-    }
 }
