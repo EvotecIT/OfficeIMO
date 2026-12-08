@@ -33,7 +33,7 @@ internal static class NativeNumbersCrossTableIntegerSmoke {
         Require(reopened.Calculate() == 9, "Edited cross-table calculation count changed."); Verify(reopened, true);
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;
         using var final = ExcelDocument.Load(finalBytes); Verify(final, true);
-        Require(!final.ValidateOpenXml().Any()
+        Require(!final.ValidateDocument().Any()
             && Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))) == hash,
             "Cross-table XLSX validation or input immutability failed.");
     }

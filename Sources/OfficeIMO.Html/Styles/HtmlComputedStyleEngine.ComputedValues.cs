@@ -49,7 +49,7 @@ public static partial class HtmlComputedStyleEngine {
             components[i] = number;
         }
 
-        return OfficeColor.TryParseCss(name + "(" + string.Join(" ", components) + ")", out color);
+        return OfficeColor.TryParse(name + "(" + string.Join(" ", components) + ")", OfficeColorSyntax.Css, out color);
     }
 
     private static string FormatComputedColor(OfficeColor color, double alpha) =>

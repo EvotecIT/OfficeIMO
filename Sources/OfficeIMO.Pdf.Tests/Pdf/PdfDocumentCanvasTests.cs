@@ -156,9 +156,9 @@ public class PdfDocumentCanvasTests {
         var canvas = new PdfPageCanvas();
 
         Assert.Throws<ArgumentException>(() => canvas.CheckBox("Check", false, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(14D), global::OfficeIMO.OfficeLength.Points(14D), "Off"));
-        Assert.Throws<ArgumentException>(() => canvas.CheckBoxWithExportValue("Check", false, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(14D), global::OfficeIMO.OfficeLength.Points(14D), "Off", "off-export"));
+        Assert.Throws<ArgumentException>(() => canvas.CheckBox("Check", false, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(14D), global::OfficeIMO.OfficeLength.Points(14D), "Off", exportValue: "off-export"));
         Assert.Throws<ArgumentException>(() => canvas.CheckBox("Check", false, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(14D), global::OfficeIMO.OfficeLength.Points(14D), "Y\u2713"));
-        Assert.Throws<ArgumentException>(() => canvas.CheckBoxWithExportValue("Check", false, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(14D), global::OfficeIMO.OfficeLength.Points(14D), "Y\u2713", "accepted"));
+        Assert.Throws<ArgumentException>(() => canvas.CheckBox("Check", false, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(14D), global::OfficeIMO.OfficeLength.Points(14D), "Y\u2713", exportValue: "accepted"));
     }
 
     [Fact]

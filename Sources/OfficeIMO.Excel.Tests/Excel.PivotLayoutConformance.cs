@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests
             Assert.Empty(sheet.SdkWorksheetPart().PivotTableParts);
             Assert.Null(document.SdkWorkbookPart().Workbook.PivotCaches);
             Assert.Empty(sheet.GetPivotTables());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

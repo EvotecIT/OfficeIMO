@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
 
             ct.ThrowIfCancellationRequested();
             using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(
-                destination, options, forceStaging: options?.ValidateOpenXml == true);
+                destination, options, forceStaging: options?.Validate == true);
             Stream writeTarget = boundedOrStagedPackage ?? destination;
             PrepareDestinationStreamForWrite(writeTarget);
             FastWorkbookPackageWriter.Write(writeTarget, model, ct);
@@ -178,7 +178,7 @@ namespace OfficeIMO.Excel {
             using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(
                 destination,
                 options,
-                forceStaging: !destination.CanSeek || destinationBacksOpenPackage || options?.ValidateOpenXml == true);
+                forceStaging: !destination.CanSeek || destinationBacksOpenPackage || options?.Validate == true);
             Stream writeTarget = boundedOrStagedPackage ?? destination;
 
             PrepareDestinationStreamForWrite(writeTarget);
@@ -226,7 +226,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Validates the encoded package before any caller destination or clean-state marker changes.</summary>
         private static void ValidateStagedFastPackage(Stream stagedPackage, ExcelSaveOptions? options, CancellationToken ct) {
-            if (options?.ValidateOpenXml != true) return;
+            if (options?.Validate != true) return;
             var file = (FileStream)stagedPackage;
             ThrowIfPackageMaterializationExceedsLimit(file.Length, options);
             file.Position = 0;

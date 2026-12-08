@@ -81,7 +81,7 @@ public sealed class HtmlSystemUiFontTests {
         var options = new HtmlPdfExportOptions { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreateTrustedHost() };
         options.ResourcePolicy.AllowSystemFontEmbedding = systemFonts;
         options.ResourcePolicy.AllowDocumentFontEmbedding = documentFonts;
-        HtmlPdfRenderRequestResult result = Source("system-ui").RenderToPdfResult(
+        HtmlPdfRenderRequestResult result = Source("system-ui").ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         Assert.Empty(result.RenderResult.Document.Fonts.Faces);
         Assert.DoesNotContain(result.RenderResult.Diagnostics, item => item.Code == "InstalledFontResolved");

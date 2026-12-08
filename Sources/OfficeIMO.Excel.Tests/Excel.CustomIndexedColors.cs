@@ -36,7 +36,7 @@ public sealed class ExcelCustomIndexedColorTests {
         using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         AssertPaletteStyle(reopened.Sheets[0].Cell(1, 1).GetStyle());
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]

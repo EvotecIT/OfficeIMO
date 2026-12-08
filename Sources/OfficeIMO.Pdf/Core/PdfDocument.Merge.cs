@@ -21,22 +21,13 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>
-    /// Creates a new PDF with this document followed by <paramref name="documents"/>, in order. None of the inputs change.
+    /// Merges this document followed by <paramref name="documents"/>, in order, and returns the merged document together
+    /// with the structure decisions and readback evidence in <see cref="PdfMergeResult.Report"/>. None of the inputs change.
     /// </summary>
     /// <param name="documents">The documents whose pages follow this document's pages. An empty sequence copies this document.</param>
     /// <param name="options">The structure policy; <c>null</c> uses a default <see cref="PdfMergeOptions"/>.</param>
     /// <param name="cancellationToken">Cancels input enumeration, rewriting and the structure readback.</param>
-    public PdfDocument Append(IEnumerable<PdfDocument> documents, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) =>
-        AppendResult(documents, options, cancellationToken).RequireValue();
-
-    /// <summary>
-    /// Merges this document followed by <paramref name="documents"/> and returns the merged document together with the
-    /// structure decisions and readback evidence in <see cref="PdfMergeResult.Report"/>.
-    /// </summary>
-    /// <param name="documents">The documents whose pages follow this document's pages. An empty sequence copies this document.</param>
-    /// <param name="options">The structure policy; <c>null</c> uses a default <see cref="PdfMergeOptions"/>.</param>
-    /// <param name="cancellationToken">Cancels input enumeration, rewriting and the structure readback.</param>
-    public PdfMergeResult AppendResult(IEnumerable<PdfDocument> documents, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
+    public PdfMergeResult Append(IEnumerable<PdfDocument> documents, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(documents, nameof(documents));
         return MergeResult(options ?? new PdfMergeOptions(), Prepend(this, documents), cancellationToken);
     }

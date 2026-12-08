@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("'Renamed'!A1", hyperlink.Location?.Value);
 
                 using var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-                Assert.Empty(verify.ValidateOpenXml());
+                Assert.Empty(verify.ValidateDocument());
             }
             finally {
                 if (File.Exists(filePath)) {
@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Renamed Data", pivotCache.PivotCacheDefinition!.CacheSource!.WorksheetSource!.Sheet!.Value);
 
                 using var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-                Assert.Empty(verify.ValidateOpenXml());
+                Assert.Empty(verify.ValidateDocument());
             }
             finally {
                 if (File.Exists(filePath)) {
@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("'Renamed Data'!$A$1", rule.Elements<Formula>().Single().Text);
 
                 using var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-                Assert.Empty(verify.ValidateOpenXml());
+                Assert.Empty(verify.ValidateDocument());
             }
             finally {
                 if (File.Exists(filePath)) {
@@ -255,7 +255,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("← Index", GetCellText(workbookPart, renamedPart, "A2"));
 
                 using var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-                Assert.Empty(verify.ValidateOpenXml());
+                Assert.Empty(verify.ValidateDocument());
             }
             finally {
                 if (File.Exists(filePath)) {
@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("COUNTIF('Renamed Data'!$A$1:$A$3,\">0\")+COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0", validation.GetFirstChild<Formula1>()!.Text);
 
                 using var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-                Assert.Empty(verify.ValidateOpenXml());
+                Assert.Empty(verify.ValidateDocument());
             }
             finally {
                 if (File.Exists(filePath)) {
@@ -345,7 +345,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("SUM('Renamed Data'!$A$2:$A$3)", valueColumnAfter.TotalsRowFormula!.Text);
 
                 using var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-                Assert.Empty(verify.ValidateOpenXml());
+                Assert.Empty(verify.ValidateDocument());
             }
             finally {
                 if (File.Exists(filePath)) {

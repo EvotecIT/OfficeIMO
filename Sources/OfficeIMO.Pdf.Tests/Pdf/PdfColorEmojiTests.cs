@@ -72,8 +72,8 @@ public class PdfColorEmojiTests {
     public void PngGlyphInRotatedWatermarkTextIsPaintedAsARotatedSquare(bool sbix) {
         byte[] pdf = Save(sbix ? "sbix" : "cbdt", (content, _) => content.Paragraph(paragraph =>
             paragraph.AddRuns(new[] { PdfTextRun.Create("Body", standardFont: PdfStandardFont.Courier) })),
-            options => options.TextWatermark = new PdfTextWatermark("\U0001F600") {
-                Font = PdfStandardFont.Helvetica, Bold = false, Opacity = 1D, RotationAngle = 45D, FontSize = OfficeLength.Points(FontSize)
+            options => options.Watermark = new PdfWatermarkOptions {
+                Text = "\U0001F600", Font = PdfStandardFont.Helvetica, Opacity = 1D, RotationDegrees = -45D, FontSize = OfficeLength.Points(FontSize)
             });
 
         Pixels pixels = CountPixels(pdf);

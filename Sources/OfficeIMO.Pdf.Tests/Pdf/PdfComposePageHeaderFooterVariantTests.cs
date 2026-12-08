@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests.Pdf {
 
         byte[] bytes = PdfDocument.Create(options)
             .Page(page => {
-                page.FirstPageWatermark((PdfTextWatermark?)null);
+                page.FirstPageWatermark(null);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Body text."))));
             })
             .ToBytes();
@@ -142,9 +142,9 @@ namespace OfficeIMO.Tests.Pdf {
         public void DifferentFirstAndEvenPageWatermarks_UseMatchingPageVariant() {
             var options = new PdfCreateOptions {
                 PageSetup = { DifferentFirstPage = true, DifferentOddAndEvenPages = true },
-                TextWatermark = new PdfTextWatermark("Odd watermark") { Opacity = 0.18 },
-                FirstPageTextWatermark = new PdfTextWatermark("First watermark") { Opacity = 0.18 },
-                EvenPageTextWatermark = new PdfTextWatermark("Even watermark") { Opacity = 0.18 }
+                Watermark = PdfTestWatermarks.Text("Odd watermark", opacity: 0.18),
+                FirstPageWatermark = PdfTestWatermarks.Text("First watermark", opacity: 0.18),
+                EvenPageWatermark = PdfTestWatermarks.Text("Even watermark", opacity: 0.18)
             };
 
             byte[] bytes = PdfDocument.Create(options)
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests.Pdf {
                         .Text(text => text.Text("Running compose header ").CurrentPage().Text("/").TotalPages())
                         .FirstPageText(text => text.Text("Compose cover header ").CurrentPage().Text("/").TotalPages()));
                     page.Footer(footer => footer
-                        .PageNumberWithTotal()
+                        .PageNumber(includeTotal: true)
                         .FirstPageText(text => text.Text("Compose cover footer ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column => {

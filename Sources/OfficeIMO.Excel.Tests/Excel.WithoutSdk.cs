@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
                 var originalDate = new DateTime(2022, 8, 1, 12, 0, 0, DateTimeKind.Utc);
                 document.Properties.Modified = originalDate;
                 sheet.Cell(2, 1).Value("Pending for copy");
-                document.SaveCopy(path, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, ValidateOpenXml = validate });
+                document.SaveCopy(path, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, Validate = validate });
                 sheet.Cell(2, 2).Value("Later edit");
 
                 Assert.Equal(originalDate, document.Properties.Modified);
@@ -1032,12 +1032,12 @@ namespace OfficeIMO.Tests {
             sheet.Cell(10, 2).Value(12345678901L);
             sheet.Cell(10, 1).Value(7m);
             sheet.Cell(12, 3).Value((object)"boxed");
-            sheet.Cell(1, 1).Bold().FillColor(OfficeColor.ParseHex("DDEBF7"));
+            sheet.Cell(1, 1).Bold().FillColor(OfficeColor.Parse("DDEBF7"));
             sheet.Cell(1, 2).Bold();
             sheet.Cell(2, 2).NumberFormat("0.000");
-            sheet.Cell(3, 1).Italic().FontSize(OfficeLength.Points(14)).Color(OfficeColor.ParseHex("C00000"));
+            sheet.Cell(3, 1).Italic().FontSize(OfficeLength.Points(14)).Color(OfficeColor.Parse("C00000"));
             sheet.Cell(4, 1).Border(ExcelBorderStyle.Thin).Underline(ExcelUnderlineStyle.Double);
-            sheet.Cell(4, 2).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Medium, OfficeColor.ParseHex("1F4E79"));
+            sheet.Cell(4, 2).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Medium, OfficeColor.Parse("1F4E79"));
             sheet.Cell(5, 5).HorizontalAlignment(ExcelHorizontalAlignment.Center).WrapText();
             sheet.Cell(3, 3).VerticalAlignment(ExcelVerticalAlignment.Top).Strikethrough().FontFamily("Arial");
             sheet.Cell(2, 1).TextRotation(45).ShrinkToFit().Superscript();
@@ -1060,7 +1060,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2000, 3).Value("New row");
             sheet.Cell(1, 1).Bold();
             sheet.Cell(2, 2).NumberFormat("0.0%");
-            sheet.Cell(6, 2).FillColor(OfficeColor.ParseHex("FFF2CC")).Border(ExcelBorderStyle.Thin);
+            sheet.Cell(6, 2).FillColor(OfficeColor.Parse("FFF2CC")).Border(ExcelBorderStyle.Thin);
             sheet.Cell(7, 3).HorizontalAlignment(ExcelHorizontalAlignment.Right);
         }
 

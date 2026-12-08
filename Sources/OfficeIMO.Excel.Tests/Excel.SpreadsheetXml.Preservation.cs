@@ -153,7 +153,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         Assert.Equal(new[] { 8d, 16d, 32d }, part.Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Where(item => item.Min!.Value is >= 3 and <= 5).Select(item => item.Width!.Value));
         var xml = XDocument.Parse(Encoding.UTF8.GetString(document.ExportSpreadsheetXml(new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Pixels(8) }).Value));
         Assert.Equal(new[] { "48", "96", "192" }, xml.Descendants(Ss + "Column").Where(item => (int?)item.Attribute(Ss + "Index") is >= 3 and <= 5).Select(item => (string?)item.Attribute(Ss + "Width")));
-        Assert.Empty(document.ValidateOpenXml());
+        Assert.Empty(document.ValidateDocument());
     }
 
     [Theory]
@@ -214,7 +214,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
             Assert.Equal("https://example.org/a?x=1&y=2", book.WorksheetParts.Single().HyperlinkRelationships.Single().Uri.OriginalString);
             Assert.Equal(OrientationValues.Landscape, sheet.GetFirstChild<PageSetup>()!.Orientation!.Value);
             Assert.Equal(.4, sheet.GetFirstChild<PageMargins>()!.Left!.Value); Assert.Equal("&CReport", sheet.GetFirstChild<HeaderFooter>()!.OddHeader!.Text);
-            Assert.Empty(workbook.ValidateOpenXml());
+            Assert.Empty(workbook.ValidateDocument());
         }
         var savedView = saved.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
         Assert.Equal(125U, savedView.ZoomScale!.Value);
@@ -236,7 +236,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         Assert.True(font.Bold!.Val!.Value); Assert.True(font.Italic!.Val!.Value); Assert.Equal("FF123456", font.Color!.Rgb!.Value);
         Assert.Equal(PatternValues.Solid, book.WorkbookStylesPart.Stylesheet.Fills!.Elements<Fill>().ElementAt((int)style.FillId!.Value).PatternFill!.PatternType!.Value);
         Assert.True(style.Protection!.Hidden!.Value); Assert.Equal("Open", part.Worksheet.GetFirstChild<Hyperlinks>()!.Elements<Hyperlink>().Single().Tooltip!.Value);
-        Assert.Equal(2, book.Workbook.DefinedNames!.ChildElements.Count); Assert.Empty(document.ValidateOpenXml());
+        Assert.Equal(2, book.Workbook.DefinedNames!.ChildElements.Count); Assert.Empty(document.ValidateDocument());
     }
 
     [Theory]
@@ -293,7 +293,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
             Assert.Contains(runs, item => item.RunProperties?.GetFirstChild<Bold>()?.Val?.Value == true && item.RunProperties.GetFirstChild<Italic>()?.Val?.Value == true);
             Assert.Contains(runs, item => item.RunProperties?.GetFirstChild<RunFont>()?.Val?.Value == "Arial" && item.RunProperties.GetFirstChild<FontSize>()?.Val?.Value == 14);
             Assert.NotNull(part.WorksheetCommentsPart!.Comments!.Descendants<RunProperties>().Single().GetFirstChild<Underline>());
-            Assert.Empty(current.ValidateOpenXml());
+            Assert.Empty(current.ValidateDocument());
         }
     }
 

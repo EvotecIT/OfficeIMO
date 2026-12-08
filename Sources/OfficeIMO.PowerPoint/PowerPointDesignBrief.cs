@@ -713,19 +713,19 @@ namespace OfficeIMO.PowerPoint {
                     design.Theme.ApplyTypographyStyle(TypographyStyle.Value, design.Seed);
                 }
                 if (SecondaryAccentColor != null) {
-                    design.Theme.Accent2Color = OfficeColor.ParseHex(SecondaryAccentColor);
+                    design.Theme.Accent2Color = OfficeColor.Parse(SecondaryAccentColor, OfficeColorSyntax.Hex);
                 }
                 if (TertiaryAccentColor != null) {
-                    design.Theme.Accent3Color = OfficeColor.ParseHex(TertiaryAccentColor);
+                    design.Theme.Accent3Color = OfficeColor.Parse(TertiaryAccentColor, OfficeColorSyntax.Hex);
                 }
                 if (WarmAccentColor != null) {
-                    design.Theme.WarningColor = OfficeColor.ParseHex(WarmAccentColor);
+                    design.Theme.WarningColor = OfficeColor.Parse(WarmAccentColor, OfficeColorSyntax.Hex);
                 }
                 if (SurfaceColor != null) {
-                    design.Theme.SurfaceColor = OfficeColor.ParseHex(SurfaceColor);
+                    design.Theme.SurfaceColor = OfficeColor.Parse(SurfaceColor, OfficeColorSyntax.Hex);
                 }
                 if (PanelBorderColor != null) {
-                    design.Theme.PanelBorderColor = OfficeColor.ParseHex(PanelBorderColor);
+                    design.Theme.PanelBorderColor = OfficeColor.Parse(PanelBorderColor, OfficeColorSyntax.Hex);
                 }
                 if (!string.IsNullOrWhiteSpace(HeadingFontFamily)) {
                     design.Theme.HeadingFontFamily = HeadingFontFamily!;

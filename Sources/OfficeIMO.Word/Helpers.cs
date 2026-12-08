@@ -28,7 +28,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Parses a native hexadecimal colour value; missing, <c>auto</c> and invalid values return null.</summary>
         internal static OfficeIMO.OfficeColor? ParseNativeColor(string? value) {
-            return !string.IsNullOrEmpty(value) && OfficeIMO.OfficeColor.TryParseHex(value, out OfficeIMO.OfficeColor color)
+            return !string.IsNullOrEmpty(value) && OfficeIMO.OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out OfficeIMO.OfficeColor color)
                 ? color
                 : null;
         }

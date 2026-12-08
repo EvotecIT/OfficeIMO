@@ -52,7 +52,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(33, visual.Height);
         Assert.True(OfficeRasterImageDecoder.TryDecode(visual.Bytes, out var raster));
         AssertAvifPixels(reference, raster!,name.StartsWith("avif-main10-",StringComparison.Ordinal)?1:3);
-        var result = document.RenderToPdfResult(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
+        var result = document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions(options)));
         Assert.Empty(result.Output.Warnings);
         var embedded = Assert.Single(OfficeIMO.Pdf.PdfImageExtractor.ExtractImages(result.ToBytes()));

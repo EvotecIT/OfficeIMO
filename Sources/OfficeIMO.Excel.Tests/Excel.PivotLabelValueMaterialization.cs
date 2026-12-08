@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(total, reopened.GetSheet("Source").GetPivotData("FilteredPivot", "Metric").Value);
         }
 
@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(total, reopened.GetSheet("Source").GetPivotData("FilteredPivot", "Metric").Value);
         }
 
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(total, reopened.GetSheet("Source").GetPivotData("FilteredPivot", "Metric").Value);
         }
 
@@ -307,7 +307,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(total, reopened.GetSheet("Source").GetPivotData("FilteredPivot", "Metric").Value);
         }
 
@@ -355,7 +355,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Theory]
@@ -411,7 +411,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(total, reopened.GetSheet("Source").GetPivotData("FilteredPivot", "Metric").Value);
         }
 

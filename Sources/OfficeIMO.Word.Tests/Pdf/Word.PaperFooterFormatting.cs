@@ -99,6 +99,6 @@ public sealed class WordPaperFooterFormattingTests {
     private static void Style(WordParagraph paragraph) {
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(8.5D);
-        paragraph.Color = OfficeColor.ParseHex("506070");
+        paragraph.Color = OfficeColor.Parse("506070");
     }
 }

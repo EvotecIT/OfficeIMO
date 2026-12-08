@@ -98,6 +98,9 @@ public sealed partial class PdfCreateOptions {
     private PdfStandardEncryptionOptions? _encryption;
     private int _outlineExpansionLevel = int.MaxValue;
     private PdfFormFieldTextAlignment? _acroFormDefaultTextAlignment;
+    private PdfWatermarkOptions? _watermark;
+    private PdfWatermarkOptions? _firstPageWatermark;
+    private PdfWatermarkOptions? _evenPageWatermark;
     private PdfTextWatermark? _textWatermark;
     private PdfTextWatermark? _firstPageTextWatermark;
     private PdfTextWatermark? _evenPageTextWatermark;

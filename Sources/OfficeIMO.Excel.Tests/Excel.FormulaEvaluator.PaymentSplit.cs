@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             using var reopened = ExcelDocument.Load(saved);
             Assert.Equal(formula, reopened.Sheets[0].GetFormulaText(1, 1));
             Assert.InRange(Math.Abs(reopened.Sheets[0].Cell(1, 1).GetValue<double>() - expected), 0, 1e-10);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Theory]

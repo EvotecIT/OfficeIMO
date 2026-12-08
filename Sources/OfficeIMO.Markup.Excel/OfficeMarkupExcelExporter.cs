@@ -246,7 +246,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
         var normalizedType = Normalize(source.ChartType);
 
         for (var index = 0; index < seriesCount; index++) {
-            var color = OfficeColor.ParseHex(seriesColors[index % seriesColors.Count]);
+            var color = OfficeColor.Parse(seriesColors[index % seriesColors.Count], OfficeColorSyntax.Hex);
             if (normalizedType == "line") {
                 chart.SetSeriesLineColor(index, color, width: OfficeLength.Points(2.25));
             } else {

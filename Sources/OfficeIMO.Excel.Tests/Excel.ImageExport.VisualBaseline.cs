@@ -1332,9 +1332,9 @@ namespace OfficeIMO.Tests
                 sheet.Cell(row, 4).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             }
 
-            sheet.AddSparklines("B2:D2", "E2", displayMarkers: true, displayHighLow: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#2563EB"), markersColor: OfficeIMO.OfficeColor.ParseHex("#1D4ED8"), highColor: OfficeIMO.OfficeColor.ParseHex("#16A34A"), lowColor: OfficeIMO.OfficeColor.ParseHex("#DC2626"), axisColor: OfficeIMO.OfficeColor.ParseHex("#94A3B8"));
-            sheet.AddSparklines("B3:D3", "E3", ExcelSparklineType.Column, displayNegative: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#16A34A"), negativeColor: OfficeIMO.OfficeColor.ParseHex("#DC2626"), axisColor: OfficeIMO.OfficeColor.ParseHex("#94A3B8"));
-            sheet.AddSparklines("B4:D4", "E4", ExcelSparklineType.Stacked, displayNegative: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#0EA5E9"), negativeColor: OfficeIMO.OfficeColor.ParseHex("#DC2626"), axisColor: OfficeIMO.OfficeColor.ParseHex("#94A3B8"));
+            sheet.AddSparklines("B2:D2", "E2", displayMarkers: true, displayHighLow: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.Parse("#2563EB"), markersColor: OfficeIMO.OfficeColor.Parse("#1D4ED8"), highColor: OfficeIMO.OfficeColor.Parse("#16A34A"), lowColor: OfficeIMO.OfficeColor.Parse("#DC2626"), axisColor: OfficeIMO.OfficeColor.Parse("#94A3B8"));
+            sheet.AddSparklines("B3:D3", "E3", ExcelSparklineType.Column, displayNegative: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.Parse("#16A34A"), negativeColor: OfficeIMO.OfficeColor.Parse("#DC2626"), axisColor: OfficeIMO.OfficeColor.Parse("#94A3B8"));
+            sheet.AddSparklines("B4:D4", "E4", ExcelSparklineType.Stacked, displayNegative: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.Parse("#0EA5E9"), negativeColor: OfficeIMO.OfficeColor.Parse("#DC2626"), axisColor: OfficeIMO.OfficeColor.Parse("#94A3B8"));
             return new ExcelBaselineFixture(document, sheet);
         }
 

@@ -14,7 +14,7 @@ public class PdfTypedInvoiceWorkflowBenchmarks {
         BenchmarkAffinityGuard.Validate();
         _scenario = InvoiceComparisonScenario.Create();
         PdfInvoiceDocument snapshot = _scenario.CreateTypedSnapshot();
-        byte[] pdf = snapshot.ToPdfBytes(_scenario.PdfOptions);
+        byte[] pdf = snapshot.ToPdf(_scenario.PdfOptions).ToBytes();
         PdfBenchmarkValidation.Record(
             "OfficeIMO",
             nameof(TypedElectronicInvoicePdf),
@@ -31,7 +31,7 @@ public class PdfTypedInvoiceWorkflowBenchmarks {
     [BenchmarkCategory("library:OfficeIMO", "case:TypedElectronicInvoicePdf")]
     public byte[] TypedElectronicInvoicePdf() => Generate();
 
-    private byte[] Generate() => _scenario.CreateTypedSnapshot().ToPdfBytes(_scenario.PdfOptions);
+    private byte[] Generate() => _scenario.CreateTypedSnapshot().ToPdf(_scenario.PdfOptions).ToBytes();
 
     private static PdfExtractedAttachment AssertSingleAttachment(byte[] pdf) {
         using var input = new MemoryStream(pdf, writable: false);

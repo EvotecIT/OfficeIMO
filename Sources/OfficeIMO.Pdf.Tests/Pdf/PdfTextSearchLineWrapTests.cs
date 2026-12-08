@@ -166,7 +166,11 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.True(plan.Areas.Count >= 2);
         Assert.Throws<InvalidOperationException>(() => PdfRedactionApplier.VerifySearchedTextRemoved(
             pdf, pdf, plan, null, null, default, CancellationToken.None));
-        Assert.Empty(document.Redactions.Apply(plan).Text.Find("Alpha Beta"));
+        using var cancellation = new CancellationTokenSource();
+        PdfRedactionApplyResult applied = document.Redactions.Apply(plan, cancellationToken: cancellation.Token);
+        Assert.True(applied.Evidence.Verification.CompleteStreamInspectionRequired);
+        Assert.True(applied.Evidence.Verification.ManagedRenderingChecked);
+        Assert.Empty(applied.ToDocument().Text.Find("Alpha Beta"));
     }
 
     [Fact]
@@ -218,7 +222,7 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.Single(document.Text.Find("hyph-enation"));
         PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("hyphenation"));
         Assert.NotEmpty(plan.Areas);
-        Assert.Empty(document.Redactions.Apply(plan).Text.Find("hyphenation"));
+        Assert.Empty(document.Redactions.Apply(plan).ToDocument().Text.Find("hyphenation"));
     }
 
     [Theory]
@@ -300,7 +304,7 @@ public sealed class PdfTextSearchLineWrapTests {
         PdfRedactionPlan plan = document.Redactions.Search(search);
 
         Assert.True(plan.Areas.Count >= 2);
-        Assert.Empty(document.Redactions.Apply(plan).Text.Find("needle marker"));
+        Assert.Empty(document.Redactions.Apply(plan).ToDocument().Text.Find("needle marker"));
     }
 
     [Fact]
@@ -404,7 +408,7 @@ public sealed class PdfTextSearchLineWrapTests {
         PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("needle marker"));
 
         Assert.True(plan.Areas.Count >= 2);
-        Assert.Empty(document.Redactions.Apply(plan).Text.Find("needle marker"));
+        Assert.Empty(document.Redactions.Apply(plan).ToDocument().Text.Find("needle marker"));
     }
 
     [Fact]
@@ -468,7 +472,7 @@ public sealed class PdfTextSearchLineWrapTests {
         // The two text lines sit on baselines 700 and 686; the planned areas must span both.
         Assert.True(bottom < 686D && top > 700D && match.Y < 686D && match.Y + match.Height > 700D,
             $"Areas {bottom}..{top} and match {match.Y}..{match.Y + match.Height} must span both baselines.");
-        PdfDocument redacted = document.Redactions.Apply(plan);
+        PdfDocument redacted = document.Redactions.Apply(plan).ToDocument();
         Assert.Empty(redacted.Text.Find("needle"));
         Assert.Empty(redacted.Text.Find("marker"));
     }

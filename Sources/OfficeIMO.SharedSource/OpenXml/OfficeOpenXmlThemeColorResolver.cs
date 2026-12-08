@@ -168,7 +168,7 @@ internal static class OfficeOpenXmlThemeColorResolver {
             return resolved;
         }
 
-        return OfficeColor.TryParseHex(DefaultSpreadsheetThemeColors[themeIndex], out OfficeColor fallback)
+        return OfficeColor.TryParse(DefaultSpreadsheetThemeColors[themeIndex], OfficeColorSyntax.Hex, out OfficeColor fallback)
             ? fallback
             : (OfficeColor?)null;
     }

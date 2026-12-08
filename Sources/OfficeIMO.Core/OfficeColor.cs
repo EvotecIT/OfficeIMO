@@ -206,26 +206,38 @@ public readonly partial struct OfficeColor : IEquatable<OfficeColor> {
     /// <summary>Creates a color from RGBA components.</summary>
     public static OfficeColor FromRgba(byte r, byte g, byte b, byte a) => new OfficeColor(r, g, b, a);
 
-    /// <summary>Parses a theme role, named color, #RRGGBB, RRGGBB, #RRGGBBAA, or RRGGBBAA.</summary>
-    public static OfficeColor Parse(string value) {
-        if (TryParse(value, out var color)) {
+    /// <summary>Parses a theme role, named color, hexadecimal value with or without <c>#</c>, or CSS color function.</summary>
+    /// <exception cref="FormatException">The value is not a color.</exception>
+    public static OfficeColor Parse(string value) => Parse(value, OfficeColorSyntax.Office);
+
+    /// <summary>Parses a color written in the selected notation.</summary>
+    /// <param name="value">Color text.</param>
+    /// <param name="syntax">Notations to accept; <see cref="OfficeColorSyntax.Css"/> applies CSS Color Level 4 rules.</param>
+    /// <exception cref="FormatException">The value is not a color in the selected notation.</exception>
+    public static OfficeColor Parse(string value, OfficeColorSyntax syntax) {
+        if (TryParse(value, syntax, out var color)) {
             return color;
         }
 
-        throw new FormatException($"Invalid color value: '{value}'.");
+        throw new FormatException(syntax switch {
+            OfficeColorSyntax.Css => $"Invalid CSS color value: '{value}'.",
+            OfficeColorSyntax.Hex => $"Invalid hex color value: '{value}'.",
+            _ => $"Invalid color value: '{value}'."
+        });
     }
 
-    /// <summary>Parses a hexadecimal color value.</summary>
-    public static OfficeColor ParseHex(string value) {
-        if (TryParseHex(value, out var color)) {
-            return color;
-        }
+    /// <summary>Tries to parse a theme role, named color, hexadecimal value with or without <c>#</c>, or CSS color function.</summary>
+    public static bool TryParse(string? value, out OfficeColor color) => TryParse(value, OfficeColorSyntax.Office, out color);
 
-        throw new FormatException($"Invalid hex color value: '{value}'.");
-    }
+    /// <summary>Tries to parse a color written in the selected notation.</summary>
+    /// <param name="value">Color text.</param>
+    /// <param name="syntax">Notations to accept; <see cref="OfficeColorSyntax.Css"/> applies CSS Color Level 4 rules.</param>
+    /// <param name="color">The parsed color, or the default value when parsing fails.</param>
+    public static bool TryParse(string? value, OfficeColorSyntax syntax, out OfficeColor color) {
+        if (syntax == OfficeColorSyntax.Css) return TryParseCss(value, 0, out color);
+        if (syntax == OfficeColorSyntax.Hex) return TryParseHex(value, out color);
+        if (syntax != OfficeColorSyntax.Office) throw new ArgumentOutOfRangeException(nameof(syntax));
 
-    /// <summary>Tries to parse a theme role, named or hexadecimal color value.</summary>
-    public static bool TryParse(string? value, out OfficeColor color) {
         color = default;
         if (string.IsNullOrWhiteSpace(value)) {
             return false;
@@ -236,11 +248,11 @@ public readonly partial struct OfficeColor : IEquatable<OfficeColor> {
             return true;
         }
 
-        return TryParseHex(trimmed, out color);
+        return TryParseHex(trimmed, out color)
+            || trimmed.IndexOf('(') > 0 && TryParseCss(trimmed, 0, out color);
     }
 
-    /// <summary>Tries to parse a hexadecimal color value.</summary>
-    public static bool TryParseHex(string? value, out OfficeColor color) {
+    internal static bool TryParseHex(string? value, out OfficeColor color) {
         color = default;
         if (string.IsNullOrWhiteSpace(value)) {
             return false;

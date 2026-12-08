@@ -171,36 +171,36 @@ namespace OfficeIMO.Word.Pdf {
                 case "dark2":
                 case "dk2":
                 case "text2":
-                    color = OfficeColor.ParseHex("#44546A");
+                    color = OfficeColor.Parse("#44546A");
                     return true;
                 case "light2":
                 case "lt2":
                 case "background2":
-                    color = OfficeColor.ParseHex("#E7E6E6");
+                    color = OfficeColor.Parse("#E7E6E6");
                     return true;
                 case "accent1":
-                    color = OfficeColor.ParseHex("#4472C4");
+                    color = OfficeColor.Parse("#4472C4");
                     return true;
                 case "accent2":
-                    color = OfficeColor.ParseHex("#ED7D31");
+                    color = OfficeColor.Parse("#ED7D31");
                     return true;
                 case "accent3":
-                    color = OfficeColor.ParseHex("#A5A5A5");
+                    color = OfficeColor.Parse("#A5A5A5");
                     return true;
                 case "accent4":
-                    color = OfficeColor.ParseHex("#FFC000");
+                    color = OfficeColor.Parse("#FFC000");
                     return true;
                 case "accent5":
-                    color = OfficeColor.ParseHex("#5B9BD5");
+                    color = OfficeColor.Parse("#5B9BD5");
                     return true;
                 case "accent6":
-                    color = OfficeColor.ParseHex("#70AD47");
+                    color = OfficeColor.Parse("#70AD47");
                     return true;
                 case "hyperlink":
-                    color = OfficeColor.ParseHex("#0563C1");
+                    color = OfficeColor.Parse("#0563C1");
                     return true;
                 case "followedhyperlink":
-                    color = OfficeColor.ParseHex("#954F72");
+                    color = OfficeColor.Parse("#954F72");
                     return true;
                 default:
                     return false;

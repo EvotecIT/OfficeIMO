@@ -148,7 +148,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => (document.ToPdf(options)).ToBytes());
 
         HtmlRenderRequest screen = HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenMediaPaged, HtmlRenderEncoder.Pdf, options);
-        Assert.Throws<ArgumentException>(() => document.RenderToPdfBytes(screen));
+        Assert.Throws<ArgumentException>(() => document.ToPdf(screen).ToBytes());
     }
 
     [Fact]

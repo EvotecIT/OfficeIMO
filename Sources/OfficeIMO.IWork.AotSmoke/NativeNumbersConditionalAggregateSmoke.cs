@@ -30,7 +30,7 @@ internal static class NativeNumbersConditionalAggregateSmoke {
         using var saved = new MemoryStream(); reopened.Save(saved); saved.Position = 0;
         using var final = ExcelDocument.Load(saved);
         Verify(final.Sheets[0], editedReference.Sheets[0]);
-        Require(!final.ValidateOpenXml().Any(), "Saved conditional aggregate workbook is invalid.");
+        Require(!final.ValidateDocument().Any(), "Saved conditional aggregate workbook is invalid.");
         VerifyEmptyAverageErrors();
         VerifyTypedErrors();
         VerifyUnsupportedCriteria();
@@ -69,7 +69,7 @@ internal static class NativeNumbersConditionalAggregateSmoke {
         Require(reopened.Calculate() == 16 && reopened.Sheets[0].Cell(4, 5).GetValue<double>() == 30
             && reopened.Sheets[0].Cell(5, 5).GetValue<double>() == 30
             && !reopened.Sheets[0].Cell(4, 8).GetValue<bool>()
-            && !reopened.ValidateOpenXml().Any(), "Conditional average errors did not recover after an operand edit.");
+            && !reopened.ValidateDocument().Any(), "Conditional average errors did not recover after an operand edit.");
     }
 
     private static void VerifyUnsupportedCriteria() {
@@ -103,7 +103,7 @@ internal static class NativeNumbersConditionalAggregateSmoke {
             for (int column = 7; column <= 10; column++) VerifyCell(row, column);
         foreach (var cell in new[] { (2, 2), (5, 1), (2, 4), (10, 1), (11, 1) }) VerifyCell(cell.Item1, cell.Item2);
         destination.Cell(2, 2).Formula("5");
-        Require(reopened.Calculate() == 397 && !reopened.ValidateOpenXml().Any(), "Conditional error recovery was not calculated or saved correctly.");
+        Require(reopened.Calculate() == 397 && !reopened.ValidateDocument().Any(), "Conditional error recovery was not calculated or saved correctly.");
         for (int row = 2; row <= 7; row++)
             Require(destination.Cell(row, 7).GetValue<double>() == 5
                 && !destination.Cell(row, 10).GetValue<bool>(), "A selected error did not recover after editing its operand.");

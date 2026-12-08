@@ -958,10 +958,10 @@ namespace OfficeIMO.Excel {
             string value = argb!.Trim().TrimStart('#');
             if (value.Length == 8) {
                 string rgba = value.Substring(2) + value.Substring(0, 2);
-                return OfficeColor.TryParseHex(rgba, out OfficeColor color) ? color : null;
+                return OfficeColor.TryParse(rgba, OfficeColorSyntax.Hex, out OfficeColor color) ? color : null;
             }
 
-            return OfficeColor.TryParseHex(value, out OfficeColor rgbColor) ? rgbColor : null;
+            return OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out OfficeColor rgbColor) ? rgbColor : null;
         }
 
         internal static IReadOnlyList<OfficeColor?>? ResolvePointColors(IReadOnlyList<string?>? colors) {

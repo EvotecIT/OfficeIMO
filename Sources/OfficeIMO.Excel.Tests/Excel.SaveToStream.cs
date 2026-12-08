@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value("Hello Stream");
 
                 using var memory = new MemoryStream();
-                document.Save(memory, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(memory, new ExcelSaveOptions { Validate = true });
                 Assert.True(memory.Length > 0);
 
                 // Document should remain usable after stream save
@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 2).Value(42);
 
                 using var memory = new MemoryStream();
-                await document.SaveAsync(memory, new ExcelSaveOptions { ValidateOpenXml = true });
+                await document.SaveAsync(memory, new ExcelSaveOptions { Validate = true });
                 Assert.True(memory.Length > 0);
 
                 document.AddSheet("PostAsyncSave");
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                 memory.Write(new byte[256], 0, 256);
                 memory.Position = memory.Length;
 
-                document.Save(memory, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(memory, new ExcelSaveOptions { Validate = true });
 
                 memory.Position = 0;
                 using var spreadsheet = SpreadsheetDocument.Open(memory, false);
@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
                 document.AddSheet("Recovered");
 
                 using var memory = new MemoryStream();
-                document.Save(memory, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(memory, new ExcelSaveOptions { Validate = true });
 
                 memory.Position = 0;
                 using var spreadsheet = SpreadsheetDocument.Open(memory, false);
@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests {
                 document.AddSheet("Recovered");
 
                 using var memory = new MemoryStream();
-                document.Save(memory, new ExcelSaveOptions { ValidateOpenXml = true });
+                document.Save(memory, new ExcelSaveOptions { Validate = true });
 
                 memory.Position = 0;
                 using var recoveredSpreadsheet = SpreadsheetDocument.Open(memory, false);
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
                 document.Sheets.Single().SheetEntryMarkup.SetAttribute("name", null);
 
                 Assert.Throws<InvalidOperationException>(() =>
-                    document.Save(destinationPath, new ExcelSaveOptions { ValidateOpenXml = true }));
+                    document.Save(destinationPath, new ExcelSaveOptions { Validate = true }));
 
                 using var spreadsheet = SpreadsheetDocument.Open(destinationPath, false);
                 var sheets = spreadsheet.WorkbookPart!.Workbook!.Sheets!.OfType<Sheet>().ToList();

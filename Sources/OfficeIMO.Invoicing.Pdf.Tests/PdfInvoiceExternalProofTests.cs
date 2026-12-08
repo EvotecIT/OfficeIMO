@@ -34,7 +34,7 @@ public sealed class PdfInvoiceExternalProofTests {
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "OfficeIMO Source Serif");
         if (accessible) options.PdfUa();
 
-        byte[] pdf = snapshot.ToPdfBytes(options);
+        byte[] pdf = snapshot.ToPdf(options).ToBytes();
         PdfDocumentInfo info = PdfDocument.Load(new System.IO.MemoryStream(pdf)).Inspect();
         PdfXmpMetadataInfo xmp = Assert.IsType<PdfXmpMetadataInfo>(info.XmpMetadata);
         Assert.Equal("1.7", info.HeaderVersion);
@@ -144,7 +144,7 @@ public sealed class PdfInvoiceExternalProofTests {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
         options.EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "OfficeIMO Source Serif");
-        byte[] pdf = PdfInvoiceDocument.Create(InvoiceFixture.Create(), contract).ToPdfBytes(options);
+        byte[] pdf = PdfInvoiceDocument.Create(InvoiceFixture.Create(), contract).ToPdf(options).ToBytes();
         PdfDocument saved = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         PdfExternalValidationResult Result(PdfExternalValidatorKind kind, string profile, bool success) =>
             PdfExternalValidationResult.FromExitCodeForArtifact(kind, success ? 0 : 1,

@@ -11,7 +11,7 @@ public sealed partial class HtmlRenderingTests {
         const string html = "<style>@page{size:400px 300px;margin:40px}html,body{margin:0}</style>"
             + "<div id='fixed' style='position:fixed;left:0;top:0;width:100%;height:25px;background:blue'></div>"
             + "<div style='height:250px'>Flow</div>";
-        var result = HtmlConversionDocument.Parse(html).RenderToPdfResult(HtmlRenderRequest.Create(
+        var result = HtmlConversionDocument.Parse(html).ToPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions()));
 
         Assert.Equal(2, result.RenderResult.Document.Pages.Count);
@@ -55,7 +55,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_AutomaticPrintFitIncludesRootScrollOverflow(string root, string overflow) {
         string html = "<style>@page{size:400px 300px;margin:0}html,body{margin:0}" + root + "{overflow-x:" + overflow + "}</style>"
             + "<div style='width:600px;height:100px;background:blue'></div>";
-        var result = HtmlConversionDocument.Parse(html).RenderToPdfResult(HtmlRenderRequest.Create(
+        var result = HtmlConversionDocument.Parse(html).ToPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions()));
         Assert.Equal(600D, result.RenderResult.Document.Pages[0].Width, 3);
         Assert.DoesNotContain(result.RenderResult.Diagnostics, d => d.Code == HtmlRenderDiagnosticCodes.PrintFitOverflowUnresolved);
@@ -67,7 +67,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_AutomaticPrintFitIncludesSpecializedRootScrollOverflow(string display) {
         string html = "<style>@page{size:400px 300px;margin:0}html,body{margin:0}body{display:" + display + ";max-width:400px;overflow-x:hidden}</style>"
             + "<div style='width:600px;height:100px;background:blue'></div>";
-        var result = HtmlConversionDocument.Parse(html).RenderToPdfResult(HtmlRenderRequest.Create(
+        var result = HtmlConversionDocument.Parse(html).ToPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions()));
         Assert.Equal(600D, result.RenderResult.Document.Pages[0].Width, 3);
     }

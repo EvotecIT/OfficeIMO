@@ -49,7 +49,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Same(afterPage, destinationPage);
         AssertColumnPageBandNoFragmentLoss(rendered);
 
-        byte[] bytes = source.RenderToPdfResult(HtmlRenderRequest.Create(
+        byte[] bytes = source.ToPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
         PdfCore.PdfReadDocument pdf = PdfCore.PdfReadDocument.Open(bytes);
         var destinations = pdf.NamedDestinations.ToDictionary(destination => destination.Name, destination => destination.PageNumber);

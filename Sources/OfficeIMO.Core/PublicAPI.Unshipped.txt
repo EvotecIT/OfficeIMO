@@ -1672,3 +1672,13 @@ OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> b
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
+*REMOVED*static OfficeIMO.OfficeColor.ParseCss(string! value) -> OfficeIMO.OfficeColor
+*REMOVED*static OfficeIMO.OfficeColor.ParseHex(string! value) -> OfficeIMO.OfficeColor
+*REMOVED*static OfficeIMO.OfficeColor.TryParseCss(string? value, out OfficeIMO.OfficeColor color) -> bool
+*REMOVED*static OfficeIMO.OfficeColor.TryParseHex(string? value, out OfficeIMO.OfficeColor color) -> bool
+static OfficeIMO.OfficeColor.Parse(string! value, OfficeIMO.OfficeColorSyntax syntax) -> OfficeIMO.OfficeColor
+static OfficeIMO.OfficeColor.TryParse(string? value, OfficeIMO.OfficeColorSyntax syntax, out OfficeIMO.OfficeColor color) -> bool
+OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeColorSyntax.Css = 1 -> OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeColorSyntax.Hex = 2 -> OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeColorSyntax.Office = 0 -> OfficeIMO.OfficeColorSyntax

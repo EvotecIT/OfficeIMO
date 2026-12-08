@@ -4,20 +4,20 @@ namespace OfficeIMO.Html.Pdf;
 public static class HtmlSiteBundlePdfExtensions {
     /// <summary>Renders a PDF intent and retains HTML surface mapping and the combined PDF report.
     /// Embedded resources require AllowEmbeddedPackageResources; host reads remain separately controlled.</summary>
-    public static HtmlPdfRenderRequestResult RenderToPdfResult(this HtmlSiteBundle bundle,
+    public static HtmlPdfRenderRequestResult ToPdf(this HtmlSiteBundle bundle,
         HtmlRenderRequest request, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bundle);
         ArgumentNullException.ThrowIfNull(request);
-        return bundle.HtmlDocument.RenderToPdfResult(Prepare(bundle, request), cancellationToken);
+        return bundle.HtmlDocument.ToPdf(Prepare(bundle, request), cancellationToken);
     }
 
     /// <summary>Asynchronously renders a PDF intent with the archive's snapshot resources, without
     /// implicitly enabling local or remote resource access.</summary>
-    public static Task<HtmlPdfRenderRequestResult> RenderToPdfResultAsync(this HtmlSiteBundle bundle,
+    public static Task<HtmlPdfRenderRequestResult> ToPdfAsync(this HtmlSiteBundle bundle,
         HtmlRenderRequest request, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bundle);
         ArgumentNullException.ThrowIfNull(request);
-        return bundle.HtmlDocument.RenderToPdfResultAsync(Prepare(bundle, request), cancellationToken);
+        return bundle.HtmlDocument.ToPdfAsync(Prepare(bundle, request), cancellationToken);
     }
 
     // Image requests carrying PDF options use the same embedded-package policy boundary.

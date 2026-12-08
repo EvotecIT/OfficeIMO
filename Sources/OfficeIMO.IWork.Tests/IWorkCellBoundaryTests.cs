@@ -68,7 +68,7 @@ public sealed partial class IWorkBoundaryTests {
             using var reopened = ExcelDocument.Load(saved);
             Assert.Null(reopened.Sheets[0].GetFormulaText(1, 1));
             Assert.Equal(marker, reopened.Sheets[0].Cell(1, 1).GetValue<string>());
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         } else {
             using var automatic = source.ToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(automatic.IsVisualFallback);
             using var partial = source.ToPowerPoint(options); partial.Value.Save(saved); saved.Position = 0;

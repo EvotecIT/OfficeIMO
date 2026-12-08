@@ -78,24 +78,20 @@ public sealed partial class PdfDocumentRedactions {
         return _document.ApplyRedactions(areas, applyOptions, layoutOptions, options);
     }
 
-    /// <summary>Applies a reviewed redaction plan, including exact field removal.</summary>
-    public PdfDocument Apply(PdfRedactionPlan plan, PdfRedactionApplyOptions? applyOptions = null, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
-        applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
-        return _document.ApplyRedactions(plan, applyOptions, layoutOptions, options);
-    }
-
     /// <summary>
-    /// Applies a source-bound reviewed plan and returns the rewritten PDF, selected mutation path,
-    /// and actual-versus-planned evidence from the rewritten artifact.
+    /// Applies a source-bound reviewed plan, including exact field removal, and returns the rewritten PDF,
+    /// selected mutation path, and actual-versus-planned evidence from the rewritten artifact.
     /// </summary>
-    /// <remarks>When verification options are omitted, complete stream inspection and managed rendering checks are required.</remarks>
-    public PdfRedactionApplyResult ApplyWithEvidence(
+    /// <remarks>When verification options are omitted, complete stream inspection and managed rendering checks are required.
+    /// Call <see cref="PdfRedactionApplyResult.ToDocument"/> for the rewritten document.</remarks>
+    public PdfRedactionApplyResult Apply(
         PdfRedactionPlan plan,
         PdfRedactionApplyOptions? applyOptions = null,
         PdfRedactionVerificationOptions? verificationOptions = null,
         PdfTextLayoutOptions? layoutOptions = null,
         PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
+        verificationOptions ??= new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true, CheckManagedRendering = true };
         verificationOptions = PdfOperationCancellation.Bind(verificationOptions, createWhenNull: true, cancellationToken);
         return _document.ApplyRedactionsWithEvidence(plan, applyOptions, verificationOptions, layoutOptions, options);
     }
@@ -105,7 +101,7 @@ public sealed partial class PdfDocumentRedactions {
         _document.TryApplyRedactions(areas, applyOptions, layoutOptions, options);
 
     /// <summary>Attempts to apply a reviewed plan and returns diagnostics instead of throwing when the mutation is blocked or fails.</summary>
-    internal PdfOperationResult<PdfRedactionApplyResult> ApplyWithEvidenceResult(
+    internal PdfOperationResult<PdfRedactionApplyResult> ApplyResult(
         PdfRedactionPlan plan,
         PdfRedactionApplyOptions? applyOptions = null,
         PdfRedactionVerificationOptions? verificationOptions = null,

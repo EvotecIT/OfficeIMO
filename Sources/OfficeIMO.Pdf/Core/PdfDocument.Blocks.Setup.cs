@@ -127,39 +127,9 @@ public sealed partial class PdfDocument {
         return this;
     }
 
-    /// <summary>Sets or clears the document-wide default text watermark rendered behind page content.</summary>
-    internal PdfDocument Watermark(PdfTextWatermark? watermark) {
-        OptionsToChange.TextWatermark = watermark;
-        return this;
-    }
-
-    /// <summary>Sets a document-wide default text watermark rendered behind page content.</summary>
-    internal PdfDocument Watermark(string text, double? fontSize = null, global::OfficeIMO.OfficeColor? color = null, double? opacity = null, double? rotationAngle = null, PdfStandardFont? font = null, bool bold = true, bool italic = false) {
-        var watermark = new PdfTextWatermark(text) {
-            Bold = bold,
-            Italic = italic
-        };
-        if (fontSize.HasValue) watermark.FontSize = global::OfficeIMO.OfficeLength.Points(fontSize.Value);
-        if (color.HasValue) watermark.Color = color.Value;
-        if (opacity.HasValue) watermark.Opacity = opacity.Value;
-        if (rotationAngle.HasValue) watermark.RotationAngle = rotationAngle.Value;
-        if (font.HasValue) watermark.Font = font.Value;
-        OptionsToChange.TextWatermark = watermark;
-        return this;
-    }
-
-    /// <summary>Sets or clears the document-wide default image watermark rendered behind page content.</summary>
-    internal PdfDocument ImageWatermark(PdfImageWatermark? watermark) {
-        OptionsToChange.ImageWatermark = watermark;
-        return this;
-    }
-
-    /// <summary>Sets a document-wide default image watermark rendered behind page content.</summary>
-    internal PdfDocument ImageWatermark(byte[] imageBytes, double width, double height, double? opacity = null, double? rotationAngle = null) {
-        var watermark = new PdfImageWatermark(imageBytes, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height));
-        if (opacity.HasValue) watermark.Opacity = opacity.Value;
-        if (rotationAngle.HasValue) watermark.RotationAngle = rotationAngle.Value;
-        OptionsToChange.ImageWatermark = watermark;
+    /// <summary>Sets or clears the document-wide default text or image watermark drawn behind page content.</summary>
+    internal PdfDocument Watermark(PdfWatermarkOptions? watermark) {
+        OptionsToChange.Watermark = watermark;
         return this;
     }
 

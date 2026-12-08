@@ -40,7 +40,7 @@ public sealed partial class HtmlRenderingTests {
                 .SelectMany(page => EnumerateRenderVisuals(page.Scene)).OfType<HtmlRenderDrawing>());
             Assert.Equal(100D, image.Height, 6);
         }
-        byte[] pdf = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        byte[] pdf = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, FloatTablePaginationOptions())).ToBytes();
         string pdfText = string.Concat(PdfCore.PdfReadDocument.Open(pdf).ExtractText().Where(character => !char.IsWhiteSpace(character)));
         foreach (string marker in markers) {
@@ -203,7 +203,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     private static IReadOnlyList<string> FloatTablePaginationPdfText(string html, HtmlRenderIntentProfile profile, HtmlRenderOptions? options = null) {
-        byte[] pdf = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        byte[] pdf = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options ?? FloatTablePaginationOptions())).ToBytes();
         return PdfCore.PdfTextExtractor.ExtractTextByPage(pdf)
             .Select(text => string.Concat(text.Where(character => !char.IsWhiteSpace(character)))).ToArray();

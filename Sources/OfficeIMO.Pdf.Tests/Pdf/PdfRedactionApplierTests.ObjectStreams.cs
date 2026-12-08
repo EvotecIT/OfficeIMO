@@ -66,8 +66,8 @@ public partial class PdfRedactionApplierTests {
             }
             if (variant is "RetainedContainer" or "ReferenceGenerationMismatch") {
                 Assert.False(PdfMutationPlanner.Plan(input, PdfMutationOperation.Redact).CanExecute);
-                Assert.Throws<PdfMutationBlockedException>(() => source.Redactions.ApplyWithEvidence(plan));
-            } else Assert.NotNull(Record.Exception(() => source.Redactions.ApplyWithEvidence(plan)));
+                Assert.Throws<PdfMutationBlockedException>(() => source.Redactions.Apply(plan));
+            } else Assert.NotNull(Record.Exception(() => source.Redactions.Apply(plan)));
             Assert.NotNull(Record.Exception(() => source.Redactions.Apply(plan)));
             if (plan.Areas.Count > 0) Assert.NotNull(Record.Exception(() => source.Redactions.Apply(plan.Areas)));
             Assert.Equal(input, source.ToBytes());
@@ -82,7 +82,7 @@ public partial class PdfRedactionApplierTests {
         Assert.Contains("Input.CrossReferenceAndObjectStreamsWillBeNormalized", mutation.Warnings);
         if (variant is "TextChoice" or "XrefOnly") Assert.Equal(new[] { "Choice", "Text" }, plan.Matches
             .Where(static match => match.Kind == PdfRedactionMatchKind.FormField).Select(static match => match.Text).OrderBy(static name => name));
-        PdfRedactionApplyResult applied = source.Redactions.ApplyWithEvidence(plan, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None });
+        PdfRedactionApplyResult applied = source.Redactions.Apply(plan, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None });
         Assert.True(applied.Evidence.IsVerified);
         byte[] output = applied.Pdf;
         string decoded = DecodeSavedResidueBytes(output);

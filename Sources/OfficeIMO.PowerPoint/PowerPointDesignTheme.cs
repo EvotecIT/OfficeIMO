@@ -9,20 +9,20 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public static PowerPointDesignTheme ModernBlue => new() {
             Name = "OfficeIMO Modern Blue",
-            BackgroundColor = OfficeColor.ParseHex("FFFFFF"),
-            SurfaceColor = OfficeColor.ParseHex("F7FAFC"),
-            PanelColor = OfficeColor.ParseHex("FFFFFF"),
-            PanelBorderColor = OfficeColor.ParseHex("D8E1E8"),
-            PrimaryTextColor = OfficeColor.ParseHex("30343B"),
-            SecondaryTextColor = OfficeColor.ParseHex("65717D"),
-            MutedTextColor = OfficeColor.ParseHex("8A949E"),
-            AccentColor = OfficeColor.ParseHex("0098C8"),
-            AccentDarkColor = OfficeColor.ParseHex("006AA1"),
-            AccentLightColor = OfficeColor.ParseHex("D9F4FA"),
-            AccentContrastColor = OfficeColor.ParseHex("FFFFFF"),
-            Accent2Color = OfficeColor.ParseHex("00B7C9"),
-            Accent3Color = OfficeColor.ParseHex("6F6AA6"),
-            WarningColor = OfficeColor.ParseHex("F4A100"),
+            BackgroundColor = OfficeColor.Parse("FFFFFF"),
+            SurfaceColor = OfficeColor.Parse("F7FAFC"),
+            PanelColor = OfficeColor.Parse("FFFFFF"),
+            PanelBorderColor = OfficeColor.Parse("D8E1E8"),
+            PrimaryTextColor = OfficeColor.Parse("30343B"),
+            SecondaryTextColor = OfficeColor.Parse("65717D"),
+            MutedTextColor = OfficeColor.Parse("8A949E"),
+            AccentColor = OfficeColor.Parse("0098C8"),
+            AccentDarkColor = OfficeColor.Parse("006AA1"),
+            AccentLightColor = OfficeColor.Parse("D9F4FA"),
+            AccentContrastColor = OfficeColor.Parse("FFFFFF"),
+            Accent2Color = OfficeColor.Parse("00B7C9"),
+            Accent3Color = OfficeColor.Parse("6F6AA6"),
+            WarningColor = OfficeColor.Parse("F4A100"),
             PaletteStyle = PowerPointPaletteStyle.Auto,
             HeadingFontFamily = "Poppins",
             BodyFontFamily = "Lato"
@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public static PowerPointDesignTheme FromBrand(string accentColor, string? name = null,
             string headingFontFamily = "Poppins", string bodyFontFamily = "Lato") {
-            OfficeColor accent = OfficeColor.ParseHex(NormalizeHex(accentColor, nameof(accentColor)));
+            OfficeColor accent = OfficeColor.Parse(NormalizeHex(accentColor, nameof(accentColor)), OfficeColorSyntax.Hex);
             return new PowerPointDesignTheme {
                 Name = name ?? "OfficeIMO Brand Theme",
                 AccentColor = accent,
@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
                 AccentLightColor = Shade(accent, 0.82),
                 Accent2Color = Shade(accent, 0.18),
                 Accent3Color = Shade(RotateAccent(accent), 0.1),
-                WarningColor = OfficeColor.ParseHex("F4A100"),
+                WarningColor = OfficeColor.Parse("F4A100"),
                 PaletteStyle = PowerPointPaletteStyle.Auto,
                 HeadingFontFamily = headingFontFamily,
                 BodyFontFamily = bodyFontFamily
@@ -128,9 +128,9 @@ namespace OfficeIMO.PowerPoint {
 
             switch (mood) {
                 case PowerPointDesignMood.Editorial:
-                    clone.BackgroundColor = OfficeColor.ParseHex("FFFFFF");
+                    clone.BackgroundColor = OfficeColor.Parse("FFFFFF");
                     clone.SurfaceColor = Shade(clone.Accent3Color, 0.91);
-                    clone.PanelColor = OfficeColor.ParseHex("FFFFFF");
+                    clone.PanelColor = OfficeColor.Parse("FFFFFF");
                     clone.PanelBorderColor = Shade(clone.Accent3Color, 0.68);
                     clone.PaletteStyle = PowerPointPaletteStyle.Auto;
                     clone.TypographyStyle = PowerPointTypographyStyle.ModernSans;
@@ -147,8 +147,8 @@ namespace OfficeIMO.PowerPoint {
                     clone.BodyFontFamily = "Lato";
                     break;
                 case PowerPointDesignMood.Minimal:
-                    clone.SurfaceColor = OfficeColor.ParseHex("F5F7F9");
-                    clone.PanelBorderColor = OfficeColor.ParseHex("DDE4EA");
+                    clone.SurfaceColor = OfficeColor.Parse("F5F7F9");
+                    clone.PanelBorderColor = OfficeColor.Parse("DDE4EA");
                     clone.Accent2Color = Shade(clone.AccentColor, 0.34);
                     clone.Accent3Color = Shade(clone.AccentDarkColor, 0.50);
                     clone.WarningColor = clone.Accent2Color;
@@ -173,72 +173,72 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Main slide background color.
         /// </summary>
-        public OfficeColor BackgroundColor { get; set; } = OfficeColor.ParseHex("FFFFFF");
+        public OfficeColor BackgroundColor { get; set; } = OfficeColor.Parse("FFFFFF");
 
         /// <summary>
         ///     Alternate surface color for subtle bands and washes.
         /// </summary>
-        public OfficeColor SurfaceColor { get; set; } = OfficeColor.ParseHex("F7FAFC");
+        public OfficeColor SurfaceColor { get; set; } = OfficeColor.Parse("F7FAFC");
 
         /// <summary>
         ///     Card and panel fill color.
         /// </summary>
-        public OfficeColor PanelColor { get; set; } = OfficeColor.ParseHex("FFFFFF");
+        public OfficeColor PanelColor { get; set; } = OfficeColor.Parse("FFFFFF");
 
         /// <summary>
         ///     Card and panel outline color.
         /// </summary>
-        public OfficeColor PanelBorderColor { get; set; } = OfficeColor.ParseHex("D8E1E8");
+        public OfficeColor PanelBorderColor { get; set; } = OfficeColor.Parse("D8E1E8");
 
         /// <summary>
         ///     Primary text color.
         /// </summary>
-        public OfficeColor PrimaryTextColor { get; set; } = OfficeColor.ParseHex("30343B");
+        public OfficeColor PrimaryTextColor { get; set; } = OfficeColor.Parse("30343B");
 
         /// <summary>
         ///     Secondary text color.
         /// </summary>
-        public OfficeColor SecondaryTextColor { get; set; } = OfficeColor.ParseHex("65717D");
+        public OfficeColor SecondaryTextColor { get; set; } = OfficeColor.Parse("65717D");
 
         /// <summary>
         ///     Muted caption and chrome text color.
         /// </summary>
-        public OfficeColor MutedTextColor { get; set; } = OfficeColor.ParseHex("8A949E");
+        public OfficeColor MutedTextColor { get; set; } = OfficeColor.Parse("8A949E");
 
         /// <summary>
         ///     Main accent color.
         /// </summary>
-        public OfficeColor AccentColor { get; set; } = OfficeColor.ParseHex("0098C8");
+        public OfficeColor AccentColor { get; set; } = OfficeColor.Parse("0098C8");
 
         /// <summary>
         ///     Dark accent color for section slides and strong bands.
         /// </summary>
-        public OfficeColor AccentDarkColor { get; set; } = OfficeColor.ParseHex("006AA1");
+        public OfficeColor AccentDarkColor { get; set; } = OfficeColor.Parse("006AA1");
 
         /// <summary>
         ///     Light accent color for soft backgrounds and dividers.
         /// </summary>
-        public OfficeColor AccentLightColor { get; set; } = OfficeColor.ParseHex("D9F4FA");
+        public OfficeColor AccentLightColor { get; set; } = OfficeColor.Parse("D9F4FA");
 
         /// <summary>
         ///     Text color used on top of accent fills.
         /// </summary>
-        public OfficeColor AccentContrastColor { get; set; } = OfficeColor.ParseHex("FFFFFF");
+        public OfficeColor AccentContrastColor { get; set; } = OfficeColor.Parse("FFFFFF");
 
         /// <summary>
         ///     Secondary accent color.
         /// </summary>
-        public OfficeColor Accent2Color { get; set; } = OfficeColor.ParseHex("00B7C9");
+        public OfficeColor Accent2Color { get; set; } = OfficeColor.Parse("00B7C9");
 
         /// <summary>
         ///     Tertiary accent color.
         /// </summary>
-        public OfficeColor Accent3Color { get; set; } = OfficeColor.ParseHex("6F6AA6");
+        public OfficeColor Accent3Color { get; set; } = OfficeColor.Parse("6F6AA6");
 
         /// <summary>
         ///     Warm accent used for markers and direction motifs.
         /// </summary>
-        public OfficeColor WarningColor { get; set; } = OfficeColor.ParseHex("F4A100");
+        public OfficeColor WarningColor { get; set; } = OfficeColor.Parse("F4A100");
 
         /// <summary>
         ///     Supporting palette strategy used to generate secondary accents and surfaces.
@@ -312,15 +312,15 @@ namespace OfficeIMO.PowerPoint {
                     Accent2Color = WarmAccent(pick);
                     Accent3Color = ShiftHue(AccentColor, -38d, saturationScale: 0.62, lightnessShift: 0.03);
                     WarningColor = WarmAccent(pick + 3);
-                    SurfaceColor = OfficeColor.ParseHex("F8F5F0");
-                    PanelBorderColor = OfficeColor.ParseHex("E4DDD2");
+                    SurfaceColor = OfficeColor.Parse("F8F5F0");
+                    PanelBorderColor = OfficeColor.Parse("E4DDD2");
                     break;
                 case PowerPointPaletteStyle.CoolNeutral:
                     Accent2Color = ShiftHue(AccentColor, -32d, saturationScale: 0.60, lightnessShift: 0.06);
                     Accent3Color = ShiftHue(AccentColor, 68d, saturationScale: 0.48, lightnessShift: 0.05);
                     WarningColor = WarmAccent(pick + 4);
-                    SurfaceColor = OfficeColor.ParseHex("F4F7FA");
-                    PanelBorderColor = OfficeColor.ParseHex("D9E2EA");
+                    SurfaceColor = OfficeColor.Parse("F4F7FA");
+                    PanelBorderColor = OfficeColor.Parse("D9E2EA");
                     break;
                 default:
                     break;
@@ -407,7 +407,7 @@ namespace OfficeIMO.PowerPoint {
                 "F97316",
                 "EF4444"
             };
-            return OfficeColor.ParseHex(colors[Math.Abs(index) % colors.Length]);
+            return OfficeColor.Parse(colors[Math.Abs(index) % colors.Length], OfficeColorSyntax.Hex);
         }
 
         private static int StablePick(string value, int choices) {

@@ -21,7 +21,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(input);
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
         Assert.Contains(ResidueHolderQuery, Encoding.GetEncoding("ISO-8859-1").GetString(input), StringComparison.Ordinal);
         Assert.DoesNotContain(ResidueHolderQuery, Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf), StringComparison.Ordinal);
@@ -45,7 +45,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(BuildTwoPageSharedListPdf("/Alt (TOPSECRET)"));
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
         Assert.DoesNotContain(ResidueHolderQuery, Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf), StringComparison.Ordinal);
         Assert.True(result.Evidence.IsVerified);
@@ -60,7 +60,7 @@ public partial class PdfRedactionApplierTests {
         search.AddLiteral("MATCHME");
         search.PageNumbers.Add(1);
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(source.Redactions.Search(search));
+        PdfRedactionApplyResult result = source.Redactions.Apply(source.Redactions.Search(search));
 
         PdfReadDocument output = PdfReadDocument.Open(result.Pdf);
         Assert.Null(ReadListAlternateText(output, 1));
@@ -86,7 +86,7 @@ public partial class PdfRedactionApplierTests {
         search.AddLiteral("MATCHME");
         search.PageNumbers.Add(1);
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(source.Redactions.Search(search));
+        PdfRedactionApplyResult result = source.Redactions.Apply(source.Redactions.Search(search));
 
         Assert.Contains("/Alt (MATCHME note)", Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf), StringComparison.Ordinal);
         Assert.True(result.Evidence.IsVerified);

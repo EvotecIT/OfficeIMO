@@ -117,7 +117,7 @@ internal static class WorkflowShowcase {
                 }
                 if (File.Exists(Path.Combine(folder, "report.xlsx"))) {
                     using var workbook = ExcelDocument.Load(Path.Combine(folder, "report.xlsx"));
-                    if (!workbook.DocumentIsValid) throw new InvalidOperationException("Invalid Project workbook.");
+                    if (workbook.ValidateDocument().Count > 0) throw new InvalidOperationException("Invalid Project workbook.");
                 }
                 break;
             case "word":
@@ -127,7 +127,7 @@ internal static class WorkflowShowcase {
                 break;
             case "excel":
                 using (ExcelDocument document = ExcelDocument.Load(Path.Combine(folder, "example.xlsx"))) {
-                    if (!document.DocumentIsValid) throw new InvalidOperationException("Invalid showcase workbook: " + folder);
+                    if (document.ValidateDocument().Count > 0) throw new InvalidOperationException("Invalid showcase workbook: " + folder);
                     document.InspectFormulas().EnsureAllSupported().EnsureAllHaveCachedResults().EnsureNoDependencyIssues();
                 }
                 break;

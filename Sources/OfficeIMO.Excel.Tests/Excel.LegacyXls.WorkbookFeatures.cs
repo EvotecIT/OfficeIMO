@@ -935,7 +935,7 @@ namespace OfficeIMO.Tests {
             Assert.False(result.HasUnsupportedFeatures);
             Assert.Equal(1, result.ImportReport.AutoFilterCriteriaCount);
             Assert.Equal(1, result.ImportReport.AutoFilterCriteriaByJoinOperator["And"]);
-            Assert.Empty(result.Document.ValidateOpenXml());
+            Assert.Empty(result.Document.ValidateDocument());
 
             using var output = new MemoryStream();
             result.Document.Save(output);
@@ -984,7 +984,7 @@ namespace OfficeIMO.Tests {
             Assert.False(result.HasUnsupportedFeatures);
             Assert.Equal(1, result.ImportReport.AutoFilterCriteriaCount);
             Assert.Equal(1, result.ImportReport.AutoFilterCriteriaByTextPattern["Contains"]);
-            Assert.Empty(result.Document.ValidateOpenXml());
+            Assert.Empty(result.Document.ValidateDocument());
 
             using var output = new MemoryStream();
             result.Document.Save(output);
@@ -1036,7 +1036,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, result.ImportReport.AutoFilterTop10Values["TopItems:10"]);
             Assert.Equal(1, result.ImportReport.AutoFilterTop10Directions["Top"]);
             Assert.Equal(1, result.ImportReport.AutoFilterTop10Units["Items"]);
-            Assert.Empty(result.Document.ValidateOpenXml());
+            Assert.Empty(result.Document.ValidateDocument());
 
             using var output = new MemoryStream();
             result.Document.Save(output);
@@ -1096,7 +1096,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, result.ImportReport.AutoFilterCriteriaByOperator["NotEqual"]);
             Assert.Equal(1, result.ImportReport.AutoFilterCriteriaByValueKind["Blank"]);
             Assert.Equal(1, result.ImportReport.AutoFilterCriteriaByValueKind["NonBlank"]);
-            Assert.Empty(result.Document.ValidateOpenXml());
+            Assert.Empty(result.Document.ValidateDocument());
 
             using var output = new MemoryStream();
             result.Document.Save(output);
@@ -2132,7 +2132,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("CellIs", info.Type);
             Assert.Equal(nameof(ConditionalFormattingOperatorValues.GreaterThan), info.Operator);
             Assert.Equal(new[] { "10" }, info.Formulas);
-            Assert.Empty(result.Document.ValidateOpenXml());
+            Assert.Empty(result.Document.ValidateDocument());
 
             using var packageStream = new MemoryStream();
             result.Document.Save(packageStream);
@@ -2223,7 +2223,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Expression", info.Type);
             Assert.Null(info.Operator);
             Assert.Equal(new[] { "A1>10" }, info.Formulas);
-            Assert.Empty(result.Document.ValidateOpenXml());
+            Assert.Empty(result.Document.ValidateDocument());
         }
 
         [Fact]
@@ -2380,7 +2380,7 @@ namespace OfficeIMO.Tests {
             ExcelConditionalFormattingInfo info = Assert.Single(result.Document.Sheets[0].GetConditionalFormattingRules("A1:A3"));
             Assert.Equal(7, info.Priority);
             Assert.True(info.StopIfTrue);
-            Assert.Empty(result.Document.ValidateOpenXml());
+            Assert.Empty(result.Document.ValidateDocument());
 
             using var packageStream = new MemoryStream();
             result.Document.Save(packageStream);

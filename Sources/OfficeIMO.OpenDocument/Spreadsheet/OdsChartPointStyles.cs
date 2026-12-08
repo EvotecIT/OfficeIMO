@@ -102,17 +102,17 @@ internal static class OdsChartPointStyles {
         OfficeColor? hatchColor = null;
         if (fillMode != null && fillMode is not ("none" or "solid" or "hatch")) return false;
         string? fillText = Get(OdfNamespaces.Draw + "fill-color");
-        if (fillText != null && !OfficeColor.TryParseHex(fillText, out _)) return false;
+        if (fillText != null && !OfficeColor.TryParse(fillText, OfficeColorSyntax.Hex, out _)) return false;
         if (fillMode == "hatch") {
             if (!OdfBoolean.TryParseXml(Get(OdfNamespaces.Draw + "fill-hatch-solid"), out bool solid) || !solid ||
-                !OfficeColor.TryParseHex(fillText, out OfficeColor background) ||
+                !OfficeColor.TryParse(fillText, OfficeColorSyntax.Hex, out OfficeColor background) ||
                 !TryReadHatch(Get(OdfNamespaces.Draw + "fill-hatch-name"), hatches,
                     out OfficeChartHatchPattern pattern, out OfficeColor ink)) return false;
             fill = background;
             hatch = pattern;
             hatchColor = ink;
         } else if (!noFill && fillText != null) {
-            OfficeColor.TryParseHex(fillText, out OfficeColor color);
+            OfficeColor.TryParse(fillText, OfficeColorSyntax.Hex, out OfficeColor color);
             fill = color;
         } else if (fillMode == "solid") return false;
         string? strokeMode = Get(OdfNamespaces.Draw + "stroke");
@@ -121,7 +121,7 @@ internal static class OdsChartPointStyles {
         OfficeColor? outline = null;
         string? outlineText = Get(OdfNamespaces.Svg + "stroke-color");
         if (outlineText != null) {
-            if (!OfficeColor.TryParseHex(outlineText, out OfficeColor parsed)) return false;
+            if (!OfficeColor.TryParse(outlineText, OfficeColorSyntax.Hex, out OfficeColor parsed)) return false;
             outline = parsed;
         }
         OfficeLength? width = null;
@@ -233,7 +233,7 @@ internal static class OdsChartPointStyles {
         pattern = default;
         color = default;
         if (string.IsNullOrEmpty(name) || !hatches.TryGetValue(name!, out XElement? definition) ||
-            !OfficeColor.TryParseHex((string?)definition.Attribute(OdfNamespaces.Draw + "color"), out color) ||
+            !OfficeColor.TryParse((string?)definition.Attribute(OdfNamespaces.Draw + "color"), OfficeColorSyntax.Hex, out color) ||
             !int.TryParse((string?)definition.Attribute(OdfNamespaces.Draw + "rotation"), NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out int rotation)) return false;
         string? distanceText = (string?)definition.Attribute(OdfNamespaces.Draw + "distance");

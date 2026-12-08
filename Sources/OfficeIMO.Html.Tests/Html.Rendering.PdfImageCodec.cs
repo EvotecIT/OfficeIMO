@@ -17,7 +17,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_ConfiguredRasterCodecPreservesNestedImages(string style) {
         var codec = new PdfRasterCodec(OfficeColor.Red);
         var document = HtmlConversionDocument.Parse("<img style='" + style + "' src='data:image/webp;base64," + CodecAnimatedImage + "'>");
-        var result = document.RenderToPdfResult(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
+        var result = document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec }));
         Assert.True(codec.Calls > 0);
         Assert.DoesNotContain(result.Output.Warnings, x => x.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted);
@@ -27,7 +27,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlPdf_ImagePreparationDoesNotReuseAnotherExportsCodecDecision() {
         var document = HtmlConversionDocument.Parse("<img src='data:image/webp;base64," + CodecAnimatedImage + "'>");
-        byte[] Render(IOfficeRasterImageCodec? codec) => document.RenderToPdfResult(HtmlRenderRequest.Create(
+        byte[] Render(IOfficeRasterImageCodec? codec) => document.ToPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec })).ToBytes();
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(Render(null)));
         Assert.Equal(OfficeColor.Red, ExtractImagePixel(Render(new PdfRasterCodec(OfficeColor.Red))));
@@ -38,7 +38,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_ImageCodecCannotBypassRasterPixelLimit() {
         var codec = new PdfRasterCodec(OfficeColor.Red);
         var document = HtmlConversionDocument.Parse("<img src='data:image/webp;base64," + CodecAnimatedImage + "'>");
-        var result = document.RenderToPdfResult(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
+        var result = document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec, MaximumRasterPixels = 255 }));
         Assert.Equal(0, codec.Calls);
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()));
@@ -49,7 +49,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_StaticImageSelectionReportsDiscardedAnimation() {
         // Independently generated one-frame GIF with a nonzero playback duration.
         var document = HtmlConversionDocument.Parse("<img src='data:image/gif;base64,R0lGODlhAQABAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAQABAAAIBAABBAQAOw=='>");
-        var result = document.RenderToPdfResult(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
+        var result = document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
         Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()));
         Assert.Contains(result.Output.Warnings, x => x.Code == HtmlPdfDiagnosticCodes.ImageStaticFrameSelected
             && x.LossKind == OfficeConversionLossKind.Omission);
@@ -61,7 +61,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_StaticApngSelectionReportsLossAcrossDrawingEffects(bool drawingEffect) {
         const string apng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAGQD6AAAs35jzQAAAA1JREFUeJxj+M/A8B8ABQAB/4mZPR0AAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAGQD6AAAKA2JGQAAABFmZEFUAAAAAnicY2Bg+P8fAAMCAf/1e6XXAAAAAElFTkSuQmCC";
         var document = HtmlConversionDocument.Parse(ImageHtml("image/png", apng, drawingEffect));
-        var result = document.RenderToPdfResult(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
+        var result = document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
         Assert.Contains(result.Output.Warnings, x => x.Code == HtmlPdfDiagnosticCodes.ImageStaticFrameSelected
             && x.LossKind == OfficeConversionLossKind.Omission);
         Assert.NotEmpty(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()));
@@ -77,7 +77,7 @@ public sealed partial class HtmlRenderingTests {
         if (malformed) { bytes[20] = 0; bytes[21] = 0; bytes[22] = 0; }
         var codec = new PdfRasterCodec(OfficeColor.Red, size);
         var document = HtmlConversionDocument.Parse(ImageHtml("image/webp", Convert.ToBase64String(bytes), true));
-        var result = document.RenderToPdfResult(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
+        var result = document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec }));
         Assert.Equal(malformed ? 0 : 1, codec.Calls);
         Assert.Contains(result.Output.Warnings, x => x.Code == "HtmlPdfDrawingEffectRasterized");

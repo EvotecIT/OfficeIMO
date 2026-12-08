@@ -171,7 +171,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static void ApplySheetProperties(ExcelSheet sheet, GoogleSheetsNativeSheetProperties properties) {
             if (properties.Hidden) sheet.Hidden(true);
             if (properties.RightToLeft) sheet.View.RightToLeft = true;
-            if (properties.TabColor != null) sheet.TabColor(OfficeColor.ParseHex(ToHex(properties.TabColor)));
+            if (properties.TabColor != null) sheet.TabColor(OfficeColor.Parse(ToHex(properties.TabColor), OfficeColorSyntax.Hex));
             if (properties.GridProperties != null) {
                 if (properties.GridProperties.FrozenRowCount > 0 || properties.GridProperties.FrozenColumnCount > 0) {
                     sheet.View.Freeze(properties.GridProperties.FrozenRowCount, properties.GridProperties.FrozenColumnCount);
@@ -351,7 +351,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             GoogleSheetsNativeCellFormat? format) {
             if (format == null) return;
             if (!string.IsNullOrWhiteSpace(format.NumberFormat?.Pattern)) sheet.Cell(row, column).NumberFormat(format.NumberFormat!.Pattern!);
-            if (format.BackgroundColor != null) sheet.Cell(row, column).FillColor(OfficeColor.ParseHex(ToHex(format.BackgroundColor)));
+            if (format.BackgroundColor != null) sheet.Cell(row, column).FillColor(OfficeColor.Parse(ToHex(format.BackgroundColor), OfficeColorSyntax.Hex));
             if (format.TextFormat != null) {
                 GoogleSheetsNativeTextFormat text = format.TextFormat;
                 if (text.Bold == true) sheet.Cell(row, column).Bold();
@@ -360,7 +360,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 if (text.Strikethrough == true) sheet.Cell(row, column).Strikethrough();
                 if (!string.IsNullOrWhiteSpace(text.FontFamily)) sheet.Cell(row, column).FontFamily(text.FontFamily!);
                 if (text.FontSize is int fontSize && fontSize > 0) sheet.Cell(row, column).FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-                if (text.ForegroundColor != null) sheet.Cell(row, column).Color(OfficeColor.ParseHex(ToHex(text.ForegroundColor)));
+                if (text.ForegroundColor != null) sheet.Cell(row, column).Color(OfficeColor.Parse(ToHex(text.ForegroundColor), OfficeColorSyntax.Hex));
             }
 
             switch (format.HorizontalAlignment) {
@@ -440,7 +440,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 Strikethrough = runFormat?.Strikethrough ?? baseFormat?.Strikethrough ?? false,
                 FontFamily = runFormat?.FontFamily ?? baseFormat?.FontFamily,
                 FontSize = (runFormat?.FontSize ?? baseFormat?.FontSize) is int points ? global::OfficeIMO.OfficeLength.Points(points) : (global::OfficeIMO.OfficeLength?)null,
-                Color = color == null ? null : OfficeColor.ParseHex(ToHex(color)),
+                Color = color == null ? null : OfficeColor.Parse(ToHex(color), OfficeColorSyntax.Hex),
             };
         }
 

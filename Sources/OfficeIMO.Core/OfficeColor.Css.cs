@@ -5,22 +5,6 @@ namespace OfficeIMO;
 public readonly partial struct OfficeColor {
     private const int MaximumCssColorLength = 256;
 
-    /// <summary>
-    /// Parses a CSS named, hexadecimal, legacy, or CSS Color Level 4 color.
-    /// Both legacy comma syntax and modern space/slash syntax are accepted.
-    /// </summary>
-    public static OfficeColor ParseCss(string value) {
-        if (TryParseCss(value, out OfficeColor color)) return color;
-        throw new FormatException($"Invalid CSS color value: '{value}'.");
-    }
-
-    /// <summary>
-    /// Tries to parse a CSS named, hexadecimal, legacy, or CSS Color Level 4 color.
-    /// Out-of-range numeric channels are clamped as required by CSS color serialization.
-    /// </summary>
-    public static bool TryParseCss(string? value, out OfficeColor color) =>
-        TryParseCss(value, 0, out color);
-
     private static bool TryParseCss(string? value, int depth, out OfficeColor color) {
         color = default;
         if (depth > 8 || string.IsNullOrWhiteSpace(value) || value!.Length > MaximumCssColorLength) return false;

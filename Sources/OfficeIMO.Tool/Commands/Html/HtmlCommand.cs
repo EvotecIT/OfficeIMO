@@ -132,11 +132,11 @@ claim conformance without passing external validator evidence.
             HtmlSiteBundle bundle = await LoadBundleInputAsync(inputStream, arguments, cancellationToken).ConfigureAwait(false);
             options.BaseUri = bundle.BaseUri;
             request = request.WithOptions(options);
-            conversion = (await bundle.RenderToPdfResultAsync(request, cancellationToken)
+            conversion = (await bundle.ToPdfAsync(request, cancellationToken)
                 .ConfigureAwait(false)).Output;
         } else if (arguments.ResolveInputFormat() == HtmlInputFormat.Mhtml) {
             MhtmlDocument document = await MhtmlDocument.LoadAsync(inputStream, cancellationToken: cancellationToken).ConfigureAwait(false);
-            conversion = await document.RenderToPdfDocumentResultAsync(request, cancellationToken).ConfigureAwait(false);
+            conversion = (await document.ToPdfAsync(request, cancellationToken).ConfigureAwait(false)).Output;
         } else {
             var documentOptions = new HtmlConversionDocumentOptions {
                 BaseUri = options.BaseUri
@@ -146,7 +146,7 @@ claim conformance without passing external validator evidence.
                 inputStream,
                 documentOptions,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
-            conversion = await document.RenderToPdfDocumentResultAsync(request, cancellationToken).ConfigureAwait(false);
+            conversion = (await document.ToPdfAsync(request, cancellationToken).ConfigureAwait(false)).Output;
         }
 
         PdfComplianceArtifact? complianceArtifact = complianceProfile.HasValue

@@ -89,6 +89,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ExcelChart_ImageExportRoundsTwoCellAnchorExtentOnce() {
+            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Rounding");
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Only");
+            sheet.Cell(2, 2).Value(1);
+            sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
+            ReplaceChartAnchorWithTwoCell(
+                document,
+                new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
+                new Xdr.ToMarker(new Xdr.ColumnId("4"), new Xdr.ColumnOffset("0"), new Xdr.RowId("10"), new Xdr.RowOffset("0")));
+            for (int row = 1; row <= 10; row++) {
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(14D)));
+            }
+            ExcelChart chart = Assert.Single(sheet.Charts);
+
+            OfficeImageExportResult result = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
+
+            // Ten 14-point rows are 140 points, or 186.67 pixels; rounding each row first would give 190.
+            Assert.Equal(187, result.Height);
+        }
+
+        [Fact]
         public void ExcelChart_ImageExportUsesCustomRowGeometryAfterInitialIndexBudget() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("LateGeometry");

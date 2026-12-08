@@ -207,7 +207,7 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
         Assert.Equal("provider \"Vector\"", styles[document.Document.QuerySelector("#vector")!].GetValue("string-set"));
         Assert.Equal("rgba(0, 0, 255, 1)", styles[document.Document.QuerySelector(".fallback")!].GetValue("color"));
         Assert.Equal(OfficeIMO.OfficeColor.Red,
-            OfficeIMO.OfficeColor.ParseCss(styles[document.Document.QuerySelector(".fallback")!].GetValue("background-color")));
+            OfficeIMO.OfficeColor.Parse(styles[document.Document.QuerySelector(".fallback")!].GetValue("background-color"), OfficeColorSyntax.Css));
     }
 
     [Fact]

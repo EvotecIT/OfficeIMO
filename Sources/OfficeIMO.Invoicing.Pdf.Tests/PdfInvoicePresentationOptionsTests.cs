@@ -24,7 +24,7 @@ public sealed class PdfInvoicePresentationOptionsTests {
         var snapshot = PdfInvoiceDocument.Create(invoice, Contract(), layout);
         layout.LineColumns.Clear(); // A deferred render uses its captured column settings.
         var options = Options(); options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(842), global::OfficeIMO.OfficeLength.Points(595));
-        byte[] pdf = snapshot.ToPdfBytes(options);
+        byte[] pdf = snapshot.ToPdf(options).ToBytes();
         WriteEvidence(modern ? "presentation-modern" : "presentation-classic", pdf);
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
         foreach (string label in new[] { "Numer", "pozycji", "Line ID", "Opis", "Description", "C62", "sztuka", "piece" }) Assert.Contains(label, text);
@@ -50,7 +50,7 @@ public sealed class PdfInvoicePresentationOptionsTests {
         options.PageSetup.DifferentFirstPage = true; options.PageSetup.FirstPageHeader.Format = "FIRST-HEADER";
         options.PageSetup.DifferentOddAndEvenPages = true; options.PageSetup.EvenPageHeader.Format = "EVEN-HEADER";
         options.PageSetup.FirstPageFooter.Format = "OLD-FIRST-FOOTER"; options.PageSetup.EvenPageFooter.Format = "OLD-EVEN-FOOTER";
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdfBytes(options);
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(options).ToBytes();
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         Assert.True(document.Pages.Count > 2);
         for (int index = 0; index < document.Pages.Count; index++) {
@@ -89,7 +89,7 @@ public sealed class PdfInvoicePresentationOptionsTests {
             InvoicePdfLineColumn.BuyerItem, InvoicePdfLineColumn.StandardItem, InvoicePdfLineColumn.AccountingReference, priceColumn,
             InvoicePdfLineColumn.NetAmount }) layout.LineColumns.Add(column);
         var options = Options(); options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(1191), global::OfficeIMO.OfficeLength.Points(842));
-        string text = PdfDocument.Load(new System.IO.MemoryStream(PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdfBytes(options))).ExtractUnwrappedText();
+        string text = PdfDocument.Load(new System.IO.MemoryStream(PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(options).ToBytes())).ExtractUnwrappedText();
         foreach (string value in new[] { "SELLERKEY", "BUYERKEY", "1234567890128", "project-cost", "2026-08-31", "2026-09-10", price }) Assert.Contains(value, text);
         Assert.Equal(1, text.Split(new[] { "SELLERKEY" }, StringSplitOptions.None).Length - 1);
         Assert.Equal(1, text.Split(new[] { "BUYERKEY" }, StringSplitOptions.None).Length - 1);
@@ -107,7 +107,7 @@ public sealed class PdfInvoicePresentationOptionsTests {
         invoice.Payments[0].MeansCode = "999"; invoice.Payments[0].MeansText = "AUTHORED-MEANS-MARKER";
         var layout = new InvoicePdfLayoutOptions { UnitCodeDisplay = InvoicePdfCodeDisplay.Description, PaymentCodeDisplay = InvoicePdfCodeDisplay.Description };
         layout.Languages.Clear(); layout.Languages.Add(pack);
-        string text = PdfDocument.Load(new System.IO.MemoryStream(PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdfBytes(Options()))).ExtractUnwrappedText();
+        string text = PdfDocument.Load(new System.IO.MemoryStream(PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(Options()).ToBytes())).ExtractUnwrappedText();
         Assert.Contains("CustomUnit", text);
         Assert.Contains("999 AUTHORED-MEANS-MARKER", text);
     }

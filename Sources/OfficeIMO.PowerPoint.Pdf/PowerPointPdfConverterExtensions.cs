@@ -549,7 +549,7 @@ public static partial class PowerPointPdfConverterExtensions {
             normalized = normalized.Substring(1);
         }
 
-        return OfficeColor.TryParseHex(normalized, out OfficeColor color) ? color : (OfficeColor?)null;
+        return OfficeColor.TryParse(normalized, OfficeColorSyntax.Hex, out OfficeColor color) ? color : (OfficeColor?)null;
     }
 
 }

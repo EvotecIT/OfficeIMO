@@ -20,8 +20,8 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 4).Value(14);
             sheet.Cell(2, 6).Value(7);
             sheet.Cell(2, 7).Value(9);
-            sheet.AddSparklines("B2:D2", "E2:E2", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#2563EB"));
-            sheet.AddSparklines("F2:G2", "H2:H2", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#DC2626"));
+            sheet.AddSparklines("B2:D2", "E2:E2", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.Parse("#2563EB"));
+            sheet.AddSparklines("F2:G2", "H2:H2", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.Parse("#DC2626"));
             ExcelRange range = sheet.Range("A1:E2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
             OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
@@ -55,8 +55,8 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 1).Value(1);
             sheet.Cell(2, 2).Value(-1);
             sheet.Cell(2, 3).Value(1);
-            sheet.AddSparklines("A1:C1", "D1", ExcelSparklineType.Column, displayNegative: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#16A34A"), negativeColor: OfficeIMO.OfficeColor.ParseHex("#DC2626"), axisColor: OfficeIMO.OfficeColor.ParseHex("#6B7280"));
-            sheet.AddSparklines("A2:C2", "D2", ExcelSparklineType.Stacked, displayNegative: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#0EA5E9"), negativeColor: OfficeIMO.OfficeColor.ParseHex("#DC2626"), axisColor: OfficeIMO.OfficeColor.ParseHex("#6B7280"));
+            sheet.AddSparklines("A1:C1", "D1", ExcelSparklineType.Column, displayNegative: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.Parse("#16A34A"), negativeColor: OfficeIMO.OfficeColor.Parse("#DC2626"), axisColor: OfficeIMO.OfficeColor.Parse("#6B7280"));
+            sheet.AddSparklines("A2:C2", "D2", ExcelSparklineType.Stacked, displayNegative: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.Parse("#0EA5E9"), negativeColor: OfficeIMO.OfficeColor.Parse("#DC2626"), axisColor: OfficeIMO.OfficeColor.Parse("#6B7280"));
             ExcelRange range = sheet.Range("A1:D2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 1).Value(0);
             sheet.Cell(2, 2).Value(50);
             sheet.Cell(2, 3).Value(100);
-            sheet.AddSparklines("A1:C2", "D1:D2", ExcelSparklineType.Column, seriesColor: OfficeIMO.OfficeColor.ParseHex("#2563EB"));
+            sheet.AddSparklines("A1:C2", "D1:D2", ExcelSparklineType.Column, seriesColor: OfficeIMO.OfficeColor.Parse("#2563EB"));
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:D2").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
             Assert.Equal(2, snapshot.Sparklines.Count);
             Assert.All(snapshot.Sparklines, sparkline =>
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 1).Value(0);
             sheet.Cell(2, 2).Value(50);
             sheet.Cell(2, 3).Value(100);
-            sheet.AddSparklines("A1:C2", "D1:D2", ExcelSparklineType.Column, seriesColor: OfficeIMO.OfficeColor.ParseHex("#2563EB"));
+            sheet.AddSparklines("A1:C2", "D1:D2", ExcelSparklineType.Column, seriesColor: OfficeIMO.OfficeColor.Parse("#2563EB"));
             ExcelVisualSparkline visible = Assert.Single(sheet.Range("D1:D1").CreateVisualSnapshot().Sparklines);
             Assert.Equal("PartialGroupScale!D1", visible.Source);
             Assert.Equal(0D, visible.ScaleMinimum);
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests
             ExcelSheet sheet = document.AddSheet("BoundedGroupScale");
             sheet.Cell(1, 1).Value(1);
             sheet.Cell(7, 1).Value(1000);
-            sheet.AddSparklines("A1:XFC7", "XFD1:XFD7", ExcelSparklineType.Column, seriesColor: OfficeIMO.OfficeColor.ParseHex("#2563EB"));
+            sheet.AddSparklines("A1:XFC7", "XFD1:XFD7", ExcelSparklineType.Column, seriesColor: OfficeIMO.OfficeColor.Parse("#2563EB"));
             ExcelVisualSparkline visible = Assert.Single(sheet.Range("XFD1:XFD1").CreateVisualSnapshot().Sparklines);
             Assert.Equal("BoundedGroupScale!XFD1", visible.Source);
             Assert.Equal(1D, visible.ScaleMinimum);

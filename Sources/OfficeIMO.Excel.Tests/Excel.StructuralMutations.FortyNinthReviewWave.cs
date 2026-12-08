@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
                 .SelectMany(part => part.ChartSpace.Descendants<C.ScatterChartSeries>()));
             Assert.False(line.GetFirstChild<C.Smooth>()!.Val!.Value);
             Assert.False(scatter.GetFirstChild<C.Smooth>()!.Val!.Value);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

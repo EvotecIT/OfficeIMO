@@ -41,7 +41,7 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(new[] { 1 }, snapshot.Layout!.DataLabelSeriesIndexes);
         Assert.True(snapshot.Layout.ShowDataLabelLeaderLines);
-        Assert.NotEmpty(chart.ToImage(OfficeImageExportFormat.Svg).Bytes);
+        Assert.NotEmpty(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
     }
 
     [Theory]
@@ -64,7 +64,7 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(OfficeChartDataLabelPosition.OutsideEnd, snapshot.Layout!.DataLabelPosition);
         Assert.Equal(showLeaderLines, snapshot.Layout.ShowDataLabelLeaderLines);
-        Assert.NotEmpty(chart.ToImage(OfficeImageExportFormat.Png).Bytes);
+        Assert.NotEmpty(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }).Bytes);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
         }
 
         using (var document = LoadWithEditedChart(created, space => AddLeaderLabels(space))) {
-            var result = document["Results"].Charts.Single().ToImage(OfficeImageExportFormat.Png);
+            var result = document["Results"].Charts.Single().ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
             Assert.NotEmpty(result.Bytes);
             Assert.DoesNotContain(result.Diagnostics, item =>
                 item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
@@ -94,7 +94,7 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
             ExcelChart chart = document["Results"].Charts.Single();
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo inheritedSnapshot));
             Assert.True(inheritedSnapshot.Layout!.ShowDataLabelLeaderLines);
-            var result = chart.ToImage(OfficeImageExportFormat.Png);
+            var result = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
             Assert.DoesNotContain(result.Diagnostics, item =>
                 item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
         }
@@ -104,7 +104,7 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
             labels.GetFirstChild<C.ShowLeaderLines>()!.Val = null;
             labels.GetFirstChild<C.LeaderLines>()!.AddChild(new C.ChartShapeProperties(new A.Outline()), true);
         })) {
-            var result = document["Results"].Charts.Single().ToImage(OfficeImageExportFormat.Png);
+            var result = document["Results"].Charts.Single().ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
             Assert.Contains(result.Diagnostics, item =>
                 item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
         }

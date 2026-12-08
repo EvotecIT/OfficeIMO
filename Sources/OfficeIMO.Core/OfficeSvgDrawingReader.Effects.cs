@@ -204,7 +204,7 @@ public static partial class OfficeSvgDrawingReader {
         if (string.IsNullOrWhiteSpace(standardDeviation)) blur = 2D;
 
         string colorValue = ReadPresentationProperty(primitive, "flood-color") ?? "black";
-        if (!OfficeColor.TryParseCss(colorValue, out OfficeColor color)) return false;
+        if (!OfficeColor.TryParse(colorValue, OfficeColorSyntax.Css, out OfficeColor color)) return false;
         if (!TryParseFiniteNumber(ReadPresentationProperty(primitive, "flood-opacity"), 1D, out double opacity)
             || opacity < 0D || opacity > 1D) return false;
         opacity *= color.A / 255D;

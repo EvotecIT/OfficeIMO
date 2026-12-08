@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.True(plan.IsReviewable, string.Join(" ", plan.Findings.Select(finding => finding.Message)));
             Assert.Equal(source.Read().Pages.Count, plan.Areas.Count);
 
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             PdfReadDocument read = PdfReadDocument.Open(result.Pdf);
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests.Pdf {
             });
             Assert.Contains(plan.Matches, match => match.Kind == PdfRedactionMatchKind.VectorPath);
 
-            PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             PdfReadDocument read = PdfReadDocument.Open(result.Pdf);

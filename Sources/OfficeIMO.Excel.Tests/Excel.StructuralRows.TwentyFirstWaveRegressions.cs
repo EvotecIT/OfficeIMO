@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(
                 "A7:A10",
                 Assert.Single(sortState.Elements<SortCondition>()).Reference!.Value);
-            var validationErrors = document.ValidateOpenXml();
+            var validationErrors = document.ValidateDocument();
             Assert.True(
                 validationErrors.Count == 0,
                 string.Join(System.Environment.NewLine, validationErrors));

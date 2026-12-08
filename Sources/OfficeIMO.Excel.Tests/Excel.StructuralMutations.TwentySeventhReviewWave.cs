@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(originalStyle, restored.StyleIndex ?? 0U);
             Assert.DoesNotContain(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
                 cell => cell.Reference == "XFD1");
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
             return true;
         }
 
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(originalRange.StartRow, chart.DataRange!.StartRow);
             Assert.Equal(1d, document[originalRange.SheetName]
                 .Cell(originalRange.CategoryStartRow, originalRange.SeriesStartColumn).GetValue<double>());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]
@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
 
             sheet.ResizeTable(source.TableName, "A1:B1");
             AssertQueryFieldSchema(sheet, new[] { "Renamed", "B" });
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         private static void AssertQueryFieldSchema(ExcelSheet sheet, string[] expectedNames) {

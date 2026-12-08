@@ -43,7 +43,7 @@ namespace OfficeIMO.Examples.Word
             line.AddCategories(categories);
             line.AddLine("Throughput", new List<int> { 100, 140, 180, 220 }, OfficeIMO.OfficeColor.Black);
             line.AddLine("Latency", new List<int> { 80, 60, 70, 50 }, OfficeIMO.OfficeColor.Black);
-            line.ApplyPalette(WordChart.WordChartPalette.MonochromeGray).SetSeriesColor(1, OfficeIMO.OfficeColor.ParseHex("#d63939")) // emphasize Latency (series index 1)
+            line.ApplyPalette(WordChart.WordChartPalette.MonochromeGray).SetSeriesColor(1, OfficeIMO.OfficeColor.Parse("#d63939")) // emphasize Latency (series index 1)
             .WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
             // 4) Soft palette with no semantics
             doc.AddParagraph("Area (Soft palette, no semantics)").Style(WordParagraphStyles.Heading2);

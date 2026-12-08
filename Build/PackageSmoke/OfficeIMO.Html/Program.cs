@@ -140,7 +140,7 @@ if (renderArchive.EncodedLength < 1 || renderArchive.Manifest.Pages.Count != 1 |
     string.IsNullOrWhiteSpace(renderArchive.Manifest.Pages[0].Sha256))
     throw new InvalidOperationException("Packed HTML render archive contract failed.");
 
-HtmlPdfRenderRequestResult explicitPdf = conversion.RenderToPdfResult(HtmlRenderRequest.Create(
+HtmlPdfRenderRequestResult explicitPdf = conversion.ToPdf(HtmlRenderRequest.Create(
     HtmlRenderIntentProfile.ScreenMediaPaged,
     HtmlRenderEncoder.Pdf,
     new HtmlPdfExportOptions()));
@@ -153,7 +153,7 @@ var accessibilitySource = HtmlConversionDocument.Parse(
     "<html lang='en'><body><h1>Accessible package</h1><svg width='10' height='10'><rect width='10' height='10'/></svg></body></html>");
 var accessibilityOptions = new HtmlPdfExportOptions();
 accessibilityOptions.AdditionalStylesheets.Add("svg {display:none}");
-var accessiblePdf = accessibilitySource.RenderToPdfResult(HtmlRenderRequest.Create(
+var accessiblePdf = accessibilitySource.ToPdf(HtmlRenderRequest.Create(
     HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, accessibilityOptions));
 if (!HtmlPdfAccessibilityValidator.Validate(accessiblePdf).IsValid)
     throw new InvalidOperationException("Packed PDF accessibility validation lost the operation's CSS context.");

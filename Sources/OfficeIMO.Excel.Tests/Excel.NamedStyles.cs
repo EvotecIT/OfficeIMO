@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(appliedStyleIndex, appliedAfter.StyleIndex!.Value);
             Assert.Equal(appliedAfter.StyleIndex!.Value, newlyApplied.StyleIndex!.Value);
             Assert.NotEqual(oldFillId, updatedFormat.FillId!.Value);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

@@ -192,7 +192,7 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceRejectsResidualVectorPathInsideFormXObject() {
+    public void ApplyRejectsResidualVectorPathInsideFormXObject() {
         byte[] source = BuildNestedFormVectorPathPdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
@@ -202,7 +202,7 @@ public class PdfRedactionVerificationTests {
         PdfRedactionMatch plannedPath = Assert.Single(
             plan.Matches,
             static match => match.Kind == PdfRedactionMatchKind.VectorPath);
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -218,14 +218,14 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceRejectsPagePathThatExplicitlySurvivesRedaction() {
+    public void ApplyRejectsPagePathThatExplicitlySurvivesRedaction() {
         byte[] source = BuildDegeneratePageStrokePdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
             new PdfRedactionArea(1, 50D, 50D, 30D, 20D, "retained page path")
         ]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             new PdfRedactionApplyOptions { RemoveIntersectingPaths = false },
             new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true });
@@ -236,7 +236,7 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceRemovesPagePathWhoseGraphicsStateCrossesContentStreams() {
+    public void ApplyRemovesPagePathWhoseGraphicsStateCrossesContentStreams() {
         byte[] source = BuildSplitStreamGraphicsStatePathPdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
@@ -244,7 +244,7 @@ public class PdfRedactionVerificationTests {
         ]);
         Assert.Contains(plan.Matches, static match => match.Kind == PdfRedactionMatchKind.VectorPath);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -256,14 +256,14 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceRemovesIntersectingDegeneratePageStroke() {
+    public void ApplyRemovesIntersectingDegeneratePageStroke() {
         byte[] source = BuildDegeneratePageStrokePdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
             new PdfRedactionArea(1, 50D, 50D, 30D, 20D, "crossing stroke")
         ]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -276,14 +276,14 @@ public class PdfRedactionVerificationTests {
     [Theory]
     [InlineData(10D, 64D)]
     [InlineData(0D, 60.1D)]
-    public void ApplyWithEvidenceRemovesStrokeIntersectingOnlyItsPaintedWidth(double lineWidth, double areaY) {
+    public void ApplyRemovesStrokeIntersectingOnlyItsPaintedWidth(double lineWidth, double areaY) {
         byte[] source = BuildDegeneratePageStrokePdf(lineWidth);
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
             new PdfRedactionArea(1, 50D, areaY, 30D, 0.5D, "painted stroke edge")
         ]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -294,14 +294,14 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceUsesExtGStateStrokeWidthAtPaintedEdge() {
+    public void ApplyUsesExtGStateStrokeWidthAtPaintedEdge() {
         byte[] source = BuildExtGStateStrokePdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
             new PdfRedactionArea(1, 50D, 64D, 30D, 0.5D, "ExtGState stroke edge")
         ]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -312,13 +312,13 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceAcceptsClonedAliasForOneRepeatedFormInvocation() {
+    public void ApplyAcceptsClonedAliasForOneRepeatedFormInvocation() {
         byte[] source = BuildRepeatedFormXObjectTextPdf();
         PdfRedactionArea area = FindAreaForTextOccurrence(source, "Repeated form secret", occurrenceFromTop: 0);
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([area]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -488,7 +488,7 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceDoesNotConsumeCoincidentHiddenImageWithVisibleImageProof() {
+    public void ApplyDoesNotConsumeCoincidentHiddenImageWithVisibleImageProof() {
         byte[] source = BuildCoincidentVisibleAndHiddenImagesPdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
@@ -496,7 +496,7 @@ public class PdfRedactionVerificationTests {
         ]);
         Assert.Single(plan.Matches, static match => match.Kind == PdfRedactionMatchKind.ImagePlacement);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true });
 
@@ -935,13 +935,13 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceVerifiesTextRedactionAlongsideUntouchedJpeg() {
+    public void ApplyVerifiesTextRedactionAlongsideUntouchedJpeg() {
         byte[] source = BuildJpegImageRedactionSource();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Search(
             new PdfRedactionSearchOptions().AddLiteral("REMOVE-JPEG-DOC-TEXT"));
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -1089,7 +1089,7 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceVerifiesAppliedPartialImagePixelRewrite() {
+    public void ApplyVerifiesAppliedPartialImagePixelRewrite() {
         byte[] source = BuildSimpleFlateImageRedactionSource();
         PdfLogicalImage image = GetSingleImage(source);
         PdfImagePlacement placement = image.PrimaryPlacement!;
@@ -1097,7 +1097,7 @@ public class PdfRedactionVerificationTests {
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([area]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -1113,14 +1113,14 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceCorrelatesOneResidualWithOneReviewedImagePlacement() {
+    public void ApplyCorrelatesOneResidualWithOneReviewedImagePlacement() {
         byte[] source = BuildMixedSupportedAndUnsupportedImageRedactionSource();
         PdfDocument document = PdfDocument.Load(source);
         var area = new PdfRedactionArea(1, 30D, 30D, 70D, 20D, "mixed image redaction");
         PdfRedactionPlan plan = document.Redactions.Plan([area]);
         Assert.Equal(2, plan.Matches.Count(static match => match.Kind == PdfRedactionMatchKind.ImagePlacement));
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             new PdfRedactionApplyOptions { UnsupportedImagePolicy = PdfRedactionUnsupportedImagePolicy.VisualOverlay },
             new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true });
@@ -1156,7 +1156,7 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidencePairsOneAppliedRewriteWithOneRepeatedImagePlacement() {
+    public void ApplyPairsOneAppliedRewriteWithOneRepeatedImagePlacement() {
         byte[] source = BuildRepeatedSimpleFlateImageRedactionSource();
         PdfLogicalImage image = GetSingleImage(source);
         PdfImagePlacement firstPlacement = image.Placements.OrderBy(placement => placement.X).First();
@@ -1164,7 +1164,7 @@ public class PdfRedactionVerificationTests {
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([area]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -1180,7 +1180,7 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceRecordsEachIdenticalImageInvocationMutation() {
+    public void ApplyRecordsEachIdenticalImageInvocationMutation() {
         byte[] source = BuildRepeatedIdenticalSimpleFlateImageRedactionSource();
         PdfLogicalImage image = GetSingleImage(source);
         PdfImagePlacement placement = image.PrimaryPlacement!;
@@ -1189,7 +1189,7 @@ public class PdfRedactionVerificationTests {
         PdfRedactionPlan plan = document.Redactions.Plan([area]);
         Assert.Equal(2, plan.Matches.Count(match => match.Kind == PdfRedactionMatchKind.ImagePlacement));
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true
@@ -1204,7 +1204,7 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceAccountsForInPlacePageStreamGrowthFromImageAliases() {
+    public void ApplyAccountsForInPlacePageStreamGrowthFromImageAliases() {
         byte[] source = BuildManyIdenticalSimpleFlateImageRedactionSource();
         Dictionary<int, PdfIndirectObject> objects = PdfSyntax.ParseObjects(source).Map;
         PdfStream[] sourceStreams = objects.Values
@@ -1232,7 +1232,7 @@ public class PdfRedactionVerificationTests {
         PdfRedactionPlan plan = document.Redactions.Plan([area]);
         Assert.Equal(64, plan.Matches.Count(match => match.Kind == PdfRedactionMatchKind.ImagePlacement));
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true,
@@ -1245,7 +1245,7 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceRedactsSearchableScanPixelsAndRenderingMode3TextTogether() {
+    public void ApplyRedactsSearchableScanPixelsAndRenderingMode3TextTogether() {
         byte[] source = BuildSearchableScanRedactionSource();
         PdfLogicalImage image = GetSingleImage(source);
         PdfImagePlacement placement = image.PrimaryPlacement!;
@@ -1253,7 +1253,7 @@ public class PdfRedactionVerificationTests {
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([area]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true,

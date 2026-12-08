@@ -184905,7 +184905,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
     <command:examples>
       <command:example>
         <maml:title>Save pending edits and then close the workbook.</maml:title>
-        <dev:code>Save-OfficeExcel -Document $workbook -Path ./Reviewed.xlsx -SaveOptions @{ Preflight = $true; ValidateOpenXml = $true } -PassThru
+        <dev:code>Save-OfficeExcel -Document $workbook -Path ./Reviewed.xlsx -SaveOptions @{ Preflight = $true; Validate = $true } -PassThru
             Close-OfficeExcel -Document $workbook</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -184927,7 +184927,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
                 ExcelTable (Import-OfficeCsv -Path .\Data\Changes-Week43.csv)
             }
             $book |
-                Save-OfficeExcel -Path .\Reports\Changes-Week43.xlsx -SaveOptions @{ ValidateOpenXml = $true } -PassThru
+                Save-OfficeExcel -Path .\Reports\Changes-Week43.xlsx -SaveOptions @{ Validate = $true } -PassThru
             Close-OfficeExcel -Document $book</dev:code>
         <dev:remarks>
           <maml:para>Writes this week's change log to a new file with Open XML validation, returns the saved file, and closes the live workbook explicitly.</maml:para>

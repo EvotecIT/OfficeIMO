@@ -26,13 +26,13 @@ public partial class PdfDocumentVisualQualityTests {
             page.PageNumberStart(start);
             page.Options.PageSetup.UseVisiblePageNumberParity = true;
             if (image) {
-                page.EvenPagesImageWatermark(new PdfImageWatermark(png, width: global::OfficeIMO.OfficeLength.Points(22), height: global::OfficeIMO.OfficeLength.Points(22)));
-                if (first == 1) page.FirstPageImageWatermark(new PdfImageWatermark(png, width: global::OfficeIMO.OfficeLength.Points(31), height: global::OfficeIMO.OfficeLength.Points(31)));
-                else if (first == 2) page.SuppressFirstPageImageWatermark();
+                page.EvenPagesWatermark(PdfTestWatermarks.Image(png, 22, 22));
+                if (first == 1) page.FirstPageWatermark(PdfTestWatermarks.Image(png, 31, 31));
+                else if (first == 2) page.SuppressFirstPageWatermark();
             } else {
-                page.EvenPagesWatermark("EVENMARK", font: PdfStandardFont.Courier);
-                if (first == 1) page.FirstPageWatermark("FIRSTMARK", font: PdfStandardFont.TimesRoman);
-                else if (first == 2) page.SuppressFirstPageTextWatermark();
+                page.EvenPagesWatermark(PdfTestWatermarks.Text("EVENMARK", font: PdfStandardFont.CourierBold));
+                if (first == 1) page.FirstPageWatermark(PdfTestWatermarks.Text("FIRSTMARK", font: PdfStandardFont.TimesBold));
+                else if (first == 2) page.SuppressFirstPageWatermark();
             }
             page.Content(content => content.Paragraph("S2A").PageBreak().Paragraph("S2B"));
         });

@@ -341,8 +341,8 @@ namespace OfficeIMO.Tests
         public void Test_GoogleSheetsBatch_PreservesSharedStringRichTextRuns() {
             string path = Path.Combine(_directoryWithFiles, "GoogleSheetsSharedStringRichText.xlsx");
             var theme = global::OfficeIMO.OfficeTheme.Default.WithPalette(global::OfficeIMO.OfficeTheme.Default.Palette.With(
-                accent1: global::OfficeIMO.OfficeColor.ParseHex("456789"),
-                success: global::OfficeIMO.OfficeColor.ParseHex("5A7B9C")));
+                accent1: global::OfficeIMO.OfficeColor.Parse("456789"),
+                success: global::OfficeIMO.OfficeColor.Parse("5A7B9C")));
             try {
                 using (var document = ExcelDocument.Create(path)) {
                     document.ApplyTheme(theme);
@@ -416,7 +416,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(0x89 / 255d, formats[1].Format.ForegroundColor!.Blue);
 
                 string before = GoogleSheetsDiffPlanner.CreateCheckpoint(reloaded).ContentHashes["sheet/Data/cell/1:1"];
-                reloaded.ApplyTheme(theme.WithPalette(theme.Palette.With(accent1: global::OfficeIMO.OfficeColor.ParseHex("ABCDEF"))));
+                reloaded.ApplyTheme(theme.WithPalette(theme.Palette.With(accent1: global::OfficeIMO.OfficeColor.Parse("ABCDEF"))));
                 Assert.NotEqual(before, GoogleSheetsDiffPlanner.CreateCheckpoint(reloaded).ContentHashes["sheet/Data/cell/1:1"]);
                 GoogleSheetsBatch recolored = new GoogleSheetsExporter().BuildBatch(reloaded);
                 GoogleSheetsCellData recoloredCell = Assert.Single(recolored.Requests.OfType<GoogleSheetsUpdateCellsRequest>().Single().Cells);
