@@ -82,6 +82,14 @@ public sealed partial class PdfLoadOptions {
     /// </summary>
     public long? InputLength { get; init; }
 
+    /// <summary>
+    /// The most pages that whole-document text extraction and the structured page extractors read at the same time. <c>null</c> (the default) reads up to
+    /// four pages at once, never more than the processor count; <c>1</c> reads every page on the calling thread, which
+    /// suits callers that already process several documents in parallel. Documents with fewer than four pages are always
+    /// read on the calling thread. The extracted text is the same for every value.
+    /// </summary>
+    public int? MaxDegreeOfParallelism { get; init; }
+
     internal static PdfLoadOptions Resolve(PdfLoadOptions? options) {
         PdfLoadOptions effective = options ?? Default;
         Guard.NotNull(effective.Limits, nameof(Limits));
@@ -91,6 +99,8 @@ public sealed partial class PdfLoadOptions {
         Guard.NotNull(effective.LayoutOptions, nameof(LayoutOptions));
         if (effective.InputMode != PdfInputMode.Buffered && effective.InputMode != PdfInputMode.Seekable)
             throw new ArgumentOutOfRangeException(nameof(options), effective.InputMode, "Unknown PDF input mode.");
+        if (effective.MaxDegreeOfParallelism is int degree && degree < 1)
+            throw new ArgumentOutOfRangeException(nameof(options), degree, "PdfLoadOptions.MaxDegreeOfParallelism must be at least 1.");
         if (effective.InputLength.HasValue) {
             if (effective.InputMode != PdfInputMode.Seekable)
                 throw new ArgumentException("PdfLoadOptions.InputLength requires PdfInputMode.Seekable.", nameof(options));
@@ -120,7 +130,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = effective.PreferToUnicode,
             UseWinAnsiFallback = effective.UseWinAnsiFallback,
             AdjustKerningFromTJ = effective.AdjustKerningFromTJ,
-            IncludeArtifactText = effective.IncludeArtifactText
+            IncludeArtifactText = effective.IncludeArtifactText,
+            MaxDegreeOfParallelism = effective.MaxDegreeOfParallelism
         };
     }
 
@@ -145,7 +156,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = effective.PreferToUnicode,
             UseWinAnsiFallback = effective.UseWinAnsiFallback,
             AdjustKerningFromTJ = effective.AdjustKerningFromTJ,
-            IncludeArtifactText = effective.IncludeArtifactText
+            IncludeArtifactText = effective.IncludeArtifactText,
+            MaxDegreeOfParallelism = effective.MaxDegreeOfParallelism
         };
     }
 
@@ -171,7 +183,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = effective.PreferToUnicode,
             UseWinAnsiFallback = effective.UseWinAnsiFallback,
             AdjustKerningFromTJ = effective.AdjustKerningFromTJ,
-            IncludeArtifactText = effective.IncludeArtifactText
+            IncludeArtifactText = effective.IncludeArtifactText,
+            MaxDegreeOfParallelism = effective.MaxDegreeOfParallelism
         };
     }
 
@@ -240,7 +253,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = source.PreferToUnicode,
             UseWinAnsiFallback = source.UseWinAnsiFallback,
             AdjustKerningFromTJ = source.AdjustKerningFromTJ,
-            IncludeArtifactText = source.IncludeArtifactText
+            IncludeArtifactText = source.IncludeArtifactText,
+            MaxDegreeOfParallelism = source.MaxDegreeOfParallelism
         };
     }
 
@@ -273,7 +287,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = primary.PreferToUnicode,
             UseWinAnsiFallback = primary.UseWinAnsiFallback,
             AdjustKerningFromTJ = primary.AdjustKerningFromTJ,
-            IncludeArtifactText = primary.IncludeArtifactText
+            IncludeArtifactText = primary.IncludeArtifactText,
+            MaxDegreeOfParallelism = primary.MaxDegreeOfParallelism
         };
     }
 
@@ -314,7 +329,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = effective.PreferToUnicode,
             UseWinAnsiFallback = effective.UseWinAnsiFallback,
             AdjustKerningFromTJ = effective.AdjustKerningFromTJ,
-            IncludeArtifactText = effective.IncludeArtifactText
+            IncludeArtifactText = effective.IncludeArtifactText,
+            MaxDegreeOfParallelism = effective.MaxDegreeOfParallelism
         };
     }
 
@@ -337,7 +353,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = effective.PreferToUnicode,
             UseWinAnsiFallback = effective.UseWinAnsiFallback,
             AdjustKerningFromTJ = effective.AdjustKerningFromTJ,
-            IncludeArtifactText = effective.IncludeArtifactText
+            IncludeArtifactText = effective.IncludeArtifactText,
+            MaxDegreeOfParallelism = effective.MaxDegreeOfParallelism
         };
     }
 
@@ -360,7 +377,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = effective.PreferToUnicode,
             UseWinAnsiFallback = effective.UseWinAnsiFallback,
             AdjustKerningFromTJ = effective.AdjustKerningFromTJ,
-            IncludeArtifactText = effective.IncludeArtifactText
+            IncludeArtifactText = effective.IncludeArtifactText,
+            MaxDegreeOfParallelism = effective.MaxDegreeOfParallelism
         };
     }
 
@@ -385,7 +403,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = effective.PreferToUnicode,
             UseWinAnsiFallback = effective.UseWinAnsiFallback,
             AdjustKerningFromTJ = effective.AdjustKerningFromTJ,
-            IncludeArtifactText = effective.IncludeArtifactText
+            IncludeArtifactText = effective.IncludeArtifactText,
+            MaxDegreeOfParallelism = effective.MaxDegreeOfParallelism
         };
     }
 
@@ -409,7 +428,8 @@ public sealed partial class PdfLoadOptions {
             PreferToUnicode = effective.PreferToUnicode,
             UseWinAnsiFallback = effective.UseWinAnsiFallback,
             AdjustKerningFromTJ = effective.AdjustKerningFromTJ,
-            IncludeArtifactText = true
+            IncludeArtifactText = true,
+            MaxDegreeOfParallelism = effective.MaxDegreeOfParallelism
         };
     }
 }
