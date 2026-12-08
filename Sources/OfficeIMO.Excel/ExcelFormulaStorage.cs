@@ -24,7 +24,8 @@ internal static class ExcelFormulaStorage {
         "GAMMALN.PRECISE", "ERF.PRECISE", "ERFC.PRECISE", "IMCOSH", "IMCOT", "IMCSC", "IMCSCH", "IMSEC", "IMSECH",
         "IMSINH", "IMTAN", "ARABIC", "BASE", "DECIMAL", "COMBINA", "MUNIT", "PERMUTATIONA", "BINOM.DIST.RANGE",
         "BINOM.INV", "CHISQ.TEST", "F.TEST", "T.TEST", "Z.TEST", "HYPGEOM.DIST", "NEGBINOM.DIST", "SKEW.P",
-        "ARRAYTOTEXT", "VALUETOTEXT", "PERCENTOF"
+        "ARRAYTOTEXT", "VALUETOTEXT", "PERCENTOF", "GROUPBY", "PIVOTBY", "FORECAST.ETS", "FORECAST.ETS.CONFINT",
+        "FORECAST.ETS.SEASONALITY", "FORECAST.ETS.STAT", "VSTACK", "HSTACK", "TEXTSPLIT", "SORTBY"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
@@ -35,6 +36,9 @@ internal static class ExcelFormulaStorage {
             && (!qualifyArrayFunctions || !MayContainFunction(formula, QualifiedArrayFunctions))) return formula;
         ExcelFormulaSyntaxTree syntax = ExcelFormulaSyntaxTree.Parse(formula);
         IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = ExcelSheet.GetFormulaLexicalBindings(formula);
+        // GROUPBY and PIVOTBY take bare aggregation names, which Excel stores as eta-reduced lambdas.
+        bool groupsValues = formula.IndexOf("GROUPBY", StringComparison.OrdinalIgnoreCase) >= 0
+            || formula.IndexOf("PIVOTBY", StringComparison.OrdinalIgnoreCase) >= 0;
         var result = new StringBuilder(formula.Length + 6);
         bool changed = false;
         int offset = 0;
@@ -48,6 +52,11 @@ internal static class ExcelFormulaStorage {
                 && !node.Text.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase)
                 && bindings.Any(binding => binding.Shadows(node.Text, offset, node.Text.Length))) {
                 result.Append("_xlpm.").Append(node.Text);
+                changed = true;
+            } else if (groupsValues && node is ExcelFormulaNameSyntax etaName
+                && (offset == 0 || formula[offset - 1] != '!')
+                && Array.Exists(ExcelSheet.GroupAggregationEtaFunctions, name => name.Equals(etaName.Name.Trim(), StringComparison.OrdinalIgnoreCase))) {
+                result.Append("_xleta.").Append(node.Text);
                 changed = true;
             } else {
                 if (node is ExcelFormulaFunctionSyntax function
