@@ -47,7 +47,8 @@ public sealed class LzipArchiveWriterTests {
         using var packed = new MemoryStream();
         LzipArchive.Compress(new MemoryStream(Input()), packed, ArchiveCompressionLevel.Default);
 
-        Assert.Equal("F7D51F95BB338AE04537BDBE3233B56766B923E84E9A66C697B95283C34FD22D", Convert.ToHexString(SHA256.HashData(packed.ToArray())));
+        using var sha = SHA256.Create();
+        Assert.Equal("F7D51F95BB338AE04537BDBE3233B56766B923E84E9A66C697B95283C34FD22D", BitConverter.ToString(sha.ComputeHash(packed.ToArray())).Replace("-", ""));
     }
 
     [Fact]
