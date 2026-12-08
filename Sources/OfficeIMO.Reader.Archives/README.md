@@ -116,19 +116,20 @@ The adapter checks the archive size and its physical entry count before opening 
 
 ## Large archives
 
-The Reader reads archives where they are. Nothing is extracted to disk, and the archive file is never copied.
+Nothing is extracted to disk. ZIP, 7z, RAR, TAR and ISO files given as a path are read where they are, without a copy; CAB and MSI files are read into memory.
 
-**What is read and when.** A path input is opened read-only, with sharing so other programs can keep using the file. The Reader reads the archive's directory first (the ZIP central directory, 7z header, RAR and TAR headers, CAB folders), applies the traversal limits to that list, and then decodes only the selected members, one at a time, as you enumerate the results. A 7z solid folder or a RAR solid group is decoded once for all of its selected members. If the file's length or last-write time changes while it is being read, the read fails with an `IOException` instead of mixing old and new bytes.
+**What is read and when.** A path input is opened read-only, with sharing so other programs can keep using the file. The Reader lists the archive first (the ZIP central directory, 7z header, RAR and TAR headers, ISO directories, CAB folders), applies the limits below to that list, and decodes only the selected members as you enumerate the results. ZIP, TAR, ISO, single compressed files and RAR members outside solid groups are decoded one at a time. 7z, CAB, MSI and solid RAR groups decode all of their selected members before the first document is returned and hold them in memory together. If the file's length or last-write time changes during the read, the read fails with an `IOException` instead of mixing old and new bytes.
 
 **What is in memory and what goes to temporary storage.**
 
 | Data | Where it is held |
 | --- | --- |
-| A ZIP, 7z, RAR or TAR file given as a path | Read in place, never copied |
+| A ZIP, 7z, RAR, TAR or ISO file given as a path | Read in place, never copied |
+| A CAB or MSI file | The whole file, in memory |
 | A stream input | Copied once into a private snapshot so every check sees the same bytes: in memory up to 64 MiB, then a private temporary file deleted when the read ends. Pass a path for large archives to avoid the copy. |
 | `.tar.gz`, `.tar.zst`, `.tar.xz`, `.tar.br`, `.tar.lz`, `.tar.bz2`, `.tar.Z` | The decoded TAR stream: in memory up to 8 MiB, then a private temporary file |
-| CAB and MSI | The whole container, in memory |
-| A selected member | Its decoded bytes, in memory, released once its handler has read it. Bounded by `MaxEntryBytes`. |
+| A selected member of a ZIP, TAR, ISO, single compressed file or non-solid RAR | Its decoded bytes, in memory, released once its handler has read it |
+| Selected members of a 7z, CAB, MSI or solid RAR group | All of them, in memory together, up to `MaxExpandedBytes` |
 | A nested archive | In memory, bounded by `MaxNestedArchiveBytes` |
 
 Temporary files are created with private permissions and removed when enumeration completes, fails, is cancelled or is disposed early. Limits bound logical bytes, not process peak memory: a handler can need more memory than the member it reads.
@@ -139,22 +140,24 @@ Temporary files are created with private permissions and removed when enumeratio
 | --- | --- | --- |
 | `ReaderArchiveOptions.MaxInputBytes` | 512 MiB | Top level: `IOException` before anything is read. `ReaderOptions.MaxInputBytes`, when set, lowers it. |
 | `ReaderArchiveOptions.MaxEntryCount` | 10,000 physical entries | Top level: the read fails before metadata is loaded. Nested: that archive is skipped with a warning. |
-| `ArchiveTraversalOptions.MaxSelectedEntryCount` | 5,000 | Selection stops with a warning chunk |
-| `ArchiveTraversalOptions.MaxEntryBytes` | 128 MiB | That member is skipped with a warning chunk |
-| `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB of selected members | Selection stops with a warning chunk |
-| `ArchiveTraversalOptions.MaxCompressionRatio` | 300 | That member is skipped with a warning chunk |
-| `ArchiveTraversalOptions.MaxPathDepth` | 16 | That member is skipped with a warning chunk |
+| `ArchiveTraversalOptions.MaxSelectedEntryCount` | 5,000 | Selection stops with a warning chunk; later members are not read |
+| `ArchiveTraversalOptions.MaxEntryBytes` | 128 MiB | That member is skipped with a warning chunk and the rest are read |
+| `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB of selected members | Selection stops with a warning chunk; later members are not read |
+| `ArchiveTraversalOptions.MaxCompressionRatio` | 300 | That member is skipped with a warning chunk and the rest are read |
+| `ArchiveTraversalOptions.MaxPathDepth` | 16 | That member is skipped with a warning chunk and the rest are read |
 | `ArchiveTraversalOptions.MaxWarnings` | 256 | Later warnings are summarized in one chunk |
 | `ReaderArchiveOptions.MaxNestedDepth` | 2 | Deeper archives are skipped with a warning chunk |
 | `ReaderArchiveOptions.MaxNestedArchiveBytes` | 64 MiB | That nested archive is skipped with a warning chunk |
 | `ReaderOptions.MaxInputBytes` | not set | Members larger than it are skipped with a warning chunk |
-| `ReaderArchiveOptions.OperationBudget` | a new budget per read | Exhausting a cumulative budget ends the read with `ReaderResourceLimitException` |
+| `ReaderArchiveOptions.OperationBudget` | a new budget per read: 1 GiB of archive input, 1 GiB of selected members, 2 GiB decoded, 4 GiB of decompression work, nesting depth 8 | The read ends with `ReaderResourceLimitException` |
 
-A member larger than 2 GiB is always skipped with a warning, because members are decoded into memory. Set `MaxEntryBytes`, `MaxExpandedBytes` or `MaxCompressionRatio` to `null` to remove that limit; raise limits only for archives you trust.
+7z, CAB and MSI decode whole folders, so they check `MaxEntryBytes` and `MaxExpandedBytes` when the archive is listed: a member or folder over the limit ends the read with `ReaderResourceLimitException` instead of being skipped. Decompression work is charged per format; a ZIP member costs its compressed bytes plus twice its decoded bytes. A member larger than 2 GiB is always skipped with a warning, because members are decoded into memory. Set `MaxEntryBytes`, `MaxExpandedBytes` or `MaxCompressionRatio` to `null` to remove that limit, and raise limits only for archives you trust.
+
+To raise the operation budget, pass `new ArchiveOperationBudget(new ArchiveOperationLimits { ... })` as `OperationBudget`. A budget you pass is shared by every read through that reader and is never reset, so give each large read, or each batch, its own reader.
 
 ### Example: a 1 GB ZIP
 
-With the defaults, a 1 GB ZIP is refused before anything is read, because it is above the 512 MiB input limit. Raise the input limit, and the member limits if large documents inside it should be read:
+With the defaults, a 1 GB ZIP is refused before anything is read, because it is above the 512 MiB input limit. To read it, raise the input limit, the member limits and the operation budget together:
 
 ```csharp
 using OfficeIMO.Archives;
@@ -162,12 +165,21 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.All;
 using OfficeIMO.Reader.Archives;
 
+const long GiB = 1024L * 1024 * 1024;
 var reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers(new ReaderAllOptions {
-        Archives = new ReaderArchiveOptions { MaxInputBytes = 2L * 1024 * 1024 * 1024 },
+        Archives = new ReaderArchiveOptions {
+            MaxInputBytes = 2 * GiB,
+            OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits {
+                MaxInputBytes = 2 * GiB,
+                MaxSelectedBytes = 4 * GiB,
+                MaxExpandedBytes = 4 * GiB,
+                MaxDecompressionWorkBytes = 12 * GiB
+            })
+        },
         ArchiveTraversal = new ArchiveTraversalOptions {
             MaxEntryBytes = 512L * 1024 * 1024,
-            MaxExpandedBytes = 4L * 1024 * 1024 * 1024
+            MaxExpandedBytes = 4 * GiB
         }
     })
     .Build();
@@ -178,15 +190,18 @@ foreach (ReaderChunk chunk in reader.Enumerate("exports.zip")) {
 }
 ```
 
-The ZIP is read in place. Each selected member up to 512 MiB is decoded into memory in turn and read, and the total decoded size stops at 4 GiB. A larger member, or one past the total, appears as a warning chunk and the rest of the archive is still read.
+The ZIP is read in place. Each selected member up to 512 MiB is decoded into memory in turn and read. A larger member is skipped with a warning chunk and the rest are read; selection stops with a warning once the selected members reach 4 GiB. The decompression work allowance covers 4 GiB decoded twice plus the compressed input.
 
 In PowerShell, pass the same option objects to `Read-OfficeDocument`:
 
 ```powershell
-$archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB }
+$limits = [OfficeIMO.Archives.ArchiveOperationLimits]@{ MaxInputBytes = 2GB; MaxSelectedBytes = 4GB; MaxExpandedBytes = 4GB; MaxDecompressionWorkBytes = 12GB }
+$archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits) }
 $traversal = [OfficeIMO.Archives.ArchiveTraversalOptions]@{ MaxEntryBytes = 512MB; MaxExpandedBytes = 4GB }
 Read-OfficeDocument ./exports.zip -Options $archive, $traversal -As Text
 ```
+
+Create a new `$archive` for each large read, because its budget keeps counting across reads.
 
 ## Boundaries
 
@@ -210,4 +225,4 @@ See the [complete OfficeIMO package map](../../README.md) for related formats an
 
 Reader opens ZIP inventory through `OfficeIMO.Archives` and dispatches a member only after complete length, exact Deflate framing and CRC checks pass. Corrupt ordinary or nested members produce warnings instead of document content. Archive quota exhaustion is translated to the terminal `ReaderResourceLimitException` with its native exception preserved; it is not downgraded to a parse warning.
 
-When `ArchiveTraversalOptions.OperationBudget` is null, each read creates a new cumulative archive budget shared with nested archives. A budget supplied when registering `AddArchiveHandler` is shared by every read through the built reader and is not reset between reads. Use that shared instance to apply explicit tree limits or coordinate related archive operations. The existing Reader document/chunk budgets continue to apply. Pass `ZipLegacyCodePage` only when the producer's encoding is known; strict ASCII/flagged-UTF-8 admission is the default, and UTF-8 declarations take precedence.
+When `ReaderArchiveOptions.OperationBudget` is null, each read creates a new cumulative archive budget shared with nested archives. A budget supplied when registering `AddArchiveHandler` is shared by every read through the built reader and is not reset between reads. Use that shared instance to apply explicit tree limits or coordinate related archive operations. The existing Reader document/chunk budgets continue to apply. Pass `ZipLegacyCodePage` only when the producer's encoding is known; strict ASCII/flagged-UTF-8 admission is the default, and UTF-8 declarations take precedence.
