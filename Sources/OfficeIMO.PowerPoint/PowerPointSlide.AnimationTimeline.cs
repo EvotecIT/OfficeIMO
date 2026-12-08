@@ -146,7 +146,7 @@ namespace OfficeIMO.PowerPoint {
                 RemoveTimingNode(node);
                 if (!list.Is(TimingNamespace, "childTnLst") || list.FirstChild.Exists) return true;
                 OfficeXmlNode time = list.Parent;
-                if (time.Attribute("nodeType") == "interactiveSeq") {
+                if (time.Attribute("nodeType") is "interactiveSeq" or "mainSeq") {
                     RemoveTimingNode(time.Parent);
                     return true;
                 }
@@ -224,8 +224,11 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeXmlNode children = root.Child(TimingNamespace, "childTnLst");
             if (children.IsNone) children = AppendTimingChild(root, "childTnLst");
-            OfficeXmlNode container = triggerId.HasValue
-                ? TriggerEffectGroup(children, triggerId.Value, resolved, ref nextId)
+            // Preset effects join PowerPoint's sequences, so its animation pane lists them; other timeline actions stay
+            // directly under the root.
+            bool sequenced = triggerId.HasValue || effect.HasValue;
+            OfficeXmlNode container = sequenced
+                ? SequenceEffectGroup(children, root, triggerId, resolved, ref nextId)
                 : children;
             OfficeXmlNode owner = AppendTimingChild(AppendTimingChild(container, "par"), "cTn");
             owner.SetUInt32Attribute("id", NextTimingId(ref nextId));
@@ -245,12 +248,12 @@ namespace OfficeIMO.PowerPoint {
             });
 
             OfficeXmlNode condition = AppendTimingChild(AppendTimingChild(owner, "stCondLst"), "cond");
-            if (resolved.Start == PowerPointTimelineStart.OnClick && !triggerId.HasValue) {
+            if (resolved.Start == PowerPointTimelineStart.OnClick && !sequenced) {
                 condition.SetAttribute("evt", "onClick");
                 AppendTimingChild(AppendTimingChild(condition, "tgtEl"), "sldTgt");
             }
             condition.SetUInt32Attribute("delay",
-                !triggerId.HasValue || resolved.Start == PowerPointTimelineStart.WithPrevious ? resolved.DelayMilliseconds : 0U);
+                !sequenced || resolved.Start == PowerPointTimelineStart.WithPrevious ? resolved.DelayMilliseconds : 0U);
             OfficeXmlNode actions = AppendTimingChild(owner, "childTnLst");
             return actions;
         }
@@ -260,19 +263,22 @@ namespace OfficeIMO.PowerPoint {
             return ++nextId;
         }
 
-        // The group a triggered effect joins, following PowerPoint's interactive sequence layout: one click group per
-        // click on the trigger, holding groups that play one after another, each holding effects that play together.
-        private static OfficeXmlNode TriggerEffectGroup(OfficeXmlNode rootChildren, uint triggerId,
+        // The group an effect joins, following PowerPoint's sequence layout: the slide's main sequence, or the
+        // interactive sequence of the trigger shape. A sequence holds one click group per click, each holding groups
+        // that play one after another, each holding effects that play together.
+        private static OfficeXmlNode SequenceEffectGroup(OfficeXmlNode rootChildren, OfficeXmlNode root, uint? triggerId,
             PowerPointTimelineOptions resolved, ref uint nextId) {
             OfficeXmlNode sequence = default;
             foreach (OfficeXmlNode candidate in rootChildren.Children(TimingNamespace, "seq")) {
                 OfficeXmlNode time = candidate.Child(TimingNamespace, "cTn");
-                if (time.Attribute("nodeType") == "interactiveSeq" && TriggerShapeId(time) == triggerId) {
+                if (triggerId is uint shape
+                        ? time.Attribute("nodeType") == "interactiveSeq" && TriggerShapeId(time) == shape
+                        : time.Attribute("nodeType") == "mainSeq") {
                     sequence = time;
                     break;
                 }
             }
-            if (sequence.IsNone) {
+            if (sequence.IsNone && triggerId is uint trigger) {
                 OfficeXmlNode seq = AppendTimingChild(rootChildren, "seq");
                 seq.SetBooleanAttribute("concurrent", true);
                 seq.SetAttribute("nextAc", "seek");
@@ -282,13 +288,25 @@ namespace OfficeIMO.PowerPoint {
                 sequence.SetAttribute("fill", "hold");
                 sequence.SetAttribute("evtFilter", "cancelBubble");
                 sequence.SetAttribute("nodeType", "interactiveSeq");
-                AppendTriggerCondition(AppendTimingChild(sequence, "stCondLst"), triggerId);
+                AppendTriggerCondition(AppendTimingChild(sequence, "stCondLst"), trigger);
                 OfficeXmlNode endSync = AppendTimingChild(sequence, "endSync");
                 endSync.SetAttribute("evt", "end");
                 endSync.SetInt32Attribute("delay", 0);
                 AppendTimingChild(endSync, "rtn").SetAttribute("val", "all");
                 AppendTimingChild(sequence, "childTnLst");
-                AppendTriggerCondition(AppendTimingChild(seq, "nextCondLst"), triggerId);
+                AppendTriggerCondition(AppendTimingChild(seq, "nextCondLst"), trigger);
+            } else if (sequence.IsNone) {
+                // The main sequence comes first under the root; clicks and the arrow keys step through it.
+                OfficeXmlNode seq = rootChildren.InsertBefore(rootChildren.CreateElement(TimingNamespace, "seq"), rootChildren.FirstChild);
+                seq.SetBooleanAttribute("concurrent", true);
+                seq.SetAttribute("nextAc", "seek");
+                sequence = AppendTimingChild(seq, "cTn");
+                sequence.SetUInt32Attribute("id", NextTimingId(ref nextId));
+                sequence.SetAttribute("dur", "indefinite");
+                sequence.SetAttribute("nodeType", "mainSeq");
+                AppendTimingChild(sequence, "childTnLst");
+                AppendSlideCondition(AppendTimingChild(seq, "prevCondLst"), "onPrev");
+                AppendSlideCondition(AppendTimingChild(seq, "nextCondLst"), "onNext");
             }
 
             OfficeXmlNode clickGroups = sequence.Child(TimingNamespace, "childTnLst");
@@ -296,7 +314,19 @@ namespace OfficeIMO.PowerPoint {
             while (clickGroup.Exists && !clickGroup.Is(TimingNamespace, "par")) clickGroup = clickGroup.PreviousSibling;
             OfficeXmlNode afterGroups = clickGroup.Child(TimingNamespace, "cTn").Child(TimingNamespace, "childTnLst");
             if (resolved.Start == PowerPointTimelineStart.OnClick || afterGroups.IsNone) {
-                afterGroups = AppendTimingGroup(clickGroups, resolved.DelayMilliseconds, ref nextId);
+                if (triggerId.HasValue) {
+                    afterGroups = AppendTimingGroup(clickGroups, resolved.DelayMilliseconds, ref nextId);
+                } else {
+                    // A main sequence click group waits for the click; one that starts the sequence without a click
+                    // also begins with the sequence itself.
+                    afterGroups = AppendTimingGroup(clickGroups, null, ref nextId);
+                    if (resolved.Start != PowerPointTimelineStart.OnClick) {
+                        OfficeXmlNode begin = AppendTimingChild(afterGroups.Parent.Child(TimingNamespace, "stCondLst"), "cond");
+                        begin.SetAttribute("evt", "onBegin");
+                        begin.SetInt32Attribute("delay", 0);
+                        AppendTimingChild(begin, "tn").SetUInt32Attribute("val", ReadTimingId(sequence) ?? 0U);
+                    }
+                }
             }
             OfficeXmlNode afterGroup = afterGroups.LastChild;
             while (afterGroup.Exists && !afterGroup.Is(TimingNamespace, "par")) afterGroup = afterGroup.PreviousSibling;
@@ -309,12 +339,22 @@ namespace OfficeIMO.PowerPoint {
             return AppendTimingGroup(afterGroups, delay, ref nextId);
         }
 
-        private static OfficeXmlNode AppendTimingGroup(OfficeXmlNode parent, uint delay, ref uint nextId) {
+        // A group with no delay waits indefinitely, for the click that starts it.
+        private static OfficeXmlNode AppendTimingGroup(OfficeXmlNode parent, uint? delay, ref uint nextId) {
             OfficeXmlNode time = AppendTimingChild(AppendTimingChild(parent, "par"), "cTn");
             time.SetUInt32Attribute("id", NextTimingId(ref nextId));
             time.SetAttribute("fill", "hold");
-            AppendTimingChild(AppendTimingChild(time, "stCondLst"), "cond").SetUInt32Attribute("delay", delay);
+            OfficeXmlNode condition = AppendTimingChild(AppendTimingChild(time, "stCondLst"), "cond");
+            if (delay is uint value) condition.SetUInt32Attribute("delay", value);
+            else condition.SetAttribute("delay", "indefinite");
             return AppendTimingChild(time, "childTnLst");
+        }
+
+        private static void AppendSlideCondition(OfficeXmlNode conditions, string trigger) {
+            OfficeXmlNode condition = AppendTimingChild(conditions, "cond");
+            condition.SetAttribute("evt", trigger);
+            condition.SetInt32Attribute("delay", 0);
+            AppendTimingChild(AppendTimingChild(condition, "tgtEl"), "sldTgt");
         }
 
         private static uint GroupStart(OfficeXmlNode group) =>

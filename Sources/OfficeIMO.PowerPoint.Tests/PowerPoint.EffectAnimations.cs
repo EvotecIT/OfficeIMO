@@ -47,6 +47,12 @@ public class PowerPointEffectAnimationTests {
         P.ParallelTimeNode[] afterGroups = clickGroup.CommonTimeNode!.ChildTimeNodeList!.Elements<P.ParallelTimeNode>().ToArray();
         Assert.Equal(2, afterGroups.Length);
         Assert.Equal("750", afterGroups[1].CommonTimeNode!.StartConditionList!.Elements<P.Condition>().Single().Delay!.Value);
+        // Untriggered effects form the main sequence: the spin waits for a click and the fade follows it in the same click.
+        P.CommonTimeNode main = Assert.Single(slidePart.Descendants<P.CommonTimeNode>(), node => node.NodeType?.Value == P.TimeNodeValues.MainSequence);
+        P.ParallelTimeNode mainClick = Assert.Single(main.ChildTimeNodeList!.Elements<P.ParallelTimeNode>());
+        Assert.Equal("indefinite", mainClick.CommonTimeNode!.StartConditionList!.Elements<P.Condition>().Single().Delay!.Value);
+        P.ParallelTimeNode[] mainSteps = mainClick.CommonTimeNode.ChildTimeNodeList!.Elements<P.ParallelTimeNode>().ToArray();
+        Assert.Equal(new[] { "0", "2000" }, mainSteps.Select(step => step.CommonTimeNode!.StartConditionList!.Elements<P.Condition>().Single().Delay!.Value));
         Assert.Contains(slidePart.Descendants<P.SetBehavior>(), set => set.Descendants<P.AttributeName>().Any(name => name.Text == "style.visibility"));
     }
 }
