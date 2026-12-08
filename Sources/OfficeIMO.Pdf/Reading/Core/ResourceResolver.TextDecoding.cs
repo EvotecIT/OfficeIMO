@@ -23,6 +23,12 @@ internal static partial class ResourceResolver {
             })).Value;
 
     private static System.Func<byte[], string> BuildDecoderForFont(PdfFontResource font, int maxDecodedTextCharacters) {
+        if (!font.HasPendingCidTextFallback) return SelectDecoderForFont(font, maxDecodedTextCharacters);
+        var selected = new System.Lazy<System.Func<byte[], string>>(() => SelectDecoderForFont(font, maxDecodedTextCharacters));
+        return bytes => selected.Value(bytes);
+    }
+
+    private static System.Func<byte[], string> SelectDecoderForFont(PdfFontResource font, int maxDecodedTextCharacters) {
         if (HasCompositeTextSources(font)) {
             return bytes => DecodeCompositeWithTextSources(font, bytes, maxDecodedTextCharacters, preferToUnicode: true, useWinAnsiFallback: true);
         }
@@ -48,6 +54,13 @@ internal static partial class ResourceResolver {
     internal static Func<byte[], int, string> CreateBudgetedDecoder(PdfFontResource font,
         bool preferToUnicode, bool useWinAnsiFallback) {
         if (preferToUnicode && useWinAnsiFallback) return BuildBudgetedDecoderForFont(font);
+        if (!font.HasPendingCidTextFallback) return SelectBudgetedDecoder(font, preferToUnicode, useWinAnsiFallback);
+        var selected = new System.Lazy<System.Func<byte[], int, string>>(() => SelectBudgetedDecoder(font, preferToUnicode, useWinAnsiFallback));
+        return (bytes, maximum) => selected.Value(bytes, maximum);
+    }
+
+    private static Func<byte[], int, string> SelectBudgetedDecoder(PdfFontResource font,
+        bool preferToUnicode, bool useWinAnsiFallback) {
         if (HasCompositeTextSources(font)) {
             return (bytes, maximum) => DecodeCompositeWithTextSources(font, bytes, maximum, preferToUnicode, useWinAnsiFallback);
         }
@@ -96,6 +109,15 @@ internal static partial class ResourceResolver {
     }
 
     private static System.Func<byte[], int, string> BuildBudgetedDecoderForFont(PdfFontResource font) {
+        if (!font.HasPendingCidTextFallback) return SelectBudgetedDecoderForFont(font);
+        // Whether a composite font has a CID text fallback can depend on its embedded program. Choosing the decoder
+        // waits for the first text shown in the font, so a font that shows nothing is never decoded for it.
+        var selected = new System.Lazy<System.Func<byte[], int, string>>(() => SelectBudgetedDecoderForFont(font));
+        return (bytes, maximumCharacters) => selected.Value(bytes, maximumCharacters);
+    }
+
+
+    private static System.Func<byte[], int, string> SelectBudgetedDecoderForFont(PdfFontResource font) {
         if (HasCompositeTextSources(font)) {
             return (bytes, maximumCharacters) => DecodeCompositeWithTextSources(font, bytes, maximumCharacters, preferToUnicode: true, useWinAnsiFallback: true);
         }

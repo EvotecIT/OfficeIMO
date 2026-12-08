@@ -1,0 +1,106 @@
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.Pdf;
+
+public sealed partial class PdfCreateOptions {
+    private TextWidthMemo? _textWidths;
+
+    /// <summary>Returns the width an earlier measurement of the same text, standard font, size and feature request produced.</summary>
+    /// <remarks>
+    /// Layout measures the same words many times. Measuring with an embedded TrueType program is deterministic for these
+    /// inputs while the fonts and shaping settings stay the same. With a diagnostics report, only text that was analysed
+    /// and found clean is remembered, so a remembered width adds nothing to the report, as measuring it again would not.
+    /// </remarks>
+    internal bool TryGetRememberedTextWidth(string text, PdfStandardFont font, double fontSize, OfficeTextFeatureSettings? features, out double width) {
+        TextWidthMemo? memo = Volatile.Read(ref _textWidths);
+        if (memo != null && memo.Matches(this)) return memo.Widths.TryGetValue(new TextWidthKey(text, font, fontSize, features), out width);
+        width = 0D;
+        return false;
+    }
+
+    internal void RememberTextWidth(string text, PdfStandardFont font, double fontSize, OfficeTextFeatureSettings? features, double width) {
+        if (text.Length > TextWidthMemo.MaximumTextLength || _textShapingProvider != null) return;
+        TextWidthMemo? memo = Volatile.Read(ref _textWidths);
+        if (memo == null || !memo.Matches(this) || memo.IsFull) {
+            memo = new TextWidthMemo(this);
+            Volatile.Write(ref _textWidths, memo);
+        }
+        memo.Add(new TextWidthKey(text, font, fontSize, features), width);
+    }
+
+    private readonly struct TextWidthKey : IEquatable<TextWidthKey> {
+        private readonly string _text;
+        private readonly PdfStandardFont _font;
+        private readonly double _fontSize;
+        private readonly OfficeTextFeatureSettings? _features;
+
+        internal TextWidthKey(string text, PdfStandardFont font, double fontSize, OfficeTextFeatureSettings? features) {
+            _text = text;
+            _font = font;
+            _fontSize = fontSize;
+            _features = features;
+        }
+
+        public bool Equals(TextWidthKey other) =>
+            _font == other._font && _fontSize.Equals(other._fontSize) &&
+            string.Equals(_text, other._text, StringComparison.Ordinal) && Equals(_features, other._features);
+
+        public override bool Equals(object? obj) => obj is TextWidthKey other && Equals(other);
+
+        public override int GetHashCode() {
+            unchecked {
+                int hash = StringComparer.Ordinal.GetHashCode(_text);
+                hash = hash * 31 + (int)_font;
+                return hash * 31 + _fontSize.GetHashCode();
+            }
+        }
+    }
+
+    /// <summary>Remembered widths with the option values that decide every measurement they hold.</summary>
+    private sealed class TextWidthMemo {
+        internal const int MaximumTextLength = 256;
+        private const int MaximumEntries = 16384;
+
+        private readonly long _fontConfigurationVersion;
+        private readonly long _embeddedFontsStamp;
+        private readonly object? _embeddedFontFallbacks;
+        private readonly PdfTextShapingMode _shapingMode;
+        private readonly string? _language;
+        private readonly bool _fontUnitLayout;
+        private readonly OfficeTextFeatureSettings _defaultFeatures;
+        private readonly PdfConversionReport? _report;
+        private int _count;
+
+        internal TextWidthMemo(PdfCreateOptions options) {
+            _fontConfigurationVersion = options._fontConfigurationAssignmentVersion;
+            _embeddedFontsStamp = options._embeddedFonts?.Stamp ?? 0;
+            _embeddedFontFallbacks = options._embeddedFontFallbacks;
+            _shapingMode = options._textShapingMode;
+            _language = options.EffectiveTextShapingLanguage;
+            _fontUnitLayout = options.UseFontUnitTextLayout;
+            _defaultFeatures = options.DefaultTextFeatureSettings;
+            _report = options.DiagnosticsReport;
+        }
+
+        internal System.Collections.Concurrent.ConcurrentDictionary<TextWidthKey, double> Widths { get; } = new();
+
+        // ConcurrentDictionary.Count takes every lock, so the memo counts its own additions.
+        internal bool IsFull => Volatile.Read(ref _count) >= MaximumEntries;
+
+        internal void Add(TextWidthKey key, double width) {
+            if (Widths.TryAdd(key, width)) Interlocked.Increment(ref _count);
+        }
+
+        internal bool Matches(PdfCreateOptions options) =>
+            _fontConfigurationVersion == options._fontConfigurationAssignmentVersion &&
+            // Embedding, replacing or clearing a font face changes the map's stamp without a new assignment version.
+            _embeddedFontsStamp == (options._embeddedFonts?.Stamp ?? 0) &&
+            ReferenceEquals(_embeddedFontFallbacks, options._embeddedFontFallbacks) &&
+            _shapingMode == options._textShapingMode &&
+            options._textShapingProvider == null &&
+            _fontUnitLayout == options.UseFontUnitTextLayout &&
+            ReferenceEquals(_defaultFeatures, options.DefaultTextFeatureSettings) &&
+            ReferenceEquals(_report, options.DiagnosticsReport) &&
+            string.Equals(_language, options.EffectiveTextShapingLanguage, StringComparison.Ordinal);
+    }
+}

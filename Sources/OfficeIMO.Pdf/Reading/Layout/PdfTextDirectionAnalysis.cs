@@ -49,6 +49,26 @@ internal static class PdfTextDirectionAnalysis {
         if (requested != PdfReadingDirection.Auto) return requested;
         PdfTextSpan? first = null;
         OfficeTextDirection firstDirection = OfficeTextDirection.Auto;
+        FindFirstStrongInSourceOrder(spans, ref first, ref firstDirection);
+        return ToReadingDirection(firstDirection);
+    }
+
+    /// <summary>
+    /// <see cref="ResolveInSourceOrder(PdfReadingDirection, IReadOnlyList{PdfTextSpan})"/> for the spans of several
+    /// lists read one after another, without joining them.
+    /// </summary>
+    internal static PdfReadingDirection ResolveInSourceOrder<TSource>(IReadOnlyList<TSource> sources,
+        Func<TSource, IReadOnlyList<PdfTextSpan>> spans) {
+        PdfTextSpan? first = null;
+        OfficeTextDirection firstDirection = OfficeTextDirection.Auto;
+        for (int index = 0; index < sources.Count; index++) {
+            FindFirstStrongInSourceOrder(spans(sources[index]), ref first, ref firstDirection);
+        }
+        return ToReadingDirection(firstDirection);
+    }
+
+    private static void FindFirstStrongInSourceOrder(IReadOnlyList<PdfTextSpan> spans,
+        ref PdfTextSpan? first, ref OfficeTextDirection firstDirection) {
         for (int index = 0; index < spans.Count; index++) {
             PdfTextSpan span = spans[index];
             if (first != null && CompareSourceOrder(span, first) >= 0) continue;
@@ -57,10 +77,12 @@ internal static class PdfTextDirectionAnalysis {
             first = span;
             firstDirection = direction;
         }
-        return firstDirection == OfficeTextDirection.RightToLeft
+    }
+
+    private static PdfReadingDirection ToReadingDirection(OfficeTextDirection direction) =>
+        direction == OfficeTextDirection.RightToLeft
             ? PdfReadingDirection.RightToLeft
             : PdfReadingDirection.LeftToRight;
-    }
 
     /// <summary>Orders spans by content order key (missing keys first), then paint order.</summary>
     internal static int CompareSourceOrder(PdfTextSpan left, PdfTextSpan right) {

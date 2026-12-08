@@ -77,6 +77,44 @@ function Get-Summary([string] $value) {
 
 # Symbol index from the merged xref map.
 $xref = [Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText((Join-Path $websiteRoot 'data/xrefmap.json')))
+# Top-level comma-separated items of a parameter or argument list, ignoring commas inside brackets.
+function Split-Parameters([string] $list) {
+    $items = [Collections.Generic.List[string]]::new()
+    $depth = 0
+    $start = 0
+    for ($i = 0; $i -lt $list.Length; $i++) {
+        $c = $list[$i]
+        if ($c -in '(', '[', '{', '<') { $depth++ }
+        elseif ($c -in ')', ']', '}', '>') { $depth-- }
+        elseif ($c -eq ',' -and $depth -eq 0) { $items.Add($list.Substring($start, $i - $start).Trim()); $start = $i + 1 }
+    }
+    if ($list.Trim().Length -gt 0) { $items.Add($list.Substring($start).Trim()) }
+    $items
+}
+
+# The overload a call uses: one that takes as many arguments, preferring a string first parameter when the first
+# argument was a string literal (blank once Remove-CodeNoise has run), else the first overload documented.
+function Select-Overload($overloads, [string] $rest) {
+    if ($overloads.Count -eq 1 -or $rest -notmatch '^\s*\(') { return $overloads[0] }
+    $depth = 0
+    $end = -1
+    $open = $rest.IndexOf('(')
+    for ($i = $open; $i -lt $rest.Length; $i++) {
+        if ($rest[$i] -eq '(') { $depth++ } elseif ($rest[$i] -eq ')') { $depth--; if ($depth -eq 0) { $end = $i; break } }
+    }
+    if ($end -lt 0) { return $overloads[0] }
+    $arguments = @(Split-Parameters $rest.Substring($open + 1, $end - $open - 1))
+    $fitting = @($overloads | Where-Object { $_.Parameters.Count -ge $arguments.Count })
+    if ($fitting.Count -eq 0) { return $overloads[0] }
+    $exact = @($fitting | Where-Object { $_.Parameters.Count -eq $arguments.Count })
+    if ($exact.Count -gt 0) { $fitting = $exact }
+    if ($arguments.Count -gt 0 -and $arguments[0].Length -eq 0) {
+        $stringFirst = @($fitting | Where-Object { $_.Parameters.Count -gt 0 -and $_.Parameters[0] -eq 'System.String' })
+        if ($stringFirst.Count -gt 0) { return $stringFirst[0] }
+    }
+    $fitting[0]
+}
+
 $typesByFullName = @{}
 $typesByShortName = @{}
 $members = @{}
@@ -89,9 +127,12 @@ foreach ($reference in $xref.RootElement.GetProperty('references').EnumerateArra
     $package = $href.Split('/')[2]
     if ($uid -match '^[MPFE]:(.+?)(\(.*\))?$') {
         $key = $Matches[1] -replace '``?\d+', ''
-        if ($key.EndsWith('.#ctor') -or $members.ContainsKey($key)) { continue }
+        if ($key.EndsWith('.#ctor')) { continue }
+        # Overloads share a key; each keeps its parameter types so a call can pick the one it uses.
+        $parameters = if ($Matches[2]) { @(Split-Parameters $Matches[2].Substring(1, $Matches[2].Length - 2)) } else { @() }
+        if (-not $members.ContainsKey($key)) { $members[$key] = [Collections.Generic.List[object]]::new() }
         # Generic members carry their arity in the name (RowsAs``1); pages write them without it.
-        $members[$key] = [pscustomobject]@{ Name = ($name -replace '``?\d+', ''); Href = $href }
+        $members[$key].Add([pscustomobject]@{ Name = ($name -replace '``?\d+', ''); Href = $href; Parameters = $parameters })
         continue
     }
     if ($href.Contains('#')) { continue }
@@ -203,8 +244,12 @@ function Find-Mentions([string] $code, [string[]] $usings, [string[]] $contextPa
         Add-Mention $mentions $type 'type' $weight
         if ($memberIndex -lt $parts.Count) {
             $fullType = $type.Uid -replace '``?\d+$', ''
-            $member = $members["$fullType.$($parts[$memberIndex])"]
-            if ($member) { Add-Mention $mentions $member 'member' $weight }
+            $overloads = $members["$fullType.$($parts[$memberIndex])"]
+            if ($overloads) {
+                # Overloads are shown under one name; only the link follows the overload the call uses.
+                $chosen = Select-Overload $overloads $code.Substring($match.Index + $match.Length)
+                Add-Mention $mentions ([pscustomobject]@{ Name = $overloads[0].Name; Href = $chosen.Href }) 'member' $weight
+            }
         }
     }
 }

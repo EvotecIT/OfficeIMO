@@ -405,15 +405,17 @@ internal static partial class PdfWriter {
                         hasLinkTarget && s.LeadingSpace && s.LeadingTabLeader == PdfTabLeaderStyle.None && s.InlineElement == null);
                 }
 
-                double inlineFormLeadingAdvance = 0D;
+                double leadingGapAdvance = 0D;
+                double leadingGapStartX = xCursor;
                 if (s.LeadingSpace) {
                     double baseGap = s.LeadingAdvance;
                     double gap = baseGap + (s.LeadingSpaceIsExpandable ? wordSpacing * s.LeadingSpaceCount : 0);
-                    inlineFormLeadingAdvance = gap;
+                    leadingGapAdvance = gap;
                     if (bidi != null) {
                         xCursor = dx + bidi.GapX[si];
                         content.TextMatrix(lineXOrigin + xCursor, lineY);
                     }
+                    leadingGapStartX = xCursor;
                     if (s.LeadingUnderlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None && s.LeadingTabLeader == PdfTabLeaderStyle.None && s.LeadingSpaceIsExpandable) {
                         global::OfficeIMO.OfficeColor underlineColor = s.LeadingDecorationColor ?? block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black;
                         double underlineY = lineY + s.LeadingDecorationTextRise - s.LeadingDecorationFontSize * 0.15;
@@ -529,7 +531,7 @@ internal static partial class PdfWriter {
                     if (structurePage == null) throw new InvalidOperationException("Inline form text requires an active output page.");
                     if (bidi != null) xCursor = dx + bidi.VisualX[si];
                     CaptureInlineFormText(structurePage, s, lineXOrigin + xCursor, lineY,
-                        block.DefaultColor ?? opts.DefaultTextColor, opts, textStructElementIndex, inlineFormLeadingAdvance);
+                        block.DefaultColor ?? opts.DefaultTextColor, opts, textStructElementIndex, leadingGapAdvance);
                     xCursor += wSeg;
                     ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                     content.TextMatrix(lineXOrigin + xCursor, lineY);
@@ -637,7 +639,13 @@ internal static partial class PdfWriter {
                     double asc = GetAscenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
                     double desc = GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
                     double x1 = lineXOrigin + segmentStartX;
-                    AddLayoutAnchorRectangle(annots, s.LayoutAnchor, x1, baselineY - desc, x1 + wSeg, baselineY + asc);
+                    double x2 = x1 + wSeg;
+                    // A preserved-whitespace fragment has no text; its positioned advance, justification included, is its extent.
+                    if (s.Text.Length == 0 && wSeg <= 0D && s.LeadingSpace && leadingGapAdvance > 0D) {
+                        x1 = lineXOrigin + leadingGapStartX;
+                        x2 = x1 + leadingGapAdvance;
+                    }
+                    AddLayoutAnchorRectangle(annots, s.LayoutAnchor, x1, baselineY - desc, x2, baselineY + asc);
                 }
                 xCursor += wSeg;
             }
