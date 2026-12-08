@@ -38,7 +38,7 @@ public static partial class WordPdfConverterExtensions {
                     WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout);
                     PdfCore.PdfPageSize pageSize = GetNativePageSize(section, options);
                     PdfCore.PdfPageMargins margins = GetNativeMargins(section, options, (0D, 0D));
-                    bool supported = TryResolveNativeAnchoredImageSource(drawing, section,
+                    bool supported = TryResolveNativeAnchoredImageSource(paragraph._document, drawing, section,
                         pageSize, margins, layout.WidthPoints, layout.HeightPoints,
                         out _, out NativeAnchoredImagePlacement placement, out _, out string? reason);
                     if (supported && mapped) {

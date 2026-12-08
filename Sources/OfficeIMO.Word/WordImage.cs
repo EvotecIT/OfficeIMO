@@ -13,6 +13,9 @@ namespace OfficeIMO.Word {
         private bool _isVmlOccurrence;
         private string? _externalRelationshipId;
         private WordDocument _document = null!;
+
+        /// <summary>The document that owns this image, available even when the occurrence is detached.</summary>
+        internal WordDocument Document => _document;
         private int? _cropTop;
         private int? _cropBottom;
         private int? _cropLeft;
