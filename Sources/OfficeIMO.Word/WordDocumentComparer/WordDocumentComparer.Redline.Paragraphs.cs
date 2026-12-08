@@ -106,8 +106,38 @@ namespace OfficeIMO.Word {
                 if (!copy.IsNone) deletedCopies[sourceEntry.Paragraph] = copy;
             }
 
+            OrderDeletedCopies(sourceParagraphs, deletedCopies);
             ApplyParagraphFormattingFindings(sourceParagraphs, targetParagraphs, result, options);
             return rewrittenParagraphs;
+        }
+
+        /// <summary>
+        /// Puts deleted copies that ended up side by side back in source order. Each went in before the paragraph it
+        /// precedes as its finding came up, and findings don't come in source order.
+        /// </summary>
+        private static void OrderDeletedCopies(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedCopies) {
+            if (deletedCopies.Count < 2) return;
+            var order = new Dictionary<OfficeXmlNode, int>();
+            for (int index = 0; index < sourceParagraphs.Count; index++) {
+                if (deletedCopies.TryGetValue(sourceParagraphs[index].Paragraph, out OfficeXmlNode copy) && copy.IsAttached) order[copy] = index;
+            }
+
+            var done = new HashSet<OfficeXmlNode>();
+            foreach (OfficeXmlNode copy in order.Keys.ToList()) {
+                if (done.Contains(copy)) continue;
+                OfficeXmlNode first = copy;
+                while (first.PreviousSibling is { Exists: true } previous && order.ContainsKey(previous)) first = previous;
+                var run = new List<OfficeXmlNode>();
+                for (OfficeXmlNode node = first; node.Exists && order.ContainsKey(node); node = node.NextSibling) run.Add(node);
+                done.UnionWith(run);
+                if (run.Count < 2) continue;
+                List<OfficeXmlNode> sorted = run.OrderBy(node => order[node]).ToList();
+                if (sorted.SequenceEqual(run)) continue;
+                OfficeXmlNode parent = first.Parent;
+                OfficeXmlNode after = run[run.Count - 1].NextSibling;
+                foreach (OfficeXmlNode node in run) node.Remove();
+                foreach (OfficeXmlNode node in sorted) parent.InsertBefore(node, after);
+            }
         }
 
         private static bool IsEmptySectionBreakParagraph(RedlineParagraphEntry entry) =>

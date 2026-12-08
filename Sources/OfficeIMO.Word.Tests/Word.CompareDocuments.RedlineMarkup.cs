@@ -246,6 +246,52 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsDeletedFieldInsideItsSection() {
+            // A table of contents whose field ends in the empty paragraph that ends its section, and more text after it.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_toc_section_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Contents");
+                document.AddParagraph("Entry one");
+                document.AddSection();
+                document.AddParagraph("Chapter one");
+                document.AddParagraph("Chapter two");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                List<Paragraph> paragraphs = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                paragraphs[1].InsertAt(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }), paragraphs[1].ParagraphProperties == null ? 0 : 1);
+                paragraphs[1].InsertAfter(new Run(new FieldCode(" TOC \\o \"1-3\" ") { Space = SpaceProcessingModeValues.Preserve }), paragraphs[1].Elements<Run>().First());
+                paragraphs[1].InsertAfter(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }), paragraphs[1].Elements<Run>().ElementAt(1));
+                Assert.NotNull(paragraphs[3].ParagraphProperties?.SectionProperties);
+                paragraphs[3].AppendChild(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_toc_section_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_toc_section_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The deleted paragraphs keep the source order, so the field ends where it did, before the chapters. A field
+            // left open over the rest of the document takes all of it as its result, and Word can stop responding on it.
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
+            int fieldEnd = body.FindIndex(paragraph => paragraph.Descendants<FieldChar>().Any(field => field.FieldCharType?.Value == FieldCharValues.End));
+            int chapter = body.FindIndex(paragraph => paragraph.InnerText.Contains("Chapter one", StringComparison.Ordinal));
+            Assert.True(fieldEnd >= 0 && chapter >= 0 && fieldEnd < chapter, $"field end at {fieldEnd}, chapter at {chapter}");
+            Assert.NotNull(body[fieldEnd].ParagraphProperties?.SectionProperties);
+
+            var errors = redline.ValidateDocument();
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsSectionBreakBeforeDeletedLastParagraph() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_last_paragraph_section_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
