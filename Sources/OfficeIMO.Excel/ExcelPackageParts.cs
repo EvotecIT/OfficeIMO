@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
@@ -291,6 +292,18 @@ public sealed class ExcelPackageParts {
                 throw new ArgumentException("The part content is not well-formed XML: " + exception.Message, nameof(xml), exception);
             }
         }
-        return new UTF8Encoding(false).GetBytes(xml);
+        return new UTF8Encoding(false).GetBytes(WithUtf8Declaration(xml));
+    }
+
+    // The part is written as UTF-8, so a declaration naming another encoding (XmlSerializer through a StringWriter
+    // declares utf-16) would make the saved bytes unreadable. Rewrite its encoding; keep version and standalone.
+    private static string WithUtf8Declaration(string xml) {
+        string text = xml.TrimStart('\uFEFF');
+        if (!text.StartsWith("<?xml", StringComparison.Ordinal)) return text;
+        int end = text.IndexOf("?>", StringComparison.Ordinal);
+        if (end < 0) return text;
+        string declaration = text.Substring(0, end);
+        string rewritten = Regex.Replace(declaration, @"\sencoding\s*=\s*(""[^""]*""|'[^']*')", " encoding=\"UTF-8\"");
+        return rewritten + text.Substring(end);
     }
 }

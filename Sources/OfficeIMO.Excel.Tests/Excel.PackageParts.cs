@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Excel;
 using Xunit;
@@ -30,7 +31,8 @@ public partial class Excel {
             Assert.Contains(document.Parts.GetRelatedParts(document.Parts.WorkbookUri), part => part.Uri == settings.Uri
                 && part.RelationshipId == settings.RelationshipId && part.RelationshipType == CustomPartRelationshipType);
 
-            document.Parts.Replace(settings.Uri, "<settings xmlns=\"urn:example\"><mode>final</mode></settings>");
+            // XML serialized through a StringWriter declares utf-16; the part is stored as UTF-8 and must read back.
+            document.Parts.Replace(settings.Uri, "<?xml version=\"1.0\" encoding=\"utf-16\"?><settings xmlns=\"urn:example\"><mode>final</mode></settings>");
             document.Save();
         }
 
@@ -40,6 +42,9 @@ public partial class Excel {
                 part => part.RelationshipType == CustomPartRelationshipType);
             Assert.Equal(CustomPartContentType, settings.ContentType);
             Assert.Equal("final", XElement.Parse(document.Parts.ReadXml(settings.Uri)).Value);
+            using (var reader = XmlReader.Create(new MemoryStream(document.Parts.ReadBytes(settings.Uri)))) {
+                Assert.Equal("final", XElement.Load(reader).Value);
+            }
 
             ExcelPackagePartInfo blob = Assert.Single(document.Parts.GetRelatedParts(null), part => part.Uri == "/custom/blob.bin");
             Assert.Equal(BinaryPartRelationshipType, blob.RelationshipType);

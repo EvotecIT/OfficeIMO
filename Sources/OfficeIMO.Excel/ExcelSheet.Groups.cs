@@ -116,9 +116,17 @@ namespace OfficeIMO.Excel {
             double scaleX = childWidth > 0 ? bounds.Width / (double)childWidth : 1D;
             double scaleY = childHeight > 0 ? bounds.Height / (double)childHeight : 1D;
 
+            // Charts (graphicFrame) and content parts can't be re-anchored on their own yet; refuse before moving anything
+            // rather than lose them with the group's anchor.
+            foreach (OfficeXmlNode child in group.Children()) {
+                if (child.Is(Xdr, "nvGrpSpPr") || child.Is(Xdr, "grpSpPr") || IsUngroupableMember(child)) continue;
+                throw new InvalidOperationException("The group holds a " + child.LocalName
+                    + " that can't be ungrouped; only shapes, pictures, connectors and groups can be.");
+            }
+
             var released = new List<ExcelDrawingObject>();
             foreach (OfficeXmlNode child in group.Children().ToList()) {
-                if (!(child.Is(Xdr, "sp") || child.Is(Xdr, "pic") || child.Is(Xdr, "cxnSp") || child.Is(Xdr, "grpSp"))) continue;
+                if (!IsUngroupableMember(child)) continue;
                 OfficeXmlNode transform = RequireTransform(child);
                 OfficeXmlNode offset = transform.Child(A, "off");
                 OfficeXmlNode extents = transform.Child(A, "ext");
@@ -137,6 +145,9 @@ namespace OfficeIMO.Excel {
             drawingPart.SaveRoot();
             return released;
         }
+
+        private static bool IsUngroupableMember(OfficeXmlNode child) =>
+            child.Is(Xdr, "sp") || child.Is(Xdr, "pic") || child.Is(Xdr, "cxnSp") || child.Is(Xdr, "grpSp");
 
         // The two-cell anchor that covers every member's two-cell anchor, or false when any member is anchored otherwise.
         private static bool TryUniteCellAnchors(IEnumerable<OfficeXmlNode> anchors, long width, long height, out DrawingAnchorSpec spec) {

@@ -158,6 +158,31 @@ public sealed class ExcelShapeFillConnectorGroupTests {
     }
 
     [Fact]
+    public void Ungroup_RefusesAGroupHoldingAChartAndKeepsItWhole() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Groups");
+        ExcelShape left = sheet.AddShape("B2:C3", new ExcelShapeOptions { Name = "Left" });
+        ExcelShape right = sheet.AddShape("E2:F3", new ExcelShapeOptions { Name = "Right" });
+        sheet.GroupDrawings(new ExcelDrawingObject[] { left, right }, "Pair");
+        var output = new MemoryStream();
+        document.Save(output);
+
+        // Excel can group a chart with shapes; its graphic frame sits in the group beside them.
+        using (SpreadsheetDocument package = SpreadsheetDocument.Open(output, true)) {
+            DrawingsPart drawings = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!;
+            var group = drawings.WorksheetDrawing.Descendants<DocumentFormat.OpenXml.Drawing.Spreadsheet.GroupShape>().Single();
+            group.AppendChild(new DocumentFormat.OpenXml.Drawing.Spreadsheet.GraphicFrame());
+            drawings.WorksheetDrawing.Save();
+        }
+
+        output.Position = 0;
+        using var reopened = ExcelDocument.Load(output);
+        ExcelSheet saved = reopened.Sheets[0];
+        Assert.Throws<InvalidOperationException>(() => Assert.Single(saved.Groups).Ungroup());
+        Assert.Equal(new[] { "Left", "Right" }, Assert.Single(saved.Groups).Children.Select(child => child.Name));
+    }
+
+    [Fact]
     public void ImageExport_DrawsGradientsConnectorsAndGroupsAndReportsPatternFills() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Visual");
