@@ -255,6 +255,74 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        /// <summary>
+        /// The drawing's position and size in EMUs from the worksheet's top-left corner: an absolute anchor's position,
+        /// or a cell marker measured across the columns and rows before it.
+        /// </summary>
+        internal static (long X, long Y, long Width, long Height) GetAbsoluteBoundsEmu(OfficeXmlNode anchor, OfficeXmlNode transform,
+            ExcelPartRef drawingsPart, ExcelWorksheetGeometryIndex geometry) {
+            long width = GetExtentCx(anchor, transform, drawingsPart);
+            long height = GetExtentCy(anchor, transform, drawingsPart);
+            if (anchor.Is(Xdr, "absoluteAnchor")) {
+                OfficeXmlNode position = anchor.Child(Xdr, "pos");
+                return (position.Int64Attribute("x") ?? 0L, position.Int64Attribute("y") ?? 0L, width, height);
+            }
+            long x = ColumnStartEmu(geometry, FromColumn(anchor)) + FromColumnOffset(anchor);
+            long y = RowStartEmu(geometry, FromRow(anchor)) + FromRowOffset(anchor);
+            return (x, y, width, height);
+        }
+
+        /// <summary>The <c>a:xfrm</c> of a shape, connector, picture or group.</summary>
+        internal static OfficeXmlNode TransformOf(OfficeXmlNode element) =>
+            element.Child(Xdr, element.Is(Xdr, "grpSp") ? "grpSpPr" : "spPr").Child(A, "xfrm");
+
+        /// <summary>
+        /// Converts between a drawing's anchor box and its transform frame. Office stores a drawing turned by about a
+        /// quarter turn with its anchor around the turned outline, so its frame swaps width and height around the same
+        /// center; the conversion is its own inverse.
+        /// </summary>
+        internal static (long X, long Y, long Width, long Height) SwapForQuarterTurn((long X, long Y, long Width, long Height) box, OfficeXmlNode transform) {
+            long rotation = (transform.Int64Attribute("rot") ?? 0L) % 21600000L;
+            if (rotation < 0) rotation += 21600000L;
+            bool swaps = (rotation >= 2700000L && rotation < 8100000L) || (rotation >= 13500000L && rotation < 18900000L);
+            if (!swaps) return box;
+            long centerX = box.X + box.Width / 2, centerY = box.Y + box.Height / 2;
+            return (centerX - box.Height / 2, centerY - box.Width / 2, box.Height, box.Width);
+        }
+
+        /// <summary>Sets the offset and extents of a transform, creating them when they are missing.</summary>
+        internal static void SetFrame(OfficeXmlNode transform, long x, long y, long width, long height) {
+            OfficeXmlNode offset = transform.Child(A, "off");
+            if (offset.IsNone) offset = transform.InsertBefore(transform.CreateElement(A, "off"), transform.FirstChild);
+            offset.SetInt64Attribute("x", x);
+            offset.SetInt64Attribute("y", y);
+            OfficeXmlNode extents = transform.Child(A, "ext");
+            if (extents.IsNone) extents = offset.InsertAfterSelf(transform.CreateElement(A, "ext"));
+            extents.SetInt64Attribute("cx", width);
+            extents.SetInt64Attribute("cy", height);
+        }
+
+        /// <summary>The distance from the worksheet's left edge to a zero-based column.</summary>
+        internal static long ColumnStartEmu(ExcelWorksheetGeometryIndex geometry, int column) {
+            long emu = 0;
+            int last = Math.Min(column, ExcelA1.MaxColumns);
+            for (int index = 0; index < last; index++) emu += geometry.GetColumnLength(index + 1).ToEmus();
+            return emu;
+        }
+
+        /// <summary>The distance from the worksheet's top edge to a zero-based row.</summary>
+        internal static long RowStartEmu(ExcelWorksheetGeometryIndex geometry, int row) {
+            long emu = 0;
+            int last = Math.Min(row, ExcelA1.MaxRows);
+            for (int index = 0; index < last; index++) emu += geometry.GetRowLength(index + 1).ToEmus();
+            return emu;
+        }
+
+        /// <summary>The zero-based column or row and the offset into it at a distance from the worksheet's edge.</summary>
+        internal static (int Index, long OffsetEmu) MarkerAt(ExcelWorksheetGeometryIndex geometry, long distanceEmu, bool horizontal) =>
+            ResolveEndMarker(0, 0, Math.Max(0L, distanceEmu), horizontal ? ExcelA1.MaxColumns : ExcelA1.MaxRows,
+                index => horizontal ? geometry.GetColumnLength(index + 1).ToEmus() : geometry.GetRowLength(index + 1).ToEmus());
+
         // A typed marker property setter: replaces the child, or adds it in schema order.
         private static void SetMarkerText(OfficeXmlNode marker, string localName, string text) =>
             marker.SetOrdered(marker.NewText(Xdr, localName, text), ExcelDrawingXml.MarkerOrder);

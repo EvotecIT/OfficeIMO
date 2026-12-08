@@ -8,7 +8,7 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Enumerates the shapes and text boxes anchored directly in the worksheet drawing layer.</summary>
-        /// <remarks>Shapes inside a group, connectors, pictures and charts are not listed.</remarks>
+        /// <remarks>Shapes inside a group are listed by the group's <see cref="ExcelGroupShape.Children"/>; connectors, pictures and charts have their own lists.</remarks>
         public IEnumerable<ExcelShape> Shapes {
             get {
                 ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
@@ -134,7 +134,7 @@ namespace OfficeIMO.Excel {
                         transform.With(transform.New(A, "off").Attr("x", x).Attr("y", y),
                             transform.New(A, "ext").Attr("cx", cx).Attr("cy", cy)),
                         geometry.With(geometry.New(A, "avLst"))));
-                ExcelDrawingShapeWriter.SetFill(properties, options.FillColor);
+                SetDrawingFill(properties, drawingPart, options.Fill);
                 ExcelDrawingShapeWriter.SetOutlineColor(properties, options.OutlineColor);
                 if (options.OutlineColor.HasValue) {
                     ExcelDrawingShapeWriter.SetOutlineWidth(properties, outlineWidth);

@@ -13,6 +13,8 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>ExcelSheet 'Summary' { ExcelShape -Address B2 -Type RoundRectangle -Text 'On track' -FillColor Gold -Width 4cm -Height 1cm }</code></example>
 /// <example><summary>Add a note box over a range.</summary>
 /// <code>ExcelShape -Document $book -Sheet Summary -Address E2:H6 -TextBox -Text 'Revenue grew 12%' -FillColor White -OutlineColor Navy</code></example>
+/// <example><summary>Add a banner with a top-to-bottom gradient.</summary>
+/// <code>ExcelShape -Address B8:F10 -Text 'Q3' -GradientColor White, SteelBlue -GradientAngle 90</code></example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelShape", DefaultParameterSetName = "Default")]
 [Alias("ExcelShape")]
 [OutputType(typeof(ExcelShape))]
@@ -55,6 +57,14 @@ public sealed class AddOfficeExcelShapeCommand : OfficeCmdlet {
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? FillColor { get; set; }
 
+    /// <summary>Two or more colors for an evenly spaced linear gradient fill; replaces FillColor.</summary>
+    [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
+    public OfficeColor[]? GradientColor { get; set; }
+
+    /// <summary>Gradient direction in degrees, clockwise from left to right; 90 runs top to bottom.</summary>
+    [Parameter()]
+    public double GradientAngle { get; set; }
+
     /// <summary>Outline color or theme role.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? OutlineColor { get; set; }
@@ -93,7 +103,10 @@ public sealed class AddOfficeExcelShapeCommand : OfficeCmdlet {
             ExcelSheet sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
             var options = new ExcelShapeOptions {
                 Preset = Type, TextBox = TextBox, Text = Text, Name = Name, Description = AltText,
-                FillColor = FillColor, OutlineColor = OutlineColor, Width = Width, Height = Height,
+                Fill = GradientColor is { Length: > 0 }
+                    ? OfficeShapeFill.LinearGradient(GradientAngle, GradientColor)
+                    : FillColor.HasValue ? OfficeShapeFill.Solid(FillColor.Value) : null,
+                OutlineColor = OutlineColor, Width = Width, Height = Height,
                 TextAlignment = TextAlignment, TextVerticalAlignment = TextVerticalAlignment, Placement = Placement
             };
             if (OutlineWidth.HasValue) options.OutlineWidth = OutlineWidth.Value;

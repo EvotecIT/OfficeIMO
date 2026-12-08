@@ -16,8 +16,13 @@ namespace OfficeIMO.Excel {
                 var relationshipIds = new HashSet<string>(StringComparer.Ordinal);
                 ExcelDrawingXml.CollectRelationshipAttributeValues(content, relationshipIds);
                 OfficeXmlNode anchor = ExcelDrawingAnchorGeometry.FindAnchor(content);
-                if (content.Parent == anchor) anchor.Remove();
-                else content.Remove();
+                // A group left without drawings goes too, up to the anchor when the outermost group empties.
+                OfficeXmlNode removed = content;
+                while (removed.Parent != anchor && removed.Parent.Is(Xdr, "grpSp") && CountGroupMembers(removed.Parent) == 1) {
+                    removed = removed.Parent;
+                }
+                if (removed.Parent == anchor) anchor.Remove();
+                else removed.Remove();
 
                 RemoveUnreferencedDrawingRelationships(drawingPart, relationshipIds);
                 OfficeXmlNode root = drawingPart.Root;
@@ -74,6 +79,15 @@ namespace OfficeIMO.Excel {
                 drawingPart.SaveRoot();
                 _excelDocument.MarkPackageDirty();
             });
+        }
+
+        /// <summary>The drawings directly in a group: shapes, groups, frames, connectors, pictures and content parts.</summary>
+        internal static int CountGroupMembers(OfficeXmlNode group) {
+            int count = 0;
+            foreach (OfficeXmlNode child in group.Children()) {
+                if (child.NamespaceId == Xdr && child.LocalName is "sp" or "grpSp" or "graphicFrame" or "cxnSp" or "pic" or "contentPart") count++;
+            }
+            return count;
         }
 
         private static void RemoveUnreferencedDrawingRelationships(ExcelPartRef drawingPart, ISet<string> relationshipIds) {

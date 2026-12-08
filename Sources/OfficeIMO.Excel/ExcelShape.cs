@@ -13,13 +13,14 @@ namespace OfficeIMO.Excel {
     /// Setting a value writes it directly on the shape. The handle stays usable after saving while the shape belongs
     /// to the workbook; <see cref="Remove"/> or removing the worksheet invalidates it.
     /// </remarks>
-    public sealed class ExcelShape {
+    public sealed class ExcelShape : ExcelDrawingObject {
         private readonly ExcelDrawingHandle _drawingHandle;
 
         internal ExcelShape(OfficeXmlNode shape, ExcelPartRef drawingsPart, ExcelSheet sheet) {
             _drawingHandle = new ExcelDrawingHandle(shape, drawingsPart, sheet);
         }
 
+        internal override ExcelDrawingHandle DrawingHandle => _drawingHandle;
         private ExcelSheet Sheet => _drawingHandle.Sheet;
         private OfficeXmlNode ShapeNode => _drawingHandle.Element;
         private ExcelPartRef DrawingsPart => _drawingHandle.Part;
@@ -33,7 +34,7 @@ namespace OfficeIMO.Excel {
             DrawingsPart.ParentWorksheet.ParentParts().FirstOrDefault(parent => parent.Kind == ExcelPartKind.Workbook);
 
         /// <summary>Gets or sets the drawing name shown in Excel's selection pane.</summary>
-        public string Name {
+        public override string Name {
             get => Read(() => DrawingProperties.Attribute("name") ?? string.Empty);
             set => Write(() => DrawingProperties.SetAttribute("name", value ?? string.Empty));
         }
@@ -83,19 +84,15 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Gets whether the shape is filled, whether with a solid color or a fill <see cref="FillColor"/> cannot describe.</summary>
-        public bool HasFill => Read(() => ExcelDrawingShapeReader.ReadFill(Properties, WorkbookPart, out _) != ExcelDrawingPaintKind.None);
-
         /// <summary>
-        /// Gets or sets the solid fill color. Reads null when the shape is unfilled or uses a gradient, pattern or
-        /// picture fill (see <see cref="HasFill"/>). Setting null removes the fill.
+        /// Gets or sets the fill: a solid color (a color converts to one), a linear or path gradient, a preset pattern or
+        /// a stretched picture. Reads null when the shape is unfilled. A fill taken from the shape style or from the
+        /// enclosing group reads as the fill it paints. Setting null removes the fill; a picture no longer used is
+        /// released from the drawing.
         /// </summary>
-        public OfficeColor? FillColor {
-            get => Read(() => {
-                ExcelDrawingShapeReader.ReadFill(Properties, WorkbookPart, out OfficeColor? color);
-                return color;
-            });
-            set => Write(() => ExcelDrawingShapeWriter.SetFill(RequireProperties(), value));
+        public OfficeShapeFill? Fill {
+            get => Read(() => ExcelDrawingShapeReader.ReadFill(Properties, WorkbookPart, DrawingsPart, out _));
+            set => Write(() => Sheet.SetDrawingFill(RequireProperties(), DrawingsPart, value));
         }
 
         /// <summary>Gets whether the shape draws an outline.</summary>
@@ -225,8 +222,12 @@ namespace OfficeIMO.Excel {
         /// <param name="offsetY">Vertical offset from the cell edge.</param>
         /// <returns>The same shape.</returns>
         /// <exception cref="NotSupportedException">The shape has an absolute anchor.</exception>
+        /// <exception cref="InvalidOperationException">The shape is in a group.</exception>
         public ExcelShape MoveTo(int row, int column, OfficeLength offsetX = default, OfficeLength offsetY = default) {
-            Write(() => ExcelDrawingAnchorGeometry.MoveTo(AnchorNode, Transform, DrawingsPart, row, column, offsetX, offsetY));
+            Write(() => {
+                RequireUngrouped(ShapeNode, "move");
+                ExcelDrawingAnchorGeometry.MoveTo(AnchorNode, Transform, DrawingsPart, row, column, offsetX, offsetY);
+            });
             return this;
         }
 
@@ -238,12 +239,15 @@ namespace OfficeIMO.Excel {
             if (width < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
             if (width == OfficeLength.Zero && height == OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width), "A shape needs a size.");
-            Write(() => ExcelDrawingAnchorGeometry.SetSize(AnchorNode, Transform, DrawingsPart, width, height));
+            Write(() => {
+                RequireUngrouped(ShapeNode, "resize");
+                ExcelDrawingAnchorGeometry.SetSize(AnchorNode, Transform, DrawingsPart, width, height);
+            });
             return this;
         }
 
         /// <summary>Removes the shape and its anchor from the worksheet. This handle cannot be used afterwards.</summary>
-        public void Remove() => Sheet.RemoveDrawingContent(() => (ShapeNode, DrawingsPart));
+        public override void Remove() => Sheet.RemoveDrawingContent(() => (ShapeNode, DrawingsPart));
 
         private OfficeXmlNode RequireProperties() {
             OfficeXmlNode properties = Properties;

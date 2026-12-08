@@ -18,7 +18,10 @@ namespace OfficeIMO.Excel.Utilities {
     /// <summary>A shape outline as authored: paint, color, width and dash.</summary>
     internal readonly struct ExcelDrawingOutline {
         internal ExcelDrawingOutline(ExcelDrawingPaintKind kind, OfficeColor? color, long? widthEmu, OfficeStrokeDashStyle dashStyle,
-            OfficeStrokeLineCap? lineCap, OfficeStrokeLineJoin? lineJoin, bool fromStyle) {
+            OfficeStrokeLineCap? lineCap, OfficeStrokeLineJoin? lineJoin, bool fromStyle,
+            OfficeLineMarkerKind startArrow = OfficeLineMarkerKind.None, OfficeLineMarkerKind endArrow = OfficeLineMarkerKind.None) {
+            StartArrow = startArrow;
+            EndArrow = endArrow;
             Kind = kind;
             Color = color;
             WidthEmu = widthEmu;
@@ -37,6 +40,10 @@ namespace OfficeIMO.Excel.Utilities {
         internal OfficeStrokeLineJoin? LineJoin { get; }
         /// <summary>Whether the outline comes from the shape style's line reference rather than <c>a:ln</c>.</summary>
         internal bool FromStyle { get; }
+        /// <summary>The arrowhead at the start of the line (<c>a:headEnd</c>).</summary>
+        internal OfficeLineMarkerKind StartArrow { get; }
+        /// <summary>The arrowhead at the end of the line (<c>a:tailEnd</c>).</summary>
+        internal OfficeLineMarkerKind EndArrow { get; }
     }
 
     /// <summary>
@@ -56,19 +63,45 @@ namespace OfficeIMO.Excel.Utilities {
         internal static OfficeXmlNode GetStyleColor(OfficeXmlNode shapeProperties, string referenceName) =>
             shapeProperties.Parent.Child(Xdr, "style").Child(A, referenceName).Child(A, "schemeClr");
 
-        internal static ExcelDrawingPaintKind ReadFill(OfficeXmlNode shapeProperties, ExcelPartRef workbookPart, out OfficeColor? color) {
-            color = null;
-            if (shapeProperties.IsNone || shapeProperties.Child(A, "noFill").Exists) return ExcelDrawingPaintKind.None;
-            OfficeXmlNode solidFill = shapeProperties.Child(A, "solidFill");
-            if (solidFill.IsNone) solidFill = GetStyleColor(shapeProperties, "fillRef");
-            if (solidFill.IsNone) {
-                return HasOtherFill(shapeProperties) || GetStyleReference(shapeProperties, "fillRef").Exists
-                    ? ExcelDrawingPaintKind.Unsupported
-                    : ExcelDrawingPaintKind.None;
+        /// <summary>
+        /// Reads the fill of shape or group properties: a direct fill choice, a group fill taken from the enclosing
+        /// group, or the shape style's fill reference. Null when the drawing is unfilled; <paramref name="unresolved"/>
+        /// is set instead when it is filled with a color this reader cannot resolve.
+        /// </summary>
+        internal static OfficeShapeFill? ReadFill(OfficeXmlNode shapeProperties, ExcelPartRef workbookPart, ExcelPartRef drawingPart, out bool unresolved) {
+            unresolved = false;
+            if (shapeProperties.IsNone) return null;
+            foreach (OfficeXmlNode child in shapeProperties.Children()) {
+                if (child.NamespaceId != A) continue;
+                switch (child.LocalName) {
+                    case "noFill":
+                        return null;
+                    case "solidFill":
+                        OfficeColor? color = ResolveColor(child, workbookPart);
+                        unresolved = !color.HasValue;
+                        return color.HasValue ? OfficeShapeFill.Solid(color.Value) : null;
+                    case "gradFill":
+                    case "pattFill":
+                    case "blipFill":
+                        OfficeShapeFill? fill = ExcelDrawingFillXml.ReadNonSolid(child, element => ResolveColor(element, workbookPart), drawingPart);
+                        unresolved = fill == null;
+                        return fill;
+                    case "grpFill":
+                        OfficeXmlNode group = shapeProperties.Parent.Parent;
+                        return group.Is(Xdr, "grpSp") ? ReadFill(group.Child(Xdr, "grpSpPr"), workbookPart, drawingPart, out unresolved) : null;
+                }
             }
 
-            color = ResolveColor(solidFill, workbookPart);
-            return color.HasValue ? ExcelDrawingPaintKind.Solid : ExcelDrawingPaintKind.Unsupported;
+            OfficeXmlNode styleColor = GetStyleColor(shapeProperties, "fillRef");
+            if (styleColor.Exists) {
+                OfficeColor? color = ResolveColor(styleColor, workbookPart);
+                unresolved = !color.HasValue;
+                return color.HasValue ? OfficeShapeFill.Solid(color.Value) : null;
+            }
+            // A style fill reference without a color (other than index 0, no fill) cannot be painted from the shape alone.
+            OfficeXmlNode reference = GetStyleReference(shapeProperties, "fillRef");
+            unresolved = reference.Exists && reference.Attribute("idx") != "0";
+            return null;
         }
 
         internal static ExcelDrawingOutline ReadOutline(OfficeXmlNode shapeProperties, ExcelPartRef workbookPart) {
@@ -88,15 +121,27 @@ namespace OfficeIMO.Excel.Utilities {
             OfficeStrokeDashStyle dash = ResolveDashStyle(outline);
             OfficeStrokeLineCap? cap = ResolveLineCap(outline.Attribute("cap"));
             OfficeStrokeLineJoin? join = ResolveLineJoin(outline);
+            OfficeLineMarkerKind startArrow = ReadArrow(outline.Child(A, "headEnd"));
+            OfficeLineMarkerKind endArrow = ReadArrow(outline.Child(A, "tailEnd"));
             if (outline.Child(A, "noFill").Exists) {
-                return new ExcelDrawingOutline(ExcelDrawingPaintKind.None, null, width, dash, cap, join, fromStyle: false);
+                return new ExcelDrawingOutline(ExcelDrawingPaintKind.None, null, width, dash, cap, join, fromStyle: false, startArrow, endArrow);
             }
 
             OfficeXmlNode solidFill = outline.Child(A, "solidFill");
+            if (solidFill.IsNone && outline.Child(A, "gradFill").IsNone && outline.Child(A, "pattFill").IsNone) {
+                // A line that sets only width, dash or ends keeps the style's line color, as Excel draws it.
+                OfficeXmlNode styleLine = GetStyleColor(shapeProperties, "lnRef");
+                if (styleLine.Exists) solidFill = styleLine;
+            }
             OfficeColor? color = solidFill.IsNone ? null : ResolveColor(solidFill, workbookPart);
             return new ExcelDrawingOutline(color.HasValue ? ExcelDrawingPaintKind.Solid : ExcelDrawingPaintKind.Unsupported,
-                color, width, dash, cap, join, fromStyle: false);
+                color, width, dash, cap, join, fromStyle: false, startArrow, endArrow);
         }
+
+        private static OfficeLineMarkerKind ReadArrow(OfficeXmlNode end) =>
+            end.Exists && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(end.Attribute("type") ?? string.Empty, out OfficeLineMarkerKind kind)
+                ? kind
+                : OfficeLineMarkerKind.None;
 
         internal static OfficeStrokeDashStyle ResolveDashStyle(OfficeXmlNode outline) {
             switch (outline.Child(A, "prstDash").Attribute("val")) {
@@ -244,9 +289,5 @@ namespace OfficeIMO.Excel.Utilities {
 
         private static OfficeXmlNode GetStyleReference(OfficeXmlNode shapeProperties, string referenceName) =>
             shapeProperties.Parent.Child(Xdr, "style").Child(A, referenceName);
-
-        private static bool HasOtherFill(OfficeXmlNode shapeProperties) =>
-            shapeProperties.Child(A, "gradFill").Exists || shapeProperties.Child(A, "pattFill").Exists
-            || shapeProperties.Child(A, "blipFill").Exists || shapeProperties.Child(A, "grpFill").Exists;
     }
 }

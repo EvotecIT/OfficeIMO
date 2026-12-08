@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel {
         /// the worksheet drawing still shows it; a drawing left empty is removed from the worksheet.
         /// This handle cannot be used afterwards.
         /// </summary>
-        public void Remove() => _drawingHandle.Sheet.RemoveDrawingContent(() => (PictureNode, DrawingsPartRef));
+        public override void Remove() => _drawingHandle.Sheet.RemoveDrawingContent(() => (PictureNode, DrawingsPartRef));
 
         /// <summary>
         /// Replaces the picture's image in place. The anchor, size, crop, rotation, transparency, alternative text and

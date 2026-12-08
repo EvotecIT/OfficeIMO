@@ -7079,6 +7079,18 @@
               "pipeline": "none"
             },
             {
+              "name": "GradientColor",
+              "type": "OfficeColor[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "GradientAngle",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "OutlineColor",
               "type": "OfficeColor",
               "mandatory": false,
