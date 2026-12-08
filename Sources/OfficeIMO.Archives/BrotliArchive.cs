@@ -7,22 +7,17 @@ namespace OfficeIMO.Archives;
 public static class BrotliArchive {
     private const string FormatName = "Brotli";
 
-    /// <summary>Creates a deterministic Brotli writer. Dispose it to finish the stream.</summary>
+    /// <summary>Creates a deterministic Brotli writer using the selected compression effort and window. Dispose it to
+    /// finish the stream.</summary>
     /// <remarks>Intermediate flushes flush the destination and retain a partial meta-block.</remarks>
-    public static Stream CreateWriter(Stream destination, bool leaveOpen = false) =>
-        CreateWriter(destination, ArchiveCompressionLevel.Default, leaveOpen);
-
-    /// <summary>Creates a Brotli writer using the selected compression effort and window.</summary>
-    public static Stream CreateWriter(Stream destination, ArchiveCompressionLevel level, bool leaveOpen) =>
+    public static Stream CreateWriter(Stream destination, ArchiveCompressionLevel level = ArchiveCompressionLevel.Default,
+        bool leaveOpen = false) =>
         new ManagedBrotliWriteStream(destination, Level(level), leaveOpen);
 
-    /// <summary>Compresses the source from its current position through EOF. Both streams remain open.</summary>
-    public static void Compress(Stream source, Stream destination, CancellationToken cancellationToken = default) =>
-        Compress(source, destination, ArchiveCompressionLevel.Default, cancellationToken);
-
-    /// <summary>Compresses the source through EOF at the selected level and leaves both streams open.</summary>
+    /// <summary>Compresses the source from its current position through EOF at the selected level. Both streams remain open.</summary>
     /// <remarks>Cancellation or an I/O failure can leave an incomplete stream in the destination.</remarks>
-    public static void Compress(Stream source, Stream destination, ArchiveCompressionLevel level, CancellationToken cancellationToken) {
+    public static void Compress(Stream source, Stream destination, ArchiveCompressionLevel level = ArchiveCompressionLevel.Default,
+        CancellationToken cancellationToken = default) {
         CompressedInput.CheckStreams(source, destination);
         cancellationToken.ThrowIfCancellationRequested();
         using var writer = new ManagedBrotliWriteStream(destination, Level(level), leaveOpen: true, cancellationToken);

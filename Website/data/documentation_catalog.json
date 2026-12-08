@@ -365,7 +365,7 @@
       "name": "OfficeIMO.Archives",
       "packageId": "OfficeIMO.Archives",
       "category": "Foundations and integrations",
-      "description": "Managed inspection, verification and extraction for ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR, gzip, Zstandard, xz, lzip, LZ4 and bzip2. Deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 creation, with ZIP AES support and ZIP editing.",
+      "description": "Managed inspection, verification and extraction for ZIP, 7z, RAR5, CAB, MSI, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli. Deterministic ZIP, 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli creation, with ZIP AES support, ZIP editing and ZIP recovery.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Archives/OfficeIMO.Archives.csproj",
       "sourceFileCount": 197,

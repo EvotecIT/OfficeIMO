@@ -74,8 +74,11 @@ _Dependency footprint:_ zero third-party runtime dependencies.
 - [x] Managed single-cabinet extraction with Store, MSZIP, and LZX compression
 - [x] Passive MSI extraction maps embedded CAB members through authored Directory, Component, File, and Media tables
 - [x] Selective output, path and collision validation, finite resource limits, cancellation, and atomic destination publication
-- [x] TAR (ustar, pax, GNU, v7) reading and extraction, plain or wrapped in gzip, Zstandard, xz or lzip, and single compressed files; links and device records are listed but never created
+- [x] TAR (ustar, pax, GNU, v7) reading and extraction, plain or wrapped in gzip, Zstandard, xz, lzip or Brotli, and single compressed files; links and device records are listed but never created
 - [x] Reproducible ZIP, TAR, .tar.gz and gzip creation with a managed Deflate encoder that gives identical bytes on every platform
+- [x] ISO 9660 images with Joliet and Rock Ridge names, links and permissions: reading, extraction and deterministic writing
+- [x] Opt-in recovery of verified members from damaged ZIPs, with a report of skipped ranges
+- [x] Public CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32 and xxHash64, and corruption errors that give the byte offset
 
 _Dependency footprint:_ only `OfficeIMO.Core`; extraction does not execute installers or custom actions. Cabinet sets, external MSI payloads, and action-dependent installation layouts are unsupported; see the [support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
 
