@@ -121,8 +121,9 @@ namespace OfficeIMO.Security {
             }
 
             string fullPath = Path.GetFullPath(filePath);
-            if (!File.Exists(fullPath)) throw new FileNotFoundException("The package file does not exist.", fullPath);
-            long packageLength = new FileInfo(fullPath).Length;
+            if (!OfficeSigningSourceProbe.TryGetLength(fullPath, out long packageLength, out string sourceFailure)) {
+                return Failed(fullPath, sourceFailure);
+            }
             if (packageLength > options.MaxPackageBytes) {
                 return Failed(fullPath, "The package exceeds the " + options.MaxPackageBytes + " byte signing limit.");
             }
@@ -673,7 +674,8 @@ namespace OfficeIMO.Security {
 
         private static bool IsSigningException(Exception exception) =>
             exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or
-                InvalidDataException or CryptographicException or XmlException or NotSupportedException;
+                InvalidDataException or CryptographicException or XmlException or NotSupportedException or
+                FormatException or OverflowException;
 
         private sealed class SignatureBoundedMemoryStream : MemoryStream {
             private readonly long _maxLength;

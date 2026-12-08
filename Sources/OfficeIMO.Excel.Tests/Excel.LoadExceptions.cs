@@ -67,6 +67,18 @@ namespace OfficeIMO.Tests {
             Assert.IsType<XmlException>(exception.InnerException);
         }
 
+        [Fact]
+        public void Test_LoadMalformedRootRelationships_NamesTheFailedPart() {
+            byte[] package = EditBasicExcelEntry("_rels/.rels", xml => xml.Substring(0, xml.Length / 2));
+
+            var loadException = Assert.Throws<IOException>(() => ExcelDocument.Load(new MemoryStream(package)));
+            var readerException = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(package));
+
+            foreach (IOException exception in new[] { loadException, readerException }) {
+                Assert.Contains("'/_rels/.rels'", exception.Message);
+            }
+        }
+
         private string CreateWorkbookWithTruncatedContentTypes() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             File.Copy(Path.Combine(_directoryDocuments, "BasicExcel.xlsx"), filePath, overwrite: true);

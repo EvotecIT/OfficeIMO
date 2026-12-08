@@ -38,7 +38,7 @@ internal sealed partial class PdfWorkspace {
     private Task ReorderWithIdentitiesAsync(IReadOnlyList<int> pageNumbers, CancellationToken token, IProgress<PdfWorkspaceProgress>? progress) {
         AnnotationMapping? mapping = null;
         return MutateBytesAsync(PdfWorkspaceOperationKind.Reorder, "Reordered pages", pageNumbers, bytes => {
-            var result = LoadDocument(bytes).Pages.ReorderWithMapping(pageNumbers.ToArray());
+            var result = LoadDocument(bytes).Pages.Reorder(pageNumbers.ToArray());
             mapping = new(result.ObjectNumberMap, false);
             return result.Bytes;
         }, token, progress, getAnnotationMapping: () => mapping);

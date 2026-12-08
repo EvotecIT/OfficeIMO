@@ -136,14 +136,31 @@ with fully drawn grids (the Easy and Medium reports from PeachPDF, MigraDoc and
 iText): OfficeIMO takes 0.61x to 0.92x the time and 0.30x to 0.43x
 the allocation in all six cases.
 
+**Lazy font programs.** Embedded TrueType programs are now decoded when a
+page first needs a glyph from them rather than when the page's fonts are set
+up, and text spans and baselines are collected without regrowing or copying
+span lists. A paired run on the same Mac mini, `master` against the change
+(load and `ExtractText`, four pages at once as above):
+
+| Input | Before | After | Allocated before | Allocated after |
+|---|---:|---:|---:|---:|
+| 1-page inputs | 0.18 to 0.47 ms | 0.12 to 0.37 ms | 184 to 432 KB | 151 to 367 KB |
+| 20-page inputs | 0.83 to 4.92 ms | 0.76 to 4.74 ms | 1.85 to 6.95 MB | 1.72 to 6.30 MB |
+| OfficeIMO report, 100 pages | 5.00 ms | 4.81 ms | 12.1 MB | 11.4 MB |
+| QuestPDF report, 100 pages | 7.72 ms | 7.54 ms | 18.1 MB | 16.7 MB |
+| MigraDoc report, 100 pages | 5.36 ms | 5.35 ms | 13.0 MB | 11.7 MB |
+| iText report, 100 pages | 3.88 ms | 3.84 ms | 9.05 MB | 8.46 MB |
+| PeachPDF report, 100 pages | 30.2 ms | 29.7 ms | 39.3 MB | 35.0 MB |
+
+One-page reads are now at or below OnePdf's 0.17 to 0.37 ms.
+
 **Where OfficeIMO is slower:**
 
-- **One-page inputs (0.03 to 0.10 ms).** This is per-document fixed cost,
-  most of it decoding the embedded TrueType fonts when a page's fonts are set
-  up.
-- **PeachPDF reports.** PeachPDF writes many very short text runs.
-  OfficeIMO creates one `PdfTextSpan` per run (43% of its 37 MB), and the time
-  goes to the collections those objects trigger.
+- **PeachPDF reports.** PeachPDF writes many very short text runs, and
+  OfficeIMO returns one `PdfTextSpan` per run. Merging runs into fewer spans
+  would change the span lists callers get back, so it is left as it is. The
+  structured extractors draw the page once for these inputs: the cell fill pass
+  is the only drawing walk.
 
 ## PDF generation
 
@@ -224,6 +241,25 @@ painting the 5,200 table cells takes about 16 ms, paragraph wrapping 6.5 ms
 and headings 1.3 ms, and none of it shapes the same text twice. The per-page
 operator counts are within 1% of miPDFlib's, so the time goes to work per
 cell, not to extra output.
+
+**Cached word widths and ink extents.** Layout now remembers the measured
+width of each word that shaped without diagnostics, and the loss check
+remembers each painted word's ink extents, so a word that appears again is
+placed against the clip from those extents and walks its outlines only when
+they don't settle it. The saved files are byte-identical. A paired run on the
+Mac mini, `master` against the change:
+
+| Scale | Before | After | Allocated before | Allocated after |
+|---|---:|---:|---:|---:|
+| Easy | 0.327 ms | 0.306 ms | 0.59 MB | 0.63 MB |
+| Medium | 8.27 ms | 7.95 ms | 10.9 MB | 11.5 MB |
+| High | 51.1 ms | 48.7 ms | 56.1 MB | 58.8 MB |
+
+The caches cost 0.04 to 2.7 MB more allocation per document. At High, 86% of
+width lookups and 78% of ink lookups hit. The remaining width misses, about
+4,000 per document, are distinct strings shaped once. Closing the rest of the
+gap to miPDFlib needs one text model shared across the document, so that a
+table cell is measured and inspected once instead of in separate passes.
 
 ## Word
 

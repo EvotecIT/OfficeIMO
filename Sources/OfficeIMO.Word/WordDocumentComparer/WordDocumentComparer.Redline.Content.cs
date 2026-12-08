@@ -66,15 +66,16 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Copies of <paramref name="sourceParagraph"/>'s content made for <paramref name="context"/>'s part, as deleted
         /// runs: text becomes deleted text, relationships are copied to the target part, and markers are left out.
+        /// Pictures are left to the image pass unless <paramref name="keepPictures"/> is set.
         /// </summary>
-        private static List<OfficeXmlNode> CreateDeletedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode context, WordComparisonOptions options, DateTime date, string revisionName = "del") =>
-            CreateDeletedCopies(sourceParagraph.Children().ToList().Where(child => !child.Is(W, "pPr")), sourceParagraph, context, options, date, revisionName);
+        private static List<OfficeXmlNode> CreateDeletedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode context, WordComparisonOptions options, DateTime date, string revisionName = "del", bool keepPictures = false) =>
+            CreateDeletedCopies(sourceParagraph.Children().ToList().Where(child => !child.Is(W, "pPr")), sourceParagraph, context, options, date, revisionName, keepPictures);
 
         /// <summary>
         /// Copies of source content made for <paramref name="context"/>'s part and wrapped in <paramref name="revisionName"/>:
         /// a <c>w:del</c> holds deleted text, a <c>w:moveFrom</c> keeps its text as Word writes moved text.
         /// </summary>
-        private static List<OfficeXmlNode> CreateDeletedCopies(IEnumerable<OfficeXmlNode> sourceNodes, OfficeXmlNode sourceContext, OfficeXmlNode context, WordComparisonOptions options, DateTime date, string revisionName = "del") {
+        private static List<OfficeXmlNode> CreateDeletedCopies(IEnumerable<OfficeXmlNode> sourceNodes, OfficeXmlNode sourceContext, OfficeXmlNode context, WordComparisonOptions options, DateTime date, string revisionName = "del", bool keepPictures = false) {
             WordPartView? sourcePart = WordPackageView.OwnedPartContaining(sourceContext);
             WordPartView? targetPart = WordPackageView.OwnedPartContaining(context);
             var holder = context.CreateElement(W, "p");
@@ -83,8 +84,9 @@ namespace OfficeIMO.Word {
                 holder.Append(ImportWordDiffElement(holder, child));
             }
 
-            PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del");
+            PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del", RedlineStories.Active, keepPictures);
             WrapTrackedContent(holder, revisionName, options, date);
+            if (keepPictures) WrapUntrackedRuns(holder, revisionName, options, date);
             KeepOnlyTrackedContent(holder, revisionName);
             List<OfficeXmlNode> content = holder.Children().ToList();
             foreach (OfficeXmlNode child in content) child.Remove();
@@ -103,7 +105,7 @@ namespace OfficeIMO.Word {
 
         private const string CustomXmlPropertiesNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
 
-        private static void PrepareDeletedCopy(OfficeXmlNode holder, WordPartView? sourcePart, WordPartView? targetPart, bool deletedText) {
+        private static void PrepareDeletedCopy(OfficeXmlNode holder, WordPartView? sourcePart, WordPartView? targetPart, bool deletedText, RedlineStories? stories, bool keepPictures = false) {
             ExpandSimpleFields(holder);
             foreach (OfficeXmlNode element in holder.DescendantElements(excludeUnknownContent: false).ToArray()) {
                 // The holder is detached, so check that the element is still in it rather than attached to a part.
@@ -113,8 +115,12 @@ namespace OfficeIMO.Word {
                 } else if (element.Parent.Is(W, "sdtPr") && DeletedCopyDroppedControlProperties.Contains(element.LocalName) &&
                            !(element.LocalName == "dataBinding" && HasBindingStore(targetPart?.Package.Main, element))) {
                     element.Remove();
+                } else if (deletedText && element.NamespaceId == W && element.LocalName is "footnoteReference" or "endnoteReference" &&
+                           element.Parent.Is(W, "r") && stories?.KeepDeletedNoteReference(element, sourcePart) is { } noteId) {
+                    // A deleted reference to a note the target doesn't have names a deleted copy of the note.
+                    element.SetAttribute(W, "id", noteId);
                 } else if (element.NamespaceId == W && AnchoredRunContent.Contains(element.LocalName) && element.Parent.Is(W, "r") &&
-                           (deletedText || !PictureRunContent.Contains(element.LocalName))) {
+                           (deletedText || !PictureRunContent.Contains(element.LocalName)) && !(keepPictures && PictureRunContent.Contains(element.LocalName))) {
                     OfficeXmlNode run = element.Parent;
                     element.Remove();
                     if (!run.Children().ToList().Any(child => !child.Is(W, "rPr"))) run.Remove();
@@ -212,6 +218,19 @@ namespace OfficeIMO.Word {
         private static void KeepOnlyTrackedContent(OfficeXmlNode container, string revisionName) {
             foreach (OfficeXmlNode child in container.Children().ToList()) {
                 if (child.Is(W, revisionName)) continue;
+                // Compatibility markup holds tracked runs too when a copy keeps its pictures: it stays while a branch does.
+                if (child.Is(Mc, "AlternateContent")) {
+                    KeepOnlyTrackedContent(child, revisionName);
+                    // Compatibility markup whose choice went keeps none of it: its fallback wasn't what the source showed.
+                    if (child.Child(Mc, "Choice").Exists && child.DescendantElements(W, revisionName).Any()) continue;
+                    child.Remove();
+                    continue;
+                }
+                // Every branch stays, emptied or not, so a consumer still picks the branch the source showed.
+                if (child.Is(Mc, "Choice") || child.Is(Mc, "Fallback")) {
+                    KeepOnlyTrackedContent(child, revisionName);
+                    continue;
+                }
                 if (child.NamespaceId == W && TrackedContentContainers.Contains(child.LocalName)) {
                     KeepOnlyTrackedContent(child, revisionName);
                     if (child.DescendantElements(W, revisionName).Any()) continue;
@@ -219,6 +238,27 @@ namespace OfficeIMO.Word {
                 if (child.NamespaceId == W && child.LocalName.EndsWith("Pr", StringComparison.Ordinal)) continue;
                 child.Remove();
             }
+        }
+
+        /// <summary>
+        /// Puts every run of <paramref name="content"/> not yet in a revision, pictures included, in a
+        /// <paramref name="revisionName"/>: for content no image pass sees, such as a story the redline writes itself.
+        /// </summary>
+        private static void WrapUntrackedRuns(OfficeXmlNode content, string revisionName, WordComparisonOptions options, DateTime date, Func<OfficeXmlNode, bool>? include = null) {
+            foreach (OfficeXmlNode run in content.DescendantElements(W, "r").ToList()) {
+                if (IsInRevision(run, content) || include != null && !include(run)) continue;
+                OfficeXmlNode wrapper = run.Parent.InsertBefore(run.CreateElement(W, revisionName), run);
+                SetRevisionAttributes(wrapper, options.RevisionAuthor, date);
+                run.Tree!.MoveWithLeadingMarkup(run.Node, wrapper.Node, OfficeXmlTree.NoNode);
+            }
+        }
+
+        private static bool IsInRevision(OfficeXmlNode node, OfficeXmlNode stop) {
+            for (OfficeXmlNode parent = node.Parent; parent.Exists && parent != stop; parent = parent.Parent) {
+                if (parent.Is(W, "ins") || parent.Is(W, "del") || parent.Is(W, "moveTo") || parent.Is(W, "moveFrom")) return true;
+            }
+
+            return false;
         }
 
         private static bool IsTrackableContent(OfficeXmlNode node) {
@@ -313,6 +353,31 @@ namespace OfficeIMO.Word {
                 if (ancestor.Is(W, "p")) break;
             }
             return HasDescendant(element, W, "ins") || HasDescendant(element, W, "del");
+        }
+
+        /// <summary>
+        /// Adds the hyperlink findings the story pass tracked: links in a header, footer or note it copied as deleted
+        /// or rewrote as inserted, whose revisions it wrote with the rest of that story.
+        /// </summary>
+        private static void AddStoryTrackedHyperlinks(RedlineStories stories, List<OfficeXmlNode> sourceHyperlinks, List<OfficeXmlNode> targetHyperlinkRoots, WordComparisonResult result, WordComparisonOptions options, HashSet<WordComparisonFinding> tracked) {
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (finding.Scope != WordComparisonScope.Hyperlink || !ShouldTrackFinding(finding, options) || tracked.Contains(finding)) continue;
+                bool deleted = finding.SourceIndex is int sourceIndex && sourceIndex >= 0 && sourceIndex < sourceHyperlinks.Count &&
+                    stories.CopiedSource(sourceHyperlinks[sourceIndex]);
+                bool inserted = finding.TargetIndex is int targetIndex && targetIndex >= 0 && targetIndex < targetHyperlinkRoots.Count &&
+                    stories.RewroteTarget(targetHyperlinkRoots[targetIndex]);
+                bool written = finding.ChangeKind switch {
+                    WordComparisonChangeKind.Deleted => deleted,
+                    WordComparisonChangeKind.Inserted => inserted,
+                    _ => deleted && inserted
+                };
+                if (written) tracked.Add(finding);
+            }
+        }
+
+        private static OfficeXmlNode RootElement(OfficeXmlNode node) {
+            while (node.Parent.Exists) node = node.Parent;
+            return node;
         }
 
         /// <summary>

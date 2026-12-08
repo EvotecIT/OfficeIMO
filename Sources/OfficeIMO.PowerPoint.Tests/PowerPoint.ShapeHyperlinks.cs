@@ -39,6 +39,24 @@ public sealed class PowerPointShapeHyperlinkTests {
     }
 
     [Fact]
+    public void Fluent_hyperlink_with_null_uri_clears_shape_and_run_links() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+        PowerPointTextBox shape = slide.AddTextBox("Linked");
+        PowerPointTextRun run = shape.Paragraphs.Single().Runs.Single();
+        shape.Hyperlink(new Uri("https://example.test/shape"));
+        run.Hyperlink(new Uri("https://example.test/run"));
+        Uri? none = null;
+
+        Assert.Same(shape, shape.Hyperlink(none));
+        Assert.Same(run, run.Hyperlink(none));
+
+        Assert.Null(shape.Hyperlink);
+        Assert.Null(run.Hyperlink);
+        Assert.Empty(presentation.ValidateWithSchema());
+    }
+
+    [Fact]
     public void Replacing_or_clearing_click_link_preserves_relationship_used_by_hover_link() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide();

@@ -115,6 +115,21 @@ public partial class Word {
         Assert.StartsWith("1 comment(s)", omitted.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup, false)]
+    [InlineData(WordPdfMarkupView.Inline, true)]
+    [InlineData(WordPdfMarkupView.Final, true)]
+    public void SaveAsPdf_SuggestsAllMarkupOnlyWhenAnotherViewHidesComments(WordPdfMarkupView view, bool suggestsAllMarkup) {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Body text.");
+        document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Header comment.");
+
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = view }, out OfficeConversionReport report);
+
+        var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
+        Assert.Equal(suggestsAllMarkup, omitted.Message.IndexOf("set Markup to AllMarkup", StringComparison.Ordinal) >= 0);
+    }
+
     [Fact]
     public void LoadsRepliesToCommentsWithSeveralParagraphs() {
         using WordDocument document = LoadCommentThreadDocument();

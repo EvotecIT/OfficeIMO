@@ -42,6 +42,7 @@ internal static partial class OfficePackageSignatureService {
             validationOptions.Inspection.MaxCertificates = options.MaxCertificates;
             validationOptions.Inspection.MaxCertificateBytes = options.MaxCertificateBytes;
             validationOptions.Inspection.MaxTotalCertificateBytes = options.MaxTotalCertificateBytes;
+            validationOptions.Inspection.OnlySignaturePartUri = signaturePartUri;
             OfficePackageSignatureValidationReport report = Validate(stagingPath, securityProvider, validationOptions);
             // Only the created signature is checked: an existing broken signature must not block a countersignature.
             string createdPart = signaturePartUri.TrimStart('/');
@@ -110,6 +111,7 @@ internal static partial class OfficePackageSignatureService {
         ArgumentNullException.ThrowIfNull(securityProvider);
         options ??= new OfficePackageSignatureValidationOptions();
         options.Inspection.VerifyDigests = true;
+        options.Validate();
         byte[] packageBytes = ReadPackage(filePath, options.Inspection);
         return Validate(packageBytes, securityProvider, options);
     }
@@ -122,7 +124,7 @@ internal static partial class OfficePackageSignatureService {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(securityProvider);
         options ??= new OfficePackageSignatureValidationOptions();
-        options.Inspection.Validate();
+        options.Validate();
         byte[] packageBytes = OfficeStreamReader.ReadAllBytes(source, options.Inspection.MaxPackageBytes);
         return Validate(packageBytes, securityProvider, options);
     }
@@ -204,7 +206,14 @@ internal static partial class OfficePackageSignatureService {
         }
 
         var parts = new List<OfficePackageSignaturePartInfo>(signatureUris.Length);
+        string? onlySignaturePart = options.OnlySignaturePartUri == null
+            ? null
+            : OfficePackageSignatureArchive.NormalizePartUri(options.OnlySignaturePartUri);
         foreach (string signatureUri in signatureUris) {
+            if (onlySignaturePart != null &&
+                !string.Equals(OfficePackageSignatureArchive.NormalizePartUri(signatureUri), onlySignaturePart, StringComparison.OrdinalIgnoreCase)) {
+                continue;
+            }
             bool reachable = origins.RelationshipCount == 1 && origins.ExistingPartCount == 1 &&
                 relationshipSignatureUris.Contains(signatureUri) && contentTypeSignatureUris.Contains(signatureUri);
             parts.Add(InspectPart(archive, signatureUri, reachable, options, ref totalDigestBytes));
