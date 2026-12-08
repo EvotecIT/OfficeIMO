@@ -345,6 +345,17 @@ namespace OfficeIMO.PowerPoint {
             return textBox;
         }
 
+        // Adds a layout's footer, date or slide-number placeholder for slides to take their place from, leaving the
+        // layout's settings (p:hf), which decide what slides added later show, as they are.
+        internal void EnsureLayoutHeaderFooterPlaceholder(int masterIndex, int layoutIndex, string type) {
+            (PowerPointPlaceholderType placeholderType, uint index, string name) = type switch {
+                "ftr" => (PowerPointPlaceholderType.Footer, 10U, "Footer Placeholder"),
+                "dt" => (PowerPointPlaceholderType.DateAndTime, 11U, "Date Placeholder"),
+                _ => (PowerPointPlaceholderType.SlideNumber, 12U, "Slide Number Placeholder")
+            };
+            EnsureLayoutPlaceholderTextBox(masterIndex, layoutIndex, placeholderType, index, GetDefaultHeaderFooterBounds(placeholderType), name);
+        }
+
         private PowerPointLayoutBox GetDefaultHeaderFooterBounds(PowerPointPlaceholderType placeholderType) {
             long slideWidth = SlideSize.Width.ToEmus();
             long slideHeight = SlideSize.Height.ToEmus();

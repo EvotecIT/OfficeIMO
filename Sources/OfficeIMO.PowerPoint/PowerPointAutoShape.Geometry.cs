@@ -9,9 +9,12 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         /// The shape's freeform outline as a path in its own coordinate space, or null for a preset shape. Arcs read as
-        /// cubic curves; several paths read as one path scaled to the first path's size.
+        /// cubic curves.
         /// </summary>
-        /// <exception cref="NotSupportedException">The path uses guide formulas rather than plain coordinates.</exception>
+        /// <exception cref="NotSupportedException">The outline uses guide formulas rather than plain coordinates, has
+        /// several paths (each filled on its own), or a path that is unfilled, shaded or has no outline; one path
+        /// can't hold those, so writing it back would change the shape.</exception>
+        [PowerForge.Fluent.NoFluent]
         public OfficeShape? CustomGeometry {
             get {
                 OfficeXmlNode custom = ShapePropertiesElement(create: false).Child(GeometryDrawing, "custGeom");
@@ -31,13 +34,11 @@ namespace OfficeIMO.PowerPoint {
             if (commands.Count > PowerPointSlide.MaximumCustomGeometryCommands) {
                 throw new ArgumentException($"Custom geometry supports at most {PowerPointSlide.MaximumCustomGeometryCommands} path commands.", nameof(geometry));
             }
-            // DrawingML fills with the nonzero rule. The rules differ only for several contours, such as a ring whose
-            // contours wind the same way and would lose its hole, or for a contour that crosses itself.
-            int contours = commands.Count(command => command.Kind == OfficePathCommandKind.MoveTo);
-            bool straight = commands.All(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.LineTo or OfficePathCommandKind.Close);
-            bool crossing = straight && commands.Count(command => command.Kind == OfficePathCommandKind.LineTo) >= 2
-                && !PowerPointSlide.CanEncodeEvenOddFillAsNonZero(commands);
-            if (geometry.FillRule == OfficeFillRule.EvenOdd && (contours > 1 || crossing)) {
+            // DrawingML fills with the nonzero rule. The rules agree only for a single contour that doesn't cross itself,
+            // curved or straight, or for a line that encloses nothing; several contours, such as a ring whose contours
+            // wind the same way, would fill differently.
+            if (geometry.FillRule == OfficeFillRule.EvenOdd && !PowerPointSlide.CanEncodeEvenOddFillAsNonZero(commands)
+                && !EnclosesNothing(commands)) {
                 throw new NotSupportedException(
                     "DrawingML custom geometry cannot faithfully encode the even-odd fill rule. Use a non-zero fill rule or split the geometry into separate shapes.");
             }
@@ -47,6 +48,17 @@ namespace OfficeIMO.PowerPoint {
             if (transform.Exists) properties.InsertBefore(replacement, transform.NextNode());
             else properties.InsertBefore(replacement, properties.FirstChild);
             OwnerPartRef.MarkEdited();
+        }
+
+        /// <summary>Edits the shape's freeform outline and writes the result back.</summary>
+        /// <exception cref="InvalidOperationException">The shape has a preset outline rather than a freeform one.</exception>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetCustomGeometry(Action<OfficeShape> configure) {
+            ArgumentNullException.ThrowIfNull(configure);
+            OfficeShape geometry = CustomGeometry
+                ?? throw new InvalidOperationException("The shape has a preset outline; set a freeform one with SetCustomGeometry first.");
+            configure(geometry);
+            SetCustomGeometry(geometry);
         }
 
         /// <summary>
@@ -108,7 +120,12 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeShape ReadCustomGeometry(OfficeXmlNode custom, long shapeWidth, long shapeHeight) {
             var commands = new List<OfficePathCommand>();
             double width = 0, height = 0;
-            foreach (OfficeXmlNode path in custom.Child(GeometryDrawing, "pathLst").Children(GeometryDrawing, "path")) {
+            List<OfficeXmlNode> paths = custom.Child(GeometryDrawing, "pathLst").Children(GeometryDrawing, "path").ToList();
+            if (paths.Count > 1) throw new NotSupportedException("The custom geometry has several paths, which DrawingML fills separately; one path can't hold them.");
+            foreach (OfficeXmlNode path in paths) {
+                if ((path.Attribute("fill") is { } fill && fill != "norm") || path.Attribute("stroke") is "0" or "false") {
+                    throw new NotSupportedException("The custom geometry path is unfilled, shaded or has no outline, which one plain path can't hold.");
+                }
                 double pathWidth = path.Int64Attribute("w") is long w and > 0 ? w : Math.Max(1L, shapeWidth);
                 double pathHeight = path.Int64Attribute("h") is long h and > 0 ? h : Math.Max(1L, shapeHeight);
                 if (width == 0) {
@@ -155,6 +172,10 @@ namespace OfficeIMO.PowerPoint {
             shape.FillRule = OfficeFillRule.NonZero;
             return shape;
         }
+
+        private static bool EnclosesNothing(IReadOnlyList<OfficePathCommand> commands) =>
+            commands.Count(command => command.Kind == OfficePathCommandKind.MoveTo) == 1
+            && PowerPointSlide.FlattenContour(commands).Select(point => (point.X, point.Y)).Distinct().Count() < 3;
 
         private static double Coordinate(string? value) =>
             double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)

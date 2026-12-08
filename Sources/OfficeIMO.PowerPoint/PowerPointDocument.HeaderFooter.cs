@@ -17,11 +17,13 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="skipTitleSlides">Leaves the footer, date and number off slides that use a title slide layout.</param>
         public void ApplyHeaderFooter(PowerPointHeaderFooter settings, bool skipTitleSlides = false) {
             ArgumentNullException.ThrowIfNull(settings);
-            ThrowIfDisposed();
+            RequireEditablePackage();
             var hidden = new PowerPointHeaderFooter();
-            foreach (PowerPointSlide slide in Slides) {
+            IReadOnlyList<PowerPointSlide> slides = Slides;
+            for (int index = 0; index < slides.Count; index++) {
+                PowerPointSlide slide = slides[index];
                 bool title = skipTitleSlides && slide.Layout?.LayoutType == PowerPointSlideLayoutType.Title;
-                slide.HeaderFooter = title ? hidden : settings;
+                slide.SetHeaderFooter(title ? hidden : settings, index + 1);
             }
             // The masters and layouts keep the settings and text too, so slides added later get the same footer: every
             // layout gets the placeholders the settings show, used by a slide yet or not.
@@ -30,16 +32,7 @@ namespace OfficeIMO.PowerPoint {
                 IReadOnlyList<PowerPointSlideLayout> layouts = masters[masterIndex].Layouts;
                 for (int layoutIndex = 0; layoutIndex < layouts.Count; layoutIndex++) {
                     if (skipTitleSlides && layouts[layoutIndex].LayoutType == PowerPointSlideLayoutType.Title) continue;
-                    OfficeXmlNode root = layouts[layoutIndex].PartRef.Root;
-                    if (settings.ShowFooter && PowerPointHeaderFooterXml.FindPlaceholder(root, "ftr").IsNone) {
-                        EnsureLayoutFooterPlaceholderTextBox(masterIndex, layoutIndex);
-                    }
-                    if (settings.ShowDate && PowerPointHeaderFooterXml.FindPlaceholder(root, "dt").IsNone) {
-                        EnsureLayoutDateTimePlaceholderTextBox(masterIndex, layoutIndex);
-                    }
-                    if (settings.ShowSlideNumber && PowerPointHeaderFooterXml.FindPlaceholder(root, "sldNum").IsNone) {
-                        EnsureLayoutSlideNumberPlaceholderTextBox(masterIndex, layoutIndex);
-                    }
+                    EnsureHeaderFooterPlaceholders(layouts[layoutIndex], settings);
                 }
             }
             foreach (PowerPointPartRef master in MasterPartRefs()) {
@@ -61,12 +54,12 @@ namespace OfficeIMO.PowerPoint {
         // new slides have none.
         private bool _projectingSlides;
 
-        private void ApplyInheritedHeaderFooter(PowerPointSlide slide) {
+        private void ApplyInheritedHeaderFooter(PowerPointSlide slide, int? number) {
             PowerPointSlideLayout? layout = slide.Layout;
             if (layout == null) return;
             PowerPointHeaderFooter? settings = PowerPointHeaderFooterXml.ReadInherited(layout.PartRef.Root);
             if (settings is { ShowFooter: false, ShowDate: false, ShowSlideNumber: false } or null) return;
-            slide.HeaderFooter = settings;
+            slide.SetHeaderFooter(settings, number);
         }
 
         /// <summary>
@@ -81,6 +74,7 @@ namespace OfficeIMO.PowerPoint {
             }
             set {
                 ArgumentNullException.ThrowIfNull(value);
+                RequireEditablePackage();
                 PowerPointPartRef master = EnsureNotesMasterPart();
                 PowerPointHeaderFooterXml.ApplyMaster(master.Root, value, NotesPageSize());
                 master.MarkEdited();
@@ -106,6 +100,7 @@ namespace OfficeIMO.PowerPoint {
             }
             set {
                 ArgumentNullException.ThrowIfNull(value);
+                RequireEditablePackage();
                 PowerPointPartRef master = EnsureHandoutMasterPart();
                 PowerPointHeaderFooterXml.ApplyMaster(master.Root, value, NotesPageSize());
                 master.MarkEdited();
@@ -193,26 +188,44 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointHeaderFooter HeaderFooter {
             get => PowerPointHeaderFooterXml.ReadPage(PartRef.Root);
-            set {
-                ArgumentNullException.ThrowIfNull(value);
-                PowerPointSlideLayout? layout = Layout;
-                if (layout != null) {
-                    int masterIndex = layout.Master.Index, layoutIndex = layout.Index;
-                    OfficeXmlNode layoutRoot = layout.PartRef.Root;
-                    if (value.ShowFooter && PowerPointHeaderFooterXml.FindPlaceholder(layoutRoot, "ftr").IsNone) {
-                        OwnerDocument.EnsureLayoutFooterPlaceholderTextBox(masterIndex, layoutIndex);
-                    }
-                    if (value.ShowDate && PowerPointHeaderFooterXml.FindPlaceholder(layoutRoot, "dt").IsNone) {
-                        OwnerDocument.EnsureLayoutDateTimePlaceholderTextBox(masterIndex, layoutIndex);
-                    }
-                    if (value.ShowSlideNumber && PowerPointHeaderFooterXml.FindPlaceholder(layoutRoot, "sldNum").IsNone) {
-                        OwnerDocument.EnsureLayoutSlideNumberPlaceholderTextBox(masterIndex, layoutIndex);
-                    }
-                }
-                int number = OwnerDocument.Slides.ToList().IndexOf(this) + 1;
-                PowerPointHeaderFooterXml.ApplyToPage(PartRef.Root, value, layout?.PartRef.Root ?? default, Math.Max(1, number), header: false);
-                PartRef.MarkEdited();
-                ShapeTreeEdited();
+            set => SetHeaderFooter(value, number: null);
+        }
+
+        // Bulk edits pass the slide's number, which only a shown slide number needs; otherwise it's looked up.
+        internal void SetHeaderFooter(PowerPointHeaderFooter value, int? number) {
+            ArgumentNullException.ThrowIfNull(value);
+            OwnerDocument.RequireEditablePackage();
+            PowerPointSlideLayout? layout = Layout;
+            if (layout != null) OwnerDocument.EnsureHeaderFooterPlaceholders(layout, value);
+            int slideNumber = number ?? (value.ShowSlideNumber ? SlideNumber() : 1);
+            PowerPointHeaderFooterXml.ApplyToPage(PartRef.Root, value, layout?.PartRef.Root ?? default, Math.Max(1, slideNumber), header: false);
+            PartRef.MarkEdited();
+            ShapeTreeEdited();
+        }
+
+        private int SlideNumber() {
+            IReadOnlyList<PowerPointSlide> slides = OwnerDocument.Slides;
+            for (int index = 0; index < slides.Count; index++) {
+                if (ReferenceEquals(slides[index], this)) return index + 1;
+            }
+            return 1;
+        }
+    }
+
+    public sealed partial class PowerPointDocument {
+        // The layout placeholders a slide takes the place of its footer, date and number from. Their visibility on
+        // slides added later stays with the layout's settings.
+        internal void EnsureHeaderFooterPlaceholders(PowerPointSlideLayout layout, PowerPointHeaderFooter settings) {
+            OfficeXmlNode root = layout.PartRef.Root;
+            int masterIndex = layout.Master.Index, layoutIndex = layout.Index;
+            if (settings.ShowFooter && PowerPointHeaderFooterXml.FindPlaceholder(root, "ftr").IsNone) {
+                EnsureLayoutHeaderFooterPlaceholder(masterIndex, layoutIndex, "ftr");
+            }
+            if (settings.ShowDate && PowerPointHeaderFooterXml.FindPlaceholder(root, "dt").IsNone) {
+                EnsureLayoutHeaderFooterPlaceholder(masterIndex, layoutIndex, "dt");
+            }
+            if (settings.ShowSlideNumber && PowerPointHeaderFooterXml.FindPlaceholder(root, "sldNum").IsNone) {
+                EnsureLayoutHeaderFooterPlaceholder(masterIndex, layoutIndex, "sldNum");
             }
         }
     }
@@ -332,11 +345,22 @@ namespace OfficeIMO.PowerPoint {
             level.SetAttribute("algn", align);
         }
 
+        private static IEnumerable<OfficeXmlNode> AllBranchDescendants(OfficeXmlNode node, string localName) {
+            foreach (OfficeXmlNode child in node.Children()) {
+                if (child.LocalName == "extLst") continue;
+                if (child.Is(P, localName)) yield return child;
+                foreach (OfficeXmlNode descendant in AllBranchDescendants(child, localName)) yield return descendant;
+            }
+        }
+
         private static OfficeXmlNode AddPlaceholder(OfficeXmlNode root, string type, string name, uint? index, (long X, long Y, long Width, long Height)? bounds) {
             OfficeXmlNode tree = ShapeTree(root);
             if (tree.IsNone) throw new InvalidDataException("The part has no shape tree.");
-            uint id = 1;
-            foreach (OfficeXmlNode drawing in tree.ContentDescendants(P, "cNvPr")) id = Math.Max(id, (drawing.UInt32Attribute("id") ?? 0U) + 1U);
+            // Compatibility branches are saved too, so their drawing ids count.
+            uint maximum = 1;
+            foreach (OfficeXmlNode drawing in AllBranchDescendants(tree, "cNvPr")) maximum = Math.Max(maximum, drawing.UInt32Attribute("id") ?? 0U);
+            if (maximum == uint.MaxValue) throw new InvalidOperationException("The part has no free drawing id for the placeholder.");
+            uint id = maximum + 1U;
             OfficeXmlNode shape = tree.CreateElement(P, "sp");
             OfficeXmlNode nonVisual = shape.Append(shape.CreateElement(P, "nvSpPr"));
             OfficeXmlNode drawingProperties = nonVisual.Append(shape.CreateElement(P, "cNvPr"));

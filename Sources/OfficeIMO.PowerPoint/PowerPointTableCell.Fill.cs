@@ -22,7 +22,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Gets or sets the cell's local fill: solid, gradient, pattern, picture or no fill. Null when the table style
+        /// Gets or sets the cell's local fill: solid, gradient, pattern, picture, no fill, or unsupported for one this model can't describe. Null when the table style
         /// fills the cell; setting null removes the local fill so the table style applies again.
         /// </summary>
         public PowerPointFill? Fill {

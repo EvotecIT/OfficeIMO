@@ -105,6 +105,38 @@ public class PowerPointGeometryPasswordPosterTests {
         ring.FillRule = OfficeFillRule.NonZero;
         shape.SetCustomGeometry(ring);
         Assert.NotNull(shape.CustomGeometry);
+
+        // A curved loop traced twice is empty under even-odd and filled under nonzero; a plain curved outline is the same under both.
+        OfficePathCommand[] loop = {
+            OfficePathCommand.CubicBezierTo(new OfficePoint(100, 0), new OfficePoint(100, 100), new OfficePoint(50, 100)),
+            OfficePathCommand.CubicBezierTo(new OfficePoint(0, 100), new OfficePoint(0, 0), new OfficePoint(50, 0))
+        };
+        OfficeShape twice = OfficeShape.Path(100, 100, new[] { OfficePathCommand.MoveTo(50, 0) }.Concat(loop).Concat(loop).Append(OfficePathCommand.Close()).ToArray());
+        Assert.Throws<NotSupportedException>(() => shape.SetCustomGeometry(twice));
+        shape.SetCustomGeometry(OfficeShape.Path(100, 100, new[] { OfficePathCommand.MoveTo(50, 0) }.Concat(loop).Append(OfficePathCommand.Close()).ToArray()));
+        Assert.All(shape.CustomGeometry!.PathCommands.Skip(1).Take(2), command => Assert.Equal(OfficePathCommandKind.CubicBezierTo, command.Kind));
+    }
+
+    [Fact]
+    public void Fluent_geometry_edits_are_saved_and_unholdable_outlines_are_refused() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        Assert.Throws<InvalidOperationException>(() => PowerPointAutoShapeFluent.CustomGeometry(shape, geometry => { }));
+        shape.SetCustomGeometry(OfficeShape.Path(200, 100,
+            OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(200, 50), OfficePathCommand.LineTo(0, 100), OfficePathCommand.Close()));
+        // Twice the coordinate space puts the tip half way across the shape.
+        PowerPointAutoShapeFluent.CustomGeometry(shape, geometry => geometry.Width *= 2);
+        OfficeShape edited = shape.CustomGeometry!;
+        Assert.Equal(0.5D, edited.PathCommands[1].Point.X / edited.Width, 6);
+
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+        string xml = part.ReadXml();
+        string path = System.Text.RegularExpressions.Regex.Match(xml, "<a:path .*?</a:path>").Value;
+        part.ReplaceXml(xml.Replace(path, path.Replace("<a:path ", "<a:path fill=\"none\" ")));
+        Assert.Throws<NotSupportedException>(() => presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().CustomGeometry);
+        // DrawingML fills each path on its own, which one path can't hold.
+        part.ReplaceXml(xml.Replace(path, path + path));
+        Assert.Throws<NotSupportedException>(() => presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().CustomGeometry);
     }
 
     [Fact]
@@ -156,6 +188,28 @@ public class PowerPointGeometryPasswordPosterTests {
         PowerPointPackagePart part = presentation.GetPackagePart("/ppt/presentation.xml")!;
         part.ReplaceXml(System.Text.RegularExpressions.Regex.Replace(part.ReadXml(), "spinValue=\"\\d+\"", "spinValue=\"2147483647\""));
         Assert.Throws<NotSupportedException>(() => presentation.VerifyModifyPassword(longPassword));
+    }
+
+    // PowerPoint's default verifier form: cryptAlgorithmSid, spinCount, saltData and hashData, hashed as the ISO form is.
+    [Fact]
+    public void Password_to_modify_in_the_legacy_verifier_form_is_verified() {
+        byte[] salt = Enumerable.Range(1, 16).Select(value => (byte)value).ToArray();
+        byte[] hash;
+        using (var sha = System.Security.Cryptography.SHA512.Create()) {
+            hash = sha.ComputeHash(salt.Concat(System.Text.Encoding.Unicode.GetBytes("Secret#1")).ToArray());
+            for (int iteration = 0; iteration < 1000; iteration++) hash = sha.ComputeHash(hash.Concat(BitConverter.GetBytes(iteration)).ToArray());
+        }
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        presentation.AddSlide();
+        presentation.SetModifyPassword("placeholder");
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/presentation.xml")!;
+        part.ReplaceXml(System.Text.RegularExpressions.Regex.Replace(part.ReadXml(), "<p:modifyVerifier [^>]*/>",
+            "<p:modifyVerifier cryptProviderType=\"rsaAES\" cryptAlgorithmClass=\"hash\" cryptAlgorithmType=\"typeAny\" cryptAlgorithmSid=\"14\" spinCount=\"1000\" saltData=\""
+            + Convert.ToBase64String(salt) + "\" hashData=\"" + Convert.ToBase64String(hash) + "\"/>"));
+        Assert.True(presentation.VerifyModifyPassword("Secret#1"));
+        Assert.False(presentation.VerifyModifyPassword("Secret#2"));
+        part.ReplaceXml(part.ReadXml().Replace("cryptAlgorithmSid=\"14\"", "cryptAlgorithmSid=\"2\""));
+        Assert.Throws<NotSupportedException>(() => presentation.VerifyModifyPassword("Secret#1"));
     }
 
     [Fact]

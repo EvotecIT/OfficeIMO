@@ -91,6 +91,41 @@ public class PowerPointEffectAnimationTests {
         Assert.Equal("0", Delay(Owners(clicks[0].CommonTimeNode!.ChildTimeNodeList!.Elements<P.ParallelTimeNode>().First()).First()));
     }
 
+    // An effect that starts after the previous one follows that effect's length and removal, and removing the last
+    // effect leaves no empty timing list behind.
+    [Fact]
+    public void After_previous_effects_follow_duration_changes_and_removals() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide slide = presentation.AddSlide();
+            PowerPointAutoShape target = slide.AddShape(OfficePresetShapeType.Rectangle);
+            PowerPointTimelineAction spin = slide.AddEmphasisAnimation(target, PowerPointEmphasisEffect.Spin, new PowerPointTimelineOptions { DurationMilliseconds = 500 });
+            PowerPointTimelineAction fade = slide.AddExitAnimation(target, PowerPointExitEffect.Fade, new PowerPointTimelineOptions { Start = PowerPointTimelineStart.AfterPrevious });
+            Assert.True(slide.SetAnimationDuration(spin.TimingId, 2000));
+            Assert.Equal("2000", Delay(FadeGroup(presentation)));
+            Assert.True(slide.RemoveAnimation(spin.TimingId));
+            Assert.Equal("0", Delay(FadeGroup(presentation)));
+            Assert.True(slide.RemoveAnimation(fade.TimingId));
+            Assert.Empty(presentation.ValidateWithSchema());
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        Assert.Empty(oracle.PresentationPart!.SlideParts.Single().Slide.Descendants<P.ChildTimeNodeList>());
+    }
+
+    private static P.ParallelTimeNode FadeGroup(PowerPointDocument presentation) {
+        using var copy = new MemoryStream();
+        presentation.Save(copy);
+        copy.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(copy, false);
+        P.ParallelTimeNode group = oracle.PresentationPart!.SlideParts.Single().Slide.Descendants<P.ParallelTimeNode>()
+            .Single(node => node.CommonTimeNode!.ChildTimeNodeList?.Elements<P.ParallelTimeNode>()
+                .Any(owner => owner.CommonTimeNode!.PresetClass?.Value == P.TimeNodePresetClassValues.Exit) == true);
+        return (P.ParallelTimeNode)group.CloneNode(true);
+    }
+
     private static IEnumerable<P.ParallelTimeNode> Owners(P.ParallelTimeNode group) =>
         group.CommonTimeNode!.ChildTimeNodeList!.Elements<P.ParallelTimeNode>();
 

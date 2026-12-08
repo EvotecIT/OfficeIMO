@@ -84,8 +84,7 @@ namespace OfficeIMO.PowerPoint {
             }
             string typeface = font.ReadFirstName(1) ?? font.ReadFamilyName()
                 ?? throw new ArgumentException("The font has no family name.", nameof(fontData));
-            OfficeFontFaceDescriptor face = font.ReadFaceDescriptor();
-            bool bold = face.Weight >= 600, italic = face.Slant != OfficeFontSlant.Normal;
+            (bool bold, bool italic) = font.ReadStyleLinking();
             var style = (PowerPointFontStyle)((bold ? 1 : 0) + (italic ? 2 : 0));
 
             PowerPointPartRef presentation = PresentationPartRef;

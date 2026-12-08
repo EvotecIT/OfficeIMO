@@ -95,19 +95,81 @@ public class PowerPointFillAndHeaderFooterTests {
     }
 
     [Fact]
-    public void A_pattern_with_a_transformed_theme_colour_reads_as_unknown_rather_than_black_and_white() {
+    public void Fills_the_model_cant_fully_describe_keep_their_details_when_assigned_back() {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-        PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
-        shape.Fill = new PowerPointPatternFill(PowerPointPatternType.DarkDownwardDiagonal, OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
-        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
-        string xml = part.ReadXml();
-        string themed = System.Text.RegularExpressions.Regex.Replace(xml, "<a:fgClr>.*?</a:fgClr>",
-            "<a:fgClr><a:schemeClr val=\"accent1\"><a:alpha val=\"50000\"/></a:schemeClr></a:fgClr>");
-        Assert.NotEqual(xml, themed);
-        part.ReplaceXml(themed);
+        PowerPointAutoShape patterned = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        PowerPointAutoShape pictured = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        PowerPointAutoShape shaded = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        patterned.Fill = new PowerPointPatternFill(PowerPointPatternType.DarkDownwardDiagonal, OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
+        pictured.Fill = new PowerPointPictureFill(PdfPngTestImages.CreateRgbPng(255, 0, 0), OfficeImageFormat.Png);
+        shaded.Fill = PowerPointGradientFill.Linear(OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
+        Edit(presentation, 1, "<a:fgClr>.*?</a:fgClr>", "<a:fgClr><a:schemeClr val=\"accent1\"><a:alpha val=\"50000\"/></a:schemeClr></a:fgClr>");
+        Edit(presentation, 2, "<a:stretch>", "<a:srcRect l=\"10000\" r=\"20000\"/><a:stretch>");
+        Edit(presentation, 3, " rotWithShape=\"1\"", "");
 
-        Assert.Null(presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().Fill);
+        // A pattern in a transformed theme colour is still a local fill: unsupported, not inherited, and kept as it is.
+        PowerPointFill pattern = presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().Fill!;
+        Assert.Equal(PowerPointFillKind.Unsupported, pattern.Kind);
+        presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().Fill = pattern;
+        Assert.Contains("<a:alpha val=\"50000\"", Xml(presentation, 1));
+        Assert.Throws<NotSupportedException>(() => presentation.Slides[1].Shapes.OfType<PowerPointAutoShape>().Single().Fill = pattern);
+
+        // A cropped picture keeps its crop when only its transparency changes.
+        PowerPointAutoShape picture = presentation.Slides[1].Shapes.OfType<PowerPointAutoShape>().Single();
+        PowerPointPictureFill fill = Assert.IsType<PowerPointPictureFill>(picture.Fill);
+        fill.Transparency = 0.5D;
+        picture.Fill = fill;
+        Assert.Contains("<a:srcRect l=\"10000\" r=\"20000\"", Xml(presentation, 2));
+        Assert.Contains("alphaModFix", Xml(presentation, 2));
+
+        // DrawingML rotates a gradient with its shape unless it says otherwise.
+        Assert.True(Assert.IsType<PowerPointGradientFill>(presentation.Slides[2].Shapes.OfType<PowerPointAutoShape>().Single().Fill).RotateWithShape);
+        Assert.Empty(presentation.ValidateWithSchema());
+    }
+
+    private static string Xml(PowerPointDocument presentation, int slide) =>
+        presentation.GetPackagePart("/ppt/slides/slide" + slide + ".xml")!.ReadXml();
+
+    private static void Edit(PowerPointDocument presentation, int slide, string pattern, string replacement) {
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide" + slide + ".xml")!;
+        string xml = part.ReadXml();
+        string edited = System.Text.RegularExpressions.Regex.Replace(xml, pattern, replacement);
+        Assert.NotEqual(xml, edited);
+        part.ReplaceXml(edited);
+    }
+
+    [Fact]
+    public void A_slide_footer_leaves_the_layout_settings_for_later_slides_and_read_only_decks_refuse_edits() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.ApplyHeaderFooter(new PowerPointHeaderFooter());
+            PowerPointSlide slide = presentation.AddSlide();
+            // The layout has no footer placeholder yet, so the slide's footer adds one there.
+            PowerPointPackagePart layout = presentation.GetPackagePart(slide.Layout!.PartRef.Name)!;
+            layout.ReplaceXml(System.Text.RegularExpressions.Regex.Replace(layout.ReadXml(),
+                "<p:sp>(?:(?!</p:sp>).)*?type=\"ftr\".*?</p:sp>", "", System.Text.RegularExpressions.RegexOptions.Singleline));
+            slide.HeaderFooter = new PowerPointHeaderFooter { ShowFooter = true, FooterText = "Only here" };
+            Assert.True(slide.HeaderFooter.ShowFooter);
+            Assert.False(presentation.AddSlide().HeaderFooter.ShowFooter);
+
+            // Shapes in compatibility branches are saved too, so the placeholder takes an id after theirs.
+            PowerPointSlide branched = presentation.AddSlide();
+            PowerPointPackagePart part = presentation.GetPackagePart(branched.PartRef.Name)!;
+            part.ReplaceXml(part.ReadXml().Replace("</p:spTree>",
+                "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"p14\">"
+                + "<p:sp><p:nvSpPr><p:cNvPr id=\"40\" name=\"Branch\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/></p:sp></mc:Choice></mc:AlternateContent></p:spTree>"));
+            presentation.Slides[2].HeaderFooter = new PowerPointHeaderFooter { ShowSlideNumber = true };
+            Assert.Contains("id=\"41\"", part.ReadXml());
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PowerPointDocument readOnly = PowerPointDocument.Load(stream, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+        Assert.Throws<InvalidOperationException>(() => readOnly.Slides[0].HeaderFooter = new PowerPointHeaderFooter());
+        Assert.Throws<InvalidOperationException>(() => readOnly.ApplyHeaderFooter(new PowerPointHeaderFooter()));
+        Assert.Throws<InvalidOperationException>(() => readOnly.NotesHeaderFooter = new PowerPointHeaderFooter());
+        Assert.True(readOnly.Slides[0].HeaderFooter.ShowFooter);
     }
 
     [Fact]

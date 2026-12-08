@@ -362,31 +362,71 @@ internal sealed class OfficeOpenTypeReader {
         int count = ReadUInt16(name.Offset + 2);
         int storage = name.Offset + ReadUInt16(name.Offset + 4);
         if (count < 0 || name.Length < 6 + count * 12 || storage < name.Offset || storage > name.Offset + name.Length) return null;
-        string? fallback = null;
+        // Unicode records come first, US English before other languages, then Macintosh Roman ones, which older fonts
+        // also carry and which hold only the first 256 characters of a name's spelling.
+        string? best = null;
+        int bestRank = 0;
         for (int index = 0; index < count; index++) {
             int record = name.Offset + 6 + index * 12;
             int platform = ReadUInt16(record);
+            int encoding = ReadUInt16(record + 2);
             int language = ReadUInt16(record + 4);
             int nameId = ReadUInt16(record + 6);
             int length = ReadUInt16(record + 8);
             int offset = ReadUInt16(record + 10);
             if (nameId != requestedNameId || storage + offset < storage || storage + offset > name.Offset + name.Length - length) continue;
+            int rank;
             string value;
             if (platform == 0 || platform == 3) {
                 if ((length & 1) != 0) continue;
+                rank = language == 0x0409 || platform == 0 ? 4 : 3;
+                if (rank <= bestRank) continue;
                 var chars = new char[length / 2];
                 for (int character = 0; character < chars.Length; character++) chars[character] = (char)ReadUInt16(storage + offset + character * 2);
                 value = new string(chars);
+            } else if (platform == 1 && encoding == 0) {
+                rank = language == 0 ? 2 : 1;
+                if (rank <= bestRank) continue;
+                var chars = new char[length];
+                for (int character = 0; character < length; character++) chars[character] = MacRoman(_data[storage + offset + character]);
+                value = new string(chars);
             } else {
-                value = Encoding.ASCII.GetString(_data, storage + offset, length);
+                continue;
             }
             value = value.Trim('\0', ' ');
             if (value.Length == 0) continue;
-            if (language == 0x0409 || language == 0) return value;
-            fallback ??= value;
+            best = value;
+            bestRank = rank;
+            if (rank == 4) break;
         }
-        return fallback;
+        return best;
     }
+
+    /// <summary>
+    /// Whether the face is the bold or italic member of its family, from the OS/2 style flags or, without them, the
+    /// head table's: the four faces PowerPoint and Word embed are told apart by these, not by weight.
+    /// </summary>
+    internal (bool Bold, bool Italic) ReadStyleLinking() {
+        if (TryGetTable("OS/2", out int offset, out int length) && length >= 64) {
+            int selection = ReadUInt16(offset + 62);
+            return ((selection & 0x20) != 0, (selection & 0x01) != 0);
+        }
+        int flags = ReadUInt16(_head.Offset + 44);
+        return ((flags & 1) != 0, (flags & 2) != 0);
+    }
+
+    // Mac OS Roman: the first 128 codes are ASCII; these are the characters of codes 0x80 to 0xFF.
+    private const string MacRomanHigh =
+        "\u00C4\u00C5\u00C7\u00C9\u00D1\u00D6\u00DC\u00E1\u00E0\u00E2\u00E4\u00E3\u00E5\u00E7\u00E9\u00E8" +
+        "\u00EA\u00EB\u00ED\u00EC\u00EE\u00EF\u00F1\u00F3\u00F2\u00F4\u00F6\u00F5\u00FA\u00F9\u00FB\u00FC" +
+        "\u2020\u00B0\u00A2\u00A3\u00A7\u2022\u00B6\u00DF\u00AE\u00A9\u2122\u00B4\u00A8\u2260\u00C6\u00D8" +
+        "\u221E\u00B1\u2264\u2265\u00A5\u00B5\u2202\u2211\u220F\u03C0\u222B\u00AA\u00BA\u03A9\u00E6\u00F8" +
+        "\u00BF\u00A1\u00AC\u221A\u0192\u2248\u2206\u00AB\u00BB\u2026\u00A0\u00C0\u00C3\u00D5\u0152\u0153" +
+        "\u2013\u2014\u201C\u201D\u2018\u2019\u00F7\u25CA\u00FF\u0178\u2044\u20AC\u2039\u203A\uFB01\uFB02" +
+        "\u2021\u00B7\u201A\u201E\u2030\u00C2\u00CA\u00C1\u00CB\u00C8\u00CD\u00CE\u00CF\u00CC\u00D3\u00D4" +
+        "\uF8FF\u00D2\u00DA\u00DB\u00D9\u0131\u02C6\u02DC\u00AF\u02D8\u02D9\u02DA\u00B8\u02DD\u02DB\u02C7";
+
+    private static char MacRoman(byte value) => value < 0x80 ? (char)value : MacRomanHigh[value - 0x80];
 
     private TableRecord GetRequiredTable(uint tag) {
         if (!_tables.TryGetValue(tag, out TableRecord record)) throw new InvalidDataException("The OpenType font is missing a required table.");

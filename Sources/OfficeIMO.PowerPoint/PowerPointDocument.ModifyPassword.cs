@@ -44,7 +44,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Whether <paramref name="password"/> is the presentation's password to modify.</summary>
-        /// <exception cref="NotSupportedException">The password is stored with a hash other than SHA-1, SHA-256, SHA-384 or SHA-512,
+        /// <remarks>Reads both forms PowerPoint writes: the ISO form (<c>algorithmName</c>, <c>hashValue</c>, <c>saltValue</c>)
+        /// and the legacy one (<c>cryptAlgorithmSid</c>, <c>hashData</c>, <c>saltData</c>), hashed the same way.</remarks>
+        /// <exception cref="NotSupportedException">The password is stored with a hash other than MD5, SHA-1, SHA-256, SHA-384 or SHA-512,
         /// or asks for more than 10,000,000 hash iterations.</exception>
         public bool VerifyModifyPassword(string password) {
             ArgumentNullException.ThrowIfNull(password);
@@ -52,17 +54,30 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode verifier = PresentationPartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "modifyVerifier");
             if (verifier.IsNone) return false;
             string? hash = verifier.Attribute("hashValue"), salt = verifier.Attribute("saltValue");
-            if (hash == null || salt == null) {
-                throw new NotSupportedException("The password to modify uses the legacy hash, which can't be verified.");
-            }
+            string algorithm = verifier.Attribute("algorithmName") ?? "SHA-512";
             int spinCount = verifier.Int32Attribute("spinValue") ?? 0;
+            if (hash == null || salt == null) {
+                hash = verifier.Attribute("hashData");
+                salt = verifier.Attribute("saltData");
+                if (hash == null || salt == null) throw new NotSupportedException("The password to modify has no hash to compare with.");
+                algorithm = verifier.Attribute("cryptAlgorithmSid") switch {
+                    "3" => "MD2",
+                    "2" => "MD4",
+                    "1" => "MD5",
+                    "4" or null => "SHA-1",
+                    "12" => "SHA-256",
+                    "13" => "SHA-384",
+                    "14" => "SHA-512",
+                    string sid => "algorithm id " + sid
+                };
+                spinCount = verifier.Int32Attribute("spinCount") ?? 0;
+            }
             if (spinCount < 0 || spinCount > MaximumModifyPasswordSpinCount) {
                 throw new NotSupportedException("The password to modify asks for " + spinCount + " hash iterations, more than the "
                     + MaximumModifyPasswordSpinCount + " this reader runs.");
             }
             byte[] expected = System.Convert.FromBase64String(hash);
-            byte[] actual = HashModifyPassword(password, System.Convert.FromBase64String(salt), spinCount,
-                verifier.Attribute("algorithmName") ?? "SHA-512");
+            byte[] actual = HashModifyPassword(password, System.Convert.FromBase64String(salt), spinCount, algorithm);
             return expected.Length == actual.Length && expected.Zip(actual, (left, right) => left == right).All(same => same);
         }
 
@@ -73,6 +88,7 @@ namespace OfficeIMO.PowerPoint {
                 "SHA-384" => SHA384.Create(),
                 "SHA-256" => SHA256.Create(),
                 "SHA-1" => SHA1.Create(),
+                "MD5" => MD5.Create(),
                 _ => throw new NotSupportedException("The password to modify uses the unsupported hash " + algorithm + ".")
             };
             // The verifier hashes at most 255 characters, without a leading byte order mark.

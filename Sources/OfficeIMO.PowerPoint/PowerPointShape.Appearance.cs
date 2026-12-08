@@ -31,7 +31,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Gets or sets the shape's local fill: solid, gradient, pattern, picture or no fill. Null when the shape
+        ///     Gets or sets the shape's local fill: solid, gradient, pattern, picture, no fill, or unsupported for one this model can't describe. Null when the shape
         ///     inherits its fill from its style, layout or theme; setting null removes the local fill.
         /// </summary>
         /// <remarks>A picture fill adds its image to the presentation; the image of a replaced picture fill goes when nothing else uses it.</remarks>

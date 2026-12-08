@@ -111,6 +111,7 @@ namespace OfficeIMO.PowerPoint {
         ///     the only section keeps its slides, which then belong to no section.
         /// </summary>
         /// <returns>Whether the presentation had the section.</returns>
+        /// <exception cref="InvalidDataException">A slide of the section can't be removed safely; no slide is removed.</exception>
         public bool RemoveSection(string name, bool removeSlides = false, bool ignoreCase = true) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(name);
@@ -125,7 +126,15 @@ namespace OfficeIMO.PowerPoint {
             if (removeSlides) {
                 string? sectionId = section.Attribute("id");
                 Dictionary<uint, int> indexes = BuildSlideIndexMap(SlidesForSections(presentation.Root));
-                List<int> members = BuildSectionInfo(section, indexes).SlideIndices.OrderByDescending(index => index).ToList();
+                // A slide listed twice is removed once. Every slide is checked first, so a slide that can't be removed
+                // leaves the others in place.
+                List<int> members = BuildSectionInfo(section, indexes).SlideIndices.Distinct().OrderByDescending(index => index).ToList();
+                if (EditablePackage == null) throw new InvalidOperationException("The presentation does not have an editable package.");
+                foreach (int index in members) {
+                    if (!TryRemovePackageSlide(index, checkOnly: true)) {
+                        throw new InvalidDataException("Slide " + (index + 1) + " of the section or its related parts could not be removed safely; no slide was removed.");
+                    }
+                }
                 foreach (int index in members) RemoveSlide(index);
                 // Removing slides re-reads the section list, so the section is found again.
                 presentation = PresentationPartRef;

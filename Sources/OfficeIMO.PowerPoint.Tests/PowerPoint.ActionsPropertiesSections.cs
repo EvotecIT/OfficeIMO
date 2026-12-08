@@ -266,4 +266,22 @@ public class PowerPointActionsPropertiesSectionsTests {
         Assert.Equal(3, oracle.PresentationPart!.SlideParts.Count());
         Assert.Equal(3, oracle.PresentationPart.Presentation.SlideIdList!.Elements<P.SlideId>().Count());
     }
+
+    // A slide listed twice in a section is removed once, leaving the next slide, which another section holds, in place.
+    [Fact]
+    public void Removing_a_section_that_lists_a_slide_twice_removes_only_its_own_slides() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        for (int index = 0; index < 3; index++) presentation.AddSlide().AddTextBox("S" + index);
+        presentation.AddSection("First", 0);
+        presentation.AddSection("Second", 1);
+        presentation.AddSection("Third", 2);
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/presentation.xml")!;
+        string xml = part.ReadXml();
+        string second = System.Text.RegularExpressions.Regex.Match(xml, "<(\\w+:)?section [^>]*name=\"Second\".*?</\\1section>").Value;
+        string entry = System.Text.RegularExpressions.Regex.Match(second, "<(\\w+:)?sldId [^>]*/>").Value;
+        part.ReplaceXml(xml.Replace(second, second.Replace(entry, entry + entry)));
+
+        Assert.True(presentation.RemoveSection("Second", removeSlides: true));
+        Assert.Equal(new[] { "S0", "S2" }, presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
+    }
 }

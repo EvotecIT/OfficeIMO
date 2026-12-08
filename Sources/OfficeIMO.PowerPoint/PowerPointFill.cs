@@ -14,7 +14,12 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>A two-colour pattern.</summary>
         Pattern,
         /// <summary>The fill of the group the shape belongs to.</summary>
-        Group
+        Group,
+        /// <summary>
+        /// A local fill this model can't describe, such as a pattern in a transformed theme colour. Assigning it back
+        /// to the same shape or cell keeps it as it was.
+        /// </summary>
+        Unsupported
     }
 
     /// <summary>How a gradient's colours spread across the filled area.</summary>
@@ -43,6 +48,17 @@ namespace OfficeIMO.PowerPoint {
         public static PowerPointFill NoFill { get; } = new PowerPointKindFill(PowerPointFillKind.None);
 
         internal static PowerPointFill GroupFill { get; } = new PowerPointKindFill(PowerPointFillKind.Group);
+
+        /// <summary>A copy of the fill element read from <see cref="PartName"/>, written back unchanged.</summary>
+        internal sealed class PowerPointPreservedFill : PowerPointFill {
+            internal PowerPointPreservedFill(OfficeIMO.OpenXml.Internal.OfficeXmlNode source, string partName) {
+                Source = source;
+                PartName = partName;
+            }
+            public override PowerPointFillKind Kind => PowerPointFillKind.Unsupported;
+            internal OfficeIMO.OpenXml.Internal.OfficeXmlNode Source { get; }
+            internal string PartName { get; }
+        }
 
         private sealed class PowerPointKindFill : PowerPointFill {
             private readonly PowerPointFillKind _kind;
@@ -160,8 +176,10 @@ namespace OfficeIMO.PowerPoint {
             ContentType = PowerPointImageContentTypes.For(format);
         }
 
-        internal PowerPointPictureFill(byte[] image, string contentType, bool tile, double transparency) {
+        internal PowerPointPictureFill(byte[] image, string contentType, bool tile, double transparency,
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode source = default) {
             _image = image;
+            Source = source;
             ContentType = contentType;
             Tile = tile;
             Transparency = transparency;
@@ -180,6 +198,9 @@ namespace OfficeIMO.PowerPoint {
         public byte[] ImageBytes => (byte[])_image.Clone();
 
         internal byte[] ImageBytesNoCopy => _image;
+
+        // The fill element this was read from, whose crop and tile placement are kept when it is written back.
+        internal OfficeIMO.OpenXml.Internal.OfficeXmlNode Source { get; }
 
         internal OfficeImageFormat? Format { get; }
 

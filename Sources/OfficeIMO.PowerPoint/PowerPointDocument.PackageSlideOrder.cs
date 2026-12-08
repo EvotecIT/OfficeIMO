@@ -143,8 +143,11 @@ namespace OfficeIMO.PowerPoint {
             MarkPackageEdited();
         }
 
-        /// <summary>Removes a slide from the package, or returns false, having changed nothing, for the model to remove it.</summary>
-        private bool TryRemovePackageSlide(int index) {
+        /// <summary>
+        /// Removes a slide from the package, or returns false, having changed nothing, for the model to remove it. With
+        /// <paramref name="checkOnly"/> it only says whether the slide could be removed.
+        /// </summary>
+        private bool TryRemovePackageSlide(int index, bool checkOnly = false) {
             if (GetPackage(edit: true) is not { } package) return false;
             try {
                 PackageSlideList? slides = PackageSlideList.Read(package, requireConsistentNamespaces: true);
@@ -185,6 +188,7 @@ namespace OfficeIMO.PowerPoint {
                 if (!PowerPointTreeSections.TryPlan(presentation, package.Namespaces.GetId(PowerPointTreeSections.P14Namespace), ids, out PowerPointTreeSections.Plan? sections)) return false;
 
                 if (!TryPlanPackageSlideCustomShows(package, slides, relationship, out SlideCustomShowPruning? customShows)) return false;
+                if (checkOnly) return true;
 
                 presentation.RemoveKeepingAdjacentMarkup(entry);
                 if (customShows != null) ApplyPackageSlideCustomShows(customShows);

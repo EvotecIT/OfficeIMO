@@ -14,15 +14,21 @@ namespace OfficeIMO.PowerPoint {
             if (properties.IsNone) return null;
             for (OfficeXmlNode child = properties.FirstChild; !child.IsNone; child = child.NextSibling) {
                 if (child.NamespaceId != D) continue;
+                PowerPointFill? fill;
                 switch (child.LocalName) {
                     case "noFill": return PowerPointFill.NoFill;
                     case "grpFill": return PowerPointFill.GroupFill;
                     case "solidFill":
-                        return PowerPointDrawingColor.Read(child) is { } color ? new PowerPointSolidFill(color) : null;
-                    case "gradFill": return ReadGradient(child);
-                    case "pattFill": return ReadPattern(child);
-                    case "blipFill": return ReadPicture(child, part);
+                        fill = PowerPointDrawingColor.Read(child) is { } color ? new PowerPointSolidFill(color) : null;
+                        break;
+                    case "gradFill": fill = ReadGradient(child); break;
+                    case "pattFill": fill = ReadPattern(child); break;
+                    case "blipFill": fill = ReadPicture(child, part); break;
+                    default: continue;
                 }
+                // A local fill the model can't describe is still a local fill: it reads as unsupported, not as
+                // inherited, so assigning it back keeps it.
+                return fill ?? new PowerPointFill.PowerPointPreservedFill(child.Clone(preserveMarkup: true), part.Name);
             }
             return null;
         }
@@ -43,6 +49,12 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeXmlNode Create(OfficeXmlNode context, PowerPointFill fill, PowerPointPartRef part, Func<OfficeColor, OfficeTheme?> theme) {
             switch (fill) {
+                case PowerPointFill.PowerPointPreservedFill preserved:
+                    // Its colours and relationships belong to the part it was read from.
+                    if (!string.Equals(preserved.PartName, part.Name, StringComparison.Ordinal)) {
+                        throw new NotSupportedException("An unsupported fill can only be assigned back within the slide, layout or master it was read from.");
+                    }
+                    return preserved.Source.Clone(preserveMarkup: true);
                 case PowerPointSolidFill solid:
                     return PowerPointDrawingColor.CreateFill(context, solid.Color, theme(solid.Color));
                 case PowerPointGradientFill gradient:
@@ -106,7 +118,14 @@ namespace OfficeIMO.PowerPoint {
             if (picture.Transparency > 0D) {
                 blip.Append(blip.CreateElement(D, "alphaModFix")).SetInt32Attribute("amt", (int)Math.Round((1D - picture.Transparency) * 100000D));
             }
-            if (picture.Tile) {
+            // A crop and the placement of a picture read from the presentation stay when only its transparency changes.
+            OfficeXmlNode source = picture.Source;
+            OfficeXmlNode crop = source.Child(D, "srcRect");
+            if (crop.Exists) element.Append(crop.Clone());
+            OfficeXmlNode placement = source.Child(D, picture.Tile ? "tile" : "stretch");
+            if (placement.Exists) {
+                element.Append(placement.Clone());
+            } else if (picture.Tile) {
                 OfficeXmlNode tile = element.Append(element.CreateElement(D, "tile"));
                 tile.SetInt32Attribute("tx", 0);
                 tile.SetInt32Attribute("ty", 0);
@@ -144,7 +163,8 @@ namespace OfficeIMO.PowerPoint {
             };
             double angle = (element.Child(D, "lin").Int32Attribute("ang") ?? 0) / 60000D;
             return new PowerPointGradientFill(stops, type, angle) {
-                RotateWithShape = element.BooleanAttribute("rotWithShape") ?? false
+                // DrawingML rotates a gradient with its shape unless it says otherwise.
+                RotateWithShape = element.BooleanAttribute("rotWithShape") ?? true
             };
         }
 
@@ -174,9 +194,13 @@ namespace OfficeIMO.PowerPoint {
             if (id == null || !part.TryGetRelationship(id, out PowerPointRelationship relationship) || relationship.TargetPart.IsNone) return null;
             byte[] bytes = relationship.TargetPart.ReadBytes();
             string contentType = relationship.TargetPart.ContentType ?? "application/octet-stream";
+            // Colour effects on the picture, such as greyscale or a duotone, are beyond this model.
+            foreach (OfficeXmlNode effect in blip.Children()) {
+                if (effect.NamespaceId == D && effect.LocalName is not ("alphaModFix" or "extLst")) return null;
+            }
             int amount = blip.Child(D, "alphaModFix").Int32Attribute("amt") ?? 100000;
             return new PowerPointPictureFill(bytes, contentType, !element.Child(D, "tile").IsNone,
-                Math.Max(0D, Math.Min(1D, 1D - amount / 100000D)));
+                Math.Max(0D, Math.Min(1D, 1D - amount / 100000D)), element.Clone(preserveMarkup: true));
         }
     }
 }

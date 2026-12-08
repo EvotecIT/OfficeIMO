@@ -97,6 +97,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode node = FindUniqueCommonTimeNode(part.Root, timingId);
             if (node.IsNone) return false;
             node.SetUInt32Attribute("dur", durationMilliseconds);
+            ReflowAfterPreviousGroups(ClickGroupOf(node));
             part.MarkEdited();
             return true;
         }
@@ -111,7 +112,9 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode node = FindUniqueCommonTimeNode(part.Root, timingId);
             OfficeXmlNode behavior = node.Parent;
             OfficeXmlNode action = behavior.Parent;
+            OfficeXmlNode clickGroup = ClickGroupOf(node);
             if (RemovePresetEffect(action)) {
+                ReflowAfterPreviousGroups(clickGroup);
                 part.MarkEdited();
                 return true;
             }
@@ -126,13 +129,55 @@ namespace OfficeIMO.PowerPoint {
                 if (common.Is(TimingNamespace, "cTn") && owner.Is(TimingNamespace, "par") &&
                     owner.FirstChild == common && owner.LastChild == common &&
                     HasOnlyTimelineOwnerChildren(common, actionList)) {
+                    OfficeXmlNode ownerList = owner.Parent;
                     RemoveTimingNode(owner);
+                    RemoveEmptyRootChildren(ownerList);
                 } else {
                     RemoveTimingNode(actionList);
                 }
             }
+            ReflowAfterPreviousGroups(clickGroup);
             part.MarkEdited();
             return true;
+        }
+
+        // The list of groups inside the main or interactive sequence click group that holds a timing node.
+        private static OfficeXmlNode ClickGroupOf(OfficeXmlNode node) {
+            for (OfficeXmlNode current = node; current.Exists; current = current.Parent) {
+                OfficeXmlNode sequence = current.Parent.Parent;
+                if (current.Is(TimingNamespace, "par") && sequence.Is(TimingNamespace, "cTn") &&
+                    sequence.Attribute("nodeType") is "mainSeq" or "interactiveSeq") {
+                    return current.Child(TimingNamespace, "cTn").Child(TimingNamespace, "childTnLst");
+                }
+            }
+            return default;
+        }
+
+        // Groups that start after the previous one keep that dependency through duration changes and removals:
+        // each starts where the group before it ends, as PowerPoint lays them out.
+        private static void ReflowAfterPreviousGroups(OfficeXmlNode groups) {
+            if (groups.IsNone || groups.AncestorOrSelf(TimingNamespace, "timing").IsNone) return;
+            OfficeXmlNode previous = default;
+            foreach (OfficeXmlNode group in groups.Children(TimingNamespace, "par")) {
+                OfficeXmlNode first = group.Child(TimingNamespace, "cTn").Child(TimingNamespace, "childTnLst")
+                    .Child(TimingNamespace, "par").Child(TimingNamespace, "cTn");
+                OfficeXmlNode condition = group.Child(TimingNamespace, "cTn").Child(TimingNamespace, "stCondLst")
+                    .Child(TimingNamespace, "cond");
+                if (first.Attribute("nodeType") == "afterEffect" && condition.Exists && condition.Attribute("evt") is null) {
+                    uint delay = previous.Exists ? checked(GroupStart(previous) + GroupLength(previous)) : 0U;
+                    if (condition.UInt32Attribute("delay") != delay) condition.SetUInt32Attribute("delay", delay);
+                }
+                previous = group;
+            }
+        }
+
+        // A root child list must hold at least one timing node, so it goes once its last sequence or action is removed.
+        private static void RemoveEmptyRootChildren(OfficeXmlNode list) {
+            if (list.Is(TimingNamespace, "childTnLst") && list.FirstChild.IsNone &&
+                list.Parent.Attribute("nodeType") == "tmRoot" &&
+                list.Tree?.HasTrailingMarkup(list.Node) != true) {
+                RemoveTimingNode(list);
+            }
         }
 
         // Removes a whole exit or emphasis effect written by AddExitAnimation or AddEmphasisAnimation, with the
@@ -148,7 +193,9 @@ namespace OfficeIMO.PowerPoint {
                 if (!list.Is(TimingNamespace, "childTnLst") || list.FirstChild.Exists) return true;
                 OfficeXmlNode time = list.Parent;
                 if (time.Attribute("nodeType") is "interactiveSeq" or "mainSeq") {
+                    OfficeXmlNode rootChildren = time.Parent.Parent;
                     RemoveTimingNode(time.Parent);
+                    RemoveEmptyRootChildren(rootChildren);
                     return true;
                 }
                 if (time.Attribute("nodeType") is not null || !time.Parent.Is(TimingNamespace, "par")) return true;
