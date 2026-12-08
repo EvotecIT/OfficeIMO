@@ -2,20 +2,20 @@
   "schemaVersion": 1,
   "moduleName": "PSWriteOffice",
   "moduleVersion": "3.6.2",
-  "sourceCommit": "57e6d29988adb8e740f0b16427ab7ee81bea85cc",
-  "packageSourceCommit": "57e6d29988adb8e740f0b16427ab7ee81bea85cc",
+  "sourceCommit": "52aced4c6cf9e16d344a65764c2fbfd435f79f98",
+  "packageSourceCommit": "52aced4c6cf9e16d344a65764c2fbfd435f79f98",
   "components": {
     "manifest": {
-      "bytes": 19674,
-      "sha256": "6990c8aba6e31fa598b4fed32b6d9c2307b3f0314d8f3de7573425364d1a2837"
+      "bytes": 19740,
+      "sha256": "f48da5ea157bda2e36818b6298242b152e105b4d6a26464f79ef1104348fee9f"
     },
     "help": {
-      "bytes": 12406234,
-      "sha256": "5ad72c03be657a43fe857df003f50795e41efb9ecbd556e91415c4bafb239fbf"
+      "bytes": 12458691,
+      "sha256": "543b72677c5fb01b8deb40c8502e6130addc23994682b53d01f0dd0e2fc5b870"
     },
     "metadata": {
-      "bytes": 267434,
-      "sha256": "71254a0ca3dc9c151a322f3dde26b6ae257a6fe07ea816c515914716ea137342"
+      "bytes": 263230,
+      "sha256": "06789838ca952e84192344c951a8884d903346d0dd0323e306a94211d983ce18"
     }
   }
 }

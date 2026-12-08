@@ -13,7 +13,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | Excel | 102 | [Excel automation](/docs/pswriteoffice/excel/) |
 | Word | 80 | [Word automation](/docs/pswriteoffice/word/) |
 | PDF | 77 | [PDF automation](/docs/pswriteoffice/pdf/) |
-| PowerPoint | 54 | [PowerPoint automation](/docs/pswriteoffice/powerpoint/) |
+| PowerPoint | 56 | [PowerPoint automation](/docs/pswriteoffice/powerpoint/) |
 | Markdown | 31 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Visio | 20 | [Visio diagrams](/docs/pswriteoffice/visio/) |
 | Project | 20 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |

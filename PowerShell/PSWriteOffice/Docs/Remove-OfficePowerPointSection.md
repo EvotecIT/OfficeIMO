@@ -15,7 +15,7 @@ Remove-OfficePowerPointSection [-Name] <string> [-Document <PowerPointDocument>]
 ```
 
 ## DESCRIPTION
-The section's slides join the section before it, or the one after it when it's the first. Use -RemoveSlides to delete them with the section.
+The section's slides join the section before it, or the one after it when it's the first. Removing the only section keeps its slides without a section. Use -RemoveSlides to delete them with the section.
 
 ## EXAMPLES
 

@@ -817,8 +817,8 @@
       "synopsis": "Stamps text, images, native canvas content or a PDF page onto existing PDFs.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/AddOfficePdfStampCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/AddOfficePdfStampCommand.cs#L14"
+      "sourceLine": 15,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/AddOfficePdfStampCommand.cs#L15"
     },
     {
       "name": "Add-OfficePdfTable",
@@ -2556,11 +2556,11 @@
     {
       "name": "Get-OfficePrinter",
       "kind": "Cmdlet",
-      "synopsis": "Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.",
+      "synopsis": "Lists system printer queues, or the paper sources or current state of a named queue. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCommand.cs#L17"
+      "sourceLine": 21,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCommand.cs#L21"
     },
     {
       "name": "Get-OfficePrinterCapability",
@@ -2568,8 +2568,8 @@
       "synopsis": "Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCapabilityCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCapabilityCommand.cs#L17"
+      "sourceLine": 18,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCapabilityCommand.cs#L18"
     },
     {
       "name": "Get-OfficePrintJob",
@@ -2577,8 +2577,8 @@
       "synopsis": "Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrintJobCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrintJobCommand.cs#L19"
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrintJobCommand.cs#L20"
     },
     {
       "name": "Get-OfficeProjectAssignment",
@@ -2992,6 +2992,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/MoveOfficePdfPageCommand.cs",
       "sourceLine": 11,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/MoveOfficePdfPageCommand.cs#L11"
+    },
+    {
+      "name": "Move-OfficePowerPointSection",
+      "kind": "Cmdlet",
+      "synopsis": "Moves the first section matching the supplied name, with its slides, to a new position.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/MoveOfficePowerPointSectionCommand.cs",
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/MoveOfficePowerPointSectionCommand.cs#L14"
     },
     {
       "name": "New-OfficeAccess",
@@ -4139,6 +4148,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/RemoveOfficePdfPageCommand.cs#L16"
     },
     {
+      "name": "Remove-OfficePowerPointSection",
+      "kind": "Cmdlet",
+      "synopsis": "Removes the first section matching the supplied name.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/RemoveOfficePowerPointSectionCommand.cs",
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/RemoveOfficePowerPointSectionCommand.cs#L14"
+    },
+    {
       "name": "Remove-OfficePowerPointSlide",
       "kind": "Cmdlet",
       "synopsis": "Removes selected native slides or one-based slide positions.",
@@ -4398,8 +4416,8 @@
         "Send-OfficePdfPrinter"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L28"
+      "sourceLine": 30,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L30"
     },
     {
       "name": "Set-OfficeConfluenceManagedSection",
@@ -5033,8 +5051,8 @@
       "synopsis": "Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/StopOfficePrintJobCommand.cs",
-      "sourceLine": 16,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/StopOfficePrintJobCommand.cs#L16"
+      "sourceLine": 17,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/StopOfficePrintJobCommand.cs#L17"
     },
     {
       "name": "Test-OfficeAccessibility",
