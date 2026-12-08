@@ -493,10 +493,12 @@ Add-Page 'content/docs/formats/index.md' @(
 $cmdletBody = [System.Collections.Generic.List[string]]::new()
 $cmdletBody.Add("PSWriteOffice exports $($exported.Count) cmdlets. They are grouped here by area and by what they do; aliases follow each name. Each cmdlet opens its reference page with syntax, every parameter and examples. Search finds a cmdlet by name, alias or the words in its description.")
 $cmdletBody.Add('')
-$cmdletBody.Add(((@($families.Values | ForEach-Object { "[$($_.title)](#$($_.id))" })) -join ' · '))
+# Headings get their anchor from the title the way the site renderer slugs it.
+function Get-HeadingAnchor([string] $Title) { ($Title.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-') }
+$cmdletBody.Add(((@($families.Values | ForEach-Object { "[$($_.title)](#$(Get-HeadingAnchor $_.title))" })) -join ' · '))
 $cmdletBody.Add('')
 foreach ($family in $families.Values) {
-    $cmdletBody.Add("## $($family.title) {#$($family.id)}")
+    $cmdletBody.Add("## $($family.title)")
     $cmdletBody.Add('')
     $cmdletBody.Add("$(ConvertTo-TableText $family.description) [All $($family.title) cmdlets and APIs](/docs/formats/$($formatOfFamily[$family.id])/).")
     $cmdletBody.Add('')

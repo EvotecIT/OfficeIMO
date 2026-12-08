@@ -9,9 +9,9 @@ order: 4
 
 PSWriteOffice exports 540 cmdlets. They are grouped here by area and by what they do; aliases follow each name. Each cmdlet opens its reference page with syntax, every parameter and examples. Search finds a cmdlet by name, alias or the words in its description.
 
-[Word](#word) · [Excel](#excel) · [PowerPoint](#powerpoint) · [PDF](#pdf) · [Cross-format operations](#conversion) · [Reader, extraction, and OCR](#reader) · [Archives](#archives) · [Before sharing](#before-sharing) · [Printing](#printing) · [Notebooks](#notebooks) · [Visio](#visio) · [Project](#project) · [Access](#access) · [Markdown](#markdown) · [HTML](#html) · [RTF](#rtf) · [OpenDocument](#open-document) · [Email](#email) · [EPUB](#epub) · [AsciiDoc and LaTeX](#asciidoc-latex) · [OneNote and iWork](#onenote-iwork) · [CSV](#csv) · [YAML](#yaml) · [TOML](#toml) · [Confluence Cloud](#confluence) · [Google Docs and Sheets](#google-workspace)
+[Word](#word) · [Excel](#excel) · [PowerPoint](#powerpoint) · [PDF](#pdf) · [Cross-format operations](#cross-format-operations) · [Reader, extraction, and OCR](#reader-extraction-and-ocr) · [Archives](#archives) · [Before sharing](#before-sharing) · [Printing](#printing) · [Notebooks](#notebooks) · [Visio](#visio) · [Project](#project) · [Access](#access) · [Markdown](#markdown) · [HTML](#html) · [RTF](#rtf) · [OpenDocument](#opendocument) · [Email](#email) · [EPUB](#epub) · [AsciiDoc and LaTeX](#asciidoc-and-latex) · [OneNote and iWork](#onenote-and-iwork) · [CSV](#csv) · [YAML](#yaml) · [TOML](#toml) · [Confluence Cloud](#confluence-cloud) · [Google Docs and Sheets](#google-docs-and-sheets)
 
-## Word {#word}
+## Word
 
 Create, read and update DOC and DOCX documents: sections, paragraphs, lists, tables, headers and footers, fields, content controls, charts, review and revisions, mail merge, and conversion settings. [All Word cmdlets and APIs](/docs/formats/word/).
 
@@ -98,7 +98,7 @@ Create, read and update DOC and DOCX documents: sections, paragraphs, lists, tab
 | Settings for other commands | [`New-OfficeWordPdfOptions`](/api/powershell/new-officewordpdfoptions/) |  | Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument. |
 | Settings for other commands | [`New-OfficeWordRevisionFilter`](/api/powershell/new-officewordrevisionfilter/) |  | Creates a discoverable Word revision filter for Resolve-OfficeWordRevision. |
 
-## Excel {#excel}
+## Excel
 
 Build, read and update XLS and XLSX workbooks: sheets, tables, charts, pivots, slicers, validation, comments, templates, page setup, import and export, and conversion settings. [All Excel cmdlets and APIs](/docs/formats/excel/).
 
@@ -207,7 +207,7 @@ Build, read and update XLS and XLSX workbooks: sheets, tables, charts, pivots, s
 | Settings for other commands | [`New-OfficeExcelSaveOptions`](/api/powershell/new-officeexcelsaveoptions/) |  | Creates native workbook save settings. |
 | Settings for other commands | [`New-OfficeExcelTestOptions`](/api/powershell/new-officeexceltestoptions/) |  | Creates Excel checks for Test-OfficeDocument: capability preflight and package validation. |
 
-## PowerPoint {#powerpoint}
+## PowerPoint
 
 Compose, inspect and update presentations: slides, sections, layouts, placeholders, shapes, charts, tables, notes and themes, with slide import and conversion settings. [All PowerPoint cmdlets and APIs](/docs/formats/powerpoint/).
 
@@ -268,7 +268,7 @@ Compose, inspect and update presentations: slides, sections, layouts, placeholde
 | Settings for other commands | [`New-OfficePowerPointOpenDocumentOptions`](/api/powershell/new-officepowerpointopendocumentoptions/) |  | Creates PowerPoint/OpenDocument conversion settings. |
 | Settings for other commands | [`New-OfficePowerPointPdfOptions`](/api/powershell/new-officepowerpointpdfoptions/) |  | Creates native PowerPoint-to-PDF options for Convert-OfficeDocument. |
 
-## PDF {#pdf}
+## PDF
 
 Author PDFs, read text, fonts, images and forms, edit pages, fill forms, annotate, sign, redact, add an OCR text layer, optimize, and check compliance. [All PDF cmdlets and APIs](/docs/formats/pdf/).
 
@@ -352,7 +352,7 @@ Author PDFs, read text, fonts, images and forms, edit pages, fill forms, annotat
 | Settings for other commands | [`New-OfficePdfWordOptions`](/api/powershell/new-officepdfwordoptions/) |  | Creates discoverable PDF-to-Word reconstruction settings. |
 | Settings for other commands | [`New-OfficeTextPdfOptions`](/api/powershell/new-officetextpdfoptions/) |  | Creates literal text decoding and PDF layout settings for Convert-OfficeDocument -To Pdf. |
 
-## Cross-format operations {#conversion}
+## Cross-format operations
 
 Convert, compare, merge, split, validate, repair, protect and render documents of any supported format, inspect what a file contains, and list what this installation can read and write. [All Cross-format operations cmdlets and APIs](/docs/formats/cross-format/).
 
@@ -373,7 +373,7 @@ Convert, compare, merge, split, validate, repair, protect and render documents o
 | Validate, protect and compare | [`Test-OfficeDocument`](/api/powershell/test-officedocument/) |  | Validates native document structure, schema, security, accessibility or compliance without changing the input. |
 | Validate, protect and compare | [`Unprotect-OfficeDocument`](/api/powershell/unprotect-officedocument/) |  | Removes native package encryption or selected editing restrictions. |
 
-## Reader, extraction, and OCR {#reader}
+## Reader, extraction, and OCR
 
 Read any supported document into one normalized model, search folders, split content into chunks and hierarchies, extract media, tables and visuals, and configure OCR. [All Reader, extraction, and OCR cmdlets and APIs](/docs/formats/reader/).
 
@@ -387,7 +387,7 @@ Read any supported document into one normalized model, search folders, split con
 | Settings for other commands | [`New-OfficeDocumentReaderOptions`](/api/powershell/new-officedocumentreaderoptions/) |  | Creates common read, detection, package and folder policies for document readers. |
 | Settings for other commands | [`New-OfficeOcrOptions`](/api/powershell/new-officeocroptions/) |  | Creates OCR settings without starting a provider or downloading language data. |
 
-## Archives {#archives}
+## Archives
 
 List archive members in source order, verify selected payloads, and extract verified files to a new directory. [All Archives cmdlets and APIs](/docs/formats/archives/).
 
@@ -396,7 +396,7 @@ List archive members in source order, verify selected payloads, and extract veri
 | Read and inspect | [`Get-OfficeArchive`](/api/powershell/get-officearchive/) |  | Lists archive members or runs the available integrity checks on their payloads. |
 | Extract files | [`Expand-OfficeArchive`](/api/powershell/expand-officearchive/) |  | Extracts verified archive members to a new or empty directory. |
 
-## Before sharing {#before-sharing}
+## Before sharing
 
 Find and remove comments, authors, hidden content and image metadata, check Content Credentials and AI labels, and check Word, Excel and PowerPoint accessibility before a file leaves your team. [All Before sharing cmdlets and APIs](/docs/formats/cross-format/).
 
@@ -409,7 +409,7 @@ Find and remove comments, authors, hidden content and image metadata, check Cont
 | Settings for other commands | [`New-OfficeDocumentProvenanceOptions`](/api/powershell/new-officedocumentprovenanceoptions/) |  | Creates structural, Unicode integrity and optional content-credential verification policy. |
 | Settings for other commands | [`New-OfficeHiddenDataOptions`](/api/powershell/new-officehiddendataoptions/) |  | Chooses which hidden data Remove-OfficeHiddenData and Optimize-OfficePdf -Sanitize remove. |
 
-## Printing {#printing}
+## Printing
 
 Print any document OfficeIMO can turn into PDF on a named printer queue or IPP printer, read printer capabilities, and follow or cancel jobs. Requires PowerShell 7.6 or newer. [All Printing cmdlets and APIs](/docs/formats/pdf/).
 
@@ -421,7 +421,7 @@ Print any document OfficeIMO can turn into PDF on a named printer queue or IPP p
 | Edit and organize | [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) |  | Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer. |
 | Convert, export and publish | [`Send-OfficePrinter`](/api/powershell/send-officeprinter/) | Send-OfficePdfPrinter | Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
 
-## Notebooks {#notebooks}
+## Notebooks
 
 Open, edit and export Jupyter notebooks and saved results. [All Notebooks cmdlets and APIs](/docs/formats/cross-format/).
 
@@ -442,7 +442,7 @@ Open, edit and export Jupyter notebooks and saved results. [All Notebooks cmdlet
 | Edit and organize | [`Set-OfficeNotebookCell`](/api/powershell/set-officenotebookcell/) |  | Updates cell text or a saved code-cell execution count without running code. |
 | Convert, export and publish | [`Export-OfficeNotebook`](/api/powershell/export-officenotebook/) |  | Exports a live notebook or a selected saved structured output, returning the conversion report. |
 
-## Visio {#visio}
+## Visio
 
 Create and update VSDX diagrams with shapes, connectors, containers and pages, use built-in or imported stencils, and turn visual definitions into editable diagrams. [All Visio cmdlets and APIs](/docs/formats/visio/).
 
@@ -469,7 +469,7 @@ Create and update VSDX diagrams with shapes, connectors, containers and pages, u
 | Convert, export and publish | [`Export-OfficeVisioVisual`](/api/powershell/export-officevisiovisual/) |  | Exports CFX semantic visual-artifact input as a native editable VSDX diagram. |
 | Settings for other commands | [`New-OfficeVisioImageOptions`](/api/powershell/new-officevisioimageoptions/) |  | Creates discoverable page and rendering settings for Export-OfficeVisioImage. |
 
-## Project {#project}
+## Project
 
 Create and schedule tasks, resources, assignments and dependencies, read existing plans, exchange mapped tables, export reports, and save native or XML projects. [All Project cmdlets and APIs](/docs/formats/project-access/).
 
@@ -496,7 +496,7 @@ Create and schedule tasks, resources, assignments and dependencies, read existin
 | Convert, export and publish | [`Export-OfficeProjectReport`](/api/powershell/export-officeprojectreport/) |  | Exports a captured Project report through the shared PDF, HTML, Word, Excel or PowerPoint adapters. |
 | Settings for other commands | [`New-OfficeProjectViewOptions`](/api/powershell/new-officeprojectviewoptions/) |  | Creates selection, timescale and page settings for Get-OfficeProjectView -Options. |
 
-## Access {#access}
+## Access
 
 Read native database schemas and rows, and create table databases from PowerShell objects without ACE or COM. [All Access cmdlets and APIs](/docs/formats/project-access/).
 
@@ -512,7 +512,7 @@ Read native database schemas and rows, and create table databases from PowerShel
 | Read and inspect | [`Get-OfficeAccessRow`](/api/powershell/get-officeaccessrow/) |  | Streams native or modeled table rows as PowerShell objects. |
 | Read and inspect | [`Get-OfficeAccessTable`](/api/powershell/get-officeaccesstable/) |  | Lists native table definitions and schema without executing their content. |
 
-## Markdown {#markdown}
+## Markdown
 
 Compose Markdown from typed blocks, parse documents into headings, tables, front matter and an object tree, and set how Markdown converts to Word, HTML, PDF, PowerPoint and RTF. [All Markdown cmdlets and APIs](/docs/formats/markdown-html/).
 
@@ -550,7 +550,7 @@ Compose Markdown from typed blocks, parse documents into headings, tables, front
 | Settings for other commands | [`New-OfficeMarkdownRtfOptions`](/api/powershell/new-officemarkdownrtfoptions/) |  | Creates native MarkdownRtfExportOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeMarkdownWordOptions`](/api/powershell/new-officemarkdownwordoptions/) |  | Creates native Markdown-to-Word settings, including an engine-owned template path. |
 
-## HTML {#html}
+## HTML
 
 Set how HTML is parsed, trusted and laid out when it converts to Word, PDF, Markdown or RTF, or when it is rendered to images. [All HTML cmdlets and APIs](/docs/formats/markdown-html/).
 
@@ -563,7 +563,7 @@ Set how HTML is parsed, trusted and laid out when it converts to Word, PDF, Mark
 | Settings for other commands | [`New-OfficeHtmlRtfOptions`](/api/powershell/new-officehtmlrtfoptions/) |  | Creates native HTML/CSS import settings for the HTML-to-Word-to-RTF route. |
 | Settings for other commands | [`New-OfficeHtmlWordOptions`](/api/powershell/new-officehtmlwordoptions/) |  | Creates native HTML-to-Word options for Convert-OfficeDocument. |
 
-## RTF {#rtf}
+## RTF
 
 Create, open, edit and save Rich Text Format documents, and set how RTF converts to HTML, Markdown and PDF. [All RTF cmdlets and APIs](/docs/formats/open-formats/).
 
@@ -579,7 +579,7 @@ Create, open, edit and save Rich Text Format documents, and set how RTF converts
 | Settings for other commands | [`New-OfficeRtfMarkdownOptions`](/api/powershell/new-officertfmarkdownoptions/) |  | Creates native RtfMarkdownExportOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeRtfPdfOptions`](/api/powershell/new-officertfpdfoptions/) |  | Creates discoverable RTF-to-PDF conversion options for Convert-OfficeDocument -To Pdf. |
 
-## OpenDocument {#open-document}
+## OpenDocument
 
 Create, open, edit and save ODT text documents, ODS spreadsheets and ODP presentations. [All OpenDocument cmdlets and APIs](/docs/formats/open-formats/).
 
@@ -597,7 +597,7 @@ Create, open, edit and save ODT text documents, ODS spreadsheets and ODP present
 | Edit and organize | [`Set-OfficeOpenDocumentCell`](/api/powershell/set-officeopendocumentcell/) | OpenDocumentCell | Sets a typed zero-based cell value in an OpenDocument spreadsheet. |
 | Settings for other commands | [`New-OfficeOpenDocumentSaveOptions`](/api/powershell/new-officeopendocumentsaveoptions/) |  | Creates native OdfSaveOptions settings for document operations. |
 
-## Email {#email}
+## Email
 
 Read and write EML, EMLX, MSG and TNEF messages and mbox mailboxes, with reader and writer settings and fidelity diagnostics. [All Email cmdlets and APIs](/docs/formats/email/).
 
@@ -616,7 +616,7 @@ Read and write EML, EMLX, MSG and TNEF messages and mbox mailboxes, with reader 
 | Settings for other commands | [`New-OfficeEmailStoreReaderOptions`](/api/powershell/new-officeemailstorereaderoptions/) |  | Creates bounded email-store reader settings without requiring .NET constructor syntax. |
 | Settings for other commands | [`New-OfficeEmailWriterOptions`](/api/powershell/new-officeemailwriteroptions/) |  | Creates deterministic email writer settings through ordinary PowerShell parameters. |
 
-## EPUB {#epub}
+## EPUB
 
 Create EPUB publications from chapters, resources and metadata, read existing chapters, and save the package. [All EPUB cmdlets and APIs](/docs/formats/project-access/).
 
@@ -631,7 +631,7 @@ Create EPUB publications from chapters, resources and metadata, read existing ch
 | Read and inspect | [`Get-OfficeEpubChapter`](/api/powershell/get-officeepubchapter/) |  | Projects chapters to searchable PowerShell objects. |
 | Edit and organize | [`Set-OfficeEpubMetadata`](/api/powershell/set-officeepubmetadata/) |  | Updates the primary title, language or creator through the package model. |
 
-## AsciiDoc and LaTeX {#asciidoc-latex}
+## AsciiDoc and LaTeX
 
 Parse AsciiDoc and LaTeX files or strings into the shared document model, then save them or convert them with the cross-format operations. [All AsciiDoc and LaTeX cmdlets and APIs](/docs/formats/markdown-html/).
 
@@ -644,7 +644,7 @@ Parse AsciiDoc and LaTeX files or strings into the shared document model, then s
 | Settings for other commands | [`New-OfficeAsciiDocReadOptions`](/api/powershell/new-officeasciidocreadoptions/) |  | Creates native AsciiDocParseOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeLatexReadOptions`](/api/powershell/new-officelatexreadoptions/) |  | Creates native LatexParseOptions settings for document operations. |
 
-## OneNote and iWork {#onenote-iwork}
+## OneNote and iWork
 
 Read offline OneNote sections and notebooks, and Apple Pages, Numbers and Keynote packages, without OneNote or iWork installed. [All OneNote and iWork cmdlets and APIs](/docs/formats/open-formats/).
 
@@ -656,7 +656,7 @@ Read offline OneNote sections and notebooks, and Apple Pages, Numbers and Keynot
 | Settings for other commands | [`New-OfficeOneNoteNotebookOptions`](/api/powershell/new-officeonenotenotebookoptions/) |  | Creates native OneNoteNotebookReaderOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeOneNoteReadOptions`](/api/powershell/new-officeonenotereadoptions/) |  | Creates native OneNoteLoadOptions settings for document operations. |
 
-## CSV {#csv}
+## CSV
 
 Import, export and convert delimited data with explicit quoting, encoding and formula-injection rules. [All CSV cmdlets and APIs](/docs/formats/data-formats/).
 
@@ -667,7 +667,7 @@ Import, export and convert delimited data with explicit quoting, encoding and fo
 | Convert, export and publish | [`ConvertTo-OfficeCsv`](/api/powershell/convertto-officecsv/) |  | Converts objects or a CSV document into CSV text. |
 | Convert, export and publish | [`Export-OfficeCsv`](/api/powershell/export-officecsv/) |  | Exports objects or a CSV document to a CSV file. |
 
-## YAML {#yaml}
+## YAML
 
 Edit YAML files without losing comments or layout, merge overlays, validate, and convert between YAML and objects. [All YAML cmdlets and APIs](/docs/formats/data-formats/).
 
@@ -687,7 +687,7 @@ Edit YAML files without losing comments or layout, merge overlays, validate, and
 | Convert, export and publish | [`Export-OfficeYaml`](/api/powershell/export-officeyaml/) |  | Writes PowerShell objects to a YAML file; the file form of ConvertTo-OfficeYaml. |
 | Validate, protect and compare | [`Test-OfficeYaml`](/api/powershell/test-officeyaml/) |  | Tests whether YAML files or text load, without changing them. |
 
-## TOML {#toml}
+## TOML
 
 Edit TOML files without losing comments or layout, and read and write TOML configuration and lock files as PowerShell objects. [All TOML cmdlets and APIs](/docs/formats/data-formats/).
 
@@ -707,7 +707,7 @@ Edit TOML files without losing comments or layout, and read and write TOML confi
 | Convert, export and publish | [`Export-OfficeToml`](/api/powershell/export-officetoml/) |  | Writes PowerShell objects to a TOML file; the file form of ConvertTo-OfficeToml. |
 | Validate, protect and compare | [`Test-OfficeToml`](/api/powershell/test-officetoml/) |  | Tests whether TOML files or text load, without changing them. |
 
-## Confluence Cloud {#confluence}
+## Confluence Cloud
 
 Plan and publish pages, read and remove them, preserve managed sections, and list, upload or download attachments. [All Confluence Cloud cmdlets and APIs](/docs/formats/cross-format/).
 
@@ -721,7 +721,7 @@ Plan and publish pages, read and remove them, preserve managed sections, and lis
 | Convert, export and publish | [`Publish-OfficeConfluencePage`](/api/powershell/publish-officeconfluencepage/) |  | Plans, creates, or updates a Confluence Cloud page. |
 | Convert, export and publish | [`Send-OfficeConfluenceAttachment`](/api/powershell/send-officeconfluenceattachment/) |  | Uploads or versions a Confluence page attachment. |
 
-## Google Docs and Sheets {#google-workspace}
+## Google Docs and Sheets
 
 Sign in with a service account, then plan or export Word documents to Google Docs and Excel workbooks to Google Sheets. [All Google Docs and Sheets cmdlets and APIs](/docs/formats/cross-format/).
 
