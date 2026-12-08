@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2 and Unix compress as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, xz, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2 and Unix compress as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, xz, lzip, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -293,6 +293,8 @@ Both readers stream the decoded payload through a sliding dictionary and fixed w
 
 `XzArchive.Compress` and `CreateWriter` write a deterministic xz stream with a CRC-32 Block Check. Nonempty input uses one Block and keeps the dictionary across its LZMA2 chunks. The levels use dictionaries of 64 KiB, 1 MiB, 8 MiB, 32 MiB and 64 MiB from Fastest through Smallest. The higher levels use a binary-tree match finder and bounded minimum-cost parsing. The 7z writer uses the same encoder for LZMA and LZMA2 folders. Empty input produces a valid zero-Block stream. Both APIs support nonseekable destinations. Dispose the stream from `CreateWriter` to append its Index and Footer.
 
+`LzipArchive.Compress` and `CreateWriter` write one lzip member with the same LZMA encoder (literal context 3, position bits 2), an end-of-stream marker and the CRC-32, data size and member size trailer. The dictionary size follows the level, as for xz. The output is the same for the same input and level on every target framework and OS, and `lzip -t` accepts it. Dispose the stream from `CreateWriter` to write the end marker and trailer.
+
 ## Read ZIP content in memory
 
 `ReadFiles` on an inspection returns complete selected files after validating their lengths, framing and checksums, for every supported format. It creates no filesystem output and executes no content.
@@ -346,9 +348,26 @@ A missing password, or one that fails the member's password check, raises `Archi
 
 For metadata selection with ingestion warnings, call `Traverse` with `ArchiveTraversalOptions` on any inspection. Traversal skips individual entries with a warning for unsafe paths, depth, size and compression ratio, stops at the selected-count and combined-size limits, and does not read member contents. Read the accepted members with `OpenRead`, `ReadMembers` or `ReadFiles`.
 
-Configured quota exhaustion throws `OfficeIMO.OfficeInspectionResourceLimitException` with `Owner = "archives"`, the stable limit property or parameter name in `LimitName`, and its effective `Maximum`. This includes `maxSelectedBytes` for a batch and fixed MSI compound ceilings (`MaxDirectoryRecords` and `MaxStorageStreamCount`). A reduced native remaining allowance can report zero; an array-backed read reports the smaller of its requested byte limit and `Int32.MaxValue`. Native structured failures remain in `InnerException`. Catch this type separately when resource failures must stop a larger operation. `ArchiveCorruptionException` means malformed, inconsistent or unsafe content; `ArchivePasswordException` a missing or wrong password; `NotSupportedException` an unsupported source profile. All three derive from `IOException`. Quota failures preserve extraction rollback. Inspection stream overloads restore the caller’s position.
+Configured quota exhaustion throws `OfficeIMO.OfficeInspectionResourceLimitException` with `Owner = "archives"`, the stable limit property or parameter name in `LimitName`, and its effective `Maximum`. This includes `maxSelectedBytes` for a batch and fixed MSI compound ceilings (`MaxDirectoryRecords` and `MaxStorageStreamCount`). A reduced native remaining allowance can report zero; an array-backed read reports the smaller of its requested byte limit and `Int32.MaxValue`. Native structured failures remain in `InnerException`. Catch this type separately when resource failures must stop a larger operation. `ArchiveCorruptionException` means malformed, inconsistent or unsafe content; when the failing structure is known, `Format` names the container or codec and `Offset` gives its byte position in the input (ZIP, 7z, CAB, TAR, gzip and the stream codecs report it); `ArchivePasswordException` a missing or wrong password; `NotSupportedException` an unsupported source profile. All three derive from `IOException`. Quota failures preserve extraction rollback. Inspection stream overloads restore the caller’s position.
 
 Set `MaxCompressionRatio` on inspection or extraction options to stop an operation whose decoded output grows beyond that multiple of the compressed input it has read. It is off by default and applies to the whole operation; `ArchiveTraversalOptions.MaxCompressionRatio` skips individual members by their declared sizes instead.
+
+## Recover members from a damaged ZIP
+
+```csharp
+using (var damaged = File.OpenRead("damaged.zip"))
+using (var repaired = File.Create("repaired.zip")) {
+    ZipRecoveryReport report = ZipArchiveRecovery.Recover(damaged, repaired);
+    foreach (ZipSkippedRange range in report.SkippedRanges)
+        Console.WriteLine($"Skipped {range.Length} bytes at {range.Offset}: {range.Reason}");
+}
+```
+
+Inspection and extraction never guess past damage. `ZipArchiveRecovery.Recover` is the opt-in path for a ZIP whose central directory is missing or unusable, or whose members are partly corrupt. It scans for local headers and keeps a member only when its stored or Deflate payload decodes completely and matches its CRC-32; sizes can come from the local header, a ZIP64 extra field or, for Deflate, a data descriptor. Recovered members are written to a new deterministic ZIP with their local-header times, so the result passes the normal checks. The report lists every recovered member with its input offset and every other input range with the reason it was skipped, such as a CRC mismatch, an encrypted member or the original central directory. Extraction limits apply to the scan.
+
+## Compute checksums
+
+`Crc32`, `Crc32C`, `Crc64` (ECMA-182, as in xz), `Adler32`, `XxHash32` and `XxHash64` in `OfficeIMO.Archives.Compression` share one shape: `Append` data incrementally, `GetCurrentHash` at any point, `Reset` to start again, or the static `Hash` for one buffer. They are the implementations the archive readers and writers use, with hardware CRC instructions where the platform has them.
 
 ## Verify, copy and budget related containers
 
@@ -410,7 +429,12 @@ Use `ArchiveCompression.Lz4` for .tar.lz4
 and `ArchiveCompression.Xz` for .tar.xz. Every writer derives from `ArchiveWriter`, so ZIP, TAR, 7z, CAB, ar
 and cpio share `Add`, `AddFile`, `AddDirectory` and `Finish`. An empty .tar.xz still contains the
 TAR end records and record padding inside one xz Block.
+Use `ArchiveCompression.Lzip` for .tar.lz.
 The Zstandard and LZ4 writers emit bounded, checksummed frames.
+
+Set `SevenZipArchiveWriterOptions.CompressHeader` to store the 7z header as an
+LZMA-encoded header, as 7-Zip does by default. Archives with many members or long
+shared path prefixes get noticeably smaller; the output stays deterministic.
 
 ## Read and extract RAR5 archives
 
