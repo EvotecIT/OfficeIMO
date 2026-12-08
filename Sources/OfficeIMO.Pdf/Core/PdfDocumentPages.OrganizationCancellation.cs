@@ -45,17 +45,17 @@ public sealed partial class PdfDocumentPages {
     }
 
     /// <summary>Reorders the selected pages with cancellation through selection, rewriting, and output adoption.</summary>
-    public PdfDocument Reorder(PdfPageSelection selection, CancellationToken cancellationToken) {
+    public PdfPageRewriteResult Reorder(PdfPageSelection selection, CancellationToken cancellationToken) {
         Guard.NotNull(selection, nameof(selection));
         return Reorder(selection, _document.ReadOptions, cancellationToken);
     }
 
     /// <summary>Reorders pages resolved by a document-relative selector with cooperative cancellation.</summary>
-    public PdfDocument Reorder(OfficePageSelector selector, CancellationToken cancellationToken) =>
+    public PdfPageRewriteResult Reorder(OfficePageSelector selector, CancellationToken cancellationToken) =>
         Reorder(ResolveSelector(selector, _document.ReadOptions, cancellationToken), _document.ReadOptions, cancellationToken);
 
     /// <summary>Reorders parsed page ranges with cooperative cancellation.</summary>
-    public PdfDocument Reorder(string pageRanges, CancellationToken cancellationToken) {
+    public PdfPageRewriteResult Reorder(string pageRanges, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         return Reorder(PdfPageSelection.Parse(pageRanges), _document.ReadOptions, cancellationToken);
     }
@@ -64,21 +64,21 @@ public sealed partial class PdfDocumentPages {
     internal PdfOperationResult<PdfDocument> ReorderResult(PdfPageSelection selection, CancellationToken cancellationToken, PdfLoadOptions? options = null) {
         PdfLoadOptions effective = options ?? _document.ReadOptions;
         return _document.TryMutationOperation("Reorder pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages,
-            () => Reorder(selection, effective, cancellationToken), effective, cancellationToken: cancellationToken);
+            () => Reorder(selection, effective, cancellationToken).ToDocument(), effective, cancellationToken: cancellationToken);
     }
 
     /// <summary>Reports the reorder operation while propagating cancellation as an exception.</summary>
     internal PdfOperationResult<PdfDocument> ReorderResult(OfficePageSelector selector, CancellationToken cancellationToken, PdfLoadOptions? options = null) {
         PdfLoadOptions effective = options ?? _document.ReadOptions;
         return _document.TryMutationOperation("Reorder pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages,
-            () => Reorder(ResolveSelector(selector, effective, cancellationToken), effective, cancellationToken), effective, cancellationToken: cancellationToken);
+            () => Reorder(ResolveSelector(selector, effective, cancellationToken), effective, cancellationToken).ToDocument(), effective, cancellationToken: cancellationToken);
     }
 
     /// <summary>Reports the reorder operation while propagating cancellation as an exception.</summary>
     internal PdfOperationResult<PdfDocument> ReorderResult(string pageRanges, CancellationToken cancellationToken, PdfLoadOptions? options = null) {
         PdfLoadOptions effective = options ?? _document.ReadOptions;
         return _document.TryMutationOperation("Reorder pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages,
-            () => Reorder(PdfPageSelection.Parse(pageRanges), effective, cancellationToken), effective, cancellationToken: cancellationToken);
+            () => Reorder(PdfPageSelection.Parse(pageRanges), effective, cancellationToken).ToDocument(), effective, cancellationToken: cancellationToken);
     }
 
     /// <summary>Duplicates the selected pages with cancellation through selection, rewriting, and output adoption.</summary>
@@ -237,15 +237,6 @@ public sealed partial class PdfDocumentPages {
         _document.ApplyMutation(input => PdfPageEditor.CropAndTranslatePages(input, left, bottom, right, top, _document.ReadOptions, cancellationToken, PdfPageSelection.ToPageNumbers(selection)),
             cancellationToken: cancellationToken);
 
-    /// <summary>Reorders pages and reports object remapping with cooperative cancellation.</summary>
-    public PdfPageRewriteResult ReorderWithMapping(PdfPageSelection order, CancellationToken cancellationToken = default) {
-        Guard.NotNull(order, nameof(order));
-        byte[] input = _document.GetBytesForOperation(cancellationToken);
-        var result = PdfPageEditor.ReorderPagesWithMapping(input, _document.ReadOptions, PdfPageSelection.ToPageNumbers(order), cancellationToken);
-        PdfDocument rewritten = _document.WithBytes(input, result.Bytes, cancellationToken: cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        return new PdfPageRewriteResult(result.Bytes, result.Map, rewritten.ReadOptions);
-    }
     /// <summary>Sets the media box while observing cancellation.</summary>
     public PdfDocument SetMediaBox(double left, double bottom, double right, double top, PdfPageSelection? selection, CancellationToken cancellationToken = default) =>
         SetPageBox(PdfPageBoundaryBox.MediaBox, left, bottom, right, top, selection, cancellationToken);

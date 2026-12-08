@@ -42,7 +42,7 @@ Build-Module -ModuleName 'PSWriteOffice' -Path "$PSScriptRoot/../.." -RunMode $R
         # ID used to uniquely identify this module
         GUID                   = 'd75a279d-30c2-4c2d-ae0d-12f1f3bf4d39'
         # Version number of this module.
-        ModuleVersion          = if ($IncludePackages) { '3.6.X' } else {
+        ModuleVersion          = if ($IncludePackages) { '4.0.X' } else {
             (Import-PowerShellDataFile "$PSScriptRoot/../PSWriteOffice.psd1").ModuleVersion
         }
         # Author of this module

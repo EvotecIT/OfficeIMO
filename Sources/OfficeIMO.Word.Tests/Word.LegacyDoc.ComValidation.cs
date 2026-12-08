@@ -450,14 +450,21 @@ namespace OfficeIMO.Tests {
         [SupportedOSPlatform("windows")]
 #endif
         private static object CreateWordComApplication() {
+            object word = ActivateWordComApplication();
+            ConfigureWordComApplication(word);
+            return word;
+        }
+
+        private static object ActivateWordComApplication() {
             var wordType = Type.GetTypeFromProgID("Word.Application")
                 ?? throw new InvalidOperationException("Word COM automation is not available.");
-            object word = Activator.CreateInstance(wordType)
+            return Activator.CreateInstance(wordType)
                 ?? throw new InvalidOperationException("Failed to create Word COM automation instance.");
+        }
 
+        private static void ConfigureWordComApplication(object word) {
             SetComProperty(word, "DisplayAlerts", 0);
             SetComProperty(word, "Visible", false);
-            return word;
         }
 
         private static void AddWordComParagraph(object selection, string text, Action<object>? configure = null) {

@@ -30,11 +30,23 @@ namespace OfficeIMO.Word.Html {
                 return true;
             }
 
-            if (!commentMap.TryGetValue(commentId!, out var number)) {
+            // Word anchors a reply beside its parent; the thread is listed once, under its root comment. The first
+            // thread member whose reference is met anchors the thread, whether it is the root (the usual case) or a
+            // reply (when the root's reference was removed or comes later). Further references to that member
+            // repeat the anchor; references to the thread's other members are skipped.
+            WordComment root = ResolveCommentThreadRoot(comment, commentsById);
+            if (!commentMap.TryGetValue(commentId!, out int number)) {
+                if (comments.Any(entry => ReferenceEquals(entry.Comment, root))) {
+                    return true;
+                }
+
                 number = comments.Count + 1;
                 commentMap[commentId!] = number;
-                comments.Add((number, comment));
+                comments.Add((number, root));
             }
+
+            comment = root;
+            commentId = root.Id ?? commentId;
 
             var sup = CreateOutputElement(htmlDoc, "sup");
             var anchor = CreateOutputElement(htmlDoc, "a");
@@ -49,6 +61,20 @@ namespace OfficeIMO.Word.Html {
             sup.AppendChild(anchor);
             nodes.Add(sup);
             return true;
+        }
+
+        private static WordComment ResolveCommentThreadRoot(WordComment comment, Dictionary<string, WordComment> commentsById) {
+            var visited = new HashSet<WordComment>();
+            WordComment current = comment;
+            while (visited.Add(current) && !string.IsNullOrEmpty(current.ParentParaId)) {
+                string parentParaId = current.ParentParaId!;
+                WordComment? parent = commentsById.Values.FirstOrDefault(candidate =>
+                    string.Equals(candidate.ParaId, parentParaId, StringComparison.Ordinal));
+                if (parent == null || visited.Contains(parent)) break;
+                current = parent;
+            }
+
+            return current;
         }
 
         private static void AppendComments(

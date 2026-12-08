@@ -11,7 +11,7 @@ public class WordRtfWorkflowTests {
         RtfDocument template = RtfDocument.Create();
         template.AddParagraph("Dear ").AddField("MERGEFIELD Name").AddText("recipient");
 
-        RtfWordWorkflowResult<WordMailMergeTemplateInspection> result = template.MailMergeResult(
+        RtfWordWorkflowResult<WordMailMergeTemplateInspection> result = template.MailMerge(
             new Dictionary<string, string> { ["Name"] = "Ada" });
 
         Assert.True(result.WorkflowResult.IsValid);
@@ -27,7 +27,7 @@ public class WordRtfWorkflowTests {
         paragraph.AddText("Hello ").Bold();
         paragraph.AddText("World").Italic();
 
-        RtfWordWorkflowResult<int> result = document.FindAndReplaceResult("Hello World", "Goodbye");
+        RtfWordWorkflowResult<int> result = document.FindAndReplace("Hello World", "Goodbye");
 
         Assert.Equal(1, result.WorkflowResult);
         Assert.Contains("Goodbye", PlainText(result.Document), StringComparison.Ordinal);
@@ -39,7 +39,7 @@ public class WordRtfWorkflowTests {
         document.Properties.Title = "Quarterly report";
         document.AddParagraph().AddField("TITLE").AddText("old title");
 
-        RtfWordWorkflowResult<WordFieldUpdateReport> result = document.UpdateFieldsResult();
+        RtfWordWorkflowResult<WordFieldUpdateReport> result = document.UpdateFields();
 
         Assert.Equal(1, result.WorkflowResult.UpdatedCount);
         Assert.Contains("Quarterly report", PlainText(result.Document), StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public class WordRtfWorkflowTests {
         RtfDocument source = RtfDocument.Create();
         source.AddParagraph("Second");
 
-        RtfWordWorkflowResult<int> result = destination.MergeResult(source);
+        RtfWordWorkflowResult<int> result = destination.Merge(source);
 
         Assert.Equal(1, result.WorkflowResult);
         Assert.Contains("First", PlainText(result.Document), StringComparison.Ordinal);
@@ -67,7 +67,7 @@ public class WordRtfWorkflowTests {
         RtfDocument target = RtfDocument.Create();
         target.AddParagraph("After");
 
-        RtfWordWorkflowResult<WordComparisonResult> result = source.CompareResult(target);
+        RtfWordWorkflowResult<WordComparisonResult> result = source.Compare(target);
 
         Assert.True(result.WorkflowResult.HasChanges);
         Assert.NotEmpty(result.WorkflowResult.Findings);
@@ -81,7 +81,7 @@ public class WordRtfWorkflowTests {
         const string rtf = @"{\rtf1\ansi{\*\vendorprivate hidden}\pard Hello\par}";
         RtfReadResult read = RtfDocument.Parse(rtf);
 
-        RtfWordWorkflowResult<int> result = read.FindAndReplaceResult("Hello", "Hi");
+        RtfWordWorkflowResult<int> result = read.FindAndReplace("Hello", "Hi");
 
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.SourcePath == "source");
         Assert.Contains("Hi", PlainText(result.Document), StringComparison.Ordinal);

@@ -5,7 +5,7 @@
         <OfficeIMOFluent>true</OfficeIMOFluent>
         <Description>Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft PowerPoint PPT, PPTX, PPTM, POT, PPS, and related presentations without Microsoft Office.</Description>
 
-        <VersionPrefix>3.6.2</VersionPrefix>
+        <VersionPrefix>4.0.0</VersionPrefix>
         <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">
             $(TargetFrameworks);net472

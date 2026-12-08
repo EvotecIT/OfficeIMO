@@ -5,7 +5,7 @@
         <OfficeIMOFluent>true</OfficeIMOFluent>
         <Description>Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Excel XLS, XLSX, XLSB, XLSM, and XLTX workbooks without Microsoft Office; legacy XLT templates are supported for classification and import.</Description>
 
-        <VersionPrefix>3.6.2</VersionPrefix>
+        <VersionPrefix>4.0.0</VersionPrefix>
         <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">
             $(TargetFrameworks);net472</TargetFrameworks>

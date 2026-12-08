@@ -24,7 +24,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
         });
         var input = PdfDocument.Load(source);
         foreach (var (output, pages) in new[] {
-            (input.Pages.Reorder(2, 1), 2), (input.Pages.Extract(2), 1),
+            (input.Pages.Reorder(2, 1).ToDocument(), 2), (input.Pages.Extract(2), 1),
             (input.Pages.Delete(2), 1), (input.Pages.Duplicate(1), 3),
             (input.Pages.Append(input), 4)
         }) AssertStructure(PdfReadDocument.Open(output.ToBytes()), pages);

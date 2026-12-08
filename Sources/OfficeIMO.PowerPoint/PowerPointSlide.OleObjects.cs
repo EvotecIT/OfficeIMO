@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -98,7 +97,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode data = AppendOleChild(AppendOleChild(frame, a, "graphic"), a, "graphicData");
             data.SetAttribute("uri", OleGraphicDataUri);
             OfficeXmlNode ole = AppendOleChild(data, p, "oleObj");
-            ole.SetAttribute("spid", "_x0000_s" + shapeId.ToString(CultureInfo.InvariantCulture));
+            // No spid: PowerPoint refuses a spid that names no shape in a VML legacy drawing.
             ole.SetAttribute("name", name);
             ole.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
             ole.SetAttribute("progId", progId);

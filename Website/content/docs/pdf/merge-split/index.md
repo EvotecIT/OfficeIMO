@@ -102,7 +102,7 @@ PdfDocument pdf = PdfDocument.Load("packet.pdf");
 
 pdf.Pages.Extract("1-3").Save("summary.pdf");
 pdf.Pages.Delete("2").Save("without-page-2.pdf");
-pdf.Pages.Reorder("2,3,1").Save("reordered.pdf");
+pdf.Pages.Reorder("2,3,1").ToDocument().Save("reordered.pdf");
 pdf.Pages.Rotate(90, "2").Save("rotated.pdf");
 pdf.Pages.Duplicate("1").Save("with-copy.pdf");
 pdf.Pages.Move(1, "3").Save("page-3-first.pdf");

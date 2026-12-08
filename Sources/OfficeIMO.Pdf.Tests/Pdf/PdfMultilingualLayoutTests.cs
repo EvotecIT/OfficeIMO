@@ -83,8 +83,8 @@ public sealed class PdfMultilingualLayoutTests {
         string upright = Assert.Single(PdfDocument.Load(Path.Combine(root, uprightId + "-native.pdf")).Pages).ExtractText();
         string rotated = Assert.Single(PdfDocument.Load(Path.Combine(root, rotatedId + "-native.pdf")).Pages).ExtractText();
         Assert.Equal(Lines(upright), Lines(rotated));
-        string uprightColumns = PdfDocument.Load(Path.Combine(root, uprightId + "-native.pdf")).ExtractTextWithColumns();
-        string rotatedColumns = PdfDocument.Load(Path.Combine(root, rotatedId + "-native.pdf")).ExtractTextWithColumns();
+        string uprightColumns = PdfDocument.Load(Path.Combine(root, uprightId + "-native.pdf")).ExtractText(new PdfTextLayoutOptions());
+        string rotatedColumns = PdfDocument.Load(Path.Combine(root, rotatedId + "-native.pdf")).ExtractText(new PdfTextLayoutOptions());
         Assert.Equal(Lines(uprightColumns), Lines(rotatedColumns));
     }
 
@@ -111,8 +111,8 @@ public sealed class PdfMultilingualLayoutTests {
     [InlineData(270)]
     public void ColumnTextOfQuarterTurnTwoColumnPageReadsLikeTheUprightPage(int degrees) {
         // Rows of both columns share baselines, so ordering by position across the baseline alone interleaves them.
-        string upright = PdfDocument.Load(TwoColumnPage(0)).ExtractTextWithColumns();
-        string rotated = PdfDocument.Load(TwoColumnPage(degrees)).ExtractTextWithColumns();
+        string upright = PdfDocument.Load(TwoColumnPage(0)).ExtractText(new PdfTextLayoutOptions());
+        string rotated = PdfDocument.Load(TwoColumnPage(degrees)).ExtractText(new PdfTextLayoutOptions());
 
         Assert.Equal(new[] {
             "Left line 1", "Left line 2", "Left line 3", "Left line 4",

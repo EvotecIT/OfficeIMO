@@ -93,6 +93,10 @@ internal sealed partial class OfficeXmlTree {
         _source = copy;
     }
 
+    /// <summary>Whether <paramref name="node"/> or anything under it changed or was added since the tree was parsed.</summary>
+    internal bool IsSubtreeChanged(int node) =>
+        _source == null || node >= _sourceNodeCount || (_nodes[node].Flags & SubtreeChanged) != 0;
+
     /// <summary>Whether anything changed since the tree was parsed; a created tree always counts as changed.</summary>
     internal bool IsChanged => _source == null || Root != NoNode && (_nodes[Root].Flags & SubtreeChanged) != 0;
 

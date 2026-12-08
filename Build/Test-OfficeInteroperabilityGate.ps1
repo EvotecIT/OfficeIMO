@@ -282,12 +282,19 @@ if ($MicrosoftOffice) {
     $previousDocCom = $env:OFFICEIMO_RUN_LEGACY_DOC_COM_VALIDATION
     $previousXlsCom = $env:OFFICEIMO_RUN_LEGACY_XLS_COM_VALIDATION
     $previousPptCom = $env:OFFICEIMO_RUN_LEGACY_PPT_COM_VALIDATION
+    $previousSaveCom = $env:OFFICEIMO_RUN_OFFICE_SAVE_COM_VALIDATION
     try {
         $env:OFFICEIMO_RUN_LEGACY_DOC_COM_VALIDATION = '1'
         $env:OFFICEIMO_RUN_LEGACY_XLS_COM_VALIDATION = '1'
         $env:OFFICEIMO_RUN_LEGACY_PPT_COM_VALIDATION = '1'
+        $env:OFFICEIMO_RUN_OFFICE_SAVE_COM_VALIDATION = '1'
 
         Invoke-WordEvidenceSourceTests -Execution microsoft-office-xunit
+
+        Invoke-InteroperabilityGateStep `
+            -Name 'Microsoft Word open and save of OfficeIMO documents' `
+            -Project $projects.Word `
+            -Filter 'FullyQualifiedName~OfficeSave_WordDocumentsOpenWithoutRepairAndResaveInDesktopWord'
 
         Invoke-InteroperabilityGateStep `
             -Name 'Microsoft Excel desktop corpus source and conversion oracle' `
@@ -302,6 +309,7 @@ if ($MicrosoftOffice) {
         $env:OFFICEIMO_RUN_LEGACY_DOC_COM_VALIDATION = $previousDocCom
         $env:OFFICEIMO_RUN_LEGACY_XLS_COM_VALIDATION = $previousXlsCom
         $env:OFFICEIMO_RUN_LEGACY_PPT_COM_VALIDATION = $previousPptCom
+        $env:OFFICEIMO_RUN_OFFICE_SAVE_COM_VALIDATION = $previousSaveCom
     }
 }
 

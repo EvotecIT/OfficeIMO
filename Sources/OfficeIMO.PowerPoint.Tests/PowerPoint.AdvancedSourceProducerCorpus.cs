@@ -243,8 +243,8 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
             PowerPointReferenceRenderResult result =
                 PowerPointDesktopReferenceRenderer.TryRender(FixturePath,
                     Path.Combine(root, "source"), enabled: true);
-            Assert.Equal(PowerPointReferenceRenderStatus.Succeeded,
-                result.Status);
+            Assert.True(result.Status == PowerPointReferenceRenderStatus.Succeeded,
+                result.Message);
             Assert.Equal(11, result.ImagePaths.Count);
 
             string roundTrip = Path.Combine(root, "roundtrip.pptx");
@@ -256,8 +256,8 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
             PowerPointReferenceRenderResult roundTripResult =
                 PowerPointDesktopReferenceRenderer.TryRender(roundTrip,
                     Path.Combine(root, "roundtrip"), enabled: true);
-            Assert.Equal(PowerPointReferenceRenderStatus.Succeeded,
-                roundTripResult.Status);
+            Assert.True(roundTripResult.Status == PowerPointReferenceRenderStatus.Succeeded,
+                roundTripResult.Message);
             Assert.Equal(11, roundTripResult.ImagePaths.Count);
         } finally {
             if (deleteOutput) {

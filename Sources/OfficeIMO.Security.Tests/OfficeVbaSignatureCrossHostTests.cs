@@ -88,6 +88,77 @@ public sealed class OfficeVbaSignatureCrossHostTests {
     }
 
     [Fact]
+    public void ManagedSigningEmbedsTheCallersTimestampForEveryProfile() {
+        string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-timestamped-vba-{Guid.NewGuid():N}.docm");
+        try {
+            CreateUnsignedMacroPackage(path, "word", CreateVbaProject("Test"));
+            using X509Certificate2 certificate = CreateSigningCertificate();
+            using X509Certificate2 authority = CmsPadesSigningTests.CreateCertificate(false, tsa: true);
+            var options = new OfficeVbaSigningOptions { RequireTimestamp = true };
+            options.CmsVerification.CertificateValidation.ChainEvaluator = (_, _) => true;
+            var client = new Rfc3161TimestampClient((request, _) => Task.FromResult(CmsPadesSigningTests.CreateResponse(request, authority)),
+                options.CmsVerification.CertificateValidation);
+            options.CmsSigning.SignatureTimestampProvider = client.GetTimestamp;
+
+            OfficeVbaSigningResult signing = WordDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options);
+
+            Assert.True(signing.Succeeded, string.Join(" | ", signing.Findings.Select(finding => finding.Code + ": " + finding.Message)));
+            Assert.True(signing.Validation!.IsValidUnderPolicy);
+            Assert.All(signing.Validation.SignatureInfo.Signatures,
+                signature => Assert.Equal(OfficePackageSignatureValidationState.Passed, signature.TimestampStatus));
+        } finally {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ManagedSigningReportsATimestampServiceThatFailsInTheResult() {
+        string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-timestamp-down-vba-{Guid.NewGuid():N}.docm");
+        try {
+            CreateUnsignedMacroPackage(path, "word", CreateVbaProject("Test"));
+            byte[] original = File.ReadAllBytes(path);
+            using X509Certificate2 certificate = CreateSigningCertificate();
+            var options = new OfficeVbaSigningOptions();
+            options.CmsVerification.CertificateValidation.ChainEvaluator = (_, _) => true;
+            Func<byte[], CancellationToken, Task<byte[]>> down = (_, _) => Task.FromException<byte[]>(new IOException("The timestamp service is down."));
+            Rfc3161TimestampClient client = Rfc3161TimestampClient.CreateWithFailover(new[] { down, down }, options.CmsVerification.CertificateValidation);
+            options.CmsSigning.SignatureTimestampProvider = client.GetTimestamp;
+
+            OfficeVbaSigningResult signing = WordDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options);
+
+            Assert.False(signing.Succeeded);
+            Assert.Contains(signing.Findings, finding => finding.Code == "VbaCmsCreationFailed");
+            Assert.Equal(original, File.ReadAllBytes(path));
+        } finally {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ManagedSigningReportsAGrantedTimestampWithoutATokenInTheResult() {
+        string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-timestamp-empty-vba-{Guid.NewGuid():N}.docm");
+        try {
+            CreateUnsignedMacroPackage(path, "word", CreateVbaProject("Test"));
+            byte[] original = File.ReadAllBytes(path);
+            using X509Certificate2 certificate = CreateSigningCertificate();
+            var options = new OfficeVbaSigningOptions();
+            options.CmsVerification.CertificateValidation.ChainEvaluator = (_, _) => true;
+            // A response with status "granted" and no token.
+            var client = new Rfc3161TimestampClient((_, _) => Task.FromResult(new byte[] { 0x30, 0x05, 0x30, 0x03, 0x02, 0x01, 0x00 }),
+                options.CmsVerification.CertificateValidation);
+            options.CmsSigning.SignatureTimestampProvider = client.GetTimestamp;
+
+            OfficeVbaSigningResult signing = WordDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options);
+
+            Assert.False(signing.Succeeded);
+            Assert.Contains(signing.Findings, finding => finding.Code == "VbaCmsCreationFailed");
+            Assert.Equal(original, File.ReadAllBytes(path));
+        } finally {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ManagedCanonicalizerHasFrozenProfileDigestsForProducerFixture() {
         byte[] project = CreateVbaProject("Test");
         Assert.True(OfficeVbaProjectCanonicalizer.TryCreate(project, 4 * 1024 * 1024,
@@ -251,6 +322,8 @@ public sealed class OfficeVbaSignatureCrossHostTests {
                     finding => finding.Code + ": " + finding.Message)));
                 Assert.Equal(3, signing.Validation!.SignatureInfo.Signatures.Count);
                 options.ValidateWithWindowsSipWhenAvailable = true;
+                // Each profile is checked on its own, so the policy has to accept a project whose best signature is Legacy or Agile.
+                options.RequireV3Signature = false;
 
                 foreach (OfficeVbaSignatureProfile profile in (OfficeVbaSignatureProfile[])Enum.GetValues(typeof(OfficeVbaSignatureProfile))) {
                     string profilePath = Path.Combine(Path.GetTempPath(),

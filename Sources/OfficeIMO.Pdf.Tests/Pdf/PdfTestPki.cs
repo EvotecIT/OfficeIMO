@@ -39,7 +39,8 @@ internal sealed class PdfTestPki : IDisposable {
     private readonly Thread _serverThread;
     private static readonly TimeSpan ClientTimeout = TimeSpan.FromSeconds(15);
     private readonly object _clientGate = new();
-    private TcpClient? _activeClient;
+    private readonly HashSet<TcpClient> _activeClients = new();
+    private readonly List<Thread> _handlerThreads = new();
     private Exception? _serverError;
     private readonly bool _ocsp;
     private readonly bool _crl;
@@ -178,8 +179,9 @@ internal sealed class PdfTestPki : IDisposable {
     public void Dispose() {
         _stop.Cancel();
         _listener.Stop();
+        Thread[] handlers;
         lock (_clientGate) {
-            if (_activeClient is { } client) {
+            foreach (TcpClient client in _activeClients) {
                 try {
                     // A client that finished its response is already disposed and has no socket.
                     client.Client?.Shutdown(SocketShutdown.Both);
@@ -188,11 +190,13 @@ internal sealed class PdfTestPki : IDisposable {
                 }
                 client.Dispose();
             }
+            handlers = _handlerThreads.ToArray();
         }
         try {
-            // A loaded runner can still be building a response when the test ends. The thread is a background
-            // thread and its sockets are closed, so a slow stop is not a test failure; only a server error is.
+            // A loaded runner can still be building a response when the test ends. The threads are background
+            // threads and their sockets are closed, so a slow stop is not a test failure; only a server error is.
             _serverThread.Join(TimeSpan.FromSeconds(30));
+            foreach (Thread handler in handlers) handler.Join(TimeSpan.FromSeconds(30));
             if (Volatile.Read(ref _serverError) is { } serverError) {
                 throw new InvalidOperationException("The test PKI responder failed.", serverError);
             }
@@ -294,6 +298,17 @@ internal sealed class PdfTestPki : IDisposable {
                 } catch (Exception) when (_stop.IsCancellationRequested) {
                     return;
                 }
+                // Each connection gets its own thread. One client that connects and then stalls, such as a
+                // platform chain build holding a connection open, must not hold up the revocation fetcher's request
+                // until both sides time out. Dedicated threads, because the platform can fetch synchronously while
+                // worker threads are occupied.
+                var handler = new Thread(() => {
+                    try {
+                        Handle(client);
+                    } finally {
+                        lock (_clientGate) _activeClients.Remove(client);
+                    }
+                }) { IsBackground = true, Name = "OfficeIMO test PKI connection" };
                 lock (_clientGate) {
                     if (_stop.IsCancellationRequested) {
                         client.Dispose();
@@ -301,15 +316,11 @@ internal sealed class PdfTestPki : IDisposable {
                     }
                     client.ReceiveTimeout = (int)ClientTimeout.TotalMilliseconds;
                     client.SendTimeout = (int)ClientTimeout.TotalMilliseconds;
-                    _activeClient = client;
+                    _activeClients.Add(client);
+                    _handlerThreads.RemoveAll(thread => !thread.IsAlive);
+                    _handlerThreads.Add(handler);
                 }
-                try {
-                    Handle(client);
-                } finally {
-                    lock (_clientGate) {
-                        _activeClient = null;
-                    }
-                }
+                handler.Start();
             }
         } catch (Exception error) {
             Interlocked.CompareExchange(ref _serverError, error, null);

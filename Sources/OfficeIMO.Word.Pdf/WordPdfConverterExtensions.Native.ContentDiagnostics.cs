@@ -149,7 +149,8 @@ namespace OfficeIMO.Word.Pdf {
                 message += " " + crossing.ToString(CultureInfo.InvariantCulture) +
                     " of them cross a table boundary, and Word draws no balloon for such a comment.";
             int remaining = count - crossing;
-            if (remaining > 0 && markup is { ShowsCommentsInPane: true })
+            // With AllMarkup selected, every comment the pane can show is shown, so the rest sit where the pane has no anchor.
+            if (remaining > 0 && (shown > 0 || options.Markup == WordPdfMarkupView.AllMarkup))
                 message += " The markup pane shows comments on body text; comments in headers, footers and notes are left out.";
             else if (remaining > 0)
                 message += " The commented text is kept without the comment balloons; set Markup to AllMarkup to show them in the markup pane.";
