@@ -348,6 +348,7 @@ namespace OfficeIMO.Excel {
                 return TryEvaluateRandomArray(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out array);
             if (function == "FREQUENCY") return TryEvaluateFrequency(call!.Arguments, out array);
             if (function == "MODE.MULT") return TryEvaluateModeMultiple(call!.Arguments, out array);
+            if (IsMatrixArrayFunction(function)) return TryEvaluateMatrixArrayFunction(function, call!.Arguments, depth, out array);
             if (function[0] == 'G' && IsGammaFunction(function)) return TryEvaluateGammaArray(function, call!.Arguments, depth, out array);
             // An omitted SEQUENCE dimension keeps its position: SEQUENCE(,3) is one row of three columns.
             if (function == "SEQUENCE") return TryEvaluateSequence(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out array);

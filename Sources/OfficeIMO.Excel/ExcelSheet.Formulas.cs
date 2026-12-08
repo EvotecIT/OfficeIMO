@@ -562,6 +562,18 @@ namespace OfficeIMO.Excel {
 
                     if (function == "INDEX") return TryEvaluateIndexValue(args, out result);
                     if (function is "SHEET" or "SHEETS") return TryEvaluateSheetInformation(function, args, out result);
+                    if (IsComplexFunction(function)) return TryEvaluateComplexFunction(function, args, out result);
+                    if (function == "CONVERT") return TryEvaluateConvert(args, out result);
+                    if (IsBesselFunction(function)) return TryEvaluateBessel(function, args, out result);
+                    if (IsSampleStatisticFunction(function)) return TryEvaluateSampleStatistic(function, args, out result);
+                    if (IsNumberSystemFunction(function)) return TryEvaluateNumberSystem(function, args, out result);
+                    if (IsTextFormattingFunction(function)) return TryEvaluateTextFormatting(function, args, out result);
+                    if (IsOddSecurityFunction(function)) return TryEvaluateOddSecurity(function, args, out result);
+                    if (IsMatrixArrayFunction(function)) {
+                        if (!TryEvaluateMatrixArrayFunction(function, args, 0, out FormulaArrayValue matrix)) return false;
+                        result = matrix.Values[0];
+                        return true;
+                    }
                 }
 
             if (functionCall == null && formula.IndexOf('(') >= 0
