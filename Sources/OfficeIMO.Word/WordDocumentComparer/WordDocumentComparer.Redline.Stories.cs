@@ -205,7 +205,7 @@ namespace OfficeIMO.Word {
                 var sourceKeySet = new HashSet<string>(sourceKeys.KeyOf.Values, StringComparer.Ordinal);
                 List<OfficeXmlNode> sourceSections = GetSections(sourceMain);
                 List<OfficeXmlNode> targetSections = GetSections(targetMain);
-                var copiedTwins = new HashSet<WordPartView>();
+                var copiedTwins = new Dictionary<WordPartView, WordPartView?>();
                 foreach (string type in HeaderFooterTypes) {
                     WordPartView? sourceShown = null;
                     WordPartView? targetShown = null;
@@ -241,7 +241,7 @@ namespace OfficeIMO.Word {
             /// <paramref name="written"/> names, either just added or one an earlier section has.
             /// </summary>
             private bool WriteRunningStory(RunningStoryKind kind, string type, RunningStoryKeys sourceKeys, RunningStoryKeys targetKeys,
-                HashSet<string> sourceKeySet, HashSet<WordPartView> copiedTwins, WordPartView sourceMain, WordPartView targetMain,
+                HashSet<string> sourceKeySet, Dictionary<WordPartView, WordPartView?> copiedTwins, WordPartView sourceMain, WordPartView targetMain,
                 OfficeXmlNode sourceSection, OfficeXmlNode targetSection, WordPartView? sourceShown, WordPartView? targetShown, WordPartView? targetOwn,
                 ref (WordPartView? Source, WordPartView? Target)? written) {
                 WordPartView? source = IsHeaderFooterTypeVisible(sourceMain, type, sourceSection) ? sourceShown : null;
@@ -263,7 +263,20 @@ namespace OfficeIMO.Word {
                 bool paired = source == null ? !sourceKeySet.Contains(targetKey) : string.Equals(sourceKey, targetKey, StringComparison.Ordinal);
                 if (paired) {
                     // The comparison read the part this one repeats: give it the same revisions.
-                    if (targetKeys.Twins.TryGetValue(target, out WordPartView? keyedPart) && copiedTwins.Add(target)) {
+                    if (targetKeys.Twins.TryGetValue(target, out WordPartView? keyedPart) && copiedTwins.TryGetValue(target, out WordPartView? twinSource)) {
+                        // An earlier section wrote this twin for its own source story. Its revisions fit this section only
+                        // when the source stories match; otherwise the section gets a story of its own.
+                        if (IsWritten(written, source, target)) return true;
+                        if (ReferenceEquals(twinSource, source) || source != null && twinSource != null &&
+                            HaveSameContent(source.RootNamed(W, kind.RootName), twinSource.RootNamed(W, kind.RootName)) ||
+                            !_targetOriginals.TryGetValue(target, out OfficeXmlNode reusedOriginal) ||
+                            HaveSameMarkup(target.RootNamed(W, kind.RootName), reusedOriginal)) return false;
+                        AddRunningStory(kind, targetSection, type, source, target);
+                        written = (source, target);
+                        return true;
+                    }
+                    if (keyedPart != null) {
+                        copiedTwins[target] = source;
                         // The revisions carry over only when both sides of this section match the pair the comparison read.
                         bool sameSource = source == null || !sourceKeys.KeyedParts.TryGetValue(sourceKey!, out WordPartView? keyedSource) ||
                             HaveSameContent(source.RootNamed(W, kind.RootName), keyedSource.RootNamed(W, kind.RootName));
@@ -386,7 +399,12 @@ namespace OfficeIMO.Word {
             }
 
             private static void AppendContentSignature(OfficeXmlNode node, System.Text.StringBuilder signature, bool runsOnly) {
-                if (runsOnly && node.Is(W, "pPr")) return;
+                if (runsOnly && node.Is(W, "pPr")) {
+                    // A paragraph style formats the runs too.
+                    OfficeXmlNode style = node.Child(W, "pStyle");
+                    if (style.Exists) AppendContentSignature(style, signature, runsOnly: false);
+                    return;
+                }
                 signature.Append('<').Append(node.NamespaceUri).Append(' ').Append(node.LocalName);
                 foreach (OfficeXmlAttribute attribute in node.Attributes().Where(IsContentAttribute)
                     .OrderBy(attribute => attribute.NamespaceUri, StringComparer.Ordinal).ThenBy(attribute => attribute.LocalName, StringComparer.Ordinal)) {
