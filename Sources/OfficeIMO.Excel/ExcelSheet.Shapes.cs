@@ -1,0 +1,157 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
+
+#pragma warning disable RS0026 // The required anchor parameters select the overload; options stay optional as on AddImage.
+
+namespace OfficeIMO.Excel {
+    public partial class ExcelSheet {
+        /// <summary>Enumerates the shapes and text boxes anchored directly in the worksheet drawing layer.</summary>
+        /// <remarks>Shapes inside a group, connectors, pictures and charts are not listed.</remarks>
+        public IEnumerable<ExcelShape> Shapes {
+            get {
+                ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
+                OfficeXmlNode worksheetDrawing = drawingPart.IsNone ? default : drawingPart.Root;
+                if (worksheetDrawing.IsNone) return Enumerable.Empty<ExcelShape>();
+
+                var shapes = new List<ExcelShape>();
+                foreach (OfficeXmlNode anchor in worksheetDrawing.Children()) {
+                    if (!ExcelDrawingAnchorGeometry.IsAnchor(anchor)) continue;
+                    foreach (OfficeXmlNode shape in anchor.Children(Xdr, "sp")) {
+                        shapes.Add(new ExcelShape(shape, drawingPart, this));
+                    }
+                }
+                return shapes;
+            }
+        }
+
+        /// <summary>Returns a shape by drawing name, ignoring case, or null when there is none.</summary>
+        public ExcelShape? GetShape(string name) {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            return Shapes.FirstOrDefault(shape => string.Equals(shape.Name, name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Draws a shape or text box with a one-cell anchor at a one-based cell.</summary>
+        /// <param name="row">The one-based row of the top-left cell.</param>
+        /// <param name="column">The one-based column of the top-left cell.</param>
+        /// <param name="options">Geometry, paint, text and size; defaults draw an unfilled 2 by 1 inch rectangle.</param>
+        /// <returns>The attached shape.</returns>
+        public ExcelShape AddShape(int row, int column, ExcelShapeOptions? options = null) {
+            if (row <= 0 || row > ExcelA1.MaxRows) throw new ArgumentOutOfRangeException(nameof(row));
+            if (column <= 0 || column > ExcelA1.MaxColumns) throw new ArgumentOutOfRangeException(nameof(column));
+            ExcelShapeOptions settings = (options ?? new ExcelShapeOptions()).Snapshot();
+            (long cx, long cy) = ResolveShapeSize(settings);
+            return AddShapeCore(DrawingAnchorSpec.OneCell(row, column, settings.OffsetX.ToEmus(), settings.OffsetY.ToEmus(), cx, cy),
+                settings, cx, cy, 0, 0);
+        }
+
+        /// <summary>Draws a shape or text box at an A1 cell (one-cell anchor) or over a range such as B2:E8 (two-cell anchor).</summary>
+        /// <param name="cellOrRange">An A1 cell or range. A range sets the size, so options must not set Width or Height.</param>
+        /// <param name="options">Geometry, paint, text and anchor behavior.</param>
+        /// <returns>The attached shape.</returns>
+        public ExcelShape AddShape(string cellOrRange, ExcelShapeOptions? options = null) {
+            ExcelShapeOptions settings = (options ?? new ExcelShapeOptions()).Snapshot();
+            if (cellOrRange != null && cellOrRange.IndexOf(':') >= 0) {
+                if (settings.Width.HasValue || settings.Height.HasValue)
+                    throw new ArgumentException("A range determines the shape size; do not combine it with Width or Height.", nameof(options));
+                var (startRow, startColumn, endRow, endColumn) = ParseImageRange(cellOrRange);
+                var (width, height) = CalculateRangeAnchorSize(startRow, startColumn, endRow, endColumn,
+                    settings.OffsetX, settings.OffsetY, settings.EndOffsetX, settings.EndOffsetY);
+                long cx = width.ToEmus(), cy = height.ToEmus();
+                return AddShapeCore(DrawingAnchorSpec.Range(startRow, startColumn, endRow, endColumn,
+                        settings.OffsetX.ToEmus(), settings.OffsetY.ToEmus(), settings.EndOffsetX.ToEmus(), settings.EndOffsetY.ToEmus(),
+                        settings.Placement, cx, cy),
+                    settings, cx, cy, 0, 0);
+            }
+            if (!ExcelA1.TryParseCellReferenceCoordinates(cellOrRange, out int row, out int column))
+                throw new ArgumentException("Use an A1 cell or range such as B2 or A1:C15.", nameof(cellOrRange));
+            return AddShape(row, column, settings);
+        }
+
+        /// <summary>Draws a shape or text box at a non-negative absolute position on the worksheet, independent of cell sizes.</summary>
+        /// <param name="x">Distance from the worksheet's left edge.</param>
+        /// <param name="y">Distance from the worksheet's top edge.</param>
+        /// <param name="options">Geometry, paint, text and size.</param>
+        /// <returns>The attached shape.</returns>
+        public ExcelShape AddShape(OfficeLength x, OfficeLength y, ExcelShapeOptions? options = null) {
+            long left = x.ToEmus(), top = y.ToEmus();
+            if (left < 0 || top < 0) throw new ArgumentOutOfRangeException(left < 0 ? nameof(x) : nameof(y), "The shape must start inside the worksheet.");
+            ExcelShapeOptions settings = (options ?? new ExcelShapeOptions()).Snapshot();
+            (long cx, long cy) = ResolveShapeSize(settings);
+            return AddShapeCore(DrawingAnchorSpec.Absolute(left, top, cx, cy), settings, cx, cy, left, top);
+        }
+
+        private static (long Width, long Height) ResolveShapeSize(ExcelShapeOptions options) {
+            long cx = (options.Width ?? OfficeLength.Points(144)).ToEmus();
+            long cy = (options.Height ?? OfficeLength.Points(72)).ToEmus();
+            bool line = options.Preset is OfficePresetShapeType.Line or OfficePresetShapeType.LineInverse;
+            if (cx < 0 || cy < 0 || (!line && (cx == 0 || cy == 0)) || (cx == 0 && cy == 0)) {
+                throw new ArgumentOutOfRangeException(cx <= 0 ? nameof(options.Width) : nameof(options.Height),
+                    "Shape extents must be positive; a line may have one zero extent.");
+            }
+            return (cx, cy);
+        }
+
+        private ExcelShape AddShapeCore(DrawingAnchorSpec spec, ExcelShapeOptions options, long cx, long cy, long x, long y) {
+            const long maximumOutlineWidth = 20116800;
+            long outlineWidth = options.OutlineWidth.ToEmus();
+            if (outlineWidth < 0 || outlineWidth > maximumOutlineWidth) {
+                throw new ArgumentOutOfRangeException(nameof(options.OutlineWidth), "The outline width must be between 0 and 1584 points.");
+            }
+            if (double.IsNaN(options.RotationDegrees) || double.IsInfinity(options.RotationDegrees)) {
+                throw new ArgumentOutOfRangeException(nameof(options.RotationDegrees), "Rotation must be a finite number of degrees.");
+            }
+            string preset = options.Preset.ToOpenXmlToken();
+            IReadOnlyList<ExcelRichTextRun> runs = options.ResolveRuns();
+
+            ExcelShape? result = null;
+            WriteLock(() => {
+                ExcelPartRef drawingPart = GetOrCreateDrawingsPart();
+                OfficeXmlNode shape = drawingPart.Root.New(Xdr, "sp");
+                uint id = NextDrawingId(drawingPart);
+                string name = string.IsNullOrWhiteSpace(options.Name)
+                    ? (options.TextBox ? "TextBox " : options.Preset is OfficePresetShapeType.Line or OfficePresetShapeType.LineInverse ? "Line " : "Shape ")
+                        + id.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    : options.Name!.Trim();
+
+                OfficeXmlNode nonVisual = shape.New(Xdr, "nvSpPr");
+                OfficeXmlNode drawingProperties = nonVisual.New(Xdr, "cNvPr").Attr("id", id).Attr("name", name);
+                if (!string.IsNullOrEmpty(options.Description)) drawingProperties.SetAttribute("descr", options.Description);
+                if (!string.IsNullOrEmpty(options.Title)) drawingProperties.SetAttribute("title", options.Title);
+                OfficeXmlNode shapeDrawingProperties = nonVisual.New(Xdr, "cNvSpPr");
+                if (options.TextBox) shapeDrawingProperties.SetAttribute("txBox", "1");
+
+                OfficeXmlNode properties = shape.New(Xdr, "spPr");
+                OfficeXmlNode transform = properties.New(A, "xfrm");
+                if (Math.Abs(options.RotationDegrees) > double.Epsilon) {
+                    transform.SetInt32Attribute("rot", (int)Math.Round(options.RotationDegrees * 60000.0));
+                }
+                OfficeXmlNode geometry = properties.New(A, "prstGeom").Attr("prst", preset);
+                shape.With(
+                    nonVisual.With(drawingProperties, shapeDrawingProperties),
+                    properties.With(
+                        transform.With(transform.New(A, "off").Attr("x", x).Attr("y", y),
+                            transform.New(A, "ext").Attr("cx", cx).Attr("cy", cy)),
+                        geometry.With(geometry.New(A, "avLst"))));
+                ExcelDrawingShapeWriter.SetFill(properties, options.FillColor);
+                ExcelDrawingShapeWriter.SetOutlineColor(properties, options.OutlineColor);
+                if (options.OutlineColor.HasValue) {
+                    ExcelDrawingShapeWriter.SetOutlineWidth(properties, outlineWidth);
+                    if (options.OutlineDashStyle != OfficeStrokeDashStyle.Solid) {
+                        ExcelDrawingShapeWriter.SetOutlineDash(properties, options.OutlineDashStyle);
+                    }
+                }
+                if (runs.Count > 0 || options.TextBox) {
+                    ExcelDrawingShapeWriter.SetText(shape, runs, options.TextAlignment);
+                    ExcelDrawingShapeWriter.SetVerticalAlignment(shape, options.TextVerticalAlignment);
+                }
+
+                shape = AppendAnchoredDrawing(drawingPart, spec, shape);
+                result = new ExcelShape(shape, drawingPart, this);
+            });
+            return result!;
+        }
+    }
+}
+#pragma warning restore RS0026
