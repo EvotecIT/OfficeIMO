@@ -41,47 +41,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Insert Link Demo", string.Concat(redline.Paragraphs.Select(paragraph => paragraph.Text)));
         }
 
-        [Fact]
-        public void CompareStructureRedlineShowsUnrelatedRewriteAsNewAndRemovedParagraphs() {
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_rewrite_source.docx");
-            using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Overview");
-                document.AddParagraph("Quarterly revenue grew in every region.");
-                document.AddParagraph("Closing");
-                document.Save();
-            }
-
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_rewrite_target.docx");
-            using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Overview");
-                document.AddParagraph("Staff onboarding now takes two weeks.");
-                document.AddParagraph("Closing");
-                document.Save();
-            }
-
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_rewrite_output.docx");
-            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
-
-            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                // With no words in common, Word shows the new paragraph and then the removed one, each whole.
-                List<string> blocks = WordPartXml.Body(redline).Elements<Paragraph>()
-                    .Select(paragraph => paragraph.Elements<InsertedRun>().Any() ? "+" + paragraph.InnerText
-                        : paragraph.Elements<DeletedRun>().Any() ? "-" + string.Concat(paragraph.Descendants<DeletedText>().Select(text => text.Text))
-                        : paragraph.InnerText)
-                    .ToList();
-                Assert.Equal(new[] { "Overview", "+Staff onboarding now takes two weeks.", "-Quarterly revenue grew in every region.", "Closing" }, blocks);
-            }
-
-            using (WordDocument accepted = WordDocument.Load(outputPath)) {
-                accepted.AcceptRevisions();
-                Assert.Equal(new[] { "Overview", "Staff onboarding now takes two weeks.", "Closing" }, WordPartXml.Body(accepted).Elements<Paragraph>().Select(paragraph => paragraph.InnerText));
-            }
-
-            using WordDocument rejected = WordDocument.Load(outputPath);
-            rejected.RejectRevisions();
-            Assert.Equal(new[] { "Overview", "Quarterly revenue grew in every region.", "Closing" }, WordPartXml.Body(rejected).Elements<Paragraph>().Select(paragraph => paragraph.InnerText));
-        }
-
         [Theory]
         [InlineData("Dana Editor", "Dana Editor")]
         [InlineData(null, "Comparison")]

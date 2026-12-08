@@ -94,10 +94,9 @@ namespace OfficeIMO.Word {
                 options,
                 out IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
                 out IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
-                out Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies,
-                out HashSet<WordComparisonFinding> unrelatedParagraphPairs);
+                out Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies);
             ApplyRunFindings(sourceParagraphs, targetParagraphs, result, options, rewrittenParagraphs);
-            var paragraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs);
+            var paragraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result);
             Dictionary<(string PartKey, int LocalIndex), RedlineParagraphEntry> targetByPlace = targetParagraphs
                 .GroupBy(entry => (entry.PartKey, entry.LocalIndex)).ToDictionary(group => group.Key, group => group.First());
             RedlineParagraphEntry? MatchedTarget(RedlineParagraphEntry sourceEntry) =>
