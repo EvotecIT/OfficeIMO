@@ -317,7 +317,7 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> stored = change.FirstChild.Elements().ToList();
             if (current.Count != stored.Count) return;
             for (int index = 0; index < current.Count; index++) {
-                if (!current[index].OuterXml().AsSpan().SequenceEqual(stored[index].OuterXml())) return;
+                if (!current[index].OuterXml().SequenceEqual(stored[index].OuterXml())) return;
             }
             change.Remove();
         }
