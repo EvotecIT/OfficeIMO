@@ -6,7 +6,7 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Updates fields in a Word document.</summary>
-/// <para>Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Tables of contents stay flagged for Word to rebuild on open unless -TableOfContents is set.</para>
+/// <para>Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Locked fields keep their stored results. Tables of contents are regenerated only with -TableOfContents; otherwise they are left as they are. A table of contents added with Add-OfficeWordTableOfContents already asks Word to rebuild it on open, but one in an opened document may not.</para>
 /// <example>
 ///   <summary>Update fields before saving a generated report.</summary>
 ///   <prefix>PS&gt; </prefix>
@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///     Add-OfficeWordTableOfContents
 ///     Update-OfficeWordField
 /// }</code>
-///   <para>Refreshes the supported fields and leaves the table of contents for Word to rebuild on open.</para>
+///   <para>Refreshes the supported fields. Add-OfficeWordTableOfContents has already asked Word to rebuild the table of contents on open.</para>
 /// </example>
 /// <example>
 ///   <summary>Write table-of-contents page numbers from the PDF layout.</summary>

@@ -15,7 +15,7 @@ Update-OfficeWordField [-Document <WordDocument>] [-TableOfContents] [-LayoutOpt
 ```
 
 ## DESCRIPTION
-Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Tables of contents stay flagged for Word to rebuild on open unless -TableOfContents is set.
+Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Locked fields keep their stored results. Tables of contents are regenerated only with -TableOfContents; otherwise they are left as they are. A table of contents added with Add-OfficeWordTableOfContents already asks Word to rebuild it on open, but one in an opened document may not.
 
 ## EXAMPLES
 
@@ -28,7 +28,7 @@ PS> New-OfficeWord -Path .\Report.docx {
 }
 ```
 
-Refreshes the supported fields and leaves the table of contents for Word to rebuild on open.
+Refreshes the supported fields. Add-OfficeWordTableOfContents has already asked Word to rebuild the table of contents on open.
 
 ### EXAMPLE 2
 ```powershell
