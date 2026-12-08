@@ -58,6 +58,26 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_DefaultUpdateKeepsPageNumbersOfAnUnregeneratedToc() {
+            using WordDocument document = WordDocument.Create();
+            document.AddTableOfContent();
+            document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });
+            document.TableOfContent!.Edit(block => {
+                var nodes = block.Descendants().ToList();
+                int code = nodes.FindIndex(node => node is FieldCode fieldCode && fieldCode.Text.Contains("PAGEREF"));
+                int separator = nodes.FindIndex(code, node => node is FieldChar { FieldCharType.Value: var type } && type == FieldCharValues.Separate);
+                ((Text)nodes.Skip(separator).First(node => node is Text)).Text = "7";
+            });
+
+            WordFieldUpdateReport report = document.UpdateFields();
+
+            WordFieldUpdateResult pageReference = report.Results.Single(x => x.FieldType == WordFieldType.PageRef);
+            Assert.Equal(WordFieldUpdateStatus.Skipped, pageReference.Status);
+            Assert.Contains("7", document.TableOfContent!.Xml().Descendants<Text>().Select(text => text.Text));
+        }
+
+        [Fact]
         public void Test_UpdateFieldsLayoutUsesRestartedSectionPageNumbers() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("First section");

@@ -19,7 +19,8 @@ namespace OfficeIMO.Word {
         /// regenerated only when <see cref="WordFieldUpdateOptions.UpdateTablesOfContents"/> or
         /// <see cref="WordFieldUpdateOptions.TablesOfContentsOnly"/> is set. Otherwise it is reported as skipped and left as it is,
         /// together with <c>Settings.UpdateFieldsOnOpen</c>: a table of contents added with OfficeIMO asks Word to rebuild it on open
-        /// until it is regenerated, and one in a loaded document may not. Set <c>Settings.UpdateFieldsOnOpen</c> to have Word rebuild it.</remarks>
+        /// until it is regenerated (unless a table of contents is locked or the caller set <c>Settings.UpdateFieldsOnOpen</c>),
+        /// and one in a loaded document may not. Set <c>Settings.UpdateFieldsOnOpen</c> to have Word rebuild it.</remarks>
         public WordFieldUpdateReport UpdateFields(WordFieldUpdateOptions? options = null) {
             return WordFieldUpdater.Update(this, options ?? WordFieldUpdateOptions.Default);
         }
