@@ -567,6 +567,32 @@ namespace OfficeIMO.Word {
                 }
             }
 
+            /// <summary>
+            /// Splits each run of <paramref name="content"/> holding both pictures and other content into runs of one
+            /// kind each, in order and with the run's properties, so a picture is tracked without the text beside it.
+            /// </summary>
+            private static void SplitPictureRuns(OfficeXmlNode content) {
+                foreach (OfficeXmlNode run in content.DescendantElements(W, "r").ToList()) {
+                    List<OfficeXmlNode> children = run.Children().ToList().Where(child => !child.Is(W, "rPr")).ToList();
+                    if (!children.Any(child => IsPictureContent(child)) || children.All(child => IsPictureContent(child))) continue;
+                    OfficeXmlNode properties = run.Child(W, "rPr");
+                    OfficeXmlNode part = default;
+                    bool? partHoldsPictures = null;
+                    foreach (OfficeXmlNode child in children) {
+                        bool picture = IsPictureContent(child);
+                        if (partHoldsPictures != picture) {
+                            part = run.Parent.InsertBefore(run.CreateElement(W, "r"), run);
+                            if (properties.Exists) part.Append(properties.Clone(preserveMarkup: true));
+                            partHoldsPictures = picture;
+                        }
+                        run.Tree!.MoveWithLeadingMarkup(child.Node, part.Node, OfficeXmlTree.NoNode);
+                    }
+                    run.Remove();
+                }
+            }
+
+            private static bool IsPictureContent(OfficeXmlNode node) => node.Is(W, "drawing") || node.Is(W, "pict") || HasPicture(node);
+
             private static bool HasPicture(OfficeXmlNode node) =>
                 node.DescendantElements(W, "drawing").Any() || node.DescendantElements(W, "pict").Any();
 
@@ -617,6 +643,7 @@ namespace OfficeIMO.Word {
                         // The text stays as it is; only the pictures the caller tracks are marked inserted.
                         OfficeXmlNode copy = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
                         CopyStoryRelationships(copy, originalPart, part);
+                        SplitPictureRuns(copy);
                         WrapUntrackedRuns(copy, "ins", _options, _options.RevisionDate ?? DateTime.Now, HasPicture);
                     } else if (child.Is(W, "p")) {
                         OfficeXmlNode paragraph = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));

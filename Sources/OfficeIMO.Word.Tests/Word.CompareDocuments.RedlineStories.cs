@@ -1101,25 +1101,36 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
-        [Fact]
-        public void CompareRedlineKeepsTheTextOfAnInheritedHeaderUntrackedWhenOnlyPicturesAreTracked() {
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_picture_only_source.docx");
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareRedlineKeepsTheTextOfAnInheritedHeaderUntrackedWhenOnlyPicturesAreTracked(bool mixedRun) {
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_inherited_picture_only_source_{mixedRun}.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("First section body");
-                document.PageSetup.Header!.AddParagraph("Header A");
+                WordParagraph headerA = document.PageSetup.Header!.AddParagraph("Header A");
+                if (mixedRun) headerA.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"));
                 WordSection second = document.AddSection();
                 second.AddParagraph("Second section body");
                 second.PageSetup.Header!.AddParagraph("Header B").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
                 document.Save();
             }
 
-            // The second target section inherits the first section's header, which has text but no picture.
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_picture_only_target.docx");
+            // The second target section inherits the first section's header, which has text and possibly a picture.
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_inherited_picture_only_target_{mixedRun}.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("First section body");
-                document.PageSetup.Header!.AddParagraph("Header A");
+                WordParagraph headerA = document.PageSetup.Header!.AddParagraph("Header A");
+                if (mixedRun) headerA.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"));
                 document.AddSection().AddParagraph("Second section body");
                 document.Save();
+            }
+
+            if (mixedRun) {
+                // Adding a picture to a paragraph with text puts both in one run.
+                using WordprocessingDocument target = WordprocessingDocument.Open(targetPath, false);
+                Assert.Contains(SectionHeaderPart(target, 0).Header!.Descendants<Run>(),
+                    run => run.Elements<Text>().Any() && run.Elements<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             }
 
             using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
@@ -1128,7 +1139,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_picture_only_output.docx");
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_inherited_picture_only_output_{mixedRun}.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
                 OutputMode = WordComparisonOutputMode.TrackedChanges,
                 RevisionAuthor = StoryRedlineOptions.RevisionAuthor,
@@ -1139,12 +1150,12 @@ namespace OfficeIMO.Tests {
             using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
                 HeaderPart header = SectionHeaderPart(rejected, 1);
                 Assert.Contains("Header A", header.Header!.InnerText);
-                Assert.NotEmpty(header.Header.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.Single(header.Header.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
             }
             using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
                 HeaderPart header = SectionHeaderPart(accepted, 1);
                 Assert.Contains("Header A", header.Header!.InnerText);
-                Assert.Empty(header.Header.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.Equal(mixedRun ? 1 : 0, header.Header.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Count());
             }
 
             AssertValidRedline(outputPath);
