@@ -289,6 +289,7 @@ namespace OfficeIMO.Excel {
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
             if (function == "LET") return TryEvaluateLetArray(call!.Arguments, depth, out array, preserveScalarValue);
             if (IsLambdaArrayFunction(function)) return TryEvaluateLambdaArrayFunction(function, call!.Arguments, depth, out array);
+            if (IsGroupAggregationFunction(function)) return TryEvaluateGroupAggregation(function, call!.Arguments, depth, out array);
             if (function == "LAMBDA") {
                 array = ArrayError("#CALC!");
                 return true;

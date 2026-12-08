@@ -2134,6 +2134,26 @@ returning `#VALUE!` for text, Boolean or blank elements and mismatched shapes.
 delimiters, with the ignore-empty, case-insensitive and padding options. These
 functions can be nested within this array subset. Each input and output is
 limited to 100,000 cells, with at most 32 array-expression levels.
+`GROUPBY` and `PIVOTBY` group rows (and columns) by one or more key columns
+and spill Excel's layout: header rows, function-name rows or columns, subtotals,
+grand totals and the "Total"/"Grand Total" labels. They accept LAMBDA functions
+of one or two parameters, the eta-reduced `SUM`, `AVERAGE`, `COUNT`, `COUNTA`,
+`MAX`, `MIN`, `PRODUCT`, `MEDIAN`, `STDEV.S`, `STDEV.P`, `VAR.S`, `VAR.P`,
+`ARRAYTOTEXT`, `CONCAT` and `PERCENTOF`, and `HSTACK` or `VSTACK` vectors of
+them, plus every field-header, total-depth, sort-order, filter, field-relationship
+and `relative_to` option. Bare function names are saved as Excel's `_xleta.`
+lambdas:
+
+```csharp
+sheet.SetDynamicArrayFormula("D1", "GROUPBY(A1:A20,B1:B20,HSTACK(SUM,PERCENTOF),3,,-2)");
+document.Calculate(); // header rows, one row per region sorted by total, then Total
+```
+
+Keys group without ASCII case and sort like `SORT`; keys with punctuation or
+non-ASCII letters, value sorting with a `VSTACK` function vector, and `PIVOTBY`
+with several value columns, one function and column totals keep their cached
+results. `FORECAST.ETS`, `FORECAST.ETS.CONFINT`, `FORECAST.ETS.SEASONALITY` and
+`FORECAST.ETS.STAT` are not evaluated and keep their cached results.
 `SetArrayFormula` writes the Excel compatibility prefixes for `SEQUENCE`,
 `FILTER`, `SORT` and `UNIQUE`, including nested calls, while preserving literals
 and reference text.
