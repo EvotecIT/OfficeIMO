@@ -153,6 +153,7 @@ internal static partial class OfficeVbaSignatureService {
         ContentTypeOid = source.ContentTypeOid,
         IncludeSigningTime = source.IncludeSigningTime,
         SigningTime = source.SigningTime,
+        SignatureTimestampProvider = source.SignatureTimestampProvider,
         IncludeCertificateChain = source.IncludeCertificateChain,
         MaxContentBytes = source.MaxContentBytes
     };
