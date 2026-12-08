@@ -1,0 +1,84 @@
+using System.Security.Cryptography;
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
+
+namespace OfficeIMO.PowerPoint {
+    public sealed partial class PowerPointDocument {
+        private const int ModifyPasswordSpinCount = 100000;
+
+        /// <summary>
+        /// Whether the presentation asks for a password to modify it (File &gt; Info &gt; Protect Presentation). PowerPoint
+        /// still opens it read-only without the password; this isn't encryption.
+        /// </summary>
+        public bool HasModifyPassword {
+            get {
+                ThrowIfDisposed();
+                return PresentationPartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "modifyVerifier").Exists;
+            }
+        }
+
+        /// <summary>Sets the password to modify the presentation, or removes it when <paramref name="password"/> is null.</summary>
+        /// <remarks>The password is stored as a salted SHA-512 hash, as PowerPoint 2013 and later write it.</remarks>
+        public void SetModifyPassword(string? password) {
+            ThrowIfDisposed();
+            RequireEditablePackage();
+            PowerPointPartRef part = PresentationPartRef;
+            OfficeXmlNode root = part.Root;
+            root.RemoveChildren(OfficeXmlNamespaces.PresentationML, "modifyVerifier");
+            if (password != null) {
+                if (password.Length == 0) throw new ArgumentException("The password can't be empty; pass null to remove it.", nameof(password));
+                byte[] salt = new byte[16];
+                using (var random = RandomNumberGenerator.Create()) random.GetBytes(salt);
+                OfficeXmlNode verifier = root.CreateElement(OfficeXmlNamespaces.PresentationML, "modifyVerifier");
+                verifier.SetAttribute("algorithmName", "SHA-512");
+                verifier.SetAttribute("hashValue", System.Convert.ToBase64String(HashModifyPassword(password, salt, ModifyPasswordSpinCount)));
+                verifier.SetAttribute("saltValue", System.Convert.ToBase64String(salt));
+                verifier.SetInt32Attribute("spinValue", ModifyPasswordSpinCount);
+                root.InsertOrdered(verifier, PPresentationView.Order);
+            }
+            part.MarkEdited();
+        }
+
+        /// <summary>Whether <paramref name="password"/> is the presentation's password to modify.</summary>
+        /// <exception cref="NotSupportedException">The password is stored with a hash other than SHA-1, SHA-256, SHA-384 or SHA-512.</exception>
+        public bool VerifyModifyPassword(string password) {
+            ArgumentNullException.ThrowIfNull(password);
+            ThrowIfDisposed();
+            OfficeXmlNode verifier = PresentationPartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "modifyVerifier");
+            if (verifier.IsNone) return false;
+            string? hash = verifier.Attribute("hashValue"), salt = verifier.Attribute("saltValue");
+            if (hash == null || salt == null) {
+                throw new NotSupportedException("The password to modify uses the legacy hash, which can't be verified.");
+            }
+            byte[] expected = System.Convert.FromBase64String(hash);
+            byte[] actual = HashModifyPassword(password, System.Convert.FromBase64String(salt), verifier.Int32Attribute("spinValue") ?? 0,
+                verifier.Attribute("algorithmName") ?? "SHA-512");
+            return expected.Length == actual.Length && expected.Zip(actual, (left, right) => left == right).All(same => same);
+        }
+
+        // ISO/IEC 29500 password hash: the hash of salt and UTF-16 password, then rehashed with a little-endian counter.
+        private static byte[] HashModifyPassword(string password, byte[] salt, int spinCount, string algorithm = "SHA-512") {
+            using HashAlgorithm hasher = algorithm.ToUpperInvariant() switch {
+                "SHA-512" => SHA512.Create(),
+                "SHA-384" => SHA384.Create(),
+                "SHA-256" => SHA256.Create(),
+                "SHA-1" => SHA1.Create(),
+                _ => throw new NotSupportedException("The password to modify uses the unsupported hash " + algorithm + ".")
+            };
+            byte[] passwordBytes = Encoding.Unicode.GetBytes(password);
+            byte[] hash = hasher.ComputeHash(salt.Concat(passwordBytes).ToArray());
+            byte[] buffer = new byte[hash.Length + 4];
+            for (int iteration = 0; iteration < spinCount; iteration++) {
+                Buffer.BlockCopy(hash, 0, buffer, 0, hash.Length);
+                buffer[hash.Length] = (byte)iteration;
+                buffer[hash.Length + 1] = (byte)(iteration >> 8);
+                buffer[hash.Length + 2] = (byte)(iteration >> 16);
+                buffer[hash.Length + 3] = (byte)(iteration >> 24);
+                hash = hasher.ComputeHash(buffer);
+            }
+            return hash;
+        }
+    }
+}

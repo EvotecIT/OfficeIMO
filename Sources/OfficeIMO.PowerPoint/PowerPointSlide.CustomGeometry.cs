@@ -151,7 +151,7 @@ namespace OfficeIMO.PowerPoint {
             OfficePoint second) => first.X.Equals(second.X)
                 && first.Y.Equals(second.Y);
 
-        private static IReadOnlyList<OfficePathCommand> GetCustomGeometryCommands(OfficeShape geometry) {
+        internal static IReadOnlyList<OfficePathCommand> GetCustomGeometryCommands(OfficeShape geometry) {
             if (geometry.Width <= 0 || geometry.Height <= 0 ||
                 double.IsNaN(geometry.Width) || double.IsInfinity(geometry.Width) ||
                 double.IsNaN(geometry.Height) || double.IsInfinity(geometry.Height)) {
@@ -185,7 +185,7 @@ namespace OfficeIMO.PowerPoint {
                 "Custom geometry accepts shared path or polygon descriptors.", nameof(geometry));
         }
 
-        private static OfficeXmlNode CreateCustomGeometry(OfficeXmlNode owner, OfficeShape geometry,
+        internal static OfficeXmlNode CreateCustomGeometry(OfficeXmlNode owner, OfficeShape geometry,
             IReadOnlyList<OfficePathCommand> commands) {
             OfficeXmlNode custom = owner.CreateElement(CustomGeometryDrawing, "custGeom");
             AppendGeometryChild(custom, "avLst");

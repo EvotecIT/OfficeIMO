@@ -1,0 +1,143 @@
+using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.Tests.Pdf;
+using Xunit;
+using A = DocumentFormat.OpenXml.Drawing;
+using P = DocumentFormat.OpenXml.Presentation;
+
+namespace OfficeIMO.Tests;
+
+public class PowerPointGeometryPasswordPosterTests {
+    [Fact]
+    public void Custom_geometry_reads_back_and_preset_adjustments_round_trip() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide slide = presentation.AddSlide();
+            PowerPointAutoShape rounded = slide.AddShape(OfficePresetShapeType.RoundRectangle);
+            Assert.Empty(rounded.AdjustmentValues);
+            rounded.SetAdjustmentValue("adj", 30000);
+            PowerPointAutoShape arrow = slide.AddShape(OfficePresetShapeType.Rectangle);
+            arrow.SetCustomGeometry(OfficeShape.Path(200, 100,
+                OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(200, 50), OfficePathCommand.LineTo(0, 100), OfficePathCommand.Close()));
+            Assert.Throws<InvalidOperationException>(() => arrow.SetAdjustmentValue("adj", 1));
+            Assert.Empty(presentation.ValidateWithSchema());
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            PowerPointAutoShape[] shapes = reopened.Slides[0].Shapes.OfType<PowerPointAutoShape>().ToArray();
+            Assert.Equal(30000L, shapes[0].AdjustmentValues["adj"]);
+            Assert.Null(shapes[0].CustomGeometry);
+            OfficeShape geometry = shapes[1].CustomGeometry!;
+            Assert.Null(shapes[1].ShapeType);
+            Assert.Equal(new[] { OfficePathCommandKind.MoveTo, OfficePathCommandKind.LineTo, OfficePathCommandKind.LineTo, OfficePathCommandKind.Close },
+                geometry.PathCommands.Select(command => command.Kind));
+            // The tip sits at the right edge, half way down, whatever the stored coordinate space.
+            Assert.Equal(geometry.Width, geometry.PathCommands[1].Point.X, 6);
+            Assert.Equal(geometry.Height / 2D, geometry.PathCommands[1].Point.Y, 6);
+
+            shapes[0].SetAdjustmentValue("adj", null);
+            Assert.Empty(shapes[0].AdjustmentValues);
+            reopened.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        A.PresetGeometry preset = oracle.PresentationPart!.SlideParts.Single().Slide.Descendants<A.PresetGeometry>().First();
+        Assert.Empty(preset.AdjustValueList!.Elements<A.ShapeGuide>());
+    }
+
+    [Fact]
+    public void Arcs_in_custom_geometry_read_as_curves_ending_where_powerpoint_ends_them() {
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        shape.SetCustomGeometry(OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(0, 50), OfficePathCommand.LineTo(100, 50)));
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+        // A half circle of radius 50 from the left middle, over the top, to the right middle.
+        string xml = part.ReadXml();
+        string arc = System.Text.RegularExpressions.Regex.Replace(xml, "<a:lnTo>.*?</a:lnTo>",
+            "<a:arcTo wR=\"50000\" hR=\"50000\" stAng=\"10800000\" swAng=\"10800000\"/>");
+        Assert.NotEqual(xml, arc);
+        part.ReplaceXml(arc);
+
+        OfficeShape geometry = presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().CustomGeometry!;
+        Assert.All(geometry.PathCommands.Skip(1), command => Assert.Equal(OfficePathCommandKind.CubicBezierTo, command.Kind));
+        OfficePoint end = geometry.PathCommands.Last().Point;
+        Assert.Equal(100000D, end.X, 3);
+        Assert.Equal(50000D, end.Y, 3);
+    }
+
+    [Fact]
+    public void Password_to_modify_is_set_verified_and_removed() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.AddSlide();
+            Assert.False(presentation.HasModifyPassword);
+            presentation.SetModifyPassword("Secret#1");
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            Assert.True(reopened.HasModifyPassword);
+            Assert.True(reopened.VerifyModifyPassword("Secret#1"));
+            Assert.False(reopened.VerifyModifyPassword("secret#1"));
+            Assert.Empty(reopened.ValidateWithSchema());
+        }
+
+        stream.Position = 0;
+        using (PresentationDocument oracle = PresentationDocument.Open(stream, false)) {
+            P.ModificationVerifier verifier = oracle.PresentationPart!.Presentation.ModificationVerifier!;
+            Assert.Equal("SHA-512", verifier.AlgorithmName!.Value);
+            Assert.Equal(100000U, verifier.SpinValue!.Value);
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            reopened.SetModifyPassword(null);
+            Assert.False(reopened.HasModifyPassword);
+            Assert.False(reopened.VerifyModifyPassword("Secret#1"));
+        }
+    }
+
+    [Fact]
+    public void Video_poster_frame_reads_and_is_replaced_without_touching_the_video() {
+        byte[] video = { 0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50, 0, 0, 0, 0, 109, 112, 52, 50, 105, 115, 111, 109 };
+        byte[] red = PdfPngTestImages.CreateRgbPng(255, 0, 0);
+        byte[] blue = PdfPngTestImages.CreateRgbPng(0, 0, 255);
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.AddSlide().AddVideo(new MemoryStream(video), "video/mp4", "mp4", posterImage: new MemoryStream(red));
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            PowerPointMedia media = reopened.Slides[0].Shapes.OfType<PowerPointMedia>().Single();
+            Assert.Equal(red, media.GetImageBytes());
+            media.UpdateImage(new MemoryStream(blue), OfficeImageFormat.Png);
+            reopened.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            PowerPointMedia media = reopened.Slides[0].Shapes.OfType<PowerPointMedia>().Single();
+            Assert.Equal(blue, media.GetImageBytes());
+            Assert.Equal(video, media.GetData());
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        SlidePart slide = oracle.PresentationPart!.SlideParts.Single();
+        Assert.Equal(blue, ReadAll(Assert.Single(slide.ImageParts).GetStream()));
+    }
+
+    private static byte[] ReadAll(Stream source) {
+        using var copy = new MemoryStream();
+        source.CopyTo(copy);
+        return copy.ToArray();
+    }
+}

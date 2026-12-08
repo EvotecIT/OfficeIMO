@@ -2856,3 +2856,12 @@ static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeI
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, System.Action<OfficeIMO.PowerPoint.PowerPointShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
 OfficeIMO.PowerPoint.PowerPointOleObject.PreviewImage.get -> byte[]?
 OfficeIMO.PowerPoint.PowerPointOleObject.SetPreviewImage(byte[]! image, OfficeIMO.Drawing.OfficeImageFormat format) -> void
+OfficeIMO.PowerPoint.PowerPointAutoShape.AdjustmentValues.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+OfficeIMO.PowerPoint.PowerPointAutoShape.CustomGeometry.get -> OfficeIMO.Drawing.OfficeShape?
+OfficeIMO.PowerPoint.PowerPointAutoShape.SetAdjustmentValue(string! name, long? value) -> void
+OfficeIMO.PowerPoint.PowerPointAutoShape.SetCustomGeometry(OfficeIMO.Drawing.OfficeShape! geometry) -> void
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.CustomGeometry(System.Action<OfficeIMO.Drawing.OfficeShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointDocument.HasModifyPassword.get -> bool
+OfficeIMO.PowerPoint.PowerPointDocument.SetModifyPassword(string? password) -> void
+OfficeIMO.PowerPoint.PowerPointDocument.VerifyModifyPassword(string! password) -> bool
+static OfficeIMO.PowerPoint.PowerPointAutoShapeFluent.CustomGeometry(this OfficeIMO.PowerPoint.PowerPointAutoShape! powerPointAutoShape, System.Action<OfficeIMO.Drawing.OfficeShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointAutoShape!
