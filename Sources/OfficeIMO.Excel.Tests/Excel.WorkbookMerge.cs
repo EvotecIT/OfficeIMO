@@ -129,7 +129,8 @@ namespace OfficeIMO.Tests {
                 WorksheetPart summaryPart = GetWorksheetPartByNameForOperations(spreadsheet, "Imported Summary");
                 Cell formulaCell = summaryPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A1");
                 Hyperlink hyperlink = Assert.Single(summaryPart.Worksheet.Descendants<Hyperlink>());
-                Formula1 validationFormula = Assert.Single(summaryPart.Worksheet.Descendants<Formula1>());
+                // A rule that refers to another sheet is kept in the Office 2010 validation extension.
+                var validationFormula = Assert.Single(summaryPart.Worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>()).DataValidationForumla1!.Formula!;
                 DefinedName taxRate = spreadsheet.WorkbookPart!.Workbook.DefinedNames!.Elements<DefinedName>()
                     .Single(name => name.Name == "TaxRate"
                         && name.LocalSheetId != null

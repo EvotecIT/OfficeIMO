@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
         public bool ShowHorizontalScrollbar { get; set; } = true;
     }
 
-    /// <summary>Native slicer or timeline view bound to a PivotTable cache.</summary>
+    /// <summary>Native slicer or timeline view bound to a PivotTable cache or, for slicers, to an Excel table column.</summary>
     public sealed class ExcelPivotInteractionInfo {
         internal ExcelPivotInteractionInfo(
             ExcelPivotInteractionCacheKind kind,
@@ -100,8 +100,10 @@ namespace OfficeIMO.Excel {
             string sourceName,
             string? pivotTableName,
             string worksheetName,
-            string relationshipId) {
+            string relationshipId,
+            string? tableName = null) {
             Kind = kind;
+            TableName = tableName;
             Name = name;
             CacheName = cacheName;
             SourceName = sourceName;
@@ -119,11 +121,14 @@ namespace OfficeIMO.Excel {
         /// <summary>Native cache name.</summary>
         public string CacheName { get; }
 
-        /// <summary>Pivot source field.</summary>
+        /// <summary>PivotTable field or table column the view lists.</summary>
         public string SourceName { get; }
 
         /// <summary>Bound PivotTable name, when it can be resolved.</summary>
         public string? PivotTableName { get; }
+
+        /// <summary>Bound Excel table name for a table slicer, when it can be resolved.</summary>
+        public string? TableName { get; }
 
         /// <summary>Worksheet that displays the view.</summary>
         public string WorksheetName { get; }

@@ -2032,3 +2032,13 @@ OfficeIMO.Excel.ExcelSaveOptions.Validate.set -> void
 OfficeIMO.Excel.ExcelWorkbookDoctorOptions.CheckStructure.get -> bool
 OfficeIMO.Excel.ExcelWorkbookDoctorOptions.CheckStructure.set -> void
 *REMOVED*static OfficeIMO.Excel.ExcelDocument.TrySignVbaProject(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficeVbaSigningOptions? options = null, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>? certificateChain = null) -> OfficeIMO.Security.OfficeVbaSigningResult!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.UpdateDataValidationMessages(string! a1Range, System.Action<OfficeIMO.Excel.ExcelDataValidationMessageOptions!>! update) -> void
+OfficeIMO.Excel.ExcelSheet.UpdateDataValidations(string! a1Range, System.Action<OfficeIMO.Excel.ExcelDataValidationInfo!>! update) -> void
+OfficeIMO.Excel.ExcelTable.CalculatedColumn(string! headerName, string! formula) -> OfficeIMO.Excel.ExcelTable!
+OfficeIMO.Excel.ExcelTable.ClearCalculatedColumn(string! headerName) -> OfficeIMO.Excel.ExcelTable!
+*REMOVED*OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! name, string? totalsRowFunction = null) -> void
+OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! name, string? totalsRowFunction = null, string? calculatedColumnFormula = null) -> void
+OfficeIMO.Excel.ExcelTableColumnInfo.CalculatedColumnFormula.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddPivotSlicer(string! pivotTableName, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
+OfficeIMO.Excel.ExcelDocument.AddSlicer(string! source, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
+OfficeIMO.Excel.ExcelPivotInteractionInfo.TableName.get -> string?

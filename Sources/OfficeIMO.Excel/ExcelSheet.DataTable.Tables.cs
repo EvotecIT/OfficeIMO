@@ -287,7 +287,11 @@ namespace OfficeIMO.Excel {
 
             bool hasHeaderRow = (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) > 0U;
             bool useHeaderMapping = matchColumnsByHeader && ShouldMapAppendColumnsByHeader(tableColumnNames, hasHeaderRow);
-            DataTable appendTable = BuildAppendDataTable(dataTable, tableColumnNames, useHeaderMapping);
+            var calculatedColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeXmlNode column in TableColumnsOf(table)) {
+                if (column.Child(spreadsheet, "calculatedColumnFormula").Exists) calculatedColumns.Add(column.Attribute("name") ?? string.Empty);
+            }
+            DataTable appendTable = BuildAppendDataTable(dataTable, tableColumnNames, useHeaderMapping, calculatedColumns);
             if (appendTable.Rows.Count == 0) {
                 return currentRange!;
             }
@@ -312,11 +316,20 @@ namespace OfficeIMO.Excel {
                 DeferPartSave(tableDefinitionPart);
             });
 
+            if (calculatedColumns.Count > 0) FillTableCalculatedColumns(table.Attribute("name") ?? tableName, appendStartRow, appendEndRow);
             return updatedRange;
         }
 
-        private static DataTable BuildAppendDataTable(DataTable source, IReadOnlyList<string> tableColumnNames, bool matchColumnsByHeader) {
-            if (source.Columns.Count != tableColumnNames.Count) {
+        /// <summary>
+        /// Orders the source columns as the table's columns. Matched by header, the source may leave out calculated
+        /// columns; their cells stay empty here and receive the column formula once the rows are written.
+        /// </summary>
+        private static DataTable BuildAppendDataTable(DataTable source, IReadOnlyList<string> tableColumnNames, bool matchColumnsByHeader,
+            ISet<string> calculatedColumns) {
+            bool omitsOnlyCalculatedColumns = matchColumnsByHeader
+                && source.Columns.Count < tableColumnNames.Count
+                && source.Columns.Count >= tableColumnNames.Count - calculatedColumns.Count;
+            if (source.Columns.Count != tableColumnNames.Count && !omitsOnlyCalculatedColumns) {
                 throw new ArgumentException($"Source table has {source.Columns.Count} columns, but the Excel table has {tableColumnNames.Count} columns.", nameof(source));
             }
 
@@ -338,7 +351,11 @@ namespace OfficeIMO.Excel {
             for (int i = 0; i < tableColumnNames.Count; i++) {
                 string tableColumnName = tableColumnNames[i];
                 if (!sourceColumns.TryGetValue(tableColumnName, out int sourceColumnIndex)) {
-                    throw new ArgumentException($"Source table is missing column '{tableColumnName}'.", nameof(source));
+                    if (!calculatedColumns.Contains(tableColumnName)) {
+                        throw new ArgumentException($"Source table is missing column '{tableColumnName}'.", nameof(source));
+                    }
+                    orderedColumnIndexes[i] = -1;
+                    continue;
                 }
 
                 orderedColumnIndexes[i] = sourceColumnIndex;
@@ -353,6 +370,10 @@ namespace OfficeIMO.Excel {
 
             var ordered = new DataTable(source.TableName);
             for (int i = 0; i < orderedColumnIndexes.Length; i++) {
+                if (orderedColumnIndexes[i] < 0) {
+                    ordered.Columns.Add(tableColumnNames[i], typeof(object));
+                    continue;
+                }
                 DataColumn sourceColumn = source.Columns[orderedColumnIndexes[i]];
                 ordered.Columns.Add(sourceColumn.ColumnName, sourceColumn.DataType);
             }
@@ -360,7 +381,7 @@ namespace OfficeIMO.Excel {
             foreach (DataRow sourceRow in source.Rows) {
                 DataRow row = ordered.NewRow();
                 for (int i = 0; i < orderedColumnIndexes.Length; i++) {
-                    row[i] = sourceRow[orderedColumnIndexes[i]];
+                    row[i] = orderedColumnIndexes[i] < 0 ? DBNull.Value : sourceRow[orderedColumnIndexes[i]];
                 }
 
                 ordered.Rows.Add(row);
@@ -458,11 +479,9 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (OfficeXmlNode container in worksheet.Children(spreadsheet, "dataValidations")) {
-                foreach (OfficeXmlNode validation in container.Children(spreadsheet, "dataValidation")) {
-                    if (AppendTargetIntersectsReferences(validation.Attribute("sqref"), startRow, endRow, startColumn, endColumn)) {
-                        throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range contains data validation.");
-                    }
+            foreach ((OfficeXmlNode validation, bool extended) in EnumerateDataValidationRules(worksheet)) {
+                if (AppendTargetIntersectsReferences(ReadDataValidationReferences(validation, extended), startRow, endRow, startColumn, endColumn)) {
+                    throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range contains data validation.");
                 }
             }
 

@@ -200,8 +200,9 @@ namespace OfficeIMO.Tests {
                 var summarySheet = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(s => s.Name == "Summary");
                 var summaryPart = (WorksheetPart)workbookPart.GetPartById(summarySheet.Id!);
 
-                var validation = summaryPart.Worksheet.Descendants<DataValidation>().Single();
-                Assert.Equal("COUNTIF('Renamed Data'!$A$1:$A$2,\">0\")>0", validation.GetFirstChild<Formula1>()!.Text);
+                // A rule that refers to another sheet is kept in the Office 2010 validation extension.
+                var validation = summaryPart.Worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>().Single();
+                Assert.Equal("COUNTIF('Renamed Data'!$A$1:$A$2,\">0\")>0", validation.DataValidationForumla1!.Formula!.Text);
 
                 var rule = summaryPart.Worksheet.Descendants<ConditionalFormattingRule>().Single();
                 Assert.Equal("'Renamed Data'!$A$1", rule.Elements<Formula>().Single().Text);
@@ -290,8 +291,8 @@ namespace OfficeIMO.Tests {
                     .First(c => string.Equals(c.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
                 Assert.Equal("SUM('Renamed Data'!A1,'[Other.xlsx]Data'!A1,[Other.xlsx]Data!A1)", formulaCell.CellFormula!.Text);
 
-                var validation = summaryPart.Worksheet.Descendants<DataValidation>().Single();
-                Assert.Equal("COUNTIF('Renamed Data'!$A$1:$A$3,\">0\")+COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0", validation.GetFirstChild<Formula1>()!.Text);
+                var validation = summaryPart.Worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>().Single();
+                Assert.Equal("COUNTIF('Renamed Data'!$A$1:$A$3,\">0\")+COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0", validation.DataValidationForumla1!.Formula!.Text);
 
                 using var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
                 Assert.Empty(verify.ValidateDocument());

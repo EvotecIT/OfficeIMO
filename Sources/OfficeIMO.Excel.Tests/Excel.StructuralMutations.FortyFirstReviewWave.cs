@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests
             data.Cell(2, 1).Value("East");
             data.Cell(2, 2).Value(10d);
             data.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
-            ExcelPivotInteractionInfo first = document.AddPivotSlicer("SalesPivot", "Region", data.Name, new ExcelSlicerViewOptions { Name = "FirstFilter", Row = 6, Column = 1 });
+            ExcelPivotInteractionInfo first = document.AddSlicer("SalesPivot", "Region", data.Name, new ExcelSlicerViewOptions { Name = "FirstFilter", Row = 6, Column = 1 });
             ReaderWriterLockSlim workbookLock = document.EnsureLock();
             workbookLock.EnterReadLock();
             Task<bool>? removal = null;
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests
                 Assert.False(removal.IsCompleted, "Removal completed before it acquired the held workbook transaction lock.");
                 using (data.BeginNoLock())
                 {
-                    document.AddPivotSlicer("SalesPivot", "Region", data.Name, new ExcelSlicerViewOptions { Name = "SecondFilter", CacheName = first.CacheName, Row = 6, Column = 5 });
+                    document.AddSlicer("SalesPivot", "Region", data.Name, new ExcelSlicerViewOptions { Name = "SecondFilter", CacheName = first.CacheName, Row = 6, Column = 5 });
                 }
             }
             finally

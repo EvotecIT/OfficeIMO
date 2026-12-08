@@ -5,6 +5,8 @@ namespace OfficeIMO.Excel {
     /// <summary>Indexes row layout, columns and merges from a stored worksheet without materializing its cells.</summary>
     internal static class ExcelWorksheetLayoutProjection {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+        private const string Validation2010Namespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+        private const string FormulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
 
         internal static OfficeXmlNode Read(byte[] bytes, int length, OfficeXmlNamespaces.Table namespaces) {
             var reader = new OfficeXmlPullReader(bytes, length, namespaces, processMarkupCompatibility: false);
@@ -35,10 +37,82 @@ namespace OfficeIMO.Excel {
                 } else if (reader.IsElement(Spreadsheet, "dataValidations") && root.Child(Spreadsheet, "dataValidations").IsNone) {
                     CopyMetadataSubtree(reader, root, "dataValidations");
                     continue;
+                } else if (reader.IsElement(Spreadsheet, "extLst") && !reader.IsEmptyElement) {
+                    CopyValidationExtensions(reader, root, namespaces);
+                    continue;
                 }
                 if (!reader.IsEmptyElement) reader.SkipElement();
             }
             return root;
+        }
+
+        /// <summary>
+        /// Copies the Office 2010 data validation records (rules that reference other worksheets) into an
+        /// <c>extLst</c> of the same shape, so the projection lists every rule the worksheet holds.
+        /// </summary>
+        private static void CopyValidationExtensions(OfficeXmlPullReader reader, OfficeXmlNode root, OfficeXmlNamespaces.Table namespaces) {
+            int validation2010 = namespaces.GetId(Validation2010Namespace);
+            int formulas = namespaces.GetId(FormulaNamespace);
+            OfficeXmlNode extensions = default;
+            int depth = reader.Depth;
+            while (reader.Read()) {
+                if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) return;
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != depth + 1) continue;
+                if (!reader.IsElement(Spreadsheet, "ext") || reader.IsEmptyElement
+                    || !reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string uri)
+                    || !string.Equals(uri, ExcelSheet.Validation2010Extension, StringComparison.OrdinalIgnoreCase)) {
+                    if (!reader.IsEmptyElement) reader.SkipElement();
+                    continue;
+                }
+
+                if (extensions.IsNone) extensions = root.Append(root.CreateElement(Spreadsheet, "extLst"));
+                OfficeXmlNode extension = extensions.Append(extensions.CreateElement(Spreadsheet, "ext"));
+                extension.SetAttribute("uri", uri);
+                int extensionDepth = reader.Depth;
+                while (reader.Read()) {
+                    if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == extensionDepth) break;
+                    if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != extensionDepth + 1) continue;
+                    if (reader.IsElement(validation2010, "dataValidations")) {
+                        CopyExtendedSubtree(reader, extension, validation2010, formulas);
+                    } else if (!reader.IsEmptyElement) {
+                        reader.SkipElement();
+                    }
+                }
+            }
+        }
+
+        private static void CopyExtendedSubtree(OfficeXmlPullReader reader, OfficeXmlNode parent, int validation2010, int formulas) {
+            bool formulaElement = reader.NamespaceId == formulas;
+            OfficeXmlNode node = parent.Append(formulaElement
+                ? parent.CreateElement(FormulaNamespace, reader.LocalName, "xm")
+                : parent.CreateElement(Validation2010Namespace, reader.LocalName, "x14"));
+            for (int index = 0; index < reader.AttributeCount; index++) {
+                if (reader.GetAttributeNamespace(index, out _) == OfficeXmlNamespaces.None) {
+                    node.SetAttribute(reader.GetAttributeLocalName(index), reader.GetAttributeValue(index));
+                }
+            }
+            if (reader.IsEmptyElement) return;
+
+            int depth = reader.Depth;
+            if (formulaElement) {
+                var text = new OfficeCharBuffer();
+                while (reader.Read()) {
+                    if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) break;
+                    if (reader.NodeKind == OfficeXmlNodeKind.Text) reader.AppendText(text);
+                    else if (reader.NodeKind == OfficeXmlNodeKind.StartElement && !reader.IsEmptyElement) reader.SkipElement();
+                }
+                node.SetInnerText(text.ToString());
+                return;
+            }
+
+            while (reader.Read()) {
+                if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) return;
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != depth + 1) continue;
+                bool known = reader.IsElement(validation2010, "dataValidation") || reader.IsElement(validation2010, "formula1")
+                    || reader.IsElement(validation2010, "formula2") || reader.IsElement(formulas, "f") || reader.IsElement(formulas, "sqref");
+                if (known) CopyExtendedSubtree(reader, node, validation2010, formulas);
+                else if (!reader.IsEmptyElement) reader.SkipElement();
+            }
         }
 
         /// <summary>Reads the table name and its first filter without building the table columns or extensions.</summary>

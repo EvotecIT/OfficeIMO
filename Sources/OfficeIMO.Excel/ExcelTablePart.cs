@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
         internal bool ShowLastColumn { get; set; }
         internal bool ShowRowStripes { get; set; }
         internal bool ShowColumnStripes { get; set; }
-        internal List<(string? Name, string? TotalsRowFunction)> Columns { get; } = new();
+        internal List<(string? Name, string? TotalsRowFunction, string? CalculatedColumnFormula)> Columns { get; } = new();
 
         /// <summary>The part the table was read from.</summary>
         internal string PartName { get; set; } = string.Empty;
@@ -53,7 +53,8 @@ namespace OfficeIMO.Excel {
             string name = Name ?? DisplayName ?? string.Empty;
             var columns = new List<ExcelTableColumnInfo>(Columns.Count);
             for (int index = 0; index < Columns.Count; index++) {
-                columns.Add(new ExcelTableColumnInfo(index + 1, Columns[index].Name ?? string.Empty, Columns[index].TotalsRowFunction));
+                columns.Add(new ExcelTableColumnInfo(index + 1, Columns[index].Name ?? string.Empty, Columns[index].TotalsRowFunction,
+                    Columns[index].CalculatedColumnFormula));
             }
             return new ExcelTableInfo(name, DisplayName ?? name, Reference ?? string.Empty, sheetName, sheetIndex,
                 HasStyleInfo ? StyleName : null, (HeaderRowCount ?? 1U) > 0U, (TotalsRowCount ?? 0U) > 0U, HasAutoFilter,
@@ -106,7 +107,12 @@ namespace OfficeIMO.Excel {
                         ? Math.Max(last, id) : null;
                 }
                 if (reader.Depth == 3 && inColumns && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
-                    table.Columns.Add((Attribute(reader, "name"), Attribute(reader, "totalsRowFunction")));
+                    table.Columns.Add((Attribute(reader, "name"), Attribute(reader, "totalsRowFunction"), null));
+                }
+                if (reader.Depth == 4 && inColumns && table.Columns.Count > 0
+                    && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "calculatedColumnFormula") && !reader.IsEmptyElement) {
+                    var last = table.Columns[table.Columns.Count - 1];
+                    table.Columns[table.Columns.Count - 1] = (last.Name, last.TotalsRowFunction, ReadElementText(reader));
                 }
             }
             return table;
@@ -133,6 +139,16 @@ namespace OfficeIMO.Excel {
 
         internal const string TableRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "table";
         private const string QueryTableRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "queryTable";
+
+        private static string ReadElementText(OfficeXmlPullReader reader) {
+            var text = new OfficeCharBuffer();
+            int depth = reader.Depth;
+            while (reader.Read()) {
+                if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) break;
+                if (reader.NodeKind == OfficeXmlNodeKind.Text) reader.AppendText(text);
+            }
+            return text.ToString();
+        }
 
         private static string? Attribute(OfficeXmlPullReader reader, string name) =>
             reader.TryGetAttribute(OfficeXmlNamespaces.None, name, out string value) ? value : null;

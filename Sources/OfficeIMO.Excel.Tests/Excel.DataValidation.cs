@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             sheet.Range(range).Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10, errorTitle: "Existing error", errorMessage: "Use 1-10");
 
             Assert.Single(sheet.GetDataValidations(cell));
-            sheet.UpdateDataValidationMessages(range, message => message.Prompt = "Choose a value");
+            sheet.UpdateDataValidations(range, message => message.Prompt = "Choose a value");
             var validation = Assert.Single(sheet.GetDataValidations(cell));
             Assert.Equal("Choose a value", validation.Prompt);
             Assert.Equal("Existing error", validation.ErrorTitle);
@@ -50,13 +50,13 @@ namespace OfficeIMO.Tests {
             }
             Assert.Null(Assert.Single(sheet.GetDataValidations()).ErrorTitle);
 
-            sheet.UpdateDataValidationMessages("A1", message => message.Prompt = "Choose a value");
+            sheet.UpdateDataValidations("A1", message => message.Prompt = "Choose a value");
             using (var snapshot = SdkPackageSnapshot.Open(document)) {
                 DataValidation validation = Assert.Single(snapshot.Worksheet("Data").Worksheet.Elements<DataValidations>().Single().Elements<DataValidation>());
                 Assert.Null(validation.PromptTitle);
                 Assert.Equal("Choose a value", validation.Prompt!.Value);
             }
-            sheet.UpdateDataValidationMessages("A1", message => {
+            sheet.UpdateDataValidations("A1", message => {
                 message.Prompt = null;
                 message.PromptTitle = string.Empty;
             });
@@ -279,15 +279,106 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
+            // Excel keeps validation lists that refer to another sheet in the Office 2010 extension.
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
+                Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(spreadsheet));
                 WorksheetPart wsPart = GetWorksheetPartByName(spreadsheet, "Data");
-                DataValidation dv = wsPart.Worksheet.Descendants<DataValidation>().First();
+                Assert.Empty(wsPart.Worksheet.Descendants<DataValidation>());
+                var dv = Assert.Single(wsPart.Worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>());
                 Assert.Equal(DataValidationValues.List, dv.Type!.Value);
-                Assert.Equal("='Options'!A1:A3", dv.GetFirstChild<Formula1>()!.Text);
+                Assert.Equal("'Options'!A1:A3", dv.DataValidationForumla1!.Formula!.Text);
+                Assert.Equal("B2:B5", dv.ReferenceSequence!.Text);
             }
 
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
+                ExcelSheet data = document["Data"];
+                ExcelDataValidationInfo rule = Assert.Single(data.GetDataValidations("B3"));
+                Assert.Equal("list", rule.Type);
+                Assert.Equal("'Options'!A1:A3", rule.Formula1);
+                data.RemoveDataValidations("B2:B5");
+                document.Save();
+            }
+
+            using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
+                Worksheet worksheet = GetWorksheetPartByName(spreadsheet, "Data").Worksheet;
+                Assert.Empty(worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>());
+                Assert.Null(worksheet.GetFirstChild<WorksheetExtensionList>());
+            }
+        }
+
+        [Fact]
+        public void UpdateDataValidationsChangesCriteriaInPlaceAndMovesCrossSheetRules() {
+            string filePath = Path.Combine(_directoryWithFiles, "ValidationUpdateCriteria.xlsx");
+            using (ExcelDocument document = ExcelDocument.Create(filePath)) {
+                document.AddSheet("Lists").Cell(1, 1).Value("Open");
+                ExcelSheet data = document.AddSheet("Data");
+                data.Range("B2:B5").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 5, errorTitle: "Too small", errorMessage: "Enter more");
+                data.UpdateDataValidations("B2:B5", rule => {
+                    rule.PromptTitle = "Amount";
+                    rule.Prompt = "Type an amount";
+                });
+                data.UpdateDataValidations("B2:B5", rule => {
+                    rule.Type = "decimal";
+                    rule.Operator = "between";
+                    rule.Formula1 = "1.5";
+                    rule.Formula2 = "9.5";
+                    rule.AllowBlank = false;
+                });
+                data.Range("C2:C5").Validation().List("a", "b");
+                data.UpdateDataValidations("C2:C5", rule => {
+                    rule.Formula1 = "Lists!$A$1:$A$3";
+                    rule.SuppressDropDown = true;
+                });
+                document.Save();
+            }
+
+            using (ExcelDocument document = ExcelDocument.Load(filePath)) {
+                Assert.Empty(document.ValidateDocument());
+                ExcelSheet data = document["Data"];
+                ExcelDataValidationInfo amount = Assert.Single(data.GetDataValidations("B2"));
+                Assert.Equal(("B2:B5", "decimal", "between", "1.5", "9.5", false), (amount.Range, amount.Type, amount.Operator, amount.Formula1, amount.Formula2, amount.AllowBlank));
+                Assert.Equal(("Too small", "Enter more", "Amount", "Type an amount"), (amount.ErrorTitle, amount.Error, amount.PromptTitle, amount.Prompt));
+                ExcelDataValidationInfo list = Assert.Single(data.GetDataValidations("C2"));
+                Assert.Equal(("C2:C5", "list", "Lists!$A$1:$A$3", true), (list.Range, list.Type, list.Formula1, list.SuppressDropDown));
+
+                // Back to a same-sheet source: the rule returns to the standard collection.
+                data.UpdateDataValidations("C2:C5", rule => rule.Formula1 = "$H$1:$H$3");
+                Assert.Throws<ArgumentException>(() => data.UpdateDataValidations("B2:B5", rule => rule.Formula2 = null));
+                document.Save();
+            }
+
+            using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
+                Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(spreadsheet));
+                Worksheet worksheet = GetWorksheetPartByName(spreadsheet, "Data").Worksheet;
+                Assert.Empty(worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>());
+                Assert.Equal(new[] { "B2:B5", "C2:C5" }, worksheet.Descendants<DataValidation>().Select(rule => rule.SequenceOfReferences!.InnerText));
+                Assert.Equal("$H$1:$H$3", worksheet.Descendants<DataValidation>().Last().GetFirstChild<Formula1>()!.Text);
+            }
+        }
+
+        [Fact]
+        public void ExcelMadeCrossSheetValidationIsReadAndEditedInItsExtension() {
+            string source = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelFormulaCorpus", "data-validation-cross-sheet-native.xlsx");
+            string filePath = Path.Combine(_directoryWithFiles, "ValidationExcelCrossSheet.xlsx");
+            File.Copy(source, filePath, overwrite: true);
+            using (ExcelDocument document = ExcelDocument.Load(filePath)) {
+                ExcelSheet data = document["Data"];
+                ExcelDataValidationInfo list = Assert.Single(data.GetDataValidations("A2"));
+                Assert.Equal(("A1:A5", "list", "Lists!$A$1:$A$3"), (list.Range, list.Type, list.Formula1));
+                ExcelDataValidationInfo whole = Assert.Single(data.GetDataValidations("B2"));
+                // Excel leaves out the default between operator.
+                Assert.Equal(("whole", (string?)null, "1", "10"), (whole.Type, whole.Operator, whole.Formula1, whole.Formula2));
+                data.UpdateDataValidations("A1:A5", rule => rule.Formula1 = "Lists!$A$1:$A$2");
+                document.Save();
+            }
+
+            using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
+                Worksheet worksheet = GetWorksheetPartByName(spreadsheet, "Data").Worksheet;
+                var rule = Assert.Single(worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>());
+                Assert.Equal("Lists!$A$1:$A$2", rule.DataValidationForumla1!.Formula!.Text);
+                Assert.Equal("A1:A5", rule.ReferenceSequence!.Text);
+                Assert.Single(worksheet.Descendants<DataValidation>());
             }
         }
 

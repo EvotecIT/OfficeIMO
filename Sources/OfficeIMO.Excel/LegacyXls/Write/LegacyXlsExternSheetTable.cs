@@ -365,10 +365,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             foreach (ExcelSheet sheet in sheets) {
                 OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
                 if (worksheet.IsNone) continue;
-                OfficeXmlNode validations = worksheet.Child(Spreadsheet, "dataValidations");
-                foreach (OfficeXmlNode validation in validations.Children(Spreadsheet, "dataValidation")) {
-                    foreach (OfficeXmlNode formula in validation.Children(Spreadsheet, "formula1")) yield return formula.InnerText;
-                    foreach (OfficeXmlNode formula in validation.Children(Spreadsheet, "formula2")) yield return formula.InnerText;
+                foreach ((OfficeXmlNode validation, bool extended) in ExcelSheet.EnumerateDataValidationRules(worksheet)) {
+                    yield return ExcelSheet.ReadDataValidationFormula(validation, extended, "formula1") ?? string.Empty;
+                    yield return ExcelSheet.ReadDataValidationFormula(validation, extended, "formula2") ?? string.Empty;
                 }
                 foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
                     foreach (OfficeXmlNode rule in formatting.Children(Spreadsheet, "cfRule")) {

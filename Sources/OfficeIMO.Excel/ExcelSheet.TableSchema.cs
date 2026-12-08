@@ -243,12 +243,27 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Resizes a table while retaining its current ordered column names.</summary>
-        public IReadOnlyList<ExcelTableColumnInfo> ResizeTable(string tableOrRange, string newRange) =>
-            SetTableSchemaCore(
+        /// <remarks>Calculated columns fill their formula into the empty cells of data rows the table gains.</remarks>
+        public IReadOnlyList<ExcelTableColumnInfo> ResizeTable(string tableOrRange, string newRange) {
+            string tableName = ResolveTableName(tableOrRange);
+            int previousDataEnd = TableDataRows(tableName).LastRow;
+            IReadOnlyList<ExcelTableColumnInfo> result = SetTableSchemaCore(
                 tableOrRange,
                 columnNames: null,
                 newRange: newRange,
                 retainExistingNames: true);
+            (int firstRow, int lastRow) = TableDataRows(tableName);
+            FillTableCalculatedColumns(tableName, Math.Max(firstRow, previousDataEnd + 1), lastRow);
+            return result;
+        }
+
+        private (int FirstRow, int LastRow) TableDataRows(string tableName) => _excelDocument.ExecuteReadAfterMaterializing(() => {
+            OfficeXmlNode table = FindTablePartByRangeNameOrDisplayName(tableName, matchRange: false).Root;
+            if (table.IsNone || !ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty, out int firstRow, out _, out int lastRow, out _)) {
+                return (1, 0);
+            }
+            return (firstRow + (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U), lastRow - (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 0U));
+        });
 
         private static string[] CreateResizedTableColumnNames(OfficeXmlNode table, int targetWidth) {
             var columnNames = new List<string>();
