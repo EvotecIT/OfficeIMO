@@ -9510,6 +9510,12 @@
               "pipeline": "none"
             },
             {
+              "name": "UsePrintQueue",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "Credential",
               "type": "PSCredential",
               "mandatory": false,
@@ -9660,6 +9666,12 @@
             },
             {
               "name": "Borderless",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UsePrintQueue",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"

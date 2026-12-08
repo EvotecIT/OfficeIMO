@@ -28,6 +28,17 @@ public enum PdfPrintDuplex {
     ShortEdge
 }
 
+/// <summary>How a job reaches a Windows queue's printer.</summary>
+public enum PdfPrintRoute {
+    /// <summary>
+    /// Send the job as PDF straight to the queue's printer over IPP when it answers there, accepts jobs and lists <c>application/pdf</c>;
+    /// otherwise, or when that fails before the printer accepts the job, print through the queue.
+    /// </summary>
+    Automatic,
+    /// <summary>Always print through the Windows queue and its driver, one rasterized sheet at a time.</summary>
+    Queue
+}
+
 /// <summary>Delivery options applied to a composed print job.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfPrintDeliveryOptions {
@@ -66,6 +77,13 @@ public sealed class PdfPrintDeliveryOptions {
     /// <remarks>Sheets keep the layout's own margins; set the layout margins to zero for full-bleed content. IPP printers receive <c>media-col</c> margins of 0, and Windows queues the print ticket's
     /// <c>PageBorderless</c> feature.</remarks>
     public bool Borderless { get; set; }
+    /// <summary>How a job for a Windows queue reaches the printer. Other printers ignore it.</summary>
+    /// <remarks>With <see cref="PdfPrintRoute.Automatic"/>, a queue whose printer accepts PDF over IPP receives the job directly, found from the
+    /// queue's IPP port, the WSD device address Windows records as its location, or its Standard TCP/IP host, and asked over <c>ipps://</c>
+    /// first. The receipt then names the printer URI, which <see cref="IPdfPrinterService.GetJobAsync"/> follows, and the job does not appear
+    /// in the Windows queue. Jobs that name a paper source or media type, which are the driver's own identifiers, and file printers always
+    /// use the queue.</remarks>
+    public PdfPrintRoute Route { get; set; }
 
     internal bool HasMediaOptions => MediaTypeId is not null || Borderless || PaperSourceId is not null;
 
@@ -82,12 +100,14 @@ public sealed class PdfPrintDeliveryOptions {
         if (MediaTypeId is not null && (string.IsNullOrWhiteSpace(MediaTypeId) || MediaTypeId.Length > 255 || MediaTypeId.Any(char.IsControl)))
             throw new ArgumentException("The media-type identifier is invalid.", nameof(MediaTypeId));
         if (!OfficeRuntimeCompatibility.IsDefined(Quality)) throw new ArgumentOutOfRangeException(nameof(Quality));
+        if (!OfficeRuntimeCompatibility.IsDefined(Route)) throw new ArgumentOutOfRangeException(nameof(Route));
         PdfPrintFinishing[] finishings = (Finishings ?? new List<PdfPrintFinishing>()).Distinct().ToArray();
         if (finishings.Length > 32) throw new ArgumentException("At most 32 finishing operations can be requested.", nameof(Finishings));
         foreach (PdfPrintFinishing finishing in finishings)
             if (!OfficeRuntimeCompatibility.IsDefined(finishing)) throw new ArgumentOutOfRangeException(nameof(Finishings));
         return new() { PrinterName = PrinterName, DocumentName = DocumentName, Copies = Copies, Duplex = Duplex, PaperSourceId = PaperSourceId, OutputFilePath = OutputFilePath, MaximumRasterDpi = MaximumRasterDpi,
-            RasterizeGrayscale = RasterizeGrayscale, Finishings = finishings.ToList(), Quality = Quality, MediaTypeId = MediaTypeId, Borderless = Borderless };
+            RasterizeGrayscale = RasterizeGrayscale, Finishings = finishings.ToList(), Quality = Quality, MediaTypeId = MediaTypeId, Borderless = Borderless,
+            Route = Route };
     }
 }
 
@@ -162,6 +182,7 @@ public sealed class PdfPrinterService : IPdfPrinterService {
     private readonly CupsScheduler _cups;
     private readonly IppSecurity _security;
     private readonly PrinterCapabilityCache _capabilities = new();
+    private readonly WindowsDirectRoute _direct;
 
     /// <summary>Creates a service that uses the local CUPS scheduler where one is installed.</summary>
     public PdfPrinterService() : this(CupsScheduler.Local) { }
@@ -170,10 +191,14 @@ public sealed class PdfPrinterService : IPdfPrinterService {
     /// <exception cref="ArgumentException">A trusted fingerprint is not 64 hexadecimal digits.</exception>
     public PdfPrinterService(PdfPrinterServiceOptions options) : this(CupsScheduler.Local, (options ?? throw new ArgumentNullException(nameof(options))).CreateSecurity()) { }
 
-    internal PdfPrinterService(CupsScheduler cups, IppSecurity? security = null) {
+    internal PdfPrinterService(CupsScheduler cups, IppSecurity? security = null, WindowsDirectRoute? direct = null) {
         _security = security ?? IppSecurity.None;
         _cups = cups.WithSecurity(_security);
+        _direct = direct ?? new WindowsDirectRoute(FindWindowsDeviceUris);
     }
+
+    private static IReadOnlyList<Uri> FindWindowsDeviceUris(string queue, CancellationToken token) =>
+        OfficeRuntimeCompatibility.IsWindows ? WindowsPdfPrinter.FindDeviceUris(queue, token) : [];
 
     /// <inheritdoc />
     public Task<PdfPrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) {
@@ -208,6 +233,16 @@ public sealed class PdfPrinterService : IPdfPrinterService {
         try {
             if (uri is not null)
                 return await IppPdfPrinter.SubmitAsync(IppPrinterEndpoint.ForUri(snapshot.PrinterName, uri, null, _security), job, snapshot, _capabilities, cancellationToken).ConfigureAwait(false);
+            if (OfficeRuntimeCompatibility.IsWindows && WindowsDirectRoute.Applies(snapshot) &&
+                await _direct.FindAsync(snapshot.PrinterName, _security, _capabilities, cancellationToken).ConfigureAwait(false) is { } device) {
+                try {
+                    return await IppPdfPrinter.SubmitAsync(device, job, snapshot, _capabilities, cancellationToken).ConfigureAwait(false);
+                } catch (Exception error) when (error is not PdfPrintDeliveryException && error is not OperationCanceledException) {
+                    // The printer refused the job before accepting it, so nothing printed; the queue and its driver take it instead.
+                    _direct.Forget(snapshot.PrinterName);
+                    _capabilities.Remove(device.PrinterName);
+                }
+            }
             return await (OfficeRuntimeCompatibility.IsWindows
                 ? WindowsPdfPrinter.SubmitAsync(job, snapshot, _capabilities, cancellationToken)
                 : CupsPdfPrinter.SubmitAsync(_cups, job, snapshot, _capabilities, cancellationToken)).ConfigureAwait(false);

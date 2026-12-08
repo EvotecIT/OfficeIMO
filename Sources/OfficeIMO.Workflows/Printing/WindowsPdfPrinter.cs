@@ -17,7 +17,7 @@ internal static partial class WindowsPdfPrinter {
 
     internal static IReadOnlyList<PdfPrinterInfo> GetPrinters(CancellationToken token) => GetPrinterDetails(token).Select(printer => printer.Info).ToArray();
 
-    private sealed record PrinterDetails(PdfPrinterInfo Info, string PortName);
+    private sealed record PrinterDetails(PdfPrinterInfo Info, string PortName, string? Location);
 
     private static IReadOnlyList<PrinterDetails> GetPrinterDetails(CancellationToken token) {
         token.ThrowIfCancellationRequested();
@@ -49,7 +49,7 @@ internal static partial class WindowsPdfPrinter {
                 string port = Marshal.PtrToStringUni(info.PortName) ?? string.Empty;
                 if (name.Length == 0) continue;
                 bool file = port.Split(',').Any(value => value.Equals("PORTPROMPT:", StringComparison.OrdinalIgnoreCase) || value.Equals("FILE:", StringComparison.OrdinalIgnoreCase));
-                printers.Add(new(new(name, string.Equals(name, defaultName, StringComparison.OrdinalIgnoreCase), file), port));
+                printers.Add(new(new(name, string.Equals(name, defaultName, StringComparison.OrdinalIgnoreCase), file), port, Marshal.PtrToStringUni(info.Location)));
             }
             return printers.OrderByDescending(printer => printer.Info.IsDefault).ThenBy(printer => printer.Info.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         } finally { Marshal.FreeHGlobal(buffer); }

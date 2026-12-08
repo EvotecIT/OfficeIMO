@@ -59,16 +59,17 @@ public sealed class PdfPrintCommandTests {
     }
 
     [Fact]
-    public async Task PrintPassesFinishingQualityMediaTypeBorderlessAndReportsPrinterStatus() {
+    public async Task PrintPassesFinishingQualityMediaTypeBorderlessQueueRouteAndReportsPrinterStatus() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-print-cli-" + Guid.NewGuid().ToString("N") + ".pdf");
         PdfPlainTextConverter.ToPdfDocumentResult("Finishing content").TrySaveWithEvidence(path).RequireSuccess();
         try {
             var service = new PrinterBoundary();
             Assert.Equal((int)OfficeImoToolExitCode.Success, await WorkflowPrintCommand.RunAsync(["print", path, "--printer", "Test queue", "--paper", "A4",
-                "--finishing", "staple-top-left,FoldHalf", "--quality", "high", "--media-type", "photographic-glossy", "--borderless"],
+                "--finishing", "staple-top-left,FoldHalf", "--quality", "high", "--media-type", "photographic-glossy", "--borderless", "--use-queue"],
                 TextWriter.Null, TextWriter.Null, CancellationToken.None, service));
             Assert.Equal([PdfPrintFinishing.StapleTopLeft, PdfPrintFinishing.FoldHalf], service.Options!.Finishings);
-            Assert.Equal((PdfPrintQuality.High, "photographic-glossy", true), (service.Options.Quality, service.Options.MediaTypeId, service.Options.Borderless));
+            Assert.Equal((PdfPrintQuality.High, "photographic-glossy", true, PdfPrintRoute.Queue),
+                (service.Options.Quality, service.Options.MediaTypeId, service.Options.Borderless, service.Options.Route));
             await Assert.ThrowsAsync<WorkflowUsageException>(() => WorkflowPrintCommand.RunAsync(["print", path, "--printer", "Test queue", "--finishing", "4"],
                 TextWriter.Null, TextWriter.Null, CancellationToken.None, service));
 

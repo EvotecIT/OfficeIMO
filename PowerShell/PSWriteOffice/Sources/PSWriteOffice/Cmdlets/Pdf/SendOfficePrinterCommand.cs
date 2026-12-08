@@ -86,6 +86,9 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
     /// <summary>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</summary>
     [Parameter] public SwitchParameter Borderless { get; set; }
 
+    /// <summary>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</summary>
+    [Parameter] public SwitchParameter UsePrintQueue { get; set; }
+
     /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>
     [Parameter] [System.Management.Automation.Credential] public PSCredential? Credential { get; set; }
 
@@ -131,7 +134,8 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
                     Duplex = (PdfPrintDuplex)Enum.Parse(typeof(PdfPrintDuplex), Duplex, true), PaperSourceId = PaperSourceId, OutputFilePath = output,
                     MaximumRasterDpi = Dpi, RasterizeGrayscale = RasterizeGrayscale,
                     Finishings = Finishing.Select(item => (PdfPrintFinishing)Enum.Parse(typeof(PdfPrintFinishing), item, true)).ToList(),
-                    Quality = (PdfPrintQuality)Enum.Parse(typeof(PdfPrintQuality), Quality, true), MediaTypeId = MediaTypeId, Borderless = Borderless
+                    Quality = (PdfPrintQuality)Enum.Parse(typeof(PdfPrintQuality), Quality, true), MediaTypeId = MediaTypeId, Borderless = Borderless,
+                    Route = UsePrintQueue ? PdfPrintRoute.Queue : PdfPrintRoute.Automatic
                 }
             }, CancelToken);
             if (result.Conversion is { } conversion)

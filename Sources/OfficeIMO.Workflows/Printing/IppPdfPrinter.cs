@@ -23,6 +23,8 @@ internal sealed class IppPrinterEndpoint {
     /// <summary>The name callers use: the URI for a printer addressed by URI, or the queue name.</summary>
     public string PrinterName { get; }
     public Uri PrinterUri { get; }
+    /// <summary>Limit for each request, or null for the client default; short when only asking whether a device answers.</summary>
+    public TimeSpan? RequestTimeout { get; set; }
 
     public static IppPrinterEndpoint ForUri(string printerName, Uri printerUri, Func<HttpMessageHandler>? createHandler = null, IppSecurity? security = null) =>
         new(printerName, printerUri, createHandler, null, security ?? IppSecurity.None, false);
@@ -42,6 +44,7 @@ internal sealed class IppPrinterEndpoint {
         HttpMessageHandler handler = _createHandler?.Invoke() ?? IppHttpTransport.CreateDefaultHandler(certificates);
         return new(PrinterUri, handler, true, new IppPrintClientOptions {
             RequestingUserName = RequestingUserName(),
+            Timeout = RequestTimeout ?? TimeSpan.FromMinutes(5),
             Authenticator = _security.Authenticator(IppHttpTransport.ToHttpUri(PrinterUri), _localScheduler),
             Certificates = certificates
         });

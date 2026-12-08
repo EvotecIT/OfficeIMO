@@ -44,7 +44,7 @@ internal static class WorkflowPrintCommand {
         var planner = new List<string> { "print-plan" };
         string? printer = null, paperSource = null, outputFile = null, mediaType = null;
         int copies = 1;
-        bool json = true, rasterGrayscale = false, borderless = false;
+        bool json = true, rasterGrayscale = false, borderless = false, useQueue = false;
         double dpi = 300;
         PdfPrintDuplex duplex = PdfPrintDuplex.PrinterDefault;
         PdfPrintQuality quality = PdfPrintQuality.PrinterDefault;
@@ -57,6 +57,10 @@ internal static class WorkflowPrintCommand {
             }
             if (option == "--borderless") {
                 borderless = true;
+                continue;
+            }
+            if (option == "--use-queue") {
+                useQueue = true;
                 continue;
             }
             if (option is "--format" or "--printer" or "--copies" or "--duplex" or "--paper-source" or "--dpi" or "--output-file" or "--finishing" or "--quality" or "--media-type") {
@@ -110,7 +114,8 @@ internal static class WorkflowPrintCommand {
                 Delivery = new PdfPrintDeliveryOptions {
                     PrinterName = printer!, DocumentName = Path.GetFileName(layout.InputPath), Copies = copies, Duplex = duplex, PaperSourceId = paperSource,
                     OutputFilePath = outputFile, MaximumRasterDpi = dpi, RasterizeGrayscale = rasterGrayscale,
-                    Finishings = finishings, Quality = quality, MediaTypeId = mediaType, Borderless = borderless
+                    Finishings = finishings, Quality = quality, MediaTypeId = mediaType, Borderless = borderless,
+                    Route = useQueue ? PdfPrintRoute.Queue : PdfPrintRoute.Automatic
                 }
             }, token).ConfigureAwait(false);
             if (result.Conversion is { } conversion)
