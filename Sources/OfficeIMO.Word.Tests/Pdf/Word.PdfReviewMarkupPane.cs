@@ -125,12 +125,33 @@ public partial class Word {
             "<w:p><w:r><w:t>Spans the table.</w:t></w:r></w:p></w:comment></w:comments>";
         using WordDocument document = LoadReviewMarkupDocument(body, comments);
 
-        using PdfPigDocument read = OpenReviewMarkupPdf(document, WordPdfMarkupView.AllMarkup);
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup }, out OfficeConversionReport report);
+        using PdfPigDocument read = PdfPigDocument.Open(pdf.ToBytes(new PdfSaveOptions { AllowLoss = true }));
         var words = read.GetPage(1).GetWords().ToList();
 
         // Word draws no balloon for it, so the page keeps its full size and no pane opens.
         Assert.InRange(Assert.Single(words, word => word.Text == "Reviewed").BoundingBox.Left, 71D, 73D);
         Assert.DoesNotContain(words, word => word.Text.StartsWith("[AS", StringComparison.Ordinal));
+        // All Markup is already selected, so the diagnostic names the table rather than suggesting that view.
+        var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
+        Assert.Contains("cross a table boundary", omitted.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("AllMarkup", omitted.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SaveAsPdf_KeepsTheBalloonOfAPointCommentBeforeATable() {
+        // A start with its mark but no end is a point comment closed at the mark, so the later table does not drop it.
+        const string body =
+            "<w:p><w:commentRangeStart w:id=\"1\"/><w:r><w:t>Reviewed</w:t></w:r><w:r><w:commentReference w:id=\"1\"/></w:r></w:p>" +
+            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
+            "<w:p><w:r><w:t>After</w:t></w:r></w:p>";
+        const string comments = "<w:comments " + ReviewMarkupWordNamespaces + "><w:comment w:id=\"1\" w:author=\"Anna Smith\" w:initials=\"AS\">" +
+            "<w:p><w:r><w:t>Point comment.</w:t></w:r></w:p></w:comment></w:comments>";
+        using WordDocument document = LoadReviewMarkupDocument(body, comments);
+
+        using PdfPigDocument read = OpenReviewMarkupPdf(document, WordPdfMarkupView.AllMarkup);
+
+        Assert.Contains(read.GetPage(1).GetWords(), word => word.Text.StartsWith("[AS", StringComparison.Ordinal));
     }
 
     [Fact]

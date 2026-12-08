@@ -119,6 +119,9 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The number of comments, replies included, drawn in the markup pane.</summary>
             internal int ShownCommentCount => ShowsPane ? _comments.Count : 0;
 
+            /// <summary>True for the All Markup view, where the markup pane draws the comments it can.</summary>
+            internal bool ShowsCommentsInPane => _view == WordPdfMarkupView.AllMarkup;
+
             /// <summary>The paragraphs the markup pane lays out, so their fonts can be registered with the document's.</summary>
             internal IEnumerable<WordParagraph> BalloonParagraphs => ShowsPane
                 ? _comments.Values.SelectMany(comment => comment.Source.Paragraphs)
@@ -228,16 +231,21 @@ namespace OfficeIMO.Word.Pdf {
             // Word draws no balloon for a comment whose range crosses a table boundary: it starts in a table and ends
             // outside it, ends in a different table, or encloses a table. The comment stays in the document, but its
             // balloon, highlight and connector are left out of the export, and a document whose comments are all like
-            // this gets no markup pane for them.
+            // this gets no markup pane for them. Only a complete range counts: a start whose mark comes before any end
+            // is a point comment, closed at its mark as the comment scan does.
             private static IEnumerable<string> FindCommentsCrossingTables(OfficeXmlNode body) {
                 var starts = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
                 var open = new HashSet<string>(StringComparer.Ordinal);
+                var enclosing = new HashSet<string>(StringComparer.Ordinal);
                 var crossing = new HashSet<string>(StringComparer.Ordinal);
                 foreach (OfficeXmlNode element in body.DescendantElements()) {
                     if (element.NamespaceId != WordXml.W) continue;
                     switch (element.LocalName) {
                         case "tbl":
-                            crossing.UnionWith(open);
+                            enclosing.UnionWith(open);
+                            break;
+                        case "commentReference":
+                            if (element.WAttr("id") is string referenceId) open.Remove(referenceId);
                             break;
                         case "commentRangeStart":
                             if (element.WAttr("id") is string startId && !starts.ContainsKey(startId)) {
@@ -247,13 +255,41 @@ namespace OfficeIMO.Word.Pdf {
                             break;
                         case "commentRangeEnd":
                             if (element.WAttr("id") is string endId && starts.TryGetValue(endId, out OfficeXmlNode startTable) && open.Remove(endId) &&
-                                startTable != element.Ancestor(WordXml.W, "tbl")) {
+                                (enclosing.Contains(endId) || startTable != element.Ancestor(WordXml.W, "tbl"))) {
                                 crossing.Add(endId);
                             }
                             break;
                     }
                 }
                 return crossing;
+            }
+
+            /// <summary>
+            /// The number of body comments, replies included, that no markup view can show because their range, or
+            /// the range of the comment they answer, crosses a table boundary.
+            /// </summary>
+            internal static int CountCommentsCrossingTables(WordDocument document) {
+                OfficeXmlNode body = document.BodyNode();
+                if (body.IsNone) return 0;
+                var crossing = new HashSet<string>(FindCommentsCrossingTables(body), StringComparer.Ordinal);
+                if (crossing.Count == 0) return 0;
+                List<WordComment> comments = document.Comments.Where(comment => comment.Id != null).ToList();
+                var byParagraph = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (WordComment comment in comments)
+                    if (comment.ParaId is string paraId && !byParagraph.ContainsKey(paraId)) byParagraph[paraId] = comment.Id!;
+                int count = 0;
+                foreach (WordComment comment in comments) {
+                    var visited = new HashSet<string>(StringComparer.Ordinal);
+                    for (WordComment? current = comment; current != null && visited.Add(current.Id!);) {
+                        if (crossing.Contains(current.Id!)) {
+                            count++;
+                            break;
+                        }
+                        current = current.ParentParaId is string parentParaId && byParagraph.TryGetValue(parentParaId, out string? parentId)
+                            ? comments.FirstOrDefault(candidate => candidate.Id == parentId) : null;
+                    }
+                }
+                return count;
             }
 
             private static bool HasNativeReviewText(OfficeXmlNode run) =>
