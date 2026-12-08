@@ -113,6 +113,37 @@ internal static partial class WordRunFormatting {
         }
     }
 
+    /// <summary>
+    /// The run property sources of a paragraph's run, highest precedence first: direct formatting, the character and
+    /// paragraph style chains, the table style cascade and the document defaults.
+    /// </summary>
+    internal static IEnumerable<OfficeXmlNode> EnumerateEffectiveRunPropertySources(WordParagraph paragraph) {
+        OfficeXmlNode direct = GetDirectRunProperties(paragraph);
+        if (!direct.IsNone) yield return direct;
+        foreach (OfficeXmlNode properties in EnumerateRunStyleProperties(paragraph)) yield return properties;
+        foreach (OfficeXmlNode properties in EnumerateTableRunPropertySources(paragraph.ParagraphNode, GetStylesRoot(paragraph._document))) yield return properties;
+        OfficeXmlNode defaults = GetDocumentDefaultRunProperties(paragraph);
+        if (!defaults.IsNone) yield return defaults;
+    }
+
+    /// <summary>
+    /// The paragraph property sources of a paragraph, highest precedence first: direct formatting, the paragraph style
+    /// chain, the table style cascade and the document defaults.
+    /// </summary>
+    internal static IEnumerable<OfficeXmlNode> EnumerateEffectiveParagraphPropertySources(WordParagraph paragraph) {
+        OfficeXmlNode node = paragraph.ParagraphNode;
+        OfficeXmlNode direct = node.WChild("pPr");
+        if (!direct.IsNone) yield return direct;
+        OfficeXmlNode styles = GetStylesRoot(paragraph._document);
+        foreach (OfficeXmlNode style in GetStyleChain(styles, paragraph.StyleId, "paragraph")) {
+            OfficeXmlNode properties = style.WChild("pPr");
+            if (!properties.IsNone) yield return properties;
+        }
+        foreach (OfficeXmlNode properties in EnumerateTableRunPropertySources(node, styles, "pPr")) yield return properties;
+        OfficeXmlNode defaults = styles.WChild("docDefaults").WChild("pPrDefault").WChild("pPr");
+        if (!defaults.IsNone) yield return defaults;
+    }
+
     internal static OfficeXmlNode GetDocumentDefaultRunProperties(WordParagraph paragraph) =>
         GetStylesRoot(paragraph._document).WChild("docDefaults").WChild("rPrDefault").WChild("rPr");
 

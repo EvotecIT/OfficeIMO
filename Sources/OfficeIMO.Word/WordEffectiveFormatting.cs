@@ -1,0 +1,167 @@
+using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word {
+    /// <summary>
+    /// The formatting a paragraph and its run actually get, resolved through direct formatting, the character and
+    /// paragraph styles and what they are based on, the table style, the document defaults and the theme. It is a
+    /// snapshot: read <see cref="WordParagraph.EffectiveFormatting"/> again after changing the document. A value is
+    /// null where nothing in that chain sets it, so the application's own default applies.
+    /// </summary>
+    public sealed class WordEffectiveFormatting {
+        internal WordEffectiveFormatting(WordParagraph paragraph) {
+            List<OfficeXmlNode> run = WordRunFormatting.EnumerateEffectiveRunPropertySources(paragraph).ToList();
+            List<OfficeXmlNode> block = WordRunFormatting.EnumerateEffectiveParagraphPropertySources(paragraph).ToList();
+            WordDocument document = paragraph._document;
+
+            OfficeXmlNode fonts = First(run, "rFonts", fontsNode => fontsNode.WAttr("ascii") != null || fontsNode.WAttr("asciiTheme") != null ||
+                fontsNode.WAttr("hAnsi") != null || fontsNode.WAttr("hAnsiTheme") != null);
+            if (fonts.Exists) {
+                string? theme = fonts.WAttr("asciiTheme") ?? fonts.WAttr("hAnsiTheme");
+                FontFamily = theme == null ? fonts.WAttr("ascii") ?? fonts.WAttr("hAnsi")
+                    : document.Theme.GetFont(theme.StartsWith("major", StringComparison.Ordinal) ? WordThemeFont.Major : WordThemeFont.Minor)
+                        ?? fonts.WAttr("ascii") ?? fonts.WAttr("hAnsi");
+            }
+            if (Number(First(run, "sz").WVal()) is int halfPoints) FontSize = OfficeLength.Points(halfPoints / 2D);
+            Bold = Toggle(run, "b");
+            Italic = Toggle(run, "i");
+            Strike = Toggle(run, "strike");
+            DoubleStrike = Toggle(run, "dstrike");
+            Hidden = Toggle(run, "vanish");
+            bool caps = Toggle(run, "caps");
+            bool smallCaps = Toggle(run, "smallCaps");
+            Caps = caps ? WordCapsStyle.Caps : smallCaps ? WordCapsStyle.SmallCaps : WordCapsStyle.None;
+            if (First(run, "u").WVal() is { } underline && WordUnderlineStyleTokens.TryParse(underline, out WordUnderlineStyle underlineStyle)) {
+                Underline = underlineStyle == WordUnderlineStyle.None ? null : underlineStyle;
+            }
+            OfficeXmlNode color = First(run, "color");
+            if (color.Exists && (color.WVal() != "auto" || color.WAttr("themeColor") != null)) {
+                Color = Helpers.ParseNativeColor(WordRunFormatting.ResolveColorHex(color, document));
+            }
+            if (First(run, "highlight").WVal() is { } highlight && highlight != "none" &&
+                WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(highlight, out WordHighlightColor highlightColor)) Highlight = highlightColor;
+            if (First(run, "vertAlign").WVal() is { } position &&
+                WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(position, out WordVerticalTextPosition textPosition)) VerticalTextPosition = textPosition;
+            if (Number(First(run, "spacing").WVal()) is int spacing) CharacterSpacing = Twips(spacing);
+
+            if (First(block, "jc").WVal() is { } alignment && WordParagraphAlignmentTokens.TryParse(alignment, out WordParagraphAlignment paragraphAlignment)) {
+                Alignment = paragraphAlignment;
+            }
+            SpacingBefore = TwipsAttribute(block, "spacing", "before");
+            SpacingAfter = TwipsAttribute(block, "spacing", "after");
+            OfficeXmlNode line = First(block, "spacing", node => node.WAttr("line") != null);
+            if (line.Exists) LineSpacing = WordLineSpacing.Read(line.WAttr("line"), line.WAttr("lineRule"));
+            IndentationBefore = TwipsAttribute(block, "ind", "left") ?? TwipsAttribute(block, "ind", "start");
+            IndentationAfter = TwipsAttribute(block, "ind", "right") ?? TwipsAttribute(block, "ind", "end");
+            OfficeXmlNode firstLine = First(block, "ind", node => node.WAttr("firstLine") != null || node.WAttr("hanging") != null);
+            if (Number(firstLine.WAttr("hanging")) is int hanging) HangingIndentation = Twips(hanging);
+            else if (Number(firstLine.WAttr("firstLine")) is int first) FirstLineIndentation = Twips(first);
+            KeepWithNext = Toggle(block, "keepNext");
+            KeepLinesTogether = Toggle(block, "keepLines");
+            PageBreakBefore = Toggle(block, "pageBreakBefore");
+            if (Number(First(block, "outlineLvl").WVal()) is int level && level is >= 0 and <= 8) OutlineLevel = level;
+        }
+
+        /// <summary>The font family of Latin text.</summary>
+        public string? FontFamily { get; }
+
+        /// <summary>The font size.</summary>
+        public OfficeLength? FontSize { get; }
+
+        /// <summary>Whether the text is bold.</summary>
+        public bool Bold { get; }
+
+        /// <summary>Whether the text is italic.</summary>
+        public bool Italic { get; }
+
+        /// <summary>The underline, or null for none.</summary>
+        public WordUnderlineStyle? Underline { get; }
+
+        /// <summary>Whether the text is struck through.</summary>
+        public bool Strike { get; }
+
+        /// <summary>Whether the text is struck through twice.</summary>
+        public bool DoubleStrike { get; }
+
+        /// <summary>Whether the text is hidden.</summary>
+        public bool Hidden { get; }
+
+        /// <summary>Whether the text shows in capitals or small capitals.</summary>
+        public WordCapsStyle Caps { get; }
+
+        /// <summary>The text colour with theme colours resolved, or null for automatic.</summary>
+        public OfficeColor? Color { get; }
+
+        /// <summary>The highlight, or null for none.</summary>
+        public WordHighlightColor? Highlight { get; }
+
+        /// <summary>Superscript or subscript, or null for the baseline.</summary>
+        public WordVerticalTextPosition? VerticalTextPosition { get; }
+
+        /// <summary>The extra space between characters, negative when condensed.</summary>
+        public OfficeLength? CharacterSpacing { get; }
+
+        /// <summary>The paragraph alignment.</summary>
+        public WordParagraphAlignment? Alignment { get; }
+
+        /// <summary>The space before the paragraph.</summary>
+        public OfficeLength? SpacingBefore { get; }
+
+        /// <summary>The space after the paragraph.</summary>
+        public OfficeLength? SpacingAfter { get; }
+
+        /// <summary>The line spacing.</summary>
+        public WordLineSpacing? LineSpacing { get; }
+
+        /// <summary>The indentation before the paragraph (left, in left-to-right text).</summary>
+        public OfficeLength? IndentationBefore { get; }
+
+        /// <summary>The indentation after the paragraph (right, in left-to-right text).</summary>
+        public OfficeLength? IndentationAfter { get; }
+
+        /// <summary>The extra indentation of the first line, or null when it has none or hangs.</summary>
+        public OfficeLength? FirstLineIndentation { get; }
+
+        /// <summary>How far the lines after the first are indented past it, or null when the first line doesn't hang.</summary>
+        public OfficeLength? HangingIndentation { get; }
+
+        /// <summary>Whether the paragraph stays on the same page as the next one.</summary>
+        public bool KeepWithNext { get; }
+
+        /// <summary>Whether the paragraph's lines stay on one page.</summary>
+        public bool KeepLinesTogether { get; }
+
+        /// <summary>Whether the paragraph starts a new page.</summary>
+        public bool PageBreakBefore { get; }
+
+        /// <summary>The outline level from 0 (level 1) to 8, or null for body text.</summary>
+        public int? OutlineLevel { get; }
+
+        private static OfficeXmlNode First(List<OfficeXmlNode> sources, string name, Func<OfficeXmlNode, bool>? accept = null) {
+            foreach (OfficeXmlNode properties in sources) {
+                OfficeXmlNode child = properties.WChild(name);
+                if (child.Exists && (accept == null || accept(child))) return child;
+            }
+            return default;
+        }
+
+        private static bool Toggle(List<OfficeXmlNode> sources, string name) => First(sources, name).OnOff() == true;
+
+        private static OfficeLength? TwipsAttribute(List<OfficeXmlNode> sources, string name, string attribute) =>
+            Number(First(sources, name, node => node.WAttr(attribute) != null).WAttr(attribute)) is int twips ? Twips(twips) : null;
+
+        private static int? Number(string? value) =>
+            int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) ? number : null;
+
+        private static OfficeLength Twips(int twips) => OfficeLength.Emus((long)twips * 635);
+    }
+
+    public partial class WordParagraph {
+        /// <summary>
+        /// The formatting this paragraph and its run actually get, resolved through direct formatting, styles, the table
+        /// style, the document defaults and the theme, as the PDF and HTML converters resolve it.
+        /// </summary>
+        public WordEffectiveFormatting EffectiveFormatting => new(this);
+    }
+}
