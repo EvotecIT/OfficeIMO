@@ -78,6 +78,7 @@ namespace OfficeIMO.Word {
             private readonly HashSet<string> _targetStoryKeys;
             private readonly HashSet<OfficeXmlNode> _copiedSources = new();
             private readonly HashSet<OfficeXmlNode> _rewrittenTargets = new();
+            private readonly List<(OfficeXmlNode Source, Action Insert)> _deferredImages = new();
 
             private RedlineStories(WordPackageView source, WordPackageView target, WordComparisonResult result, WordComparisonOptions options) {
                 _previous = ActiveStories.Value;
@@ -167,7 +168,17 @@ namespace OfficeIMO.Word {
             internal void Write() {
                 foreach (NoteStories notes in _notes.Values) notes.Write(this);
                 foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) WriteRunningStories(kind);
+                // A source story no target section lines up with isn't written: its deleted pictures go in the body instead.
+                foreach ((OfficeXmlNode source, Action insert) in _deferredImages) {
+                    if (!CopiedSource(source)) insert();
+                }
             }
+
+            /// <summary>
+            /// Holds back the deleted picture <paramref name="source"/> of a source story the target lacks until the
+            /// stories are written, and inserts it with <paramref name="insert"/> only when that story wasn't.
+            /// </summary>
+            internal void DeferDeletedImage(OfficeXmlNode source, Action insert) => _deferredImages.Add((source, insert));
 
             /// <summary>
             /// Goes through the sections of both documents, matched by position, and makes each target section show a

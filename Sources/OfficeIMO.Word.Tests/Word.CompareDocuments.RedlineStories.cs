@@ -667,6 +667,38 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineKeepsADeletedPictureOfASourceSectionTheTargetLacks() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_extra_section_picture_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Logo").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_extra_section_picture_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.AddParagraph("Second section body");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_extra_section_picture_output.docx");
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Image && finding.ChangeKind == WordComparisonChangeKind.Deleted);
+            using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
+                DeletedRun deleted = Assert.Single(output.MainDocumentPart!.Document!.Body!.Descendants<DeletedRun>(),
+                    run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                DocumentFormat.OpenXml.Drawing.Blip blip = Assert.Single(deleted.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.IsAssignableFrom<ImagePart>(output.MainDocumentPart.GetPartById(blip.Embed!.Value!));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();
