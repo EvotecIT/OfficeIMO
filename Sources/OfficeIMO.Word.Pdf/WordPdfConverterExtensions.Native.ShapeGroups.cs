@@ -14,10 +14,10 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Projects a group as one object, retaining its child coordinate system and paragraph anchor.</summary>
         private static bool RenderNativeParagraphShapeGroups(INativePdfFlow pdf, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, global::OfficeIMO.OfficeAlignment align, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style, ref int imageCount, NativeObjectParagraphSpacing? paragraphSpacing,
-            bool runningStory = false) =>
+            bool runningStory = false, WordSection? anchorSection = null) =>
             ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, runs, options, style,
                 scene => RenderNativeFlowObject(pdf, paragraphSpacing,
-                    flow => flow.Drawing(scene, align, spacingAfter: 0D)), ref imageCount, runningStory);
+                    flow => flow.Drawing(scene, align, spacingAfter: 0D)), ref imageCount, runningStory, anchorSection);
 
         private static bool HasNativeParagraphShapeGroupAnchor(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options) {
@@ -34,7 +34,7 @@ namespace OfficeIMO.Word.Pdf {
         // supported canvas. Only the renderer supplies a flow-object callback.
         private static bool ProjectNativeParagraphShapeGroups(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style,
-            Action<OfficeDrawing>? renderFlowObject, ref int imageCount, bool runningStory = false) {
+            Action<OfficeDrawing>? renderFlowObject, ref int imageCount, bool runningStory = false, WordSection? anchorSection = null) {
             bool renderedFlowObject = false;
             foreach (NativeShapeGroupSource source in EnumerateNativeVisibleShapeGroups(paragraph, runs)) {
                 if (source.Legacy.Exists) {
@@ -65,7 +65,7 @@ namespace OfficeIMO.Word.Pdf {
 
                 // A header or footer story stacks its in-front groups over its own text, as Word does.
                 if (!TryGetNativeGroupPosition(pageSize, paragraph, layout, options, out double x, out double y,
-                        out bool paragraphRelative, out double? horizontalMarginOrigin, allowInFrontOfText: runningStory)) {
+                        out bool paragraphRelative, out double? horizontalMarginOrigin, allowInFrontOfText: runningStory, anchorSection)) {
                     if (native) {
                         renderFlowObject?.Invoke(scene);
                         renderedFlowObject = true;
@@ -218,23 +218,35 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool TryGetNativeGroupPosition(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
             WordDrawingLayoutInfo layout, WordPdfExportOptions? options, out double x, out double y,
-            out bool paragraphRelative, out double? horizontalMarginOrigin, bool allowInFrontOfText = false) {
+            out bool paragraphRelative, out double? horizontalMarginOrigin, bool allowInFrontOfText = false, WordSection? anchorSection = null) {
             x = y = 0D;
             horizontalMarginOrigin = null;
             paragraphRelative = layout.VerticalRelativeFrom == "paragraph";
             if (layout.Wrap != WordDrawingWrapKind.None || !layout.BehindDocument && !allowInFrontOfText) return false;
             PdfCore.PdfPageMargins margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0D));
-            if (layout.HorizontalRelativeFrom == "margin" || layout.VerticalRelativeFrom == "margin") {
-                if (paragraph.Parent is not WordSection section) return false;
-                margins = GetNativeMargins(section, options);
+            WordSection? bodySection = paragraph.Parent as WordSection;
+            WordSection? section = bodySection ?? anchorSection;
+            // In a single-column section the column is the space between the margins. A flowing multi-column
+            // position needs the column pagination chooses, so it keeps the established route.
+            string? horizontal = layout.HorizontalRelativeFrom;
+            if (horizontal == "column") {
+                if (section == null || section.Node().WChild("cols") is { IsNone: false } columns &&
+                    (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
+                horizontal = "margin";
             }
-            if (layout.HorizontalRelativeFrom == "margin") horizontalMarginOrigin = margins.Left.ToPoints();
-            if (!TryGetNativeGroupAxis(layout.HorizontalRelativeFrom, layout.HorizontalOffsetPoints,
+            if (horizontal == "margin" || layout.VerticalRelativeFrom == "margin") {
+                if (section == null) return false;
+                // Header and footer stories read the authored margins: the expanded body margins are measured from them.
+                margins = bodySection != null ? GetNativeMargins(bodySection, options) : GetNativeMargins(section, options, (0D, 0D));
+            }
+            if (horizontal == "margin") horizontalMarginOrigin = margins.Left.ToPoints();
+            if (!TryGetNativeGroupAxis(horizontal, layout.HorizontalOffsetPoints,
                     layout.HorizontalAlignment, pageSize.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), layout.WidthPoints, false, out x) ||
                 !TryGetNativeGroupAxis(layout.VerticalRelativeFrom, layout.VerticalOffsetPoints,
                     layout.VerticalAlignment, pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), layout.HeightPoints, true, out y)) return false;
-            return x >= 0D && y >= 0D && x + layout.WidthPoints <= pageSize.Width.ToPoints() + 0.001D &&
-                (paragraphRelative || y + layout.HeightPoints <= pageSize.Height.ToPoints() + 0.001D);
+            // A group may run past the page edge, as a full-bleed band often does; the page box clips it.
+            return x < pageSize.Width.ToPoints() && x + layout.WidthPoints > 0D &&
+                (paragraphRelative || y < pageSize.Height.ToPoints() && y + layout.HeightPoints > 0D);
         }
 
         private static bool TryGetNativeGroupAxis(string? reference, double? offset, string? alignment,

@@ -148,6 +148,8 @@ namespace OfficeIMO.Word.Pdf {
             if (nativeDefaults.RunningContentContext == null) RenderNativeParagraphBookmarks(pdf, paragraph);
 
             List<WordTextBox> textBoxes = GetNativeVisibleTextBoxes(paragraph, runs);
+            if (textBoxes.Count > 0 && nativeDefaults.RunningContentContext != null &&
+                DrawsNativeRunningGroupTextBoxes(pdf.PageSize, paragraph, nativeDefaults.RunningContentSection, options)) textBoxes.Clear();
             List<OfficeDrawing> smartArtDrawings = PrepareNativeRunSmartArt(paragraph, runs, options,
                 nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt",
                 isHeaderFooter: nativeDefaults.RunningContentContext != null,
@@ -226,7 +228,7 @@ namespace OfficeIMO.Word.Pdf {
 
             int groupedImageCount = 0;
             bool renderedFlowObject = RenderNativeParagraphShapeGroups(pdf, paragraph, runs, objectAlign, options, style, ref groupedImageCount, objectSpacing,
-                runningStory);
+                runningStory, nativeDefaults.RunningContentSection);
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
                 bool renderedShape = RenderNativeShape(pdf, blockShape, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);
