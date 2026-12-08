@@ -99,7 +99,7 @@ namespace OfficeIMO.Word {
             // Cell paragraphs aren't in the paragraph lists. Pair them through their rows: a row with the same text first,
             // the n-th of that text in the source with the n-th in the target; then a row left over with the row left
             // over at the same place in the same table. Cells pair by position, and a paragraph only with one of the same
-            // text. A row the target removed has no partner, so its comments aren't put on another row.
+            // text, in order. A row the target removed has no partner, so its comments aren't put on another row.
             List<(int Table, int Row, OfficeXmlNode Node)> sourceRows = TableRows(source.Main);
             if (!sourceRows.Any(row => row.Node.DescendantElements(excludeUnknownContent: false).Any(element => element.Is(W, "p") && HasCommentMarkers(element)))) return;
             List<(int Table, int Row, OfficeXmlNode Node)> targetRows = TableRows(target.Main);
@@ -131,11 +131,14 @@ namespace OfficeIMO.Word {
                 for (int cell = 0; cell < sourceCells.Count && cell < targetCells.Count; cell++) {
                     List<OfficeXmlNode> sourceParagraphsOfCell = sourceCells[cell].Children(W, "p").ToList();
                     List<OfficeXmlNode> targetParagraphsOfCell = targetCells[cell].Children(W, "p").ToList();
-                    for (int index = 0; index < sourceParagraphsOfCell.Count && index < targetParagraphsOfCell.Count; index++) {
-                        OfficeXmlNode paragraph = sourceParagraphsOfCell[index];
-                        if (HasCommentMarkers(paragraph) && string.Equals(paragraph.InnerText, targetParagraphsOfCell[index].InnerText, StringComparison.Ordinal)) {
-                            CarryParagraphComments(paragraph, targetParagraphsOfCell[index]);
-                        }
+                    // Paragraphs pair in order by equal text, so one added or removed before them doesn't break the pairs.
+                    int next = 0;
+                    foreach (OfficeXmlNode paragraph in sourceParagraphsOfCell) {
+                        string text = paragraph.InnerText;
+                        int match = targetParagraphsOfCell.FindIndex(next, candidate => string.Equals(candidate.InnerText, text, StringComparison.Ordinal));
+                        if (match < 0) continue;
+                        next = match + 1;
+                        if (HasCommentMarkers(paragraph)) CarryParagraphComments(paragraph, targetParagraphsOfCell[match]);
                     }
                 }
             }

@@ -544,6 +544,7 @@ namespace OfficeIMO.Word {
         private static void RefreshClonedVmlIds(WordPackageView targetDocument, OfficeXmlNode clonedRun) {
             HashSet<string> usedIds = GetVmlShapeIds(targetDocument);
             int nextId = usedIds.Count + 1;
+            var renamed = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode shape in DescendantsOf(clonedRun, Vml, "shape")) {
                 string candidate;
                 do {
@@ -551,14 +552,15 @@ namespace OfficeIMO.Word {
                     nextId++;
                 } while (usedIds.Contains(candidate));
 
-                // An embedded object names its placeholder shape by id, so it follows the new one.
-                if (shape.Attribute("id") is { Length: > 0 } oldId) {
-                    foreach (OfficeXmlNode ole in DescendantsOf(clonedRun, OfficeXmlNamespaces.VmlOffice, "OLEObject")) {
-                        if (ole.Attribute("ShapeID") == oldId) ole.SetAttribute("ShapeID", candidate);
-                    }
-                }
+                if (shape.Attribute("id") is { Length: > 0 } oldId && !renamed.ContainsKey(oldId)) renamed[oldId] = candidate;
                 shape.SetAttribute("id", candidate);
                 usedIds.Add(candidate);
+            }
+
+            // An embedded object names its placeholder shape by id, so it follows the new one. Each reference is read
+            // once, before any is changed, so a new id that equals another shape's old one isn't renamed again.
+            foreach (OfficeXmlNode ole in DescendantsOf(clonedRun, OfficeXmlNamespaces.VmlOffice, "OLEObject")) {
+                if (ole.Attribute("ShapeID") is { Length: > 0 } shapeId && renamed.TryGetValue(shapeId, out string? newId)) ole.SetAttribute("ShapeID", newId);
             }
         }
 

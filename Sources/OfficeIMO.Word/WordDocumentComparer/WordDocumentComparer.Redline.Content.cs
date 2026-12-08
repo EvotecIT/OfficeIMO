@@ -164,8 +164,9 @@ namespace OfficeIMO.Word {
             }
 
             // Kept pictures are copies of drawings the source still holds; give them ids the target doesn't use.
-            if (keepPictures && targetPart?.Package is { Document: { } document } package) {
-                WordDrawingIdAllocator.Reassign(document, holder);
+            // A part found from its node reads the package on its own, without the document, so the redline's target is used.
+            if (keepPictures && (stories?.Target ?? targetPart?.Package) is { } package) {
+                if (package.Document is { } document) WordDrawingIdAllocator.Reassign(document, holder);
                 RefreshClonedVmlIds(package, holder);
             }
         }

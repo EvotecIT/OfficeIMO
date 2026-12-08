@@ -122,6 +122,9 @@ namespace OfficeIMO.Word {
 
             internal static RedlineStories? Active => ActiveStories.Value;
 
+            /// <summary>The redline being written.</summary>
+            internal WordPackageView Target => _target;
+
             public void Dispose() => ActiveStories.Value = _previous;
 
             /// <summary>

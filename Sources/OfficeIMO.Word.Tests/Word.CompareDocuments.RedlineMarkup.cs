@@ -292,6 +292,50 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsEmbeddedObjectsOnTheirOwnShapes() {
+            const string Vml = "xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"";
+            static string Picture(string shapeId, string? objectId) =>
+                $"<w:r xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:object {Vml}><v:shape id=\"{shapeId}\" style=\"width:20pt;height:20pt\" />" +
+                (objectId == null ? string.Empty : $"<o:OLEObject Type=\"Embed\" ProgID=\"Package\" ShapeID=\"{objectId}\" DrawAspect=\"Icon\" ObjectID=\"_1\" />") + "</w:object></w:r>";
+
+            // The edited paragraph keeps its objects as deleted content. The second shape's id is the one the first is renamed
+            // to, so a rename done shape by shape moves both objects onto it.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_ole_shapes_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                document.AddParagraph("Objects of the first draft");
+                document.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Paragraph edited = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ElementAt(1);
+                edited.AppendChild(new Run(Picture("sourceShape", "sourceShape")));
+                edited.AppendChild(new Run(Picture("OfficeIMOImageRedline2", "OfficeIMOImageRedline2")));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_ole_shapes_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                document.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(targetPath, true)) {
+                package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First().AppendChild(new Run(Picture("targetShape", null)));
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_ole_shapes_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+            Paragraph copy = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText.Contains("draft", StringComparison.Ordinal));
+            List<EmbeddedObject> objects = copy.Descendants<EmbeddedObject>().ToList();
+            Assert.Equal(2, objects.Count);
+            foreach (EmbeddedObject embedded in objects) {
+                string shapeId = embedded.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single().Id!.Value!;
+                string objectShapeId = embedded.Descendants<DocumentFormat.OpenXml.Vml.Office.OleObject>().Single().ShapeId!.Value!;
+                Assert.Equal(shapeId, objectShapeId);
+            }
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsSectionBreakBeforeDeletedLastParagraph() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_last_paragraph_section_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -344,7 +388,8 @@ namespace OfficeIMO.Tests {
                 products.Rows[0].Cells[1].Paragraphs[0].Text = "100";
                 document.AddParagraph("Between");
                 WordTable amounts = document.AddTable(1, 1);
-                amounts.Rows[0].Cells[0].Paragraphs[0].Text = "Anchor";
+                amounts.Rows[0].Cells[0].Paragraphs[0].Text = "Added before the anchor";
+                amounts.Rows[0].Cells[0].AddParagraph("Anchor");
                 amounts.Rows[0].Cells[0].AddParagraph("Amount 101");
                 document.Save();
             }
@@ -359,7 +404,7 @@ namespace OfficeIMO.Tests {
             TableRow productB = body.Descendants<TableRow>().First(row => row.InnerText.Contains("Product B", StringComparison.Ordinal));
             Assert.DoesNotContain(productB.Descendants<CommentReference>(), reference =>
                 comments.Any(comment => comment.Text == "Price of A." && comment.Id == reference.Id?.Value));
-            // A comment in a cell whose text changed stays with that cell.
+            // A comment in a cell whose text changed stays with that cell, though a paragraph was added before it.
             WordComment anchor = Assert.Single(comments, comment => comment.Text == "Anchor note.");
             TableCell anchorCell = body.Descendants<TableCell>().First(cell => cell.InnerText.Contains("Anchor", StringComparison.Ordinal));
             Assert.Contains(anchorCell.Descendants<CommentReference>(), reference => reference.Id?.Value == anchor.Id);
