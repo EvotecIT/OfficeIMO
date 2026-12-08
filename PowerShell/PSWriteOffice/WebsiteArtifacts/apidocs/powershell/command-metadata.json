@@ -257,6 +257,17 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelReportTitleCommand.cs#L36"
     },
     {
+      "name": "Add-OfficeExcelShape",
+      "kind": "Cmdlet",
+      "synopsis": "Draws a native preset shape or text box at a worksheet cell or over a range.",
+      "aliases": [
+        "ExcelShape"
+      ],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelShapeCommand.cs",
+      "sourceLine": 19,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelShapeCommand.cs#L19"
+    },
+    {
       "name": "Add-OfficeExcelSheet",
       "kind": "Cmdlet",
       "synopsis": "Adds or reuses a worksheet within the current Excel DSL scope.",
@@ -270,13 +281,13 @@
     {
       "name": "Add-OfficeExcelSlicer",
       "kind": "Cmdlet",
-      "synopsis": "Adds slicer or timeline binding metadata for a pivot table or table.",
+      "synopsis": "Adds slicer or timeline binding metadata for a pivot table, or a slicer that filters an Excel table.",
       "aliases": [
         "ExcelSlicer"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelSlicerCommand.cs",
-      "sourceLine": 30,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelSlicerCommand.cs#L30"
+      "sourceLine": 37,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelSlicerCommand.cs#L37"
     },
     {
       "name": "Add-OfficeExcelSparkline",
@@ -308,8 +319,8 @@
         "ExcelTable"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelTableCommand.cs",
-      "sourceLine": 38,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelTableCommand.cs#L38"
+      "sourceLine": 47,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelTableCommand.cs#L47"
     },
     {
       "name": "Add-OfficeExcelTableOfContents",
@@ -817,8 +828,8 @@
       "synopsis": "Stamps text, images, native canvas content or a PDF page onto existing PDFs.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/AddOfficePdfStampCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/AddOfficePdfStampCommand.cs#L14"
+      "sourceLine": 15,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/AddOfficePdfStampCommand.cs#L15"
     },
     {
       "name": "Add-OfficePdfTable",
@@ -2556,11 +2567,11 @@
     {
       "name": "Get-OfficePrinter",
       "kind": "Cmdlet",
-      "synopsis": "Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.",
+      "synopsis": "Lists system printer queues, or the paper sources or current state of a named queue. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCommand.cs#L17"
+      "sourceLine": 21,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCommand.cs#L21"
     },
     {
       "name": "Get-OfficePrinterCapability",
@@ -2568,8 +2579,8 @@
       "synopsis": "Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCapabilityCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCapabilityCommand.cs#L17"
+      "sourceLine": 18,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCapabilityCommand.cs#L18"
     },
     {
       "name": "Get-OfficePrintJob",
@@ -2577,8 +2588,8 @@
       "synopsis": "Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrintJobCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrintJobCommand.cs#L19"
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrintJobCommand.cs#L20"
     },
     {
       "name": "Get-OfficeProjectAssignment",
@@ -3206,8 +3217,8 @@
       "synopsis": "Creates native workbook save settings.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelSaveOptionsCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelSaveOptionsCommand.cs#L28"
+      "sourceLine": 34,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelSaveOptionsCommand.cs#L34"
     },
     {
       "name": "New-OfficeExcelTestOptions",
@@ -4398,8 +4409,8 @@
         "Send-OfficePdfPrinter"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L28"
+      "sourceLine": 30,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L30"
     },
     {
       "name": "Set-OfficeConfluenceManagedSection",
@@ -4433,13 +4444,13 @@
     {
       "name": "Set-OfficeExcelCell",
       "kind": "Cmdlet",
-      "synopsis": "Sets a cell value, formula, rich text, number format or fill.",
+      "synopsis": "Sets a cell value, formula, rich text, number format, fill, indent or protection.",
       "aliases": [
         "ExcelCell"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelCellCommand.cs",
-      "sourceLine": 51,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelCellCommand.cs#L51"
+      "sourceLine": 64,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelCellCommand.cs#L64"
     },
     {
       "name": "Set-OfficeExcelChart",
@@ -4471,6 +4482,17 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartDataLabelCommand.cs",
       "sourceLine": 37,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartDataLabelCommand.cs#L37"
+    },
+    {
+      "name": "Set-OfficeExcelChartErrorBar",
+      "kind": "Cmdlet",
+      "synopsis": "Adds, replaces or removes series error bars.",
+      "aliases": [
+        "ExcelChartErrorBar"
+      ],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartErrorBarCommand.cs",
+      "sourceLine": 37,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartErrorBarCommand.cs#L37"
     },
     {
       "name": "Set-OfficeExcelChartLegend",
@@ -4647,13 +4669,13 @@
     {
       "name": "Set-OfficeExcelSheetView",
       "kind": "Cmdlet",
-      "synopsis": "Sets frozen panes, gridlines, direction, zoom and view mode for a worksheet.",
+      "synopsis": "Sets frozen or split panes, gridlines, direction, zoom and view mode for a worksheet.",
       "aliases": [
         "ExcelSheetView"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelSheetViewCommand.cs",
-      "sourceLine": 35,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelSheetViewCommand.cs#L35"
+      "sourceLine": 45,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelSheetViewCommand.cs#L45"
     },
     {
       "name": "Set-OfficeExcelTheme",
@@ -4669,11 +4691,11 @@
     {
       "name": "Set-OfficeExcelValidation",
       "kind": "Cmdlet",
-      "synopsis": "Sets prompt and error messages on existing validation rules.",
+      "synopsis": "Changes existing validation rules: their criteria, prompt and error messages.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelValidationCommand.cs",
-      "sourceLine": 33,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelValidationCommand.cs#L33"
+      "sourceLine": 52,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelValidationCommand.cs#L52"
     },
     {
       "name": "Set-OfficeNotebookCell",
@@ -5033,8 +5055,8 @@
       "synopsis": "Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/StopOfficePrintJobCommand.cs",
-      "sourceLine": 16,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/StopOfficePrintJobCommand.cs#L16"
+      "sourceLine": 17,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/StopOfficePrintJobCommand.cs#L17"
     },
     {
       "name": "Test-OfficeAccessibility",
