@@ -57,5 +57,30 @@ namespace OfficeIMO.Tests {
             Assert.Empty(cleared.MainDocumentPart!.DocumentSettingsPart!.ExternalRelationships);
             Assert.Single(cleared.MainDocumentPart.ImageParts);
         }
+
+        [Fact]
+        public void InsertingABuildingBlockTwiceGivesEachCopyItsOwnIdentifiers() {
+            byte[] saved;
+            using (var document = WordDocument.Create()) {
+                WordParagraph logo = document.AddParagraph("Logo");
+                logo.AddBookmark("Logo");
+                logo.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                WordBuildingBlock block = document.BuildingBlocks.Add("Logo", WordBuildingBlockGallery.AutoText, new WordElement[] { logo });
+                WordParagraph body = document.AddParagraph("Body");
+                block.InsertAfter(body);
+                block.InsertAfter(body);
+                saved = document.ToBytes();
+            }
+
+            using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+            var root = package.MainDocumentPart!.Document!;
+            uint[] drawingIds = root.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties>().Select(p => p.Id!.Value).ToArray();
+            Assert.Equal(3, drawingIds.Length);
+            Assert.Equal(drawingIds.Length, drawingIds.Distinct().Count());
+            var bookmarks = root.Descendants<DocumentFormat.OpenXml.Wordprocessing.BookmarkStart>().ToArray();
+            Assert.Equal(3, bookmarks.Length);
+            Assert.Equal(3, bookmarks.Select(b => b.Name!.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Equal(3, bookmarks.Select(b => b.Id!.Value).Distinct().Count());
+        }
     }
 }

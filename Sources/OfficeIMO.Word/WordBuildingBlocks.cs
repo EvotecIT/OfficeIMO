@@ -240,13 +240,20 @@ namespace OfficeIMO.Word {
             if (anchor.Parent.IsNone) throw new InvalidOperationException("The paragraph must be attached to insert after it.");
             string destination = model.Package.FindPartName(anchor.Tree!) ?? throw new InvalidOperationException("The paragraph isn't part of the document.");
             paragraph.MarkInlineEdit(anchor);
+            // Identifiers in use are read before the copies join the document, so each copy gets its own.
+            var identifiers = new WordDocumentMerge.DestinationIdentifiers(WordPackageView.For(_blocks.Document).Main!);
             var inserted = new List<WordParagraph>();
+            var copies = new List<OfficeXmlNode>();
             OfficeXmlNode before = anchor.NextSibling;
             foreach (OfficeXmlNode block in _part.Child(W, "docPartBody").Children().ToList()) {
                 if (!block.Is(W, "p") && !block.Is(W, "tbl") && !block.Is(W, "sdt")) continue;
                 OfficeXmlNode copy = WordBuildingBlocks.CopyBlock(model, block, anchor.Parent, before, destination);
+                copies.Add(copy);
                 if (copy.Is(W, "p")) inserted.Add(WordParagraph.Wrap(_blocks.Document, copy, copy.WElements("r").LastOrDefault()));
             }
+            WordDocumentMerge.RemapBookmarks(copies, identifiers);
+            WordDocumentMerge.RemapParagraphIds(copies, identifiers);
+            foreach (OfficeXmlNode copy in copies) WordDrawingIdAllocator.Reassign(_blocks.Document, copy);
             foreach (WordParagraph added in inserted) added.RefreshParent();
             model.MarkChanged();
             return inserted;
