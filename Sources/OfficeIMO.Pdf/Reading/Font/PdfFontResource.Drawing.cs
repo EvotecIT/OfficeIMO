@@ -96,12 +96,15 @@ internal sealed partial class PdfFontResource {
                 if (_resolved != null) return _resolved;
                 PdfFontResource resolved = _factory!(cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
+                // Publish before notifying: a decode notification that runs late, on another thread, then
+                // estimates from the resolved resource too and cannot replace the drawing charge with a smaller one.
+                Volatile.Write(ref _resolved, resolved);
+                _factory = null;
+                Action<PdfFontResource>? resolvedObserver = OnResolved;
+                OnResolved = null;
                 // Cache admission uses a nonforcing snapshot and may evict the owning metadata
                 // entry when the materialized program exceeds the document's retention budget.
-                OnResolved?.Invoke(resolved);
-                _resolved = resolved;
-                _factory = null;
-                OnResolved = null;
+                resolvedObserver?.Invoke(resolved);
                 return resolved;
             }
         }
