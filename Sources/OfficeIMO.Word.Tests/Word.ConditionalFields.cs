@@ -142,7 +142,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, WordPartXml.Body(document).Descendants<FieldChar>().Count(marker => marker.FieldCharType?.Value == FieldCharValues.Begin));
         }
 
+        // Relies on garbage collection, so it runs with the opt-in memory evidence rather than in CI.
         [Fact]
+        [Trait("Category", "Performance")]
         public void Test_MailMergeBatch_ReleasesRecordsOfFinishedOutputs() {
             string templatePath = Path.Combine(_directoryWithFiles, "MailMergeReleaseTemplate.docx");
             using (WordDocument document = WordDocument.Create(templatePath)) {
