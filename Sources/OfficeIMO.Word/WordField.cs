@@ -422,21 +422,30 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Writes a simple field as field characters, instruction and result runs in its place, and returns the field's
-        /// runs. A field already stored as runs is returned as it is.
+        /// runs. A field already stored as runs is returned as it is. The result keeps its structure (hyperlinks,
+        /// bookmarks and other containers), simple fields nested in it are written as runs too, and result content that
+        /// isn't a run, such as an equation, is added to <paramref name="otherContent"/>.
         /// </summary>
-        internal List<OfficeXmlNode> ExpandSimpleFieldToRuns() {
+        internal List<OfficeXmlNode> ExpandSimpleFieldToRuns(List<OfficeXmlNode>? otherContent = null) {
             WordPackageModel? model = ResolveNodes();
             OfficeXmlNode simple = _simpleField;
             if (!simple.Exists) return _runs;
-            // The result keeps its structure (hyperlinks, bookmarks and other containers); the field's runs are the
-            // runs within it.
+            List<OfficeXmlNode> runs = ExpandSimpleField(simple, otherContent);
+            _simpleField = default;
+            _runs.Clear();
+            _runs.AddRange(runs);
+            model?.MarkChanged();
+            return _runs;
+        }
+
+        private static List<OfficeXmlNode> ExpandSimpleField(OfficeXmlNode simple, List<OfficeXmlNode>? otherContent) {
             List<OfficeXmlNode> results = simple.Children().ToList();
-            List<OfficeXmlNode> resultRuns = WordRevisionRecorder.LiveRuns(simple);
-            OfficeXmlNode properties = resultRuns.Select(run => run.Child(W, "rPr")).FirstOrDefault(child => child.Exists);
+            OfficeXmlNode properties = WordRevisionRecorder.LiveRuns(simple).Select(run => run.Child(W, "rPr")).FirstOrDefault(child => child.Exists);
             var runs = new List<OfficeXmlNode>();
             OfficeXmlNode begin = FieldCharacterRun("begin");
+            OfficeXmlNode beginMarker = begin.Child(W, "fldChar");
             foreach (string flag in new[] { "fldLock", "dirty" }) {
-                if (simple.Attribute(W, flag) is { } value) begin.Child(W, "fldChar").SetAttribute(W, flag, value);
+                if (simple.Attribute(W, flag) is { } value) beginMarker.SetAttribute(W, flag, value);
             }
             runs.Add(begin);
             OfficeXmlNode instruction = NewRun();
@@ -444,22 +453,40 @@ namespace OfficeIMO.Word {
             instructionText.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
             instructionText.SetInnerText(simple.Attribute(W, "instr") ?? string.Empty);
             runs.Add(instruction);
-            if (results.Count > 0) runs.Add(FieldCharacterRun("separate"));
+            // Field data belongs to the field marker, not the paragraph.
+            foreach (OfficeXmlNode data in results.Where(child => child.Is(W, "fldData")).ToList()) {
+                results.Remove(data);
+                data.Remove();
+                beginMarker.Append(data);
+            }
+            OfficeXmlNode separate = results.Count > 0 ? FieldCharacterRun("separate") : default;
+            if (separate.Exists) runs.Add(separate);
             OfficeXmlNode end = FieldCharacterRun("end");
-            foreach (OfficeXmlNode run in runs) simple.Parent.InsertBefore(run, simple);
+            OfficeXmlNode parent = simple.Parent;
+            foreach (OfficeXmlNode run in runs) parent.InsertBefore(run, simple);
             foreach (OfficeXmlNode result in results) {
                 result.Remove();
-                simple.Parent.InsertBefore(result, simple);
+                parent.InsertBefore(result, simple);
             }
-            simple.Parent.InsertBefore(end, simple);
+            parent.InsertBefore(end, simple);
             simple.Remove();
-            runs.AddRange(resultRuns);
+
+            foreach (OfficeXmlNode result in results) {
+                if (result.Is(W, "fldSimple")) {
+                    runs.AddRange(ExpandSimpleField(result, otherContent));
+                } else if (result.Is(W, "r")) {
+                    runs.Add(result);
+                } else if (result.NamespaceId == W) {
+                    foreach (OfficeXmlNode nested in result.Descendants(W, "fldSimple").ToList()) {
+                        if (nested.Parent.Exists) ExpandSimpleField(nested, otherContent);
+                    }
+                    runs.AddRange(WordRevisionRecorder.LiveRuns(result));
+                } else {
+                    otherContent?.Add(result);
+                }
+            }
             runs.Add(end);
-            _simpleField = default;
-            _runs.Clear();
-            _runs.AddRange(runs);
-            model?.MarkChanged();
-            return _runs;
+            return runs;
 
             OfficeXmlNode NewRun() {
                 OfficeXmlNode run = simple.CreateElement(W, "r");

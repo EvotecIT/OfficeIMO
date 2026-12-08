@@ -207,33 +207,50 @@ public class WordRevisionRecording {
 
     [Theory]
     [InlineData("shared-end")]
+    [InlineData("shared-end-only")]
     [InlineData("hyperlink")]
+    [InlineData("nested-simple")]
+    [InlineData("field-data")]
+    [InlineData("equation")]
     public void RemovingAFieldKeepsContentOutsideTheFieldAndRestoresItsStructure(string shape) {
-        string field = shape == "shared-end"
-            ? "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> NUMPAGES </w:instrText></w:r>" +
-              "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>3</w:t></w:r>" +
-              "<w:r><w:fldChar w:fldCharType=\"end\"/><w:t xml:space=\"preserve\"> after</w:t></w:r>"
-            : "<w:fldSimple w:instr=\" NUMPAGES \"><w:hyperlink w:anchor=\"Top\"><w:r><w:t>3</w:t></w:r></w:hyperlink></w:fldSimple>" +
-              "<w:r><w:t xml:space=\"preserve\"> after</w:t></w:r>";
+        const string complexEnd = "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> NUMPAGES </w:instrText></w:r>" +
+            "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>3</w:t></w:r>" +
+            "<w:r><w:fldChar w:fldCharType=\"end\"/><w:t xml:space=\"preserve\"> after</w:t></w:r>";
+        const string after = "<w:r><w:t xml:space=\"preserve\"> after</w:t></w:r>";
+        string before = shape == "shared-end-only" ? string.Empty : "<w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>";
+        string field = shape switch {
+            "shared-end" or "shared-end-only" => complexEnd,
+            "hyperlink" => "<w:fldSimple w:instr=\" NUMPAGES \"><w:hyperlink w:anchor=\"Top\"><w:r><w:t>3</w:t></w:r></w:hyperlink></w:fldSimple>" + after,
+            "nested-simple" => "<w:fldSimple w:instr=\" QUOTE \"><w:fldSimple w:instr=\" NUMPAGES \"><w:r><w:t>3</w:t></w:r></w:fldSimple></w:fldSimple>" + after,
+            "field-data" => "<w:fldSimple w:instr=\" NUMPAGES \"><w:fldData xml:space=\"preserve\">AAAA</w:fldData><w:r><w:t>3</w:t></w:r></w:fldSimple>" + after,
+            _ => "<w:fldSimple w:instr=\" NUMPAGES \"><m:oMath><m:r><m:t>3</m:t></m:r></m:oMath></w:fldSimple>" + after
+        };
         byte[] source = RewriteDocumentXml(CreateDocument(document => document.AddParagraph("Before ")),
-            xml => xml.Replace("<w:t xml:space=\"preserve\">Before </w:t></w:r>", "<w:t xml:space=\"preserve\">Before </w:t></w:r>" + field));
-        Assert.Equal(new[] { "Before 3 after" }, ParagraphTexts(source));
+            xml => xml.Replace("<w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>", before + field));
+        string resultText = shape == "equation" ? string.Empty : "3";
+        string original = (shape == "shared-end-only" ? string.Empty : "Before ") + resultText + " after";
+        Assert.Equal(new[] { original }, ParagraphTexts(source));
 
         byte[] tracked = Edit(source, document => {
             document.TrackChanges = true;
             document.RevisionAuthor = Author;
-            document.Paragraphs.Single(item => item.Field != null).Remove();
+            document.Paragraphs.First(item => item.Field != null).Remove();
         });
         using (var package = WordprocessingDocument.Open(new MemoryStream(tracked), false)) {
             Assert.Empty(new OpenXmlValidator().Validate(package));
         }
 
-        Assert.Equal(new[] { "Before  after" }, ParagraphTexts(Edit(tracked, document => document.AcceptRevisions())));
+        byte[] accepted = Edit(tracked, document => document.AcceptRevisions());
+        Assert.Equal(new[] { (shape == "shared-end-only" ? string.Empty : "Before ") + " after" }, ParagraphTexts(accepted));
+        XDocument acceptedXml = ReadDocumentXml(accepted);
+        Assert.Empty(acceptedXml.Descendants(W + "instrText"));
+        Assert.Empty(acceptedXml.Descendants(W + "fldSimple"));
+        Assert.Empty(acceptedXml.Descendants().Where(element => element.Name.LocalName == "oMath"));
         byte[] rejected = Edit(tracked, document => document.RejectRevisions());
-        Assert.Equal(new[] { "Before 3 after" }, ParagraphTexts(rejected));
-        if (shape == "hyperlink") {
-            Assert.Equal("3", Assert.Single(ReadDocumentXml(rejected).Descendants(W + "hyperlink")).Value);
-        }
+        Assert.Equal(new[] { original }, ParagraphTexts(rejected));
+        XDocument rejectedXml = ReadDocumentXml(rejected);
+        if (shape == "hyperlink") Assert.Equal("3", Assert.Single(rejectedXml.Descendants(W + "hyperlink")).Value);
+        if (shape == "equation") Assert.Single(rejectedXml.Descendants().Where(element => element.Name.LocalName == "oMath"));
     }
 
     private static byte[] RewriteDocumentXml(byte[] source, Func<string, string> rewrite) {

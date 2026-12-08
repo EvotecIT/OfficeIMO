@@ -108,11 +108,17 @@ namespace OfficeIMO.Word {
         /// </summary>
         private bool TryRecordFieldRemoval(WordField field, List<OfficeXmlNode> runs) {
             (OfficeXmlNode simple, List<OfficeXmlNode> fieldRuns) = field.CurrentNodes();
+            if (!simple.Exists) {
+                // Content sharing a run with the field's markers gets a run of its own first, so it counts as content
+                // outside the field.
+                SplitFieldBoundaryRuns(fieldRuns);
+                runs = WordRevisionRecorder.LiveRuns(ParagraphNode);
+            }
             var content = new HashSet<OfficeXmlNode>(simple.Exists ? WordRevisionRecorder.LiveRuns(simple) : fieldRuns);
             if (runs.All(content.Contains)) return false;
-            List<OfficeXmlNode> expanded = field.ExpandSimpleFieldToRuns();
-            SplitFieldBoundaryRuns(expanded);
-            foreach (OfficeXmlNode fieldRun in expanded.ToArray()) WordRevisionRecorder.MarkDeleted(_document, fieldRun);
+            var otherContent = new List<OfficeXmlNode>();
+            List<OfficeXmlNode> expanded = field.ExpandSimpleFieldToRuns(otherContent);
+            foreach (OfficeXmlNode fieldContent in expanded.Concat(otherContent).ToArray()) WordRevisionRecorder.MarkDeleted(_document, fieldContent);
             return true;
         }
 
