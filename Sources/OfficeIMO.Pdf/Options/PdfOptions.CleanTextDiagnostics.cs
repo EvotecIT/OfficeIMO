@@ -35,7 +35,9 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     private sealed class CleanDiagnosedTextSet {
         internal const int MaximumTextLength = 1024;
-        private const int MaximumTexts = 8192;
+        // At this count the dictionary's bucket array stays below the large object heap threshold; regrowing it
+        // there would cost full collections in every document that measures this many distinct words.
+        private const int MaximumTexts = 2048;
         private const int MaximumCharacters = 262144;
         private System.Collections.Concurrent.ConcurrentDictionary<CleanDiagnosedText, bool> _texts = new();
         private readonly object _resetLock = new();

@@ -59,7 +59,9 @@ public sealed partial class PdfCreateOptions {
     /// <summary>Remembered widths with the option values that decide every measurement they hold.</summary>
     private sealed class TextWidthMemo {
         internal const int MaximumTextLength = 256;
-        private const int MaximumEntries = 16384;
+        // At this count the dictionary's bucket array stays below the large object heap threshold; regrowing it
+        // there would cost full collections in every document that measures this many distinct words.
+        private const int MaximumEntries = 4096;
 
         private readonly long _fontConfigurationVersion;
         private readonly long _embeddedFontsStamp;
