@@ -25,7 +25,7 @@ using OfficeIMO.Pdf;
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Draft service review")
         .Paragraph("This copy is not final.")),
-        new PdfCreateOptions { TextWatermark = new PdfTextWatermark("DRAFT") { Opacity = 0.18 } })
+        new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = "DRAFT", Opacity = 0.18 } })
     .Save("draft.pdf");
 ```
 
@@ -57,15 +57,15 @@ PdfDocument.Load("report.pdf")
     .Save("report-approved.pdf");
 
 PdfDocument.Load("report.pdf")
-    .Stamp.TextWatermark("Confidential", new PdfTextStampOptions {
-        X = OfficeLength.Points(150),
-        Y = OfficeLength.Points(400),
-        FontSize = OfficeLength.Points(48)
+    .Stamp.Watermark(new PdfWatermarkOptions {
+        Text = "Confidential",
+        FontSize = OfficeLength.Points(48),
+        BehindContent = true
     })
     .Save("report-confidential.pdf");
 ```
 
-`Stamp.Image` and `Stamp.ImageWatermark` place images, and `Stamp.OverlayPage` puts a page from another PDF (such as letterhead) over every page.
+`Stamp.Image` places images, `Stamp.Watermark` takes text or `ImageBytes` with the same options used for new pages, and `Stamp.OverlayPage` puts a page from another PDF (such as letterhead) over every page.
 
 ### PowerShell
 

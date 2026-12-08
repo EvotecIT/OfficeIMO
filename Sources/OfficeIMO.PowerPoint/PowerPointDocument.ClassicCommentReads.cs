@@ -10,10 +10,6 @@ namespace OfficeIMO.PowerPoint {
         private const string ClassicAuthorsRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "commentAuthors";
         private (OfficeXmlTree Relationships, int Version, OfficeXmlNode Root)? _classicCommentAuthors;
         private (OfficeOpcEditablePackage Package, bool Readable)? _classicCommentReadPackage;
-#if NET8_0
-        private HashSet<string>? _assembledRelationshipParts;
-#endif
-
         private IReadOnlyList<PowerPointClassicComment>? TryReadClassicComments(PowerPointSlide slide) {
             if (ReadablePackage is not { } package) return null;
             if (slide.OwnerDocument != this || slide.RemovedFromPackage) {
@@ -23,16 +19,6 @@ namespace OfficeIMO.PowerPoint {
             if (!TryGetClassicCommentPart(package, slidePart, ClassicCommentsRelationship, "cmLst",
                 out string? partName, out OfficeXmlNode root)) return null;
             if (partName == null) return Array.Empty<PowerPointClassicComment>();
-#if NET8_0
-            // The .NET 8 SDK package reader omits relationships stored as OPC pieces. Keep that view until the
-            // relationships or comments are edited. The assembled graph stays available for editing and saving.
-            if (_assembledRelationshipParts is { } assembled && !package.HasPartXmlEdits(partName)) {
-                string relationships = OfficeOpcPartNames.GetRelationshipsPartName(slidePart);
-                if (assembled.Contains(PartIdentity(relationships)) && !package.HasPartXmlEdits(relationships)) {
-                    return Array.Empty<PowerPointClassicComment>();
-                }
-            }
-#endif
             var comments = new List<PowerPointClassicComment>();
             foreach (OfficeXmlNode comment in root.Children(ClassicCommentNamespace, "cm")) {
                 if (IsClassicCommentMarkup(comment))

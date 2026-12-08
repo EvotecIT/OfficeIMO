@@ -25,14 +25,14 @@ public sealed class HtmlPdfResourceAdmissionTests {
                 });
             var options = new HtmlPdfExportOptions();
             options.ResourcePolicy.AllowLocalFileAccess = true;
-            var initial = source.RenderToPdfResult(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
+            var initial = source.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
             using var initialModel = initial.Output.Value;
             Assert.Equal(1, CountImages(initial.Output.ToBytes()));
             var retained = Assert.IsType<HtmlPdfExportOptions>(initial.RenderResult.Request.Options);
             if (policy == "resolver") retained.ResourceResolver = (request, token) => Task.FromResult<HtmlResolvedResource?>(null);
             else if (policy == "disable") retained.ResourcePolicy.AllowLocalFileAccess = false;
             HtmlRenderRequest next = initial.RenderResult.Request.WithOptions(retained);
-            var result = asynchronous ? await source.RenderToPdfResultAsync(next) : source.RenderToPdfResult(next);
+            var result = asynchronous ? await source.ToPdfAsync(next) : source.ToPdf(next);
             using var resultModel = result.Output.Value;
             Assert.Equal(policy == "unchanged" ? 1 : 0, CountImages(result.Output.ToBytes()));
         } finally { Directory.Delete(root, true); }

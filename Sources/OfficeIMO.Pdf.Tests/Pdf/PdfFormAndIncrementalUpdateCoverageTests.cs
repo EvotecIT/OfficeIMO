@@ -378,7 +378,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     [Fact]
     public void FormFillers_MapCheckboxExportValuesBackToAppearanceStates() {
         byte[] pdf = PdfDocument.Create()
-            .Canvas(canvas => canvas.CheckBoxWithExportValue("Accept", false, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(14D), global::OfficeIMO.OfficeLength.Points(14D), "Yes", "accepted"))
+            .Canvas(canvas => canvas.CheckBox("Accept", false, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(14D), global::OfficeIMO.OfficeLength.Points(14D), "Yes", exportValue: "accepted"))
             .ToBytes();
         var values = new Dictionary<string, string> { ["Accept"] = "accepted" };
 

@@ -170,11 +170,12 @@ namespace OfficeIMO.Word.Pdf {
         public bool DefaultTableBorders { get; set; } = false;
 
         /// <summary>
-        /// Selects how tracked insertions and deletions are shown. Defaults to <see cref="WordPdfTrackedChangeView.Markup"/>,
-        /// which underlines insertions and strikes through deletions in a revision colour.
-        /// The final view reports when tracked revisions are projected into accepted text.
+        /// Selects how review markup appears. Defaults to <see cref="WordPdfMarkupView.AllMarkup"/>, which matches
+        /// Word's own PDF export: tracked changes are coloured inline with change bars, and a document with comments
+        /// shows each page scaled beside a markup pane of comment balloons. <see cref="WordPdfMarkupView.Inline"/>
+        /// keeps pages full size without comments, and <see cref="WordPdfMarkupView.Final"/> shows the accepted document.
         /// </summary>
-        public WordPdfTrackedChangeView TrackedChanges { get; set; } = WordPdfTrackedChangeView.Markup;
+        public WordPdfMarkupView Markup { get; set; } = WordPdfMarkupView.AllMarkup;
 
         /// <summary>
         /// Applies shared deterministic typography resources to the first-party PDF engine.
@@ -299,7 +300,7 @@ namespace OfficeIMO.Word.Pdf {
                 IncludePageNumbers = IncludePageNumbers,
                 PageNumberFormat = PageNumberFormat,
                 DefaultTableBorders = DefaultTableBorders,
-                TrackedChanges = TrackedChanges,
+                Markup = Markup,
                 ChartRendering = ChartRendering.Clone()
             };
             clone._pdfOptionsCreatedByRenderingProfile =

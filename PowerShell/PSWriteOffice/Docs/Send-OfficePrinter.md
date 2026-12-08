@@ -11,12 +11,12 @@ Prints a document of any format OfficeIMO converts to PDF on an explicitly named
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Send-OfficePrinter [-Path] <string[]> -PrinterName <string> [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Send-OfficePrinter [-Path] <string[]> -PrinterName <string> [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Send-OfficePrinter -LiteralPath <string[]> -PrinterName <string> [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Send-OfficePrinter -LiteralPath <string[]> -PrinterName <string> [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -40,17 +40,55 @@ PS> Send-OfficePrinter -Path .\Letter.docx -PrinterName 'ipp://printer.local/ipp
 
 ### EXAMPLE 3
 ```powershell
+PS> Send-OfficePrinter -Path .\Report.pdf -PrinterName 'ipps://printer.local/ipp/print' -Finishing StapleTopLeft -Quality High -Credential (Get-Credential)
+```
+
+
+### EXAMPLE 4
+```powershell
 PS> Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale
 ```
 
 
 ## PARAMETERS
 
+### -Borderless
+Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Copies
 Copies submitted to the queue.
 
 ```yaml
 Type: Int32
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Credential
+User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.
+
+```yaml
+Type: PSCredential
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
@@ -86,6 +124,22 @@ Type: String
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values: PrinterDefault, SingleSided, LongEdge, ShortEdge
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Finishing
+Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.
+
+```yaml
+Type: String[]
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values: Staple, Punch, SaddleStitch, Fold, StapleTopLeft, StapleBottomLeft, StapleTopRight, StapleBottomRight, StapleDualLeft, StapleDualTop, StapleDualRight, StapleDualBottom, PunchDualLeft, PunchDualTop, PunchDualRight, PunchDualBottom, PunchTripleLeft, PunchTripleTop, PunchTripleRight, PunchTripleBottom, PunchQuadLeft, PunchQuadTop, PunchQuadRight, PunchQuadBottom, FoldHalf, FoldLetter, FoldZ
 
 Required: False
 Position: named
@@ -131,6 +185,22 @@ Printable margin in points.
 
 ```yaml
 Type: OfficeLength
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MediaTypeId
+Media type identifier from Get-OfficePrinterCapability, such as photographic-glossy on IPP printers or a driver media code on Windows.
+
+```yaml
+Type: String
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
@@ -302,6 +372,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Quality
+Print quality the printer should use.
+
+```yaml
+Type: String
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values: PrinterDefault, Draft, Normal, High
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -RasterizeGrayscale
 With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.
 
@@ -326,6 +412,38 @@ Type: String
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values: Fit, ActualSize, Fill
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TrustedCertificateFingerprint
+SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.
+
+```yaml
+Type: String[]
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -UsePrintQueue
+Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
 
 Required: False
 Position: named

@@ -44,7 +44,7 @@ internal static class CorpusProgram {
             result = options.Stage == CorpusOutcomes.Classification
                 ? CorpusWorker.Classify(options.InputPath, options.MaxFileBytes)
                 : options.Operation == CorpusOperations.OpenXmlDifferential
-                    ? CorpusWorker.ProbeOpenXml(options.InputPath, options.MaxFileBytes, options.ExpectedSha256!, options.IncludeDifferenceText)
+                    ? CorpusWorker.ProbeOpenXml(options.InputPath, options.MaxFileBytes, options.ExpectedSha256!, options.IncludeDifferenceText, options.SaveRoundTrip)
                     : CorpusWorker.Probe(options.InputPath, options.MaxFileBytes, options.ExpectedSha256!);
         } catch (Exception exception) {
             result = CorpusWorkerResult.Failure(options.Stage, exception);
@@ -61,7 +61,7 @@ internal static class CorpusProgram {
         Console.WriteLine();
         Console.WriteLine("Usage:");
         Console.WriteLine("  dotnet run --project Build/RealWorldCorpus/OfficeIMO.RealWorldCorpus.Tool.csproj --framework net10.0 -- run \\");
-        Console.WriteLine("    --input <directory> --json <report.json> --markdown <report.md> [--operation reader|openxml-differential] [options]");
+        Console.WriteLine("    --input <directory> --json <report.json> --markdown <report.md> [--operation reader|openxml-differential] [--save-round-trip] [options]");
         Console.WriteLine("  dotnet run --project Build/RealWorldCorpus/OfficeIMO.RealWorldCorpus.Tool.csproj --framework net10.0 -- fetch-sources \\");
         Console.WriteLine("    --manifest Build/RealWorldCorpus/openxml-corpus-sources.json --output <directory> [--sources id,...] [--print-pins]");
         Console.WriteLine();

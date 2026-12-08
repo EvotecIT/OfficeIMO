@@ -20,9 +20,9 @@ public sealed class IWorkPublicApiContracts {
         Assert.Null(typeof(IWorkLoadOptions).GetProperty("ImportMode"));
         Assert.NotNull(typeof(IWorkConversionOptions).GetProperty("Mode"));
 
-        AssertSourceExtension(typeof(WordIWorkConverter), "ToWordResult");
-        AssertSourceExtension(typeof(ExcelIWorkConverter), "ToExcelResult");
-        AssertSourceExtension(typeof(PowerPointIWorkConverter), "ToPowerPointResult");
+        AssertSourceExtension(typeof(WordIWorkConverter), "ToWord", typeof(PagesToWordResult));
+        AssertSourceExtension(typeof(ExcelIWorkConverter), "ToExcel", typeof(NumbersToExcelResult));
+        AssertSourceExtension(typeof(PowerPointIWorkConverter), "ToPowerPoint", typeof(KeynoteToPowerPointResult));
 
         MethodInfo[] converterMethods = new[] {
                 typeof(WordIWorkConverter),
@@ -32,7 +32,8 @@ public sealed class IWorkPublicApiContracts {
             .SelectMany(static type => type.GetMethods(BindingFlags.Public | BindingFlags.Static))
             .ToArray();
         Assert.DoesNotContain(converterMethods, static method =>
-            method.Name.StartsWith("Load", StringComparison.Ordinal));
+            method.Name.StartsWith("Load", StringComparison.Ordinal)
+            || method.Name.EndsWith("Result", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -69,10 +70,11 @@ public sealed class IWorkPublicApiContracts {
         Assert.Null(resultType.GetProperty("HasConversionLoss"));
     }
 
-    private static void AssertSourceExtension(Type converterType, string methodName) {
+    private static void AssertSourceExtension(Type converterType, string methodName, Type resultType) {
         MethodInfo method = Assert.Single(
             converterType.GetMethods(BindingFlags.Public | BindingFlags.Static),
             candidate => candidate.Name == methodName);
+        Assert.Equal(resultType, method.ReturnType);
         Assert.Equal(typeof(IWorkSourceDocument), method.GetParameters()[0].ParameterType);
         Assert.NotNull(method.GetCustomAttribute<System.Runtime.CompilerServices.ExtensionAttribute>());
     }

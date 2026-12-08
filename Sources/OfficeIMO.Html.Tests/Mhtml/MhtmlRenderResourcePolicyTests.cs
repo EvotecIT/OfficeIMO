@@ -44,7 +44,7 @@ public sealed class MhtmlRenderResourcePolicyTests {
             }, "https://example.test/page.html");
         var options = CreateOptions();
         HtmlRenderRequest pdfRequest = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
-        PdfCore.PdfDocumentConversionResult pdf = await document.RenderToPdfDocumentResultAsync(pdfRequest);
+        PdfCore.PdfDocumentConversionResult pdf = (await document.ToPdfAsync(pdfRequest)).Output;
         var expected = PdfCore.PdfImageExportExtensions.ToImages(pdf, OfficeImageExportFormat.Png,
             new PdfCore.PdfImageExportOptions { Scale = 96D / 72D });
         Assert.Contains("Archived CSS", PdfCore.PdfReadDocument.Open(pdf.ToBytes()).ExtractText(), StringComparison.Ordinal);

@@ -32,15 +32,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             themeOverridePart.Root.Child(Dml, localName);
 
         /// <summary>
-        /// Whether the element carries an attribute the SDK reported: namespace declarations and markup-compatibility
-        /// attributes are not attributes there.
+        /// Whether the element carries an attribute: namespace declarations and markup-compatibility attributes don't
+        /// count.
         /// </summary>
         private static bool HasAttributes(OfficeXmlNode element) => AttributeLocalNames(element).Count > 0;
 
         /// <summary>
-        /// The local names of the element's attributes, without namespace declarations or compatibility markup, which
-        /// the SDK kept apart from attributes. An SDK element is read from its markup, as the node offers no attribute
-        /// list for it.
+        /// The local names of the element's attributes, without namespace declarations or compatibility markup. An element
+        /// outside a tree is read from its markup.
         /// </summary>
         private static List<string> AttributeLocalNames(OfficeXmlNode element) {
             var names = new List<string>();

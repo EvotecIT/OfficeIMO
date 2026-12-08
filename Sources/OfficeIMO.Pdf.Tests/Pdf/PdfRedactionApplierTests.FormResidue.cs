@@ -27,14 +27,14 @@ public partial class PdfRedactionApplierTests {
         if (blockedPlan || refusedOutput) {
             Assert.Equal(!blockedPlan, plan.IsReviewable);
             if (holder is "AA" or "JsStream" or "NamesJavaScript") {
-                PdfMutationBlockedException rejected = Assert.Throws<PdfMutationBlockedException>(() => source.Redactions.ApplyWithEvidence(plan));
+                PdfMutationBlockedException rejected = Assert.Throws<PdfMutationBlockedException>(() => source.Redactions.Apply(plan));
                 Assert.Contains("FullRewrite.ActiveContent", rejected.Plan.BlockerCodes);
                 PdfDocument scriptsOnly = PdfDocument.Load(BuildFormResidueSource(holder, scriptOnly: true));
                 PdfRedactionPlan scriptPlan = scriptsOnly.Redactions.Search(new PdfRedactionSearchOptions { TextSelection = selection }.AddLiteral("secret"));
                 Assert.False(scriptPlan.IsReviewable);
                 Assert.Contains(scriptsOnly.Redactions.VerifyAppliedPlan(scriptPlan, new PdfRedactionVerificationOptions()).Issues,
                     static issue => issue.Feature == "SearchResidue");
-            } else Assert.Throws<InvalidOperationException>(() => source.Redactions.ApplyWithEvidence(plan));
+            } else Assert.Throws<InvalidOperationException>(() => source.Redactions.Apply(plan));
             Assert.False(source.Redactions.VerifyAppliedPlan(plan, new PdfRedactionVerificationOptions()).IsVerified);
             if (plan.Areas.Count > 0) {
                 if (holder is "AA" or "JsStream" or "NamesJavaScript") Assert.Throws<PdfMutationBlockedException>(() => source.Redactions.Apply(plan.Areas));
@@ -48,7 +48,7 @@ public partial class PdfRedactionApplierTests {
             Assert.Equal(new[] { "Choice", "Text" }, plan.Matches.Where(static match => match.Kind == PdfRedactionMatchKind.FormField)
                 .Select(static match => match.Text).OrderBy(static name => name).ToArray());
         }
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None });
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None });
         Assert.True(result.Evidence.IsVerified);
         using var independent = UglyToad.PdfPig.PdfDocument.Open(result.Pdf);
         Assert.Equal(holder == "ExcludedPage" ? 2 : 1, independent.NumberOfPages);

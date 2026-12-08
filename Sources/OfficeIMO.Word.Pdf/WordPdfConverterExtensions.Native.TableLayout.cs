@@ -607,9 +607,10 @@ namespace OfficeIMO.Word.Pdf {
             bool hasHeight = false;
             foreach (WordTableRow row in table.Rows) {
                 OfficeXmlNode rowHeight = row.Node().WChild("trPr").WChild("trHeight");
-                bool isExact = rowHeight.WAttr("hRule") == "exact";
-                double? height = row.Height.HasValue && checked((int)(row.Height.Value.ToTwips())) > 0 && isExact == exact
-                    ? ConvertNativeTwipsToPoints(checked((int)(row.Height.Value.ToTwips())))
+                string? rule = rowHeight.WAttr("hRule");
+                // Word treats an omitted rule as atLeast, and ignores val for an explicit auto rule.
+                double? height = rule != "auto" && (rule == "exact") == exact && rowHeight.WUInt32("val") is uint twips && twips > 0
+                    ? twips / 20D
                     : null;
                 heights.Add(height);
                 hasHeight |= height.HasValue;

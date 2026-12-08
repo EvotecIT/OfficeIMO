@@ -77,7 +77,7 @@ public class RtfHtmlSectionLayoutTests {
         Assert.Equal(RtfEndnotePlacement.DocumentEnd, roundTrip.NoteSettings.EndnotePlacement);
         Assert.Equal("Landscape body", Assert.Single(roundTrip.Paragraphs).ToPlainText());
 
-        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"\paperw16838\paperh11906", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\pgbrdrt\brdrs\brdrw12\brsp24\brdrcf1", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ftnstart5\ftnrestart\ftnnrlc\ftntj", rtf, StringComparison.Ordinal);
@@ -162,7 +162,7 @@ public class RtfHtmlSectionLayoutTests {
         Assert.Equal(0, roundTripSecond.LineNumbering.CountBy);
         Assert.Equal(RtfLineNumberRestart.Continuous, roundTripSecond.LineNumbering.Restart);
 
-        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"\sectd\sbkodd", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\cols2\colsx720", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\colno1\colw3000\colsr360", rtf, StringComparison.Ordinal);

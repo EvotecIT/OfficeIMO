@@ -70,7 +70,7 @@ public sealed class LatexRequestedReviewTests {
         int second = source.IndexOf("IMPORTANT SECOND PARAGRAPH", StringComparison.Ordinal);
         int nested = source.IndexOf("Nested item", StringComparison.Ordinal);
         Assert.True(first >= 0 && second > first && nested > second);
-        Assert.Contains("IMPORTANT SECOND PARAGRAPH", ((LatexDocument.Parse(source).ToMarkdown().ToMarkdown())), StringComparison.Ordinal);
+        Assert.Contains("IMPORTANT SECOND PARAGRAPH", ((LatexDocument.Parse(source).Document.ToMarkdown().ToMarkdown())), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -94,14 +94,14 @@ public sealed class LatexRequestedReviewTests {
     [InlineData(@"\begin{figure}\label{fig:x}\caption{Figure marker}\end{figure} See \ref{fig:x}", "Figure marker")]
     [InlineData(@"\label{p:x}Body. See \ref{p:x}", "Body")]
     public void NonHeadingLabelsProduceWorkingPdfDestinations(string body, string marker) {
-        var document = LatexDocument.Parse(@"\documentclass{article}\begin{document}" + body + @"\end{document}");
+        var document = LatexDocument.Parse(@"\documentclass{article}\begin{document}" + body + @"\end{document}").Document;
         byte[] bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         Assert.Contains(marker, OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText(), StringComparison.Ordinal);
     }
 
     [Fact]
     public void MissingReferencesRetainVisibleTextWithAnExportDiagnostic() {
-        var document = LatexDocument.Parse(@"\documentclass{article}\begin{document}See \ref{missing:x}\end{document}");
+        var document = LatexDocument.Parse(@"\documentclass{article}\begin{document}See \ref{missing:x}\end{document}").Document;
         var result = document.ToPdf(null, out OfficeConversionReport resultReport);
         byte[] bytes = result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         Assert.Contains("missing:x", OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText(), StringComparison.Ordinal);
@@ -112,7 +112,7 @@ public sealed class LatexRequestedReviewTests {
     [InlineData(@"TRAILING\section{Inactive}")]
     [InlineData(@"TRAILING\[inactive\]")]
     public void ProjectionDoesNotExposeInertSourceAfterDocumentEnd(string trailer) {
-        var document = LatexDocument.Parse(@"\documentclass{article}\begin{document}Public\end{document}" + trailer);
+        var document = LatexDocument.Parse(@"\documentclass{article}\begin{document}Public\end{document}" + trailer).Document;
         Assert.Equal("Public", Assert.IsType<MarkdownTextRun>(Assert.Single(Assert.Single(document.ToMarkdown().Blocks.OfType<ParagraphBlock>()).Inlines.Nodes)).Text);
         string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
         Assert.Contains("Public", text, StringComparison.Ordinal);

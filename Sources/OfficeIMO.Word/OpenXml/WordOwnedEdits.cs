@@ -18,7 +18,7 @@ internal readonly struct WordOwnedElement {
     }
 }
 
-/// <summary>Edits on owned WordprocessingML trees with the results the SDK's typed members give.</summary>
+/// <summary>Edits on owned WordprocessingML trees, the low-level counterpart of <see cref="WordXmlEdits"/>.</summary>
 internal static class WordOwnedEdits {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
 
@@ -33,8 +33,7 @@ internal static class WordOwnedEdits {
     }
 
     /// <summary>
-    /// Puts a new, empty element in place of the first child with this name, or inserts one in schema order, as
-    /// assigning a new element to a typed SDK property does.
+    /// Puts a new, empty element in place of the first child with this name, or inserts one in schema order.
     /// </summary>
     internal static WordOwnedElement ReplaceChild(OfficeXmlTree tree, int parent, string localName, OfficeXmlChildOrder order) {
         int replacement = tree.CreateElement(W, localName);
@@ -48,31 +47,9 @@ internal static class WordOwnedEdits {
         return new WordOwnedElement(tree, replacement);
     }
 
-    /// <summary>Removes the first child with this name, as clearing a typed SDK property does.</summary>
+    /// <summary>Removes the first child with this name.</summary>
     internal static void RemoveChild(OfficeXmlTree tree, int parent, string localName) {
         int existing = tree.FindChild(parent, W, localName);
         if (existing != OfficeXmlTree.NoNode) tree.Remove(existing);
-    }
-
-    /// <summary>
-    /// Reads an on/off property the way OfficeIMO's SDK path does: present with no value, or a true value, is on.
-    /// Returns false for a value the SDK would not parse, so the caller can leave that case to it.
-    /// </summary>
-    internal static bool TryReadOnOff(OfficeXmlTree tree, int element, out bool value) {
-        value = false;
-        if (element == OfficeXmlTree.NoNode) return true;
-        if (!tree.HasAttribute(element, W, "val")) {
-            value = true;
-            return true;
-        }
-        // The usual spellings are compared as written, without decoding the value.
-        if (tree.AttributeEquals(element, W, "val", "true") || tree.AttributeEquals(element, W, "val", "1")) {
-            value = true;
-            return true;
-        }
-        if (tree.AttributeEquals(element, W, "val", "false") || tree.AttributeEquals(element, W, "val", "0")) return true;
-        if (OfficeXmlViewValues.ParseOnOff(tree.GetAttribute(element, W, "val")) is not bool parsed) return false;
-        value = parsed;
-        return true;
     }
 }

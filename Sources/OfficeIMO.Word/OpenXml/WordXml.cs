@@ -5,12 +5,12 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>
-/// Reads WordprocessingML through <see cref="OfficeXmlNode"/> with the results the SDK's typed members give, so the
-/// converters read one implementation whether OfficeIMO's own tree or the SDK holds the document.
+/// Reads WordprocessingML through <see cref="OfficeXmlNode"/>, so the model and the converters share one
+/// implementation of the format's reading rules.
 /// </summary>
 /// <remarks>
-/// Enumerated values are read as the XML token the attribute holds (<c>"center"</c>, <c>"auto"</c>), the same text the
-/// SDK's enumeration values carry. On/off values follow the SDK: a missing <c>w:val</c> is on. Names that read a
+/// Enumerated values are read as the XML token the attribute holds (<c>"center"</c>, <c>"auto"</c>), exactly as the
+/// schema spells it. On/off values follow the schema: a missing <c>w:val</c> is on. Names that read a
 /// <c>w:</c> attribute start with <c>W</c> (<see cref="WVal"/>, <see cref="WAttr"/>), so they never meet the shared chart
 /// readers' unqualified <c>Val()</c>; <c>FirstDescendant</c> and <c>Ancestor</c> with a namespace id come from the shared
 /// <see cref="OfficeChartXml"/> helpers.
@@ -135,7 +135,7 @@ internal static class WordXml {
         return default;
     }
 
-    /// <summary>Every element below this one, depth first in document order, as the SDK's <c>Descendants()</c>.</summary>
+    /// <summary>Every element below this one, depth first in document order.</summary>
     internal static IEnumerable<OfficeXmlNode> DescendantElements(this OfficeXmlNode element) =>
         DescendantElements(element, excludeUnknownContent: false);
 
@@ -159,7 +159,7 @@ internal static class WordXml {
         }
     }
 
-    // With compatibility processing disabled, the SDK types known content in both branches. Processed packages
+    // With compatibility processing disabled, known content in both branches counts as story markup. Processed packages
     // reach this walk with only the selected content. An unknown wrapper keeps its descendants opaque in either case.
     internal static bool IsWordStoryMarkup(OfficeXmlNode node) {
         return node.NamespaceId is W or A or Wp or OfficeXmlNamespaces.Math or OfficeXmlNamespaces.Vml
@@ -184,8 +184,8 @@ internal static class WordXml {
 
     /// <summary>
     /// The first element with this name below this one, in document order, or <see cref="OfficeXmlNode.None"/>. It
-    /// walks every element, both branches of <c>mc:AlternateContent</c> included, as the SDK's typed
-    /// <c>Descendants&lt;T&gt;()</c> does for a document opened without markup compatibility processing. (The shared
+    /// walks every element, both branches of <c>mc:AlternateContent</c> included, as for a document
+    /// opened without markup compatibility processing. (The shared
     /// <c>OfficeChartXml.FirstDescendant</c> leaves alternate content out, which suits chart parts, not stories.)
     /// </summary>
     internal static OfficeXmlNode FirstDescendantElement(this OfficeXmlNode element, int namespaceId, string localName) {
@@ -210,10 +210,10 @@ internal static class WordXml {
     /// <summary>
     /// Every element below this one, depth first in document order, without entering extension lists
     /// (<c>extLst</c>). Extension lists carry producer metadata, such as filtered chart series or properties of a
-    /// later Office version, that can repeat the very elements a reader looks for. The SDK reads an extension it
-    /// doesn't know as untyped elements, so its typed lookups never matched inside one; DrawingML and chart reads
-    /// use this walk to stay on the content itself. Unlike the shared <c>OfficeXmlNode.ContentDescendants</c>, it
-    /// keeps <c>mc:AlternateContent</c>: the SDK typed both branches, and Word stories hold their drawings there.
+    /// later Office version, that can repeat the very elements a reader looks for. Extension content is
+    /// unknown markup, so lookups for content never match inside one; DrawingML and chart reads use this walk to stay
+    /// on the content itself. Unlike the shared <c>OfficeXmlNode.ContentDescendants</c>, it keeps
+    /// <c>mc:AlternateContent</c>: both branches are content, and Word stories hold their drawings there.
     /// </summary>
     internal static IEnumerable<OfficeXmlNode> DescendantsSkippingExtLst(this OfficeXmlNode element) {
         if (element.IsNone) yield break;
@@ -292,9 +292,9 @@ internal static class WordXml {
     // ---- Classification -------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The level of a <c>w:sdt</c> by where it sits, as the SDK types it (<c>SdtRun</c>, <c>SdtBlock</c>,
-    /// <c>SdtRow</c>, <c>SdtCell</c>): content controls, custom XML and markup-compatibility branches pass their own
-    /// context on to their content. <see cref="WordContentControlLevel.None"/> where the SDK leaves it untyped.
+    /// The level of a <c>w:sdt</c> by where it sits (run, block, row or cell): content controls, custom XML and
+    /// markup-compatibility branches pass their own context on to their content. <see cref="WordContentControlLevel.None"/>
+    /// where its position gives it no level.
     /// </summary>
     internal static WordContentControlLevel ContentControlLevel(this OfficeXmlNode sdt) {
         if (!sdt.IsW("sdt")) return WordContentControlLevel.None;
@@ -331,12 +331,12 @@ internal static class WordXml {
         }
     }
 
-    /// <summary>Whether the element is an inline <c>w:sdt</c>, one the SDK types as <c>SdtRun</c>.</summary>
+    /// <summary>Whether the element is an inline <c>w:sdt</c>, a run-level content control.</summary>
     internal static bool IsRunContentControl(this OfficeXmlNode element) => element.ContentControlLevel() == WordContentControlLevel.Run;
 
     /// <summary>
     /// Whether the element is a tracked change that holds content (<c>w:ins</c>, <c>w:del</c>, <c>w:moveFrom</c> or
-    /// <c>w:moveTo</c>, the SDK's <c>InsertedRun</c> family), not the same-named revision mark inside run, row,
+    /// <c>w:moveTo</c> around content), not the same-named revision mark inside run, row,
     /// numbering or math-control properties.
     /// </summary>
     internal static bool IsTrackedChangeContainer(this OfficeXmlNode element) {
@@ -378,8 +378,8 @@ internal static class WordXml {
     }
 
     /// <summary>
-    /// Whether an on/off element is on, as the SDK reads it: present without <c>w:val</c>, or with a true value. A
-    /// missing element is off; a value the SDK can't parse throws as the SDK does.
+    /// Whether an on/off element is on: present without <c>w:val</c>, or with a true value. A missing element is off;
+    /// a value that isn't a valid on/off token throws <see cref="FormatException"/>.
     /// </summary>
     internal static bool IsOn(this OfficeXmlNode element) => WordXmlEdits.ReadOnOff(element);
 
@@ -396,8 +396,8 @@ internal static class WordXml {
     internal static bool? OnOff(this OfficeXmlNode element) => element.IsNone ? null : WordXmlEdits.ReadOnOff(element);
 
     /// <summary>
-    /// An on/off attribute value as the SDK's <c>OnOffValue</c> reads it: true, false, or null when missing. A value the
-    /// SDK can't parse throws as the SDK does.
+    /// An on/off attribute value: true, false, or null when missing. A value that isn't a valid on/off token throws
+    /// <see cref="FormatException"/>.
     /// </summary>
     internal static bool? ParseOnOff(string? value) => OfficeXmlViewValues.ParseOnOffStrict(value);
 
@@ -405,22 +405,22 @@ internal static class WordXml {
     internal static bool? OnOffAttr(this OfficeXmlNode element, int namespaceId, string localName) =>
         element.IsNone ? null : ParseOnOff(element.Attribute(namespaceId, localName));
 
-    /// <summary>A <c>xsd:boolean</c> attribute as the SDK's <c>BooleanValue</c> reads it, or null.</summary>
+    /// <summary>A <c>xsd:boolean</c> attribute, or null when missing or not a boolean.</summary>
     internal static bool? ParseBoolean(string? value) => OfficeXmlViewValues.ParseBoolean(value);
 
-    /// <summary>An integer as the SDK's <c>Int32Value</c> reads it, or null when missing or not an integer.</summary>
+    /// <summary>An integer, or null when missing or not an integer.</summary>
     internal static int? ParseInt32(string? value) => OfficeXmlViewValues.ParseInt32(value);
 
-    /// <summary>A short integer as the SDK's <c>Int16Value</c> reads it, or null when missing or out of range.</summary>
+    /// <summary>A short integer, or null when missing, not an integer or out of range.</summary>
     internal static short? ParseInt16(string? value) => OfficeXmlViewValues.ParseInt16(value);
 
-    /// <summary>An unsigned integer as the SDK's <c>UInt32Value</c> reads it, or null.</summary>
+    /// <summary>An unsigned integer, or null when missing or not one.</summary>
     internal static uint? ParseUInt32(string? value) => OfficeXmlViewValues.ParseUInt32(value);
 
-    /// <summary>A long integer as the SDK's <c>Int64Value</c> reads it, or null.</summary>
+    /// <summary>A long integer, or null when missing or not one.</summary>
     internal static long? ParseInt64(string? value) => OfficeXmlViewValues.ParseInt64(value);
 
-    /// <summary>A double as the SDK's <c>DoubleValue</c> reads it, or null.</summary>
+    /// <summary>An <c>xsd:double</c>, or null when missing or not a number.</summary>
     internal static double? ParseDouble(string? value) => OfficeXmlViewValues.ParseDouble(value);
 
     /// <summary>A <c>w:</c> integer attribute, or null.</summary>
@@ -435,7 +435,7 @@ internal static class WordXml {
     /// <summary>An unqualified long integer attribute, or null.</summary>
     internal static long? Int64Attr(this OfficeXmlNode element, string localName) => ParseInt64(element.Attr(localName));
 
-    /// <summary>The element's text and its descendants', as the SDK's <c>InnerText</c>.</summary>
+    /// <summary>The element's text and its descendants'.</summary>
     internal static string Text(this OfficeXmlNode element) => element.IsNone ? string.Empty : element.InnerText;
 
     // ---- Schema orders the converters build in --------------------------------------------------------------------
@@ -461,7 +461,7 @@ internal static class WordXml {
 
 /// <summary>The level of a <c>w:sdt</c> content control, as <see cref="WordXml.ContentControlLevel"/> reads it.</summary>
 internal enum WordContentControlLevel {
-    /// <summary>Not a content control the SDK types by position.</summary>
+    /// <summary>Not a content control with a level by position.</summary>
     None,
     /// <summary>An inline control in paragraph content (<c>SdtRun</c>).</summary>
     Run,

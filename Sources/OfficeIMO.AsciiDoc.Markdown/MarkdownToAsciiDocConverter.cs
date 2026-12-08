@@ -29,7 +29,7 @@ internal static class MarkdownToAsciiDocConverter {
         string source = string.Join(options.LineEnding + options.LineEnding, blocks);
         if (source.Length > 0) source += options.LineEnding;
         cancellationToken.ThrowIfCancellationRequested();
-        AsciiDocDocument parsed = AsciiDocDocument.ParseResult(source).Document;
+        AsciiDocDocument parsed = AsciiDocDocument.Parse(source).Document;
         return new MarkdownToAsciiDocResult(source, parsed, diagnostics);
     }
 

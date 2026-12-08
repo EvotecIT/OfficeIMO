@@ -19,15 +19,18 @@ public sealed partial class CsvRowWriter
         bool boxedValues = readerType == typeof(DataTableReader) || readerType == typeof(CsvDataTableRowReader);
         bool rowPending = false;
 #if NET8_0_OR_GREATER
-        CsvWriter.InvariantRecordLayout layout = !_useFormattedDefaultWritePath && _delimiter == ','
-            && ReferenceEquals(_options.Culture, CultureInfo.InvariantCulture)
-                ? CsvWriter.GetInvariantRecordLayout(fieldKinds)
-                : CsvWriter.InvariantRecordLayout.None;
+        CsvWriter.InvariantRecordLayout layout = _delimiter == ',' && ReferenceEquals(_options.Culture, CultureInfo.InvariantCulture)
+            ? CsvWriter.GetInvariantRecordLayout(fieldKinds)
+            : CsvWriter.InvariantRecordLayout.None;
         bool invariantRows = layout != CsvWriter.InvariantRecordLayout.None;
+        // Date formats, UTC conversion and a null marker are applied on the one-pass path too.
+        CsvWriter.InvariantValueFormat? format = invariantRows && _useFormattedDefaultWritePath
+            ? new CsvWriter.InvariantValueFormat(_options.DateTimeFormat, _options.UseUtc, _options.NullValue)
+            : null;
         // Exactly UTF8Encoding: its encoder writes ASCII as is, so the bytes match what the text path would encode.
         if (invariantRows && _writer is PooledUtf8TextWriter utf8Writer && utf8Writer.Encoding.GetType() == typeof(UTF8Encoding))
         {
-            rowPending = WriteInvariantUtf8Records(reader, utf8Writer, fieldKinds, layout, boxedValues, cancellationToken);
+            rowPending = WriteInvariantUtf8Records(reader, utf8Writer, fieldKinds, layout, boxedValues, format, cancellationToken);
             if (!rowPending)
             {
                 return;
@@ -57,7 +60,7 @@ public sealed partial class CsvRowWriter
 
                 rowPending = false;
 #if NET8_0_OR_GREATER
-                if (!invariantRows || !TryAppendInvariantRecord(output, reader, fieldKinds, layout, boxedValues, _options.NewLine.AsSpan(), null))
+                if (!invariantRows || !TryAppendInvariantRecord(output, reader, fieldKinds, layout, boxedValues, _options.NewLine.AsSpan(), null, format))
 #endif
                 {
                     // After a rejected typed read every later row takes the per-field path, as before.
@@ -109,7 +112,7 @@ public sealed partial class CsvRowWriter
     /// </summary>
     private bool WriteInvariantUtf8Records(
         IDataReader reader, PooledUtf8TextWriter writer, CsvWriter.DataReaderFieldKind[] fieldKinds, CsvWriter.InvariantRecordLayout layout,
-        bool boxedValues, CancellationToken cancellationToken)
+        bool boxedValues, CsvWriter.InvariantValueFormat? format, CancellationToken cancellationToken)
     {
         Encoding encoding = writer.Encoding;
         byte[] newLine = encoding.GetBytes(_options.NewLine);
@@ -126,7 +129,7 @@ public sealed partial class CsvRowWriter
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!TryAppendInvariantRecord(output, reader, fieldKinds, layout, boxedValues, newLine, encoding))
+                if (!TryAppendInvariantRecord(output, reader, fieldKinds, layout, boxedValues, newLine, encoding, format))
                 {
                     Deliver(writer, output, ref completed);
                     return true;
@@ -166,7 +169,8 @@ public sealed partial class CsvRowWriter
     /// <summary>Writes one row through the one-pass invariant path; false rewinds it for the per-field path.</summary>
     private static bool TryAppendInvariantRecord<TChar>(
         CsvWriter.RecordBuffer<TChar> output, IDataReader reader, CsvWriter.DataReaderFieldKind[] fieldKinds,
-        CsvWriter.InvariantRecordLayout layout, bool boxedValues, ReadOnlySpan<TChar> newLine, Encoding? encoding)
+        CsvWriter.InvariantRecordLayout layout, bool boxedValues, ReadOnlySpan<TChar> newLine, Encoding? encoding,
+        CsvWriter.InvariantValueFormat? format)
         where TChar : unmanaged
     {
         int rowStart = output.Length;
@@ -175,12 +179,12 @@ public sealed partial class CsvRowWriter
             if (boxedValues)
             {
                 var fields = new CsvWriter.BoxedRecordFields(reader);
-                AppendInvariantRecord(output, ref fields, fieldKinds, layout, newLine, encoding);
+                AppendInvariantRecord(output, ref fields, fieldKinds, layout, newLine, encoding, format);
             }
             else
             {
                 var fields = new CsvWriter.TypedRecordFields(reader);
-                AppendInvariantRecord(output, ref fields, fieldKinds, layout, newLine, encoding);
+                AppendInvariantRecord(output, ref fields, fieldKinds, layout, newLine, encoding, format);
             }
 
             return true;
@@ -194,20 +198,20 @@ public sealed partial class CsvRowWriter
 
     private static void AppendInvariantRecord<TFields, TChar>(
         CsvWriter.RecordBuffer<TChar> output, ref TFields fields, CsvWriter.DataReaderFieldKind[] fieldKinds,
-        CsvWriter.InvariantRecordLayout layout, ReadOnlySpan<TChar> newLine, Encoding? encoding)
+        CsvWriter.InvariantRecordLayout layout, ReadOnlySpan<TChar> newLine, Encoding? encoding, CsvWriter.InvariantValueFormat? format)
         where TFields : struct, CsvWriter.IRecordFields
         where TChar : unmanaged
     {
         switch (layout)
         {
             case CsvWriter.InvariantRecordLayout.Text:
-                CsvWriter.AppendInvariantRecord<TFields, TChar, CsvWriter.TextRecordLayout>(output, ref fields, fieldKinds, newLine, encoding);
+                CsvWriter.AppendInvariantRecord<TFields, TChar, CsvWriter.TextRecordLayout>(output, ref fields, fieldKinds, newLine, encoding, format);
                 break;
             case CsvWriter.InvariantRecordLayout.Scalar:
-                CsvWriter.AppendInvariantRecord<TFields, TChar, CsvWriter.ScalarRecordLayout>(output, ref fields, fieldKinds, newLine, encoding);
+                CsvWriter.AppendInvariantRecord<TFields, TChar, CsvWriter.ScalarRecordLayout>(output, ref fields, fieldKinds, newLine, encoding, format);
                 break;
             default:
-                CsvWriter.AppendInvariantRecord<TFields, TChar, CsvWriter.MixedRecordLayout>(output, ref fields, fieldKinds, newLine, encoding);
+                CsvWriter.AppendInvariantRecord<TFields, TChar, CsvWriter.MixedRecordLayout>(output, ref fields, fieldKinds, newLine, encoding, format);
                 break;
         }
     }

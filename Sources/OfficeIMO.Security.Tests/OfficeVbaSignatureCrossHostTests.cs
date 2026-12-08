@@ -57,9 +57,9 @@ public sealed class OfficeVbaSignatureCrossHostTests {
             options.CmsVerification.CertificateValidation.DisableCertificateDownloads = false;
 
             OfficeVbaSigningResult signing = extension switch {
-                "docm" => WordDocument.TrySignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
-                "xlsm" or "xlsb" => ExcelDocument.TrySignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
-                "pptm" or "ppam" => PowerPointDocument.TrySignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
+                "docm" => WordDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
+                "xlsm" or "xlsb" => ExcelDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
+                "pptm" or "ppam" => PowerPointDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
                 _ => throw new ArgumentOutOfRangeException(nameof(extension))
             };
 
@@ -277,9 +277,9 @@ public sealed class OfficeVbaSignatureCrossHostTests {
 
     private static OfficeVbaSigningResult SignByExtension(string path, X509Certificate2 certificate,
         OfficeVbaSigningOptions options) => Path.GetExtension(path).ToLowerInvariant() switch {
-        ".docm" => WordDocument.TrySignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
-        ".xlsm" or ".xlsb" => ExcelDocument.TrySignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
-        ".pptm" => PowerPointDocument.TrySignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
+        ".docm" => WordDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
+        ".xlsm" or ".xlsb" => ExcelDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
+        ".pptm" => PowerPointDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options),
         _ => throw new ArgumentOutOfRangeException(nameof(path))
     };
 

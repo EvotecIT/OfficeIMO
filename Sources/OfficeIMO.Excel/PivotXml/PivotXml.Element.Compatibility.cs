@@ -10,7 +10,7 @@ internal partial class Element {
     private static readonly XName Fallback = XName.Get("Fallback", CompatibilityUri);
     private const string StrictPrefix = "http://purl.oclc.org/ooxml/";
 
-    // Match the SDK's normalization of Strict names, including r:id and declarations used by QName values.
+    // Map Strict names to Transitional ones, including r:id and declarations used by QName values.
     private static void NormalizeStrictNamespaces(XElement root) {
         if (!root.Name.NamespaceName.StartsWith(StrictPrefix, StringComparison.Ordinal)
             && !root.Attributes().Any(attribute => attribute.IsNamespaceDeclaration && attribute.Value.StartsWith(StrictPrefix, StringComparison.Ordinal))) return;

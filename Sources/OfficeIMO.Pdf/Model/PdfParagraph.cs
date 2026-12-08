@@ -121,6 +121,11 @@ public sealed class PdfParagraph {
         return this;
     }
 
+    /// <summary>Replaces the runs from <paramref name="start"/> onwards with mapped copies.</summary>
+    internal void MapRunsFrom(int start, System.Func<PdfTextRun, PdfTextRun> map) {
+        for (int i = start; i < _runs.Count; i++) _runs[i] = map(_runs[i]);
+    }
+
     internal RichParagraphBlock CreateBlock(PdfParagraphStyle? style = null) => new RichParagraphBlock(this, style);
 
     private PdfTextRun CreateRun(string text, PdfTabLeaderStyle tabLeader = PdfTabLeaderStyle.None, PdfTabAlignment tabAlignment = PdfTabAlignment.Left) {

@@ -126,7 +126,7 @@ namespace OfficeIMO.PowerPoint {
                     || normalized == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slide"
                     || normalized == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster") {
                     string? resolved = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, target);
-                    // The SDK refuses to relate the copy to one part under two ids, which the model reports.
+                    // A copy can't relate to one part under two ids; the model reports that case.
                     if (resolved == null || !package.PartExists(resolved) || !sharedParts.Add(PartIdentity(resolved))) return false;
                     shared.Add((id, type, target, false));
                 } else {

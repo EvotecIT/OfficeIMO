@@ -83,7 +83,7 @@ public sealed partial class HtmlRenderingTests {
             }
         };
         HtmlRenderRequest request = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options);
-        HtmlPdfRenderRequestResult result = asyncRender ? await source.RenderToPdfResultAsync(request) : source.RenderToPdfResult(request);
+        HtmlPdfRenderRequestResult result = asyncRender ? await source.ToPdfAsync(request) : source.ToPdf(request);
         Assert.Equal(0, calls);
         Assert.Equal(limit == 1, result.RenderResult.Diagnostics.Any(item => item.Code == HtmlRenderDiagnosticCodes.ResourceCountLimitExceeded));
         byte[] pdf = result.ToBytes();

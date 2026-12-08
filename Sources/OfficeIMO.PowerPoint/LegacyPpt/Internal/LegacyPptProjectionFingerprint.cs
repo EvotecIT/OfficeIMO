@@ -700,7 +700,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             }
         }
 
-        /// <summary>Removes every attribute and child of an element, as the SDK's clear-all calls did.</summary>
+        /// <summary>Removes every attribute and child of an element.</summary>
         internal static void Clear(OfficeXmlNode element) {
             if (element.Tree is not { } tree) return;
             RemoveAllChildren(element);
@@ -718,8 +718,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
     /// <summary>
     /// A deterministic fingerprint over a presentation package read through a <see cref="LegacyPptPackageView"/>: parts,
     /// their canonical markup or bytes, and their relationships, independent of how the package was serialized. Part
-    /// relationships, data-part (media) references and external or hyperlink references are told apart as the Open XML
-    /// SDK models them.
+    /// relationships, data-part (media) references and external or hyperlink references are told apart.
     /// </summary>
     internal static class LegacyPptPackageFingerprint {
         internal const string ExtendedPropertiesContentType = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
@@ -755,15 +754,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         internal static IReadOnlyList<LegacyPptPartView> CollectParts(LegacyPptPackageView view) =>
             view.PackageParts.Select(part => part.View).ToArray();
 
-        /// <summary>The presentation's slide parts in relationship order, as the SDK lists them.</summary>
+        /// <summary>The presentation's slide parts in relationship order.</summary>
         internal static List<LegacyPptPartView> SlideParts(LegacyPptPackageView view) =>
             view.Presentation.RelatedParts(LegacyPptPackageView.SlideRelationshipType);
 
-        /// <summary>The presentation's slide master parts in relationship order, as the SDK lists them.</summary>
+        /// <summary>The presentation's slide master parts in relationship order.</summary>
         internal static List<LegacyPptPartView> SlideMasterParts(LegacyPptPackageView view) =>
             view.Presentation.RelatedParts(LegacyPptPackageView.SlideMasterRelationshipType);
 
-        /// <summary>A master's slide layout parts in relationship order, as the SDK lists them.</summary>
+        /// <summary>A master's slide layout parts in relationship order.</summary>
         internal static List<LegacyPptPartView> SlideLayoutParts(LegacyPptPartView master) =>
             master.RelatedParts(LegacyPptPackageView.SlideLayoutRelationshipType);
 

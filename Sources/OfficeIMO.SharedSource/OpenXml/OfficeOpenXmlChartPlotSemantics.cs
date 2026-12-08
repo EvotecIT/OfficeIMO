@@ -192,7 +192,7 @@ internal static class OfficeOpenXmlChartPlotSemantics {
         OfficeXmlNode displayUnits = axis.Child(NsC, "dispUnits");
         if (displayUnits.IsNone) return default;
         OfficeXmlNode builtIn = displayUnits.Child(NsC, "builtInUnit");
-        // The attribute as written, or the element's text when it has none, as the SDK reads it.
+        // The attribute as written, or the element's text when it has none.
         string? builtInUnit = builtIn.IsNone ? null : builtIn.Attribute("val") ?? builtIn.InnerText;
         double? divisor = builtInUnit == null
             ? displayUnits.Child(NsC, "custUnit").DoubleVal()

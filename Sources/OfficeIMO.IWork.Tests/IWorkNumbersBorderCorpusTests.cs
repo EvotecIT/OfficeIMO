@@ -14,7 +14,7 @@ public sealed partial class IWorkBoundaryTests {
         var expected = decoded.RootElement;
         Assert.Equal(expected.GetProperty("sourceSha256").GetString(), BorderCorpusHash(source));
         Assert.Equal(expected.GetProperty("nativeXlsxSha256").GetString(), BorderCorpusHash(reference));
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcel();
         IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         result.Report.RequireCompleteEditableReconstruction();
         Assert.False(result.IsVisualFallback);

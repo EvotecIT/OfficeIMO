@@ -46,7 +46,7 @@ public sealed partial class PowerPointDocument {
         string? actualExtension = PresentationExtension(contentType);
         if (actualExtension == null && PresentationSubtypes.ContentTypes.Any(subtype =>
                 string.Equals(subtype.ContentType, contentType, StringComparison.OrdinalIgnoreCase))) {
-            // The SDK falls back to Presentation when the known MIME differs only in spelling.
+            // A known presentation content type that differs only in letter case still reads as .pptx.
             actualExtension = ".pptx";
         }
         if (actualExtension == null) throw new InvalidDataException("The package is not a PowerPoint presentation.");
@@ -124,7 +124,7 @@ public sealed partial class PowerPointDocument {
         OfficeProvenanceXml.ValidateMaterializedNodeBudget(stream, limits, "Open XML application metadata");
         stream.Position = 0;
 
-        // The SDK reads a direct typed property. Same-named elements in producer extensions or alternate
+        // Only a direct child property counts. Same-named elements in producer extensions or alternate
         // content cannot supply a signature or be removed with the property.
         using var reader = XmlReader.Create(stream, OfficeProvenanceXml.CreateReaderSettings(limits));
         if (reader.MoveToContent() != XmlNodeType.Element || reader.LocalName != "Properties" ||

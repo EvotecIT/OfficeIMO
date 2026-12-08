@@ -30,7 +30,7 @@ internal static partial class PdfManipulationEngines {
                 using var input = new MemoryStream(source, writable: false);
                 documents.Add(OfficePdfDocument.Load(input));
             }
-            using OfficePdfDocument merged = documents[0].Append(documents.Skip(1));
+            using OfficePdfDocument merged = documents[0].Append(documents.Skip(1)).ToDocument();
             return merged.ToBytes();
         } finally {
             foreach (OfficePdfDocument document in documents) document.Dispose();

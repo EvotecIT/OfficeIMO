@@ -1,60 +1,75 @@
 using System.IO.Packaging;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using OfficeIMO.OpenXml.Internal;
-using OfficeIMO.Word;
-using OfficeIMO.Excel;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.Word;
 
 namespace OfficeIMO.Security.Tests {
-    public sealed partial class OfficeVbaCarrierRecoveryTests {
+    public sealed class OfficeVbaCarrierRecoveryTests {
+        // Engine VBA edits stay in memory; storage is written only on save. A save that fails while
+        // writing the project member must leave the carrier intact so a retry writes the same project.
         [Theory]
-        [InlineData("excel", false)]
-        [InlineData("word", false)]
-        [InlineData("powerpoint", false)]
-        [InlineData("excel", true)]
-        [InlineData("word", true)]
-        [InlineData("powerpoint", true)]
-        public void FailedExistingPayloadUpdateRestoresProjectAndSignaturesAndAllowsRetry(string host, bool failSignatureDelete) {
-            using RecoveryPackage storage = new RecoveryPackage();
-            using OpenXmlPackage document = host == "excel"
-                ? SpreadsheetDocument.Create(storage, SpreadsheetDocumentType.MacroEnabledWorkbook)
-                : host == "word" ? WordprocessingDocument.Create(storage, WordprocessingDocumentType.MacroEnabledDocument)
-                : PresentationDocument.Create(storage, PresentationDocumentType.MacroEnabledPresentation);
-            OpenXmlPart owner = document is SpreadsheetDocument workbook ? workbook.AddWorkbookPart()
-                : document is WordprocessingDocument word ? word.AddMainDocumentPart()
-                : ((PresentationDocument)document).AddPresentationPart();
+        [InlineData("excel")]
+        [InlineData("word")]
+        [InlineData("powerpoint")]
+        public void FailedSaveWhileWritingTheProjectKeepsItForRetry(string host) {
+            OfficeVbaProject project = OfficeVbaProject.Create();
+            project.AddModule("Helpers", "'kept after a failed save");
+            using IDisposable document = CreateWithProject(host, project, out Func<byte[]> extract, out Action<Stream> save);
+            byte[] original = extract();
+
+            using (var failing = new FailOnMemberStream("vbaProject.bin")) {
+                Assert.Throws<IOException>(() => save(failing));
+                Assert.True(failing.Failed);
+            }
+
+            Assert.Equal(original, extract());
+            using var output = new MemoryStream();
+            save(output);
+            output.Position = 0;
+            Assert.Equal(original, ReadSavedProject(host, output));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WordRejectsProjectWithMediaRelationshipBeforeChangingIt(bool nested) {
             OfficeVbaProject project = OfficeVbaProject.Create(); project.AddModule("Helpers", "'original");
             byte[] original = project.Write().GetBytes();
-            OfficeVbaProjectPartEditor.Apply(owner, null, original, new OfficeVbaWriteOptions(), out VbaProjectPart part);
-            ExtendedPart signature = part.AddExtendedPart("http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignature",
-                "application/vnd.ms-office.vbaProjectSignature", "bin", "signature");
-            byte[] signatureBytes = { 1, 2, 3, 4 };
-            using (MemoryStream input = new MemoryStream(signatureBytes)) signature.FeedData(input);
-            ExtendedPart agile = part.AddExtendedPart("http://schemas.microsoft.com/office/2014/relationships/vbaProjectSignatureAgile",
-                "application/vnd.ms-office.vbaProjectSignatureAgile", "bin", "agile");
-            using (MemoryStream input = new MemoryStream(new byte[] { 5, 6 })) agile.FeedData(input);
-            project.SetModuleSource("Helpers", "'replacement"); byte[] replacement = project.Write().GetBytes();
-            storage.FailPayloadWrite = !failSignatureDelete;
-            storage.FailSignatureDelete = failSignatureDelete;
-
-            Assert.Throws<IOException>(() => OfficeVbaProjectPartEditor.Apply(owner, part, replacement,
-                new OfficeVbaWriteOptions { AllowSignatureRemoval = true }, out _));
-
-            Assert.Equal(original, OfficeVbaProjectPartEditor.Read(part, original.Length));
-            Assert.Equal(2, part.GetPartsOfType<ExtendedPart>().Count());
-            ExtendedPart restored = (ExtendedPart)part.GetPartById("signature");
-            Assert.Equal("signature", part.GetIdOfPart(restored));
-            using (Stream input = restored.GetStream(FileMode.Open, FileAccess.Read)) {
-                using MemoryStream output = new MemoryStream(); input.CopyTo(output); Assert.Equal(signatureBytes, output.ToArray());
+            using MemoryStream storage = new MemoryStream();
+            Uri sourceUri;
+            using (WordprocessingDocument document = WordprocessingDocument.Create(storage, WordprocessingDocumentType.MacroEnabledDocument)) {
+                MainDocumentPart main = document.AddMainDocumentPart();
+                main.Document = new DocumentFormat.OpenXml.Wordprocessing.Document(new DocumentFormat.OpenXml.Wordprocessing.Body());
+                VbaProjectPart part = main.AddNewPart<VbaProjectPart>();
+                using (MemoryStream input = new MemoryStream(original)) part.FeedData(input);
+                OpenXmlPart source = part;
+                if (nested) {
+                    source = part.AddExtendedPart("urn:officeimo:opaque", "application/octet-stream", "bin", "opaque");
+                    using MemoryStream input = new MemoryStream(new byte[] { 1 }); source.FeedData(input);
+                }
+                sourceUri = source.Uri;
             }
-            using (Stream input = part.GetPartById("agile").GetStream(FileMode.Open, FileAccess.Read)) {
-                using MemoryStream output = new MemoryStream(); input.CopyTo(output); Assert.Equal(new byte[] { 5, 6 }, output.ToArray());
+            storage.Position = 0;
+            using (Package package = Package.Open(storage, FileMode.Open, FileAccess.ReadWrite)) {
+                Uri mediaUri = new Uri("/word/media/recovery.bin", UriKind.Relative);
+                PackagePart media = package.CreatePart(mediaUri, "application/octet-stream");
+                using (Stream output = media.GetStream()) output.Write(new byte[128], 0, 128);
+                package.GetPart(sourceUri).CreateRelationship(PackUriHelper.GetRelativeUri(sourceUri, mediaUri), TargetMode.Internal,
+                    "http://schemas.microsoft.com/office/2007/relationships/media", "media");
             }
-            Assert.True(OfficeVbaProjectPartEditor.Apply(owner, part, replacement,
-                new OfficeVbaWriteOptions { AllowSignatureRemoval = true }, out _));
-            Assert.Equal(replacement, OfficeVbaProjectPartEditor.Read(part, replacement.Length));
-            Assert.Empty(part.GetPartsOfType<ExtendedPart>());
+            storage.Position = 0;
+
+            using WordDocument word = WordDocument.Load(storage);
+            project.SetModuleSource("Helpers", "'replacement");
+            Assert.Throws<InvalidDataException>(() => word.VbaProject(project));
+            Assert.Equal(original, word.ExtractMacros());
+
+            using MemoryStream saved = new MemoryStream(word.ToBytes());
+            using Package reopened = Package.Open(saved, FileMode.Open, FileAccess.Read);
+            Assert.Equal("media", Assert.Single(reopened.GetPart(sourceUri).GetRelationships()).Id);
         }
 
         [Fact]
@@ -91,125 +106,61 @@ namespace OfficeIMO.Security.Tests {
             } finally { if (File.Exists(path)) File.Delete(path); }
         }
 
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void SupplementalWriteFailureRestoresExistingOrRemovesNewProject(bool existing) {
-            using RecoveryPackage storage = new RecoveryPackage();
-            using WordprocessingDocument document = WordprocessingDocument.Create(storage, WordprocessingDocumentType.MacroEnabledDocument);
-            MainDocumentPart owner = document.AddMainDocumentPart();
-            OfficeVbaProject project = OfficeVbaProject.Create(); project.AddModule("Helpers", "'original");
-            byte[] original = project.Write().GetBytes(); VbaProjectPart? previous = null;
-            if (existing) OfficeVbaProjectPartEditor.Apply(owner, null, original, new OfficeVbaWriteOptions(), out previous);
-            project.SetModuleSource("Helpers", "'replacement"); byte[] replacement = project.Write().GetBytes();
-            storage.FailDataWrite = true;
-            Action<VbaProjectPart> initialize = part => {
-                VbaDataPart data = part.AddNewPart<VbaDataPart>(); data.VbaSuppData = new DocumentFormat.OpenXml.Office.Word.VbaSuppData(); data.VbaSuppData.Save();
-            };
-            Assert.Throws<IOException>(() => OfficeVbaProjectPartEditor.Apply(owner, previous, replacement, new OfficeVbaWriteOptions(), out _, initialize));
-            if (existing) { Assert.Equal(original, OfficeVbaProjectPartEditor.Read(owner.VbaProjectPart!, original.Length)); Assert.Null(owner.VbaProjectPart!.VbaDataPart); }
-            else Assert.Null(owner.VbaProjectPart);
-            Assert.True(OfficeVbaProjectPartEditor.Apply(owner, owner.VbaProjectPart, replacement, new OfficeVbaWriteOptions(), out VbaProjectPart retry, initialize));
-            Assert.Equal(replacement, OfficeVbaProjectPartEditor.Read(retry, replacement.Length)); Assert.NotNull(retry.VbaDataPart!.VbaSuppData);
-        }
-
-        [Fact]
-        public void FailedRestorationReportsBothStorageFailures() {
-            using RecoveryPackage storage = new RecoveryPackage();
-            using WordprocessingDocument document = WordprocessingDocument.Create(storage, WordprocessingDocumentType.MacroEnabledDocument);
-            MainDocumentPart owner = document.AddMainDocumentPart();
-            OfficeVbaProject project = OfficeVbaProject.Create(); project.AddModule("Helpers", "'original");
-            OfficeVbaProjectPartEditor.Apply(owner, null, project.Write().GetBytes(), new OfficeVbaWriteOptions(), out VbaProjectPart part);
-            project.SetModuleSource("Helpers", "'replacement"); storage.PayloadWriteFailures = 2;
-            AggregateException failure = Assert.Throws<AggregateException>(() => OfficeVbaProjectPartEditor.Apply(owner, part,
-                project.Write().GetBytes(), new OfficeVbaWriteOptions(), out _));
-            Assert.Equal(2, failure.InnerExceptions.Count); Assert.All(failure.InnerExceptions, exception => Assert.IsType<IOException>(exception));
-        }
-
-        [Fact]
-        public void RecoveryBudgetRejectsAnOversizedSubgraphBeforeChangingPayloadOrSignature() {
-            using RecoveryPackage storage = new RecoveryPackage();
-            using WordprocessingDocument document = WordprocessingDocument.Create(storage, WordprocessingDocumentType.MacroEnabledDocument);
-            MainDocumentPart owner = document.AddMainDocumentPart();
-            OfficeVbaProject project = OfficeVbaProject.Create(); project.AddModule("Helpers", "'old");
-            byte[] original = project.Write().GetBytes();
-            OfficeVbaProjectPartEditor.Apply(owner, null, original, new OfficeVbaWriteOptions(), out VbaProjectPart part);
-            ExtendedPart signature = part.AddExtendedPart("http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignature",
-                "application/vnd.ms-office.vbaProjectSignature", "bin", "signature");
-            using (MemoryStream input = new MemoryStream(new byte[] { 1 })) signature.FeedData(input);
-            project.SetModuleSource("Helpers", "'new");
-            Assert.Throws<InvalidDataException>(() => OfficeVbaProjectPartEditor.Apply(owner, part, project.Write().GetBytes(),
-                new OfficeVbaWriteOptions { AllowSignatureRemoval = true, MaximumRecoveryBytes = original.Length }, out _));
-            Assert.Equal(original, OfficeVbaProjectPartEditor.Read(part, original.Length)); Assert.Same(signature, part.GetPartById("signature"));
-        }
-
-        // Fail once at the SDK package boundary, then leave storage usable for restoration.
-        private sealed class RecoveryPackage : Package {
-            private readonly Package _storage = Open(new MemoryStream(), FileMode.Create, FileAccess.ReadWrite);
-            internal bool FailPayloadWrite;
-            internal bool FailSignatureDelete;
-            internal bool FailDataWrite;
-            internal bool FailProjectDelete;
-            internal bool FailDataDelete;
-            internal int PayloadWriteFailures;
-            internal RecoveryPackage() : base(FileAccess.ReadWrite) { }
-            protected override PackagePart CreatePartCore(Uri uri, string contentType, CompressionOption compression) {
-                return Wrap(_storage.CreatePart(uri, contentType, compression));
-            }
-            // Package.PartExists relies on this returning null for a missing part.
-            protected override PackagePart? GetPartCore(Uri uri) => _storage.PartExists(uri) ? Wrap(_storage.GetPart(uri)) : null;
-            protected override PackagePart[] GetPartsCore() => _storage.GetParts().Select(Wrap).ToArray();
-            protected override void DeletePartCore(Uri uri) {
-                if (FailDataDelete && _storage.PartExists(uri) && _storage.GetPart(uri).ContentType == "application/vnd.ms-word.vbaData+xml") {
-                    FailDataDelete = false; throw new IOException("Synthetic supplemental data deletion failure.");
+        private static IDisposable CreateWithProject(string host, OfficeVbaProject project, out Func<byte[]> extract, out Action<Stream> save) {
+            switch (host) {
+                case "word": {
+                    WordDocument document = WordDocument.Create();
+                    document.VbaProject(project);
+                    extract = document.ExtractMacros;
+                    save = document.Save;
+                    return document;
                 }
-                if (FailProjectDelete && _storage.PartExists(uri) && _storage.GetPart(uri).ContentType == "application/vnd.ms-office.vbaProject") {
-                    FailProjectDelete = false; throw new IOException("Synthetic project deletion failure.");
+                case "excel": {
+                    ExcelDocument document = ExcelDocument.Create();
+                    document.AddSheet("Data");
+                    document.VbaProject(project);
+                    extract = () => document.ExtractMacros();
+                    save = document.Save;
+                    return document;
                 }
-                if (FailSignatureDelete && _storage.PartExists(uri) && _storage.GetPart(uri).ContentType.Contains("vbaProjectSignatureAgile")) {
-                    FailSignatureDelete = false; throw new IOException("Synthetic signature deletion failure.");
+                default: {
+                    PowerPointDocument document = PowerPointDocument.Create();
+                    document.VbaProject(project);
+                    extract = () => document.GetVbaProjectBytes()!;
+                    save = stream => document.Save(stream, new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
+                    return document;
                 }
-                _storage.DeletePart(uri);
-            }
-            protected override void FlushCore() => _storage.Flush();
-            protected override void Dispose(bool disposing) { if (disposing) ((IDisposable)_storage).Dispose(); base.Dispose(disposing); }
-            private PackagePart Wrap(PackagePart part) => new RecoveryPart(this, part);
-        }
-        private sealed class RecoveryPart : PackagePart {
-            private readonly RecoveryPackage _owner; private readonly PackagePart _storage;
-            internal RecoveryPart(RecoveryPackage owner, PackagePart storage) : base(owner, storage.Uri, storage.ContentType, storage.CompressionOption) { _owner=owner; _storage=storage; }
-            protected override Stream GetStreamCore(FileMode mode, FileAccess access) {
-                Stream stream = _storage.GetStream(mode, access);
-                if ((_owner.FailPayloadWrite || _owner.PayloadWriteFailures > 0) && ContentType == "application/vnd.ms-office.vbaProject" && (access & FileAccess.Write) != 0) {
-                    return new PartialWriteStream(stream, _owner, false);
-                }
-                if (_owner.FailDataWrite && ContentType == "application/vnd.ms-word.vbaData+xml" && (access & FileAccess.Write) != 0) return new PartialWriteStream(stream, _owner, true);
-                return stream;
             }
         }
-        private sealed class PartialWriteStream : Stream {
-            private readonly Stream _storage;
-            private readonly RecoveryPackage _owner;
-            private readonly bool _isData;
-            internal PartialWriteStream(Stream storage, RecoveryPackage owner, bool isData) { _storage=storage; _owner=owner; _isData=isData; }
+
+        private static byte[] ReadSavedProject(string host, Stream saved) {
+            switch (host) {
+                case "word": { using WordDocument document = WordDocument.Load(saved); return document.ExtractMacros(); }
+                case "excel": { using ExcelDocument document = ExcelDocument.Load(saved); return document.ExtractMacros(); }
+                default: { using PowerPointDocument document = PowerPointDocument.Load(saved); return document.GetVbaProjectBytes()!; }
+            }
+        }
+
+        // Writes through to memory until the named ZIP member's local header has been written, then fails once.
+        private sealed class FailOnMemberStream : MemoryStream {
+            private readonly byte[] _name;
+            internal FailOnMemberStream(string memberName) => _name = Encoding.ASCII.GetBytes(memberName);
+            internal bool Failed { get; private set; }
+#if NET
+            public override void Write(ReadOnlySpan<byte> buffer) => Write(buffer.ToArray(), 0, buffer.Length);
+#endif
             public override void Write(byte[] buffer, int offset, int count) {
-                if (_isData ? _owner.FailDataWrite : _owner.FailPayloadWrite || _owner.PayloadWriteFailures > 0) {
-                    if (_isData) _owner.FailDataWrite=false;
-                    if (_owner.PayloadWriteFailures > 0) _owner.PayloadWriteFailures--;
-                    _owner.FailPayloadWrite=false; _storage.Write(buffer, offset, Math.Min(count, 16)); throw new IOException("Synthetic partial payload write failure.");
-                }
-                _storage.Write(buffer, offset, count);
+                long start = Position;
+                base.Write(buffer, offset, count);
+                if (Failed) return;
+                long from = Math.Max(0, start - _name.Length);
+                int index = GetBuffer().AsSpan((int)from, (int)(Position - from)).IndexOf(_name);
+                if (index < 0) return;
+                Failed = true;
+                SetLength(from + index + _name.Length);
+                throw new IOException("Synthetic storage failure while writing " + Encoding.ASCII.GetString(_name) + ".");
             }
-            public override bool CanRead => _storage.CanRead;
-            public override bool CanSeek => _storage.CanSeek;
-            public override bool CanWrite => _storage.CanWrite;
-            public override long Length => _storage.Length;
-            public override long Position { get => _storage.Position; set => _storage.Position=value; }
-            public override void Flush() => _storage.Flush();
-            public override int Read(byte[] buffer,int offset,int count) => _storage.Read(buffer,offset,count);
-            public override long Seek(long offset,SeekOrigin origin) => _storage.Seek(offset,origin);
-            public override void SetLength(long value) => _storage.SetLength(value);
-            protected override void Dispose(bool disposing) { if (disposing) _storage.Dispose(); base.Dispose(disposing); }
+            public override void WriteByte(byte value) => Write(new[] { value }, 0, 1);
         }
     }
 }

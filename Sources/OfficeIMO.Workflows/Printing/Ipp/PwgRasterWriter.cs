@@ -2,24 +2,24 @@ using System.Text;
 
 namespace OfficeIMO.Workflows;
 
-/// <summary>Pixel layouts the PWG raster writer accepts (pwg-raster-document-type-supported keywords).</summary>
-internal enum PwgRasterColorSpace {
-    /// <summary>sgray_8: one byte per pixel, 0 is black and 255 is white.</summary>
+/// <summary>Pixel layouts the raster writers accept: pwg-raster-document-type-supported sgray_8 and srgb_8, urf-supported W8 and SRGB24.</summary>
+internal enum RasterColorSpace {
+    /// <summary>One byte per pixel, 0 is black and 255 is white.</summary>
     Gray8,
-    /// <summary>srgb_8: three bytes per pixel in red, green, blue order.</summary>
+    /// <summary>Three bytes per pixel in red, green, blue order.</summary>
     Rgb8
 }
 
 /// <summary>One sheet side of chunky 8-bit pixels at a device resolution.</summary>
-internal sealed class PwgRasterPage {
-    public PwgRasterPage(int width, int height, int resolutionX, int resolutionY, PwgRasterColorSpace colorSpace, byte[] pixels) {
+internal sealed class RasterPage {
+    public RasterPage(int width, int height, int resolutionX, int resolutionY, RasterColorSpace colorSpace, byte[] pixels) {
         if (width is < 1 or > 65536) throw new ArgumentOutOfRangeException(nameof(width));
         if (height is < 1 or > 65536) throw new ArgumentOutOfRangeException(nameof(height));
         if (resolutionX is < 1 or > 9600) throw new ArgumentOutOfRangeException(nameof(resolutionX));
         if (resolutionY is < 1 or > 9600) throw new ArgumentOutOfRangeException(nameof(resolutionY));
         if (!OfficeRuntimeCompatibility.IsDefined(colorSpace)) throw new ArgumentOutOfRangeException(nameof(colorSpace));
         ArgumentNullException.ThrowIfNull(pixels);
-        if ((long)width * height * (colorSpace == PwgRasterColorSpace.Rgb8 ? 3 : 1) != pixels.LongLength)
+        if ((long)width * height * (colorSpace == RasterColorSpace.Rgb8 ? 3 : 1) != pixels.LongLength)
             throw new ArgumentException("The pixel buffer does not match the page dimensions.", nameof(pixels));
         Width = width;
         Height = height;
@@ -33,7 +33,7 @@ internal sealed class PwgRasterPage {
     public int Height { get; }
     public int ResolutionX { get; }
     public int ResolutionY { get; }
-    public PwgRasterColorSpace ColorSpace { get; }
+    public RasterColorSpace ColorSpace { get; }
     /// <summary>Rows from top to bottom, without padding.</summary>
     public byte[] Pixels { get; }
     /// <summary>PWG media size name, such as iso_a4_210x297mm.</summary>
@@ -48,82 +48,40 @@ internal sealed class PwgRasterPage {
     public int CrossFeedTransform { get; init; } = 1;
     /// <summary>-1 when the pixels were mirrored along the feed direction (row order reversed), otherwise 1.</summary>
     public int FeedTransform { get; init; } = 1;
+    /// <summary>print-quality enum value (3 draft, 4 normal, 5 high), or 0 for the printer default.</summary>
+    public int PrintQuality { get; init; }
 
-    internal int BytesPerPixel => ColorSpace == PwgRasterColorSpace.Rgb8 ? 3 : 1;
+    internal int BytesPerPixel => ColorSpace == RasterColorSpace.Rgb8 ? 3 : 1;
 }
 
 /// <summary>
-/// Writes PWG Raster (PWG 5102.4): the RaS2 sync word, then a 1796-byte header and compressed rows for each page.
+/// A raster document format. Pages are encoded independently, on any thread, and then written in order; a page encoded once can be
+/// written again for another copy.
 /// </summary>
-internal sealed class PwgRasterWriter {
-    internal const int HeaderSize = 1796;
-    private const uint ColorSpaceSGray = 18;
-    private const uint ColorSpaceSrgb = 19;
-
-    private readonly Stream _output;
-    private readonly int _totalPages;
-    private bool _syncWritten;
-
-    /// <param name="output">Destination stream; it is not disposed.</param>
-    /// <param name="totalPageCount">Number of pages that will be written, or 0 when unknown.</param>
-    public PwgRasterWriter(Stream output, int totalPageCount = 0) {
-        _output = output ?? throw new ArgumentNullException(nameof(output));
+internal abstract class RasterDocumentWriter {
+    protected RasterDocumentWriter(Stream output, int totalPageCount) {
+        Output = output ?? throw new ArgumentNullException(nameof(output));
         if (totalPageCount < 0) throw new ArgumentOutOfRangeException(nameof(totalPageCount));
-        _totalPages = totalPageCount;
+        TotalPages = totalPageCount;
     }
 
-    public void WritePage(PwgRasterPage page) => WriteEncodedPage(EncodePage(page));
+    protected Stream Output { get; }
+    /// <summary>Number of pages that will be written, or 0 when unknown.</summary>
+    protected int TotalPages { get; }
 
-    /// <summary>Encodes one page's header and compressed rows, so a repeated page can be written again without encoding it twice.</summary>
-    public byte[] EncodePage(PwgRasterPage page) {
-        ArgumentNullException.ThrowIfNull(page);
-        using var encoded = new MemoryStream();
-        encoded.Write(Header(page), 0, HeaderSize);
-        WriteRows(page, encoded);
-        return encoded.ToArray();
-    }
+    /// <summary>Encodes one page; safe to call from several threads at once.</summary>
+    public abstract byte[] EncodePage(RasterPage page);
 
-    /// <summary>Writes a page produced by <see cref="EncodePage"/>, after the sync word when it is the first page.</summary>
-    public void WriteEncodedPage(byte[] encoded) {
-        ArgumentNullException.ThrowIfNull(encoded);
-        if (!_syncWritten) {
-            _output.Write(new[] { (byte)'R', (byte)'a', (byte)'S', (byte)'2' }, 0, 4);
-            _syncWritten = true;
-        }
-        _output.Write(encoded, 0, encoded.Length);
-    }
+    /// <summary>Writes a page produced by <see cref="EncodePage"/>, after the document header when it is the first page.</summary>
+    public abstract void WriteEncodedPage(byte[] encoded);
 
-    private byte[] Header(PwgRasterPage page) {
-        var header = new byte[HeaderSize];
-        Text(header, 0, "PwgRaster"); // PWG 5102.4 section 4.3.1.1: the fixed PwgRaster field value
-        if (page.MediaType is { } mediaType) Text(header, 128, mediaType);
-        UInt(header, 272, page.Duplex ? 1u : 0u);
-        UInt(header, 276, (uint)page.ResolutionX);
-        UInt(header, 280, (uint)page.ResolutionY);
-        UInt(header, 340, 1); // NumCopies: copies are a job attribute, not repeated pages
-        UInt(header, 352, (uint)Math.Round(page.Width * 72.0 / page.ResolutionX)); // PageSize in points
-        UInt(header, 356, (uint)Math.Round(page.Height * 72.0 / page.ResolutionY));
-        UInt(header, 368, page.Tumble ? 1u : 0u);
-        UInt(header, 372, (uint)page.Width);
-        UInt(header, 376, (uint)page.Height);
-        UInt(header, 384, 8); // BitsPerColor
-        UInt(header, 388, (uint)(8 * page.BytesPerPixel));
-        UInt(header, 392, (uint)(page.Width * page.BytesPerPixel));
-        UInt(header, 396, 0); // ColorOrder: chunky
-        UInt(header, 400, page.ColorSpace == PwgRasterColorSpace.Rgb8 ? ColorSpaceSrgb : ColorSpaceSGray);
-        UInt(header, 420, (uint)page.BytesPerPixel); // NumColors
-        UInt(header, 452, (uint)_totalPages);
-        UInt(header, 456, unchecked((uint)page.CrossFeedTransform));
-        UInt(header, 460, unchecked((uint)page.FeedTransform));
-        UInt(header, 472, (uint)page.Width); // ImageBoxRight
-        UInt(header, 476, (uint)page.Height); // ImageBoxBottom
-        UInt(header, 480, 0x00FFFFFF); // AlternatePrimary: white
-        if (page.PageSizeName is { } sizeName) Text(header, 1732, sizeName);
-        return header;
-    }
+    /// <summary>Writes whatever follows the last page.</summary>
+    public virtual void Finish() { }
 
-    /// <summary>Line-repeat counts with run-length pixel packets (PWG 5102.4 section 4.3.1.1).</summary>
-    private static void WriteRows(PwgRasterPage page, Stream output) {
+    public void WritePage(RasterPage page) => WriteEncodedPage(EncodePage(page));
+
+    /// <summary>Line-repeat counts with run-length pixel packets, as PWG 5102.4 section 4.3.1.1 and Apple raster share them.</summary>
+    internal static void WriteRows(RasterPage page, Stream output) {
         int stride = page.Width * page.BytesPerPixel;
         byte[] pixels = page.Pixels;
         using var line = new MemoryStream(stride + stride / 64 + 16);
@@ -177,11 +135,74 @@ internal sealed class PwgRasterWriter {
         return true;
     }
 
-    private static void UInt(byte[] header, int offset, uint value) {
+    protected static void UInt(byte[] header, int offset, uint value) {
         header[offset] = (byte)(value >> 24);
         header[offset + 1] = (byte)(value >> 16);
         header[offset + 2] = (byte)(value >> 8);
         header[offset + 3] = (byte)value;
+    }
+}
+
+/// <summary>
+/// Writes PWG Raster (PWG 5102.4): the RaS2 sync word, then a 1796-byte header and compressed rows for each page.
+/// </summary>
+internal sealed class PwgRasterWriter : RasterDocumentWriter {
+    internal const int HeaderSize = 1796;
+    private const uint ColorSpaceSGray = 18;
+    private const uint ColorSpaceSrgb = 19;
+
+    private bool _syncWritten;
+
+    /// <param name="output">Destination stream; it is not disposed.</param>
+    /// <param name="totalPageCount">Number of pages that will be written, or 0 when unknown.</param>
+    public PwgRasterWriter(Stream output, int totalPageCount = 0) : base(output, totalPageCount) { }
+
+    /// <summary>Encodes one page's header and compressed rows, so a repeated page can be written again without encoding it twice.</summary>
+    public override byte[] EncodePage(RasterPage page) {
+        ArgumentNullException.ThrowIfNull(page);
+        using var encoded = new MemoryStream();
+        encoded.Write(Header(page), 0, HeaderSize);
+        WriteRows(page, encoded);
+        return encoded.ToArray();
+    }
+
+    public override void WriteEncodedPage(byte[] encoded) {
+        ArgumentNullException.ThrowIfNull(encoded);
+        if (!_syncWritten) {
+            Output.Write(new[] { (byte)'R', (byte)'a', (byte)'S', (byte)'2' }, 0, 4);
+            _syncWritten = true;
+        }
+        Output.Write(encoded, 0, encoded.Length);
+    }
+
+    private byte[] Header(RasterPage page) {
+        var header = new byte[HeaderSize];
+        Text(header, 0, "PwgRaster"); // PWG 5102.4 section 4.3.1.1: the fixed PwgRaster field value
+        if (page.MediaType is { } mediaType) Text(header, 128, mediaType);
+        UInt(header, 272, page.Duplex ? 1u : 0u);
+        UInt(header, 276, (uint)page.ResolutionX);
+        UInt(header, 280, (uint)page.ResolutionY);
+        UInt(header, 340, 1); // NumCopies: copies are a job attribute, not repeated pages
+        UInt(header, 352, (uint)Math.Round(page.Width * 72.0 / page.ResolutionX)); // PageSize in points
+        UInt(header, 356, (uint)Math.Round(page.Height * 72.0 / page.ResolutionY));
+        UInt(header, 368, page.Tumble ? 1u : 0u);
+        UInt(header, 372, (uint)page.Width);
+        UInt(header, 376, (uint)page.Height);
+        UInt(header, 384, 8); // BitsPerColor
+        UInt(header, 388, (uint)(8 * page.BytesPerPixel));
+        UInt(header, 392, (uint)(page.Width * page.BytesPerPixel));
+        UInt(header, 396, 0); // ColorOrder: chunky
+        UInt(header, 400, page.ColorSpace == RasterColorSpace.Rgb8 ? ColorSpaceSrgb : ColorSpaceSGray);
+        UInt(header, 420, (uint)page.BytesPerPixel); // NumColors
+        UInt(header, 452, (uint)TotalPages);
+        UInt(header, 456, unchecked((uint)page.CrossFeedTransform));
+        UInt(header, 460, unchecked((uint)page.FeedTransform));
+        UInt(header, 472, (uint)page.Width); // ImageBoxRight
+        UInt(header, 476, (uint)page.Height); // ImageBoxBottom
+        UInt(header, 480, 0x00FFFFFF); // AlternatePrimary: white
+        UInt(header, 484, (uint)page.PrintQuality);
+        if (page.PageSizeName is { } sizeName) Text(header, 1732, sizeName);
+        return header;
     }
 
     private static void Text(byte[] header, int offset, string value) {

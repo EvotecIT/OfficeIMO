@@ -30,6 +30,23 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void PartCacheReadsAReplacedPartAgain() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Body");
+            WordPackageView package = WordPackageView.For(document);
+            WordPartView styles = package.Main!.FirstPart(WordPackageView.StylesRelationshipType)!;
+            var cache = new WordPartCache<string>(part => System.Text.Encoding.UTF8.GetString(part.ReadBytes()));
+
+            string first = cache.Get(styles);
+            Assert.Same(first, cache.Get(WordPackageView.For(document).Main!.FirstPart(WordPackageView.StylesRelationshipType)!));
+
+            byte[] replacement = System.Text.Encoding.UTF8.GetBytes(first.Replace("</w:styles>", "<w:style w:type=\"paragraph\" w:styleId=\"Added\"/></w:styles>"));
+            package.OwnedPackage.ReplacePart(styles.PartName, replacement, replacement.Length);
+
+            Assert.Contains("w:styleId=\"Added\"", cache.Get(styles), StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void PartViewAttributesIncludeMarkupCompatibilityAttributes() {
             string path = Path.Combine(_directoryWithFiles, "part_view_markup_compatibility_attributes.docx");
             using (WordDocument document = WordDocument.Create(path)) {

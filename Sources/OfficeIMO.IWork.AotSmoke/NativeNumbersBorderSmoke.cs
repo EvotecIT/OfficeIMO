@@ -11,7 +11,7 @@ internal static class NativeNumbersBorderSmoke {
         using var expected = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "native-numbers-borders-decode.json")));
         Require(Hash(source) == expected.RootElement.GetProperty("sourceSha256").GetString(), "Native border source hash changed.");
         Require(Hash(reference) == expected.RootElement.GetProperty("nativeXlsxSha256").GetString(), "Native border XLSX hash changed.");
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ToExcel();
         Require(!result.Report.IsPartialEditableReconstruction
             && result.Report.Diagnostics.Any(d => d.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"
                 && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Approximation), "Native padding approximation was not reported.");

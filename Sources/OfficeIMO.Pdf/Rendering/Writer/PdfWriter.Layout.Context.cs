@@ -288,6 +288,7 @@ internal static partial class PdfWriter {
                 sb.Append("EMC\n");
             }
             ApplyDeferredTextLayers();
+            ApplyPageOverlay();
             ReportFreeTextAnnotationDiagnostics();
             BindSvgPageImages();
             foreach (PictureParagraphPlanKey key in pictureAnchors.Paragraphs.Keys.Where(key => key.Page == PicturePage).ToArray())

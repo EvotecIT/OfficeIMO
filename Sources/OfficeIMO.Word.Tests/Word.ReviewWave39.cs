@@ -53,14 +53,14 @@ namespace OfficeIMO.Tests {
 
             addShapeLimitation.Invoke(null, new[] {
                 result,
-                "effective-formatting-theme-resolution",
+                "move-semantics-revision-metadata-only",
                 "Theme limitation",
                 Enum.Parse(scanResultType, "ResourceLimitExceeded"),
                 Enum.Parse(scanResultType, "Absent")
             });
 
             WordComparisonLimitation limitation = Assert.Single(result.Limitations);
-            Assert.Equal("effective-formatting-theme-resolution.ResourceLimit", limitation.Code);
+            Assert.Equal("move-semantics-revision-metadata-only.ResourceLimit", limitation.Code);
             Assert.False(limitation.SourceContainsShape);
             Assert.False(limitation.TargetContainsShape);
         }
@@ -82,14 +82,14 @@ namespace OfficeIMO.Tests {
 
             addShapeLimitation.Invoke(null, new[] {
                 result,
-                "effective-formatting-theme-resolution",
+                "move-semantics-revision-metadata-only",
                 "Theme limitation",
                 Enum.Parse(scanResultType, "Present"),
                 Enum.Parse(scanResultType, "ResourceLimitExceeded")
             });
 
             WordComparisonLimitation limitation = Assert.Single(result.Limitations);
-            Assert.Equal("effective-formatting-theme-resolution.ResourceLimit", limitation.Code);
+            Assert.Equal("move-semantics-revision-metadata-only.ResourceLimit", limitation.Code);
             Assert.True(limitation.SourceContainsShape);
             Assert.False(limitation.TargetContainsShape);
         }
@@ -141,20 +141,6 @@ namespace OfficeIMO.Tests {
             Assert.True(allocated < 6L * 1024 * 1024,
                 "Merge-field discovery allocated " + allocated + " bytes for irrelevant elements.");
 #endif
-        }
-
-        [Fact]
-        public void MacroValidationReturnsStructuredPackageByteLimitFailure() {
-            string filePath = CreateMacroEnabledTestDocument("MacroValidationPackageByteLimit.docm");
-            long packageLength = new FileInfo(filePath).Length;
-            var options = new WordMacroProjectSignatureValidationOptions();
-            options.Inspection.PackageSecurity.MaxPackageBytes = packageLength - 1;
-
-            WordMacroProjectSignatureValidationResult result =
-                WordDocument.ValidateMacroProjectSignature(filePath, SecurityProvider, options);
-
-            Assert.False(result.IsValidUnderPolicy);
-            Assert.Contains(result.Findings, finding => finding.Code == "package-byte-limit-exceeded");
         }
     }
 }

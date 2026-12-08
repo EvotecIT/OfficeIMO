@@ -23,7 +23,7 @@ internal sealed class RtfWriteLane : ScalingLane {
     }
 
     public override void Validate(object? result) =>
-        Require(RtfDocument.Parse((string)result!).Paragraphs.Count >= Units, "paragraph count");
+        Require(RtfDocument.Parse((string)result!).Document.Paragraphs.Count >= Units, "paragraph count");
 }
 
 internal sealed class RtfParseLane : ScalingLane {
@@ -37,7 +37,7 @@ internal sealed class RtfParseLane : ScalingLane {
         _rtf = (string)lane.Run()!;
     }
 
-    public override object? Run() => RtfDocument.Parse(_rtf).Paragraphs.Count;
+    public override object? Run() => RtfDocument.Parse(_rtf).Document.Paragraphs.Count;
     public override void Validate(object? result) => Require((int)result! >= Units, "paragraph count");
 }
 
@@ -55,11 +55,11 @@ internal sealed class RtfCommentsToDocxLane : ScalingLane {
             run.Note = note;
         }
 
-        _rtf = document.ToRtf();
+        _rtf = document.ToRtf().Value;
     }
 
     public override object? Run() {
-        using WordDocument document = RtfDocument.Parse(_rtf).ToWord();
+        using WordDocument document = RtfDocument.Parse(_rtf).Document.ToWord();
         var stream = new MemoryStream();
         document.Save(stream);
         return stream.ToArray();

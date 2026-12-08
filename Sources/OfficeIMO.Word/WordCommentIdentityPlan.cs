@@ -38,7 +38,7 @@ internal sealed class WordCommentIdentityPlan {
             cancellationToken.ThrowIfCancellationRequested();
             OfficeXmlNode root = roots[position];
             if (WordComment.GetCommentParagraphId(root) != null) continue;
-            OfficeXmlNode paragraph = root.WChild("p");
+            OfficeXmlNode paragraph = WordComment.GetCommentIdentityParagraph(root);
             if (paragraph.IsNone) throw new InvalidOperationException("An existing comment must contain a paragraph.");
             OfficeXmlNode extension = WordComment.FindCommentExForComment(root, extensions, index, position);
             if (!extension.IsNone) {

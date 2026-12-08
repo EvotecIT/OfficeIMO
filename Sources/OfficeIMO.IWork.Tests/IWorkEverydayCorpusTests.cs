@@ -19,7 +19,7 @@ public sealed class IWorkEverydayCorpusTests {
         string applePath = Corpus(manifest.GetProperty("export").GetString()!);
         Assert.Equal(manifest.GetProperty("sourceSha256").GetString(), Hash(path));
         Assert.Equal(manifest.GetProperty("exportSha256").GetString(), Hash(applePath));
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcel();
         IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         Assert.Empty(result.Report.SourceDeclarationIssues);
         IWorkTable table = Assert.Single(Assert.Single(result.Projection.Sheets).Tables);
@@ -63,7 +63,7 @@ public sealed class IWorkEverydayCorpusTests {
         var reference = apple.MainDocumentPart!.Document!.Body!;
         var expected = reference.Elements<Paragraph>().ToArray();
         Assert.Equal(3, expected.Length);
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ToWordResult();
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ToWord();
         result.Report.RequireCompleteEditableReconstruction();
         Assert.Empty(result.Report.SourceDeclarationIssues);
         Assert.Equal(expected.Select(paragraph => paragraph.InnerText),

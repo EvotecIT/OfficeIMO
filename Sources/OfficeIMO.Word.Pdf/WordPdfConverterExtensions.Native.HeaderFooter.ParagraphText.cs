@@ -420,7 +420,7 @@ namespace OfficeIMO.Word.Pdf {
                 occurrences,
                 element => !element.IsW("r") ||
                     !IsNativeHiddenTextRun(paragraph._document.RunView(paragraph.Node(), element), paragraph),
-                includeDeletedRevisions: CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup);
+                includeDeletedRevisions: ShowsNativeRevisionMarkup);
         }
 
         /// <summary>

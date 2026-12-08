@@ -267,7 +267,7 @@ namespace OfficeIMO.PowerPoint {
             result.OutlineDash = MapCustomGeometryDash(geometry.StrokeDashStyle);
             double combinedOpacity = CombineOpacity(stroke.A, geometry.StrokeOpacity);
             if (combinedOpacity < 1D) result.SetOutlineOpacity(combinedOpacity);
-            // Theme resolution can rebind the shape to the SDK while applying its colors.
+            // Theme resolution can rebind the shape's element while applying its colors, so the outline is read now.
             OfficeXmlNode outline = result.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
                 .Child(CustomGeometryDrawing, "ln");
             if (outline.IsNone) throw new InvalidOperationException("The added shape has no outline.");

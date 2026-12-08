@@ -24,7 +24,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Date", 1, 1, 0.0000001d, date: true)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.IsType<DateTime>(Assert.Single(Assert.Single(
@@ -40,7 +40,7 @@ public sealed partial class IWorkBoundaryTests {
                 date: true, completeFormula: true)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         IWorkTableCell cell = Assert.Single(Assert.Single(
@@ -55,7 +55,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Date", 1, 1, 0.001d, date: true)
         });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel();
 
         Assert.False(result.IsVisualFallback);
     }

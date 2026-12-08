@@ -325,7 +325,8 @@ public static partial class WordPdfConverterExtensions {
         WordHeaderFooterResolutionSnapshot? resolutionSnapshot = WordHeaderFooterResolutionSnapshot.Current(section._document);
         WordDocument sourceDocument = section._document;
         WordDocument originalDocument = options?.ConversionSource ?? sourceDocument;
-        WordPdfTrackedChangeView trackedChangeView = CurrentNativeTrackedChangeView;
+        WordPdfMarkupView trackedChangeView = CurrentNativeTrackedChangeView;
+        NativeReviewMarkup? reviewMarkup = CurrentNativeReviewMarkup;
         return context => content => {
             // Running stories materialize while the PDF is written. Their source
             // document must still be open; report that contract plainly.
@@ -334,6 +335,7 @@ public static partial class WordPdfConverterExtensions {
                     "The source Word document was disposed before its PDF was written. Save or write the PDF before disposing the document.");
             using IDisposable? resolutionScope = resolutionSnapshot?.Use();
             using IDisposable trackedChangeScope = UseNativeTrackedChangeView(trackedChangeView);
+            using IDisposable reviewMarkupScope = UseNativeReviewMarkup(reviewMarkup);
             options?.CancellationToken.ThrowIfCancellationRequested();
             // Header and footer stories lay out on one page, so positioned frames can float there.
             var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(content,

@@ -6,7 +6,7 @@
 using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Markdown;
 
-RtfDocument rtf = RtfDocument.Load("input.rtf");
+RtfDocument rtf = RtfDocument.Load("input.rtf").Document;
 var options = new RtfMarkdownExportOptions {
     ImagePathFactory = (_, index) => $"media/image-{index + 1}.png",
     ImageExporter = (image, _, path) => {

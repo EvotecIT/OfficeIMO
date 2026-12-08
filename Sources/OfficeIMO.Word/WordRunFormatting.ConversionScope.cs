@@ -143,9 +143,8 @@ internal static partial class WordRunFormatting {
         private int ReadBandSize(string name) =>
             Chain.Select(style => style.WChild("tblPr").WChild(name).WInt32("val")).FirstOrDefault(size => size.HasValue) ?? 1;
 
-        private static bool HasFormatting(OfficeXmlNode conditional) {
-            OfficeXmlNode cell = conditional.WChild("tcPr");
-            return conditional.WChild("rPr").FirstChild.Exists || !cell.WChild("shd").IsNone || !cell.WChild("tcBorders").IsNone;
-        }
+        private static bool HasFormatting(OfficeXmlNode conditional) =>
+            conditional.WChild("rPr").FirstChild.Exists || conditional.WChild("pPr").FirstChild.Exists ||
+            conditional.WChild("tcPr").FirstChild.Exists;
     }
 }

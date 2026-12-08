@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
 
 namespace OfficeIMO.PowerPoint {
-    /// <summary>Input size limits and buffering for presentation loads. Kept apart from <see cref="PowerPointDocument"/> so streamed reads can check limits without loading the Open XML SDK.</summary>
+    /// <summary>Input size limits and buffering for presentation loads. Kept apart from <see cref="PowerPointDocument"/> so streamed reads can check limits without loading the presentation model.</summary>
     internal static class PowerPointDocumentInput {
         private const int CompoundDetectionDirectoryLimit = 65536;
         private const int InputCopyBufferSize = 81920;

@@ -3,8 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable text watermark rendered behind page content.
 /// </summary>
-[PowerForge.Fluent.Fluent]
-public sealed class PdfTextWatermark {
+internal sealed class PdfTextWatermark {
     private string _text = string.Empty;
     private global::OfficeIMO.OfficeLength _fontSize = global::OfficeIMO.OfficeLength.Points(54D);
     private PdfStandardFont _font = PdfStandardFont.Helvetica;
@@ -12,12 +11,12 @@ public sealed class PdfTextWatermark {
     private double _rotationAngle = -35D;
 
     /// <summary>Creates a text watermark.</summary>
-    public PdfTextWatermark(string text) {
+    internal PdfTextWatermark(string text) {
         Text = text;
     }
 
     /// <summary>Watermark text.</summary>
-    public string Text {
+    internal string Text {
         get => _text;
         set {
             Guard.NotNullOrWhiteSpace(value, nameof(Text));
@@ -26,7 +25,7 @@ public sealed class PdfTextWatermark {
     }
 
     /// <summary>Standard PDF font family used for the watermark.</summary>
-    public PdfStandardFont Font {
+    internal PdfStandardFont Font {
         get => _font;
         set {
             Guard.StandardFont(value, nameof(Font), "PDF watermark font must be one of the supported standard PDF fonts.");
@@ -35,7 +34,7 @@ public sealed class PdfTextWatermark {
     }
 
     /// <summary>Watermark font size in points.</summary>
-    public global::OfficeIMO.OfficeLength FontSize {
+    internal global::OfficeIMO.OfficeLength FontSize {
         get => _fontSize;
         set {
             Guard.Positive(value.ToPoints(), nameof(FontSize));
@@ -44,10 +43,10 @@ public sealed class PdfTextWatermark {
     }
 
     /// <summary>Watermark fill color. Defaults to a neutral gray.</summary>
-    public global::OfficeIMO.OfficeColor Color { get; set; } = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184);
+    internal global::OfficeIMO.OfficeColor Color { get; set; } = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184);
 
     /// <summary>Fill opacity from 0 to 1. Defaults to 0.12.</summary>
-    public double Opacity {
+    internal double Opacity {
         get => _opacity;
         set {
             if (value < 0D || value > 1D || double.IsNaN(value) || double.IsInfinity(value)) {
@@ -59,7 +58,7 @@ public sealed class PdfTextWatermark {
     }
 
     /// <summary>Rotation angle in degrees. Defaults to -35.</summary>
-    public double RotationAngle {
+    internal double RotationAngle {
         get => _rotationAngle;
         set {
             if (double.IsNaN(value) || double.IsInfinity(value)) {
@@ -71,13 +70,13 @@ public sealed class PdfTextWatermark {
     }
 
     /// <summary>Use the bold variant of <see cref="Font"/> when available.</summary>
-    public bool Bold { get; set; } = true;
+    internal bool Bold { get; set; } = true;
 
     /// <summary>Use the italic variant of <see cref="Font"/> when available.</summary>
-    public bool Italic { get; set; }
+    internal bool Italic { get; set; }
 
     /// <summary>Creates a deep copy of this watermark.</summary>
-    public PdfTextWatermark Clone() => new PdfTextWatermark(Text) {
+    internal PdfTextWatermark Clone() => new PdfTextWatermark(Text) {
         Font = Font,
         FontSize = FontSize,
         Color = Color,

@@ -13,9 +13,9 @@ public class RtfDuplicateListIdTests {
             "{\\*\\listoverridetable{\\listoverride\\listid2\\listoverridecount0\\ls1}{\\listoverride\\listid2\\listoverridecount0\\ls1}}" +
             "\\pard\\ls1 Item\\par}";
 
-        string saved = RtfDocument.Parse(rtf).ToRtf();
+        string saved = RtfDocument.Parse(rtf).Document.ToRtf().Value;
 
-        RtfListDefinition definition = Assert.Single(RtfDocument.Parse(saved).ListDefinitions, item => item.Id == 2);
+        RtfListDefinition definition = Assert.Single(RtfDocument.Parse(saved).Document.ListDefinitions, item => item.Id == 2);
         Assert.Equal(22, definition.TemplateId);
     }
 }

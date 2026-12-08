@@ -25,18 +25,21 @@ public sealed partial class WordPaperStyle {
         table.StyleDetails.MarginDefaultBottom = TableCellVerticalPadding;
         table.StyleDetails.MarginDefaultLeft = TableCellHorizontalPadding;
         table.StyleDetails.MarginDefaultRight = TableCellHorizontalPadding;
-        int columnCount = table.Rows.Count == 0 ? 0 : table.Rows[0].Cells.Count;
+        // Styling cells never adds or removes rows, so one row list serves the whole pass.
+        IReadOnlyList<WordTableRow> tableRows = table.Rows;
+        int columnCount = tableRows.Count == 0 ? 0 : tableRows[0].Cells.Count;
         var numericColumns = new HashSet<int>();
         if (alignNumericColumns) {
             for (int column = 0; column < columnCount; column++) {
-                string[] values = table.Rows.Skip(hasHeader ? 1 : 0).Where(row => row.Cells.Count > column)
+                string[] values = tableRows.Skip(hasHeader ? 1 : 0).Where(row => row.Cells.Count > column)
                     .Select(row => string.Join(" ", row.Cells[column].Paragraphs.Select(p => p.Text))).Where(text => !string.IsNullOrWhiteSpace(text)).ToArray();
                 if (values.Length > 0 && values.All(IsNumeric)) numericColumns.Add(column);
             }
         }
-        for (int row = 0; row < table.Rows.Count; row++) {
-            for (int column = 0; column < table.Rows[row].Cells.Count; column++) {
-                WordTableCell cell = table.Rows[row].Cells[column];
+        for (int row = 0; row < tableRows.Count; row++) {
+            IReadOnlyList<WordTableCell> cells = tableRows[row].Cells;
+            for (int column = 0; column < cells.Count; column++) {
+                WordTableCell cell = cells[column];
                 // Explicit cell borders can otherwise override the table's border contract.
                 WordXmlEdits.RemoveChild(cell.Node().WChild("tcPr"), "tcBorders");
                 bool header = hasHeader && row == 0;
@@ -87,13 +90,16 @@ public sealed partial class WordPaperStyle {
         var values = rows.ToList();
         int offset = hasHeader ? 1 : 0;
         WordTable table = document.AddTable(Math.Max(1, values.Count + offset), 2, WordTableStyle.TableNormal);
+        // Filling cells never adds or removes rows, so one row list serves every row.
+        IReadOnlyList<WordTableRow> tableRows = table.Rows;
         if (hasHeader) {
-            SetCellText(table.Rows[0].Cells[0], keyHeader);
-            SetCellText(table.Rows[0].Cells[1], valueHeader);
+            SetCellText(tableRows[0].Cells[0], keyHeader);
+            SetCellText(tableRows[0].Cells[1], valueHeader);
         }
         for (int row = 0; row < values.Count; row++) {
-            SetCellText(table.Rows[row + offset].Cells[0], values[row].Key);
-            SetCellText(table.Rows[row + offset].Cells[1], values[row].Value);
+            IReadOnlyList<WordTableCell> cells = tableRows[row + offset].Cells;
+            SetCellText(cells[0], values[row].Key);
+            SetCellText(cells[1], values[row].Value);
         }
         ApplyKeyValueTable(table, hasHeader: hasHeader, allowRowSplit: allowRowSplit);
         if (!hasHeader) {

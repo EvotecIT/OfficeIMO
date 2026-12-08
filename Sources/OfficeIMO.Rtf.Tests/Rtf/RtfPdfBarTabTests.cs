@@ -128,7 +128,7 @@ public class RtfPdfBarTabTests {
     private static RtfDocument Source(string text, bool bar, bool positionTab, bool parsed) {
         if (parsed) {
             string stops = (bar ? @"\tb720" : string.Empty) + (positionTab ? @"\tx2160" : string.Empty);
-            return RtfDocument.ParseResult(@"{\rtf1\ansi\deff0{\fonttbl{\f0 Courier;}}\pard\f0\fs24\sl-400\slmult0" +
+            return RtfDocument.Parse(@"{\rtf1\ansi\deff0{\fonttbl{\f0 Courier;}}\pard\f0\fs24\sl-400\slmult0" +
                 stops + " " + text.Replace("\t", @"\tab ") + @"\par}").Document;
         }
 
@@ -149,7 +149,7 @@ public class RtfPdfBarTabTests {
         }
     };
 
-    private static string Snapshot(RtfDocument document) => document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+    private static string Snapshot(RtfDocument document) => document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
 
     private static void AssertApproximation(PdfCore.PdfDocumentConversionResult result) {
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Warnings,

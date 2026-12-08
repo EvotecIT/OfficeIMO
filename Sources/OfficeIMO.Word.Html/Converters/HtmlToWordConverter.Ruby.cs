@@ -255,7 +255,7 @@ namespace OfficeIMO.Word.Html {
             return run;
         }
 
-        // Properties the SDK set through typed members go in schema order; the rest are appended in this order.
+        // Properties with a fixed place go in schema order; the rest are appended in this order.
         private static OfficeXmlNode CreateRubyRunProperties(OfficeXmlNode run, TextFormatting formatting, HtmlWordExportOptions options) {
             OfficeXmlNode properties = run.CreateElement(WordXml.W, "rPr");
             if (formatting.Bold.HasValue) WordXmlEdits.ReplaceChild(properties, "b", WRPrView.Order, OnOffToken(formatting.Bold.Value));

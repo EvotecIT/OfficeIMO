@@ -11,7 +11,7 @@ Reports the state of a print job submitted with Send-OfficePrinter, optionally w
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Get-OfficePrintJob [-PrinterName] <string> [-JobId] <string> [-Wait] [-TimeoutSeconds <int>] [<CommonParameters>]
+Get-OfficePrintJob [-PrinterName] <string> [-JobId] <string> [-Wait] [-TimeoutSeconds <int>] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -33,6 +33,22 @@ PS> Get-OfficePrintJob -PrinterName 'Office printer' -JobId 'Office_printer-42'
 
 
 ## PARAMETERS
+
+### -Credential
+User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.
+
+```yaml
+Type: PSCredential
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -JobId
 The job identifier from the receipt.
@@ -71,6 +87,22 @@ Longest wait in seconds when Wait is set.
 
 ```yaml
 Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TrustedCertificateFingerprint
+SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.
+
+```yaml
+Type: String[]
 Parameter Sets: Default
 Aliases: None
 Possible values:

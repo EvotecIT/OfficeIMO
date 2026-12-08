@@ -6,8 +6,7 @@ namespace OfficeIMO.Word;
 /// <summary>
 /// The WordprocessingML OfficeIMO writes as it is, kept in XML files embedded in the assembly: the building block
 /// galleries (<c>BuildingBlocks/</c>, one <c>w:sdt</c> per template, keyed by the name of its enum value) and the
-/// default parts and styles of a new document (<c>Parts/Defaults/</c>). The files are read through the owned XML layer;
-/// <c>OpenXmlSdk/WordEmbeddedMarkup.OpenXmlSdk.cs</c> hands their markup to the SDK.
+/// default parts and styles of a new document (<c>Parts/Defaults/</c>). The files are read through the owned XML layer.
 /// </summary>
 internal static partial class WordEmbeddedMarkup {
     internal const string CoverPages = "CoverPages";

@@ -20,7 +20,7 @@ public partial class RtfDocumentReadWriteTests {
                 document.Save();
             }
             byte[] original = File.ReadAllBytes(source);
-            using RtfDocument loaded = await RtfDocument.LoadAsync(source);
+            using RtfDocument loaded = (await RtfDocument.LoadAsync(source)).Document;
             Assert.Equal(source, loaded.FilePath);
             loaded.AddParagraph().AddText("Saved copy");
             string copy = Path.Combine(root, "copy.rtf");
@@ -33,10 +33,10 @@ public partial class RtfDocumentReadWriteTests {
             Assert.Equal(copy, loaded.FilePath);
             loaded.AddParagraph().AddText("Associated save");
             await loaded.SaveAsync();
-            using RtfDocument reopened = RtfDocument.Load(copy);
+            using RtfDocument reopened = RtfDocument.Load(copy).Document;
             Assert.Equal(copy, reopened.FilePath);
             Assert.Contains(reopened.Paragraphs, paragraph => paragraph.ToPlainText() == "Associated save");
-            using RtfDocument detached = RtfDocument.Parse(@"{\rtf1\ansi Detached\par}");
+            using RtfDocument detached = RtfDocument.Parse(@"{\rtf1\ansi Detached\par}").Document;
             Assert.Null(detached.FilePath);
             Assert.Throws<InvalidOperationException>(() => detached.Save());
         } finally {

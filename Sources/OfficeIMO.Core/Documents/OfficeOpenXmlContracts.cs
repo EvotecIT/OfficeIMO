@@ -1,6 +1,8 @@
 namespace OfficeIMO;
 
-/// <summary>The package-writing behavior a loaded document keeps, named after the Open XML SDK versions that defined it.</summary>
+/// <summary>
+/// The package-writing behavior a loaded document keeps, named after the Open XML SDK lines whose output it matches.
+/// </summary>
 /// <remarks>
 /// PowerPoint writes package-rooted relationship targets for parts it adds or clones, and checks relationship subtypes
 /// when it saves an unchanged package, for any level other than <see cref="Version30"/>. Word and Excel ignore the level.
@@ -9,10 +11,10 @@ public enum OfficeOpenXmlCompatibilityLevel {
     /// <summary>The current default behavior.</summary>
     Default,
 
-    /// <summary>The behavior of Open XML SDK 2.20.</summary>
+    /// <summary>Writes packages the way OfficeIMO did on Open XML SDK 2.20.</summary>
     Version220,
 
-    /// <summary>The behavior of Open XML SDK 3.x, which a document uses unless told otherwise.</summary>
+    /// <summary>Writes packages the way OfficeIMO did on Open XML SDK 3.x; a document uses it unless told otherwise.</summary>
     Version30
 }
 
@@ -66,7 +68,7 @@ public sealed class OfficeOpenXmlLoadSettings {
 
     /// <summary>
     /// Gets or sets the maximum number of characters allowed in one XML part.
-    /// A value of zero uses the Open XML SDK default.
+    /// A value of zero sets no configured limit; a reader may still apply its own fixed limit to some parts.
     /// </summary>
     public long MaxCharactersInPart { get; set; }
 }
@@ -86,7 +88,7 @@ public enum OfficeOpenXmlValidationErrorType {
     MarkupCompatibility
 }
 
-/// <summary>SDK-independent description of one Open XML package validation finding.</summary>
+/// <summary>Describes one Open XML package validation finding.</summary>
 public sealed class OfficeOpenXmlValidationError {
     internal OfficeOpenXmlValidationError(
         string? id,

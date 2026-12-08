@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private const uint FirstMasterPersistId = 2U;
         private const ushort RecordHandoutForWrite = 0x0FC9;
 
-        /// <summary>The presentation's slide masters in relationship order, as the SDK listed them.</summary>
+        /// <summary>The presentation's slide masters in relationship order.</summary>
         internal static List<LegacyPptPartView> SlideMasterPartsInRelationshipOrder(
             LegacyPptPackageView view) =>
             view.Presentation.RelatedParts(LegacyPptPackageView.SlideMasterRelationshipType);

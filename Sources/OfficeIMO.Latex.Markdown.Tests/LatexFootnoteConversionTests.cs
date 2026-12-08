@@ -11,7 +11,7 @@ public class LatexFootnoteConversionTests {
     [Fact]
     public void RichNoteBodyDoesNotFragmentItsSurroundingParagraph() {
         const string body = "Before\\footnote{First \\emph{note}.\n\nSecond.\\begin{itemize}\\item One\\item Two\\end{itemize}\\begin{quote}Quoted\\end{quote}} after.";
-        LatexDocument source = LatexDocument.Parse(Wrap(body));
+        LatexDocument source = LatexDocument.Parse(Wrap(body)).Document;
         Assert.Equal(body, Assert.Single(source.Paragraphs).Content);
         var result = source.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
         var resultReport = (LatexToMarkdownReport)conversionReport1;
@@ -35,7 +35,7 @@ public class LatexFootnoteConversionTests {
 
     [Fact]
     public void NotesInsideStructuredContainersShareUniqueDefinitionsAndKeepExplicitMarkLossVisible() {
-        var result = LatexDocument.Parse(Wrap("\\begin{itemize}\\item First\\footnote[9]{Alpha}\\begin{quote}Second\\footnote B tail\\end{quote}\\end{itemize}")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2);
+        var result = LatexDocument.Parse(Wrap("\\begin{itemize}\\item First\\footnote[9]{Alpha}\\begin{quote}Second\\footnote B tail\\end{quote}\\end{itemize}")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2);
         var resultReport = (LatexToMarkdownReport)conversionReport2;
         FootnoteDefinitionBlock[] definitions = result.Blocks.OfType<FootnoteDefinitionBlock>().ToArray();
         Assert.Equal(2, definitions.Length);
@@ -48,7 +48,7 @@ public class LatexFootnoteConversionTests {
 
     [Fact]
     public void FootnotesInOpaqueArgumentsStayInTheFallbackAndNestedInsertionsAreReported() {
-        var result = LatexDocument.Parse(Wrap("\\custom{Hidden\\footnote{Opaque}} Visible\\footnote{Outer\\footnote{Inner}} tail")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport3);
+        var result = LatexDocument.Parse(Wrap("\\custom{Hidden\\footnote{Opaque}} Visible\\footnote{Outer\\footnote{Inner}} tail")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport3);
         var resultReport = (LatexToMarkdownReport)conversionReport3;
         FootnoteDefinitionBlock definition = Assert.Single(result.Blocks.OfType<FootnoteDefinitionBlock>());
         using var addedDocument = MarkdownDocument.Create();

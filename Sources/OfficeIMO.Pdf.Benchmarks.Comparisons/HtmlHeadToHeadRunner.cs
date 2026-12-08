@@ -265,7 +265,7 @@ internal static class HtmlHeadToHeadRunner {
         foreach (string file in Directory.GetFiles(corpus, "*.html")) {
             string name = Path.GetFileNameWithoutExtension(file);
             try {
-                HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(File.ReadAllText(file)).RenderToPdfResult(
+                HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(File.ReadAllText(file)).ToPdf(
                     HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions()));
                 report[name] = result.Output.Report.Warnings
                     .Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None)

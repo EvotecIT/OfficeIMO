@@ -10,9 +10,9 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(WordPdfTrackedChangeView.Final)]
-    [InlineData(WordPdfTrackedChangeView.Markup)]
-    public void SaveAsPdf_BodyAndEndnotesFollowTheSelectedRevisionView(WordPdfTrackedChangeView view) {
+    [InlineData(WordPdfMarkupView.Final)]
+    [InlineData(WordPdfMarkupView.Inline)]
+    public void SaveAsPdf_BodyAndEndnotesFollowTheSelectedRevisionView(WordPdfMarkupView view) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         source.AddParagraph("BODYREFERENCE").Edit(body => AppendNoteRevisionVisibilityProbe(body, "BODY", firstRevisionId: 100));
         source.AddParagraph("ENDREFERENCE").AddEndNote("ENDVISIBLE");
@@ -28,7 +28,7 @@ public partial class Word {
         string notesBefore = WordPartXml.Endnotes(document)!.OuterXml;
         Assert.Equal("BODYREFERENCEBODYKEPT", WordParagraph.ReadVisibleText(WordNodeXml.Node(WordPartXml.Body(document).Elements<W.Paragraph>().First())));
         var options = FootnoteDiagnosticOptions();
-        options.TrackedChanges = view;
+        options.Markup = view;
         var result = document.ConvertToPdfWithEvidence(options);
 
         for (int serialization = 0; serialization < 2; serialization++) {
@@ -37,7 +37,7 @@ public partial class Word {
             foreach (string visible in new[] { "BODYREFERENCE", "BODYKEPT", "ENDREFERENCE", "ENDVISIBLE", "ENDKEPT" })
                 Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, visible));
             foreach (string revision in new[] { "BODYDELETEDSENTINEL", "BODYMOVEDFROMSENTINEL", "ENDDELETEDSENTINEL", "ENDMOVEDFROMSENTINEL" }) {
-                if (view == WordPdfTrackedChangeView.Final) Assert.DoesNotContain(revision, text, StringComparison.Ordinal);
+                if (view == WordPdfMarkupView.Final) Assert.DoesNotContain(revision, text, StringComparison.Ordinal);
                 else Assert.Contains(revision, text, StringComparison.Ordinal);
             }
             Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");

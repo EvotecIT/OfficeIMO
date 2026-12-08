@@ -174,7 +174,7 @@ namespace OfficeIMO.PowerPoint {
             return extension;
         }
 
-        // These subtypes previously validated their typed root parts during the SDK load.
+        // Checks that the root parts of these subtypes have the content types their relationships expect.
         private static bool CanDeferSubtypeRelationships(OfficeOpcPackage package, IReadOnlyList<OfficeOpcRelationship> relationships,
             out bool extendedRoot) {
             int mainParts = 0;
@@ -219,7 +219,7 @@ namespace OfficeIMO.PowerPoint {
             using (content) {
                 IReadOnlyDictionary<string, OfficeOpcRelationship>? relationships = null;
                 bool root = false;
-                // The SDK reads the first slide list under the root; entries anywhere else are not slides to it.
+                // Only the first slide list under the root holds slides; entries anywhere else are not slides.
                 bool inSlideList = false, slideListSeen = false;
                 while (reader.Read()) {
                     if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;

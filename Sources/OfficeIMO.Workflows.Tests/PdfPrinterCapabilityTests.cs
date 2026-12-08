@@ -205,6 +205,70 @@ public sealed class PdfPrinterCapabilityTests {
         return copy;
     }
 
+    [Fact]
+    public void DevModeCarriesPrintQualityAndMediaTypeAndNamesThemWhenTheDriverDropsThem() {
+        byte[] mode = DriverDefaults(fields: 0);
+        var request = new WindowsPrinterSettings.DevModeRequest(PdfPageSizes.A4, 9, PdfPrintDuplex.PrinterDefault, null, 1, PdfPrintQuality.Draft, "258");
+        WindowsPrinterSettings.ComposeDevMode(mode, request);
+
+        Assert.Equal(-1, BitConverter.ToInt16(mode, WindowsPrinterSettings.DevModePrintQuality)); // DMRES_DRAFT
+        Assert.Equal(258, BitConverter.ToInt32(mode, WindowsPrinterSettings.DevModeMediaType));
+        Assert.Null(WindowsPrinterSettings.FindRejectedSetting(mode, request));
+        Assert.Equal("print quality", WindowsPrinterSettings.FindRejectedSetting(WithoutField(mode, WindowsPrinterSettings.FieldPrintQuality), request));
+        Assert.Equal("media type", WindowsPrinterSettings.FindRejectedSetting(WithoutField(mode, WindowsPrinterSettings.FieldMediaType), request));
+
+        // A driver whose DEVMODE ends before dmMediaType cannot take a media type.
+        byte[] small = new byte[156];
+        BitConverter.GetBytes((ushort)156).CopyTo(small, WindowsPrinterSettings.DevModeSize);
+        Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.ComposeDevMode(small, request));
+    }
+
+    [Fact]
+    public void WindowsValidationRefusesOptionsTheDriverCannotCarry() {
+        PdfPrinterCapabilities capabilities = WindowsPrinterSettings.BuildCapabilities("Office", new WindowsPrinterSettings.DriverCapabilities {
+            PaperCodes = [9], PaperSizes = [(2100, 2970)], PaperNames = ["A4"],
+            MediaTypes = [new PdfPrinterMediaType("1", "Plain"), new PdfPrinterMediaType("258", "Glossy")],
+            MinimumExtent = (762, 1270), MaximumExtent = (2159, 3556)
+        });
+        Assert.Equal(new[] { "1", "258" }, capabilities.MediaTypes.Select(type => type.Id));
+        PdfPrinterCustomMediaRange range = Assert.Single(capabilities.CustomMediaRanges);
+        Assert.False(range.IsRoll);
+        PdfPrintSheet[] a4 = [new(1, PdfPageSizes.A4, [])];
+
+        WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", MediaTypeId = "258" }, capabilities, a4);
+        WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office" }, capabilities, [new(1, new PdfPageSize(OfficeLength.Points(288), OfficeLength.Points(432)), [])]);
+        Assert.Throws<ArgumentException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", MediaTypeId = "3" }, capabilities, a4));
+        Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", Finishings = { PdfPrintFinishing.Staple } }, capabilities, a4));
+        Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", Borderless = true }, capabilities, a4));
+        PdfPrinterCapabilities finishing = WindowsPrinterSettings.BuildCapabilities("Office", new WindowsPrinterSettings.DriverCapabilities {
+            PaperCodes = [9], Ticket = new WindowsPrintTicket.Support([PdfPrintFinishing.StapleTopLeft], true)
+        });
+        WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", Finishings = { PdfPrintFinishing.StapleTopLeft }, Borderless = true }, finishing, a4);
+        var offered = Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", Finishings = { PdfPrintFinishing.Punch } }, finishing, a4));
+        Assert.Contains("StapleTopLeft", offered.Message);
+        // A sheet with no paper code that is larger than the 8.5 x 14 inch custom range is refused.
+        Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office" }, capabilities,
+            [new(1, new PdfPageSize(OfficeLength.Points(700), OfficeLength.Points(1100)), [])]));
+        // A4 has a standard paper code, but a driver that lists only Letter and a custom range narrower than A4 does not offer it.
+        PdfPrinterCapabilities letter = WindowsPrinterSettings.BuildCapabilities("Office", new WindowsPrinterSettings.DriverCapabilities {
+            PaperCodes = [1], PaperSizes = [(2159, 2794)], PaperNames = ["Letter"], MinimumExtent = (762, 1270), MaximumExtent = (2000, 3556)
+        });
+        WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office" }, letter, [new(1, PdfPageSizes.Letter, [])]);
+        Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office" }, letter, a4));
+    }
+
+    [Theory]
+    [InlineData(0u, 0u, PdfPrinterState.Idle, "", true)]
+    [InlineData(0x400u, 0u, PdfPrinterState.Processing, "", true)]
+    [InlineData(0x10u | 0x20000u, 0u, PdfPrinterState.Stopped, "media-empty,toner-low", true)]
+    [InlineData(0x1u, 0u, PdfPrinterState.Stopped, "paused", true)]
+    [InlineData(0u, 0x400u, PdfPrinterState.Stopped, "offline", true)]
+    [InlineData(0x4u, 0u, PdfPrinterState.Stopped, "deactivated", false)]
+    public void WindowsSpoolerStatusMapsToIppPrinterStateReasons(uint status, uint attributes, PdfPrinterState state, string reasons, bool accepting) {
+        (PdfPrinterState mappedState, IReadOnlyList<string> mappedReasons, bool mappedAccepting) = WindowsPrinterStatus.Map(status, attributes);
+        Assert.Equal((state, reasons, accepting), (mappedState, string.Join(",", mappedReasons), mappedAccepting));
+    }
+
     private static byte[] DriverDefaults(int fields) {
         byte[] mode = new byte[220 + 16];
         BitConverter.GetBytes((ushort)220).CopyTo(mode, WindowsPrinterSettings.DevModeSize);

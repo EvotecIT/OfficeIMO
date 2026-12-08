@@ -33,27 +33,6 @@ public sealed partial class PdfDocumentStamper {
     }
 
     /// <summary>
-    /// Creates a new PDF with text watermarked behind existing content.
-    /// </summary>
-    public PdfDocument TextWatermark(string text, PdfTextStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
-        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return TextWatermark(text, options, _document.ReadOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>Creates a text watermark behind existing content using explicit target read options.</summary>
-    public PdfDocument TextWatermark(string text, PdfTextStampOptions? options, PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default) {
-        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return _document.ApplyMutation(input => PdfStamper.WatermarkText(input, text, options, readOptions ?? _document.ReadOptions), readOptions, cancellationToken: options?.CancellationToken ?? default);
-    }
-
-    /// <summary>
-    /// Attempts to create a new PDF with text watermarked behind existing content, returning diagnostics when blocked or failed.
-    /// </summary>
-    internal PdfOperationResult<PdfDocument> TextWatermarkResult(string text, PdfTextStampOptions? stampOptions = null, PdfLoadOptions? options = null) {
-        return _document.TryMutationOperation("Watermark text", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.ModifyPageContent, _ => TextWatermark(text, stampOptions, options), options: options, cancellationToken: stampOptions?.CancellationToken ?? default);
-    }
-
-    /// <summary>
     /// Creates a new PDF with an image stamped above existing content unless options request otherwise.
     /// </summary>
     public PdfDocument Image(byte[] imageBytes, PdfImageStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
@@ -97,52 +76,6 @@ public sealed partial class PdfDocumentStamper {
     internal PdfOperationResult<PdfDocument> ImageResult(Stream imageStream, PdfImageStampOptions? stampOptions = null, PdfLoadOptions? options = null) {
         Guard.NotNull(imageStream, nameof(imageStream));
         return _document.TryMutationOperation("Stamp image", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.ModifyPageContent, _ => Image(imageStream, stampOptions, options), options: options, cancellationToken: stampOptions?.CancellationToken ?? default);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with an image watermarked behind existing content.
-    /// </summary>
-    public PdfDocument ImageWatermark(byte[] imageBytes, PdfImageStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
-        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return ImageWatermark(imageBytes, options, _document.ReadOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>Creates an image watermark behind existing content using explicit target read options.</summary>
-    public PdfDocument ImageWatermark(byte[] imageBytes, PdfImageStampOptions? options, PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default) {
-        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        Guard.NotNull(imageBytes, nameof(imageBytes));
-        PdfImageInput.EnsureWithinLimit(imageBytes.LongLength, (options ?? new PdfImageStampOptions()).MaximumEncodedImageBytes);
-        return _document.ApplyMutation(input => PdfStamper.WatermarkImage(input, imageBytes, options, readOptions ?? _document.ReadOptions), readOptions, cancellationToken: options?.CancellationToken ?? default);
-    }
-
-    /// <summary>
-    /// Attempts to create a new PDF with an image watermarked behind existing content, returning diagnostics when blocked or failed.
-    /// </summary>
-    internal PdfOperationResult<PdfDocument> ImageWatermarkResult(byte[] imageBytes, PdfImageStampOptions? stampOptions = null, PdfLoadOptions? options = null) {
-        Guard.NotNull(imageBytes, nameof(imageBytes));
-        return _document.TryMutationOperation("Watermark image", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.ModifyPageContent, _ => ImageWatermark(imageBytes, stampOptions, options), options: options, cancellationToken: stampOptions?.CancellationToken ?? default);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with an image watermark from a readable image stream.
-    /// </summary>
-    public PdfDocument ImageWatermark(Stream imageStream, PdfImageStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
-        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return ImageWatermark(imageStream, options, _document.ReadOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>Creates an image-stream watermark using explicit target read options.</summary>
-    public PdfDocument ImageWatermark(Stream imageStream, PdfImageStampOptions? options, PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default) {
-        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return ImageWatermark(PdfImageInput.ReadRemainingStream(imageStream, (options ?? new PdfImageStampOptions()).MaximumEncodedImageBytes, options?.CancellationToken ?? default), options, readOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Attempts to create a new PDF with an image watermark from a readable image stream, returning diagnostics when blocked or failed.
-    /// </summary>
-    internal PdfOperationResult<PdfDocument> ImageWatermarkResult(Stream imageStream, PdfImageStampOptions? stampOptions = null, PdfLoadOptions? options = null) {
-        Guard.NotNull(imageStream, nameof(imageStream));
-        return _document.TryMutationOperation("Watermark image", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.ModifyPageContent, _ => ImageWatermark(imageStream, stampOptions, options), options: options, cancellationToken: stampOptions?.CancellationToken ?? default);
     }
 
     /// <summary>Imports one page from another PDF above selected pages.</summary>

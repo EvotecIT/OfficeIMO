@@ -3,10 +3,10 @@ namespace OfficeIMO.Html.Pdf;
 internal static partial class HtmlPdfRenderedConverter {
     // Keep serialization and publication in the same deadline as layout and resource resolution.
     internal static T Complete<T>(HtmlConversionDocument document, HtmlPdfExportOptions options,
-        CancellationToken cancellationToken, Func<HtmlPdfRenderResult, CancellationToken, T> complete) {
+        CancellationToken cancellationToken, Func<HtmlPdfRenderResult, CancellationToken, T> complete, HtmlRenderRequest? request = null) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        HtmlRenderRequest request = HtmlRenderRequest.FromLegacy(
+        request ??= HtmlRenderRequest.FromLegacy(
             options, HtmlRenderEncoder.Pdf, HtmlRenderPageSet.All(), forcePrintPaged: true);
         PreparedPdfRequest prepared = PrepareRequest(request, options);
         HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, prepared.Request);
@@ -15,10 +15,10 @@ internal static partial class HtmlPdfRenderedConverter {
     }
 
     internal static async Task<T> CompleteAsync<T>(HtmlConversionDocument document, HtmlPdfExportOptions options,
-        CancellationToken cancellationToken, Func<HtmlPdfRenderResult, CancellationToken, Task<T>> complete) {
+        CancellationToken cancellationToken, Func<HtmlPdfRenderResult, CancellationToken, Task<T>> complete, HtmlRenderRequest? request = null) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        HtmlRenderRequest request = HtmlRenderRequest.FromLegacy(
+        request ??= HtmlRenderRequest.FromLegacy(
             options, HtmlRenderEncoder.Pdf, HtmlRenderPageSet.All(), forcePrintPaged: true);
         PreparedPdfRequest prepared = PrepareRequest(request, options);
         HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, prepared.Request);

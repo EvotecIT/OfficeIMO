@@ -2,14 +2,13 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 
 /// <summary>
 /// Plain-text reads of Word and PowerPoint packages on <see cref="OfficeOpcPackage"/> and
-/// <see cref="OfficeXmlPullReader"/>, without the Open XML SDK.
+/// <see cref="OfficeXmlPullReader"/>.
 /// </summary>
 /// <remarks>
-/// The text of an element is the text of its leaf descendants in document order, as the Open XML SDK reports
-/// <c>InnerText</c>: character data directly inside an element that has child elements is ignored, a leaf's text ends
-/// at its first comment or processing instruction, and whitespace-only character data counts in the text elements
-/// (<c>w:t</c>, <c>w:delText</c>, <c>w:instrText</c>, <c>w:delInstrText</c>, <c>m:t</c>, <c>a:t</c>) but elsewhere
-/// only inside an <c>xml:space="preserve"</c> scope or a CDATA section. Markup compatibility is applied as an ECMA-376
+/// The text of an element is the text of its leaf descendants in document order: character data directly inside an
+/// element that has child elements is ignored, a leaf's text ends at its first comment or processing instruction, and
+/// whitespace-only character data counts in the text elements (<c>w:t</c>, <c>w:delText</c>, <c>w:instrText</c>,
+/// <c>w:delInstrText</c>, <c>m:t</c>, <c>a:t</c>) but elsewhere only inside an <c>xml:space="preserve"</c> scope or a CDATA section. Markup compatibility is applied as an ECMA-376
 /// first-edition consumer, so <c>mc:AlternateContent</c> contributes the text of one branch.
 /// </remarks>
 internal static class OfficeOpenXmlTextReader {

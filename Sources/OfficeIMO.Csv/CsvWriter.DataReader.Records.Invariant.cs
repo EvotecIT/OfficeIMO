@@ -50,7 +50,8 @@ internal static partial class CsvWriter
                 text = true;
             }
             else if (kind is DataReaderFieldKind.Int32 or DataReaderFieldKind.Int64 or DataReaderFieldKind.Double
-                or DataReaderFieldKind.Decimal or DataReaderFieldKind.Boolean or DataReaderFieldKind.DateTime)
+                or DataReaderFieldKind.Decimal or DataReaderFieldKind.Boolean or DataReaderFieldKind.DateTime
+                or DataReaderFieldKind.DateTimeOffset)
             {
                 scalar = true;
             }
@@ -64,14 +65,60 @@ internal static partial class CsvWriter
     }
 
     /// <summary>
+    /// Date format, UTC conversion and null marker of <see cref="AppendInvariantRecord{TFields, TChar, TLayout}"/>,
+    /// prepared once per write: the null marker is escaped up front, and encoded once for UTF-8 output.
+    /// </summary>
+    internal sealed class InvariantValueFormat
+    {
+        internal InvariantValueFormat(string? dateTimeFormat, bool useUtc, string? nullValue)
+        {
+            DateTimeFormat = string.IsNullOrEmpty(dateTimeFormat) ? null : dateTimeFormat;
+            UseUtc = useUtc;
+            FormatsDates = DateTimeFormat is not null || useUtc;
+            CsvDateTemplate? template = DateTimeFormat is null ? null : CsvDateTemplate.Create(DateTimeFormat);
+            // Plain ASCII dates go straight into the buffer; others are checked for quotes and encoded.
+            DateTemplate = template is { IsPlainAscii: true, Length: <= InvariantFieldSpace - 1 } ? template : null;
+            NullText = nullValue is null ? null : EscapeText(nullValue);
+        }
+
+        /// <summary>The custom date format, or null for the round-trip text.</summary>
+        internal string? DateTimeFormat { get; }
+
+        internal bool UseUtc { get; }
+
+        /// <summary>Whether dates differ from their default round-trip text.</summary>
+        internal bool FormatsDates { get; }
+
+        /// <summary>The resolved numeric template of the date format when its text never needs quotes, otherwise null.</summary>
+        internal CsvDateTemplate? DateTemplate { get; }
+
+        /// <summary>The escaped null marker, or null when nulls stay empty.</summary>
+        internal string? NullText { get; }
+
+        private byte[]? _nullBytes;
+
+        /// <summary>
+        /// The escaped null marker in the destination's UTF-8 encoding, encoded at the first null field: a marker the
+        /// encoding rejects fails only where the text path would write it.
+        /// </summary>
+        internal byte[] GetNullBytes(Encoding encoding) => _nullBytes ??= encoding.GetBytes(NullText!);
+
+        /// <summary>The default quoting rule for comma output, as <see cref="AppendEscapedRecordText"/> applies it.</summary>
+        private static string EscapeText(string text) =>
+            NeedsQuotes(text.AsSpan(), ',') ? "\"" + text.Replace("\"", "\"\"") + "\"" : text;
+    }
+
+    /// <summary>
     /// Appends a record of strings, integers, doubles, decimals, booleans and dates for comma output in the
-    /// invariant culture without value formatting options, as <see cref="AppendDataReaderRecord"/> writes it,
-    /// in one pass with no per-field exception handling. A reader that rejects a typed read throws out of here;
-    /// the caller then rewinds the row and writes it through <see cref="AppendDataReaderRecord"/>.
+    /// invariant culture, as <see cref="AppendDataReaderRecord"/> writes it, in one pass with no per-field
+    /// exception handling. <paramref name="format"/> carries the date format, UTC conversion and null marker,
+    /// or is null without them. A reader that rejects a typed read throws out of here; the caller then rewinds
+    /// the row and writes it through <see cref="AppendDataReaderRecord"/>.
     /// <typeparamref name="TLayout"/> matches <see cref="GetInvariantRecordLayout"/> of the field kinds.
     /// </summary>
     internal static void AppendInvariantRecord<TFields, TChar, TLayout>(
-        RecordBuffer<TChar> output, ref TFields fields, DataReaderFieldKind[] fieldKinds, ReadOnlySpan<TChar> newLine, Encoding? encoding)
+        RecordBuffer<TChar> output, ref TFields fields, DataReaderFieldKind[] fieldKinds, ReadOnlySpan<TChar> newLine, Encoding? encoding,
+        InvariantValueFormat? format)
         where TFields : struct, IRecordFields
         where TChar : unmanaged
         where TLayout : struct, IInvariantRecordLayout
@@ -96,6 +143,11 @@ internal static partial class CsvWriter
 
             if (fields.IsNull(i))
             {
+                if (format?.NullText is not null)
+                {
+                    AppendNullText(output, ref free, ref position, format, encoding);
+                }
+
                 continue;
             }
 
@@ -136,14 +188,151 @@ internal static partial class CsvWriter
 
                     position += boolean.Length;
                     break;
+                case DataReaderFieldKind.DateTime:
+                    DateTime date = fields.GetDateTime(i);
+                    if (format is { FormatsDates: true })
+                    {
+                        AppendFormattedDate(output, ref free, ref position, date, format, encoding);
+                    }
+                    else
+                    {
+                        position += FormatRuntimeScalar(date, destination);
+                    }
+
+                    break;
                 default:
-                    position += FormatRuntimeScalar(fields.GetDateTime(i), destination);
+                    DateTimeOffset offsetDate = fields.GetDateTimeOffset(i);
+                    if (format is { FormatsDates: true })
+                    {
+                        AppendFormattedDate(output, ref free, ref position, offsetDate, format, encoding);
+                    }
+                    else
+                    {
+                        position += FormatRuntimeScalar(offsetDate, destination);
+                    }
+
                     break;
             }
         }
 
         output.Length += position;
         output.Write(newLine);
+    }
+
+    /// <summary>Writes the escaped null marker at <paramref name="position"/>, renewing the span when it needs more room.</summary>
+    private static void AppendNullText<TChar>(
+        RecordBuffer<TChar> output, ref Span<TChar> free, ref int position, InvariantValueFormat format, Encoding? encoding)
+        where TChar : unmanaged
+    {
+        ReadOnlySpan<TChar> text = typeof(TChar) == typeof(byte)
+            ? MemoryMarshal.Cast<byte, TChar>(format.GetNullBytes(encoding!))
+            : MemoryMarshal.Cast<char, TChar>(format.NullText.AsSpan());
+        if (free.Length - position < text.Length)
+        {
+            output.Length += position;
+            position = 0;
+            free = output.GetSpan(Math.Max(text.Length, InvariantFieldSpace));
+        }
+
+        text.CopyTo(free.Slice(position));
+        position += text.Length;
+    }
+
+    /// <summary>A date in UTC when asked, in the custom format or its round-trip text, as the formatted path writes it.</summary>
+    private static void AppendFormattedDate<TChar>(
+        RecordBuffer<TChar> output, ref Span<TChar> free, ref int position, DateTime value, InvariantValueFormat format, Encoding? encoding)
+        where TChar : unmanaged
+    {
+        if (format.UseUtc)
+        {
+            value = value.ToUniversalTime();
+        }
+
+        if (format.DateTemplate is { } template)
+        {
+            // The field check left room for a delimiter and the longest template.
+            position += template.Write(value, free.Slice(position));
+            return;
+        }
+
+        Span<char> text = stackalloc char[64];
+        if (TryFormatDate(value, text, out int length, format.DateTimeFormat, CultureInfo.InvariantCulture))
+        {
+            AppendFormattedText(output, ref free, ref position, text.Slice(0, length), encoding);
+        }
+        else
+        {
+            AppendFormattedText(output, ref free, ref position, FormatDateText(value, format.DateTimeFormat, CultureInfo.InvariantCulture), encoding);
+        }
+    }
+
+    /// <inheritdoc cref="AppendFormattedDate{TChar}(RecordBuffer{TChar}, ref Span{TChar}, ref int, DateTime, InvariantValueFormat, Encoding?)"/>
+    private static void AppendFormattedDate<TChar>(
+        RecordBuffer<TChar> output, ref Span<TChar> free, ref int position, DateTimeOffset value, InvariantValueFormat format, Encoding? encoding)
+        where TChar : unmanaged
+    {
+        if (format.UseUtc)
+        {
+            value = value.ToUniversalTime();
+        }
+
+        Span<char> text = stackalloc char[64];
+        bool formatted = format.DateTimeFormat is null
+            ? TryFormatRoundTrip(value, text, out int length)
+            : value.TryFormat(text, out length, format.DateTimeFormat, CultureInfo.InvariantCulture);
+        if (formatted)
+        {
+            AppendFormattedText(output, ref free, ref position, text.Slice(0, length), encoding);
+        }
+        else
+        {
+            AppendFormattedText(output, ref free, ref position, value.ToString(format.DateTimeFormat, CultureInfo.InvariantCulture), encoding);
+        }
+    }
+
+    /// <summary>
+    /// Writes formatted date text: ASCII text that needs no quotes straight into the span, anything else through the
+    /// escaping writers, so a custom format with a comma, quote or non-ASCII literal is written as the text path writes it.
+    /// </summary>
+    private static void AppendFormattedText<TChar>(
+        RecordBuffer<TChar> output, ref Span<TChar> free, ref int position, scoped ReadOnlySpan<char> text, Encoding? encoding)
+        where TChar : unmanaged
+    {
+        Span<TChar> destination = free.Slice(position);
+        if (text.Length <= destination.Length)
+        {
+            ref TChar target = ref MemoryMarshal.GetReference(destination);
+            int index = 0;
+            for (; index < text.Length; index++)
+            {
+                char character = text[index];
+                if (character >= 128 || (character < 64 && (CommaQuoteMask >> character & 1) != 0))
+                {
+                    break;
+                }
+
+                Unsafe.Add(ref target, index) = CsvShortestDouble.Unit<TChar>(character);
+            }
+
+            if (index == text.Length)
+            {
+                position += text.Length;
+                return;
+            }
+        }
+
+        output.Length += position;
+        position = 0;
+        if (typeof(TChar) == typeof(byte))
+        {
+            AppendEscapedUtf8Text(Unsafe.As<RecordBuffer<byte>>(output), text, quoted: false, encoding!);
+        }
+        else
+        {
+            AppendEscapedRecordText(Unsafe.As<RecordBuffer<char>>(output), text, ',');
+        }
+
+        free = output.GetSpan(InvariantFieldSpace);
     }
 
     /// <summary>
@@ -190,11 +379,11 @@ internal static partial class CsvWriter
         position = 0;
         if (typeof(TChar) == typeof(byte))
         {
-            AppendEscapedUtf8Text(Unsafe.As<RecordBuffer<byte>>(output), text, quoted: false, encoding!);
+            AppendEscapedUtf8Text(Unsafe.As<RecordBuffer<byte>>(output), text.AsSpan(), quoted: false, encoding!);
         }
         else
         {
-            AppendEscapedRecordText(Unsafe.As<RecordBuffer<char>>(output), text, ',');
+            AppendEscapedRecordText(Unsafe.As<RecordBuffer<char>>(output), text.AsSpan(), ',');
         }
 
         free = output.GetSpan(InvariantFieldSpace);
@@ -418,9 +607,9 @@ internal static partial class CsvWriter
     /// Writes text in UTF-8 under the default quoting rule. ASCII text is narrowed between its quotes; other text goes
     /// through the destination's own encoding, so invalid UTF-16 gets the replacement or the exception it gives.
     /// </summary>
-    private static void AppendEscapedUtf8Text(RecordBuffer<byte> output, string text, bool quoted, Encoding encoding)
+    private static void AppendEscapedUtf8Text(RecordBuffer<byte> output, ReadOnlySpan<char> text, bool quoted, Encoding encoding)
     {
-        ReadOnlySpan<char> rest = text.AsSpan();
+        ReadOnlySpan<char> rest = text;
         if (!quoted && !NeedsQuotes(rest, ','))
         {
             AppendEncoded(output, rest, encoding);
@@ -489,6 +678,7 @@ internal static partial class CsvWriter
         decimal GetDecimal(int ordinal);
         bool GetBoolean(int ordinal);
         DateTime GetDateTime(int ordinal);
+        DateTimeOffset GetDateTimeOffset(int ordinal);
     }
 
     /// <summary>Typed reads, after a null check.</summary>
@@ -502,6 +692,9 @@ internal static partial class CsvWriter
         public decimal GetDecimal(int ordinal) => reader.GetDecimal(ordinal);
         public bool GetBoolean(int ordinal) => reader.GetBoolean(ordinal);
         public DateTime GetDateTime(int ordinal) => reader.GetDateTime(ordinal);
+
+        // IDataRecord has no typed read for offsets; the boxed value is what the per-field path writes.
+        public DateTimeOffset GetDateTimeOffset(int ordinal) => (DateTimeOffset)reader.GetValue(ordinal);
     }
 
     /// <summary>
@@ -520,6 +713,7 @@ internal static partial class CsvWriter
         public readonly decimal GetDecimal(int ordinal) => (decimal)_value!;
         public readonly bool GetBoolean(int ordinal) => (bool)_value!;
         public readonly DateTime GetDateTime(int ordinal) => (DateTime)_value!;
+        public readonly DateTimeOffset GetDateTimeOffset(int ordinal) => (DateTimeOffset)_value!;
     }
 
     /// <summary>Room a field of <see cref="AppendInvariantRecord{TFields, TChar, TLayout}"/> may need: a delimiter and any invariant scalar.</summary>

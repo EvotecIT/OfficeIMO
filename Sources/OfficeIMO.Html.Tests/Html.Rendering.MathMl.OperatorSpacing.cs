@@ -15,7 +15,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions { PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(3D), global::OfficeIMO.OfficeLength.Inches(2D)), HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false };
         options.Fonts.Add("SpacingMath", ManagedTextShapingTestAssets.CreateFont('x', '=', '2'));
-        var result = HtmlConversionDocument.Parse(markup).RenderToPdfResult(
+        var result = HtmlConversionDocument.Parse(markup).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         var drawing = Assert.Single(result.RenderResult.Document.Pages.SelectMany(p => p.Visuals).OfType<HtmlRenderDrawing>());
         Assert.Equal(34D, drawing.Drawing.Width, 6);

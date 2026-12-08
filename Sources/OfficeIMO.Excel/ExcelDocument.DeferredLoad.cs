@@ -182,7 +182,7 @@ namespace OfficeIMO.Excel {
                     || !WorkbookMainContentTypes.Contains(mainType)) {
                     return null;
                 }
-                // Signature metadata in the application properties keeps the save's signature policy, which the SDK applies.
+                // Signature metadata in the application properties needs the save's signature policy, which the package model applies.
                 string? application = package.GetRelatedPartName(null, ApplicationPropertiesRelationshipType);
                 if (application != null && package.PartExists(application) && HasDigitalSignatureFlag(package, application)) return null;
                 ExcelDeferredWorkbook? workbook = ReadDeferredSheets(package, main);
@@ -210,7 +210,7 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        // These reads leave markup compatibility as written, as the SDK's default NoProcess mode reads it.
+        // These reads leave markup compatibility as written, without processing mc:AlternateContent or ignorable content.
         private static ExcelDeferredWorkbook? ReadDeferredSheets(OfficeOpcPackage package, string main) {
             var sheets = new List<ExcelDeferredSheet>();
             OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
@@ -228,7 +228,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
                     if (reader.Depth == 2 && !propertiesSeen && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "workbookPr")) {
-                        // The date system comes from the first workbook properties element, as the SDK finds it.
+                        // The date system comes from the first workbook properties element.
                         propertiesSeen = true;
                         if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "date1904", out string date1904Text)) {
                             if (date1904Text is "1" or "true") date1904 = true;
@@ -236,7 +236,7 @@ namespace OfficeIMO.Excel {
                         }
                     }
                     if (reader.Depth == 2) {
-                        // The SDK reads the first sheet list under the root.
+                        // Only the first sheet list under the root counts.
                         inSheets = !sheetsSeen && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "sheets");
                         sheetsSeen |= inSheets;
                         continue;
@@ -248,13 +248,13 @@ namespace OfficeIMO.Excel {
                         || !reader.TryGetAttribute(OfficeXmlNamespaces.Relationships, "id", out string id)) {
                         return null;
                     }
-                    // The SDK resolves each entry's relationship when the sheets are listed and fails on one it cannot.
+                    // Each entry's relationship must resolve to an internal part; one that doesn't leaves the workbook to the model.
                     OfficeOpcRelationship? relationship = package.FindRelationship(main, id);
                     if (relationship == null || relationship.IsExternal || relationship.TargetPartName is not { } target
                         || !package.PartExists(target)) {
                         return null;
                     }
-                    // The SDK types a part by the relationship that reaches it.
+                    // A part's kind comes from the relationship that reaches it.
                     bool isWorksheet = string.Equals(relationship.Type, WorksheetRelationshipType, StringComparison.Ordinal);
                     sheets.Add(new ExcelDeferredSheet(name, sheetId, id, target, isWorksheet));
                 }

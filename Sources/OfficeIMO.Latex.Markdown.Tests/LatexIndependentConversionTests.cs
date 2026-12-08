@@ -7,7 +7,7 @@ public sealed class LatexIndependentConversionTests {
     [InlineData("small2e.tex")]
     [InlineData("sample2e.tex")]
     public void LaTeXProject_samples_keep_supported_text_and_structured_children(string file) {
-        LatexDocument document = LatexDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "latex2e", file));
+        LatexDocument document = LatexDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "latex2e", file)).Document;
         var result = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
         var resultReport = (LatexToMarkdownReport)conversionReport1;
         string pdf = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();

@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Get-OfficePrinter
 ## SYNOPSIS
-Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.
+Lists system printer queues, or the paper sources or current state of a named queue. Requires PowerShell 7.6 or newer.
 
 ## SYNTAX
 ### Printer (Default)
@@ -16,7 +16,12 @@ Get-OfficePrinter [[-Name] <string[]>] [<CommonParameters>]
 
 ### PaperSource
 ```powershell
-Get-OfficePrinter [-Name] <string[]> -PaperSource [<CommonParameters>]
+Get-OfficePrinter [-Name] <string[]> -PaperSource [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
+```
+
+### Status
+```powershell
+Get-OfficePrinter [-Name] <string[]> -Status [-Watch] [-PollSeconds <int>] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,14 +36,37 @@ PS> Get-OfficePrinter
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Get-OfficePrinter -Name 'Office printer' -Status
+            Get-OfficePrinter -Name 'ipp://printer.local/ipp/print' -Status -Watch
+```
+
+
 ## PARAMETERS
+
+### -Credential
+User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.
+
+```yaml
+Type: PSCredential
+Parameter Sets: PaperSource, Status
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Name
 Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.
 
 ```yaml
 Type: String[]
-Parameter Sets: Printer, PaperSource
+Parameter Sets: Printer, PaperSource, Status
 Aliases: None
 Possible values:
 
@@ -65,6 +93,70 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -PollSeconds
+With Watch, seconds between queries.
+
+```yaml
+Type: Int32
+Parameter Sets: Status
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Status
+Return the printer's state (idle, processing or stopped), its reasons such as media-empty, and whether it accepts jobs.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Status
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TrustedCertificateFingerprint
+SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.
+
+```yaml
+Type: String[]
+Parameter Sets: PaperSource, Status
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Watch
+With Status, keep writing the state each time it changes until the command is stopped.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Status
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -76,6 +168,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 - `OfficeIMO.Workflows.PdfPrinterInfo`
 - `OfficeIMO.Workflows.PdfPaperSourceInfo`
+- `OfficeIMO.Workflows.PdfPrinterStatus`
 
 ## RELATED LINKS
 

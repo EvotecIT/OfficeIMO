@@ -8221,6 +8221,12 @@
               "type": "OfficeChartFidelity",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Markup",
+              "type": "WordPdfMarkupView",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -8509,6 +8515,12 @@
             },
             {
               "name": "NoVolatileMetadata",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoMoves",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"

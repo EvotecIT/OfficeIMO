@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using OfficeIMO.Csv;
 using PSWriteOffice.Services;
 
@@ -12,6 +13,7 @@ internal sealed class CsvPowerShellObjectProjector
     private PowerShellObjectNormalizerOptions _normalizerOptions = PowerShellObjectNormalizerOptions.Default;
     private bool _allowTrustedTextRows = true;
     private bool _validateColumns;
+    private bool _typedDataReaderOptions;
 
     public void Reset()
     {
@@ -20,6 +22,7 @@ internal sealed class CsvPowerShellObjectProjector
         _textValues = null;
         _validateColumns = false;
         _allowTrustedTextRows = true;
+        _typedDataReaderOptions = false;
     }
 
     public void UseCsvOptions(
@@ -30,6 +33,7 @@ internal sealed class CsvPowerShellObjectProjector
         ArgumentNullException.ThrowIfNull(options);
 
         _allowTrustedTextRows = options.DateTimeFormat == null && !options.UseUtc;
+        _typedDataReaderOptions = WritesTypedDataReaderValues(options);
         _normalizerOptions = new PowerShellObjectNormalizerOptions
         {
             Culture = options.Culture,
@@ -52,8 +56,53 @@ internal sealed class CsvPowerShellObjectProjector
 
     public IReadOnlyList<string>? CurrentColumns => _columns;
 
+    /// <summary>
+    /// Wraps a reader so boxed values get the PowerShell cell normalization. With comma-separated invariant output
+    /// and default quoting, a reader whose columns are all kinds the CSV writer formats from typed reads is returned
+    /// as is: the wrapper changes only boxed values, so it would cost a call per field without changing the output.
+    /// </summary>
     public IDataReader NormalizeDataReader(IDataReader reader) =>
-        new PowerShellNormalizingDataReader(reader, _normalizerOptions);
+        _typedDataReaderOptions && HasOnlyTypedScalarColumns(reader)
+            ? reader
+            : new PowerShellNormalizingDataReader(reader, _normalizerOptions);
+
+    /// <summary>The options under which the CSV writer formats typed data-reader columns from typed reads.</summary>
+    private static bool WritesTypedDataReaderValues(CsvSaveOptions options) =>
+        ReferenceEquals(options.Culture, CultureInfo.InvariantCulture)
+        && options.Delimiter == ','
+        && (string.IsNullOrEmpty(options.DelimiterText) || options.DelimiterText == ",")
+        && options.QuoteMode == CsvQuoteMode.AsNeeded
+        && options.EscapeMode == CsvEscapeMode.None
+        && options.QuoteCharacter == '"'
+        && (options.EscapeCharacter is null || options.EscapeCharacter == '"')
+        && options.QuoteFields is not { Length: > 0 }
+        && options.FormulaInjectionPolicy == CsvFormulaInjectionPolicy.Preserve;
+
+    private static bool HasOnlyTypedScalarColumns(IDataReader reader)
+    {
+        try
+        {
+            for (var i = 0; i < reader.FieldCount; i++)
+            {
+                var type = reader.GetFieldType(i);
+                if (type is null || !IsTypedScalarColumn(Nullable.GetUnderlyingType(type) ?? type))
+                {
+                    return false;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is NotSupportedException or NotImplementedException or InvalidOperationException)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Column types the CSV writer formats from typed reads, never from the boxed value.</summary>
+    private static bool IsTypedScalarColumn(Type type) =>
+        type == typeof(string) || type == typeof(int) || type == typeof(long) || type == typeof(decimal) ||
+        type == typeof(double) || type == typeof(bool) || type == typeof(DateTime) || type == typeof(DateTimeOffset);
 
     public object? NormalizeCellValue(object? value) =>
         PowerShellObjectNormalizer.NormalizeCellValueForTable(value, _normalizerOptions);

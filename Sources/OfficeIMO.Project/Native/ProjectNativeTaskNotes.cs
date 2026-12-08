@@ -100,7 +100,7 @@ internal sealed class ProjectNativeTaskNotes {
 
         int length = source.Length;
         while (length > 0 && source.Byte(length - 1) == 0) length--;
-        return RtfDocument.LoadResult(source.Slice(0, length).Copy(), new RtfLoadOptions {
+        return RtfDocument.Load(source.Slice(0, length).Copy(), new RtfLoadOptions {
             DeferBinaryPayloads = true
         }, token);
     }

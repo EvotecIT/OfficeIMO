@@ -36,7 +36,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(24D, replacement.Font.Size, 3);
         Assert.Equal("https://example.test/brand", replacement.LinkUri);
 
-        HtmlPdfRenderRequestResult pdf = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult pdf = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 new HtmlRenderOptions { ViewportWidth = 816D, Margins = HtmlRenderMargins.All(0D) }));
         string printedText = PdfCore.PdfReadDocument.Open(pdf.ToBytes()).ExtractText();

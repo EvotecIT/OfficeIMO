@@ -141,7 +141,7 @@ namespace OfficeIMO.PowerPoint {
         private static bool HasTransitionChildren(OfficeXmlNode transition) {
             if (transition.Tree is not { } tree) return transition.ChildNodes().Count != 0;
 
-            // The owned tree retains the indentation that the SDK omits.
+            // Whitespace-only text between children (indentation) doesn't count as content.
             for (int child = tree.FirstChildOf(transition.Node); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
                 if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Text || tree.IsCData(child)) return true;
                 foreach (char character in tree.GetText(child)) {

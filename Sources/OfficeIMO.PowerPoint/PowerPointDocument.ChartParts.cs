@@ -30,10 +30,10 @@ namespace OfficeIMO.PowerPoint {
                 package.SetOverride(data, OfficeOpenXmlChartWriter.SharedWorkbookContentType);
             }
 
-            package.AddRelationship(chart, PowerPointChartPart.ChartStyleRelationshipType, style, id: LegacyPptImportParts.NewSdkRelationshipId());
-            package.AddRelationship(chart, ChartColorStyleRelationship, colors, id: LegacyPptImportParts.NewSdkRelationshipId());
-            workbookRelationship = package.AddRelationship(chart, PowerPointChartPart.PackageRelationshipType, data, id: LegacyPptImportParts.NewSdkRelationshipId());
-            chartRelationship = package.AddRelationship(owner.Name, AuthoredChartRelationship, chart, id: LegacyPptImportParts.NewSdkRelationshipId());
+            package.AddRelationship(chart, PowerPointChartPart.ChartStyleRelationshipType, style, id: OfficeOpcEditablePackage.RandomRelationshipId());
+            package.AddRelationship(chart, ChartColorStyleRelationship, colors, id: OfficeOpcEditablePackage.RandomRelationshipId());
+            workbookRelationship = package.AddRelationship(chart, PowerPointChartPart.PackageRelationshipType, data, id: OfficeOpcEditablePackage.RandomRelationshipId());
+            chartRelationship = package.AddRelationship(owner.Name, AuthoredChartRelationship, chart, id: OfficeOpcEditablePackage.RandomRelationshipId());
             _rootedAuthoringTargets = true;
             InvalidatePackageRelationships();
             MarkPackageEdited();

@@ -8,10 +8,12 @@ namespace OfficeIMO.Workflows;
 internal sealed class IppHttpTransport : IDisposable {
     private const string IppMediaType = "application/ipp";
     private readonly HttpClient _client;
+    private readonly IppCertificateCheck? _certificates;
 
-    public IppHttpTransport(Uri printerUri, HttpMessageHandler handler, bool disposeHandler) {
+    public IppHttpTransport(Uri printerUri, HttpMessageHandler handler, bool disposeHandler, IppCertificateCheck? certificates = null) {
         HttpUri = ToHttpUri(printerUri);
         _client = new HttpClient(handler, disposeHandler) { Timeout = Timeout.InfiniteTimeSpan };
+        _certificates = certificates;
     }
 
     public Uri HttpUri { get; }
@@ -23,12 +25,17 @@ internal sealed class IppHttpTransport : IDisposable {
         return new UriBuilder(scheme, printerUri.Host, port, printerUri.AbsolutePath) { Query = printerUri.Query.TrimStart('?') }.Uri;
     }
 
-    public static HttpMessageHandler CreateDefaultHandler() => new HttpClientHandler {
-        AllowAutoRedirect = false,
-        UseCookies = false,
-        UseProxy = false,
-        AutomaticDecompression = DecompressionMethods.None
-    };
+    /// <summary>A handler that follows no redirects and uses no proxy or cookies; with <paramref name="certificates"/>, it also accepts the listed self-signed certificates.</summary>
+    public static HttpMessageHandler CreateDefaultHandler(IppCertificateCheck? certificates = null) {
+        var handler = new HttpClientHandler {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseProxy = false,
+            AutomaticDecompression = DecompressionMethods.None
+        };
+        if (certificates is not null) handler.ServerCertificateCustomValidationCallback = (_, certificate, _, errors) => certificates.Validate(certificate, errors);
+        return handler;
+    }
 
     /// <summary>Sends one request and returns the decoded response.</summary>
     /// <param name="request">Encoded IPP request header and attributes.</param>
@@ -38,8 +45,9 @@ internal sealed class IppHttpTransport : IDisposable {
     /// <param name="maxResponseBytes">Largest accepted response.</param>
     /// <param name="cancellationToken">Caller cancellation.</param>
     /// <exception cref="IppException">The printer could not be reached, refused at the HTTP level, timed out, or sent a malformed response.</exception>
+    /// <param name="authorization">Authorization header value, or null.</param>
     public async Task<IppMessage> SendAsync(IppMessage request, Stream? document, Action? bodyStarted, TimeSpan timeout,
-        int maxResponseBytes, CancellationToken cancellationToken) {
+        int maxResponseBytes, CancellationToken cancellationToken, string? authorization = null) {
         byte[] header = IppCodec.Encode(request);
         using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         if (timeout != Timeout.InfiniteTimeSpan) timeoutSource.CancelAfter(timeout);
@@ -48,6 +56,7 @@ internal sealed class IppHttpTransport : IDisposable {
             using var content = new IppContent(header, document, bodyStarted, token);
             using var message = new HttpRequestMessage(HttpMethod.Post, HttpUri) { Content = content };
             message.Headers.ExpectContinue = false;
+            if (authorization is not null) message.Headers.TryAddWithoutValidation("Authorization", authorization);
             if (!content.HasKnownLength) message.Headers.TransferEncodingChunked = true;
             using HttpResponseMessage response = await _client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             int status = (int)response.StatusCode;
@@ -58,9 +67,12 @@ internal sealed class IppHttpTransport : IDisposable {
                 // A caller-supplied handler followed a redirect; the answer is not from the requested printer.
                 throw new IppException($"The printer at {HttpUri} redirected the request to '{answered}'. Redirects are refused; use the printer's own URI.", definitive: false);
             }
-            if (status == 401 || status == 407) {
-                throw new IppException($"The printer at {HttpUri} requires authentication, which this client does not provide.", definitive: true);
+            if (status == 401) {
+                // The request was refused before it was applied; the client answers the challenge and sends it again.
+                string[] challenges = response.Headers.TryGetValues("WWW-Authenticate", out IEnumerable<string>? values) ? values.ToArray() : Array.Empty<string>();
+                throw new IppException($"The printer at {HttpUri} requires authentication.", definitive: true) { Challenges = challenges, AuthenticationRequired = true };
             }
+            if (status == 407) throw new IppException($"The printer at {HttpUri} asked for proxy authentication; IPP requests do not use a proxy.", definitive: true);
             if (status is < 200 or >= 300) {
                 // A client error refuses the request before it is applied. A server or gateway error (or 408) can follow a body
                 // the printer already accepted, so after a Print-Job body has streamed the outcome is unknown.
@@ -76,6 +88,10 @@ internal sealed class IppHttpTransport : IDisposable {
             if (timeoutSource.IsCancellationRequested) {
                 throw new IppException($"The printer at {HttpUri} did not complete the request within {timeout}.", null,
                     new TimeoutException("The IPP request timed out.", error));
+            }
+            if (_certificates?.RefusedFingerprint is { } fingerprint) {
+                throw new IppException($"The printer at {HttpUri} presented a certificate this system does not trust (SHA-256 {fingerprint}). "
+                    + "If it is the printer's own certificate, add that fingerprint to PdfPrinterServiceOptions.TrustedCertificateFingerprints.", null, error);
             }
             throw new IppException($"Could not communicate with the printer at {HttpUri}: {error.Message}", null, error);
         }

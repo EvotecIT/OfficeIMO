@@ -33,7 +33,7 @@ public sealed class IWorkNumbersWritingTests {
     public void Native_edited_source_retains_all_tables_and_matches_Apple_saved_Excel_typed_values() {
         string path = Fixture("numbers-created-edited-v14.5.numbers");
         VerifyTables(IWorkSourceDocument.Load(path).ReadNumbers(), 20.75);
-        using var conversion = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var conversion = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
         IWorkTestPolicy.AssertStandardCellPaddingApproximation(conversion.Report);
         conversion.Report.RequireCompleteEditableReconstruction();
         Assert.Contains(conversion.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_WORKSHEET_LAYOUT_APPROXIMATED"

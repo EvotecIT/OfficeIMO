@@ -27,8 +27,8 @@ public class HtmlArtifactRoundTrips {
         using WordDocument reopenedWord = WordDocument.Load(new MemoryStream(docx.ToArray()), new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
 
         HtmlToRtfResult rtfResult = source.ConvertToRtfWithEvidence();
-        string rtf = rtfResult.Value.ToRtf();
-        RtfReadResult reopenedRtf = RtfDocument.ParseResult(rtf);
+        string rtf = rtfResult.Value.ToRtf().Value;
+        RtfReadResult reopenedRtf = RtfDocument.Parse(rtf);
 
         string markdown = source.ToMarkdown().ToMarkdown();
         byte[] pdf = source.ToPdf().ToBytes();

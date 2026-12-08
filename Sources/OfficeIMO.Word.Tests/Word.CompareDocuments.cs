@@ -630,7 +630,13 @@ namespace OfficeIMO.Tests {
 
             WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
-            Assert.Empty(result.Findings);
+            WordComparisonFinding finding = Assert.Single(result.Findings);
+            Assert.Equal("Table cell formatting changed.", finding.Message);
+            Assert.Equal("Project Alpha approved", finding.TargetText);
+
+            WordComparisonResult textOnly = WordDocumentComparer.Compare(sourcePath, targetPath, options:
+                new WordComparisonOptions { CompareRunFormatting = false, CompareEffectiveFormatting = false });
+            Assert.Empty(textOnly.Findings);
         }
 
         [Fact]
@@ -714,15 +720,577 @@ namespace OfficeIMO.Tests {
         }
 
         // Accepting every tracked change must give the target text and rejecting them the source text, as in Word.
+        [Fact]
+        public void CompareMarksOnlyChangedWordsAndKeepsRunFormatting() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_words.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = doc.AddParagraph("The quick ");
+                paragraph.AddText("brown").Bold = true;
+                paragraph.AddText(" fox jumps.");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_words.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                WordParagraph paragraph = doc.AddParagraph("The slow ");
+                paragraph.AddText("brown").Italic = true;
+                paragraph.AddText(" fox jumps high.");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument result = WordDocument.Load(outputPath)) {
+                Body body = WordPartXml.Body(result);
+                Assert.Equal(new[] { "quick" }, body.Descendants<DeletedRun>().Select(deleted => deleted.InnerText).ToArray());
+                Assert.Equal(new[] { "slow", " high" }, body.Descendants<InsertedRun>().Select(inserted => inserted.InnerText).ToArray());
+                Run brown = body.Descendants<Run>().Single(run => run.InnerText == "brown");
+                Assert.NotNull(brown.RunProperties!.Italic);
+                Assert.NotNull(brown.RunProperties.RunPropertiesChange!.Descendants<Bold>().SingleOrDefault());
+            }
+
+            AssertTrackedChangesRoundTrip(outputPath, "The quick brown fox jumps.", "The slow brown fox jumps high.");
+
+            // With formatting findings kept report-only, the text changes carry no formatting revisions.
+            string textOnlyPath = Path.ChangeExtension(targetPath, ".text-only.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, textOnlyPath, new WordComparisonOptions { TrackFormattingFindings = false });
+            using (WordDocument textOnly = WordDocument.Load(textOnlyPath)) {
+                Assert.Empty(WordPartXml.Body(textOnly).Descendants<RunPropertiesChange>());
+            }
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                WordParagraph brown = rejected.Paragraphs.Single(paragraph => paragraph.Text == "brown");
+                Assert.True(brown.Bold);
+                Assert.False(brown.Italic);
+            }
+        }
+
+        [Fact]
+        public void CompareTracksWholeParagraphsAndRewordedParagraphsLikeWord() {
+            string[] source = { "Intro", "The committee approved the annual budget for the next fiscal year.", "This clause is removed.", "End" };
+            string[] target = { "Intro", "The board approved the revised budget for the next fiscal year.", "End", "A closing paragraph is added." };
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_paragraphs.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                foreach (string text in source) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_paragraphs.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                foreach (string text in target) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument result = WordDocument.Load(outputPath)) {
+                Body body = WordPartXml.Body(result);
+                string[] deleted = body.Descendants<DeletedRun>().Select(run => run.InnerText).ToArray();
+                Assert.Contains("committee", deleted);
+                Assert.Contains("annual", deleted);
+                Assert.DoesNotContain(deleted, text => text.Contains("approved", StringComparison.Ordinal));
+            }
+
+            // Whole inserted and deleted paragraphs carry their paragraph marks, so neither side keeps an empty paragraph.
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(target, WordPartXml.Body(accepted).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(source, WordPartXml.Body(rejected).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+        }
+
+        [Fact]
+        public void CompareKeepsHyperlinksAndRunFormattingInChangedParagraphs() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_structure.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = doc.AddParagraph("See ");
+                paragraph.AddHyperLink("the portal", new Uri("https://example.com/portal"));
+                paragraph.AddText(" today").Bold = true;
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_structure.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                WordParagraph paragraph = doc.AddParagraph("Visit ");
+                paragraph.AddHyperLink("the portal", new Uri("https://example.com/portal"));
+                paragraph.AddText(" now").Italic = true;
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument compared = WordDocument.Load(outputPath)) {
+                // Deleted runs hold deleted text, as Word writes them.
+                Body body = WordPartXml.Body(compared);
+                Assert.All(body.Descendants<DeletedRun>(), deleted => Assert.Empty(deleted.Descendants<Text>()));
+                Assert.Contains(body.Descendants<DeletedText>(), text => text.Text == "the portal");
+            }
+
+            // Both sides keep their hyperlink and the formatting of each run.
+            AssertResolvedParagraph(outputPath, accept: true, "Visit the portal now", "https://example.com/portal", run => run.InnerText == " now" && run.RunProperties?.Italic != null);
+            AssertResolvedParagraph(outputPath, accept: false, "See the portal today", "https://example.com/portal", run => run.InnerText == " today" && run.RunProperties?.Bold != null);
+        }
+
+        [Fact]
+        public void CompareTracksChangedHyperlinkTargetsInPlace() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_link_target.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/source"));
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_link_target.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/target"));
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Hyperlink);
+
+            using (WordDocument compared = WordDocument.Load(outputPath)) {
+                Body body = WordPartXml.Body(compared);
+                Assert.Equal("Portal: Open portalOpen portal", body.InnerText);
+                Assert.Single(body.Elements<Paragraph>());
+            }
+
+            AssertResolvedParagraph(outputPath, accept: true, "Portal: Open portal", "https://example.com/target", _ => true);
+            AssertResolvedParagraph(outputPath, accept: false, "Portal: Open portal", "https://example.com/source", _ => true);
+        }
+
+        [Fact]
+        public void CompareTracksMovedParagraphsAsMoves() {
+            string[] source = { "Moved paragraph with several words.", "First kept paragraph.", "Second kept paragraph." };
+            string[] target = { "First kept paragraph.", "Second kept paragraph.", "Moved paragraph with several words." };
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_move.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                foreach (string text in source) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_move.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                foreach (string text in target) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument compared = WordDocument.Load(outputPath)) {
+                Body body = WordPartXml.Body(compared);
+                Assert.Empty(body.Descendants<DeletedRun>());
+                Assert.Empty(body.Descendants<InsertedRun>());
+                Assert.Equal(source[0], Assert.Single(body.Descendants<MoveFromRun>()).InnerText);
+                Assert.Equal(source[0], Assert.Single(body.Descendants<MoveToRun>()).InnerText);
+                Assert.Equal(
+                    Assert.Single(body.Descendants<MoveFromRangeStart>()).Name!.Value,
+                    Assert.Single(body.Descendants<MoveToRangeStart>()).Name!.Value);
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(target, WordPartXml.Body(accepted).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(source, WordPartXml.Body(rejected).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+
+            string unmovedPath = Path.ChangeExtension(targetPath, ".unmoved.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, unmovedPath, new WordComparisonOptions { DetectMoves = false });
+            using (WordDocument compared = WordDocument.Load(unmovedPath)) {
+                Body body = WordPartXml.Body(compared);
+                Assert.Empty(body.Descendants<MoveFromRun>());
+                Assert.Empty(body.Descendants<MoveToRun>());
+            }
+        }
+
+        [Theory]
+        [InlineData("Title|Item|First detail|Item|Second detail|End", "Title|Item|Second detail|End")]
+        [InlineData("Keep|Retired", "Keep|New")]
+        [InlineData("Keep|Retired|End", "Keep|New|End")]
+        public void CompareRoundTripsDeletedAndInsertedParagraphs(string sourceTexts, string targetTexts) {
+            string[] source = sourceTexts.Split('|');
+            string[] target = targetTexts.Split('|');
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_source_rows_{source.Length}_{target[1].Length}.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                foreach (string text in source) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_target_rows_{source.Length}_{target[1].Length}.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                foreach (string text in target) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(target, WordPartXml.Body(accepted).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(source, WordPartXml.Body(rejected).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+        }
+
+        /// <summary>
+        /// Accepts or rejects every change and checks the first paragraph's text, its only hyperlink's address and a run
+        /// that must keep its formatting.
+        /// </summary>
+        [Fact]
+        public void CompareTracksSimpleFieldInstructionsWithTheirResults() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_simple_field.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                WordPartXml.EditBody(doc, body => body.Append(new Paragraph(
+                    new Run(new Text("By ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+                    new SimpleField(new Run(new Text("Alice"))) { Instruction = " AUTHOR " })));
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_simple_field.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                WordPartXml.EditBody(doc, body => body.Append(new Paragraph(
+                    new Run(new Text("Named ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+                    new SimpleField(new Run(new Text("Report"))) { Instruction = " TITLE " })));
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            // Resolving the change leaves only that side's field, so updating fields can't bring the other one back.
+            foreach (bool accept in new[] { true, false }) {
+                using WordDocument resolved = WordDocument.Load(outputPath);
+                if (accept) resolved.AcceptRevisions();
+                else resolved.RejectRevisions();
+                Body body = WordPartXml.Body(resolved);
+                string instructions = string.Concat(body.Descendants<SimpleField>().Select(field => field.Instruction?.Value)
+                    .Concat(body.Descendants<FieldCode>().Select(code => code.Text)));
+                Assert.Equal(accept ? "TITLE" : "AUTHOR", instructions.Trim());
+                Assert.Equal(accept ? "Named Report" : "By Alice", body.Elements<Paragraph>().First().InnerText.Replace(instructions, string.Empty));
+            }
+        }
+
+        [Fact]
+        public void CompareTracksAnAddedFootnoteReferenceWithItsParagraphChange() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_note_added_before.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("The figure is final.");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_note_added_before.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("The figure is draft.").AddFootNote("Checked later.");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Empty(WordPartXml.Body(rejected).Descendants<FootnoteReference>());
+            }
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Single(WordPartXml.Body(accepted).Descendants<FootnoteReference>());
+            }
+        }
+
+        [Fact]
+        public void CompareKeepsARenumberedFootnoteReferenceWhenItsNoteIsUnchanged() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_renumbered_note.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Intro.").AddFootNote("Removed note.");
+                doc.AddParagraph("The figure is final.").AddFootNote("Shared note.");
+                doc.Save();
+            }
+
+            // The shared note gets a lower id once the first note is gone.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_renumbered_note.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Intro.");
+                doc.AddParagraph("The figure is draft.").AddFootNote("Shared note.");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            foreach (bool accept in new[] { true, false }) {
+                using WordDocument resolved = WordDocument.Load(outputPath);
+                if (accept) resolved.AcceptRevisions();
+                else resolved.RejectRevisions();
+                Paragraph figure = WordPartXml.Body(resolved).Elements<Paragraph>().Single(paragraph => paragraph.InnerText.Contains("The figure is"));
+                Assert.Single(figure.Descendants<FootnoteReference>());
+            }
+        }
+
+        [Fact]
+        public void CompareKeepsAFootnoteReferenceWhenOnlyItsNoteTextChanged() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_changed_note.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("The figure is final.").AddFootNote("Checked in March.");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_changed_note.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("The figure is draft.").AddFootNote("Checked in April.");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            Paragraph figure = WordPartXml.Body(rejected).Elements<Paragraph>().Single(paragraph => paragraph.InnerText.Contains("The figure is"));
+            Assert.Equal("The figure is final.", figure.InnerText);
+            Assert.Single(figure.Descendants<FootnoteReference>());
+        }
+
+        [Fact]
+        public void CompareKeepsTheOriginalNoteReferenceWhenANoteIsAddedBeforeIt() {
+            // Notes pair in order, so rejecting restores the original note's text into the first note; the paragraph
+            // must keep the reference to that note, not the one that held the original text before the comparison.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_note_added_before.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = doc.AddParagraph("Alpha");
+                paragraph.AddFootNote("Original note.");
+                paragraph.AddText(" beta");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_note_added_before.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                WordParagraph paragraph = doc.AddParagraph("Alpha");
+                paragraph.AddFootNote("Added note.");
+                paragraph.AddFootNote("Original note.");
+                paragraph.AddText(" gamma");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            Paragraph alpha = WordPartXml.Body(rejected).Elements<Paragraph>().Single(paragraph => paragraph.InnerText.StartsWith("Alpha", StringComparison.Ordinal));
+            Assert.Equal("Alpha beta", alpha.InnerText);
+            long id = Assert.Single(alpha.Descendants<FootnoteReference>()).Id!.Value;
+            Assert.Equal("Original note.", WordPartXml.Footnotes(rejected)!.Elements<Footnote>().Single(note => note.Id?.Value == id).InnerText.Trim());
+        }
+
+        [Fact]
+        public void CompareRestoresADeletedContentControlWithItsProperties() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_deleted_control.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Intro");
+                WordParagraph client = doc.AddParagraph("Client: ");
+                client.AddStructuredDocumentTag("Contoso", "Client", "ClientName");
+                client.AddText(" approved");
+                doc.Save();
+            }
+
+            // The paragraph changes and loses the control, so its source content goes in as a deleted copy.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_deleted_control.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Intro");
+                doc.AddParagraph("Client: pending approval");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            SdtRun control = Assert.Single(WordPartXml.Body(rejected).Descendants<SdtRun>());
+            Assert.Equal("ClientName", control.SdtProperties!.GetFirstChild<Tag>()!.Val!.Value);
+            Assert.Equal("Client", control.SdtProperties!.GetFirstChild<SdtAlias>()!.Val!.Value);
+            Assert.Equal("Contoso", control.InnerText);
+            Assert.Contains(WordPartXml.Body(rejected).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Client: Contoso approved");
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        public void CompareKeepsADeletedControlBindingOnlyWhenTheTargetHasItsData(bool targetHasData, bool inChangedParagraph) {
+            const string storeItemId = "{33333333-4444-5555-6666-777777777777}";
+            const string schemaUri = "urn:officeimo:test:client";
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_source_bound_control_{targetHasData}_{inChangedParagraph}.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                AddClientCustomXmlPart(doc, storeItemId, schemaUri, "Alice");
+                doc.AddParagraph("Intro");
+                SdtBlock bound = CreateBoundClientContentControl(storeItemId, schemaUri, "Alice");
+                if (inChangedParagraph) {
+                    // A run control in a paragraph that changes: its source content goes in as a deleted copy.
+                    var run = new SdtRun(bound.SdtProperties!.CloneNode(true), new SdtContentRun(new Run(new Text("Alice"))));
+                    WordPartXml.EditBody(doc, body => body.Append(new Paragraph(new Run(new Text("Client: ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }), run, new Run(new Text(" approved") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))));
+                } else {
+                    WordPartXml.EditBody(doc, body => body.Append(bound));
+                }
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_target_bound_control_{targetHasData}_{inChangedParagraph}.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                if (targetHasData) AddClientCustomXmlPart(doc, storeItemId, schemaUri, "Alice");
+                doc.AddParagraph("Intro");
+                if (inChangedParagraph) doc.AddParagraph("Client: pending approval");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            SdtProperties properties = Assert.Single(WordPartXml.Body(rejected).Descendants<SdtProperties>());
+            Assert.Equal("Client.Name", properties.GetFirstChild<Tag>()!.Val!.Value);
+            DataBinding? binding = properties.GetFirstChild<DataBinding>();
+            if (targetHasData) {
+                Assert.Equal(storeItemId, binding?.StoreItemId?.Value);
+            } else {
+                Assert.Null(binding);
+            }
+        }
+
+        [Fact]
+        public void CompareLeavesCharacterStylesOutOfWordRedlinesWhenRunStyleIdsAreIgnored() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_ignored_run_style.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Alpha beta").CharacterStyleId = "ReviewMark";
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_ignored_run_style.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Alpha gamma").CharacterStyleId = "DraftMark";
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { CompareRunStyleIds = false });
+
+            using (WordDocument compared = WordDocument.Load(outputPath)) {
+                Assert.Empty(WordPartXml.Body(compared).Descendants<RunPropertiesChange>());
+            }
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal("Alpha beta", WordPartXml.Body(rejected).Elements<Paragraph>().First().InnerText);
+            }
+        }
+
+        private static readonly string[] KeptParagraphs = { "First paragraph stays in place", "Second paragraph stays in place", "Third paragraph stays in place" };
+
+        [Fact]
+        public void CompareTracksAnInsertedPictureBeforeAMovedPicture() {
+            string alpha = Path.Combine(_directoryWithImages, "EvotecLogo.png");
+            string beta = Path.Combine(_directoryWithImages, "Kulek.jpg");
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_moved_picture.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Alpha caption for the moved picture").AddImage(alpha, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                foreach (string text in KeptParagraphs) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_moved_picture.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                foreach (string text in KeptParagraphs) doc.AddParagraph(text);
+                doc.AddParagraph("Beta caption for the new picture").AddImage(beta, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                doc.AddParagraph("Alpha caption for the moved picture").AddImage(alpha, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Paragraph[] paragraphs = WordPartXml.Body(rejected).Elements<Paragraph>().Where(paragraph => paragraph.InnerText.Length > 0).ToArray();
+                Assert.Equal(new[] { "Alpha caption for the moved picture" }.Concat(KeptParagraphs), paragraphs.Select(paragraph => paragraph.InnerText));
+                Assert.Single(paragraphs[0].Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.Single(WordPartXml.Body(rejected).Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+            }
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(2, WordPartXml.Body(accepted).Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Count());
+            }
+        }
+
+        [Fact]
+        public void CompareKeepsTheStyleOfADeletedParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_deleted_heading.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Intro");
+                doc.AddParagraph("Old heading").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Body text");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_deleted_heading.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Intro");
+                doc.AddParagraph("Body text");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            WordParagraph heading = Assert.Single(rejected.Paragraphs, paragraph => paragraph.Text == "Old heading");
+            Assert.Equal(WordParagraphStyles.Heading1, heading.Style);
+        }
+
+        private static void AssertResolvedParagraph(string comparedPath, bool accept, string text, string hyperlinkAddress, Func<Run, bool> formattedRun) {
+            byte[] bytes;
+            using (WordDocument document = WordDocument.Load(comparedPath)) {
+                if (accept) document.AcceptRevisions();
+                else document.RejectRevisions();
+                bytes = document.ToBytes();
+            }
+
+            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(bytes), false);
+            var mainPart = package.MainDocumentPart!;
+            Paragraph paragraph = mainPart.Document.Body!.Elements<Paragraph>().First();
+            Assert.Equal(text, paragraph.InnerText);
+            Hyperlink hyperlink = Assert.Single(paragraph.Elements<Hyperlink>(), link => link.Descendants<Text>().Any());
+            Assert.Equal(new Uri(hyperlinkAddress), mainPart.HyperlinkRelationships.Single(relationship => relationship.Id == hyperlink.Id!.Value).Uri);
+            Assert.Contains(paragraph.Descendants<Run>(), run => formattedRun(run));
+        }
+
+        /// <summary>Accepting every change gives the target's paragraph text and rejecting every change the source's.</summary>
         private static void AssertTrackedChangesRoundTrip(string comparedPath, string sourceText, string targetText) {
             using (WordDocument accepted = WordDocument.Load(comparedPath)) {
                 accepted.AcceptRevisions();
-                Assert.Equal(targetText, accepted.Paragraphs[0].Text);
+                Assert.Equal(targetText, WordPartXml.Body(accepted).Elements<Paragraph>().First().InnerText);
             }
 
             using (WordDocument rejected = WordDocument.Load(comparedPath)) {
                 rejected.RejectRevisions();
-                Assert.Equal(sourceText, rejected.Paragraphs[0].Text);
+                Assert.Equal(sourceText, WordPartXml.Body(rejected).Elements<Paragraph>().First().InnerText);
             }
         }
     }

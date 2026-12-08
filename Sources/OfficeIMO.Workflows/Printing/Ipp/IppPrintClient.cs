@@ -7,7 +7,8 @@ namespace OfficeIMO.Workflows;
 /// </summary>
 /// <remarks>
 /// The client speaks IPP/2.0 and falls back to IPP/1.1 when the printer reports that 2.0 is unsupported.
-/// It does not follow HTTP redirects and does not authenticate. A request the printer refuses as busy is sent again after a short wait,
+/// It does not follow HTTP redirects. It answers HTTP authentication challenges through <see cref="IppPrintClientOptions.Authenticator"/>,
+/// sending the request again when its document can be sent again. A request the printer refuses as busy is sent again after a short wait,
 /// a few times, when its document can be sent again. Instances are safe for concurrent use.
 /// </remarks>
 internal sealed class IppPrintClient : IDisposable {
@@ -49,7 +50,7 @@ internal sealed class IppPrintClient : IDisposable {
         PrinterUri = printerUri;
         _printerUri = printerUri.AbsoluteUri;
         if (_printerUri.Length > 1023) throw new ArgumentException("The printer URI is too long.", nameof(printerUri));
-        _transport = new IppHttpTransport(printerUri, handler, disposeHandler);
+        _transport = new IppHttpTransport(printerUri, handler, disposeHandler, _options.Certificates);
     }
 
     /// <summary>The printer URI sent in each request.</summary>
@@ -59,9 +60,16 @@ internal sealed class IppPrintClient : IDisposable {
     internal IReadOnlyList<TimeSpan> BusyRetryDelays { get; set; } = DefaultBusyRetryDelays;
 
     /// <summary>Reads the printer's supported formats, media, finishing options and current state (Get-Printer-Attributes).</summary>
-    public async Task<IppPrinterCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default) {
+    public Task<IppPrinterCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default) =>
+        GetPrinterAttributesAsync(cancellationToken, "all", "media-col-database");
+
+    /// <summary>Reads only the printer's state, reasons, message and whether it accepts jobs (Get-Printer-Attributes).</summary>
+    public Task<IppPrinterCapabilities> GetStatusAsync(CancellationToken cancellationToken = default) =>
+        GetPrinterAttributesAsync(cancellationToken, "printer-state", "printer-state-reasons", "printer-state-message", "printer-is-accepting-jobs");
+
+    private async Task<IppPrinterCapabilities> GetPrinterAttributesAsync(CancellationToken cancellationToken, params string[] attributes) {
         IppMessage request = NewRequest(IppOperation.GetPrinterAttributes);
-        request.Groups[0].Add("requested-attributes", Keywords("all", "media-col-database"));
+        request.Groups[0].Add("requested-attributes", Keywords(attributes));
         IppMessage response = await SendAsync(request, null, null, cancellationToken).ConfigureAwait(false);
         IppAttributeGroup printer = response.FirstGroup(IppGroupTag.Printer)
             ?? throw IppCodec.Malformed("the response has no printer attributes.");
@@ -237,17 +245,33 @@ internal sealed class IppPrintClient : IDisposable {
 
     private async Task<IppMessage> SendAsync(IppMessage request, RequestDocument? document, DeliveryState? state, CancellationToken cancellationToken) {
         Action? bodyStarted = state is null ? null : () => state.BodyStarted = true;
-        int busyAttempts = 0;
+        int busyAttempts = 0, authenticationAttempts = 0;
+        IppAuthenticator? authenticator = _options.Authenticator;
         while (true) {
             if (_useIpp11) {
                 request.VersionMajor = 1;
                 request.VersionMinor = 1;
             }
             request.RequestId = (Interlocked.Increment(ref _requestId) & int.MaxValue) | 1;
-            IppMessage response = await _transport.SendAsync(request, document?.Stream, bodyStarted, _options.Timeout, _options.MaxResponseBytes, cancellationToken).ConfigureAwait(false);
+            bool replayable = document is null || document.CanReplay;
+            IppMessage response;
+            IppChallenge? answered = null;
+            try {
+                response = await _transport.SendAsync(request, document?.Stream, bodyStarted, _options.Timeout, _options.MaxResponseBytes, cancellationToken,
+                    authenticator?.Authorization(_transport.HttpUri, out answered)).ConfigureAwait(false);
+            } catch (IppException error) when (error.AuthenticationRequired) {
+                // A 401 refuses the request before it is applied, so nothing streamed so far can print.
+                if (state is not null) state.BodyStarted = false;
+                string refusal = " Supply credentials through PdfPrinterServiceOptions.Credentials.";
+                if (authenticator is not null && replayable && authenticationAttempts < 3 && authenticator.Accept(error.Challenges, _transport.HttpUri, answered, out refusal)) {
+                    authenticationAttempts++;
+                    document?.Rewind();
+                    continue;
+                }
+                throw new IppException(error.Message + refusal, definitive: true);
+            }
             int status = (ushort)response.Code;
             if (status < 0x0100) return response;
-            bool replayable = document is null || document.CanReplay;
             // A version error rejects the request before any processing, so it can be replayed once with IPP/1.1
             // when the document (if any) can be sent again.
             if (status == StatusVersionNotSupported && !_useIpp11 && replayable) {
@@ -338,8 +362,58 @@ internal static class IppAttributeMapper {
             PwgRasterResolutions = Resolutions(printer["pwg-raster-document-resolution-supported"]),
             PwgRasterTypes = Strings(printer["pwg-raster-document-type-supported"]),
             PwgRasterSheetBack = Text(printer["pwg-raster-document-sheet-back"]),
-            IppVersions = Strings(printer["ipp-versions-supported"])
+            IppVersions = Strings(printer["ipp-versions-supported"]),
+            IsAcceptingJobs = printer["printer-is-accepting-jobs"]?.First is { Tag: IppValueTag.Boolean } accepting ? accepting.Boolean : null,
+            Finishings = Enums(printer["finishings-supported"]).Where(value => value != 3).Distinct().ToArray(),
+            PrintQualities = Enums(printer["print-quality-supported"]).Where(value => value is >= 3 and <= 5).Distinct().ToArray(),
+            MediaTypes = Strings(printer["media-type-supported"]),
+            MarginsSupported = new[] { "left", "right", "top", "bottom" }
+                .Select(side => (IReadOnlyList<int>)Integers(printer["media-" + side + "-margin-supported"])).ToArray(),
+            MediaRanges = MediaRanges(printer),
+            UrfSupported = Strings(printer["urf-supported"]),
+            PclmResolutions = Resolutions(printer["pclm-source-resolution-supported"]),
+            PclmStripHeight = printer["pclm-strip-height-preferred"]?.First is { Tag: IppValueTag.Integer, Integer: > 0 } strip ? strip.Integer : null,
+            PclmBackSide = Text(printer["pclm-raster-back-side"])
         };
+    }
+
+    /// <summary>Custom and roll ranges: media-col-database entries with a range dimension, and custom_min/custom_max and roll_min/roll_max keyword pairs.</summary>
+    private static IReadOnlyList<IppMediaRange> MediaRanges(IppAttributeGroup printer) {
+        var ranges = new List<IppMediaRange>();
+        foreach (IppValue value in printer["media-col-database"]?.Values ?? new List<IppValue>()) {
+            if (value.Members is not { } members || Member(members, "media-size")?.Members is not { } size) continue;
+            (int, int)? x = Span(Member(size, "x-dimension")), y = Span(Member(size, "y-dimension"));
+            if (x is not { } width || y is not { } height || (width.Item1 == width.Item2 && height.Item1 == height.Item2)) continue;
+            bool roll = Member(members, "media-source")?.Text?.IndexOf("roll", StringComparison.Ordinal) >= 0;
+            ranges.Add(new IppMediaRange(width.Item1, width.Item2, height.Item1, height.Item2, roll));
+        }
+        IReadOnlyList<string> keywords = Strings(printer["media-supported"]);
+        foreach (string kind in new[] { "custom", "roll" }) {
+            IppMedia? minimum = KeywordSize(keywords.FirstOrDefault(keyword => keyword.StartsWith(kind + "_min_", StringComparison.Ordinal)));
+            IppMedia? maximum = KeywordSize(keywords.FirstOrDefault(keyword => keyword.StartsWith(kind + "_max_", StringComparison.Ordinal)));
+            if (minimum is null || maximum is null) continue;
+            var range = new IppMediaRange(minimum.Width, maximum.Width, minimum.Height, maximum.Height, kind == "roll");
+            if (!ranges.Contains(range)) ranges.Add(range);
+        }
+        return ranges;
+    }
+
+    private static (int, int)? Span(IppValue? value) => value switch {
+        { Tag: IppValueTag.Integer, Integer: > 0 } => (value.Integer, value.Integer),
+        { Tag: IppValueTag.RangeOfInteger } when value.Integer > 0 && value.Second >= value.Integer => (value.Integer, value.Second),
+        _ => null
+    };
+
+    /// <summary>The dimensions in a PWG self-describing name such as custom_max_8.5x14in, without reordering them.</summary>
+    private static IppMedia? KeywordSize(string? keyword) {
+        if (keyword is null) return null;
+        System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(keyword, @"_(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(mm|in)$",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        if (!match.Success) return null;
+        double scale = match.Groups[3].Value == "mm" ? 100 : 2540;
+        double width = double.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        double height = double.Parse(match.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+        return new IppMedia((int)Math.Round(width * scale), (int)Math.Round(height * scale));
     }
 
     public static IppJobInfo Job(IppAttributeGroup job, int id) {
@@ -365,6 +439,8 @@ internal static class IppAttributeMapper {
         if (job.Orientation is { } orientation) group.Add("orientation-requested", IppValue.OfEnum((int)orientation));
         if (job.PrintScaling is { } scaling) group.Add("print-scaling", IppValue.OfString(IppValueTag.Keyword, scaling));
         if (job.PageRanges is { } ranges) group.Add("page-ranges", ranges.Select(range => IppValue.OfRange(range.First, range.Last)).ToArray());
+        if (job.Finishings is { } finishings) group.Add("finishings", finishings.Select(IppValue.OfEnum).ToArray());
+        if (job.PrintQuality is { } quality) group.Add("print-quality", IppValue.OfEnum(quality));
         if (job.Resolution is { } resolution) group.Add("printer-resolution", IppValue.OfResolution(resolution.CrossFeed, resolution.Feed, (byte)resolution.Units));
         if (group.Attributes.Count > 0) request.Groups.Add(group);
     }
@@ -439,6 +515,12 @@ internal static class IppAttributeMapper {
     private static int? Integer(IppValue? value) => value is { Tag: IppValueTag.Integer } ? value.Integer : null;
 
     private static string? Text(IppAttribute? attribute) => attribute?.Values.FirstOrDefault(value => value.Text is not null)?.Text;
+
+    private static IReadOnlyList<int> Enums(IppAttribute? attribute) =>
+        attribute is null ? Array.Empty<int>() : attribute.Values.Where(value => value.Tag == IppValueTag.Enum).Select(value => value.Integer).ToArray();
+
+    private static IReadOnlyList<int> Integers(IppAttribute? attribute) =>
+        attribute is null ? Array.Empty<int>() : attribute.Values.Where(value => value.Tag == IppValueTag.Integer).Select(value => value.Integer).ToArray();
 
     private static IReadOnlyList<string> Strings(IppAttribute? attribute) =>
         attribute is null ? Array.Empty<string>() : attribute.Values.Where(value => value.Text is not null).Select(value => value.Text!).ToArray();

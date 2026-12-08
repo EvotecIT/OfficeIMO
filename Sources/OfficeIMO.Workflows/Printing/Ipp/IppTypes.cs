@@ -140,7 +140,30 @@ internal sealed class IppPrinterCapabilities {
     public string? PwgRasterSheetBack { get; init; }
     /// <summary>ipp-versions-supported.</summary>
     public IReadOnlyList<string> IppVersions { get; init; } = Array.Empty<string>();
+    /// <summary>printer-is-accepting-jobs, when reported.</summary>
+    public bool? IsAcceptingJobs { get; init; }
+    /// <summary>finishings-supported enum values, excluding none (3).</summary>
+    public IReadOnlyList<int> Finishings { get; init; } = Array.Empty<int>();
+    /// <summary>print-quality-supported enum values: 3 draft, 4 normal, 5 high.</summary>
+    public IReadOnlyList<int> PrintQualities { get; init; } = Array.Empty<int>();
+    /// <summary>media-type-supported keywords, such as stationery or photographic-glossy.</summary>
+    public IReadOnlyList<string> MediaTypes { get; init; } = Array.Empty<string>();
+    /// <summary>media-left/right/top/bottom-margin-supported, in hundredths of a millimetre, in that order.</summary>
+    public IReadOnlyList<IReadOnlyList<int>> MarginsSupported { get; init; } = Array.Empty<IReadOnlyList<int>>();
+    /// <summary>Custom and roll size ranges from media-col-database and the custom_ and roll_ media keywords.</summary>
+    public IReadOnlyList<IppMediaRange> MediaRanges { get; init; } = Array.Empty<IppMediaRange>();
+    /// <summary>urf-supported keywords for image/urf jobs, such as W8, SRGB24, RS300-600 and DM1.</summary>
+    public IReadOnlyList<string> UrfSupported { get; init; } = Array.Empty<string>();
+    /// <summary>pclm-source-resolution-supported, for application/PCLm jobs.</summary>
+    public IReadOnlyList<IppResolution> PclmResolutions { get; init; } = Array.Empty<IppResolution>();
+    /// <summary>pclm-strip-height-preferred.</summary>
+    public int? PclmStripHeight { get; init; }
+    /// <summary>pclm-raster-back-side: how back sides of two-sided PCLm jobs must be oriented.</summary>
+    public string? PclmBackSide { get; init; }
 }
+
+/// <summary>A range of media sizes in hundredths of a millimetre.</summary>
+internal sealed record IppMediaRange(int MinimumWidth, int MaximumWidth, int MinimumHeight, int MaximumHeight, bool IsRoll);
 
 /// <summary>Job attributes for Print-Job and Validate-Job. Unset values keep the printer defaults.</summary>
 internal sealed class IppJobOptions {
@@ -164,6 +187,10 @@ internal sealed class IppJobOptions {
     public IReadOnlyList<IppPageRange>? PageRanges { get; set; }
     /// <summary>printer-resolution.</summary>
     public IppResolution? Resolution { get; set; }
+    /// <summary>finishings enum values.</summary>
+    public IReadOnlyList<int>? Finishings { get; set; }
+    /// <summary>print-quality: 3 draft, 4 normal, 5 high.</summary>
+    public int? PrintQuality { get; set; }
     /// <summary>ipp-attribute-fidelity: true makes the printer reject the job instead of ignoring unsupported attributes.</summary>
     public bool AttributeFidelity { get; set; }
 
@@ -198,6 +225,12 @@ internal sealed class IppJobOptions {
             }
             copy.PageRanges = ranges;
         }
+        if (copy.Finishings is not null) {
+            int[] finishings = copy.Finishings.ToArray();
+            if (finishings.Length is 0 or > 32 || finishings.Any(value => value < 3)) throw new ArgumentException("Finishings must hold 1 to 32 enum values.", nameof(Finishings));
+            copy.Finishings = finishings;
+        }
+        if (copy.PrintQuality is not null and not (3 or 4 or 5)) throw new ArgumentOutOfRangeException(nameof(PrintQuality));
         if (copy.Resolution is { } resolution && (resolution.CrossFeed <= 0 || resolution.Feed <= 0 || !OfficeRuntimeCompatibility.IsDefined(resolution.Units)))
             throw new ArgumentOutOfRangeException(nameof(Resolution));
         return copy;
@@ -243,6 +276,10 @@ internal sealed class IppPrintClientOptions {
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(5);
     /// <summary>Largest response accepted from the printer, in bytes. Defaults to 8 MiB.</summary>
     public int MaxResponseBytes { get; set; } = 8 * 1024 * 1024;
+    /// <summary>Answers authentication challenges; null leaves them unanswered.</summary>
+    public IppAuthenticator? Authenticator { get; set; }
+    /// <summary>The certificate check the HTTP handler uses, so a refused certificate's fingerprint can be reported.</summary>
+    public IppCertificateCheck? Certificates { get; set; }
 
     internal IppPrintClientOptions Snapshot() {
         if (Timeout <= TimeSpan.Zero && Timeout != System.Threading.Timeout.InfiniteTimeSpan) throw new ArgumentOutOfRangeException(nameof(Timeout));

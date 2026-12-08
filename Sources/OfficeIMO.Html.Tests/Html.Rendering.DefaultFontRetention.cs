@@ -32,7 +32,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse("<p style='margin:0;font:20px Arial'>AA</p>");
 
         HtmlRenderDocument raw = HtmlRenderEngine.Render(source, options);
-        HtmlPdfRenderRequestResult converted = source.RenderToPdfResult(
+        HtmlPdfRenderRequestResult converted = source.ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         HtmlRenderText rawText = Assert.Single(raw.Pages[0].Visuals.OfType<HtmlRenderText>());
         HtmlRenderText pdfText = Assert.Single(converted.RenderResult!.Document.Pages[0].Visuals.OfType<HtmlRenderText>());
@@ -141,7 +141,7 @@ public sealed partial class HtmlRenderingTests {
                 FontFamily = family, DefaultFontFamily = alias, AllowSystemFontFallback = false,
                 Margins = HtmlRenderMargins.All(0D), ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
             };
-            return HtmlConversionDocument.Parse("<p style='margin:0'>" + text + "</p>").RenderToPdfResult(
+            return HtmlConversionDocument.Parse("<p style='margin:0'>" + text + "</p>").ToPdf(
                 HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         }
 

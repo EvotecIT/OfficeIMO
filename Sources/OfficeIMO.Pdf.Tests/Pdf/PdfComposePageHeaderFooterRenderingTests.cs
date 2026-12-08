@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests.Pdf {
                 });
                 c.Page(page => {
                     page.Header(header => header.Alignment(OfficeAlignment.Left).Text("Section B {page}/{pages}"));
-                    page.Footer(footer => footer.PageNumberWithTotal());
+                    page.Footer(footer => footer.PageNumber(includeTotal: true));
                     page.Content(content =>
                         content.Column(column =>
                             column.Item().Paragraph(p => p.AddText("Second page content."))));

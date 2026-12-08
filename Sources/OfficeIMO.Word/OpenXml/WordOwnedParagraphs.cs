@@ -50,7 +50,7 @@ internal static class WordOwnedParagraphs {
     }
 
     // Page galleries and simple running stories use flat marker runs. Project their field
-    // paragraphs without opening the SDK package.
+    // paragraphs straight from the owned tree.
     internal static List<WordParagraph> ProjectFlatFieldParagraphs(WordDocument document, OfficeXmlNode content) {
         var paragraphs = new List<WordParagraph>();
         foreach (OfficeXmlNode paragraph in content.Children(W, "p")) {
@@ -221,8 +221,8 @@ internal static class WordOwnedParagraphs {
     }
 
     /// <summary>
-    /// Appends a paragraph to the body before its final section properties, as <see cref="WordDocument.AddParagraph(string)"/>
-    /// does on the SDK path: <c>w:pPr</c> first, then a run with the text when there is text.
+    /// Appends a paragraph to the body before its final section properties, with the shape
+    /// <see cref="WordDocument.AddParagraph(string)"/> writes: <c>w:pPr</c> first, then a run with the text when there is text.
     /// </summary>
     internal static WordParagraph AddParagraph(WordDocument document, WordPackageModel model, bool withRun) {
         WordOwnedEdits.PrepareBodyEdit(model);

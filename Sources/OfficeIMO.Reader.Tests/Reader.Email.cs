@@ -251,7 +251,7 @@ public sealed class ReaderEmailTests {
             Format = EmailFileFormat.OutlookMsg,
             Subject = "RTF body"
         };
-        document.Body.Rtf = rtf.ToRtf();
+        document.Body.Rtf = rtf.ToRtf().Value;
         byte[] bytes = new EmailDocumentWriter().ToBytes(document, EmailFileFormat.OutlookMsg);
 
         ReaderChunk[] chunks = reader.Enumerate(bytes, "rtf-body.msg").ToArray();

@@ -6,7 +6,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Excel.Utilities;
 
 internal static partial class ExcelPackageUtilities {
-    /// <summary>Resolves the actual workbook carrier instead of assuming the SDK retained its original part name.</summary>
+    /// <summary>Resolves the actual workbook carrier instead of assuming the original workbook part name.</summary>
     internal static string? GetWorkbookPartName(ZipArchive archive) => ReadRootParts(archive).Workbook;
 
     private static (string? Workbook, string? App, string? Core) ReadRootParts(ZipArchive archive, long maxCharactersInPart = 0) {
@@ -18,7 +18,12 @@ internal static partial class ExcelPackageUtilities {
             DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
             MaxCharactersInDocument = maxCharactersInPart > 0 ? Math.Min(maxCharactersInPart, MaximumContentTypesEntryBytes) : MaximumContentTypesEntryBytes
         });
-        XElement? root = XDocument.Load(reader).Root;
+        XElement? root;
+        try {
+            root = XDocument.Load(reader).Root;
+        } catch (Exception ex) when (ExcelPackagePartFailure.Record(ex, "/_rels/.rels")) {
+            throw;
+        }
         return (FindRootPart(archive, root, "/officeDocument"), FindRootPart(archive, root, "/extended-properties"),
             FindRootPart(archive, root, "/metadata/core-properties"));
     }

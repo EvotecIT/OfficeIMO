@@ -435,7 +435,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode scheme = ImageExportColorScheme(workbookPart);
             int seriesOrder = 0;
             // Series of the chart groups under the plot area, the ones the chart data reader returns; a c:ser inside
-            // extension content was an unknown element to the SDK and never matched.
+            // extension content is not a series of the chart and never matches.
             foreach (OfficeXmlNode series in plotArea.Descendants(C, "ser")
                          .Where(item => item.Parent.Parent == plotArea && IsImageExportSeriesElement(item))
                          .OrderBy(item => item.Parent.Is(C, "bubbleChart")

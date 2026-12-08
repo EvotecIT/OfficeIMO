@@ -1748,7 +1748,7 @@ namespace OfficeIMO.Word.Markdown {
 
         /// <summary>Whether the element has any child, an XML comment or processing instruction included, as the model counts them.</summary>
         private static bool HasChildrenIncludingMarkup(OfficeXmlNode element) =>
-            element.Exists && WordConverterNodes.FirstChildIncludingMarkup(element).Exists;
+            element.Exists && (WordConverterNodes.FirstChildIncludingMarkup(element).Exists || WordConverterNodes.HasMarkupInside(element));
 
         private static bool HasAuthoredTableBorders(WordTable table) {
             OfficeXmlNode tableProperties = table.PropertiesNode();

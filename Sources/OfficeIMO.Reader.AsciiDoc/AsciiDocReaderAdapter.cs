@@ -15,7 +15,7 @@ internal static class AsciiDocReaderAdapter {
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(path, reader.MaxInputBytes);
         cancellationToken.ThrowIfCancellationRequested();
-        AsciiDocDocument document = AsciiDocDocument.Load(path, ReaderAsciiDocOptionsCloner.Clone(asciiDocOptions).ParseOptions, null, cancellationToken);
+        AsciiDocDocument document = AsciiDocDocument.Load(path, ReaderAsciiDocOptionsCloner.Clone(asciiDocOptions).ParseOptions, null, cancellationToken).Document;
         var result = new AsciiDocParseResult(document, document.Diagnostics);
         return ReadAsciiDocResult(result, path, reader, asciiDocOptions, cancellationToken);
     }
@@ -34,7 +34,7 @@ internal static class AsciiDocReaderAdapter {
         ReaderAsciiDocOptions adapter = ReaderAsciiDocOptionsCloner.Clone(asciiDocOptions);
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, reader.MaxInputBytes, cancellationToken, out bool ownsStream);
         try {
-            AsciiDocDocument document = AsciiDocDocument.Load(parseStream, adapter.ParseOptions, null, cancellationToken);
+            AsciiDocDocument document = AsciiDocDocument.Load(parseStream, adapter.ParseOptions, null, cancellationToken).Document;
             var result = new AsciiDocParseResult(document, document.Diagnostics);
             string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "document.adoc" : sourceName!.Trim();
             return ReadAsciiDocResult(result, logicalName, reader, adapter, cancellationToken).ToArray();
