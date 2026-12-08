@@ -13,16 +13,17 @@ public sealed partial class PdfDocument {
     public PdfRepairReport RepairReport => GetReadSnapshot().Document.RepairReport;
 
     /// <summary>Extracts page text through the document's bounded read pipeline.</summary>
-    public string ExtractText(CancellationToken cancellationToken = default) =>
-        GetReadSnapshot(cancellationToken: cancellationToken).Document.ExtractText(cancellationToken);
+    /// <param name="options">Layout options. When supplied, text follows column-aware reading order with these margins,
+    /// gutters and page bands; when null, text follows the page content order.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    public string ExtractText(PdfTextLayoutOptions? options = null, CancellationToken cancellationToken = default) {
+        PdfReadDocument document = GetReadSnapshot(cancellationToken: cancellationToken).Document;
+        return options is null ? document.ExtractText(cancellationToken) : document.ExtractTextWithColumns(options);
+    }
 
     /// <summary>Extracts Markdown text from the bounded logical reading model.</summary>
     public string ExtractMarkdown(PdfLogicalMarkdownOptions? options = null, CancellationToken cancellationToken = default) =>
         Read(cancellationToken: cancellationToken).ExtractMarkdown(options);
-
-    /// <summary>Extracts text with column-aware reading order.</summary>
-    public string ExtractTextWithColumns(PdfTextLayoutOptions? options = null) =>
-        GetReadSnapshot().Document.ExtractTextWithColumns(options);
 
     /// <summary>Extracts structured pages with paragraphs, lists, headings and tables.</summary>
     public IReadOnlyList<PdfStructuredPage> ExtractStructuredPages(PdfTextLayoutOptions? options = null) =>

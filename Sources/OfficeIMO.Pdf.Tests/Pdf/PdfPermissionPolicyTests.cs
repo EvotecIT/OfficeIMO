@@ -477,7 +477,7 @@ public class PdfPermissionPolicyTests {
         PdfDocument moved = PdfDocument.Load(source, options).Pages.Move(1, 3);
         PdfDocument rotated = PdfDocument.Load(source, options).Pages.Rotate(90, 1);
         PdfDocument boxed = PdfDocument.Load(source, options).Pages.SetCropBox(10, 10, 300, 500, 1);
-        PdfDocument reordered = PdfDocument.Load(source, options).Pages.Reorder(3, 2, 1);
+        PdfDocument reordered = PdfDocument.Load(source, options).Pages.Reorder(3, 2, 1).ToDocument();
         PdfDocument duplicated = PdfDocument.Load(source, options).Pages.Duplicate(2);
 
         Assert.Equal(2, deleted.Inspect().PageCount);

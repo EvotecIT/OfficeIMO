@@ -193,7 +193,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
     public void ReorderRetainsCatalogStructureOwnershipInheritanceAndObjectMapping() {
         byte[] source = CreateTaggedSource(); var before = PdfReadDocument.Open(source);
         PdfDocument document = PdfDocument.Load(source);
-        var result = document.Pages.ReorderWithMapping(2, 1);
+        var result = document.Pages.Reorder(2, 1);
         var after = PdfReadDocument.Open(result.Bytes);
         Assert.Equal(source, document.ToBytes());
         Assert.Equal(after.Pages[0].ObjectNumber, result.ObjectNumberMap[before.Pages[1].ObjectNumber]);
@@ -240,7 +240,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf");
         PdfDocument source = PdfDocument.Load(path);
         Assert.True(source.Inspect().HasTaggedContent);
-        foreach (PdfDocument output in new[] { source.Pages.Reorder(1), source.Pages.Extract(1), source.Pages.Duplicate(1) }) {
+        foreach (PdfDocument output in new[] { source.Pages.Reorder(1).ToDocument(), source.Pages.Extract(1), source.Pages.Duplicate(1) }) {
             Assert.True(output.Inspect().HasTaggedContent);
             using var independent = UglyToad.PdfPig.PdfDocument.Open(output.ToBytes());
             Assert.Equal(output.Inspect().PageCount, independent.NumberOfPages);

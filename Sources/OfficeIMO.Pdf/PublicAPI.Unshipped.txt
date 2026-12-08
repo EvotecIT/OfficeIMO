@@ -826,7 +826,6 @@ OfficeIMO.Pdf.PdfDocumentPages.ApplyAttributes(System.Collections.Generic.IReadO
 OfficeIMO.Pdf.PdfDocumentPages.BookmarkPageRanges(System.Collections.Generic.IReadOnlyList<string!>! bookmarkTitles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfBookmarkPageRange!>!
 OfficeIMO.Pdf.PdfDocumentPages.BookmarkPageRanges(int level, System.Collections.Generic.IReadOnlyList<string!>! bookmarkTitles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfBookmarkPageRange!>!
 OfficeIMO.Pdf.PdfDocumentPages.CropAndTranslate(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocumentPages.ReorderWithMapping(OfficeIMO.Pdf.PdfPageSelection! order, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageRewriteResult!
 OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageSize pageSize, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentPages.SetArtBox(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentPages.SetBleedBox(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
@@ -3205,3 +3204,21 @@ OfficeIMO.Pdf.PdfPageCanvas.CheckBox(string! name, bool isChecked, OfficeIMO.Off
 *REMOVED*OfficeIMO.Pdf.PdfPageCanvas.CheckBox(string! name, bool isChecked, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! checkedValueName = "Yes", OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfPageCanvas!
 *REMOVED*OfficeIMO.Pdf.PdfPageCanvas.CheckBoxWithExportValue(string! name, bool isChecked, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! checkedValueName, string! exportValue, OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfPageCanvas!
 static OfficeIMO.Pdf.PdfWatermarkOptions.FromImage(byte[]! imageBytes) -> OfficeIMO.Pdf.PdfWatermarkOptions!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.ReorderWithMapping(params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfPageRewriteResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.ExtractText(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.ExtractTextWithColumns(OfficeIMO.Pdf.PdfTextLayoutOptions? options = null) -> string!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(string! pageRanges, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(string! pageRanges) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.Pdf.PdfPageSelection! selection, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.ExtractText(OfficeIMO.Pdf.PdfTextLayoutOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfPageRewriteResult!
+OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfPageRewriteResult!
+OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfPageRewriteResult!
+OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.Pdf.PdfPageSelection! selection, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfPageRewriteResult!
+OfficeIMO.Pdf.PdfDocumentPages.Reorder(params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfPageRewriteResult!
+OfficeIMO.Pdf.PdfDocumentPages.Reorder(string! pageRanges) -> OfficeIMO.Pdf.PdfPageRewriteResult!
+OfficeIMO.Pdf.PdfDocumentPages.Reorder(string! pageRanges, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfPageRewriteResult!

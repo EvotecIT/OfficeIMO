@@ -21,7 +21,7 @@ internal sealed partial class BrowserPdfToolService {
             PdfToolKind.Split => Split(request),
             PdfToolKind.Extract => TransformPages(request, "extracted", static (document, selector, _) => document.Pages.Extract(selector)),
             PdfToolKind.Delete => TransformPages(request, "pages-removed", static (document, selector, _) => document.Pages.Delete(selector)),
-            PdfToolKind.Reorder => TransformPages(request, "reordered", static (document, selector, _) => document.Pages.Reorder(selector)),
+            PdfToolKind.Reorder => TransformPages(request, "reordered", static (document, selector, _) => document.Pages.Reorder(selector).ToDocument()),
             PdfToolKind.Rotate => TransformPages(request, "rotated", static (document, selector, operation) => document.Pages.Rotate(operation.RotationDegrees, selector)),
             PdfToolKind.Optimize => Optimize(request),
             PdfToolKind.Protect => Protect(request),
