@@ -89,7 +89,7 @@ public static class EmailStoreItemReader {
                     includeAssociatedItems: EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeAssociatedItems,
                     includeOrphanedItems: EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeOrphanedItems,
                     maxItems: probeLimit), cancellationToken)
-                : session.Search(query, cancellationToken).Select(result => result.Reference);
+                : session.Search(query, cancellationToken).Results.Select(result => result.Reference);
 
             var cursor = new EmailDocumentProjectionCursor();
             int diagnosticCursor = session.Diagnostics.Count;

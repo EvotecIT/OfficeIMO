@@ -18,8 +18,11 @@ public sealed class EmailStoreSearchReport {
 }
 
 public sealed partial class EmailStoreSession {
-    /// <summary>Searches lightweight summaries and reports scan/result limits. Use content search for durable resumable batches.</summary>
-    public EmailStoreSearchReport SearchWithReport(EmailStoreQuery query, CancellationToken cancellationToken = default) {
+    /// <summary>
+    /// Searches bounded lightweight summaries without materializing message bodies, recipients, or attachments,
+    /// and reports whether the scan or result limit stopped the search. Use content search for durable resumable batches.
+    /// </summary>
+    public EmailStoreSearchReport Search(EmailStoreQuery query, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(query);
         ThrowIfDisposed();
         var enumeration = new EmailStoreEnumerationOptions(query.FolderId, query.IncludeDescendants,

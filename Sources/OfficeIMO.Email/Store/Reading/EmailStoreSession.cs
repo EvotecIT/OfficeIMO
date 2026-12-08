@@ -158,29 +158,6 @@ public sealed partial class EmailStoreSession : IDisposable {
     }
 
     /// <summary>
-    /// Searches bounded lightweight summaries without materializing message bodies, recipients, or attachments.
-    /// </summary>
-    public IEnumerable<EmailStoreSearchResult> Search(EmailStoreQuery query,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(query);
-        ThrowIfDisposed();
-        var enumeration = new EmailStoreEnumerationOptions(
-            query.FolderId,
-            query.IncludeDescendants,
-            query.IncludeAssociatedItems,
-            query.IncludeOrphanedItems,
-            query.MaxItemsScanned);
-        int resultCount = 0;
-        foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            EmailStoreItemSummary summary = ReadSummary(reference, cancellationToken);
-            if (!Matches(query, summary)) continue;
-            yield return new EmailStoreSearchResult(reference, summary);
-            if (++resultCount >= query.MaxResults) yield break;
-        }
-    }
-
-    /// <summary>
     /// Materializes the configured store scope as a compatibility convenience. Attachment payloads are omitted
     /// when <see cref="EmailStoreReaderOptions.RetainAttachmentContent"/> is false; use selective session reads for
     /// deferred attachment streams.
