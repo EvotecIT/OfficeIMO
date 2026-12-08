@@ -112,7 +112,11 @@ public static class ZipArchiveRecovery {
                         // The writer checks the path before it writes or registers anything, so a refused path does not
                         // affect later members.
                         if (member.IsDirectory) writer.AddDirectory(member.Path, member.Time);
-                        else writer.AddFile(member.Path, member.Content!, member.Time);
+                        else {
+                            // The stream overload observes cancellation while a large member is recompressed.
+                            using var content = new MemoryStream(member.Content!, writable: false);
+                            writer.AddFile(member.Path, content, member.Time, cancellationToken);
+                        }
                         names.Add(member.Path);
                     } catch (Exception error) when (error is ArgumentException or InvalidDataException) {
                         reason = error.Message;
@@ -182,6 +186,9 @@ public static class ZipArchiveRecovery {
                 out bool exceeded, token);
             // Charge the inflate work even for rejected candidates, so crafted streams cannot decode without limit.
             budget.Charge(0, consumed + produced);
+            // Every decoded byte counts toward MaxExpandedBytes, accepted or not, so rejected candidates cannot decode
+            // the same allowance again. Later candidates see a smaller allowance and are skipped once it is used up.
+            expanded += produced;
             if (!measured) return exceeded ? "The member exceeds the entry or expansion limit." : "The Deflate data is invalid or truncated.";
             if (!descriptor && (consumed != packed || produced != plain)) return "The Deflate data does not match the declared sizes.";
         } else {
@@ -189,6 +196,7 @@ public static class ZipArchiveRecovery {
             if (packed > length - payload) return "The stored data is truncated.";
             if (plain > remaining) return "The member exceeds the entry or expansion limit.";
             consumed = produced = packed;
+            expanded += produced;
         }
         if (produced > int.MaxValue - 64) return "The member is too large to recover in memory.";
         budget.Charge(produced, method == 8 ? 0 : consumed);
@@ -202,7 +210,6 @@ public static class ZipArchiveRecovery {
         } else if (actual != crc) {
             return "The member's CRC-32 does not match its data.";
         }
-        expanded += produced;
         bool directory = path.EndsWith("/", StringComparison.Ordinal);
         if (directory && produced != 0) return "A directory member has content.";
         member = new Member {

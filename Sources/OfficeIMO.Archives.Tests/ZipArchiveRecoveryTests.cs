@@ -92,6 +92,20 @@ public sealed class ZipArchiveRecoveryTests {
     }
 
     [Fact]
+    public void RejectedCandidatesCountTowardTheExpansionLimit() {
+        byte[] zip = Archive(descriptors: false);
+        zip[LocalHeader(zip, "docs/first.txt") + 14] ^= 0xFF;
+        long limit = Text("second").Length + Text("third").Length;
+
+        var repaired = new MemoryStream();
+        ZipRecoveryReport report = ZipArchiveRecovery.Recover(new MemoryStream(zip), repaired,
+            new ArchiveExtractionOptions { MaxExpandedBytes = limit });
+
+        // The rejected first member used part of the allowance, so the third no longer fits.
+        Assert.Equal(new[] { "docs", "docs/second.txt" }, report.Members.Select(member => member.Path));
+    }
+
+    [Fact]
     public void RecoveryStopsAtTheEntryCountLimit() {
         byte[] zip = Archive(descriptors: false);
         Assert.Throws<OfficeInspectionResourceLimitException>(() =>
