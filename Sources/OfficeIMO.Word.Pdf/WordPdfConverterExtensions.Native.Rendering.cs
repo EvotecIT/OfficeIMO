@@ -254,7 +254,7 @@ namespace OfficeIMO.Word.Pdf {
             if (!needsAnchorLine && marker == null &&
                 paragraphFootnoteNumbers.Count == 0 &&
                 IsNativeHorizontalRuleParagraph(paragraph, runs, renderContent) &&
-                CreateNativeHorizontalRuleStyle(paragraph, style) is { } horizontalRuleStyle) {
+                CreateNativeHorizontalRuleStyle(paragraph, style, nativeDefaults, nativeFontMap) is { } horizontalRuleStyle) {
                 RecordNativeParagraphBarTabDiagnostics(paragraph, options, "horizontal-rule paragraph", omitted: true);
                 pdf.HR(style: horizontalRuleStyle);
                 return;

@@ -98,17 +98,23 @@ namespace OfficeIMO.Word.Pdf {
             return HasNativeOnlyBottomParagraphBorder(GetNativeEffectiveParagraphBorders(paragraph));
         }
 
-        private static PdfCore.PdfHorizontalRuleStyle? CreateNativeHorizontalRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
+        // An empty paragraph with only a bottom border keeps the line of its paragraph mark: the border is drawn
+        // below that line, its border space away, and the paragraph spacing follows the border.
+        private static PdfCore.PdfHorizontalRuleStyle? CreateNativeHorizontalRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle,
+            NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
             if (!HasNativeBorder(borders.Bottom.Style)) {
                 return null;
             }
 
+            double markLine = ShouldRenderNativeEmptyParagraphLineBox(paragraph)
+                ? MeasureNativeEmptyParagraphLineHeight(paragraph, nativeDefaults, nativeFontMap)
+                : 0D;
             return new PdfCore.PdfHorizontalRuleStyle {
                 Thickness = global::OfficeIMO.OfficeLength.Points((borders.Bottom.Size ?? 4U) / 8D),
                 Color = ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
-                SpacingBefore = paragraphStyle.SpacingBefore,
-                SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? (borders.Bottom.Space ?? 6U)),
+                SpacingBefore = global::OfficeIMO.OfficeLength.Points(paragraphStyle.SpacingBefore.ToPoints() + markLine + (borders.Bottom.Space ?? 0D)),
+                SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter),
                 KeepWithNext = paragraphStyle.KeepWithNext
             };
         }
