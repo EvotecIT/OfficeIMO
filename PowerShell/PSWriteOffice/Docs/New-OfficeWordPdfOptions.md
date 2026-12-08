@@ -253,7 +253,7 @@ Accept wildcard characters: False
 ```
 
 ### -Markup
-How comments and tracked changes appear: AllMarkup (default) draws Word's markup pane with comment balloons and change bars, Inline shows revisions in the text without the pane, Final shows the document with revisions applied and comments left out.
+How comments and tracked changes appear: AllMarkup (default) draws Word's markup pane with comment balloons for comments on body text (comments in headers, footers and notes are left out) and change bars, Inline shows revisions in the text without the pane, Final shows the document with revisions applied and comments left out.
 
 ```yaml
 Type: WordPdfMarkupView
