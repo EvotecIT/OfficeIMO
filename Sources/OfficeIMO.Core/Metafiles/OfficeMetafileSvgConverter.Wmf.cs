@@ -228,6 +228,7 @@ internal static partial class OfficeMetafileSvgConverter {
         if (end - offset < 18) return new MetafileFont { Height = 12 };
         var font = new MetafileFont {
             Height = ReadInt16(data, offset),
+            Width = ReadInt16(data, offset + 2),
             Escapement = ReadInt16(data, offset + 4),
             Weight = ReadInt16(data, offset + 8),
             Italic = data[offset + 10] != 0,
@@ -247,13 +248,15 @@ internal static partial class OfficeMetafileSvgConverter {
         int count = ReadInt16(data, parameters + 4);
         int options = ReadUInt16(data, parameters + 6);
         int position = parameters + 8;
+        (double Left, double Top, double Right, double Bottom)? clip = null;
         if ((options & 0x0006) != 0) {
-            if ((options & 0x0002) != 0) {
-                double left = ReadInt16(data, position), top = ReadInt16(data, position + 2);
-                double right = ReadInt16(data, position + 4), bottom = ReadInt16(data, position + 6);
-                if (right > left && bottom > top) {
+            double left = ReadInt16(data, position), top = ReadInt16(data, position + 2);
+            double right = ReadInt16(data, position + 4), bottom = ReadInt16(data, position + 6);
+            if (right > left && bottom > top) {
+                if ((options & 0x0002) != 0) {
                     FillRectangle(canvas, MappedRectanglePath(canvas, left, top, right, bottom), canvas.State.BackgroundColor);
                 }
+                if ((options & 0x0004) != 0) clip = (left, top, right, bottom);
             }
             position += 8;
         }
@@ -266,7 +269,7 @@ internal static partial class OfficeMetafileSvgConverter {
             advances = new List<double>(count);
             for (int index = 0; index < count; index++) advances.Add(ReadInt16(data, advancesOffset + index * 2));
         }
-        DrawText(canvas, x, y, text, advances);
+        DrawClippedText(canvas, x, y, text, advances, clip);
     }
 
     private static void PlayWmfBitmap(SvgCanvas canvas, byte[] data, int offset, int size, int function) {

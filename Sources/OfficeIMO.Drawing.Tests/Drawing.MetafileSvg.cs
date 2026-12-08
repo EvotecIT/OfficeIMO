@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
@@ -74,39 +75,12 @@ public partial class DrawingTests {
 
     [Fact]
     public void MetafileSvgConverterCarriesDecodableBitmapsAsPngAndLeavesOthersOut() {
-        // A 2x1 24-bit bottom-up DIB: one red and one blue pixel, rows padded to four bytes.
-        byte[] info = new byte[40];
-        WriteInt32LittleEndian(info, 0, 40);
-        WriteInt32LittleEndian(info, 4, 2);
-        WriteInt32LittleEndian(info, 8, 1);
-        WriteUInt16LittleEndian(info, 12, 1);
-        WriteUInt16LittleEndian(info, 14, 24);
-        byte[] bits = { 0, 0, 255, 255, 0, 0, 0, 0 };
-        byte[] unreadableBits = { 1, 2, 3 };
-
-        string Convert(byte[] pixels) {
-            var record = new byte[80 + info.Length + pixels.Length];
-            WriteInt32LittleEndian(record, 0, 81);                       // EMR_STRETCHDIBITS
-            WriteInt32LittleEndian(record, 4, record.Length);
-            WriteInt32LittleEndian(record, 24, 10);                      // destination x, y
-            WriteInt32LittleEndian(record, 28, 10);
-            WriteInt32LittleEndian(record, 40, 2);                       // source width, height
-            WriteInt32LittleEndian(record, 44, 1);
-            WriteInt32LittleEndian(record, 48, 80);                      // header offset and size
-            WriteInt32LittleEndian(record, 52, info.Length);
-            WriteInt32LittleEndian(record, 56, 80 + info.Length);        // bits offset and size
-            WriteInt32LittleEndian(record, 60, pixels.Length);
-            WriteInt32LittleEndian(record, 68, 0x00CC0020);              // SRCCOPY
-            WriteInt32LittleEndian(record, 72, 20);                      // destination width, height
-            WriteInt32LittleEndian(record, 76, 10);
-            Buffer.BlockCopy(info, 0, record, 80, info.Length);
-            Buffer.BlockCopy(pixels, 0, record, 80 + info.Length, pixels.Length);
-            return OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { record }), out byte[] svg)
+        static string Convert(byte[]? pixels) =>
+            OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { StretchDibRecord(10, 10, 20, 10, pixels) }), out byte[] svg)
                 ? Encoding.UTF8.GetString(svg) : string.Empty;
-        }
 
-        Assert.Contains("data:image/png;base64,", Convert(bits));
-        Assert.DoesNotContain("data:image", Convert(unreadableBits));
+        Assert.Contains("data:image/png;base64,", Convert(null));
+        Assert.DoesNotContain("data:image", Convert(new byte[] { 1, 2, 3 }));
     }
 
     [Fact]
@@ -195,9 +169,128 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void MetafileSvgConverterClipsAPathWithTheSelectedPolygonFillMode() {
+        string Clip(int fillMode) {
+            var records = new List<byte[]> {
+                EmfRecord(19, fillMode),                        // SETPOLYFILLMODE
+                EmfRecord(59),                                  // BEGINPATH
+                EmfRecord(43, 0, 0, 100, 100),                  // RECTANGLE
+                EmfRecord(43, 25, 25, 75, 75),                  // RECTANGLE with the same winding
+                EmfRecord(60),                                  // ENDPATH
+                EmfRecord(67, 5),                               // SELECTCLIPPATH RGN_COPY
+                EmfRecord(43, 0, 0, 100, 100)                   // RECTANGLE
+            };
+            Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg));
+            XElement clip = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "clipPath"));
+            return (string?)clip.Element(SvgNamespace + "path")!.Attribute("clip-rule") ?? "nonzero";
+        }
+
+        Assert.Equal("evenodd", Clip(1));                       // ALTERNATE
+        Assert.Equal("nonzero", Clip(2));                       // WINDING
+    }
+
+    [Fact]
+    public void MetafileSvgConverterClipsTextToItsRectangleOnlyForThatRecord() {
+        byte[] clipped = EmfText("Label", 10, 10);
+        WriteInt32LittleEndian(clipped, 52, 0x4);               // ETO_CLIPPED
+        WriteInt32LittleEndian(clipped, 56, 10);
+        WriteInt32LittleEndian(clipped, 60, 10);
+        WriteInt32LittleEndian(clipped, 64, 30);
+        WriteInt32LittleEndian(clipped, 68, 20);
+        var records = new List<byte[]> { clipped, EmfText("Free", 10, 50) };
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg));
+        XElement[] texts = XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "text").ToArray();
+        Assert.Equal(2, texts.Length);
+        Assert.Equal("Label", texts[0].Value);
+        Assert.NotNull(texts[0].Parent?.Attribute("clip-path"));
+        Assert.Null(texts[1].Parent?.Attribute("clip-path"));
+    }
+
+    [Fact]
+    public void MetafileSvgConverterAdvancesTheCurrentPositionAfterTextWithoutAdvances() {
+        var records = new List<byte[]> {
+            EmfRecord(22, 1),                                   // SETTEXTALIGN TA_UPDATECP
+            EmfRecord(27, 10, 10),                              // MOVETOEX
+            EmfText("AB", 0, 0),
+            EmfText("CD", 0, 0)
+        };
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg));
+        double[] starts = XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "text")
+            .Select(text => double.Parse((string)text.Attribute("x")!, CultureInfo.InvariantCulture)).ToArray();
+        Assert.Equal(2, starts.Length);
+        Assert.Equal(10, starts[0]);
+        Assert.True(starts[1] > starts[0]);
+    }
+
+    [Fact]
+    public void MetafileSvgConverterDrawsUnderlineAndStrikeoutAsShapesTheSvgReaderKeeps() {
+        // EXTCREATEFONTINDIRECTW: object 1, height -20, underline and strikeout set, empty face name.
+        var font = new List<int> { 1, -20, 0, 0, 0, 400, (1 << 8) | (1 << 16) };
+        font.AddRange(new int[16]);
+        var records = new List<byte[]> {
+            EmfRecord(82, font.ToArray()),
+            EmfRecord(37, 1),                                   // SELECTOBJECT
+            EmfText("Struck", 10, 10)
+        };
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
+        Assert.DoesNotContain(document.Descendants(SvgNamespace + "text"), text => text.Attribute("text-decoration") != null);
+        Assert.Equal(2, document.Descendants(SvgNamespace + "rect").Count());
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out _));
+        Assert.NotNull(drawing);
+    }
+
+    [Fact]
+    public void MetafileSvgConverterRotatesABitmapByAQuarterTurnWithoutMirroringIt() {
+        static int Bits(float value) => BitConverter.ToInt32(BitConverter.GetBytes(value), 0);
+        // SETWORLDTRANSFORM (x, y) -> (100 - y, x).
+        byte[] transform = EmfRecord(35, Bits(0), Bits(1), Bits(-1), Bits(0), Bits(100), Bits(0));
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { transform, StretchDibRecord(10, 10, 20, 10) }),
+            out byte[] svg));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
+        XElement image = Assert.Single(document.Descendants(SvgNamespace + "image"));
+        Assert.Null(image.Attribute("transform"));
+        Assert.Equal("matrix(0 20 -10 0 90 10)", (string?)image.Parent?.Attribute("transform"));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out _));
+        Assert.NotNull(drawing);
+    }
+
+    [Fact]
     public void MetafileSvgConverterLeavesAMetafileWithoutDrawingRecordsUnconverted() {
         Assert.False(OfficeMetafileSvgConverter.TryConvert(BuildEmf(10, 10, new List<byte[]>()), out _));
         Assert.False(OfficeMetafileSvgConverter.TryConvert(Encoding.ASCII.GetBytes("<svg/>"), out _));
+    }
+
+    // EMR_STRETCHDIBITS of a 2x1 24-bit bottom-up DIB with one red and one blue pixel.
+    private static byte[] StretchDibRecord(int x, int y, int width, int height, byte[]? pixels = null) {
+        byte[] info = new byte[40];
+        WriteInt32LittleEndian(info, 0, 40);
+        WriteInt32LittleEndian(info, 4, 2);
+        WriteInt32LittleEndian(info, 8, 1);
+        WriteUInt16LittleEndian(info, 12, 1);
+        WriteUInt16LittleEndian(info, 14, 24);
+        pixels ??= new byte[] { 0, 0, 255, 255, 0, 0, 0, 0 };
+        var record = new byte[80 + info.Length + pixels.Length];
+        WriteInt32LittleEndian(record, 0, 81);
+        WriteInt32LittleEndian(record, 4, record.Length);
+        WriteInt32LittleEndian(record, 24, x);
+        WriteInt32LittleEndian(record, 28, y);
+        WriteInt32LittleEndian(record, 40, 2);                  // source width, height
+        WriteInt32LittleEndian(record, 44, 1);
+        WriteInt32LittleEndian(record, 48, 80);                 // header offset and size
+        WriteInt32LittleEndian(record, 52, info.Length);
+        WriteInt32LittleEndian(record, 56, 80 + info.Length);   // bits offset and size
+        WriteInt32LittleEndian(record, 60, pixels.Length);
+        WriteInt32LittleEndian(record, 68, 0x00CC0020);         // SRCCOPY
+        WriteInt32LittleEndian(record, 72, width);
+        WriteInt32LittleEndian(record, 76, height);
+        Buffer.BlockCopy(info, 0, record, 80, info.Length);
+        Buffer.BlockCopy(pixels, 0, record, 80 + info.Length, pixels.Length);
+        return record;
     }
 
     private static byte[] EmfRecord(int type, params int[] values) {

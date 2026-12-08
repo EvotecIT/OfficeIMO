@@ -112,6 +112,8 @@ internal static partial class OfficeMetafileSvgConverter {
 
     private sealed class MetafileFont {
         internal double Height { get; set; }
+        /// <summary>The average character width in logical units; zero lets the font choose.</summary>
+        internal double Width { get; set; }
         internal int Escapement { get; set; }
         internal int Weight { get; set; }
         internal bool Italic { get; set; }
@@ -259,7 +261,7 @@ internal static partial class OfficeMetafileSvgConverter {
             _elementCount++;
         }
 
-        internal void IntersectClip(string pathData, (double Left, double Top, double Right, double Bottom)? rectangle) {
+        internal void IntersectClip(string pathData, (double Left, double Top, double Right, double Bottom)? rectangle, bool evenOdd = false) {
             if (rectangle is { } next && State.ClipRectangle is { } current) {
                 double left = Math.Max(current.Left, next.Left), top = Math.Max(current.Top, next.Top);
                 double right = Math.Min(current.Right, next.Right), bottom = Math.Min(current.Bottom, next.Bottom);
@@ -269,10 +271,10 @@ internal static partial class OfficeMetafileSvgConverter {
                 return;
             }
 
-            SetClip(pathData, State.ClipIds == null ? rectangle : null, nested: State.ClipIds != null);
+            SetClip(pathData, State.ClipIds == null ? rectangle : null, nested: State.ClipIds != null, evenOdd);
         }
 
-        internal void SetClip(string? pathData, (double Left, double Top, double Right, double Bottom)? rectangle, bool nested) {
+        internal void SetClip(string? pathData, (double Left, double Top, double Right, double Bottom)? rectangle, bool nested, bool evenOdd = false) {
             if (pathData == null) {
                 State.ClipIds = null;
                 State.ClipRectangle = null;
@@ -281,7 +283,9 @@ internal static partial class OfficeMetafileSvgConverter {
 
             string id = "c" + (++_clipCount).ToString(CultureInfo.InvariantCulture);
             _definitions.Append("<clipPath id=\"").Append(id).Append("\" clipPathUnits=\"userSpaceOnUse\"");
-            _definitions.Append("><path d=\"").Append(pathData).Append("\"/></clipPath>\n");
+            _definitions.Append("><path d=\"").Append(pathData).Append('"');
+            if (evenOdd) _definitions.Append(" clip-rule=\"evenodd\"");
+            _definitions.Append("/></clipPath>\n");
             State.ClipIds = nested && State.ClipIds != null ? State.ClipIds + " " + id : id;
             State.ClipRectangle = nested ? null : rectangle;
         }
@@ -452,6 +456,35 @@ internal static partial class OfficeMetafileSvgConverter {
     private static void FillRectangle(SvgCanvas canvas, string pathData, int color) =>
         canvas.AddElement("<path d=\"" + pathData + "\" fill=\"" + Color(color) + "\" stroke=\"none\"/>");
 
+    /// <summary>Draws text restricted to a logical rectangle (ETO_CLIPPED) for this one record.</summary>
+    private static void DrawClippedText(SvgCanvas canvas, double x, double y, string text, IReadOnlyList<double>? advances,
+        (double Left, double Top, double Right, double Bottom)? clip) {
+        if (clip is not { } rectangle) {
+            DrawText(canvas, x, y, text, advances);
+            return;
+        }
+
+        DeviceContext state = canvas.State;
+        string? clipIds = state.ClipIds;
+        (double Left, double Top, double Right, double Bottom)? clipRectangle = state.ClipRectangle;
+        canvas.IntersectClip(MappedRectanglePath(canvas, rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom),
+            MappedAxisRectangle(canvas, rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom));
+        DrawText(canvas, x, y, text, advances);
+        state.ClipIds = clipIds;
+        state.ClipRectangle = clipRectangle;
+    }
+
+    /// <summary>The logical advance of text drawn without explicit advances, from the font's average character width.</summary>
+    private static double EstimateTextAdvance(MetafileFont font, int length) {
+        double width = Math.Abs(font.Width);
+        if (width <= 0) {
+            double height = Math.Abs(font.Height);
+            double em = font.Height < 0 ? height : height > 0 ? height / 1.15D : 12D;
+            width = em * 0.5D;
+        }
+        return width * length;
+    }
+
     /// <summary>Draws text at a logical reference point with the selected font and alignment.</summary>
     private static void DrawText(SvgCanvas canvas, double x, double y, string text, IReadOnlyList<double>? advances) {
         DeviceContext state = canvas.State;
@@ -515,15 +548,28 @@ internal static partial class OfficeMetafileSvgConverter {
         element.Append(" font-size=\"").Append(Number(size)).Append('"');
         if (font.Weight >= 600) element.Append(" font-weight=\"bold\"");
         if (font.Italic) element.Append(" font-style=\"italic\"");
-        if (font.Underline || font.StrikeOut) {
-            element.Append(" text-decoration=\"").Append(font.Underline ? "underline" : string.Empty)
-                .Append(font.Underline && font.StrikeOut ? " " : string.Empty).Append(font.StrikeOut ? "line-through" : string.Empty).Append('"');
-        }
         if (anchor != "start") element.Append(" text-anchor=\"").Append(anchor).Append('"');
         element.Append(" fill=\"").Append(Color(state.TextColor)).Append("\" xml:space=\"preserve\">").Append(EscapeXml(text)).Append("</text>");
         canvas.AddElement(element.ToString());
 
-        if (updatePosition && advances != null) state.Position = (x + Sum(advances), y);
+        double logicalAdvance = advances != null && total > 0 ? Sum(advances) : EstimateTextAdvance(font, text.Length);
+        if (font.Underline || font.StrikeOut) {
+            // Decorations are drawn as filled bars: the SVG drawing reader does not paint text-decoration.
+            double width = advances != null && total > 0 ? total : logicalAdvance * baselineScale;
+            double left = anchor == "middle" ? start - width / 2D : anchor == "end" ? start - width : start;
+            double thickness = Math.Max(size * 0.05D, 0.5D);
+            string rotation = Math.Abs(angle) > 0.01D
+                ? " transform=\"rotate(" + Number(angle) + " " + Number(ox) + " " + Number(oy) + ")\""
+                : string.Empty;
+            string fill = Color(state.TextColor);
+            if (font.Underline) AddBar(baseline + size * 0.1D);
+            if (font.StrikeOut) AddBar(baseline - size * 0.28D);
+
+            void AddBar(double top) => canvas.AddElement("<rect x=\"" + Number(left) + "\" y=\"" + Number(top) + "\" width=\"" + Number(width) +
+                "\" height=\"" + Number(thickness) + "\"" + rotation + " fill=\"" + fill + "\"/>");
+        }
+
+        if (updatePosition) state.Position = (x + logicalAdvance, y);
     }
 
     private static double Sum(IReadOnlyList<double> values) {
@@ -589,31 +635,46 @@ internal static partial class OfficeMetafileSvgConverter {
             image = OfficePngWriter.Encode(decoded);
         }
 
-        (double Left, double Top, double Right, double Bottom)? target = MappedAxisRectangle(canvas,
-            destinationX, destinationY, destinationX + destinationWidth, destinationY + destinationHeight);
-        if (target is not { } box || box.Right - box.Left <= 0 || box.Bottom - box.Top <= 0) return;
-        (double x0, double y0) = canvas.Map(destinationX, destinationY);
-        (double x1, double y1) = canvas.Map(destinationX + destinationWidth, destinationY + destinationHeight);
-        bool flipX = x1 < x0, flipY = y1 < y0;
         string href = "data:" + mediaType + ";base64," + Convert.ToBase64String(image);
         bool wholeImage = sourceWidth <= 0 || sourceHeight <= 0 ||
             sourceX == 0 && sourceY == 0 && sourceWidth == bitmapWidth && sourceHeight == bitmapHeight;
+        (double x0, double y0) = canvas.Map(destinationX, destinationY);
+        (double xu, double yu) = canvas.Map(destinationX + destinationWidth, destinationY);
+        (double xv, double yv) = canvas.Map(destinationX, destinationY + destinationHeight);
+        if (Math.Abs(yu - y0) > 1e-6 || Math.Abs(xv - x0) > 1e-6) {
+            // A rotated destination (a quarter turn or any other angle) maps the unit square through the full transform,
+            // so the bitmap keeps its orientation instead of being mirrored into the rotated box.
+            double determinant = (xu - x0) * (yv - y0) - (yu - y0) * (xv - x0);
+            if (Math.Abs(determinant) < 1e-12) return;
+            string matrix = "<g transform=\"matrix(" + Number(xu - x0) + " " + Number(yu - y0) + " " + Number(xv - x0) + " " +
+                Number(yv - y0) + " " + Number(x0) + " " + Number(y0) + ")\">";
+            canvas.AddElement(matrix + BitmapElement(0, 0, 1, 1, string.Empty) + "</g>");
+            return;
+        }
+
+        (double Left, double Top, double Right, double Bottom)? target = MappedAxisRectangle(canvas,
+            destinationX, destinationY, destinationX + destinationWidth, destinationY + destinationHeight);
+        if (target is not { } box || box.Right - box.Left <= 0 || box.Bottom - box.Top <= 0) return;
+        (double x1, double y1) = canvas.Map(destinationX + destinationWidth, destinationY + destinationHeight);
+        bool flipX = x1 < x0, flipY = y1 < y0;
         string transform = flipX || flipY
             ? " transform=\"translate(" + Number(flipX ? box.Left + box.Right : 0) + " " + Number(flipY ? box.Top + box.Bottom : 0) +
               ") scale(" + (flipX ? "-1" : "1") + " " + (flipY ? "-1" : "1") + ")\""
             : string.Empty;
-        if (wholeImage) {
-            canvas.AddElement("<image x=\"" + Number(box.Left) + "\" y=\"" + Number(box.Top) + "\" width=\"" + Number(box.Right - box.Left) +
-                "\" height=\"" + Number(box.Bottom - box.Top) + "\" preserveAspectRatio=\"none\"" + transform + " href=\"" + href + "\"/>");
-            return;
-        }
+        canvas.AddElement(BitmapElement(box.Left, box.Top, box.Right - box.Left, box.Bottom - box.Top, transform));
 
-        canvas.AddElement("<svg x=\"" + Number(box.Left) + "\" y=\"" + Number(box.Top) + "\" width=\"" + Number(box.Right - box.Left) +
-            "\" height=\"" + Number(box.Bottom - box.Top) + "\" viewBox=\"" + sourceX.ToString(CultureInfo.InvariantCulture) + " " +
-            sourceY.ToString(CultureInfo.InvariantCulture) + " " + sourceWidth.ToString(CultureInfo.InvariantCulture) + " " +
-            sourceHeight.ToString(CultureInfo.InvariantCulture) + "\" preserveAspectRatio=\"none\"" + transform + "><image width=\"" +
-            bitmapWidth.ToString(CultureInfo.InvariantCulture) + "\" height=\"" + bitmapHeight.ToString(CultureInfo.InvariantCulture) +
-            "\" preserveAspectRatio=\"none\" href=\"" + href + "\"/></svg>");
+        string BitmapElement(double left, double top, double width, double height, string elementTransform) {
+            if (wholeImage) {
+                return "<image x=\"" + Number(left) + "\" y=\"" + Number(top) + "\" width=\"" + Number(width) + "\" height=\"" + Number(height) +
+                    "\" preserveAspectRatio=\"none\"" + elementTransform + " href=\"" + href + "\"/>";
+            }
+
+            return "<svg x=\"" + Number(left) + "\" y=\"" + Number(top) + "\" width=\"" + Number(width) + "\" height=\"" + Number(height) +
+                "\" viewBox=\"" + sourceX.ToString(CultureInfo.InvariantCulture) + " " + sourceY.ToString(CultureInfo.InvariantCulture) + " " +
+                sourceWidth.ToString(CultureInfo.InvariantCulture) + " " + sourceHeight.ToString(CultureInfo.InvariantCulture) +
+                "\" preserveAspectRatio=\"none\"" + elementTransform + "><image width=\"" + bitmapWidth.ToString(CultureInfo.InvariantCulture) +
+                "\" height=\"" + bitmapHeight.ToString(CultureInfo.InvariantCulture) + "\" preserveAspectRatio=\"none\" href=\"" + href + "\"/></svg>";
+        }
     }
 
     private static void WriteInt32(byte[] target, int offset, int value) {

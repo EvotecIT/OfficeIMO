@@ -209,8 +209,10 @@ internal static partial class OfficeMetafileSvgConverter {
                 canvas.LastPath = null;
                 if (!string.IsNullOrEmpty(path)) {
                     int mode = ReadInt32(data, offset + 8);
-                    if (mode == 5) canvas.SetClip(path, null, nested: false);
-                    else if (mode == 1) canvas.IntersectClip(path!, null);
+                    // ALTERNATE filling (the default) makes overlapping subpaths cut holes in the clip.
+                    bool evenOdd = state.PolyFillMode != 2;
+                    if (mode == 5) canvas.SetClip(path, null, nested: false, evenOdd);
+                    else if (mode == 1) canvas.IntersectClip(path!, null, evenOdd);
                 }
                 break;
             }
@@ -395,6 +397,7 @@ internal static partial class OfficeMetafileSvgConverter {
         if (end - offset < 28) return new MetafileFont { Height = 12 };
         var font = new MetafileFont {
             Height = ReadInt32(data, offset),
+            Width = ReadInt32(data, offset + 4),
             Escapement = ReadInt32(data, offset + 8),
             Weight = ReadInt32(data, offset + 16),
             Italic = data[offset + 20] != 0,
@@ -419,12 +422,11 @@ internal static partial class OfficeMetafileSvgConverter {
         int stringOffset = ReadInt32(data, text + 12);
         int options = ReadInt32(data, text + 16);
         int advancesOffset = ReadInt32(data, text + 36);
-        if ((options & 0x2) != 0) {
-            double left = ReadInt32(data, text + 20), top = ReadInt32(data, text + 24);
-            double right = ReadInt32(data, text + 28), bottom = ReadInt32(data, text + 32);
-            if (right > left && bottom > top) {
-                FillRectangle(canvas, MappedRectanglePath(canvas, left, top, right, bottom), canvas.State.BackgroundColor);
-            }
+        double left = ReadInt32(data, text + 20), top = ReadInt32(data, text + 24);
+        double right = ReadInt32(data, text + 28), bottom = ReadInt32(data, text + 32);
+        bool hasRectangle = right > left && bottom > top;
+        if ((options & 0x2) != 0 && hasRectangle) {
+            FillRectangle(canvas, MappedRectanglePath(canvas, left, top, right, bottom), canvas.State.BackgroundColor);
         }
 
         if (count <= 0 || (options & 0x10) != 0) return;
@@ -447,6 +449,6 @@ internal static partial class OfficeMetafileSvgConverter {
             for (int index = 0; index < count; index++) advances.Add(ReadInt32(data, offset + advancesOffset + index * advanceSize));
         }
 
-        DrawText(canvas, x, y, value, advances);
+        DrawClippedText(canvas, x, y, value, advances, (options & 0x4) != 0 && hasRectangle ? (left, top, right, bottom) : null);
     }
 }
