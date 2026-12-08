@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             WordPackageView package = WordPackageView.For(accent1);
             WordPartView theme = package.Main!.FirstPart(WordPackageView.ThemeRelationshipType)!;
             string markup = System.Text.Encoding.UTF8.GetString(theme.ReadBytes());
-            string changed = markup.Replace("<a:accent1><a:srgbClr val=\"" + accent1Hex + "\"", "<a:accent1><a:srgbClr val=\"00B050\"", StringComparison.OrdinalIgnoreCase);
+            string changed = markup.Replace("<a:accent1><a:srgbClr val=\"" + accent1Hex + "\"", "<a:accent1><a:srgbClr val=\"00B050\"");
             Assert.NotEqual(markup, changed);
             byte[] replacement = System.Text.Encoding.UTF8.GetBytes(changed);
             package.OwnedPackage.ReplacePart(theme.PartName, replacement, replacement.Length);
