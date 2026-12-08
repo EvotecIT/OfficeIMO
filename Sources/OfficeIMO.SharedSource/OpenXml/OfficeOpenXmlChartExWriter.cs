@@ -1,0 +1,188 @@
+using System.Globalization;
+using System.Xml.Linq;
+
+namespace OfficeIMO.OpenXml.Internal {
+    /// <summary>
+    /// Writes Office 2016 chart parts (<c>cx:chartSpace</c>) for the chart types the classic chart schema has no element
+    /// for: funnel, waterfall, box and whisker, treemap, sunburst, histogram and Pareto.
+    /// </summary>
+    internal static class OfficeOpenXmlChartExWriter {
+        internal const string Namespace = "http://schemas.microsoft.com/office/drawing/2014/chartex";
+        internal const string ContentType = "application/vnd.ms-office.chartex+xml";
+        internal const string RelationshipType = "http://schemas.microsoft.com/office/2014/relationships/chartEx";
+
+        /// <summary>The namespace of the first Office release that draws the chart, which a compatibility choice requires.</summary>
+        internal const string Office2016Namespace = "http://schemas.microsoft.com/office/drawing/2015/9/8/chartex";
+
+        /// <summary>The namespace Office added the funnel chart in.</summary>
+        internal const string FunnelNamespace = "http://schemas.microsoft.com/office/drawing/2015/10/21/chartex";
+
+        private const string DrawingNamespace = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        private const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+        /// <summary>Where the chart's data lives: worksheet formulas for the categories, series values and names.</summary>
+        internal sealed class DataSource {
+            internal DataSource(string categoriesFormula, Func<int, string> valuesFormula, Func<int, string>? nameFormula = null,
+                string? externalDataRelationshipId = null) {
+                CategoriesFormula = categoriesFormula;
+                ValuesFormula = valuesFormula;
+                NameFormula = nameFormula;
+                ExternalDataRelationshipId = externalDataRelationshipId;
+            }
+
+            internal string CategoriesFormula { get; }
+            internal Func<int, string> ValuesFormula { get; }
+            internal Func<int, string>? NameFormula { get; }
+
+            /// <summary>The relationship to an embedded workbook the formulas read, or null when they read the host workbook.</summary>
+            internal string? ExternalDataRelationshipId { get; }
+        }
+
+        /// <summary>Whether the chart type is written as a ChartEx part.</summary>
+        internal static bool IsChartExKind(OfficeChartType kind) => kind is OfficeChartType.Funnel or OfficeChartType.Waterfall or
+            OfficeChartType.BoxWhisker or OfficeChartType.Treemap or OfficeChartType.Sunburst or OfficeChartType.Histogram or
+            OfficeChartType.Pareto;
+
+        /// <summary>The namespace a compatibility choice that shows the chart requires.</summary>
+        internal static string RequiredNamespace(OfficeChartType kind) =>
+            kind == OfficeChartType.Funnel ? FunnelNamespace : Office2016Namespace;
+
+        /// <summary>The <c>layoutId</c> of the chart's data series.</summary>
+        internal static string Layout(OfficeChartType kind) => kind switch {
+            OfficeChartType.Funnel => "funnel",
+            OfficeChartType.Waterfall => "waterfall",
+            OfficeChartType.BoxWhisker => "boxWhisker",
+            OfficeChartType.Treemap => "treemap",
+            OfficeChartType.Sunburst => "sunburst",
+            OfficeChartType.Histogram or OfficeChartType.Pareto => "clusteredColumn",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), "The chart type is not a ChartEx layout.")
+        };
+
+        /// <summary>
+        /// Builds the chart part. Every series has one value per category. A histogram bins its values automatically and
+        /// a Pareto chart sorts its categories and adds a cumulative percentage line, as Office does for these types.
+        /// </summary>
+        internal static string BuildChartSpace(OfficeChartType kind, IReadOnlyList<string> categories,
+            IReadOnlyList<(string Name, IReadOnlyList<double> Values)> series, string? title, DataSource source) {
+            string layout = Layout(kind);
+            XNamespace cx = Namespace;
+            XNamespace r = RelationshipNamespace;
+
+            var chartData = new XElement(cx + "chartData");
+            if (!string.IsNullOrEmpty(source.ExternalDataRelationshipId)) {
+                chartData.Add(new XElement(cx + "externalData",
+                    new XAttribute(r + "id", source.ExternalDataRelationshipId!),
+                    new XAttribute(cx + "autoUpdate", "0")));
+            }
+
+            var region = new XElement(cx + "plotAreaRegion");
+            for (int index = 0; index < series.Count; index++) {
+                (string name, IReadOnlyList<double> values) = series[index];
+                var text = new XElement(cx + "txData");
+                if (source.NameFormula != null) text.Add(new XElement(cx + "f", source.NameFormula(index)));
+                text.Add(new XElement(cx + "v", name));
+                int position = region.Elements().Count();
+                // Each data series owns itself; a Pareto line names the column series it accumulates.
+                var element = new XElement(cx + "series",
+                    new XAttribute("layoutId", layout),
+                    new XAttribute("ownerIdx", Text(position)),
+                    new XAttribute("uniqueId", NewUniqueId()),
+                    new XElement(cx + "tx", text),
+                    new XElement(cx + "dataId", new XAttribute("val", Text(index))));
+                XElement? layoutProperties = LayoutProperties(cx, kind);
+                if (layoutProperties != null) element.Add(layoutProperties);
+                if (kind == OfficeChartType.Pareto) element.Add(AxisReference(cx, 1));
+                region.Add(element);
+                if (kind == OfficeChartType.Pareto) {
+                    region.Add(new XElement(cx + "series",
+                        new XAttribute("layoutId", "paretoLine"),
+                        new XAttribute("ownerIdx", Text(position)),
+                        new XAttribute("uniqueId", NewUniqueId()),
+                        AxisReference(cx, 2)));
+                }
+
+                var data = new XElement(cx + "data", new XAttribute("id", Text(index)));
+                // A histogram bins the values themselves; a category dimension would make Office count categories instead.
+                if (kind != OfficeChartType.Histogram) {
+                    var categoryLevel = new XElement(cx + "lvl", new XAttribute("ptCount", Text(categories.Count)));
+                    for (int point = 0; point < categories.Count; point++) {
+                        categoryLevel.Add(new XElement(cx + "pt", new XAttribute("idx", Text(point)), categories[point] ?? string.Empty));
+                    }
+                    data.Add(new XElement(cx + "strDim", new XAttribute("type", "cat"),
+                        new XElement(cx + "f", source.CategoriesFormula), categoryLevel));
+                }
+                var valueLevel = new XElement(cx + "lvl", new XAttribute("ptCount", Text(values.Count)),
+                    new XAttribute("formatCode", "General"));
+                for (int point = 0; point < values.Count; point++) {
+                    valueLevel.Add(new XElement(cx + "pt", new XAttribute("idx", Text(point)),
+                        OfficeIMO.Core.Internal.OfficeRoundTripText.Format(values[point], CultureInfo.InvariantCulture)));
+                }
+                data.Add(new XElement(cx + "numDim", new XAttribute("type", "val"),
+                    new XElement(cx + "f", source.ValuesFormula(index)), valueLevel));
+                chartData.Add(data);
+            }
+
+            var chart = new XElement(cx + "chart");
+            if (!string.IsNullOrWhiteSpace(title)) {
+                chart.Add(new XElement(cx + "title",
+                    new XAttribute("pos", "t"),
+                    new XAttribute("align", "ctr"),
+                    new XAttribute("overlay", "0"),
+                    new XElement(cx + "tx", new XElement(cx + "txData", new XElement(cx + "v", title!.Trim())))));
+            }
+            var plotArea = new XElement(cx + "plotArea", region);
+            foreach (XElement axis in Axes(cx, kind)) plotArea.Add(axis);
+            chart.Add(plotArea);
+
+            var root = new XElement(cx + "chartSpace",
+                new XAttribute(XNamespace.Xmlns + "cx", cx),
+                new XAttribute(XNamespace.Xmlns + "a", DrawingNamespace),
+                new XAttribute(XNamespace.Xmlns + "r", r),
+                chartData,
+                chart);
+            return root.ToString(SaveOptions.DisableFormatting);
+        }
+
+        private static XElement? LayoutProperties(XNamespace cx, OfficeChartType kind) => kind switch {
+            OfficeChartType.Treemap => new XElement(cx + "layoutPr",
+                new XElement(cx + "parentLabelLayout", new XAttribute("val", "overlapping"))),
+            OfficeChartType.BoxWhisker => new XElement(cx + "layoutPr",
+                new XElement(cx + "visibility", new XAttribute("meanLine", "0"), new XAttribute("meanMarker", "1"),
+                    new XAttribute("nonoutliers", "0"), new XAttribute("outliers", "1")),
+                new XElement(cx + "statistics", new XAttribute("quartileMethod", "exclusive"))),
+            OfficeChartType.Histogram => new XElement(cx + "layoutPr",
+                new XElement(cx + "binning", new XAttribute("intervalClosed", "r"))),
+            OfficeChartType.Pareto => new XElement(cx + "layoutPr", new XElement(cx + "aggregation")),
+            _ => null
+        };
+
+        // Hierarchical layouts have no axes; a funnel has a category axis only.
+        private static IEnumerable<XElement> Axes(XNamespace cx, OfficeChartType kind) {
+            if (kind is OfficeChartType.Treemap or OfficeChartType.Sunburst) yield break;
+            string gapWidth = kind switch {
+                OfficeChartType.Funnel => "0.06",
+                OfficeChartType.Histogram or OfficeChartType.Pareto => "0",
+                _ => "0.5"
+            };
+            yield return new XElement(cx + "axis", new XAttribute("id", "0"),
+                new XElement(cx + "catScaling", new XAttribute("gapWidth", gapWidth)),
+                new XElement(cx + "tickLabels"));
+            if (kind == OfficeChartType.Funnel) yield break;
+            yield return new XElement(cx + "axis", new XAttribute("id", "1"),
+                new XElement(cx + "valScaling"),
+                new XElement(cx + "majorGridlines"),
+                new XElement(cx + "tickLabels"));
+            if (kind != OfficeChartType.Pareto) yield break;
+            yield return new XElement(cx + "axis", new XAttribute("id", "2"),
+                new XElement(cx + "valScaling", new XAttribute("max", "1"), new XAttribute("min", "0")),
+                new XElement(cx + "units", new XAttribute("unit", "percentage")),
+                new XElement(cx + "tickLabels"));
+        }
+
+        private static XElement AxisReference(XNamespace cx, int axis) => new(cx + "axisId", Text(axis));
+
+        private static string NewUniqueId() => "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}";
+
+        private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
+    }
+}

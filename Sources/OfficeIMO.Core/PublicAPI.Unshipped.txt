@@ -1678,3 +1678,5 @@ OfficeIMO.OfficeColorSyntax
 OfficeIMO.OfficeColorSyntax.Css = 1 -> OfficeIMO.OfficeColorSyntax
 OfficeIMO.OfficeColorSyntax.Hex = 2 -> OfficeIMO.OfficeColorSyntax
 OfficeIMO.OfficeColorSyntax.Office = 0 -> OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
+OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
