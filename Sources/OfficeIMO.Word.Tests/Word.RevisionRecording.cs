@@ -138,7 +138,7 @@ public class WordRevisionRecording {
     public void RejectingATextEditKeepsContentTheEditDidNotChange() {
         byte[] created = CreateDocument(document => document.AddParagraph("Smile"));
         byte[] source = RewriteDocumentXml(created, xml => xml.Replace(">Smile</w:t>",
-            ">Smile</w:t><w:sym w:font=\"Wingdings\" w:char=\"F04A\"/>", StringComparison.Ordinal));
+            ">Smile</w:t><w:sym w:font=\"Wingdings\" w:char=\"F04A\"/>"));
 
         byte[] tracked = Edit(source, document => {
             document.TrackChanges = true;
