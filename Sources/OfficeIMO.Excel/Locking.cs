@@ -33,6 +33,9 @@ namespace OfficeIMO.Excel {
 
             internal ReadScope(ReaderWriterLockSlim taken) => _taken = taken;
 
+            /// <summary>Whether this scope entered the read lock itself.</summary>
+            internal bool Taken => _taken != null;
+
             public void Dispose() => _taken?.ExitReadLock();
         }
 

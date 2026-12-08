@@ -28,7 +28,8 @@ integer type for an explicit temporal field. Timestamps with a 12-byte
 carrier use exact `BigInteger` counts. Decimals with precision up to 28 use
 `decimal`. Larger declarations use `ParquetDecimal` with a
 `BigInteger` coefficient and scale. UUID uses `Guid`. Deprecated INT96 is
-read as a UTC `DateTime` at .NET tick precision.
+read as a UTC `DateTime` at .NET tick precision; a schema taken from such a file
+writes it as an INT64 UTC microsecond timestamp.
 
 The writer never delta-encodes dates, times, timestamps and decimals, even when
 delta encoding would be smaller, because some widely used readers reject those

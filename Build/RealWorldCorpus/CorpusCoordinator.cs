@@ -227,6 +227,7 @@ internal static class CorpusCoordinator {
         if (options.Operation == CorpusOperations.ReaderRead) return null;
         var arguments = new List<string> { "--operation", options.Operation };
         if (options.IncludeDifferenceText) arguments.Add("--include-difference-text");
+        if (options.SaveRoundTrip) arguments.Add("--save-round-trip");
         return arguments;
     }
 

@@ -3,30 +3,29 @@ using System.Globalization;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
-        // Word prints every reviewer's revisions in an author colour; one
-        // accessible red keeps the static markup readable on white paper.
-        private const string NativeTrackedChangeMarkupColor = "C00000";
+        private static readonly AsyncLocal<WordPdfMarkupView?> NativeTrackedChangeViewScope = new();
 
-        private static readonly AsyncLocal<WordPdfTrackedChangeView?> NativeTrackedChangeViewScope = new();
+        private static WordPdfMarkupView CurrentNativeTrackedChangeView =>
+            NativeTrackedChangeViewScope.Value ?? WordPdfMarkupView.AllMarkup;
 
-        private static WordPdfTrackedChangeView CurrentNativeTrackedChangeView =>
-            NativeTrackedChangeViewScope.Value ?? WordPdfTrackedChangeView.Markup;
+        /// <summary>True when tracked insertions and deletions are drawn as markup rather than accepted.</summary>
+        private static bool ShowsNativeRevisionMarkup => CurrentNativeTrackedChangeView != WordPdfMarkupView.Final;
 
-        private static IDisposable UseNativeTrackedChangeView(WordPdfTrackedChangeView view) {
-            WordPdfTrackedChangeView? previous = NativeTrackedChangeViewScope.Value;
+        private static IDisposable UseNativeTrackedChangeView(WordPdfMarkupView view) {
+            WordPdfMarkupView? previous = NativeTrackedChangeViewScope.Value;
             NativeTrackedChangeViewScope.Value = view;
             // Paragraphs deleted as a whole exist only in the markup view, where they are struck through.
-            IDisposable? deletedParagraphs = view == WordPdfTrackedChangeView.Markup
+            IDisposable? deletedParagraphs = view != WordPdfMarkupView.Final
                 ? global::OfficeIMO.Word.OpenXml.WordOwnedParagraphs.IncludeDeletedRevisionParagraphs() : null;
             return new NativeTrackedChangeViewRestore(previous, deletedParagraphs);
         }
 
         private sealed class NativeTrackedChangeViewRestore : IDisposable {
-            private readonly WordPdfTrackedChangeView? _previous;
+            private readonly WordPdfMarkupView? _previous;
             private readonly IDisposable? _deletedParagraphs;
             private bool _disposed;
 
-            internal NativeTrackedChangeViewRestore(WordPdfTrackedChangeView? previous, IDisposable? deletedParagraphs) {
+            internal NativeTrackedChangeViewRestore(WordPdfMarkupView? previous, IDisposable? deletedParagraphs) {
                 _previous = previous;
                 _deletedParagraphs = deletedParagraphs;
             }
@@ -46,7 +45,7 @@ namespace OfficeIMO.Word.Pdf {
         private static OfficeXmlNode GetNativeVisibleRevisionContainer(OfficeXmlNode element) {
             if (element.IsTrackedChangeContainer() && element.LocalName is "ins" or "moveTo") return element;
             if (element.IsTrackedChangeContainer() && element.LocalName is "del" or "moveFrom" &&
-                CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup) return element;
+                ShowsNativeRevisionMarkup) return element;
             return default;
         }
 
@@ -62,12 +61,15 @@ namespace OfficeIMO.Word.Pdf {
         /// sits inside a tracked change, such as an equation inside <c>w:del</c> drawn with its run's formatting.
         /// </summary>
         private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun, OfficeXmlNode content) {
-            if (CurrentNativeTrackedChangeView != WordPdfTrackedChangeView.Markup) return sourceRun;
+            if (!ShowsNativeRevisionMarkup) return sourceRun;
             bool deleted = false;
             bool inserted = false;
+            OfficeXmlNode revision = default;
             for (OfficeXmlNode ancestor = content.Parent; !ancestor.IsNone && !ancestor.IsW("p"); ancestor = ancestor.Parent) {
                 if (ancestor.IsW("del") || ancestor.IsW("moveFrom")) deleted = true;
                 else if (ancestor.IsW("ins") || ancestor.IsW("moveTo")) inserted = true;
+                else continue;
+                if (revision.IsNone) revision = ancestor;
             }
             if (!deleted && !inserted) return sourceRun;
 
@@ -83,7 +85,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             OfficeXmlNode properties = markupRun.GetOrPrependChild(WordXml.W, "rPr");
             properties.RemoveChildren(WordXml.W, "color");
-            AppendNativeMarkupProperty(properties, "color", NativeTrackedChangeMarkupColor);
+            AppendNativeMarkupProperty(properties, "color", GetNativeRevisionColor(revision));
             if (deleted) {
                 properties.RemoveChildren(WordXml.W, "strike");
                 properties.RemoveChildren(WordXml.W, "dstrike");
@@ -92,6 +94,7 @@ namespace OfficeIMO.Word.Pdf {
                 properties.RemoveChildren(WordXml.W, "u");
                 AppendNativeMarkupProperty(properties, "u", "single");
             }
+            MapNativeRevisionMarkupRun(sourceRun, markupRun);
             return markupRun;
         }
 
@@ -116,12 +119,12 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            if (options.TrackedChanges == WordPdfTrackedChangeView.Final) {
+            if (options.Markup == WordPdfMarkupView.Final) {
                 if (insertions == 0 && deletions == 0 && formatting == 0) return;
                 string counts = insertions.ToString(CultureInfo.InvariantCulture) + " insertion(s), " +
                     deletions.ToString(CultureInfo.InvariantCulture) + " deletion(s) and " +
                     formatting.ToString(CultureInfo.InvariantCulture) + " formatting change(s)";
-                string message = "Tracked changes (" + counts + ") are shown as the final document: insertions are current text, deleted text is omitted and formatting changes are applied. Set TrackedChanges to Markup to show the revisions.";
+                string message = "Tracked changes (" + counts + ") are shown as the final document: insertions are current text, deleted text is omitted and formatting changes are applied. Set Markup to AllMarkup or Inline to show the revisions.";
                 AddNativeExportWarning(options, "tracked-revisions-projected", "tracked changes", message);
             } else if (formatting > 0) {
                 // Word lists formatting changes in balloons; the markup view draws the new formatting without them.

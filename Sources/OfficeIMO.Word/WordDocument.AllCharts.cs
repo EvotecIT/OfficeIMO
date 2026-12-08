@@ -52,7 +52,7 @@ public partial class WordDocument {
 
     internal void CollectChartNodes(IEnumerable<OfficeXmlNode> content, List<WordChart> charts) {
         foreach (OfficeXmlNode element in content) {
-            // Below markup the SDK doesn't know, every element is untyped, so nothing there is a chart.
+            // Markup outside the known Word story namespaces is opaque, so nothing below it is a chart.
             if (!WordXml.IsWordStoryMarkup(element)) continue;
             if (element.Is(WordXml.W, "del") || element.Is(WordXml.W, "moveFrom")) continue;
             if (element.Is(WordXml.Mc, "AlternateContent")) {

@@ -75,7 +75,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_ExplicitFinalViewRendersCurrentTextAndReportsOmittedRevisions() {
         using WordDocument document = CreateTrackedChangeDocument();
-        var options = new WordPdfExportOptions { TrackedChanges = WordPdfTrackedChangeView.Final };
+        var options = new WordPdfExportOptions { Markup = WordPdfMarkupView.Final };
         using (document.ToPdf(options, out OfficeConversionReport report))
             Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "tracked-revisions-projected");
 
@@ -91,7 +91,7 @@ public partial class Word {
     public void SaveAsPdf_DefaultAndExplicitMarkupShowRevisionsWithoutFinalProjectionWarning(bool explicitMarkup) {
         using WordDocument document = CreateTrackedChangeDocument();
         WordPdfExportOptions? options = explicitMarkup
-            ? new WordPdfExportOptions { TrackedChanges = WordPdfTrackedChangeView.Markup } : null;
+            ? new WordPdfExportOptions { Markup = WordPdfMarkupView.Inline } : null;
         using (document.ToPdf(options, out OfficeConversionReport report))
             Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "tracked-revisions-projected");
         using PdfPigDocument pdf = OpenAuditPdf(document, options);

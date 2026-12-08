@@ -59,7 +59,8 @@ $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $project = Join-Path $repository 'Sources/OfficeIMO.Fuzzing/OfficeIMO.Fuzzing.csproj'
 $sharpFuzzVersion = '2.3.0'
-$OutputPath = [System.IO.Path]::GetFullPath($OutputPath)
+# PowerShell path semantics, so ~ and PSDrive paths resolve before the repository check.
+$OutputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 $bin = Join-Path $OutputPath 'bin'
 $tools = Join-Path $OutputPath 'tools'
 $seeds = Join-Path $OutputPath 'seeds'
@@ -121,24 +122,26 @@ $results = $selected | ForEach-Object -ThrottleLimit $Parallel -Parallel {
     $env:DOTNET_GCHeapHardLimit = '0x{0:X}' -f ([int64]$using:MemoryLimitMB * 1MB)
     $deadline = [DateTime]::UtcNow.AddSeconds($using:Seconds)
     $restarts = 0
+    $completed = $false
     $log = Join-Path $findings 'fuzz.log'
 
     while (($remaining = [int]($deadline - [DateTime]::UtcNow).TotalSeconds) -gt 5) {
         if ($using:Engine -eq 'LibFuzzer') {
             # libfuzzer-dotnet starts --target_path with at most one argument, so a small script names the target.
             $wrapper = Join-Path $findings 'target.sh'
-            Set-Content -Path $wrapper -Value "#!/bin/sh`nexec dotnet '$harness' 'libfuzzer:$name'`n"
+            $quoted = $harness -replace "'", "'\''"
+            Set-Content -Path $wrapper -Value "#!/bin/sh`nexec dotnet '$quoted' 'libfuzzer:$name'`n"
             & chmod +x $wrapper
             & $using:LibFuzzerDotnet "--target_path=$wrapper" "-timeout=$($using:TimeoutSeconds)" `
                 "-max_total_time=$remaining" "-rss_limit_mb=$($using:MemoryLimitMB + 1024)" "-artifact_prefix=$findings/" `
                 $queue $seedDirectory *>> $log
             $code = $LASTEXITCODE
-            if ($code -eq 0) { break }
+            if ($code -eq 0) { $completed = $true; break }
         } else {
             & dotnet $harness run $name --queue $queue --seeds $seedDirectory --findings $findings `
                 --seconds $remaining --timeout-seconds $using:TimeoutSeconds *>> $log
             $code = $LASTEXITCODE
-            if ($code -eq 0) { break }
+            if ($code -eq 0) { $completed = $true; break }
             if ($code -ne 3) {
                 # The process died (stack overflow, native crash): keep the input that was running.
                 $current = Join-Path $findings '.current-input'
@@ -156,6 +159,8 @@ $results = $selected | ForEach-Object -ThrottleLimit $Parallel -Parallel {
         Target   = $name
         Seconds  = $using:Seconds
         Restarts = $restarts
+        # False when no run reached the end of its time budget, for example a driver that fails to start.
+        Completed = $completed
         # Local findings are crash-*.bin and hang-*.bin; libFuzzer writes crash-, timeout-, oom- and slow-unit- files.
         Findings = @(Get-ChildItem $findings -File -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -match '^(crash|hang|timeout|oom|slow-unit)-' -and $_.Extension -ne '.txt' }).Count
@@ -167,3 +172,8 @@ $results | Sort-Object Target | Format-Table -AutoSize | Out-Host
 Write-Host "Findings are under $(Join-Path $OutputPath 'findings'). Reproduce one with:"
 Write-Host "  dotnet $harness repro <target> <file>"
 if (($results | Measure-Object -Property Findings -Sum).Sum -gt 0) { exit 1 }
+$failed = @($results | Where-Object { -not $_.Completed })
+if ($failed.Count -gt 0) {
+    Write-Host "No run finished for $($failed.Target -join ', '); see fuzz.log under their findings folders."
+    exit 1
+}

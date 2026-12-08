@@ -3,9 +3,9 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     /// <summary>
-    /// Element helpers the shared chart reader and writer use over <see cref="OfficeXmlNode"/>. Typed values read the way
-    /// the Open XML SDK reads them: a missing attribute is null and a value that doesn't parse throws
-    /// <see cref="FormatException"/> (or <see cref="OverflowException"/>), so a chart reads the same on both paths.
+    /// Element helpers the shared chart reader and writer use over <see cref="OfficeXmlNode"/>. Typed values are strict: a
+    /// missing attribute is null and a value that doesn't parse throws <see cref="FormatException"/> (or
+    /// <see cref="OverflowException"/>).
     /// Every format's chart editing relies on the throw: an edit that can't read a value it has to keep fails before it
     /// changes anything, instead of treating the value as missing.
     /// </summary>
@@ -79,7 +79,7 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static byte? ByteVal(this OfficeXmlNode node) => node.ByteAttr("val");
         internal static sbyte? SByteVal(this OfficeXmlNode node) => node.SByteAttr("val");
 
-        // ---- Value text, as the SDK writes it ---------------------------------------------------------------------
+        // ---- Value text, invariant culture, booleans as 1 and 0 ---------------------------------------------------
 
         internal static string Text(bool value) => value ? "1" : "0";
         internal static string Text(double value) => OfficeXmlViewValues.Format(value)!;
@@ -111,7 +111,7 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         /// <summary>
-        /// Places a child as the SDK's <c>AddChild(child, true)</c> and typed property setters do: every child in the same
+        /// Places a child in its schema slot, replacing what is there: every child in the same
         /// schema slot (each member of a choice, each occurrence of a repeated element) is removed, then the child goes in
         /// schema order. Returns the child as it is now held.
         /// </summary>

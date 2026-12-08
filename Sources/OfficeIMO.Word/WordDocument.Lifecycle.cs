@@ -78,6 +78,7 @@ namespace OfficeIMO.Word {
                 }
                 model.Dispose();
                 _ownedModel = null;
+                _packageView = null;
             }
             this._disposed = true;
             GC.SuppressFinalize(this);

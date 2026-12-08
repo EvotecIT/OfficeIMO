@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.Benchmarks;
 
 /// <summary>
 /// Read-all through each cell's stored text: shared and inline text, and the raw value text of numbers and date
-/// serials, as a forward-only DbDataReader GetString lane does. No number or date is parsed or formatted.
+/// serials. No number or date is parsed or formatted, which GetString would do for styled dates.
 /// </summary>
 internal static partial class XlBenchShapeScenarios {
     private static long? _expectedReadAllTextChecksum;

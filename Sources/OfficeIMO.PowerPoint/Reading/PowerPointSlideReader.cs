@@ -4,7 +4,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Reads the slides of a PPTX, PPTM, POTX or PPSX package one at a time without building the presentation
-    ///     model or loading the Open XML SDK. Each slide part is read forward when its turn comes and its XML is
+    ///     model. Each slide part is read forward when its turn comes and its XML is
     ///     released once read, so the first slide is available before the rest of the deck is read. Relationship
     ///     metadata of the slides read so far stays cached until the reader is disposed.
     /// </summary>

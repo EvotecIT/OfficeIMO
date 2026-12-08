@@ -22,7 +22,7 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
         WordPartView? part = owner.GetPartById(relationshipId!);
         if (part == null) return null;
         var chartPart = new WordOwnedChartPart(part, document);
-        // Text read from the chart space then resolves its color map and chart styles through this part, as an SDK chart part's does.
+        // Text read from the chart space then resolves its color map and chart styles through this part.
         if (chartPart.ChartSpace.Tree is { } tree) OfficeOpenXmlChartTextReader.AttachChartPart(tree, chartPart);
         return chartPart;
     }

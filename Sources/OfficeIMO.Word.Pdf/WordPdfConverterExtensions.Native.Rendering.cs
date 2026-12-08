@@ -1334,7 +1334,9 @@ namespace OfficeIMO.Word.Pdf {
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(run, paragraphStyleFallback, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
             style = style with { FontSize = style.FontSize ?? nativeFontMap.DefaultFontSize ?? nativeDefaults.FontSize };
             MapNativeSymbolFontText(ref text, ref style, run);
+            int firstRun = builder.Runs.Count;
             AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperLink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
+            if (CurrentNativeReviewMarkup != null) builder.MapRunsFrom(firstRun, added => ApplyNativeReviewMarkup(added, run));
 
             ResetNativeTextStyle(builder);
         }

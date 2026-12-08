@@ -1213,6 +1213,7 @@ OfficeIMO.Word.WordDocumentScope.Shape(OfficeIMO.Word.WordShapeType shapeType, O
 OfficeIMO.Word.WordDocumentScope.SmartArt(OfficeIMO.Word.WordSmartArtType type, System.Action<OfficeIMO.Word.WordSmartArtScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Table(System.Action<OfficeIMO.Word.WordTableBuilder!>! compose) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Table(System.Collections.Generic.IEnumerable<object?>! items, OfficeIMO.OfficeTableOptions? options = null, System.Action<OfficeIMO.Word.WordTableScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
+OfficeIMO.Word.WordDocumentScope.Table(System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<string!>!>! rows, OfficeIMO.OfficeTableOptions? options = null, System.Action<OfficeIMO.Word.WordTableScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Table(System.Collections.Generic.IEnumerable<string![]!>! rows, OfficeIMO.OfficeTableOptions? options = null, System.Action<OfficeIMO.Word.WordTableScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Table(int rows, int columns, OfficeIMO.Word.WordTableStyle tableStyle = OfficeIMO.Word.WordTableStyle.TableGrid, System.Action<OfficeIMO.Word.WordTableScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Table(object?[,]! values, OfficeIMO.OfficeTableOptions? options = null, System.Action<OfficeIMO.Word.WordTableScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
@@ -2725,6 +2726,8 @@ OfficeIMO.Word.WordComparisonOptions.TrackFeatureFindings.get -> bool
 OfficeIMO.Word.WordComparisonOptions.TrackFeatureFindings.set -> void
 OfficeIMO.Word.WordComparisonOptions.TrackFormattingFindings.get -> bool
 OfficeIMO.Word.WordComparisonOptions.TrackFormattingFindings.set -> void
+OfficeIMO.Word.WordComparisonOptions.DetectMoves.get -> bool
+OfficeIMO.Word.WordComparisonOptions.DetectMoves.set -> void
 OfficeIMO.Word.WordComparisonOptions.TrackReviewFindings.get -> bool
 OfficeIMO.Word.WordComparisonOptions.TrackReviewFindings.set -> void
 OfficeIMO.Word.WordComparisonOptions.TrackTextFindings.get -> bool
@@ -2739,7 +2742,11 @@ static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.
 static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionDate(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, System.DateTime? value) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordComparisonOptionsFluent.TrackFeatureFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordComparisonOptionsFluent.TrackFormattingFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.DetectMoves(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordComparisonOptionsFluent.TrackReviewFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordComparisonOptionsFluent.TrackTextFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordDocumentComparer.Compare(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocument! target, string? outputPath = null, OfficeIMO.Word.WordComparisonOptions? options = null) -> OfficeIMO.Word.WordComparisonResult!
 static OfficeIMO.Word.WordDocumentComparer.Compare(string! sourcePath, string! targetPath, string? outputPath = null, OfficeIMO.Word.WordComparisonOptions? options = null) -> OfficeIMO.Word.WordComparisonResult!
+OfficeIMO.Word.WordReviewLocationKind.Comment = 5 -> OfficeIMO.Word.WordReviewLocationKind
+OfficeIMO.Word.WordReviewLocationKind.Numbering = 7 -> OfficeIMO.Word.WordReviewLocationKind
+OfficeIMO.Word.WordReviewLocationKind.Styles = 6 -> OfficeIMO.Word.WordReviewLocationKind

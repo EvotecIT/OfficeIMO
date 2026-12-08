@@ -179,8 +179,8 @@ internal static class PowerPointTreeReplace {
         return true;
     }
 
-    // An a:t with one text node at most. The SDK reads only part of several text nodes (text and CDATA sections side by
-    // side), and an a:t holding elements is not text it reads alike, so both decline.
+    // An a:t with one text node at most. An a:t with several text nodes (text and CDATA sections side by side) or
+    // holding elements declines.
     private static bool TryGetText(OfficeXmlTree slide, int element, out string text) {
         text = string.Empty;
         int child = slide.FirstChildOf(element);

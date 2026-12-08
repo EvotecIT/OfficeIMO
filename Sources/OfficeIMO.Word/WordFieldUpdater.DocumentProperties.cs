@@ -80,7 +80,7 @@ internal static partial class WordFieldUpdater {
 
     private static OfficeXmlNode FindOwnedCustomPropertyVariant(OfficeXmlNode property) {
         // The default package reader exposes direct typed values beside ignorable children.
-        // Explicit compatibility processing already uses the SDK's processed package.
+        // A package loaded with compatibility processing has already selected its branches.
         OfficeXmlNode value = default;
         int priority = CustomPropertyVariantOrder.Length;
         foreach (OfficeXmlNode child in property.Children()) {

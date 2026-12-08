@@ -105,7 +105,10 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
                     if (!System.IO.Path.GetExtension(output).Equals(".docx", StringComparison.OrdinalIgnoreCase)) throw new PSArgumentException("A Word redline OutputPath must end in .docx.");
                     if ((leftPath ?? referenceWord.FilePath) is string referencePath && OfficePath.AreEquivalent(output, referencePath) ||
                         (rightPath ?? differenceWord.FilePath) is string differencePath && OfficePath.AreEquivalent(output, differencePath)) throw new PSArgumentException("A redline must be written to a distinct destination.");
-                    WriteArtifact(output, temporary => WordDocumentComparer.Compare(referenceWord, differenceWord, temporary, settings));
+                    // The redline run can add output limitations, such as shapes recorded as tracked text, so its result is reported.
+                    WordComparisonResult? written = null;
+                    WriteArtifact(output, temporary => written = WordDocumentComparer.Compare(referenceWord, differenceWord, temporary, settings));
+                    if (written != null) report = new OfficeComparisonReport(written, !written.HasChanges, written.Findings.Cast<object>(), MaximumDifferences);
                     report.OutputPath = output;
                 }
             } else if (left is ExcelDocument referenceExcel && right is ExcelDocument differenceExcel) {

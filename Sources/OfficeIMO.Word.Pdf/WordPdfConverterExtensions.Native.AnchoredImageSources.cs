@@ -75,11 +75,6 @@ public static partial class WordPdfConverterExtensions {
             unsupportedReason = "Rotated, grouped, table-cell and text-box picture wrapping is outside the supported picture wrapping.";
             return false;
         }
-        if (exclusion.Kind != PdfCore.PdfImageTextWrapKind.TopAndBottom &&
-            exclusion.Side != PdfCore.PdfImageTextWrapSide.BothSides) {
-            unsupportedReason = "The requested wrapping side is retained as source data but is not yet qualified for native picture layout.";
-            return false;
-        }
         // A wrap polygon already encloses the picture's effects; rectangular wrapping adds the effect extent.
         if (exclusion.Polygon == null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
         return true;

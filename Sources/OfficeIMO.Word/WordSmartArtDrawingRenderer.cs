@@ -380,7 +380,7 @@ internal static class WordSmartArtDrawingRenderer {
         return false;
     }
 
-    // As the SDK's typed value reads it: null when absent, a FormatException when malformed.
+    // An integer attribute: null when absent, a FormatException when malformed.
     private static long? ReadInt64(OfficeXmlNode element, string localName) {
         string? value = element.IsNone ? null : element.Attribute(localName);
         return value == null ? null : System.Xml.XmlConvert.ToInt64(value);

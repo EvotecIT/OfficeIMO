@@ -9,7 +9,7 @@ Keep data, document construction, and delivery as separate steps.
 ```csharp
 var report = MarkdownDocument.Create()
     .H1("Weekly delivery")
-    .P("Generated from application data.");
+    .Paragraph("Generated from application data.");
 ```
 
 ## 2. Check the output

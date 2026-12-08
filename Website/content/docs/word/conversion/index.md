@@ -89,6 +89,29 @@ document.SaveAsPdf("contract.pdf", new WordPdfExportOptions {
 Convert-OfficeDocument -Path .\contract.docx -OutputPath .\contract.pdf -FailOnLoss
 ```
 
+## Comments and tracked changes in the PDF
+
+A document with comments exports like Word's own PDF export: each page sits beside a markup pane with a balloon for every comment, connected to the commented text, and change bars mark revised lines. Pick another view with `Markup`: `Inline` keeps revisions in the text without the pane, and `Final` applies the revisions and leaves comments out.
+
+### C#
+
+```csharp
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+
+using WordDocument document = WordDocument.Load("contract.docx");
+document.SaveAsPdf("contract-clean.pdf", new WordPdfExportOptions {
+    Markup = WordPdfMarkupView.Final
+});
+```
+
+### PowerShell
+
+```powershell
+$options = New-OfficeWordPdfOptions -Markup Final
+Convert-OfficeDocument -Path .\contract.docx -OutputPath .\contract-clean.pdf -Options $options
+```
+
 ## Convert a Word document to HTML
 
 ### C#

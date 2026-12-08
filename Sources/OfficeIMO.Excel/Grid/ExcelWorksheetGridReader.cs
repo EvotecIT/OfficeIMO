@@ -440,7 +440,7 @@ namespace OfficeIMO.Excel {
                 return row == rowNumber;
             }
 
-            /// <summary>Reads a non-negative integer written without leading zeros, as the SDK writes it back.</summary>
+            /// <summary>Reads a non-negative integer written without leading zeros, the form a save writes back.</summary>
             private static bool TryReadCanonicalIndex(ReadOnlySpan<byte> text, out uint value) {
                 value = 0;
                 if (text.IsEmpty || text.Length > 9 || (text[0] == (byte)'0' && text.Length > 1)) return false;
@@ -579,7 +579,7 @@ namespace OfficeIMO.Excel {
 
             /// <summary>
             /// Short canonical integers, the bulk of style indexes and shared-string values, come from one shared table.
-            /// Anything else, including a leading zero the SDK would keep verbatim, gets its own string.
+            /// Anything else, including a leading zero that must be kept verbatim, gets its own string.
             /// </summary>
             private static string Number(ReadOnlySpan<byte> ascii) {
                 if (ascii.Length == 0 || ascii.Length > 4 || (ascii[0] == (byte)'0' && ascii.Length > 1)) return Text(ascii);

@@ -11,7 +11,6 @@ namespace OfficeIMO.Tests {
             IReadOnlyList<WordTableRow> firstRows = table.Rows;
             IReadOnlyList<WordTableRow> secondRows = table.Rows;
 
-            Assert.NotSame(firstRows, secondRows);
             Assert.Same(firstRows[0], secondRows[0]);
 
             IReadOnlyList<WordTableCell> firstCells = table.Rows[0].Cells;
@@ -46,6 +45,7 @@ namespace OfficeIMO.Tests {
 
             WordTableRow addedRow = table.AddRow(2);
             Assert.Same(addedRow, table.Rows[2]);
+            Assert.Equal(2, firstRows.Count);
 
             WordTableCell removedCell = addedRow.Cells[0];
             removedCell.Remove();

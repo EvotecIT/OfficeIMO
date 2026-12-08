@@ -6,7 +6,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         /// <summary>
-        /// The presentation part: the package's main part while the SDK is closed, otherwise the SDK's.
+        /// The presentation part: the main part the package's root relationships name.
         /// </summary>
         internal PowerPointPartRef PresentationPartRef {
             get {
@@ -92,8 +92,7 @@ namespace OfficeIMO.PowerPoint {
 
     /// <summary>
     /// The colour, font and format schemes in effect for a slide, layout or master part: a slide's theme override, then
-    /// its layout's, then the theme of the master. Read through <see cref="PowerPointPartRef"/>, so it works on the
-    /// package and on the SDK alike.
+    /// its layout's, then the theme of the master. Read through <see cref="PowerPointPartRef"/>.
     /// </summary>
     internal readonly struct PowerPointThemeScope {
         private PowerPointThemeScope(PowerPointPartRef master, OfficeXmlNode theme, OfficeXmlNode colors, OfficeXmlNode fonts, OfficeXmlNode format, OfficeXmlNode colorMap) {

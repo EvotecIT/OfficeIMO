@@ -35,8 +35,10 @@ namespace OfficeIMO.Word.Pdf {
             int footerStartRowIndex = table.ConditionalFormattingLastRow == true && layout.Rows.Count > visualHeaderRowCount
                 ? layout.Rows.Count - 1
                 : layout.Rows.Count;
+            IReadOnlyList<WordTableRow> sourceRows = table.Rows;
             for (int rowIndex = 0; rowIndex < layout.Rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
+                PdfCore.PdfCellPadding? rowMargins = ReadNativeTableRowVerticalMarginExceptions(sourceRows[rowIndex]);
                 var nativeCells = new List<PdfCore.PdfTableCell>();
                 int logicalColumnIndex = GetNativeTableRowStartColumn(layout, rowIndex);
                 AddNativeTableGridBeforePlaceholders(nativeCells, logicalColumnIndex);
@@ -50,6 +52,7 @@ namespace OfficeIMO.Word.Pdf {
                     // Vertical continuations still contribute margins to the physical row box,
                     // even though their text/content is rendered by the spanning anchor.
                     PdfCore.PdfCellPadding? padding = CreateNativeTableCellPadding(cell);
+                    if (rowMargins != null) padding = MergeNativeCellPadding(rowMargins, padding);
                     if (padding != null) {
                         cellPaddings[(rowIndex, logicalColumnIndex)] = padding;
                     }
@@ -95,6 +98,9 @@ namespace OfficeIMO.Word.Pdf {
                         noWrap: usesAutoFitLayout && WordTableWidthNative.CanDisableCellWrapping(cell) && !cell.WrapText,
                         textRotation: GetNativeCellTextRotation(cell.TextDirection),
                         blocks: cellText.Blocks) {
+                        SuppressEmptyLine = cellText.Runs.Count == 0 && cellText.Paragraphs.Count <= 1 &&
+                            cellText.Blocks == null &&
+                            HasNativeHiddenCellMark(cell),
                         OrientedRowTextHeight = GetNativeOrientedCellMarkHeight(cell, cellText.Runs, embeddedContent,
                             nativeDefaults, cellStyleDefaults, nativeFontMap)
                     });
@@ -133,7 +139,8 @@ namespace OfficeIMO.Word.Pdf {
                 tableStyleDefaults,
                 layout,
                 nativeFontMap);
-            if (table.PropertiesNode().WChild("tblpPr") is { Exists: true } tablePosition) {
+            OfficeXmlNode tablePosition = table.PropertiesNode().WChild("tblpPr");
+            if (IsNativeFloatingTablePosition(tablePosition)) {
                 style.ConsumesVerticalFlow = false;
                 if (!supportsPositionedTables && options != null) {
                     AddNativeExportWarning(options,

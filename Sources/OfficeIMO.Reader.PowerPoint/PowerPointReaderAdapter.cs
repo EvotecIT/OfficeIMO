@@ -28,8 +28,8 @@ internal static class PowerPointReaderAdapter {
         return ReadModel(path, readerOptions, options, cancellationToken);
     }
 
-    // The presentation model loads the Open XML SDK. The methods that use it stay apart from the ones above, so a
-    // streamed read finishes without the JIT loading the SDK for their locals.
+    // The methods that build the presentation model stay apart from the ones above, and are not inlined, so a
+    // streamed read finishes without the JIT compiling the model path.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static OfficeDocumentReadResult ReadSharedSnapshot(string path, ReaderOptions readerOptions, ReaderPowerPointOptions options,
         CancellationToken cancellationToken) {

@@ -6,7 +6,8 @@ public sealed partial class CsvDocument {
 
     /// <summary>
     /// Gets the malformed records skipped while loading with <see cref="CsvParseErrorAction.SkipRow"/>, in input order.
-    /// Empty when nothing was skipped or errors throw.
+    /// Empty when nothing was skipped or errors throw. In stream mode the latest full pass over the rows replaces the list;
+    /// a reader from <see cref="CreateDataReader"/> reports its own skipped records in <see cref="CsvDataReader.ParseErrors"/>.
     /// </summary>
     public IReadOnlyList<CsvParseError> ParseErrors { get; private set; } = Array.Empty<CsvParseError>();
 

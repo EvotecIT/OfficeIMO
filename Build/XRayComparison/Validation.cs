@@ -13,7 +13,8 @@ namespace OfficeIMO.XRayComparison;
 
 /// <summary>
 /// Runs every workload once per library, writes the outputs for inspection and scores them against a
-/// library-neutral reference. Timing never runs on a lane whose validation failed for that side.
+/// library-neutral reference. The benchmarks do not read this result: compare timings only for cases that validated
+/// on both sides.
 /// </summary>
 internal static partial class Validation {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
@@ -147,16 +148,21 @@ internal static partial class Validation {
                 string path = Path.Combine(folder, $"{item.Id}.{side}.pdf");
                 File.WriteAllBytes(path, pdf);
                 row[side + ".bytes"] = pdf.Length;
-                row[side + ".pages"] = Poppler.PageCount(path);
-                var fonts = Poppler.Fonts(path);
-                row[side + ".fonts"] = fonts.Fonts;
-                row[side + ".notEmbedded"] = fonts.NotEmbedded;
-                string text = Poppler.Text(path);
-                var recall = Scoring.Recall(reference.Text, text);
-                row[side + ".wordRecall"] = recall.Words;
-                row[side + ".numRecall"] = recall.Numbers;
-                row[side + ".precision"] = Scoring.Precision(reference.Text, text);
-                Poppler.RasterFirstPage(path, Path.Combine(folder, $"{item.Id}.{side}.p1"));
+                try {
+                    // A PDF that Poppler can't read is a validation result for this side, not a reason to stop the run.
+                    row[side + ".pages"] = Poppler.PageCount(path);
+                    var fonts = Poppler.Fonts(path);
+                    row[side + ".fonts"] = fonts.Fonts;
+                    row[side + ".notEmbedded"] = fonts.NotEmbedded;
+                    string text = Poppler.Text(path);
+                    var recall = Scoring.Recall(reference.Text, text);
+                    row[side + ".wordRecall"] = recall.Words;
+                    row[side + ".numRecall"] = recall.Numbers;
+                    row[side + ".precision"] = Scoring.Precision(reference.Text, text);
+                    Poppler.RasterFirstPage(path, Path.Combine(folder, $"{item.Id}.{side}.p1"));
+                } catch (InvalidOperationException exception) {
+                    row[side + ".error"] = "Poppler: " + First(exception.Message);
+                }
             }
             if (reference.PageCount is int slides) row["slides"] = slides;
             yield return row;

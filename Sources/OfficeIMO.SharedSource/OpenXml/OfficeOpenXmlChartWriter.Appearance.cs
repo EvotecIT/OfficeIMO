@@ -228,7 +228,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return rgb;
         }
 
-        // The series kind stands in for the SDK series class when the series isn't under a layer yet.
+        // The series kind names the layer when the series isn't under one yet.
         private static void InsertSharedSeriesProperties(OfficeXmlNode series, OfficeXmlNode properties, OfficeChartType kind) =>
             SetSeriesChild(series, properties, kind);
 

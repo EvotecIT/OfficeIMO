@@ -586,7 +586,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool HasPart(ExcelPartRef container, ExcelPartKind kind) => container.FirstPartOfKind(kind).Exists;
 
-        // Parts the SDK types by relationship type and ExcelPartKind does not name.
+        // Parts known by their relationship type that ExcelPartKind does not name.
         private const string CustomDataPropertiesRelationship = "http://schemas.microsoft.com/office/2007/relationships/customDataProps";
         private const string FeaturePropertyBagsRelationship = "http://schemas.microsoft.com/office/2022/11/relationships/FeaturePropertyBag";
         private const string RichDataArrayRelationship = "http://schemas.microsoft.com/office/2017/06/relationships/rdArray";

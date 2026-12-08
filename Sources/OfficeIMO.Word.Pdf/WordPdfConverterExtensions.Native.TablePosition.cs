@@ -3,8 +3,10 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
+        private static bool IsNativeFloatingTablePosition(OfficeXmlNode position) => position.HasAttributes;
+
         private static PdfCore.PdfTablePosition CreateNativeTablePosition(OfficeXmlNode position, bool allowOverlap) {
-            string? verticalAnchorToken = position.WAttr("vertAnchor");
+            string verticalAnchorToken = position.WAttr("vertAnchor") ?? "margin";
             PdfCore.PdfTableAnchor horizontalAnchor = position.WAttr("horzAnchor") == "page"
                 ? PdfCore.PdfTableAnchor.Page : PdfCore.PdfTableAnchor.Margin;
             PdfCore.PdfTableAnchor verticalAnchor = verticalAnchorToken == "page"

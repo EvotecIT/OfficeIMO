@@ -271,6 +271,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
         }
 
         var glyphs = new List<PdfGlyphInfo>();
+        bool mirrored = false;
         int scalarIndex = 0;
         for (int index = 0; index < text.Length;) {
             int scalarStart = index;
@@ -292,6 +293,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
 
             int scalar = ReadScalar(text, ref index);
             int painted = PdfUnicodeScalarTextShaper.GetPaintedScalar(scalar, options.ParagraphBidiLevels, levelIndex);
+            mirrored |= painted != scalar;
             if ((!TryGetGlyphId(painted, out int glyphId) || glyphId <= 0) &&
                 (painted == scalar || !TryGetGlyphId(scalar, out glyphId) || glyphId <= 0)) {
                 if (options.ThrowOnMissingGlyph) {
@@ -318,7 +320,8 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
                 return new PdfGlyphRun(glyphs, Array.Empty<PdfTextEncodingDiagnostic>(), actualText: null, OfficeTextDirection.RightToLeft, preserveGlyphUnicode: true);
             }
         }
-        string? actualText = !options.PreservesPaintedGlyphs && (reordered || OfficeTextElements.ResolveBaseDirection(text) == OfficeTextDirection.RightToLeft)
+        // A mirrored glyph extracts as its mirror image, even alone in a run that is not reordered.
+        string? actualText = !options.PreservesPaintedGlyphs && (reordered || mirrored || OfficeTextElements.ResolveBaseDirection(text) == OfficeTextDirection.RightToLeft)
             ? text
             : null;
         return new PdfGlyphRun(glyphs, Array.Empty<PdfTextEncodingDiagnostic>(), actualText, preserveGlyphUnicode:

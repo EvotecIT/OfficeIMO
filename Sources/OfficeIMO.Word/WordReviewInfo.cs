@@ -12,7 +12,13 @@ namespace OfficeIMO.Word {
         /// <summary>The review item is in a footnote part.</summary>
         Footnote,
         /// <summary>The review item is in an endnote part.</summary>
-        Endnote
+        Endnote,
+        /// <summary>The review item is in the comments part.</summary>
+        Comment,
+        /// <summary>The review item is in a style definition.</summary>
+        Styles,
+        /// <summary>The review item is in a numbering definition.</summary>
+        Numbering
     }
 
     /// <summary>

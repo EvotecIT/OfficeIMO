@@ -32,13 +32,13 @@ namespace OfficeIMO.Word {
             int sourceStart = 0;
             int targetStart = 0;
             foreach (MatchedIndexPair match in matchedRuns) {
-                AddRunRangeFindings(sourceRuns, targetRuns, sourceStart, match.SourceIndex, targetStart, match.TargetIndex, targetParagraphIndex, result);
+                AddRunRangeFindings(sourceRuns, targetRuns, sourceStart, match.SourceIndex, targetStart, match.TargetIndex, sourceParagraphIndex, targetParagraphIndex, result);
                 AnalyzeMatchedRun(sourceRuns[match.SourceIndex], targetRuns[match.TargetIndex], sourceParagraphIndex, targetParagraphIndex, result);
                 sourceStart = match.SourceIndex + 1;
                 targetStart = match.TargetIndex + 1;
             }
 
-            AddRunRangeFindings(sourceRuns, targetRuns, sourceStart, sourceRuns.Count, targetStart, targetRuns.Count, targetParagraphIndex, result);
+            AddRunRangeFindings(sourceRuns, targetRuns, sourceStart, sourceRuns.Count, targetStart, targetRuns.Count, sourceParagraphIndex, targetParagraphIndex, result);
         }
 
         private static void AnalyzeResegmentedRunFormatting(
@@ -86,10 +86,14 @@ namespace OfficeIMO.Word {
                     targetSegment.Run.Text,
                     targetSegment.Run.Text,
                     "Run formatting changed.",
-                    RunLocation(targetParagraphIndex, targetSegment.Run.Index) + "/sourceParagraph[" + sourceParagraphIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]"),
+                    RunSourceLocation(targetParagraphIndex, targetSegment.Run.Index, sourceParagraphIndex)),
                     targetSegment.Run.DocumentOrder);
             }
         }
+
+        /// <summary>A run's location with the source paragraph it was compared with, which the redline reads back.</summary>
+        private static string RunSourceLocation(int targetParagraphIndex, int runIndex, int sourceParagraphIndex) =>
+            RunLocation(targetParagraphIndex, runIndex) + "/sourceParagraph[" + sourceParagraphIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";
 
         private static List<RunTextSegment> CreateRunTextSegments(IReadOnlyList<RunSnapshot> runs) {
             var segments = new List<RunTextSegment>();
@@ -110,13 +114,14 @@ namespace OfficeIMO.Word {
             int sourceEnd,
             int targetStart,
             int targetEnd,
+            int sourceParagraphIndex,
             int targetParagraphIndex,
             WordComparisonResult result) {
             int sourceIndex = sourceStart;
             int targetIndex = targetStart;
 
             while (sourceIndex < sourceEnd && targetIndex < targetEnd) {
-                AnalyzeAlignedRun(sourceRuns[sourceIndex], targetRuns[targetIndex], targetParagraphIndex, result);
+                AnalyzeAlignedRun(sourceRuns[sourceIndex], targetRuns[targetIndex], sourceParagraphIndex, targetParagraphIndex, result);
                 sourceIndex++;
                 targetIndex++;
             }
@@ -131,7 +136,8 @@ namespace OfficeIMO.Word {
                     targetRun.Index,
                     null,
                     targetRun.Text,
-                    "Run inserted."),
+                    "Run inserted.",
+                    RunSourceLocation(targetParagraphIndex, targetRun.Index, sourceParagraphIndex)),
                     targetRun.DocumentOrder);
                 targetIndex++;
             }
@@ -146,7 +152,8 @@ namespace OfficeIMO.Word {
                     null,
                     sourceRun.Text,
                     null,
-                    "Run deleted."),
+                    "Run deleted.",
+                    RunSourceLocation(targetParagraphIndex, sourceRun.Index, sourceParagraphIndex)),
                     sourceRun.DocumentOrder);
                 sourceIndex++;
             }
@@ -167,7 +174,8 @@ namespace OfficeIMO.Word {
                     targetRun.Index,
                     sourceRun.Text,
                     targetRun.Text,
-                    "Run text changed."),
+                    "Run text changed.",
+                    RunSourceLocation(targetParagraphIndex, targetRun.Index, sourceParagraphIndex)),
                     targetRun.DocumentOrder);
                 return;
             }
@@ -189,6 +197,7 @@ namespace OfficeIMO.Word {
         private static void AnalyzeAlignedRun(
             RunSnapshot sourceRun,
             RunSnapshot targetRun,
+            int sourceParagraphIndex,
             int targetParagraphIndex,
             WordComparisonResult result) {
             if (string.Equals(sourceRun.MatchKey, targetRun.MatchKey, StringComparison.Ordinal) &&
@@ -208,7 +217,8 @@ namespace OfficeIMO.Word {
                 targetRun.Index,
                 sourceRun.Text,
                 targetRun.Text,
-                message),
+                message,
+                RunSourceLocation(targetParagraphIndex, targetRun.Index, sourceParagraphIndex)),
                 targetRun.DocumentOrder);
         }
 
@@ -236,7 +246,11 @@ namespace OfficeIMO.Word {
             return snapshots;
         }
 
-        private static string GetRunText(OfficeXmlNode run) {
+        /// <summary>
+        /// The run's text. With <paramref name="markObjects"/>, pictures, objects and note reference marks add a
+        /// placeholder where they sit, so they count wherever a run boundary falls.
+        /// </summary>
+        private static string GetRunText(OfficeXmlNode run, bool markObjects = false) {
             var parts = new List<string>();
             foreach (OfficeXmlNode element in EnumerateComparableDescendants(run)) {
                 if (element.NamespaceId != W) {
@@ -265,6 +279,9 @@ namespace OfficeIMO.Word {
                         break;
                     case "cr":
                         parts.Add("\n");
+                        break;
+                    case "footnoteReference" or "endnoteReference" or "drawing" or "pict" or "object" when markObjects:
+                        parts.Add("\uFFFC");
                         break;
                 }
             }

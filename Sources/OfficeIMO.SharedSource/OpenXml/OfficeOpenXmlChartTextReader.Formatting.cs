@@ -21,7 +21,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
 
     /// <summary>
     /// Records the chart part a tree holds, so text read from a chart element in that tree resolves its color map and
-    /// chart style the way an SDK chart part's does.
+    /// chart style through that part.
     /// </summary>
     internal static void AttachChartPart(OfficeXmlTree tree, IOfficeChartPart part) {
         TreeChartParts.Remove(tree);

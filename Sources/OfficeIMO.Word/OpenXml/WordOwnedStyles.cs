@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.OpenXml;
 /// <summary>
 /// The style facts built-in style resolution needs, read from the styles part of an owned package: each identifier's
 /// first definition (name, type and the styles it depends on) and the identifier Word uses for each built-in name. It
-/// answers as <c>WordDocument.BuiltInStyleIndex</c> does over the SDK's styles DOM. The index is invalidated after
+/// gives the answers <c>WordDocument.BuiltInStyleIndex</c> gives. The index is invalidated after
 /// changes to style definitions, including styles installed from the library.
 /// </summary>
 internal sealed class WordOwnedStyles {

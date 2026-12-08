@@ -1,6 +1,6 @@
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// Signals that a forward-only XLSX package or worksheet needs the complete Open XML SDK path.
+    /// Signals that a forward-only XLSX package or worksheet needs the full package reader.
     /// It is an internal routing signal, not a public failure contract.
     /// </summary>
     internal sealed class XlsxTabularFastPathNotSupportedException : Exception {

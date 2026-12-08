@@ -137,11 +137,13 @@ namespace OfficeIMO.Word.Pdf {
         private static void ReportNativeOmittedComments(WordDocument document, WordPdfExportOptions options) {
             OfficeXmlNode comments = document.CommentsNode();
             if (comments.IsNone) return;
-            int count = comments.WElements("comment").Count();
-            if (count == 0) return;
+            int shown = CurrentNativeReviewMarkup?.ShownCommentCount ?? 0;
+            int count = comments.WElements("comment").Count() - shown;
+            if (count <= 0) return;
 
-            string message = count.ToString(CultureInfo.InvariantCulture) +
-                " comment(s), replies included, are not shown in the PDF. The commented text is kept without the comment balloons.";
+            string message = count.ToString(CultureInfo.InvariantCulture) + (shown > 0
+                ? " comment(s), replies included, are not shown in the PDF. The markup pane shows comments on body text; comments in headers, footers and notes are left out."
+                : " comment(s), replies included, are not shown in the PDF. The commented text is kept without the comment balloons; set Markup to AllMarkup to show them in the markup pane.");
             AddNativeExportWarning(options, "comments-omitted", "comments", message);
         }
 
@@ -174,7 +176,7 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeContentVisibleInView(WordDocument document, OfficeXmlNode element) {
             // Hidden text is not drawn in either view.
             if (IsNativeHiddenRunContent(document, element)) return false;
-            if (CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup) return true;
+            if (ShowsNativeRevisionMarkup) return true;
             for (OfficeXmlNode ancestor = element.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                 if (ancestor.IsTrackedChangeContainer() && ancestor.LocalName is "del" or "moveFrom") return false;
             }

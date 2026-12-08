@@ -5,15 +5,15 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
-    /// Saving a presentation whose SDK package was never opened writes the loaded package again without the SDK: every
-    /// part is kept as it was, and docProps/app.xml and docProps/core.xml get the values a save through the SDK gives
-    /// them.
+    /// Saving a presentation writes the loaded package again: every part is kept as it was, apart from pending edits,
+    /// the normalizations a save applies (such as moving legacy slide visibility onto the slides), and the values a
+    /// save refreshes in docProps/app.xml and docProps/core.xml.
     /// </summary>
     public sealed partial class PowerPointDocument {
         private const string NotesSlideContentType = "application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml";
         private const string NotesSlideRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesSlide";
         private const string VbaProjectRelationshipType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
-        // Kept in their own type, so the document's static constructor, which the SDK-bound statics share, doesn't carry them.
+        // Kept in their own type, so the document's static constructor doesn't carry them.
         private static class UnchangedSaveNames {
             internal static readonly HashSet<string> SlideSizeTypes = new(StringComparer.Ordinal) {
                 "screen4x3", "letter", "A4", "35mm", "overhead", "banner", "custom", "ledger", "A3", "B4ISO", "B5ISO", "B4JIS", "B5JIS",
@@ -58,7 +58,7 @@ namespace OfficeIMO.PowerPoint {
                 RefreshFooterFields();
             }
 
-            // Slide edits made without the SDK are saved with the properties, in one write.
+            // Pending slide edits are saved with the properties, in one write.
             OfficeOpcEditablePackage? pending = _pendingPackage;
             packageStream.Position = 0;
             OfficeOpcEditablePackage editable = pending ?? OpenModelPackage(packageStream);
@@ -105,7 +105,7 @@ namespace OfficeIMO.PowerPoint {
                     editable.Save(saved, parts);
                     bytes = saved.ToArray();
                 }
-                // The document now holds what it saved, as a save through the SDK leaves it: it keeps the package it
+                // The document now holds what it saved: it keeps the package it
                 // wrote, with the refreshed properties, and writes it out again only for whatever reads its bytes next.
                 if (pending == null) {
                     _pendingPackage = editable;
@@ -192,7 +192,7 @@ namespace OfficeIMO.PowerPoint {
             if (!validProperties) return false;
             if (!HasSavePropertyPart(package, parsed, application) || !HasSavePropertyPart(package, parsed, core)) return false;
 
-            // Slides removed or moved without the SDK changed the slide list in the pending package, which is read instead.
+            // Slides removed or moved since the load changed the slide list in the pending package, which is read instead.
             OfficeXmlTree? presentationTree = parsed?.GetParsedXml(main);
             var slideIds = new List<string>();
             HashSet<string>? legacyHiddenIds = null;
@@ -206,7 +206,7 @@ namespace OfficeIMO.PowerPoint {
             } else {
                 OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
                 using (content) {
-                    // Slides are the entries of the first slide list under the root, as the SDK reads them; footer
+                    // Slides are the entries of the first slide list under the root; footer
                     // definitions are extensions in the root's extension list.
                     bool inSlideList = false, slideListSeen = false, inExtensionList = false;
                     while (reader.Read()) {
@@ -257,7 +257,7 @@ namespace OfficeIMO.PowerPoint {
                 }
                 // A slide a replacement already parsed is read from its tree; text edits leave its visibility as it was.
                 bool? show;
-                // A slide added without the SDK, parsed or not, is only in the pending package, even where it took the
+                // A slide added since the load, parsed or not, is only in the pending package, even where it took the
                 // name of a slide removed before it.
                 if ((parsed?.GetParsedXml(slide) ?? (parsed != null && !parsed.IsStoredPart(slide) ? parsed.GetXml(slide) : null)) is { } tree) {
                     if (parsed!.IsStoredPart(slide) && package.GetPartLength(slide) > SlidePartLimit(maximumSlideXmlCharacters)) {
@@ -273,8 +273,8 @@ namespace OfficeIMO.PowerPoint {
                 if (show == false || show == null && legacyHiddenIds?.Contains(id) == true) hidden++;
             }
 
-            // Notes count slide parts, each once, as the SDK's SlideParts does. A notes slide carries its content type, or
-            // the SDK does not open the package, so without one declared no slide's relationships need reading.
+            // Notes count slide parts, each once. A package with notes slides declares their content type, so without one
+            // declared no slide's relationships need reading.
             var slideParts = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             bool notesDeclared = notesAdded || package.DeclaresContentType(NotesSlideContentType);
             int notes = 0;
@@ -292,7 +292,7 @@ namespace OfficeIMO.PowerPoint {
                 }
                 // A slide still listed keeps its relationships as loaded; a removed slide's notes left with it.
                 if (!notesDeclared) continue;
-                // A slide whose relationships changed without the SDK, or that was added that way, is read from the
+                // A slide whose relationships changed since the load, or that was added since, is read from the
                 // pending package; the others keep their relationships as loaded.
                 string slideRelationships = OfficeOpcPartNames.GetRelationshipsPartName(slide);
                 string? notesPart = parsed != null && (!package.PartExists(slide) || parsed.GetParsedXml(slideRelationships) != null)

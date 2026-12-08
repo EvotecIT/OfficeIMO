@@ -34,7 +34,7 @@ public partial class Word {
             "<w:p><w:r><w:t>Paragraph four stays.</w:t></w:r></w:p>";
 
         using (WordDocument markup = LoadReviewMarkupDocument(body)) {
-            using PdfPigDocument pdf = OpenReviewMarkupPdf(markup, WordPdfTrackedChangeView.Markup);
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(markup, WordPdfMarkupView.Inline);
             var words = pdf.GetPage(1).GetWords().ToList();
             var three = Assert.Single(words, word => word.Text == "three");
             Assert.True(IsReviewMarkupColor(three), "The deleted paragraph is drawn in the revision colour.");
@@ -44,7 +44,7 @@ public partial class Word {
         }
 
         using (WordDocument final = LoadReviewMarkupDocument(body)) {
-            using PdfPigDocument pdf = OpenReviewMarkupPdf(final, WordPdfTrackedChangeView.Final);
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(final, WordPdfMarkupView.Final);
             var words = pdf.GetPage(1).GetWords().ToList();
             Assert.DoesNotContain(words, word => word.Text == "three");
             double one = Assert.Single(words, word => word.Text == "one").BoundingBox.Bottom;
@@ -68,7 +68,7 @@ public partial class Word {
             "</w:tbl><w:p/>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
-        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
         var words = pdf.GetPage(1).GetWords().ToList();
         var beta = Assert.Single(words, word => word.Text == "Beta");
         Assert.True(IsReviewMarkupColor(beta));
@@ -84,7 +84,7 @@ public partial class Word {
             "<w:del w:id=\"2\" " + ReviewMarkupRevision + "><w:r><w:delText xml:space=\"preserve\"> removed</w:delText></w:r></w:del></w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
-        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
         var words = pdf.GetPage(1).GetWords().ToList();
         Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "Inserted")));
         Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "removed")));
@@ -92,11 +92,11 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordPdfTrackedChangeView.Markup, true, true)]
-    [InlineData(WordPdfTrackedChangeView.Final, false, true)]
-    [InlineData(WordPdfTrackedChangeView.Markup, true, false)]
-    [InlineData(WordPdfTrackedChangeView.Final, false, false)]
-    public void SaveAsPdf_DeletedContentControlTextFollowsTheView(WordPdfTrackedChangeView view, bool shown, bool controlInsideDeletion) {
+    [InlineData(WordPdfMarkupView.Inline, true, true)]
+    [InlineData(WordPdfMarkupView.Final, false, true)]
+    [InlineData(WordPdfMarkupView.Inline, true, false)]
+    [InlineData(WordPdfMarkupView.Final, false, false)]
+    public void SaveAsPdf_DeletedContentControlTextFollowsTheView(WordPdfMarkupView view, bool shown, bool controlInsideDeletion) {
         string deletedRun = "<w:r><w:delText>ControlDeleted</w:delText></w:r>";
         string deletion(string content) => "<w:del w:id=\"1\" " + ReviewMarkupRevision + ">" + content + "</w:del>";
         string control(string content) => "<w:sdt><w:sdtPr><w:alias w:val=\"Field\"/></w:sdtPr><w:sdtContent>" + content + "</w:sdtContent></w:sdt>";
@@ -113,9 +113,9 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordPdfTrackedChangeView.Final, false)]
-    [InlineData(WordPdfTrackedChangeView.Markup, true)]
-    public void SaveAsPdf_DeletedMathInsideAnEquationFollowsTheView(WordPdfTrackedChangeView view, bool shown) {
+    [InlineData(WordPdfMarkupView.Final, false)]
+    [InlineData(WordPdfMarkupView.Inline, true)]
+    public void SaveAsPdf_DeletedMathInsideAnEquationFollowsTheView(WordPdfMarkupView view, bool shown) {
         string body =
             "<w:p><w:r><w:t xml:space=\"preserve\">Formula </w:t></w:r><m:oMath><m:r><m:t>KeptMath</m:t></m:r>" +
             "<w:del w:id=\"1\" " + ReviewMarkupRevision + "><m:r><m:t>GoneMath</m:t></m:r></w:del></m:oMath></w:p>";
@@ -138,9 +138,9 @@ public partial class Word {
             "<w:p><w:r><w:rPr><w:b/><w:rPrChange w:id=\"3\" " + ReviewMarkupRevision + "><w:rPr/></w:rPrChange></w:rPr><w:t>Bolded</w:t></w:r></w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
-        using (document.ToPdf(new WordPdfExportOptions { TrackedChanges = WordPdfTrackedChangeView.Final }, out OfficeConversionReport final))
+        using (document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.Final }, out OfficeConversionReport final))
             Assert.Contains(final.Diagnostics, diagnostic => diagnostic.Code == "tracked-revisions-projected");
-        using (document.ToPdf(new WordPdfExportOptions { TrackedChanges = WordPdfTrackedChangeView.Markup }, out OfficeConversionReport markup)) {
+        using (document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.Inline }, out OfficeConversionReport markup)) {
             Assert.Contains(markup.Diagnostics, diagnostic => diagnostic.Code == "tracked-formatting-changes-not-shown");
             Assert.True(markup.HasLoss);
         }
@@ -190,14 +190,14 @@ public partial class Word {
             "<w:footnoteReference w:id=\"1\"/></w:r></w:del></w:p>",
             footnotesXml: footnotes);
 
-        using (document.ToPdf(new WordPdfExportOptions { TrackedChanges = WordPdfTrackedChangeView.Final }, out OfficeConversionReport report))
+        using (document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.Final }, out OfficeConversionReport report))
             Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "native-equation-linear-text");
     }
 
     [Theory]
-    [InlineData(WordPdfTrackedChangeView.Final, false)]
-    [InlineData(WordPdfTrackedChangeView.Markup, true)]
-    public void SaveAsPdf_DeletedEquationBesideACurrentOneFollowsTheView(WordPdfTrackedChangeView view, bool shown) {
+    [InlineData(WordPdfMarkupView.Final, false)]
+    [InlineData(WordPdfMarkupView.Inline, true)]
+    public void SaveAsPdf_DeletedEquationBesideACurrentOneFollowsTheView(WordPdfMarkupView view, bool shown) {
         string body =
             "<w:p><m:oMath><m:r><m:t>KeptEquation</m:t></m:r></m:oMath>" +
             "<w:del w:id=\"1\" " + ReviewMarkupRevision + "><m:oMath><m:r><m:t>GoneEquation</m:t></m:r></m:oMath></w:del></w:p>";
@@ -220,7 +220,7 @@ public partial class Word {
             "<w:" + revision + " w:id=\"1\" " + ReviewMarkupRevision + "><m:oMath><m:r><m:t>RevisedEquation</m:t></m:r></m:oMath></w:" + revision + "></w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
-        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
         var page = pdf.GetPage(1);
         // The two equations sit side by side, so their letters are found in the page text rather than as words.
         var letters = page.Letters.ToList();
@@ -232,7 +232,7 @@ public partial class Word {
         }
         static bool Marked(UglyToad.PdfPig.Content.Letter letter) {
             var (r, g, b) = letter.Color.ToRGBValues();
-            return r > 0.6 && g < 0.2 && b < 0.2;
+            return r > 0.6 && g < 0.3 && b < 0.3;
         }
         Assert.DoesNotContain(Letters("KeptEquation"), Marked);
         var revisedLetters = Letters("RevisedEquation");
@@ -255,7 +255,7 @@ public partial class Word {
             "<w:p><w:customXml w:element=\"note\"><w:del w:id=\"1\" " + ReviewMarkupRevision + "><w:r><w:delText>WrappedGone</w:delText></w:r></w:del></w:customXml></w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
-        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
         Assert.True(IsReviewMarkupColor(Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "WrappedGone")));
     }
 
@@ -268,7 +268,7 @@ public partial class Word {
             "<w:p><w:bookmarkStart w:id=\"0\" w:name=\"target\"/><w:r><w:t>Target</w:t></w:r><w:bookmarkEnd w:id=\"0\"/></w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
-        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
         var words = pdf.GetPage(1).GetWords().ToList();
         Assert.False(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "LinkKept")));
         Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "LinkInserted")));
@@ -276,9 +276,9 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordPdfTrackedChangeView.Final)]
-    [InlineData(WordPdfTrackedChangeView.Markup)]
-    public void SaveAsPdf_ReportsCommentsThatThePdfLeavesOut(WordPdfTrackedChangeView view) {
+    [InlineData(WordPdfMarkupView.Final)]
+    [InlineData(WordPdfMarkupView.Inline)]
+    public void SaveAsPdf_ReportsCommentsThatThePdfLeavesOut(WordPdfMarkupView view) {
         string body =
             "<w:p><w:commentRangeStart w:id=\"0\"/><w:r><w:t>Commented words.</w:t></w:r><w:commentRangeEnd w:id=\"0\"/>" +
             "<w:r><w:commentReference w:id=\"0\"/></w:r><w:r><w:commentReference w:id=\"1\"/></w:r></w:p>";
@@ -288,7 +288,7 @@ public partial class Word {
             "</w:comments>";
 
         using WordDocument document = LoadReviewMarkupDocument(body, comments);
-        using (document.ToPdf(new WordPdfExportOptions { TrackedChanges = view }, out OfficeConversionReport report)) {
+        using (document.ToPdf(new WordPdfExportOptions { Markup = view }, out OfficeConversionReport report)) {
             OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
             Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
             Assert.StartsWith("2 comment(s)", diagnostic.Message, StringComparison.Ordinal);
@@ -430,13 +430,13 @@ public partial class Word {
         return WordDocument.Load(package);
     }
 
-    private static PdfPigDocument OpenReviewMarkupPdf(WordDocument document, WordPdfTrackedChangeView view) =>
-        PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { TrackedChanges = view })
+    private static PdfPigDocument OpenReviewMarkupPdf(WordDocument document, WordPdfMarkupView view) =>
+        PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = view })
             .ToBytes(new PdfSaveOptions { AllowLoss = true }));
 
     private static bool IsReviewMarkupColor(UglyToad.PdfPig.Content.Word word) {
         var (r, g, b) = word.Letters[0].Color.ToRGBValues();
-        return r > 0.6 && g < 0.2 && b < 0.2;
+        return r > 0.6 && g < 0.3 && b < 0.3;
     }
 
     /// <summary>

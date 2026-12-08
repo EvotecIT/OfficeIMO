@@ -15,8 +15,7 @@ internal static partial class PdfWriter {
         internal void AddSpace() { Count++; Advance += Style.LeadingAdvance; }
     }
 
-    private static List<RichSeg> ConsumePreservedSpaceFragments(PendingSpaceFragments pending, double advance) {
-        var result = new List<RichSeg>();
+    private static void ConsumePreservedSpaceFragments(PendingSpaceFragments pending, double advance, List<RichSeg> result) {
         // A complete group has a signed net advance. A positive prefix can
         // exceed that net when a later source run has negative tracking.
         bool consumeAll = Math.Abs(advance - pending.TotalAdvance) <= 0.001D;
@@ -43,7 +42,7 @@ internal static partial class PdfWriter {
                 horizontalTextScaling: source.HorizontalTextScaling, characterSpacing: source.CharacterSpacing,
                 fontMetricScale: source.FontMetricScale, leadingSpaceCount: count,
                 leadingSpaceRemainder: remainder, leadingSpaceUnitAdvance: unit,
-                contributesLineBoxDescent: source.ContributesLineBoxDescent, formField: source.FormField,
+                contributesLineBoxDescent: source.ContributesLineBoxDescent, formField: source.FormField, layoutAnchor: source.LayoutAnchor,
                 footnoteReference: source.TakeFootnoteReference(), leadingIsOrdinarySpace: source.LeadingIsOrdinarySpace,
                 baselineShift: source.BaselineShift).WithFootnoteReferenceOrigin(source).WithSourceTabRun(source.SourceTabRun));
             remaining -= consumed;
@@ -51,7 +50,6 @@ internal static partial class PdfWriter {
             if (fragment.Advance <= 0.001D) pending.RemoveFirst();
             else break;
         }
-        return result;
     }
 
     private static RichSeg CreatePreservedTabFragment(RichSeg style, double advance,
@@ -65,7 +63,7 @@ internal static partial class PdfWriter {
             textDirection: style.TextDirection, leadingTabStop: stop, leadingIsTab: true,
             leadingTabAlignment: alignment, horizontalTextScaling: style.HorizontalTextScaling,
             characterSpacing: style.CharacterSpacing, fontMetricScale: style.FontMetricScale,
-            leadingSpaceCount: 0, contributesLineBoxDescent: style.ContributesLineBoxDescent, formField: style.FormField,
+            leadingSpaceCount: 0, contributesLineBoxDescent: style.ContributesLineBoxDescent, formField: style.FormField, layoutAnchor: style.LayoutAnchor,
             footnoteReference: style.TakeFootnoteReference(), baselineShift: style.BaselineShift).WithFootnoteReferenceOrigin(style).WithSourceTabRun(style.SourceTabRun);
 
     private static void AppendPreservedSpaceRuns(List<PdfTextRun> runs, RichSeg segment) {

@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             if (leftBytes.AsSpan().SequenceEqual(rightBytes)) return true;
             if (leftBytes.Length == 0 || rightBytes.Length == 0) return false;
 
-            // Read serialized XML because SDK text elements can hide unknown child markup from their DOM.
+            // Read serialized XML because text elements can hold unknown child markup that a typed read hides.
             using var leftStream = new MemoryStream(leftBytes, writable: false);
             using var rightStream = new MemoryStream(rightBytes, writable: false);
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit };

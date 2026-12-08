@@ -635,7 +635,7 @@ public sealed partial class WordStyle {
         parent.InsertOrdered(child, order);
     }
 
-    // An enabled flag is written without a value and a disabled one as w:val="false", as the SDK writes them.
+    // An enabled flag is written without a value and a disabled one as w:val="false", as 3.x wrote them.
     private static void AddOnOff(OfficeXmlNode parent, string localName, bool value, OfficeXmlChildOrder order) {
         OfficeXmlNode child = parent.CreateElement(W, localName);
         if (!value) child.SetAttribute(W, "val", "false");

@@ -19,7 +19,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The slide's notes slide part when it has one, or none; a relationship to a part that holds no p:notes doesn't count,
-        // as the SDK rejects it and HasSpeakerNotes reads it.
+        // which is how HasSpeakerNotes reads it.
         private PowerPointPartRef ExistingNotesPart {
             get {
                 PowerPointPartRef notes = _slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);

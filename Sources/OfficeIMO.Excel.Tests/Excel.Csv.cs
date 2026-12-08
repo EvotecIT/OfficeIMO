@@ -152,6 +152,22 @@ public class ExcelCsvExtensionsTests {
     }
 
     [Fact]
+    public void SkippedCsvRecordsAreReportedAsOmissions() {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var options = new ExcelCsvOptions { SheetName = "Data" };
+        options.CsvReader.QuoteParsingMode = CsvQuoteParsingMode.Strict;
+        options.CsvReader.ParseErrorAction = CsvParseErrorAction.SkipRow;
+
+        ExcelCsvReport skipped = document.ImportCsvText("Name,Value\nAlpha,1\nBroken,\"one\"two\nBeta,2\n", options);
+        ExcelCsvReport clean = document.ImportCsvText("Name,Value\nAlpha,1\n", new ExcelCsvOptions { SheetName = "Clean" });
+
+        Assert.Equal(2, skipped.ItemsWritten);
+        Assert.True(skipped.HasLoss);
+        Assert.Contains(skipped.Diagnostics, diagnostic => diagnostic.Code == "CSV_EXCEL_RECORD_SKIPPED");
+        Assert.DoesNotContain(clean.Diagnostics, diagnostic => diagnostic.Code == "CSV_EXCEL_RECORD_SKIPPED");
+    }
+
+    [Fact]
     public void CsvTextImportPreservesUnicodeRegardlessOfFileEncodingOption() {
         var options = new ExcelCsvOptions {
             SheetName = "Imported",

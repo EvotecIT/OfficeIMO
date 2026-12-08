@@ -66,6 +66,8 @@ Get-OfficeWordReview -Path .\proposal-reviewed.docx
 
 Accept or reject everything, or pass a `WordRevisionFilter` to limit the operation by author, revision type, date, or location. The filtered overload returns a report of what changed.
 
+Every part that can hold tracked changes is covered: the body, headers and footers, footnotes and endnotes, comments, style definitions (including table style conditional formatting), and numbering definitions. Accepting keeps the current text and properties; rejecting restores what the change recorded. Paragraph marks, table rows and cells, section properties, moves and custom XML markup are resolved the way Word resolves them: rejecting an inserted paragraph mark or accepting a deleted one joins the paragraph with the next, and an inserted row that is rejected (or a deleted row that is accepted) is removed.
+
 ### C#
 
 ```csharp
@@ -113,7 +115,7 @@ Compare-OfficeDocument -ReferencePath .\policy-v1.docx -DifferencePath .\policy-
 
 ## Write the differences as tracked changes
 
-Give `Compare` an output path and it also writes a DOCX for reviewers who work in Word, like Word's own Compare. By default it copies the new version and applies the differences to it as tracked changes. `WordComparisonOutputMode.Report` writes a review document with a summary, a findings table, and tracked snippets instead.
+Give `Compare` an output path and it also writes a DOCX for reviewers who work in Word, like Word's own Compare. By default it copies the new version and applies the differences to it as tracked changes. Inside a changed paragraph only the changed words are marked, each keeping the formatting of the run it came from, and a formatting change on unchanged words is recorded as a formatting revision. Whole inserted or deleted paragraphs carry their paragraph marks, so accepting or rejecting everything leaves no empty paragraphs behind. Paragraphs with fields, hyperlinks or equations keep that structure on both sides, a changed hyperlink address is tracked where the link is, and a paragraph moved elsewhere is shown as a move, as Word shows it (`DetectMoves`, `-NoMoves` to turn it off). Nothing is added to the document: comment, revision, bookmark, list and field differences are listed in the comparison result. Changed shapes appear as tracked text rather than as drawing revisions, so rejecting them doesn't restore the original drawing; `result.Limitations` then includes `redline-shape-in-place-text-fallback`. `WordComparisonOutputMode.Report` writes a review document with a summary, a findings table, and tracked snippets instead.
 
 ### C#
 

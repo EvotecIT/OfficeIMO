@@ -48,7 +48,7 @@ internal static class OfficeOpenXmlChartThemeWriter {
             if (gap.IsNone) gap = SetOrdered(bars, bars.CreateElement(NsC, "gapWidth"), CBarChartView.Order);
             gap.SetAttribute("val", checked((ushort)style.BarGapPercent).ToString(CultureInfo.InvariantCulture));
         }
-        // c:ser of a line, 3-D line or stock chart, the SDK's LineChartSeries.
+        // c:ser of a line, 3-D line or stock chart, which share the line series schema.
         foreach (OfficeXmlNode series in plot.DescendantsWhere(element => element.Is(NsC, "ser") &&
                      (element.Parent.Is(NsC, "lineChart") || element.Parent.Is(NsC, "line3DChart") || element.Parent.Is(NsC, "stockChart")))) {
             OfficeXmlNode properties = series.Child(NsC, "spPr");
@@ -64,7 +64,7 @@ internal static class OfficeOpenXmlChartThemeWriter {
         foreach (OfficeXmlNode labels in plot.ContentDescendants(NsC, "dLbls")) {
             if (labels.Child(NsC, "showVal").IsNone) {
                 // c:delete and the formatting children are the two branches of one choice; adding c:showVal leaves the
-                // formatting branch, as the SDK's AddChild did.
+                // formatting branch in place.
                 labels.RemoveChildren(NsC, "delete");
                 SetOrdered(labels, labels.CreateVal(NsC, "showVal", Text(style.ShowDataLabels)), CDLblsView.Order);
             }
