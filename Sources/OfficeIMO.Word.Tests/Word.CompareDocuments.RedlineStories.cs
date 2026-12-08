@@ -46,6 +46,38 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineKeepsImagesInATableOfASourceHeaderTheTargetLacks() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_missing_header_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                WordTable table = document.PageSetup.Header!.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Logo";
+                table.Rows[0].Cells[1].Paragraphs[0].AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_missing_header_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_missing_header_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                MainDocumentPart main = rejected.MainDocumentPart!;
+                HeaderReference reference = Assert.Single(main.Document!.Body!.Descendants<SectionProperties>().First().Elements<HeaderReference>());
+                HeaderPart header = (HeaderPart)main.GetPartById(reference.Id!.Value!);
+                DocumentFormat.OpenXml.Drawing.Blip blip = Assert.Single(header.Header!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.IsAssignableFrom<ImagePart>(header.GetPartById(blip.Embed!.Value!));
+                Assert.Contains("Logo", header.Header.InnerText);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

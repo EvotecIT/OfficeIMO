@@ -225,7 +225,7 @@ namespace OfficeIMO.Word {
                 WordPartView part = _target.OwnedPart(partName);
                 OfficeXmlNode root = part.RootNamed(W, kind.RootName);
 
-                if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName));
+                if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName), source, part);
                 if (target != null && _targetOriginals.TryGetValue(target, out OfficeXmlNode original)) AppendInsertedStoryContent(root, original, target, part);
                 EndStory(root);
 
@@ -250,7 +250,11 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot) {
+            /// <summary>
+            /// Appends <paramref name="sourceRoot"/>'s content as deleted. Tables keep their runs, so their relationships
+            /// move from <paramref name="sourcePart"/> into <paramref name="part"/>, the part that now holds them.
+            /// </summary>
+            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, WordPartView? sourcePart, WordPartView part) {
                 foreach (OfficeXmlNode child in sourceRoot.Children().ToList()) {
                     if (child.Is(W, "p")) {
                         OfficeXmlNode paragraph = CreateDeletedParagraph(container, child, GetParagraphText(child), _options);
@@ -261,9 +265,10 @@ namespace OfficeIMO.Word {
                         WordPackageView.CopyGridNormalizationState(child, table);
                         RewriteTableWithTrackedText(table, trackInserted: false, _options);
                         RemoveEmptyWordColorAttributes(table);
-                        InsertRedlineCopy(container, table);
+                        OfficeXmlNode copied = InsertRedlineCopy(container, table);
+                        if (sourcePart != null) CopyStoryRelationships(copied, sourcePart, part, reuseMatchingTargets: false);
                     } else if (child.Is(W, "sdt")) {
-                        AppendDeletedStoryContent(container, child.Child(W, "sdtContent"));
+                        AppendDeletedStoryContent(container, child.Child(W, "sdtContent"), sourcePart, part);
                     }
                 }
             }
@@ -302,13 +307,17 @@ namespace OfficeIMO.Word {
             }
 
             /// <summary>Points the relationship ids in copied content at relationships of the part that now holds it.</summary>
-            private static void CopyStoryRelationships(OfficeXmlNode content, WordPartView from, WordPartView to) {
+            /// <remarks>
+            /// A relationship <paramref name="to"/> already resolves the same way is kept when <paramref name="reuseMatchingTargets"/>
+            /// is set; content from the other document always gets its own copy, since the same id and target name can mean another file there.
+            /// </remarks>
+            private static void CopyStoryRelationships(OfficeXmlNode content, WordPartView from, WordPartView to, bool reuseMatchingTargets = true) {
                 var elements = new List<OfficeXmlNode> { content };
                 elements.AddRange(content.DescendantElements(excludeUnknownContent: false));
                 foreach (OfficeXmlNode element in elements) {
                     foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                         if (!string.Equals(attribute.NamespaceUri, OfficeRelationshipNamespace, StringComparison.Ordinal) || string.IsNullOrWhiteSpace(attribute.Value)) continue;
-                        if (string.Equals(from.RawTarget(attribute.Value), to.RawTarget(attribute.Value), StringComparison.Ordinal) &&
+                        if (reuseMatchingTargets && string.Equals(from.RawTarget(attribute.Value), to.RawTarget(attribute.Value), StringComparison.Ordinal) &&
                             to.RawTarget(attribute.Value) != null) {
                             continue;
                         }
@@ -327,6 +336,7 @@ namespace OfficeIMO.Word {
                 private readonly Func<WordPartView, WordPartView?> _notesPart;
                 private readonly Func<WordPartView?, OfficeXmlNode> _notesRoot;
                 private readonly WordPartView? _targetMain;
+                private readonly WordPartView? _sourceNotesPart;
                 private readonly Dictionary<long, OfficeXmlNode> _sourceNotes = new();
                 private readonly HashSet<long> _targetNotes = new();
                 private readonly List<(OfficeXmlNode Note, long Id)> _reserved = new();
@@ -340,6 +350,7 @@ namespace OfficeIMO.Word {
                     _notesPart = notesPart;
                     _notesRoot = notesRoot;
                     _targetMain = targetMain;
+                    _sourceNotesPart = sourceMain == null ? null : notesPart(sourceMain);
                     if (sourceMain != null) {
                         foreach (OfficeXmlNode note in referencedNotes(sourceMain)) {
                             if (GetNoteId(note) is long id) _sourceNotes[id] = note;
@@ -383,7 +394,7 @@ namespace OfficeIMO.Word {
                         OfficeXmlNode note = root.CreateElement(W, _noteName);
                         note.SetAttribute(W, "id", id.ToString(System.Globalization.CultureInfo.InvariantCulture));
                         root.Append(note);
-                        stories.AppendDeletedStoryContent(note, sourceNote);
+                        stories.AppendDeletedStoryContent(note, sourceNote, _sourceNotesPart, part);
                         EndStory(note);
                     }
                 }
