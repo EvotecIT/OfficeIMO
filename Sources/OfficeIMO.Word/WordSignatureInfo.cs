@@ -13,9 +13,7 @@ namespace OfficeIMO.Word {
             bool hasApplicationSignatureMetadata,
             IReadOnlyList<WordSignaturePartInfo> signatureParts,
             IReadOnlyList<string> unsupportedDetails,
-            IReadOnlyList<string> details,
-            bool inspectionResourceLimitExceeded = false,
-            long inspectionDigestWorkBytes = 0L) {
+            IReadOnlyList<string> details) {
             HasDigitalSignatureOriginPart = hasDigitalSignatureOriginPart;
             OriginPartUri = originPartUri;
             OriginRelationshipId = originRelationshipId;
@@ -23,8 +21,6 @@ namespace OfficeIMO.Word {
             SignatureParts = signatureParts;
             UnsupportedDetails = unsupportedDetails;
             Details = details;
-            InspectionResourceLimitExceeded = inspectionResourceLimitExceeded;
-            InspectionDigestWorkBytes = inspectionDigestWorkBytes;
         }
 
         /// <summary>
@@ -67,12 +63,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         public IReadOnlyList<string> Details { get; }
 
-        /// <summary>Gets whether bounded inspection stopped before package-part traversal at a caller-owned resource limit.</summary>
-        internal bool InspectionResourceLimitExceeded { get; }
-
-        /// <summary>Gets package-reference digest work reserved during structural inspection.</summary>
-        internal long InspectionDigestWorkBytes { get; }
-
         /// <summary>
         /// Gets a count suitable for feature-report findings.
         /// </summary>
@@ -80,19 +70,6 @@ namespace OfficeIMO.Word {
             (HasDigitalSignatureOriginPart ? 1 : 0) +
             SignatureParts.Count +
             (HasApplicationSignatureMetadata ? 1 : 0);
-
-        internal static WordSignatureInfo FromPackageInfo(OfficePackageSignatureInfo packageInfo) {
-            return new WordSignatureInfo(
-                packageInfo.HasDigitalSignatureOriginPart,
-                packageInfo.OriginPartUri,
-                packageInfo.OriginRelationshipId,
-                packageInfo.HasApplicationSignatureMetadata,
-                packageInfo.SignatureParts.Select(WordSignaturePartInfo.FromPackagePart).ToArray(),
-                packageInfo.UnsupportedDetails,
-                packageInfo.Details,
-                packageInfo.InspectionResourceLimitExceeded,
-                packageInfo.InspectionDigestWorkBytes);
-        }
     }
 
     /// <summary>
@@ -159,21 +136,6 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets unsupported or parse details for this signature part.</summary>
         public IReadOnlyList<string> UnsupportedDetails { get; }
-
-        internal static WordSignaturePartInfo FromPackagePart(OfficePackageSignaturePartInfo packagePart) {
-            return new WordSignaturePartInfo(
-                packagePart.Uri,
-                packagePart.ContentType,
-                packagePart.RelationshipId,
-                packagePart.Length,
-                packagePart.SignatureMethodAlgorithm,
-                packagePart.DigestMethodAlgorithms,
-                packagePart.SignedReferences.Select(WordSignatureReferenceInfo.FromPackageReference).ToArray(),
-                packagePart.Timestamps.Select(WordSignatureTimestampInfo.FromPackageTimestamp).ToArray(),
-                packagePart.X509SubjectNames,
-                packagePart.ParseError,
-                packagePart.UnsupportedDetails);
-        }
     }
 
     /// <summary>
@@ -188,7 +150,7 @@ namespace OfficeIMO.Word {
             string? targetPartUri,
             bool? targetPartExists,
             IReadOnlyList<string> transformAlgorithms,
-            WordSignatureValidationState digestVerificationStatus,
+            OfficePackageSignatureValidationState digestVerificationStatus,
             string? digestVerificationDetail) {
             Uri = uri;
             DigestMethodAlgorithm = digestMethodAlgorithm;
@@ -226,36 +188,10 @@ namespace OfficeIMO.Word {
         public IReadOnlyList<string> TransformAlgorithms { get; }
 
         /// <summary>Gets bounded digest-verification status after applying supported OPC transforms.</summary>
-        public WordSignatureValidationState DigestVerificationStatus { get; }
+        public OfficePackageSignatureValidationState DigestVerificationStatus { get; }
 
         /// <summary>Gets a deterministic digest-verification detail or unsupported reason.</summary>
         public string? DigestVerificationDetail { get; }
-
-        internal static WordSignatureReferenceInfo FromPackageReference(OfficePackageSignatureReferenceInfo packageReference) {
-            return new WordSignatureReferenceInfo(
-                packageReference.Uri,
-                packageReference.DigestMethodAlgorithm,
-                packageReference.DigestValue,
-                packageReference.IsPackagePartReference,
-                packageReference.TargetPartUri,
-                packageReference.TargetPartExists,
-                packageReference.TransformAlgorithms,
-                MapDigestStatus(packageReference.DigestVerificationStatus),
-                packageReference.DigestVerificationDetail);
-        }
-
-        private static WordSignatureValidationState MapDigestStatus(OfficePackageSignatureDigestVerificationStatus status) {
-            switch (status) {
-                case OfficePackageSignatureDigestVerificationStatus.Passed:
-                    return WordSignatureValidationState.Passed;
-                case OfficePackageSignatureDigestVerificationStatus.Failed:
-                    return WordSignatureValidationState.Failed;
-                case OfficePackageSignatureDigestVerificationStatus.Unsupported:
-                    return WordSignatureValidationState.Unsupported;
-                default:
-                    return WordSignatureValidationState.NotChecked;
-            }
-        }
     }
 
     /// <summary>
@@ -276,18 +212,5 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets the timestamp format when the declaration exposes one.</summary>
         public string? Format { get; }
-
-        internal static WordSignatureTimestampInfo FromPackageTimestamp(OfficePackageSignatureTimestampInfo packageTimestamp) {
-            return new WordSignatureTimestampInfo(
-                packageTimestamp.Kind,
-                packageTimestamp.Value,
-                packageTimestamp.Format);
-        }
-    }
-
-    internal static class WordSignatureInspector {
-        internal static WordSignatureInfo Inspect(WordSignatureParts source, WordSignatureValidationOptions options, bool verifyDigests = true,
-            Func<bool>? readCurrentApplicationMetadata = null) =>
-            WordSignatureInfo.FromPackageInfo(OfficePackageSignatureInspector.Inspect(source, options, verifyDigests, readCurrentApplicationMetadata));
     }
 }

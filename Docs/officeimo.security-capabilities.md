@@ -37,10 +37,12 @@ OfficePackageSignatureValidationReport report =
     ExcelDocument.ValidateSignatures("report.xlsx", security, options);
 ```
 
-`InspectSignatures(...)`, `ValidateSignatures(...)`, `SignPackage(...)`, and
-`TrySignPackage(...)` are the cross-host contract. Word's established `InspectSignatures()` API projects the
-same shared structural result into its compatibility model; its established `ValidateSignatures(...)` API remains an
-additional Word-specific timestamp and diagnostic surface over the shared archive, transform, and writer primitives.
+`ValidateSignatures(...)` and `SignPackage(...)` are the same on Word, Excel, PowerPoint and Visio. Validation checks
+package digests, XML signature math, signer trust and revocation, and RFC 3161 timestamp tokens; a valid timestamp
+also sets the time the signer certificate is checked at. `SignPackage(...)` throws only for caller errors (missing
+arguments or file, invalid limits, a certificate without a private key) and reports every other failure in the result,
+leaving the file unchanged. Word's instance `InspectSignatures()` describes the document as it is now, including
+unsaved changes to the signature markup.
 
 Macro-capable Word, Excel, and PowerPoint packages share managed MS-OVBA canonicalization, legacy/agile/V3 profile writers, provider-backed CMS, and content-binding validation on every supported platform. Supported ZIP package extensions are `.docm`, `.dotm`, `.xlsm`, `.xltm`, `.xlam`, `.xlsb`, `.pptm`, `.potm`, `.ppsm`, and `.ppam`. Producer-corpus hashes cover all three profiles across DOCM, XLSM, XLSB, and PPTM. A registered Microsoft Office SIP can be enabled on Windows as an additional differential check for the legacy and V3 transcripts; its public indirect-data API does not expose an unambiguous agile-only digest, so agile validation remains managed and corpus-bound. The SIP is never a runtime prerequisite. Create VBA signatures first, then the OPC package signature because changing VBA signature relationships invalidates an existing OPC signature.
 

@@ -45,15 +45,16 @@ using (WordDocument document = WordDocument.Create("contract.docx")) {
 using X509Certificate2 certificate = CreateTestCertificate("CN=Contoso Signing Test");
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
 
-WordPackageSigningResult signed = WordDocument.SignPackage("contract.docx", security, certificate);
-Console.WriteLine($"Signed {signed.SignedPartCount} parts");
+OfficePackageSigningResult signed = WordDocument.SignPackage("contract.docx", security, certificate);
+Console.WriteLine(signed.Succeeded ? $"Signed {signed.SignedPartCount} parts" : string.Join(Environment.NewLine, signed.Details));
 
-using WordDocument loaded = WordDocument.Load("contract.docx");
-var options = new WordSignatureValidationOptions();
+var options = new OfficePackageSignatureValidationOptions();
 options.CertificateValidation.ChainEvaluator = (cert, chain) => cert.Thumbprint == certificate.Thumbprint;   // trust only this test certificate
 
-WordSignatureValidationReport validation = loaded.ValidateSignatures(security, options);
-Console.WriteLine($"Cryptography: {validation.CryptographicStatus}, chain: {validation.CertificateChainStatus}");
+OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatures("contract.docx", security, options);
+foreach (OfficePackageSignaturePartValidationResult signature in validation.Signatures) {
+    Console.WriteLine($"Cryptography: {signature.CryptographicStatus}, chain: {signature.CertificateChainStatus}, timestamp: {signature.TimestampStatus}");
+}
 Console.WriteLine(validation.IsValidUnderPolicy ? "Valid" : string.Join(Environment.NewLine, validation.Findings));
 
 static X509Certificate2 CreateTestCertificate(string subject) {
@@ -64,7 +65,7 @@ static X509Certificate2 CreateTestCertificate(string subject) {
 }
 ```
 
-The report keeps package structure, XML signature, cryptographic, certificate chain, revocation, timestamp and signed-part coverage outcomes separate, so you can tell "the bytes changed" from "the signer is not trusted".
+Each signature in the report keeps its cryptographic, certificate chain, revocation and timestamp outcomes separate, and each signed reference has its own digest result, so you can tell "the bytes changed" from "the signer is not trusted".
 
 ## Sign Excel and PowerPoint files
 
@@ -107,7 +108,7 @@ static X509Certificate2 CreateTestCertificate(string subject) {
 }
 ```
 
-`TrySignPackage` returns a result with `Succeeded` and `Details` instead of throwing.
+`SignPackage` throws only for caller errors, such as a missing file or a certificate without a private key. Any other failure comes back as a result with `Succeeded` set to `false` and the reason in `Details`, and the file is left unchanged.
 
 ## Sign and verify an OpenDocument file
 
