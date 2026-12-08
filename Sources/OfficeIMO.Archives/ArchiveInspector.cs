@@ -92,7 +92,7 @@ public static partial class ArchiveInspector {
         return Open(source, options, cancellationToken, null, ArchiveFormatKind.SevenZip);
     }
 
-    /// <summary>Identifies an archive container or compressed stream from its leading bytes without decoding members.
+    /// <summary>Identifies an archive container or compressed stream from its signature without decoding members.
     /// The stream is read from its beginning and its position is restored. A compressed stream reports its wrapper, for
     /// example <see cref="ArchiveFormat.GZip"/>; opening it tells a compressed TAR archive apart from a single file.</summary>
     /// <returns>The detected format, or null when the bytes match no supported format.</returns>

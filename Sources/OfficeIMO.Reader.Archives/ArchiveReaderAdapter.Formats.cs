@@ -33,7 +33,7 @@ internal static partial class ArchiveReaderAdapter {
 
         using (inspection) {
             try {
-                members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory),
+                members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory && !entry.IsAssociatedFile),
                     entry => MemberName(entry, inspection.Kind), archivePath, warnings, context);
                 inspection.ReserveTarSelection(members.Where(entry =>
                     CanReadMember(MemberName(entry, inspection.Kind), entry.Length, nestedDepth, context)), context.Token);

@@ -21,7 +21,9 @@ public enum ArchiveContainer {
     /// <summary>An ordinary System V/GNU or BSD ar archive, including the outer container of a Debian binary package.</summary>
     Ar,
     /// <summary>A portable ASCII cpio archive using newc, crc or odc headers.</summary>
-    Cpio
+    Cpio,
+    /// <summary>An ISO 9660 optical-disc image.</summary>
+    Iso9660
 }
 
 /// <summary>A compression method: of a whole stream wrapped around a container, of a member, or of a member's folder.
@@ -97,6 +99,8 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     public static ArchiveFormat Ar => new(ArchiveContainer.Ar, ArchiveCompression.Stored);
     /// <summary>A cpio archive.</summary>
     public static ArchiveFormat Cpio => new(ArchiveContainer.Cpio, ArchiveCompression.Stored);
+    /// <summary>An ISO 9660 optical-disc image.</summary>
+    public static ArchiveFormat Iso9660 => new(ArchiveContainer.Iso9660, ArchiveCompression.Stored);
     /// <summary>An uncompressed TAR archive.</summary>
     public static ArchiveFormat Tar => new(ArchiveContainer.Tar, ArchiveCompression.Stored);
     /// <summary>A gzip-compressed TAR archive (.tar.gz, .tgz).</summary>
@@ -154,11 +158,12 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         ArchiveFormatKind.Ar => Ar, ArchiveFormatKind.Cpio => Cpio, ArchiveFormatKind.TarBZip2 => TarBZip2,
         ArchiveFormatKind.BZip2 => BZip2, ArchiveFormatKind.RarLegacy => RarLegacy, ArchiveFormatKind.LzmaAlone => LzmaAlone,
         ArchiveFormatKind.TarUnixCompress => TarUnixCompress, ArchiveFormatKind.UnixCompress => UnixCompress,
+        ArchiveFormatKind.Iso9660 => Iso9660,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     internal bool TryGetKind(out ArchiveFormatKind kind) {
-        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.UnixCompress; kind++) {
+        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.Iso9660; kind++) {
             if (From(kind) == this) return true;
         }
         kind = default;
