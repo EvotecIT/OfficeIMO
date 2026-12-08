@@ -27,6 +27,24 @@ internal enum OfficeSaveComOutcome {
     Fail
 }
 
+/// <summary>Where a document's validation failed.</summary>
+internal enum OfficeSaveComStage {
+    /// <summary>No failure was recorded.</summary>
+    None,
+    /// <summary>Starting or configuring Office, or another automation error outside open and save.</summary>
+    Automation,
+    /// <summary>Office refused to open the document.</summary>
+    Open,
+    /// <summary>Office opened the document but could not save it, or wrote no file.</summary>
+    Save,
+    /// <summary>Office did not finish in time.</summary>
+    Timeout,
+    /// <summary>OfficeIMO could not load the Office-saved copy.</summary>
+    Reload,
+    /// <summary>The document was not opened because an earlier worker could not be stopped.</summary>
+    NotRun
+}
+
 /// <summary>One document to open in Office.</summary>
 internal sealed class OfficeSaveComCase {
     public OfficeSaveComCase(string name, string path, int expectedPartCount, bool calibration = false) {
@@ -55,15 +73,37 @@ internal sealed class OfficeSaveComResult {
     public string? SavedPath { get; set; }
     public int? OfficePartCount { get; set; }
     public List<string> Evidence { get; } = new();
+    /// <summary>The stage of the first failure, if any.</summary>
+    public OfficeSaveComStage FailureStage { get; private set; }
+    /// <summary>Office itself reported a repair: a repaired caption or name, a repair log, or a changed part count.</summary>
+    public bool OfficeDetectedRepair { get; private set; }
+
+    /// <summary>
+    /// Whether this result proves Office noticed the damage: a repair Office reported, or a refusal to open the
+    /// file. A failure while starting, saving, reloading or timing out proves nothing about repair detection.
+    /// </summary>
+    public bool IsCalibrationEvidence => OfficeDetectedRepair || FailureStage == OfficeSaveComStage.Open;
 
     public void Downgrade(OfficeSaveComOutcome outcome, string evidence) {
         if (outcome > Outcome) Outcome = outcome;
         Evidence.Add(evidence);
     }
 
+    public void Fail(OfficeSaveComStage stage, string evidence) {
+        if (FailureStage == OfficeSaveComStage.None) FailureStage = stage;
+        Downgrade(OfficeSaveComOutcome.Fail, evidence);
+    }
+
+    public void OfficeRepair(string evidence) {
+        OfficeDetectedRepair = true;
+        Downgrade(OfficeSaveComOutcome.Repair, evidence);
+    }
+
     /// <summary>Takes over what a finished Office worker recorded.</summary>
     public void Merge(OfficeSaveComResult worker) {
         if (worker.Outcome > Outcome) Outcome = worker.Outcome;
+        if (FailureStage == OfficeSaveComStage.None) FailureStage = worker.FailureStage;
+        OfficeDetectedRepair |= worker.OfficeDetectedRepair;
         OfficePartCount = worker.OfficePartCount;
         Evidence.AddRange(worker.Evidence);
     }
@@ -164,7 +204,7 @@ internal static class OfficeSaveComRoundTrip {
                 results.Add(result);
                 foreach (OfficeSaveComCase skipped in pending.Skip(index + 1)) {
                     var notRun = new OfficeSaveComResult(skipped);
-                    notRun.Downgrade(OfficeSaveComOutcome.Fail,
+                    notRun.Fail(OfficeSaveComStage.NotRun,
                         "Not opened: Office automation for " + System.IO.Path.GetFileName(source.Path) + " could not be stopped.");
                     results.Add(notRun);
                 }
@@ -180,10 +220,10 @@ internal static class OfficeSaveComRoundTrip {
                             "OfficeIMO found " + reloaded + " part(s) in the Office-saved copy; expected " + source.ExpectedPartCount + ".");
                     }
                 } catch (Exception exception) {
-                    result.Downgrade(OfficeSaveComOutcome.Fail, "OfficeIMO could not load the Office-saved copy: " + RootMessage(exception));
+                    result.Fail(OfficeSaveComStage.Reload, "OfficeIMO could not load the Office-saved copy: " + RootMessage(exception));
                 }
             } else if (result.Outcome != OfficeSaveComOutcome.Fail) {
-                result.Downgrade(OfficeSaveComOutcome.Fail, "Office reported a successful save but no file was written.");
+                result.Fail(OfficeSaveComStage.Save, "Office reported a successful save but no file was written.");
             }
 
             results.Add(result);
@@ -213,12 +253,12 @@ internal static class OfficeSaveComRoundTrip {
 
         bool timedOut = !worker.Join(DocumentTimeout);
         if (timedOut) {
-            result.Downgrade(OfficeSaveComOutcome.Fail,
+            result.Fail(OfficeSaveComStage.Timeout,
                 "Office did not finish within " + DocumentTimeout.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)
                 + " s; a modal repair or error dialog is the usual cause.");
             KillOwnedProcess(processName, ownership, result);
             if (!worker.Join(ExitTimeout)) {
-                result.Downgrade(OfficeSaveComOutcome.Fail,
+                result.Fail(OfficeSaveComStage.Timeout,
                     "The Office automation thread was still running " + ExitTimeout.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)
                     + " s after the timeout, so validation stopped here.");
                 return false;
@@ -228,7 +268,7 @@ internal static class OfficeSaveComRoundTrip {
         // The worker has finished, so its result is no longer changing.
         if (!timedOut) result.Merge(workerResult);
         while (failures.TryDequeue(out Exception? failure)) {
-            result.Downgrade(OfficeSaveComOutcome.Fail, RootMessage(failure));
+            result.Fail(OfficeSaveComStage.Automation, RootMessage(failure));
         }
 
         WaitForOwnedProcessExit(processName, ownership, result);
@@ -258,7 +298,7 @@ internal static class OfficeSaveComRoundTrip {
                 workbook = Invoke(workbooks, "Open", source.Path, 0, false, missing, missing, missing, missing,
                     missing, missing, missing, missing, missing, false, missing, 0);
             } catch (Exception exception) {
-                result.Downgrade(OfficeSaveComOutcome.Fail, "Excel refused to open the workbook: " + RootMessage(exception));
+                result.Fail(OfficeSaveComStage.Open, "Excel refused to open the workbook: " + RootMessage(exception));
                 return;
             }
 
@@ -270,21 +310,21 @@ internal static class OfficeSaveComRoundTrip {
                 CheckRepairMarker(result, "window caption", Get(window!, "Caption"));
             }
             foreach (string log in NewExcelRepairLogs(earlierLogs)) {
-                result.Downgrade(OfficeSaveComOutcome.Repair, "Excel wrote a repair log: " + log);
+                result.OfficeRepair("Excel wrote a repair log: " + log);
             }
 
             worksheets = Get(workbook!, "Worksheets");
             int sheets = Convert.ToInt32(Get(worksheets!, "Count"), CultureInfo.InvariantCulture);
             result.OfficePartCount = sheets;
             if (sheets != source.ExpectedPartCount) {
-                result.Downgrade(OfficeSaveComOutcome.Repair,
+                result.OfficeRepair(
                     "Excel opened " + sheets + " worksheet(s); OfficeIMO wrote " + source.ExpectedPartCount + ".");
             }
 
             try {
                 Invoke(workbook!, "SaveAs", savedPath, XlOpenXmlWorkbook);
             } catch (Exception exception) {
-                result.Downgrade(OfficeSaveComOutcome.Fail, "Excel could not save the workbook: " + RootMessage(exception));
+                result.Fail(OfficeSaveComStage.Save, "Excel could not save the workbook: " + RootMessage(exception));
             }
         } finally {
             if (workbook != null) TryInvoke(workbook, "Close", false);
@@ -319,7 +359,7 @@ internal static class OfficeSaveComRoundTrip {
             try {
                 presentation = Invoke(presentations, "Open", source.Path, MsoFalse, MsoFalse, MsoFalse);
             } catch (Exception exception) {
-                result.Downgrade(OfficeSaveComOutcome.Fail, "PowerPoint refused to open the presentation: " + RootMessage(exception));
+                result.Fail(OfficeSaveComStage.Open, "PowerPoint refused to open the presentation: " + RootMessage(exception));
                 return;
             }
 
@@ -328,14 +368,14 @@ internal static class OfficeSaveComRoundTrip {
             int count = Convert.ToInt32(Get(slides!, "Count"), CultureInfo.InvariantCulture);
             result.OfficePartCount = count;
             if (count != source.ExpectedPartCount) {
-                result.Downgrade(OfficeSaveComOutcome.Repair,
+                result.OfficeRepair(
                     "PowerPoint opened " + count + " slide(s); OfficeIMO wrote " + source.ExpectedPartCount + ".");
             }
 
             try {
                 Invoke(presentation!, "SaveAs", savedPath, PpSaveAsOpenXmlPresentation);
             } catch (Exception exception) {
-                result.Downgrade(OfficeSaveComOutcome.Fail, "PowerPoint could not save the presentation: " + RootMessage(exception));
+                result.Fail(OfficeSaveComStage.Save, "PowerPoint could not save the presentation: " + RootMessage(exception));
             }
         } finally {
             if (presentation != null) TryInvoke(presentation, "Close");
@@ -350,7 +390,7 @@ internal static class OfficeSaveComRoundTrip {
     private static void CheckRepairMarker(OfficeSaveComResult result, string label, object? value) {
         string text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
         if (text.IndexOf("Repaired", StringComparison.OrdinalIgnoreCase) >= 0) {
-            result.Downgrade(OfficeSaveComOutcome.Repair, "Office marked the " + label + " as repaired: '" + text + "'.");
+            result.OfficeRepair("Office marked the " + label + " as repaired: '" + text + "'.");
         }
     }
 
@@ -534,6 +574,8 @@ internal static class OfficeSaveComRoundTrip {
                 .Append(", \"file\": ").Append(JsonString(System.IO.Path.GetFileName(result.Case.Path)))
                 .Append(", \"calibration\": ").Append(result.Case.Calibration ? "true" : "false")
                 .Append(", \"result\": ").Append(JsonString(result.Outcome.ToString().ToLowerInvariant()))
+                .Append(", \"failureStage\": ").Append(result.FailureStage == OfficeSaveComStage.None ? "null" : JsonString(result.FailureStage.ToString().ToLowerInvariant()))
+                .Append(", \"officeDetectedRepair\": ").Append(result.OfficeDetectedRepair ? "true" : "false")
                 .Append(", \"expectedParts\": ").Append(result.Case.ExpectedPartCount.ToString(CultureInfo.InvariantCulture))
                 .Append(", \"officeParts\": ").Append(result.OfficePartCount?.ToString(CultureInfo.InvariantCulture) ?? "null")
                 .Append(", \"savedFile\": ").Append(result.SavedPath == null ? "null" : JsonString(System.IO.Path.GetFileName(result.SavedPath)))
@@ -551,9 +593,12 @@ internal static class OfficeSaveComRoundTrip {
     internal static void AssertResults(IReadOnlyList<OfficeSaveComResult> results, string summaryPath) {
         string Describe(OfficeSaveComResult result) =>
             System.IO.Path.GetFileName(result.Case.Path) + ": " + result.Outcome.ToString().ToLowerInvariant()
+            + (result.FailureStage == OfficeSaveComStage.None ? string.Empty : " at " + result.FailureStage.ToString().ToLowerInvariant())
             + (result.Evidence.Count == 0 ? string.Empty : " - " + string.Join(" ", result.Evidence));
 
-        string[] missedCalibration = results.Where(result => result.Case.Calibration && result.Outcome == OfficeSaveComOutcome.Pass)
+        // A calibration file counts only when Office reported a repair or refused to open it; a failure while
+        // starting, saving or timing out never reached repair detection.
+        string[] missedCalibration = results.Where(result => result.Case.Calibration && !result.IsCalibrationEvidence)
             .Select(Describe).ToArray();
         string[] problems = results.Where(result => !result.Case.Calibration && result.Outcome != OfficeSaveComOutcome.Pass)
             .Select(Describe).ToArray();
