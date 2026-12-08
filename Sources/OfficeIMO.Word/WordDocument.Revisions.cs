@@ -158,6 +158,7 @@ namespace OfficeIMO.Word {
         /// content, so marks inside them are left to the change that holds them.
         /// </summary>
         private List<RevisionCandidate> CollectRevisionCandidates() {
+            SettleFormattingRevisions();
             WordPartView mainPart = WordPackageView.For(this).Main
                 ?? throw new InvalidOperationException("MainDocumentPart is missing.");
             var candidates = new List<RevisionCandidate>();

@@ -21,6 +21,7 @@ namespace OfficeIMO.Word {
         /// <summary>Inspects native review markup with cancellation between source elements, without accepting or rejecting revisions.</summary>
         public WordReviewInfo InspectReview(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
+            SettleFormattingRevisions();
             WordPartView mainPart = WordPackageView.For(this).Main
                 ?? throw new InvalidOperationException("MainDocumentPart is missing.");
 

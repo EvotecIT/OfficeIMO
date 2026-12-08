@@ -33,6 +33,29 @@ namespace OfficeIMO.Word {
         internal bool RecordsFormattingRevisions =>
             RecordsRevisions && (_recordsFormattingRevisions ??= Settings.TrackFormatting);
 
+        // Formatting changes recorded before the setter that asked for them ran. A setter that leaves the properties as
+        // they were has nothing to record, so these are checked once it has run.
+        private List<OfficeXmlNode>? _pendingFormattingChanges;
+        // Every formatting change recorded in this session; a later setter on the same properties checks it again.
+        private HashSet<OfficeXmlNode>? _recordedFormattingChanges;
+
+        internal void AddPendingFormattingChange(OfficeXmlNode change) {
+            (_pendingFormattingChanges ??= new()).Add(change);
+            (_recordedFormattingChanges ??= new()).Add(change);
+        }
+
+        /// <summary>Checks a change recorded in this session again after the next setter on its properties.</summary>
+        internal void RecheckFormattingChange(OfficeXmlNode change) {
+            if (_recordedFormattingChanges?.Contains(change) == true) (_pendingFormattingChanges ??= new()).Add(change);
+        }
+
+        /// <summary>Drops recorded formatting changes whose properties ended up the same as the ones they stored.</summary>
+        internal void SettleFormattingRevisions() {
+            if (_pendingFormattingChanges is not { Count: > 0 } pending) return;
+            _pendingFormattingChanges = null;
+            foreach (OfficeXmlNode change in pending) WordRevisionRecorder.RemoveIfUnchanged(change);
+        }
+
         /// <summary>Reads the tracking settings again on next use.</summary>
         internal void ResetRevisionRecording() {
             _recordsRevisions = null;
@@ -242,13 +265,19 @@ namespace OfficeIMO.Word {
         /// current author inserted, and runs already holding a change, are left as they are.
         /// </summary>
         internal static void RecordRunFormatting(WordDocument document, OfficeXmlNode properties) {
-            if (!document.RecordsFormattingRevisions || properties.IsNone || properties.Child(W, "rPrChange").Exists) return;
+            if (!document.RecordsFormattingRevisions || properties.IsNone) return;
+            document.SettleFormattingRevisions();
+            OfficeXmlNode existing = properties.Child(W, "rPrChange");
+            if (existing.Exists) {
+                document.RecheckFormattingChange(existing);
+                return;
+            }
             OfficeXmlNode run = properties.Parent;
             if (IsOwnInsertion(document, run) || IsDeleted(run)) return;
             OfficeXmlNode change = CreateRevision(document, properties, "rPrChange");
             OfficeXmlNode previous = change.Append(change.CreateElement(W, "rPr"));
             foreach (OfficeXmlNode child in properties.Elements()) previous.Append(child.Clone());
-            properties.Append(change);
+            document.AddPendingFormattingChange(properties.Append(change));
         }
 
         /// <summary>
@@ -257,7 +286,13 @@ namespace OfficeIMO.Word {
         /// current author inserted, and paragraphs already holding a change, are left as they are.
         /// </summary>
         internal static void RecordParagraphFormatting(WordDocument document, OfficeXmlNode properties) {
-            if (!document.RecordsFormattingRevisions || properties.IsNone || properties.Child(W, "pPrChange").Exists) return;
+            if (!document.RecordsFormattingRevisions || properties.IsNone) return;
+            document.SettleFormattingRevisions();
+            OfficeXmlNode existing = properties.Child(W, "pPrChange");
+            if (existing.Exists) {
+                document.RecheckFormattingChange(existing);
+                return;
+            }
             OfficeXmlNode paragraph = properties.Parent;
             if (!paragraph.Is(W, "p") || IsOwnInsertedParagraph(document, paragraph)) return;
             OfficeXmlNode change = CreateRevision(document, properties, "pPrChange");
@@ -266,7 +301,25 @@ namespace OfficeIMO.Word {
                 if (child.NamespaceId == W && child.LocalName is "rPr" or "sectPr" or "pPrChange") continue;
                 previous.Append(child.Clone());
             }
-            properties.Append(change);
+            document.AddPendingFormattingChange(properties.Append(change));
+        }
+
+        /// <summary>
+        /// Removes a formatting change when the properties beside it, apart from what the change doesn't cover, are the
+        /// same as the ones it stored.
+        /// </summary>
+        internal static void RemoveIfUnchanged(OfficeXmlNode change) {
+            OfficeXmlNode properties = change.Parent;
+            if (properties.IsNone || properties.Tree == null) return;
+            bool paragraph = change.Is(W, "pPrChange");
+            List<OfficeXmlNode> current = properties.Elements().Where(child => child != change &&
+                !(paragraph && child.NamespaceId == W && child.LocalName is "rPr" or "sectPr")).ToList();
+            List<OfficeXmlNode> stored = change.FirstChild.Elements().ToList();
+            if (current.Count != stored.Count) return;
+            for (int index = 0; index < current.Count; index++) {
+                if (!current[index].OuterXml().AsSpan().SequenceEqual(stored[index].OuterXml())) return;
+            }
+            change.Remove();
         }
     }
 }

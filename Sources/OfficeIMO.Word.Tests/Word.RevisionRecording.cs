@@ -102,6 +102,17 @@ public class WordRevisionRecording {
         XElement paragraphChange = Assert.Single(paragraph.Element(W + "pPr")!.Elements(W + "pPrChange"));
         Assert.Equal("Editor", (string?)paragraphChange.Attribute(W + "author"));
         Assert.Empty(paragraphChange.Element(W + "pPr")!.Elements());
+
+        // A setter that leaves the value as it was records nothing.
+        XElement unchanged = ReadDocumentXml(Edit(source, document => {
+            document.TrackChanges = true;
+            WordParagraph run = document.Paragraphs.Single();
+            run.Italic = true;
+            run.ParagraphAlignment = WordParagraphAlignment.Center;
+            run.ParagraphAlignment = null;
+        })).Descendants(W + "p").Single();
+        Assert.Empty(unchanged.Descendants(W + "rPrChange"));
+        Assert.Empty(unchanged.Descendants(W + "pPrChange"));
         using (var package = WordprocessingDocument.Open(new MemoryStream(tracked), false)) {
             Assert.Empty(new OpenXmlValidator().Validate(package));
         }
