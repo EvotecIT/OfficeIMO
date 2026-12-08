@@ -30,6 +30,11 @@ namespace OfficeIMO.Word.Html {
                 return true;
             }
 
+            // Word anchors a reply beside its parent; the reply is listed under the parent, not as a comment of its own.
+            if (!string.IsNullOrEmpty(comment.ParentParaId) && commentsById.Values.Any(candidate => candidate.ParaId == comment.ParentParaId)) {
+                return true;
+            }
+
             if (!commentMap.TryGetValue(commentId!, out var number)) {
                 number = comments.Count + 1;
                 commentMap[commentId!] = number;
