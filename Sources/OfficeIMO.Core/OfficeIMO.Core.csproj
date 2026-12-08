@@ -145,6 +145,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Compression/Brotli/Dictionary.deflate" LogicalName="OfficeIMO.Core.BrotliDictionary" />
     <EmbeddedResource Include="Raster/Avif/OfficeAv1QuantizerMatrices.bin" LogicalName="OfficeIMO.Core.Av1QuantizerMatrices" />
     <EmbeddedResource Include="Typography/LineBreaking/thai.trie.gz" LogicalName="OfficeIMO.Core.LineBreaking.thai" />
     <EmbeddedResource Include="Typography/LineBreaking/lao.trie.gz" LogicalName="OfficeIMO.Core.LineBreaking.lao" />

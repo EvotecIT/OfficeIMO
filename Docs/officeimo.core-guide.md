@@ -1630,7 +1630,7 @@ var embedded = new OfficeFontFaceCollection {
 embedded.Add("Report Variable", File.ReadAllBytes("ReportVariable.ttf"));
 ```
 
-`OfficeFontFaceCollection` accepts TrueType-glyf OpenType, WOFF 1, CFF/CFF2, and TrueType or CFF2 variable fonts. Single-face WOFF 2 decoding is available on .NET 8 and newer; extract and register individual faces from WOFF 2 font collections. The engine is part of `OfficeIMO.Core`; it does not require another font-program package or a license key.
+`OfficeFontFaceCollection` accepts TrueType-glyf OpenType, WOFF 1, CFF/CFF2, and TrueType or CFF2 variable fonts. Managed single-face WOFF 2 decoding is available on every target. Extract and register individual faces from WOFF 2 font collections. The engine is part of `OfficeIMO.Core`; it does not require another font-program package or a license key.
 
 For supported TrueType runs, the managed shaper uses the selected variation
 coordinates when resolving glyphs and advances. Distinct instances of the same

@@ -31,8 +31,8 @@ public static partial class ArchiveInspector {
         return new ArchiveInspection(snapshots, limits, requested.MaxDirectoryRecords, cancellationToken);
     }
 
-    /// <summary>Snapshots one package and indexes its authored members. A .lzma package path selects a single LZMA-alone
-    /// member, decoded before its size is reported. ZIP input above 64 MiB uses private temporary storage.</summary>
+    /// <summary>Snapshots one package and indexes its authored members. A .lzma path selects LZMA-alone.
+    /// A .br or .tar.br path selects Brotli. ZIP input above 64 MiB uses private temporary storage.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="ArchiveCorruptionException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
@@ -54,6 +54,15 @@ public static partial class ArchiveInspector {
     public static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         try { return Open(source, options, cancellationToken, null); } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
+
+    /// <summary>Indexes a stream with a source name. A .br or .tar.br name selects Brotli and a .lzma name selects LZMA-alone.
+    /// Seekable streams are read from their beginning and their original positions are restored. The source stays open.</summary>
+    public static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options, CancellationToken cancellationToken,
+        string? sourceName) {
+        try {
+            return Open(source, options, cancellationToken, sourceName == null ? null : Path.GetFileName(sourceName), formatHint: null);
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Snapshots one complete RAR5 set from explicitly ordered paths. All source handles are closed
@@ -104,14 +113,15 @@ public static partial class ArchiveInspector {
     }
 
     private static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options, CancellationToken cancellationToken,
-        string? sourceName, ArchiveFormatKind? formatHint = null) {
+        string? sourceName, ArchiveFormatKind? formatHint) {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(source));
         var requested = options ?? new ArchiveInspectionOptions();
         var limits = CreateLimits(requested);
         int directoryRecords = requested.MaxDirectoryRecords;
         cancellationToken.ThrowIfCancellationRequested();
-        if (!source.CanSeek) return SnapshotNonseekable(source, limits, directoryRecords, cancellationToken, formatHint);
+        formatHint ??= StreamCodecs.FormatFromSourceName(sourceName);
+        if (!source.CanSeek) return SnapshotNonseekable(source, limits, directoryRecords, cancellationToken, formatHint, sourceName);
         long originalPosition = source.Position;
         ArchiveInspection? inspection = null;
         try {
@@ -119,8 +129,8 @@ public static partial class ArchiveInspector {
             ArchiveLimits.Check(length, limits.Input, nameof(requested.MaxInputBytes));
             limits.Operation.AdmitInput(length);
             source.Position = 0;
-            ArchiveFormatKind format = formatHint ?? (StreamCodecs.HasLzmaAloneName(sourceName)
-                ? ArchiveFormatKind.LzmaAlone : ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix));
+            ArchiveFormatKind format = formatHint
+                ?? ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix);
             source.Position = 0;
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 Stream snapshot = length > MaximumInMemorySnapshotBytes
@@ -196,7 +206,7 @@ public static partial class ArchiveInspector {
     }
 
     private static ArchiveInspection SnapshotNonseekable(Stream source, ArchiveLimits limits, int directoryRecords,
-        CancellationToken token, ArchiveFormatKind? formatHint) {
+        CancellationToken token, ArchiveFormatKind? formatHint, string? sourceName) {
         long maximum = limits.Input;
         Stream? snapshot = new MemoryStream();
         try {
@@ -228,7 +238,7 @@ public static partial class ArchiveInspector {
             ArchiveFormatKind format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix, limits.ZipPrefix);
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 int volumeCount = source is SevenZipVolumeStream volumes ? volumes.VolumeCount : 1;
-                var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format, volumeCount: volumeCount);
+                var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format, sourceName, volumeCount: volumeCount);
                 snapshot = null;
                 return inspection;
             }

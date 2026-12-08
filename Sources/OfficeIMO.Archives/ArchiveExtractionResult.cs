@@ -51,7 +51,11 @@ internal enum ArchiveFormatKind {
     /// <summary>A single file compressed with Unix compress (.Z).</summary>
     UnixCompress,
     /// <summary>An ISO 9660 optical-disc image.</summary>
-    Iso9660
+    Iso9660,
+    /// <summary>A single file compressed with Brotli (.br).</summary>
+    Brotli,
+    /// <summary>A Brotli-compressed TAR archive (.tar.br).</summary>
+    TarBrotli
 }
 
 /// <summary>A verified file published by an extraction operation.</summary>

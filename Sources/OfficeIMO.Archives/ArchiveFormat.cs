@@ -66,7 +66,9 @@ public enum ArchiveCompression {
     /// <summary>Legacy RAR version 29, method 0x33, using a supported general LZ profile.</summary>
     RarLegacy,
     /// <summary>An unrecognized or unsupported compression method.</summary>
-    Unknown
+    Unknown,
+    /// <summary>Brotli streams (.br).</summary>
+    Brotli
 }
 
 /// <summary>A detected archive format: its member container and the compression wrapped around the whole stream.
@@ -134,6 +136,11 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     /// <summary>A single file compressed with Unix compress (.Z).</summary>
     public static ArchiveFormat UnixCompress => new(ArchiveContainer.None, ArchiveCompression.UnixCompress);
 
+    /// <summary>A single Brotli-compressed file (.br).</summary>
+    public static ArchiveFormat Brotli => new(ArchiveContainer.None, ArchiveCompression.Brotli);
+    /// <summary>A Brotli-compressed TAR archive (.tar.br).</summary>
+    public static ArchiveFormat TarBrotli => new(ArchiveContainer.Tar, ArchiveCompression.Brotli);
+
     /// <inheritdoc />
     public bool Equals(ArchiveFormat other) => Container == other.Container && Compression == other.Compression;
     /// <inheritdoc />
@@ -159,11 +166,12 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         ArchiveFormatKind.BZip2 => BZip2, ArchiveFormatKind.RarLegacy => RarLegacy, ArchiveFormatKind.LzmaAlone => LzmaAlone,
         ArchiveFormatKind.TarUnixCompress => TarUnixCompress, ArchiveFormatKind.UnixCompress => UnixCompress,
         ArchiveFormatKind.Iso9660 => Iso9660,
+        ArchiveFormatKind.Brotli => Brotli, ArchiveFormatKind.TarBrotli => TarBrotli,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     internal bool TryGetKind(out ArchiveFormatKind kind) {
-        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.Iso9660; kind++) {
+        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.TarBrotli; kind++) {
             if (From(kind) == this) return true;
         }
         kind = default;
