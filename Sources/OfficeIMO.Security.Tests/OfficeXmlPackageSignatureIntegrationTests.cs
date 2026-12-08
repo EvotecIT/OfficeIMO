@@ -101,6 +101,7 @@ public sealed class OfficeXmlPackageSignatureIntegrationTests {
         }
     }
 
+#if NET
     [Fact]
     public void XmlPackageSigningReportsAnUnreadablePackageInsteadOfCallingItMissing() {
         if (OperatingSystem.IsWindows()) return;
@@ -126,6 +127,7 @@ public sealed class OfficeXmlPackageSignatureIntegrationTests {
             }
         }
     }
+#endif
 
     private static OfficeXmlPackageSignatureOptions TrustlessOptions() => new() { ValidateCertificateTrust = false };
 
