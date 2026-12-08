@@ -4,7 +4,7 @@ using System.Diagnostics;
 namespace OfficeIMO.Archives.Tests;
 
 /// <summary>Checks that independent tools accept the writers' output. Opt in with OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1;
-/// it needs unzip, tar (GNU tar or bsdtar), gzip, python3, xz, bzip2 and lz4 on PATH. For Zstandard, set
+/// it needs unzip, tar (GNU tar or bsdtar), gzip, python3, xz, lzip, bzip2 and lz4 on PATH. For Zstandard, set
 /// OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 and provide zstd and a tar that supports .tar.zst. Set OFFICEIMO_7Z_TOOL for 7z checks or
 /// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks.</summary>
 public sealed class ArchiveToolInteropTests {
@@ -108,11 +108,11 @@ public sealed class ArchiveToolInteropTests {
 
         string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
         foreach (ArchiveCompression method in new[] { ArchiveCompression.Stored, ArchiveCompression.Lzma2 }) {
-            foreach (bool solid in new[] { false, true }) {
-                string profile = solid ? method + "-solid" : method.ToString();
+            foreach ((bool solid, bool header) in new[] { (false, false), (true, false), (false, true), (true, true) }) {
+                string profile = method + (solid ? "-solid" : "") + (header ? "-header" : "");
                 string archive = Path.Combine(fixture.Root, profile + ".7z");
                 string destination = Path.Combine(fixture.Root, profile);
-                SevenZipArchiveWriter.Create(archive, entries, new() { Compression = method, Solid = solid });
+                SevenZipArchiveWriter.Create(archive, entries, new() { Compression = method, Solid = solid, CompressHeader = header });
                 Run(tool, "t", archive);
                 Run(tool, "x", "-y", "-o" + destination, archive);
                 Assert.Equal(prefix, File.ReadAllBytes(Path.Combine(destination, prefixName)));
@@ -165,6 +165,24 @@ public sealed class ArchiveToolInteropTests {
             using (var output = File.Create(archive)) XzArchive.Compress(source, output, level, default);
             Assert.Equal(Encoding.UTF8.GetString(input), Run("xz", "-dc", archive));
         }
+    }
+
+    [ToolInteropFact]
+    public void ReferenceLzipReadsEveryWriterLevelAndTarWrapper() {
+        using var fixture = new ArchiveFixtures();
+        byte[] input = LzipArchiveWriterTests.Input();
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string archive = Path.Combine(fixture.Root, level + ".lz");
+            using (var source = new MemoryStream(input, writable: false))
+            using (var output = File.Create(archive)) LzipArchive.Compress(source, output, level);
+            Run("lzip", "-t", archive);
+            Run("lzip", "-d", "-k", archive);
+            Assert.Equal(input, File.ReadAllBytes(Path.Combine(fixture.Root, level.ToString())));
+        }
+        string tarLz = Path.Combine(fixture.Root, "out.tar.lz");
+        TarArchiveWriter.Create(tarLz, ZipArchiveWriterTests.SampleEntries(), new TarArchiveWriterOptions { Compression = ArchiveCompression.Lzip });
+        Run("lzip", "-d", "-k", tarLz);
+        Assert.Equal(Encoding.UTF8.GetString(ZipArchiveWriterTests.Text), Run("tar", "-xOf", Path.Combine(fixture.Root, "out.tar"), "docs/readme.txt"));
     }
 
     private sealed class SevenZipToolInteropFactAttribute : FactAttribute {
