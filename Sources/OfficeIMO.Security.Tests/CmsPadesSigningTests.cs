@@ -1,3 +1,4 @@
+using System.Net.Http;
 using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Asn1.Cms;
 using Org.BouncyCastle.Asn1.Ess;
@@ -26,7 +27,7 @@ public sealed class CmsPadesSigningTests {
         Assert.Null(signer.SignedAttributes[CmsAttributes.SigningTime]);
         var binding = SigningCertificateV2.GetInstance(signer.SignedAttributes[
             new DerObjectIdentifier("1.2.840.113549.1.9.16.2.47")].AttrValues[0]);
-        Assert.Equal(SHA256.HashData(certificate.RawData), Assert.Single(binding.GetCerts()).GetCertHash());
+        Assert.Equal(TestBytes.Sha256(certificate.RawData), Assert.Single(binding.GetCerts()).GetCertHash());
         var platform = new System.Security.Cryptography.Pkcs.SignedCms(
             new System.Security.Cryptography.Pkcs.ContentInfo(data), detached: true);
         platform.Decode(encoded);
@@ -45,7 +46,7 @@ public sealed class CmsPadesSigningTests {
     [Fact]
     public async Task TimestampClientAndCmsCallbackProduceBoundVerifiedTimestamp() {
         using X509Certificate2 certificate = CreateCertificate(false, tsa: true);
-        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true };
+        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true, DisableCertificateDownloads = false };
         var client = new Rfc3161TimestampClient((request, _) => Task.FromResult(CreateResponse(request, certificate)), trust);
         byte[] data = Encoding.UTF8.GetBytes("timestamp client");
         byte[] token = await client.GetTimestampAsync(data);
@@ -66,7 +67,7 @@ public sealed class CmsPadesSigningTests {
     public async Task TimestampClientRejectsReplayedUntrustedOversizedAndCancelledResponses() {
         using X509Certificate2 certificate = CreateCertificate(false, tsa: true);
         byte[]? previousResponse = null;
-        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true };
+        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true, DisableCertificateDownloads = false };
         var client = new Rfc3161TimestampClient((request, _) => Task.FromResult(previousResponse ??= CreateResponse(request, certificate)), trust);
         await client.GetTimestampAsync(new byte[] { 1 });
         CryptographicException replayed = await Assert.ThrowsAsync<CryptographicException>(() => client.GetTimestampAsync(new byte[] { 1 }));
@@ -84,13 +85,18 @@ public sealed class CmsPadesSigningTests {
     [Fact]
     public async Task TimestampClientFailoverUsesTheNextTransportForAnUnavailableTsa() {
         using X509Certificate2 certificate = CreateCertificate(false, tsa: true);
-        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true };
+        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true, DisableCertificateDownloads = false };
         byte[] data = Encoding.UTF8.GetBytes("timestamp with a fallback");
         var attempted = new List<string>();
         var client = Rfc3161TimestampClient.CreateWithFailover(new Func<byte[], CancellationToken, Task<byte[]>>[] {
             (_, _) => {
                 attempted.Add("primary");
+#if NET
                 throw new HttpRequestException(HttpRequestError.ConnectionError, "Primary TSA unavailable.");
+#else
+                throw new HttpRequestException("Primary TSA unavailable.",
+                    new System.Net.WebException("Unable to connect.", System.Net.WebExceptionStatus.ConnectFailure));
+#endif
             },
             (request, _) => {
                 attempted.Add("secondary");
@@ -147,20 +153,27 @@ public sealed class CmsPadesSigningTests {
             },
             (_, _) => {
                 attempts++;
+#if NET
                 throw new HttpRequestException("The TSA rejected the credentials.", null, System.Net.HttpStatusCode.Unauthorized);
+#else
+                throw new HttpRequestException("The TSA rejected the credentials.");
+#endif
             },
             (_, _) => throw new InvalidOperationException("Failover must stop on the authorization error.")
         });
 
         HttpRequestException error = await Assert.ThrowsAsync<HttpRequestException>(() => client.GetTimestampAsync(new byte[] { 1 }));
+#if NET
         Assert.Equal(System.Net.HttpStatusCode.Unauthorized, error.StatusCode);
+#endif
+        Assert.Equal("The TSA rejected the credentials.", error.Message);
         Assert.Equal(4, attempts);
     }
 
     [Fact]
     public async Task SynchronousTimestampBridgeDoesNotBlockAnAsyncTransportOnTheCallerContext() {
         using X509Certificate2 certificate = CreateCertificate(false, tsa: true);
-        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true };
+        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true, DisableCertificateDownloads = false };
         var client = new Rfc3161TimestampClient(async (request, _) => {
             await Task.Yield(); // A normal HTTP await also captures a caller's UI context.
             return CreateResponse(request, certificate);
@@ -175,7 +188,7 @@ public sealed class CmsPadesSigningTests {
         }) { IsBackground = true };
         caller.Start();
         try {
-            byte[] token = await completion.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            byte[] token = await TestBytes.WithTimeout(completion.Task, TimeSpan.FromSeconds(5));
             Assert.Equal(SecurityValidationStatus.Valid, Rfc3161TimestampVerifier.Verify(token, data, trust).Status);
         } finally {
             // Drain captured work even on failure, so the regression cannot strand a thread.

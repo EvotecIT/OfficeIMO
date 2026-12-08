@@ -37,7 +37,7 @@ public sealed class OfficeVbaFailureBoundaryTests {
         }
         Assert.StartsWith("Attribute VB_Name = \"" + module.Name + "\"", module.Source);
         var attributes = Regex.Matches(module.Source, @"^\s*Attribute\s+(VB_\w+)\s*=", RegexOptions.Multiline | RegexOptions.IgnoreCase)
-            .Select(match => match.Groups[1].Value).ToArray();
+            .Cast<Match>().Select(match => match.Groups[1].Value).ToArray();
         Assert.Equal(attributes.Length, attributes.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.Equal(module.Source, OfficeVbaProject.Load(project.Write().GetBytes()).GetModule(module.Name).Source);
     }

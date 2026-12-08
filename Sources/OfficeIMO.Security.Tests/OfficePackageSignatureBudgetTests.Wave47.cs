@@ -28,7 +28,7 @@ public sealed class OfficePackageSignatureBudgetTestsWave47 {
         return new XElement(ds + "Reference",
             new XAttribute("URI", path + "?ContentType=application%2Foctet-stream"),
             new XElement(ds + "DigestMethod", new XAttribute("Algorithm", XmlDigitalSignatureAlgorithms.Sha256)),
-            new XElement(ds + "DigestValue", Convert.ToBase64String(SHA256.HashData(content))));
+            new XElement(ds + "DigestValue", Convert.ToBase64String(TestBytes.Sha256(content))));
     }
 
     private static byte[] CreatePackage() {

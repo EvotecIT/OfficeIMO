@@ -241,7 +241,7 @@ public sealed class OfficeVbaSignatureCrossHostTests {
         Assert.Equal(0x54524543U, ReadU32(encoded, storeStart + 4));
         Assert.Equal(0x20U, ReadU32(encoded, storeStart + 8));
         Assert.Equal((uint)certificate.Length, ReadU32(encoded, storeStart + 16));
-        Assert.Equal(new byte[4], encoded[^4..]);
+        Assert.Equal(new byte[4], encoded.Skip(encoded.Length - 4).ToArray());
     }
 
     [Fact]
@@ -325,7 +325,7 @@ public sealed class OfficeVbaSignatureCrossHostTests {
                 // Each profile is checked on its own, so the policy has to accept a project whose best signature is Legacy or Agile.
                 options.RequireV3Signature = false;
 
-                foreach (OfficeVbaSignatureProfile profile in Enum.GetValues<OfficeVbaSignatureProfile>()) {
+                foreach (OfficeVbaSignatureProfile profile in (OfficeVbaSignatureProfile[])Enum.GetValues(typeof(OfficeVbaSignatureProfile))) {
                     string profilePath = Path.Combine(Path.GetTempPath(),
                         $"OfficeIMO-managed-sip-{profile}-{Guid.NewGuid():N}{Path.GetExtension(name)}");
                     try {
