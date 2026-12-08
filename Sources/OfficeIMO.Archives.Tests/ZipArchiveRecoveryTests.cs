@@ -112,4 +112,17 @@ public sealed class ZipArchiveRecoveryTests {
             Assert.Equal(2, files.Count);
         }
     }
+
+    [Fact]
+    public void InputMadeOfFalseSignaturesIsOneSkippedRange() {
+        byte[] damaged = Enumerable.Repeat("PK\u0003\u0004"u8.ToArray(), 64 * 1024).SelectMany(bytes => bytes).ToArray();
+
+        var repaired = new MemoryStream();
+        ZipRecoveryReport report = ZipArchiveRecovery.Recover(new MemoryStream(damaged), repaired);
+
+        Assert.Empty(report.Members);
+        ZipSkippedRange skipped = Assert.Single(report.SkippedRanges);
+        Assert.Equal(0, skipped.Offset);
+        Assert.Equal(damaged.Length, skipped.Length);
+    }
 }

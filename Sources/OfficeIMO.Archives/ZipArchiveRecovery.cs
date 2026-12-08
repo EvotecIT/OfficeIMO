@@ -87,9 +87,10 @@ public static class ZipArchiveRecovery {
             long length = data.Length, position = 0, gapStart = 0;
             string? gapReason = null;
             var header = new byte[LocalHeaderBytes];
+            var scanner = new SignatureScanner(data, length);
             while (true) {
                 cancellationToken.ThrowIfCancellationRequested();
-                long candidate = FindSignature(data, position, length, cancellationToken);
+                long candidate = scanner.Find(position, cancellationToken);
                 if (candidate < 0) break;
                 Member? member = null;
                 string? reason;
@@ -101,6 +102,8 @@ public static class ZipArchiveRecovery {
                     reason = error.Message;
                 }
                 if (member != null && !names.Add(member.Path)) { reason = "The member repeats an earlier path."; member = null; }
+                if (member != null && members.Count >= limits.Entries)
+                    throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
                 if (member != null) {
                     try {
                         if (member.IsDirectory) writer.AddDirectory(member.Path, member.Time);
@@ -117,7 +120,6 @@ public static class ZipArchiveRecovery {
                     continue;
                 }
                 if (candidate > gapStart) skipped.Add(new ZipSkippedRange(gapStart, candidate - gapStart, gapReason ?? Describe(data, gapStart)));
-                if (members.Count >= limits.Entries) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
                 members.Add(new ZipRecoveredMember(member.Path, member.IsDirectory, candidate, member.Content?.LongLength ?? 0));
                 position = gapStart = member.End;
                 gapReason = null;
@@ -158,7 +160,7 @@ public static class ZipArchiveRecovery {
         string? path = DecodeName(name, (flags & 0x0800) != 0);
         if (path == null) return "The member name is not UTF-8 or ASCII.";
         bool descriptor = (flags & 0x0008) != 0;
-        if (packed == uint.MaxValue || plain == uint.MaxValue) {
+        if (!descriptor && (packed == uint.MaxValue || plain == uint.MaxValue)) {
             if (!TryZip64Sizes(extra, plain == uint.MaxValue, packed == uint.MaxValue, ref plain, ref packed))
                 return "The ZIP64 extra field is missing or malformed.";
         }
@@ -168,8 +170,11 @@ public static class ZipArchiveRecovery {
         long consumed, produced;
         if (method == 8) {
             data.Position = payload;
-            if (!OfficeDeflateStreamValidator.TryMeasure(data, length - payload, remaining, out consumed, out produced, out bool exceeded, token))
-                return exceeded ? "The member exceeds the entry or expansion limit." : "The Deflate data is invalid or truncated.";
+            bool measured = OfficeDeflateStreamValidator.TryMeasure(data, length - payload, remaining, out consumed, out produced,
+                out bool exceeded, token);
+            // Charge the inflate work even for rejected candidates, so crafted streams cannot decode without limit.
+            budget.Charge(0, consumed + produced);
+            if (!measured) return exceeded ? "The member exceeds the entry or expansion limit." : "The Deflate data is invalid or truncated.";
             if (!descriptor && (consumed != packed || produced != plain)) return "The Deflate data does not match the declared sizes.";
         } else {
             if (plain != packed) return "A stored member declares different packed and plain sizes.";
@@ -177,7 +182,8 @@ public static class ZipArchiveRecovery {
             if (plain > remaining) return "The member exceeds the entry or expansion limit.";
             consumed = produced = packed;
         }
-        budget.Charge(produced, consumed + produced);
+        if (produced > int.MaxValue - 64) return "The member is too large to recover in memory.";
+        budget.Charge(produced, method == 8 ? 0 : consumed);
         long end = payload + consumed;
         byte[] content = Decode(data, payload, consumed, produced, method, token);
         uint actual = OfficeCrc32.Compute(content, 0, content.Length);
@@ -219,12 +225,13 @@ public static class ZipArchiveRecovery {
         foreach (int start in new[] { 4, 0 }) {
             if (start == 4 && (available < 16 || U32(bytes, 0) != DescriptorSignature)) continue;
             if (start + 4 > available || U32(bytes, start) != crc) continue;
-            if (start + 12 <= available && U32(bytes, start + 4) == packed && U32(bytes, start + 8) == plain) {
-                end = offset + start + 12;
-                return true;
-            }
+            // A ZIP64 descriptor of a small member also matches as a classic one, so try the wider form first.
             if (start + 20 <= available && U64(bytes, start + 4) == (ulong)packed && U64(bytes, start + 12) == (ulong)plain) {
                 end = offset + start + 20;
+                return true;
+            }
+            if (start + 12 <= available && U32(bytes, start + 4) == packed && U32(bytes, start + 8) == plain) {
+                end = offset + start + 12;
                 return true;
             }
         }
@@ -271,16 +278,32 @@ public static class ZipArchiveRecovery {
         return "The bytes contain no local header.";
     }
 
-    private static long FindSignature(Stream data, long from, long length, CancellationToken token) {
-        var buffer = new byte[64 * 1024 + 3];
-        for (long start = from; start <= length - 4; start += buffer.Length - 3) {
-            token.ThrowIfCancellationRequested();
-            int count = (int)Math.Min(buffer.Length, length - start);
-            Read(data, start, buffer, count);
-            for (int index = 0; index + 4 <= count; index++)
-                if (buffer[index] == 0x50 && buffer[index + 1] == 0x4b && U32(buffer, index) == LocalHeaderSignature) return start + index;
+    /// <summary>Finds local header signatures, reading each input window once however many false signatures it holds.</summary>
+    private sealed class SignatureScanner {
+        private readonly Stream _data;
+        private readonly long _length;
+        private readonly byte[] _buffer = new byte[64 * 1024];
+        private long _start = -1;
+        private int _count;
+
+        internal SignatureScanner(Stream data, long length) { _data = data; _length = length; }
+
+        internal long Find(long from, CancellationToken token) {
+            for (long position = from; position <= _length - 4;) {
+                token.ThrowIfCancellationRequested();
+                if (_start < 0 || position < _start || position + 4 > _start + _count) {
+                    _start = position;
+                    _count = (int)Math.Min(_buffer.Length, _length - position);
+                    Read(_data, _start, _buffer, _count);
+                }
+                int index = (int)(position - _start), last = _count - 4;
+                for (; index <= last; index++)
+                    if (_buffer[index] == 0x50 && _buffer[index + 1] == 0x4b && U32(_buffer, index) == LocalHeaderSignature)
+                        return _start + index;
+                position = _start + index; // the first offset whose signature does not fit in this window
+            }
+            return -1;
         }
-        return -1;
     }
 
     private static void Read(Stream data, long offset, byte[] buffer, int? count = null) {
