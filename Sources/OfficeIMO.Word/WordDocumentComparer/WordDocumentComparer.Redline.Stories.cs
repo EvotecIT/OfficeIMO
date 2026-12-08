@@ -269,8 +269,10 @@ namespace OfficeIMO.Word {
                         if (IsWritten(written, source, target)) return true;
                         if (ReferenceEquals(twinSource, source) || source != null && twinSource != null &&
                             HaveSameContent(source.RootNamed(W, kind.RootName), twinSource.RootNamed(W, kind.RootName)) ||
-                            !_targetOriginals.TryGetValue(target, out OfficeXmlNode reusedOriginal) ||
-                            HaveSameMarkup(target.RootNamed(W, kind.RootName), reusedOriginal)) return false;
+                            !_targetOriginals.TryGetValue(target, out OfficeXmlNode reusedOriginal)) return false;
+                        // A twin left as it was still needs a story when this section's source formats its runs otherwise.
+                        if (HaveSameMarkup(target.RootNamed(W, kind.RootName), reusedOriginal) && (source == null || !_tracksRunFormatting ||
+                            HaveSameRunFormatting(source.RootNamed(W, kind.RootName), reusedOriginal))) return false;
                         AddRunningStory(kind, targetSection, type, source, target);
                         written = (source, target);
                         return true;
@@ -288,7 +290,7 @@ namespace OfficeIMO.Word {
                         } else if (revised || source != null && (!sameSource || !HaveSameOriginal(keyedPart, target)) &&
                             _tracksRunFormatting &&
                             _targetOriginals.TryGetValue(target, out OfficeXmlNode twinOriginal) &&
-                            !HaveSameContent(source.RootNamed(W, kind.RootName), twinOriginal, runsOnly: true)) {
+                            !HaveSameRunFormatting(source.RootNamed(W, kind.RootName), twinOriginal)) {
                             // Same text, other formatting on either side: the twin keeps its own markup, with its own source story
                             // deleted before it. That holds even when the pair the comparison read had nothing to revise.
                             RewriteRunningStory(kind, target, source);
@@ -303,7 +305,7 @@ namespace OfficeIMO.Word {
                         if (IsWritten(written, source, target)) return true;
                         bool shownRevised = !HaveSameMarkup(target.RootNamed(W, kind.RootName), shownOriginal);
                         if (shownRevised || _tracksRunFormatting &&
-                            !HaveSameContent(source.RootNamed(W, kind.RootName), shownOriginal, runsOnly: true)) {
+                            !HaveSameRunFormatting(source.RootNamed(W, kind.RootName), shownOriginal)) {
                             AddRunningStory(kind, targetSection, type, source, target);
                             written = (source, target);
                             return true;
@@ -394,24 +396,43 @@ namespace OfficeIMO.Word {
                 HaveSameMarkup(firstOriginal, secondOriginal);
 
             /// <summary>
-            /// Whether two stories hold the same content and formatting, leaving out save ids and paragraph ids, and with
-            /// <paramref name="runsOnly"/> paragraph properties too, for a check of run formatting alone.
+            /// Whether two stories hold the same content and formatting, leaving out save ids and paragraph ids.
             /// </summary>
-            private static bool HaveSameContent(OfficeXmlNode first, OfficeXmlNode second, bool runsOnly = false) {
+            private static bool HaveSameContent(OfficeXmlNode first, OfficeXmlNode second) {
                 if (!first.Exists || !second.Exists) return false;
                 var firstSignature = new System.Text.StringBuilder();
                 var secondSignature = new System.Text.StringBuilder();
-                AppendContentSignature(first, firstSignature, runsOnly);
-                AppendContentSignature(second, secondSignature, runsOnly);
+                AppendContentSignature(first, firstSignature, null);
+                AppendContentSignature(second, secondSignature, null);
                 return string.Equals(firstSignature.ToString(), secondSignature.ToString(), StringComparison.Ordinal);
             }
 
-            private static void AppendContentSignature(OfficeXmlNode node, System.Text.StringBuilder signature, bool runsOnly) {
-                if (runsOnly && node.Is(W, "pPr")) {
-                    // A paragraph style formats the runs too.
-                    OfficeXmlNode style = node.Child(W, "pStyle");
-                    if (style.Exists) AppendContentSignature(style, signature, runsOnly: false);
-                    return;
+            /// <summary>
+            /// Whether a source story and a target story hold the same runs, formatted alike: paragraph properties count
+            /// only for the run formatting their paragraph style supplies, as each document defines it.
+            /// </summary>
+            private bool HaveSameRunFormatting(OfficeXmlNode source, OfficeXmlNode target) {
+                if (!source.Exists || !target.Exists) return false;
+                var sourceSignature = new System.Text.StringBuilder();
+                var targetSignature = new System.Text.StringBuilder();
+                AppendContentSignature(source, sourceSignature, GetComparisonStyles(_source.Main));
+                AppendContentSignature(target, targetSignature, GetComparisonStyles(_target.Main));
+                return string.Equals(sourceSignature.ToString(), targetSignature.ToString(), StringComparison.Ordinal);
+            }
+
+            /// <summary>
+            /// Appends <paramref name="node"/>'s content to <paramref name="signature"/>. With <paramref name="runStyles"/>,
+            /// for a check of run formatting alone, paragraph properties count only for the run formatting each
+            /// paragraph's style supplies.
+            /// </summary>
+            private static void AppendContentSignature(OfficeXmlNode node, System.Text.StringBuilder signature, ComparisonStyles? runStyles) {
+                if (runStyles != null && node.Is(W, "pPr")) return;
+                if (runStyles != null && node.Is(W, "p")) {
+                    // A paragraph style formats the runs too, through what it and the styles it's based on set for them.
+                    var styleRunProperties = new List<OfficeXmlNode>();
+                    MergeStyleProperties(styleRunProperties, runStyles, "paragraph", GetParagraphStyleId(node), "rPr",
+                        IncludeEffectiveRunProperty, new HashSet<string>(StringComparer.Ordinal));
+                    signature.Append(GetPropertySetSignature("rPr", styleRunProperties));
                 }
                 signature.Append('<').Append(node.NamespaceUri).Append(' ').Append(node.LocalName);
                 foreach (OfficeXmlAttribute attribute in node.Attributes().Where(IsContentAttribute)
@@ -422,7 +443,7 @@ namespace OfficeIMO.Word {
                 bool hasChildren = false;
                 foreach (OfficeXmlNode child in node.Children()) {
                     hasChildren = true;
-                    AppendContentSignature(child, signature, runsOnly);
+                    AppendContentSignature(child, signature, runStyles);
                 }
                 if (!hasChildren) signature.Append(node.InnerText);
                 signature.Append("</>");

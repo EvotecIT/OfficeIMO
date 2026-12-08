@@ -982,23 +982,26 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
-        [Fact]
-        public void CompareRedlineGivesAReusedTwinHeaderEachSectionsOwnSourceFormatting() {
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_reused_twin_source.docx");
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineGivesAReusedTwinHeaderEachSectionsOwnSourceFormatting(bool boldSecond) {
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_reused_twin_source_{boldSecond}.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("First section body");
                 document.PageSetup.Header!.AddParagraph("Same header");
                 WordSection second = document.AddSection();
                 second.AddParagraph("Second section body");
-                second.PageSetup.Header!.AddParagraph("Same header").Bold = true;
+                WordParagraph secondHeader = second.PageSetup.Header!.AddParagraph("Same header");
                 WordSection third = document.AddSection();
                 third.AddParagraph("Third section body");
-                third.PageSetup.Header!.AddParagraph("Same header");
+                WordParagraph thirdHeader = third.PageSetup.Header!.AddParagraph("Same header");
+                (boldSecond ? secondHeader : thirdHeader).Bold = true;
                 document.Save();
             }
 
             // The first two target sections show separate, identical plain headers; the third inherits the second's.
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_reused_twin_target.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_reused_twin_target_{boldSecond}.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("First section body");
                 document.PageSetup.Header!.AddParagraph("Same header");
@@ -1015,12 +1018,12 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_reused_twin_output.docx");
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_reused_twin_output_{boldSecond}.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
 
             using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
-                Assert.NotNull(Assert.Single(SectionHeaderPart(rejected, 1).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold);
-                Assert.Null(Assert.Single(SectionHeaderPart(rejected, 2).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold);
+                Assert.Equal(boldSecond, Assert.Single(SectionHeaderPart(rejected, 1).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold != null);
+                Assert.Equal(!boldSecond, Assert.Single(SectionHeaderPart(rejected, 2).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold != null);
             }
             using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
                 Assert.Null(Assert.Single(SectionHeaderPart(accepted, 2).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold);
@@ -1029,9 +1032,11 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
-        [Fact]
-        public void CompareRedlineKeepsTheParagraphStyleOfAHeaderWithTheSameTextAsAnother() {
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_header_paragraph_style_source.docx");
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineKeepsTheParagraphStyleOfAHeaderWithTheSameTextAsAnother(bool styleFormatsRuns) {
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_header_paragraph_style_source_{styleFormatsRuns}.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("First section body");
                 document.PageSetup.Header!.AddParagraph("Same header");
@@ -1041,7 +1046,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_header_paragraph_style_target.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_header_paragraph_style_target_{styleFormatsRuns}.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("First section body");
                 document.PageSetup.Header!.AddParagraph("Same header");
@@ -1051,16 +1056,15 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            // Both documents define a bold paragraph style; only the second source header uses it.
+            // Both documents define a paragraph style, bold or only centered; only the second source header uses it.
             foreach (string path in new[] { sourcePath, targetPath }) {
                 using WordprocessingDocument document = WordprocessingDocument.Open(path, true);
                 MainDocumentPart main = document.MainDocumentPart!;
                 StyleDefinitionsPart styles = main.StyleDefinitionsPart ?? main.AddNewPart<StyleDefinitionsPart>();
                 styles.Styles ??= new Styles();
-                styles.Styles.Append(new Style(new StyleName { Val = "Bold Header" }, new StyleRunProperties(new Bold())) {
-                    Type = StyleValues.Paragraph,
-                    StyleId = "BoldHeader"
-                });
+                styles.Styles.Append(styleFormatsRuns
+                    ? new Style(new StyleName { Val = "Bold Header" }, new StyleRunProperties(new Bold())) { Type = StyleValues.Paragraph, StyleId = "BoldHeader" }
+                    : new Style(new StyleName { Val = "Bold Header" }, new StyleParagraphProperties(new Justification { Val = JustificationValues.Center })) { Type = StyleValues.Paragraph, StyleId = "BoldHeader" });
                 if (path == sourcePath) {
                     Paragraph paragraph = SectionHeaderPart(document, 1).Header!.Elements<Paragraph>().Single(item => item.InnerText == "Same header");
                     paragraph.ParagraphProperties ??= new ParagraphProperties();
@@ -1068,8 +1072,22 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_header_paragraph_style_output.docx");
-            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_header_paragraph_style_output_{styleFormatsRuns}.docx");
+            // Only runs are compared: a style that formats only the paragraph isn't a difference.
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                RevisionAuthor = StoryRedlineOptions.RevisionAuthor,
+                RevisionDate = StoryRedlineOptions.RevisionDate,
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Run }
+            });
+
+            if (!styleFormatsRuns) {
+                using WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false);
+                Assert.Empty(SectionHeaderPart(output, 1).Header!.Descendants<InsertedRun>());
+                Assert.Empty(SectionHeaderPart(output, 1).Header!.Descendants<DeletedRun>());
+                AssertValidRedline(outputPath);
+                return;
+            }
 
             using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
                 Assert.Contains(SectionHeaderPart(rejected, 1).Header!.Elements<Paragraph>(),
