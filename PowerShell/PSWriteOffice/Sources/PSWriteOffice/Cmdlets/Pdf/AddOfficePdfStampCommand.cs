@@ -108,8 +108,10 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             byte[] image;
             using (FileStream source = File.OpenRead(path))
                 image = OfficeStreamReader.ReadAllBytes(source, new PdfImageStampOptions().MaximumEncodedImageBytes);
-            OfficeImageInfo info = OfficeImageReader.Identify(image);
-            // EXIF orientations 5-8 swap the displayed width and height.
+            // Stored dimensions for every format (TIFF identification would otherwise apply its orientation);
+            // EXIF orientations 5-8 then swap the displayed width and height once.
+            if (!OfficeImageReader.TryIdentifyByContent(image, null, _stop.Token, out OfficeImageInfo info, ignoreTiffOrientation: true))
+                info = OfficeImageReader.Identify(image);
             bool swapped = OfficeImageMetadataInspector.Inspect(image, info.Format, 0L, _stop.Token).Orientation >= OfficeImageOrientation.Transpose;
             watermark.ImageBytes = image;
             watermark.Width = Width ?? OfficeLength.Points(swapped ? info.Height : info.Width);
