@@ -94,6 +94,10 @@ namespace OfficeIMO.Excel {
 
                 throw new InvalidOperationException("This workbook is not associated with a file path. Provide a file path or call Save(Stream).");
             }
+            if (SavesStrict(options, string.IsNullOrEmpty(filePath) ? FilePath : filePath)) {
+                SaveStrictToFile(filePath, options ?? new ExcelSaveOptions());
+                return;
+            }
 
             string path = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This workbook is not associated with a file path. Provide a file path or call Save(Stream).");
@@ -266,6 +270,11 @@ namespace OfficeIMO.Excel {
 
                 throw new InvalidOperationException("This workbook is not associated with a file path. Provide a file path or call Save(Stream).");
             }
+            if (SavesStrict(options, string.IsNullOrEmpty(filePath) ? FilePath : filePath)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                SaveStrictToFile(filePath, options ?? new ExcelSaveOptions());
+                return;
+            }
 
             string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This workbook is not associated with a file path. Provide a file path or call Save(Stream).");
@@ -382,6 +391,10 @@ namespace OfficeIMO.Excel {
         /// <param name="destination">Writable stream that receives the Excel package content.</param>
         /// <param name="options">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         public void Save(Stream destination, ExcelSaveOptions? options) {
+            if (SavesStrict(options)) {
+                SaveStrictToStream(destination, options ?? new ExcelSaveOptions());
+                return;
+            }
             if (ResolveSavePassword(options) is string password) SaveEncrypted(destination, password, options?.Format ?? ExcelFileFormat.Xlsx, options);
             else Save(destination, options?.Format ?? ExcelFileFormat.Xlsx, options);
         }
@@ -548,6 +561,12 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         /// <param name="cancellationToken">Cancels the asynchronous save work.</param>
         public Task SaveAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
+            if (SavesStrict(options)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                using var staging = new MemoryStream();
+                SaveStrictToStream(staging, options ?? new ExcelSaveOptions());
+                return OfficeStreamWriter.WriteAllBytesAsync(destination, staging.ToArray(), cancellationToken);
+            }
             if (ResolveSavePassword(options) is string password) {
                 cancellationToken.ThrowIfCancellationRequested();
                 ExcelFileFormat format = options?.Format ?? ExcelFileFormat.Xlsx;

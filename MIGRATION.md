@@ -9895,10 +9895,12 @@ identify the part.
 `OfficeIMO.Excel` no longer depends on `DocumentFormat.OpenXml`, and
 `ExcelDocument` has no Open XML SDK package behind it. Use
 `ExcelDocument.Sheets` to edit worksheets and `ExcelDocument.Inspect()` to
-read workbook metadata. Use `AddWorkbookMetadataPart` or
-`AddWorksheetMetadataPart` to attach custom XML. For other low-level edits,
-save the workbook with `ToBytes()`, open those bytes with the package library of
-your choice, and load the edited result as a new `ExcelDocument`. Projects that
+read workbook metadata. `ExcelDocument.Parts` gives raw access to the package:
+`List()` and `GetRelatedParts(...)` list parts and relationships, `ReadXml` and
+`ReadBytes` read a part, `Replace` replaces one the workbook model does not own,
+`Add` adds a part related from the workbook, a worksheet or the package (it
+replaces `AddWorkbookMetadataPart` and `AddWorksheetMetadataPart`), and `Remove`
+deletes one. Projects that
 used SDK types through the OfficeIMO.Excel package reference
 `DocumentFormat.OpenXml` directly.
 

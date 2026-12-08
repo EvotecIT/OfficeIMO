@@ -46,6 +46,16 @@ namespace OfficeIMO.Excel {
         }
 
         private byte[] PrepareSaveCopyBytes(string filePath, ExcelFileFormat format, ExcelSaveOptions? options) {
+            if (SavesStrict(options, filePath, format)) {
+                EnsureWritableForSave();
+                ExcelDocumentType strictOriginalType = ReadOpenDocumentType();
+                try {
+                    AlignSpreadsheetDocumentTypeWithFilePath(filePath);
+                    return CreateStrictPackage(options ?? new ExcelSaveOptions(), filePath);
+                } finally {
+                    RestoreOpenDocumentType(strictOriginalType);
+                }
+            }
             if (format != ExcelFileFormat.Xlsx) {
                 return ToBytes(format, options);
             }

@@ -266,16 +266,16 @@ namespace PSWriteOfficeTestSupport {
 
         $document = Open-OfficeExcel -Path $Path
         try {
-            $null = $document.AddWorkbookMetadataPart(
+            $null = $document.Parts.Add(
+                $document.Parts.WorkbookUri,
                 'http://schemas.microsoft.com/office/2007/relationships/slicerCache',
                 'application/vnd.ms-excel.slicerCache+xml',
-                '<root />',
-                '.xml')
-            $null = $document.AddWorkbookMetadataPart(
+                '<root />')
+            $null = $document.Parts.Add(
+                $document.Parts.WorkbookUri,
                 'http://schemas.microsoft.com/office/2011/relationships/timelineCache',
                 'application/vnd.ms-excel.timelineCache+xml',
-                '<root />',
-                '.xml')
+                '<root />')
             $document.Save()
         } finally {
             $document.Dispose()
