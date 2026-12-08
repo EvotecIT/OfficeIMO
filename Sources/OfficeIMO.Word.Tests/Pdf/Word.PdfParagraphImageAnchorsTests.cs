@@ -85,4 +85,24 @@ public sealed class PdfParagraphImageAnchorsTests {
         Assert.Contains(Enumerable.Range(0, pixels.Length / 4), index =>
             pixels[index * 4] > 240 && pixels[index * 4 + 1] < 20 && pixels[index * 4 + 2] < 20);
     }
+    [Fact]
+    public void ParagraphHoldingOnlyAFloatingImageIsSizedByItsMark() {
+        static double NextLineBottom(double? imageRunFontSize) {
+            using WordDocument word = WordDocument.Create();
+            var anchor = word.AddParagraph();
+            using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
+                new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
+            anchor.AddImage(source, "anchor.png", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20),
+                options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.BehindText });
+            if (imageRunFontSize.HasValue) {
+                foreach (WordParagraph run in anchor.GetRuns()) run.FontSize = OfficeIMO.OfficeLength.Points(imageRunFontSize.Value);
+            }
+            word.AddParagraph("NextLine");
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(word.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            return Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NextLine").BoundingBox.Bottom;
+        }
+
+        // A large run that holds only the floating picture leaves the line to the paragraph mark.
+        Assert.Equal(NextLineBottom(null), NextLineBottom(28D), 1);
+    }
 }

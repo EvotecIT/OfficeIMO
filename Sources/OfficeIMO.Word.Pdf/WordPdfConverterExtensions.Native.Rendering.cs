@@ -708,8 +708,9 @@ namespace OfficeIMO.Word.Pdf {
             bool projectedContentOnly = false,
             IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null) {
             if (needsAnchorLine) {
-                // An image-only paragraph still participates in pagination and decoration.
-                builder.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphFontSize(paragraph,
+                // An image-only paragraph still participates in pagination and decoration. Its line is the mark's, as
+                // for an empty paragraph: a run that holds only a floating object does not size it.
+                builder.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphLayoutFontSize(paragraph,
                     nativeDefaults, GetNativeParagraphStyleDefaults(paragraph)));
                 builder.AddLineBreak();
                 return;
