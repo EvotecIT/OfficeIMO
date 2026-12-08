@@ -31,36 +31,56 @@ public sealed partial class PdfCreateOptions {
 
     /// <summary>
     /// Bounded by entries and characters. Frame copies of the options share it, so it is safe for concurrent use; lookups,
-    /// made for every measured word, take no lock. Once a bound is reached the set starts again empty.
+    /// made for every measured word, take no lock. Once a bound is reached the oldest half is dropped.
     /// </summary>
     private sealed class CleanDiagnosedTextSet {
         internal const int MaximumTextLength = 1024;
-        // At this count the dictionary's bucket array stays below the large object heap threshold; regrowing it
-        // there would cost full collections in every document that measures this many distinct words.
+        // Two generations of at most this many texts and characters each. A generation is sized up front so its
+        // bucket array never regrows onto the large object heap, and when it fills it becomes the previous one
+        // instead of being dropped, so the words a document keeps repeating stay remembered.
         private const int MaximumTexts = 2048;
-        private const int MaximumCharacters = 262144;
-        private System.Collections.Concurrent.ConcurrentDictionary<CleanDiagnosedText, bool> _texts = new();
+        private const int MaximumCharacters = 131072;
         private readonly object _resetLock = new();
-        private int _count;
-        private int _characters;
+        private Generation _current = new();
+        private Generation _previous = new();
 
-        internal int Count => Volatile.Read(ref _count);
+        internal int Count => Volatile.Read(ref _current).Count + Volatile.Read(ref _previous).Count;
 
-        internal bool Contains(CleanDiagnosedText text) => Volatile.Read(ref _texts).ContainsKey(text);
+        internal bool Contains(CleanDiagnosedText text) {
+            if (Volatile.Read(ref _current).Texts.ContainsKey(text)) return true;
+            if (!Volatile.Read(ref _previous).Texts.ContainsKey(text)) return false;
+            Add(text);
+            return true;
+        }
 
         internal void Add(CleanDiagnosedText text) {
-            if (Volatile.Read(ref _count) >= MaximumTexts || Volatile.Read(ref _characters) + text.Length > MaximumCharacters) {
+            Generation current = Volatile.Read(ref _current);
+            if (current.Count >= MaximumTexts || current.Characters + text.Length > MaximumCharacters) {
                 lock (_resetLock) {
-                    if (_count >= MaximumTexts || _characters + text.Length > MaximumCharacters) {
-                        Volatile.Write(ref _texts, new System.Collections.Concurrent.ConcurrentDictionary<CleanDiagnosedText, bool>());
-                        Volatile.Write(ref _count, 0);
-                        Volatile.Write(ref _characters, 0);
+                    current = _current;
+                    if (current.Count >= MaximumTexts || current.Characters + text.Length > MaximumCharacters) {
+                        Volatile.Write(ref _previous, current);
+                        current = new Generation();
+                        Volatile.Write(ref _current, current);
                     }
                 }
             }
-            if (Volatile.Read(ref _texts).TryAdd(text, true)) {
-                Interlocked.Increment(ref _count);
-                Interlocked.Add(ref _characters, text.Length);
+            current.Add(text);
+        }
+
+        private sealed class Generation {
+            private int _count;
+            private int _characters;
+            internal System.Collections.Concurrent.ConcurrentDictionary<CleanDiagnosedText, bool> Texts { get; } =
+                new(Environment.ProcessorCount, MaximumTexts);
+            internal int Count => Volatile.Read(ref _count);
+            internal int Characters => Volatile.Read(ref _characters);
+
+            internal void Add(CleanDiagnosedText text) {
+                if (Texts.TryAdd(text, true)) {
+                    Interlocked.Increment(ref _count);
+                    Interlocked.Add(ref _characters, text.Length);
+                }
             }
         }
     }
