@@ -1,0 +1,151 @@
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Drawing;
+using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Word;
+using Xunit;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
+using Cx = DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
+using S = DocumentFormat.OpenXml.Spreadsheet;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Stock, surface and the Office 2016 chart types authored through the shared chart contract.</summary>
+public sealed class WordChartFamilyTests {
+    private static readonly string[] Categories = { "Mon", "Tue", "Wed" };
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void StockChart_WritesHighLowLinesAndUpDownBarsForOpeningSeries(int seriesCount) {
+        string[] names = seriesCount == 4 ? new[] { "Open", "High", "Low", "Close" } : new[] { "High", "Low", "Close" };
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Stock, Data(names, 0));
+
+        using WordDocument reopened = Reload(document);
+        reopened.Charts.Single().Data(OfficeChartType.Stock, Data(names, 10));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        ChartPart part = saved.MainDocumentPart!.ChartParts.Single();
+        Assert.Equal("application/vnd.openxmlformats-officedocument.drawingml.chart+xml", part.ContentType);
+        C.StockChart stock = Assert.Single(part.ChartSpace!.Descendants<C.StockChart>());
+        Assert.NotNull(stock.GetFirstChild<C.HighLowLines>());
+        Assert.Equal(seriesCount == 4, stock.GetFirstChild<C.UpDownBars>() != null);
+        Assert.Equal(names, stock.Elements<C.LineChartSeries>().Select(series => series.SeriesText!.Descendants<C.NumericValue>().Single().Text));
+        Assert.Equal(Values(names.Length - 1, 10), CachedValues(stock.Elements<C.LineChartSeries>().Last()));
+        Assert.Equal(names.Last(), WorkbookCell(part.EmbeddedPackagePart!, ColumnOf(names.Length - 1) + "1"));
+        Assert.Empty(reopened.ValidateDocument());
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Surface, false, false)]
+    [InlineData(OfficeChartType.SurfaceWireframe, false, true)]
+    [InlineData(OfficeChartType.SurfaceContour, true, false)]
+    [InlineData(OfficeChartType.SurfaceContourWireframe, true, true)]
+    public void SurfaceChart_WritesSurfaceGroupWithSeriesAxis(OfficeChartType kind, bool contour, bool wireframe) {
+        string[] names = { "Low", "Mid", "High" };
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(kind, Data(names, 0));
+
+        using WordDocument reopened = Reload(document);
+        reopened.Charts.Single().Data(kind, Data(names, 10));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        ChartPart part = saved.MainDocumentPart!.ChartParts.Single();
+        C.PlotArea plot = part.ChartSpace!.Descendants<C.PlotArea>().Single();
+        OpenXmlCompositeElement group = contour ? Assert.Single(plot.Elements<C.SurfaceChart>()) : Assert.Single(plot.Elements<C.Surface3DChart>());
+        Assert.Equal(wireframe, group.GetFirstChild<C.Wireframe>()!.Val!.Value);
+        Assert.Equal(3, group.Elements<C.AxisId>().Count());
+        Assert.Single(plot.Elements<C.SeriesAxis>());
+        Assert.Equal(Values(1, 10), CachedValues(group.Elements<C.SurfaceChartSeries>().ElementAt(1)));
+        Assert.Empty(reopened.ValidateDocument());
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Funnel, "funnel", "cx2")]
+    [InlineData(OfficeChartType.Waterfall, "waterfall", "cx1")]
+    [InlineData(OfficeChartType.BoxWhisker, "boxWhisker", "cx1")]
+    [InlineData(OfficeChartType.Treemap, "treemap", "cx1")]
+    [InlineData(OfficeChartType.Sunburst, "sunburst", "cx1")]
+    [InlineData(OfficeChartType.Histogram, "clusteredColumn", "cx1")]
+    [InlineData(OfficeChartType.Pareto, "clusteredColumn", "cx1")]
+    public void ChartExChart_WritesChartExPartWithEmbeddedWorkbookAndSurvivesReload(OfficeChartType kind, string layout, string requires) {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = document.AddChart(kind, Data(new[] { "Sales" }, 0),
+            new WordChartOptions { Title = "Pipeline", Width = OfficeLength.Pixels(400), Height = OfficeLength.Pixels(300) });
+        chart.AltText = "Sales pipeline";
+        chart.Data(kind, Data(new[] { "Sales" }, 10));
+
+        using WordDocument reopened = Reload(document);
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        ExtendedChartPart part = saved.MainDocumentPart!.ExtendedChartParts.Single();
+        Assert.Equal("application/vnd.ms-office.chartex+xml", part.ContentType);
+        Cx.ChartSpace space = part.ChartSpace!;
+        var series = space.Descendants<Cx.Series>().ToList();
+        Assert.Equal(layout, series[0].GetAttribute("layoutId", "").Value);
+        Assert.Equal(kind == OfficeChartType.Pareto ? "paretoLine" : null,
+            series.Skip(1).Select(item => item.GetAttribute("layoutId", "").Value).SingleOrDefault());
+        Assert.Equal("Pipeline", space.Descendants<Cx.ChartTitle>().Single().InnerText);
+        Cx.Data data = space.Descendants<Cx.Data>().Single();
+        Assert.Equal(Values(0, 10), data.Descendants().Where(element => element.LocalName == "numDim")
+            .Single().Descendants().Where(element => element.LocalName == "pt").Select(point => point.InnerText));
+        // A histogram bins the values, so it has no category dimension.
+        Assert.Equal(kind != OfficeChartType.Histogram, data.Descendants().Any(element => element.LocalName == "strDim"));
+
+        string workbookId = space.Descendants<Cx.ExternalData>().Single().Id!.Value!;
+        EmbeddedPackagePart workbook = Assert.IsType<EmbeddedPackagePart>(part.GetPartById(workbookId));
+        Assert.Equal("13", WorkbookCell(workbook, "B4"));
+
+        OpenXmlElement reference = saved.MainDocumentPart.Document!.Descendants()
+            .Single(element => element.LocalName == "chart" && element.NamespaceUri == "http://schemas.microsoft.com/office/drawing/2014/chartex");
+        Assert.Same(part, saved.MainDocumentPart.GetPartById(reference.GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships").Value!));
+        var choice = reference.Ancestors().First(element => element.LocalName == "Choice");
+        Assert.Equal(requires, choice.GetAttribute("Requires", "").Value);
+        Assert.Equal("Sales pipeline", choice.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties>().Single().Description!.Value);
+        Assert.Empty(reopened.ValidateDocument());
+    }
+
+    [Fact]
+    public void ChartExChart_RejectsCombinationsBeforeChangingTheDocument() {
+        using WordDocument document = WordDocument.Create();
+        var data = new OfficeChartData(Categories, new[] {
+            new OfficeSeries("Sales", Numbers(0, 0)),
+            new OfficeSeries("Plan", Numbers(1, 0), null, null, null, true, renderKind: OfficeChartType.Line)
+        });
+
+        Assert.Throws<NotSupportedException>(() => document.AddChart(OfficeChartType.Waterfall, data));
+
+        Assert.Empty(document.Paragraphs);
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(document);
+        Assert.Empty(saved.MainDocumentPart!.ExtendedChartParts);
+    }
+
+    private static WordDocument Reload(WordDocument document) {
+        var bytes = new MemoryStream(document.ToBytes());
+        return WordDocument.Load(bytes);
+    }
+
+    private static OfficeChartData Data(IReadOnlyList<string> names, int offset) =>
+        new(Categories, names.Select((name, index) => new OfficeSeries(name, Numbers(index, offset))).ToArray());
+
+    // Each series has distinct values, so a value read from the wrong series fails.
+    private static string[] Values(int series, int offset) =>
+        Enumerable.Range(1, 3).Select(point => (series * 3 + point + offset).ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+
+    private static double[] Numbers(int series, int offset) => Values(series, offset).Select(double.Parse).ToArray();
+
+    private static IEnumerable<string> CachedValues(OpenXmlElement series) =>
+        series.GetFirstChild<C.Values>()!.Descendants<C.NumericPoint>().Select(point => point.NumericValue!.Text);
+
+    private static string ColumnOf(int series) => ((char)('B' + series)).ToString();
+
+    private static string WorkbookCell(EmbeddedPackagePart part, string reference) {
+        using Stream stream = part.GetStream();
+        using SpreadsheetDocument workbook = SpreadsheetDocument.Open(stream, false);
+        S.Cell cell = workbook.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<S.Cell>()
+            .Single(item => item.CellReference!.Value == reference);
+        if (cell.DataType?.Value != S.CellValues.SharedString) return cell.CellValue!.Text;
+        return workbook.WorkbookPart.SharedStringTablePart!.SharedStringTable!.Elements<S.SharedStringItem>()
+            .ElementAt(int.Parse(cell.CellValue!.Text)).InnerText;
+    }
+}
