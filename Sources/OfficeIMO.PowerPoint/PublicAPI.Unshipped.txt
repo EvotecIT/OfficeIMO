@@ -2837,3 +2837,22 @@ static OfficeIMO.PowerPoint.PowerPointTextBoxFluent.ClickAction(this OfficeIMO.P
 static OfficeIMO.PowerPoint.PowerPointTextBoxFluent.ClickAction(this OfficeIMO.PowerPoint.PowerPointTextBox! powerPointTextBox, System.Action<OfficeIMO.PowerPoint.PowerPointAction!>! configure) -> OfficeIMO.PowerPoint.PowerPointTextBox!
 static OfficeIMO.PowerPoint.PowerPointTextBoxFluent.HoverAction(this OfficeIMO.PowerPoint.PowerPointTextBox! powerPointTextBox, OfficeIMO.PowerPoint.PowerPointAction? value) -> OfficeIMO.PowerPoint.PowerPointTextBox!
 static OfficeIMO.PowerPoint.PowerPointTextBoxFluent.HoverAction(this OfficeIMO.PowerPoint.PowerPointTextBox! powerPointTextBox, System.Action<OfficeIMO.PowerPoint.PowerPointAction!>! configure) -> OfficeIMO.PowerPoint.PowerPointTextBox!
+OfficeIMO.PowerPoint.PowerPointEmphasisEffect
+OfficeIMO.PowerPoint.PowerPointEmphasisEffect.GrowShrink = 1 -> OfficeIMO.PowerPoint.PowerPointEmphasisEffect
+OfficeIMO.PowerPoint.PowerPointEmphasisEffect.Pulse = 3 -> OfficeIMO.PowerPoint.PowerPointEmphasisEffect
+OfficeIMO.PowerPoint.PowerPointEmphasisEffect.Spin = 0 -> OfficeIMO.PowerPoint.PowerPointEmphasisEffect
+OfficeIMO.PowerPoint.PowerPointEmphasisEffect.Transparency = 2 -> OfficeIMO.PowerPoint.PowerPointEmphasisEffect
+OfficeIMO.PowerPoint.PowerPointExitEffect
+OfficeIMO.PowerPoint.PowerPointExitEffect.Disappear = 0 -> OfficeIMO.PowerPoint.PowerPointExitEffect
+OfficeIMO.PowerPoint.PowerPointExitEffect.Dissolve = 3 -> OfficeIMO.PowerPoint.PowerPointExitEffect
+OfficeIMO.PowerPoint.PowerPointExitEffect.Fade = 1 -> OfficeIMO.PowerPoint.PowerPointExitEffect
+OfficeIMO.PowerPoint.PowerPointExitEffect.Wipe = 2 -> OfficeIMO.PowerPoint.PowerPointExitEffect
+OfficeIMO.PowerPoint.PowerPointExitEffect.Zoom = 4 -> OfficeIMO.PowerPoint.PowerPointExitEffect
+OfficeIMO.PowerPoint.PowerPointSlide.AddEmphasisAnimation(OfficeIMO.PowerPoint.PowerPointShape! shape, OfficeIMO.PowerPoint.PowerPointEmphasisEffect effect, OfficeIMO.PowerPoint.PowerPointTimelineOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointTimelineAction!
+OfficeIMO.PowerPoint.PowerPointSlide.AddExitAnimation(OfficeIMO.PowerPoint.PowerPointShape! shape, OfficeIMO.PowerPoint.PowerPointExitEffect effect, OfficeIMO.PowerPoint.PowerPointTimelineOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointTimelineAction!
+OfficeIMO.PowerPoint.PowerPointTimelineOptions.Trigger.get -> OfficeIMO.PowerPoint.PowerPointShape?
+OfficeIMO.PowerPoint.PowerPointTimelineOptions.Trigger.set -> void
+static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, OfficeIMO.PowerPoint.PowerPointShape? value) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
+static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, System.Action<OfficeIMO.PowerPoint.PowerPointShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
+OfficeIMO.PowerPoint.PowerPointOleObject.PreviewImage.get -> byte[]?
+OfficeIMO.PowerPoint.PowerPointOleObject.SetPreviewImage(byte[]! image, OfficeIMO.Drawing.OfficeImageFormat format) -> void
