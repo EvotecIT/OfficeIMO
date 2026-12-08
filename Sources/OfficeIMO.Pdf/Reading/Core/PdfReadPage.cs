@@ -1035,11 +1035,10 @@ public sealed partial class PdfReadPage {
 
     // A non-embedded simple font is drawn with a substitute face by the glyph names its encoding and
     // Differences give; ToUnicode does not select what is painted. Symbolic fonts use built-in encodings
-    // except where an explicit Difference replaces a code's glyph.
+    // except where an explicit Difference replaces a code's glyph. The program checks come last: they can decode it.
     private static bool PaintsSubstitutedEncodingGlyphs(PdfFontResource font) {
-        if (!font.HasToUnicode || font.HasDeferredDrawing || font.EmbeddedTrueTypeFont != null ||
-            font.DrawingFontFamily != null || font.Type3 != null ||
-            string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal)) return false;
+        if (!font.HasToUnicode || font.Type3 != null || string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) ||
+            font.HasDeferredDrawing || font.EmbeddedTrueTypeFont != null || font.DrawingFontFamily != null) return false;
         if (font.IsSymbolicSubstitute) return font.Differences is { Count: > 0 };
         return true;
     }
