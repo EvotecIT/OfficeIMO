@@ -39,7 +39,7 @@ public sealed class PdfPrinterCapabilities {
     public IReadOnlyList<PdfPrinterResolution> Resolutions { get; init; } = [];
     /// <summary>Finishing operations the printer offers; empty when it offers none or does not say.</summary>
     public IReadOnlyList<PdfPrintFinishing> Finishings { get; init; } = [];
-    /// <summary>Print qualities the printer offers; empty when it does not list them (Windows drivers are asked at submission).</summary>
+    /// <summary>Print qualities the printer offers; empty when it does not list them. Windows lists those in the driver's print ticket; a driver that keeps quality only in DEVMODE is asked at submission.</summary>
     public IReadOnlyList<PdfPrintQuality> Qualities { get; init; } = [];
     /// <summary>Media types; pass a <see cref="PdfPrinterMediaType.Id"/> as <see cref="PdfPrintDeliveryOptions.MediaTypeId"/>.</summary>
     public IReadOnlyList<PdfPrinterMediaType> MediaTypes { get; init; } = [];

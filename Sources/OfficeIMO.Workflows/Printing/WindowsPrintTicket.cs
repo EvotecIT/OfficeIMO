@@ -16,7 +16,10 @@ internal static class WindowsPrintTicket {
     // Job-wide features come first: they cover every document in the job, which is what one OfficeIMO job is.
     private static readonly string[] StapleFeatures = ["JobStapleAllDocuments", "DocumentStaple"];
     private static readonly string[] PunchFeatures = ["JobHolePunch", "DocumentHolePunch"];
-    private const string BorderlessFeature = "PageBorderless";
+    private const string BorderlessFeature = "PageBorderless", QualityFeature = "PageOutputQuality";
+    private static readonly (PdfPrintQuality Quality, string Option)[] QualityOptions = [
+        (PdfPrintQuality.Draft, "Draft"), (PdfPrintQuality.Normal, "Normal"), (PdfPrintQuality.High, "High")
+    ];
     // Print Schema hole-punch options name only the edge, so they map to the printer's default punch; the left edge is preferred.
     private static readonly string[] PunchEdges = ["LeftEdge", "TopEdge", "RightEdge", "BottomEdge"];
 
@@ -28,9 +31,13 @@ internal static class WindowsPrintTicket {
         (PdfPrintFinishing.SaddleStitch, "SaddleStitch")
     ];
 
-    /// <summary>What a queue's PrintCapabilities offer: finishings, and borderless printing (null when the driver does not describe it).</summary>
+    /// <summary>
+    /// What a queue's PrintCapabilities offer: finishings, borderless printing (null when the driver does not describe it) and the print
+    /// qualities of <c>PageOutputQuality</c> (empty when the driver keeps quality only in DEVMODE).
+    /// </summary>
     internal sealed record Support(IReadOnlyList<PdfPrintFinishing> Finishings, bool? Borderless) {
         internal static readonly Support None = new([], null);
+        internal IReadOnlyList<PdfPrintQuality> Qualities { get; init; } = [];
     }
 
     /// <summary>One Print Schema feature and option to set, named by their keywords.</summary>
@@ -44,15 +51,20 @@ internal static class WindowsPrintTicket {
             if (staples.Contains(option, StringComparer.Ordinal)) finishings.Add(finishing);
         if (Options(root, PunchFeatures).Options.Any(option => PunchEdges.Contains(option, StringComparer.Ordinal))) finishings.Add(PdfPrintFinishing.Punch);
         (string? borderlessFeature, IReadOnlyList<string> borderless) = Options(root, [BorderlessFeature]);
-        return new(finishings, borderlessFeature is null ? null : borderless.Contains("Borderless", StringComparer.Ordinal));
+        IReadOnlyList<string> qualities = Options(root, [QualityFeature]).Options;
+        return new(finishings, borderlessFeature is null ? null : borderless.Contains("Borderless", StringComparer.Ordinal)) {
+            Qualities = QualityOptions.Where(item => qualities.Contains(item.Option, StringComparer.Ordinal)).Select(item => item.Quality).ToArray()
+        };
     }
 
     /// <summary>
     /// Chooses the features and options that carry the request on this queue, refusing anything its PrintCapabilities do not offer before
-    /// a job exists. Returns no selections when nothing is requested.
+    /// a job exists. A print quality is selected only when the driver lists it under <c>PageOutputQuality</c>; otherwise it stays with
+    /// DEVMODE. Returns no selections when nothing is requested.
     /// </summary>
-    internal static IReadOnlyList<Selection> Select(IReadOnlyList<PdfPrintFinishing> finishings, bool borderless, byte[] capabilities) {
-        if (finishings.Count == 0 && !borderless) return [];
+    internal static IReadOnlyList<Selection> Select(IReadOnlyList<PdfPrintFinishing> finishings, bool borderless, byte[] capabilities,
+        PdfPrintQuality quality = PdfPrintQuality.PrinterDefault) {
+        if (finishings.Count == 0 && !borderless && quality == PdfPrintQuality.PrinterDefault) return [];
         XElement root = Load(capabilities);
         var selections = new List<Selection>();
         string? stapleFeature = Options(root, StapleFeatures).Feature;
@@ -74,6 +86,7 @@ internal static class WindowsPrintTicket {
             if (offered.Borderless != true) throw new NotSupportedException("The printer does not offer borderless printing.");
             selections.Add(new(BorderlessFeature, "Borderless"));
         }
+        if (offered.Qualities.Contains(quality)) selections.Add(new(QualityFeature, QualityOptions.First(item => item.Quality == quality).Option));
         return selections;
     }
 
@@ -99,8 +112,12 @@ internal static class WindowsPrintTicket {
         return null;
     }
 
+    /// <summary>Whether the selections carry the print quality, so DEVMODE must leave it alone.</summary>
+    internal static bool CarriesQuality(IReadOnlyList<Selection> selections) => selections.Any(selection => selection.Feature == QualityFeature);
+
     /// <summary>Names a dropped selection in the words of the request.</summary>
     internal static string Describe(Selection selection) => selection.Feature == BorderlessFeature ? "borderless printing"
+        : selection.Feature == QualityFeature ? "print quality"
         : PunchFeatures.Contains(selection.Feature, StringComparer.Ordinal) ? "hole punching" : selection.Option + " finishing";
 
     private static string Offered(IReadOnlyList<PdfPrintFinishing> finishings) =>

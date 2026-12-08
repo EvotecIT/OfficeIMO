@@ -86,21 +86,27 @@ internal static partial class WindowsPdfPrinter {
             if (Native.DocumentProperties(IntPtr.Zero, printerHandle, printer.Name, mode, IntPtr.Zero, 2) != 1) throw new Win32Exception();
             var driverDefaults = new byte[modeBytes];
             Marshal.Copy(mode, driverDefaults, 0, modeBytes);
-            // Finishings and borderless printing have no DEVMODE fields: the driver merges them into its defaults from a print ticket,
-            // and every paper change below starts from those defaults, so they hold for the whole job.
+            // Finishings and borderless printing have no DEVMODE fields, and v4 drivers keep print quality only in their print ticket: the driver
+            // merges these into its defaults from a print ticket, and every paper change below starts from those defaults, so they hold for the
+            // whole job. A quality the ticket does not describe stays with dmPrintQuality.
             IReadOnlyList<WindowsPrintTicket.Selection> selections = [];
-            if (options.Finishings.Count > 0 || options.Borderless) {
-                tickets = PrintTicketProvider.TryOpen(printer.Name) ?? throw new NotSupportedException("The printer driver has no print ticket support for finishings or borderless printing.");
-                selections = WindowsPrintTicket.Select(options.Finishings.ToArray(), options.Borderless, tickets.GetCapabilities());
-                driverDefaults = ApplyTicket(tickets, driverDefaults, selections);
+            if (options.Finishings.Count > 0 || options.Borderless || options.Quality != PdfPrintQuality.PrinterDefault) {
+                tickets = PrintTicketProvider.TryOpen(printer.Name);
+                if (tickets is null && (options.Finishings.Count > 0 || options.Borderless))
+                    throw new NotSupportedException("The printer driver has no print ticket support for finishings or borderless printing.");
+                if (tickets is not null) {
+                    selections = WindowsPrintTicket.Select(options.Finishings.ToArray(), options.Borderless, tickets.GetCapabilities(), options.Quality);
+                    if (selections.Count > 0) driverDefaults = ApplyTicket(tickets, driverDefaults, selections);
+                }
             }
+            PdfPrintQuality devModeQuality = WindowsPrintTicket.CarriesQuality(selections) ? PdfPrintQuality.PrinterDefault : options.Quality;
             WindowsPrinterSettings.DevModeRequest Request(PdfPageSize paper, short copies) =>
                 new(paper, WindowsPrinterSettings.ResolvePaperCode(paper, capabilities.Media), options.Duplex, options.PaperSourceId, copies,
-                    options.Quality, options.MediaTypeId);
+                    devModeQuality, options.MediaTypeId);
             if (driverCopies > 1 && !TryConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize, driverCopies), out _))
                 driverCopies = 1; // The driver declined to produce the copies; repeat the sheets instead.
             ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize, driverCopies));
-            if (tickets is not null) VerifyTicket(tickets, mode, modeBytes, selections);
+            if (selections.Count > 0) VerifyTicket(tickets!, mode, modeBytes, selections);
             PdfPageSize currentPaper = sheets[0].PaperSize;
             bool duplex = Marshal.ReadInt16(mode, WindowsPrinterSettings.DevModeDuplex) is 2 or 3;
             dc = Native.CreateDC("WINSPOOL", printer.Name, null, mode);

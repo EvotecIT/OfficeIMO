@@ -61,6 +61,7 @@ internal static partial class WindowsPrinterSettings {
             MediaTypes = driver.MediaTypes,
             Finishings = driver.Ticket.Finishings,
             SupportsBorderless = driver.Ticket.Borderless,
+            Qualities = driver.Ticket.Qualities,
             CustomMediaRanges = driver.MinimumExtent is { Width: > 0, Length: > 0 } minimum && driver.MaximumExtent is { } maximum
                 && maximum.Width >= minimum.Width && maximum.Length >= minimum.Length
                 ? [new PdfPrinterCustomMediaRange(Tenths(minimum.Width, minimum.Length), Tenths(maximum.Width, maximum.Length), false)] : []

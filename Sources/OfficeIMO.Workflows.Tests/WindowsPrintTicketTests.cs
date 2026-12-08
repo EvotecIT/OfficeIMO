@@ -16,6 +16,7 @@ public sealed class WindowsPrintTicketTests {
           </psf:Feature>
           <psf:Feature name="psk:DocumentHolePunch"><psf:Option name="psk:None"/><psf:Option name="psk:TopEdge"/><psf:Option name="psk:LeftEdge"/></psf:Feature>
           <psf:Feature name="psk:PageBorderless"><psf:Option name="psk:Borderless"/><psf:Option name="psk:None"/></psf:Feature>
+          <psf:Feature name="psk:PageOutputQuality"><psf:Option name="psk:Normal"/><psf:Option name="psk:Draft"/><psf:Option name="psk:Photographic"/></psf:Feature>
           <psf:Feature name="ven:Stapler"><psf:Option name="ven:StapleTopRight"/></psf:Feature>
         </psf:PrintCapabilities>
         """);
@@ -26,6 +27,7 @@ public sealed class WindowsPrintTicketTests {
 
         Assert.Equal(new[] { PdfPrintFinishing.StapleTopLeft, PdfPrintFinishing.StapleDualLeft, PdfPrintFinishing.SaddleStitch, PdfPrintFinishing.Punch }, support.Finishings);
         Assert.True(support.Borderless);
+        Assert.Equal(new[] { PdfPrintQuality.Draft, PdfPrintQuality.Normal }, support.Qualities);
         // A driver that does not describe borderless printing leaves it unknown rather than refused.
         WindowsPrintTicket.Support plain = WindowsPrintTicket.ReadSupport(Encoding.UTF8.GetBytes(
             "<psf:PrintCapabilities xmlns:psf=\"http://schemas.microsoft.com/windows/2003/08/printing/printschemaframework\" version=\"1\"/>"));
@@ -46,6 +48,11 @@ public sealed class WindowsPrintTicketTests {
             delta.Elements(WindowsPrintTicket.Framework + "Feature").Select(feature =>
                 (string)feature.Attribute("name")! + "=" + (string)feature.Element(WindowsPrintTicket.Framework + "Option")!.Attribute("name")!));
         Assert.Empty(WindowsPrintTicket.Select([], false, Finisher));
+        // A quality the ticket lists travels in it; one it does not list is left to DEVMODE.
+        IReadOnlyList<WindowsPrintTicket.Selection> draft = WindowsPrintTicket.Select([], false, Finisher, PdfPrintQuality.Draft);
+        Assert.Equal(new[] { new WindowsPrintTicket.Selection("PageOutputQuality", "Draft") }, draft);
+        Assert.True(WindowsPrintTicket.CarriesQuality(draft));
+        Assert.Empty(WindowsPrintTicket.Select([], false, Finisher, PdfPrintQuality.High));
     }
 
     [Fact]

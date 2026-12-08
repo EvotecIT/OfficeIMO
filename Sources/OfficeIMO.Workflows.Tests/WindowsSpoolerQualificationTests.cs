@@ -144,6 +144,25 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         Assert.Contains("borderless", dropped.Message);
     }
 
+    [WindowsPrintQualificationFact]
+    public async Task QualitiesListedInAPrintTicketAreKeptByTheDriver() {
+        // v4 drivers, such as the IPP class driver, keep print quality in the print ticket rather than dmPrintQuality.
+        var service = new PdfPrinterService();
+        foreach (PdfPrinterInfo printer in await service.GetPrintersAsync()) {
+            PdfPrinterCapabilities capabilities = await service.GetCapabilitiesAsync(printer.Name);
+            foreach (PdfPrintQuality quality in capabilities.Qualities) {
+                WindowsPrintTicket.Selection selection = Assert.Single(WindowsPrintTicket.Select([], false, CapabilitiesFor(quality), quality));
+                // Throws when the driver drops the quality while merging.
+                _ = WindowsPdfPrinter.ApplyTicketToDefaults(printer.Name, [selection]);
+            }
+        }
+    }
+
+    private static byte[] CapabilitiesFor(PdfPrintQuality quality) => System.Text.Encoding.UTF8.GetBytes(
+        "<psf:PrintCapabilities xmlns:psf=\"http://schemas.microsoft.com/windows/2003/08/printing/printschemaframework\" " +
+        "xmlns:psk=\"http://schemas.microsoft.com/windows/2003/08/printing/printschemakeywords\" version=\"1\">" +
+        "<psf:Feature name=\"psk:PageOutputQuality\"><psf:Option name=\"psk:" + quality + "\"/></psf:Feature></psf:PrintCapabilities>");
+
     private static bool Near(PdfPageSize? size, PdfPageSize expected) =>
         size is PdfPageSize actual && Math.Abs(actual.Width.ToPoints() - expected.Width.ToPoints()) < 1 && Math.Abs(actual.Height.ToPoints() - expected.Height.ToPoints()) < 1;
 
