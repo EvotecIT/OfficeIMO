@@ -49,4 +49,28 @@ public partial class Word {
         Assert.Contains("Cell TaggedStreet", text);
         Assert.DoesNotContain("street", text);
     }
+    [Fact]
+    public void SaveAsPdf_EmptyRuleParagraphClosesTheBorderGroupOfTheParagraphAbove() {
+        const string bottom = "<w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"000000\"/></w:pBdr>";
+        string body =
+            "<w:p><w:pPr>" + bottom + "</w:pPr><w:r><w:t>Title</w:t></w:r></w:p>" +
+            "<w:p><w:pPr>" + bottom + "</w:pPr></w:p>" +
+            "<w:p><w:r><w:t>After</w:t></w:r></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        var pdf = global::OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes()));
+        byte[] png = pdf.Render.Pages(global::OfficeIMO.Pdf.PdfPageSelection.From(1), new global::OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        Assert.True(global::OfficeIMO.Drawing.OfficePngReader.TryDecode(png, out var page));
+        byte[] pixels = page!.GetPixels();
+        // Right of the short words only the rules are dark; count the separate dark bands down that column.
+        int x = page.Width - 100, bands = 0;
+        bool inBand = false;
+        for (int y = 0; y < page.Height / 3; y++) {
+            int offset = (y * page.Width + x) * 4;
+            bool dark = pixels[offset] < 128 && pixels[offset + 1] < 128 && pixels[offset + 2] < 128;
+            if (dark && !inBand) bands++;
+            inBand = dark;
+        }
+        Assert.Equal(1, bands);
+    }
 }

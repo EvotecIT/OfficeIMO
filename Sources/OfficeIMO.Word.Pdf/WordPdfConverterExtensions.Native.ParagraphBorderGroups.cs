@@ -73,6 +73,23 @@ public static partial class WordPdfConverterExtensions {
                 (neighbor.IndentationAfter?.ToPoints() ?? neighborDefaults.RightIndent ?? 0D);
     }
 
+    // An empty paragraph with the same borders, drawn as a bottom rule, belongs to the paragraph's border group.
+    private static bool HasNativeMatchingEmptyRuleAfter(WordParagraph paragraph, NativeParagraphBorders borders) {
+        OfficeXmlNode source = paragraph.Node();
+        if (source.IsNone || !CanJoinNativeParagraphBorderGroup(paragraph) || HasNativeBorder(borders.Top.Style) ||
+            !HasNativeBorder(borders.Bottom.Style) || source.WChild("pPr").WChild("sectPr").Exists ||
+            HasNativeParagraphBorderFlowBreak(paragraph)) return false;
+        OfficeXmlNode neighborSource = source.NextSibling;
+        if (!neighborSource.IsW("p") || HasNativeBorderGroupText(neighborSource) ||
+            neighborSource.HasDescendant(WordXml.W, "drawing") || neighborSource.HasDescendant(WordXml.W, "pict")) return false;
+        WordParagraph neighbor = paragraph._document.ParagraphView(neighborSource);
+        if (HasNativePageBreakBefore(neighbor) || WordDocumentTraversal.GetListInfo(neighbor) != null) return false;
+        NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(neighbor);
+        return NativeParagraphBordersMatch(borders.Top, other.Top) && NativeParagraphBordersMatch(borders.Right, other.Right) &&
+            NativeParagraphBordersMatch(borders.Bottom, other.Bottom) && NativeParagraphBordersMatch(borders.Left, other.Left) &&
+            !HasNativeBorder(other.Left.Style) && !HasNativeBorder(other.Right.Style);
+    }
+
     private static bool HasNativeParagraphBorderFlowBreak(WordParagraph paragraph) =>
         paragraph.Node().DescendantElements(WordXml.W, "br").Any(b => b.WAttr("type") is "page" or "column");
 

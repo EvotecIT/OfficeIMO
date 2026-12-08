@@ -124,7 +124,9 @@ namespace OfficeIMO.Word.Pdf {
             if (HasNativePanelOwnedRule(paragraph, paragraphStyle)) {
                 return null;
             }
-            if (!HasNativeOnlyBottomParagraphBorder(borders) || HasNativeMatchingBorderNeighbor(paragraph, borders, next: true)) {
+            // A following empty paragraph with the same border closes the group with its own rule.
+            if (!HasNativeOnlyBottomParagraphBorder(borders) || HasNativeMatchingBorderNeighbor(paragraph, borders, next: true) ||
+                HasNativeMatchingEmptyRuleAfter(paragraph, borders)) {
                 return null;
             }
 
