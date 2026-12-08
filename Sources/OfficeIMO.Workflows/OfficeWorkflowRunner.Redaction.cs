@@ -258,7 +258,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
                     RemoveIntersectingPaths = request.Recipe.RemoveIntersectingPaths,
                     UnsupportedImagePolicy = request.Recipe.UnsupportedImagePolicy
                 };
-                PdfRedactionApplyResult applied = document.Redactions.ApplyWithEvidence(
+                PdfRedactionApplyResult applied = document.Redactions.Apply(
                     approvedPlan,
                     applyOptions,
                     new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true, CheckManagedRendering = true }, cancellationToken: cancellationToken);

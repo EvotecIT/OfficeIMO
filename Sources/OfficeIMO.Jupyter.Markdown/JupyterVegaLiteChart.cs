@@ -87,7 +87,7 @@ internal static class JupyterVegaLiteChart {
                 return false;
             }
             if (mark.TryGetProperty("color", out JsonElement paint)) {
-                if (!TryText(paint, out string paintText) || !OfficeColor.TryParseCss(paintText, out OfficeColor parsed)) return false;
+                if (!TryText(paint, out string paintText) || !OfficeColor.TryParse(paintText, OfficeColorSyntax.Css, out OfficeColor parsed)) return false;
                 color = parsed;
             }
             if (kind == "bar" && mark.TryGetProperty("filled", out JsonElement filled)

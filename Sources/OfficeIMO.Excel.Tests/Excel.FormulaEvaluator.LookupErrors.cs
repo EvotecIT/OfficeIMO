@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved);
             for (int index = 0; index < rows.Length; index++) AssertFormulaCache(reopened.Sheets[1], rows[index], 2, expected[index]);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             products.Cell(2, 1).Value("PX");
             Assert.Equal(5, document.Calculate());
             AssertFormulaCache(orders, 2, 2, "Unknown");

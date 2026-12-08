@@ -215,7 +215,7 @@ height: global::OfficeIMO.OfficeLength.Points(200D),
 
     [Fact]
     public void WordChartSeriesExtraction_PreservesNonPiePointFillColors() {
-        OfficeColor highlight = OfficeColor.ParseHex("#F76707");
+        OfficeColor highlight = OfficeColor.Parse("#F76707");
         BarChartSeries barSeries = CreateBarSeries(0U, new[] { "Q1", "Q2" }, new[] { 1D, 2D });
         barSeries.Append(new DataPoint(
             new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 1U },
@@ -405,7 +405,7 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
 
     [Fact]
     public void FlowDrawing_HonorsMarkerOnlyScatterLayout() {
-        OfficeColor seriesColor = OfficeColor.ParseHex("#2563EB");
+        OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Marker scatter",
             "Marker Scatter",
@@ -430,7 +430,7 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_HonorsAuthoredSeriesStrokeWidth() {
-        OfficeColor seriesColor = OfficeColor.ParseHex("#2563EB");
+        OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Line width",
             "Line Width",
@@ -451,7 +451,7 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
 
     [Fact]
     public void FlowDrawing_HonorsAuthoredSeriesStrokeDashStyle() {
-        OfficeColor seriesColor = OfficeColor.ParseHex("#2563EB");
+        OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Line dash",
             "Line Dash",
@@ -473,8 +473,8 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
 
     [Fact]
     public void FlowDrawing_RendersPlusAndXMarkersAsSharedLineShapes() {
-        OfficeColor plusColor = OfficeColor.ParseHex("#F97316");
-        OfficeColor xColor = OfficeColor.ParseHex("#7C3AED");
+        OfficeColor plusColor = OfficeColor.Parse("#F97316");
+        OfficeColor xColor = OfficeColor.Parse("#7C3AED");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Marker symbols",
             "Marker Symbols",
@@ -482,8 +482,8 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
             new OfficeChartData(
                 new[] { "Jan", "Feb", "Mar" },
                 new[] {
-                    new OfficeSeries("Plus", new[] { 10D, 14D, 12D }, null, OfficeColor.ParseHex("#2563EB"), null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Plus, markerOutlineColor: plusColor, markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2D)),
-                    new OfficeSeries("X", new[] { 12D, 16D, 13D }, null, OfficeColor.ParseHex("#16A34A"), null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.X, markerOutlineColor: xColor, markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2D))
+                    new OfficeSeries("Plus", new[] { 10D, 14D, 12D }, null, OfficeColor.Parse("#2563EB"), null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Plus, markerOutlineColor: plusColor, markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2D)),
+                    new OfficeSeries("X", new[] { 12D, 16D, 13D }, null, OfficeColor.Parse("#16A34A"), null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.X, markerOutlineColor: xColor, markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2D))
                 }),
 width: global::OfficeIMO.OfficeLength.Points(320D),
 height: global::OfficeIMO.OfficeLength.Points(190D)));
@@ -500,9 +500,9 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
 
     [Fact]
     public void FlowDrawing_RendersDashDotAndStarMarkersAsSharedShapes() {
-        OfficeColor dashColor = OfficeColor.ParseHex("#DC2626");
-        OfficeColor dotColor = OfficeColor.ParseHex("#059669");
-        OfficeColor starColor = OfficeColor.ParseHex("#F59E0B");
+        OfficeColor dashColor = OfficeColor.Parse("#DC2626");
+        OfficeColor dotColor = OfficeColor.Parse("#059669");
+        OfficeColor starColor = OfficeColor.Parse("#F59E0B");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "More marker symbols",
             "More Marker Symbols",
@@ -510,7 +510,7 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
             new OfficeChartData(
                 new[] { "Jan", "Feb", "Mar" },
                 new[] {
-                    new OfficeSeries("Dash", new[] { 10D, 14D, 12D }, null, OfficeColor.ParseHex("#2563EB"), null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Dash, markerOutlineColor: dashColor, markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2D)),
+                    new OfficeSeries("Dash", new[] { 10D, 14D, 12D }, null, OfficeColor.Parse("#2563EB"), null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Dash, markerOutlineColor: dashColor, markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2D)),
                     new OfficeSeries("Dot", new[] { 12D, 16D, 13D }, null, dotColor, null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Dot),
                     new OfficeSeries("Star", new[] { 13D, 15D, 14D }, null, starColor, null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Star)
                 }),
@@ -531,7 +531,7 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
 
     [Fact]
     public void FlowDrawing_HonorsLineRadarLayoutWithoutSeriesFill() {
-        OfficeColor seriesColor = OfficeColor.ParseHex("#2563EB");
+        OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Line radar",
             "Line Radar",
@@ -911,8 +911,8 @@ height: global::OfficeIMO.OfficeLength.Points(140D)));
 
     [Fact]
     public void FlowDrawing_RendersPlotAreaFillAndBorderWhenRequested() {
-        OfficeColor plotFill = OfficeColor.ParseHex("#fff2cc");
-        OfficeColor plotBorder = OfficeColor.ParseHex("#7f6000");
+        OfficeColor plotFill = OfficeColor.Parse("#fff2cc");
+        OfficeColor plotBorder = OfficeColor.Parse("#7f6000");
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Plot style",
@@ -940,8 +940,8 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_RendersChartAndPlotAreaBorderWidthAndDash() {
-        OfficeColor chartBorder = OfficeColor.ParseHex("#404040");
-        OfficeColor plotBorder = OfficeColor.ParseHex("#00b0f0");
+        OfficeColor chartBorder = OfficeColor.Parse("#404040");
+        OfficeColor plotBorder = OfficeColor.Parse("#00b0f0");
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Area borders",
@@ -976,10 +976,10 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_RendersCustomAxisAndGridLineColors() {
-        OfficeColor categoryAxisColor = OfficeColor.ParseHex("#ff0000");
-        OfficeColor valueAxisColor = OfficeColor.ParseHex("#0000ff");
-        OfficeColor categoryGridLineColor = OfficeColor.ParseHex("#00b0f0");
-        OfficeColor valueGridLineColor = OfficeColor.ParseHex("#00ff00");
+        OfficeColor categoryAxisColor = OfficeColor.Parse("#ff0000");
+        OfficeColor valueAxisColor = OfficeColor.Parse("#0000ff");
+        OfficeColor categoryGridLineColor = OfficeColor.Parse("#00b0f0");
+        OfficeColor valueGridLineColor = OfficeColor.Parse("#00ff00");
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Axis style",
@@ -1044,7 +1044,7 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
                         new[] { 10D, 20D },
                         null,
                         OfficeColor.Black,
-                        new OfficeColor?[] { OfficeColor.ParseHex("#2FB344"), OfficeColor.ParseHex("#F76707") })
+                        new OfficeColor?[] { OfficeColor.Parse("#2FB344"), OfficeColor.Parse("#F76707") })
                 }),
 width: global::OfficeIMO.OfficeLength.Points(220D),
 height: global::OfficeIMO.OfficeLength.Points(140D)));
@@ -1054,13 +1054,13 @@ height: global::OfficeIMO.OfficeLength.Points(140D)));
             .Select(shape => shape.Shape.FillColor)
             .ToList();
 
-        Assert.Contains(OfficeColor.ParseHex("#2FB344"), barColors);
-        Assert.Contains(OfficeColor.ParseHex("#F76707"), barColors);
+        Assert.Contains(OfficeColor.Parse("#2FB344"), barColors);
+        Assert.Contains(OfficeColor.Parse("#F76707"), barColors);
     }
 
     [Fact]
     public void FlowDrawing_RendersPieChartSeriesColorWhenPointColorsAreMissing() {
-        OfficeColor seriesColor = OfficeColor.ParseHex("#CC3366");
+        OfficeColor seriesColor = OfficeColor.Parse("#CC3366");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Pie series color",
             "Pie Series",
@@ -1088,8 +1088,8 @@ height: global::OfficeIMO.OfficeLength.Points(180D)));
 
     [Fact]
     public void FlowDrawing_RendersTopPieLegendSwatchesWithPointColors() {
-        OfficeColor passed = OfficeColor.ParseHex("#2FB344");
-        OfficeColor failed = OfficeColor.ParseHex("#F76707");
+        OfficeColor passed = OfficeColor.Parse("#2FB344");
+        OfficeColor failed = OfficeColor.Parse("#F76707");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Pie point legend",
             "Pie Legend",
@@ -1101,7 +1101,7 @@ height: global::OfficeIMO.OfficeLength.Points(180D)));
                         "Outcome",
                         new[] { 42D, 30D },
                         null,
-                        OfficeColor.ParseHex("#2563EB"),
+                        OfficeColor.Parse("#2563EB"),
                         new OfficeColor?[] { passed, failed })
                 }),
 width: global::OfficeIMO.OfficeLength.Points(260D),
@@ -1204,7 +1204,7 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
 
     [Fact]
     public void FlowDrawing_RendersDoughnutChartSeriesColorWhenPointColorsAreMissing() {
-        OfficeColor seriesColor = OfficeColor.ParseHex("#CC3366");
+        OfficeColor seriesColor = OfficeColor.Parse("#CC3366");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Doughnut series color",
             "Doughnut Series",
@@ -1276,7 +1276,7 @@ height: global::OfficeIMO.OfficeLength.Points(40D)));
 
     [Fact]
     public void FlowDrawing_RendersLineChartPointColorsOnMarkers() {
-        OfficeColor highlight = OfficeColor.ParseHex("#F76707");
+        OfficeColor highlight = OfficeColor.Parse("#F76707");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Line point colors",
             "Line Points",
@@ -1288,7 +1288,7 @@ height: global::OfficeIMO.OfficeLength.Points(40D)));
                         "Actual",
                         new[] { 10D, 20D, 14D },
                         null,
-                        OfficeColor.ParseHex("#2563EB"),
+                        OfficeColor.Parse("#2563EB"),
                         new OfficeColor?[] { null, highlight, null })
                 }),
 width: global::OfficeIMO.OfficeLength.Points(260D),
@@ -1328,7 +1328,7 @@ height: global::OfficeIMO.OfficeLength.Points(160D),
 
     [Fact]
     public void FlowDrawing_PreservesBlankChartValuesAsGaps() {
-        OfficeColor seriesColor = OfficeColor.ParseHex("#2563EB");
+        OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
         var layout = new OfficeChartLayout(
             showLegend: false,
             showDataLabels: true,
@@ -1542,8 +1542,8 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
 
     [Fact]
     public void FlowDrawing_SuppressesMarkersForIndividualSeries() {
-        OfficeColor hiddenColor = OfficeColor.ParseHex("#C1121F");
-        OfficeColor visibleColor = OfficeColor.ParseHex("#0077B6");
+        OfficeColor hiddenColor = OfficeColor.Parse("#C1121F");
+        OfficeColor visibleColor = OfficeColor.Parse("#0077B6");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Line marker visibility",
             "Line Markers",
@@ -1701,8 +1701,8 @@ height: global::OfficeIMO.OfficeLength.Points(150D),
 
     [Fact]
     public void WordChartStyle_KeepsPaletteAlignedAfterSkippedSeries() {
-        OfficeColor skippedColor = OfficeColor.ParseHex("#C1121F");
-        OfficeColor visibleColor = OfficeColor.ParseHex("#0077B6");
+        OfficeColor skippedColor = OfficeColor.Parse("#C1121F");
+        OfficeColor visibleColor = OfficeColor.Parse("#0077B6");
         var skippedSeries = new BarChartSeries(
             new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 0U },
             new Order { Val = 0U },
@@ -1726,8 +1726,8 @@ height: global::OfficeIMO.OfficeLength.Points(150D),
 
     [Fact]
     public void WordChartSeriesExtraction_PreservesDoughnutSeriesFills() {
-        OfficeColor outerColor = OfficeColor.ParseHex("#C1121F");
-        OfficeColor innerColor = OfficeColor.ParseHex("#0077B6");
+        OfficeColor outerColor = OfficeColor.Parse("#C1121F");
+        OfficeColor innerColor = OfficeColor.Parse("#0077B6");
         PieChartSeries outerSeries = CreatePieSeries(0U, new[] { "Passed", "Failed" }, new[] { 4D, 1D });
         outerSeries.Append(new ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "C1121F" })));
         PieChartSeries innerSeries = CreatePieSeries(1U, new[] { "Passed", "Failed" }, new[] { 3D, 2D });
@@ -1865,7 +1865,7 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
 
     [Fact]
     public void FlowDrawing_RendersScatterPointColorsUsingSourcePointIndex() {
-        OfficeColor highlight = OfficeColor.ParseHex("#2FB344");
+        OfficeColor highlight = OfficeColor.Parse("#2FB344");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Scatter point colors",
             "Scatter Points",
@@ -1877,8 +1877,8 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
                         "Actual",
                         new[] { 3D, 4D, 5D },
                         new[] { 1D, double.NaN, 3D },
-                        OfficeColor.ParseHex("#2563EB"),
-                        new OfficeColor?[] { null, highlight, OfficeColor.ParseHex("#F76707") })
+                        OfficeColor.Parse("#2563EB"),
+                        new OfficeColor?[] { null, highlight, OfficeColor.Parse("#F76707") })
                 }),
 width: global::OfficeIMO.OfficeLength.Points(320D),
 height: global::OfficeIMO.OfficeLength.Points(190D)));
@@ -1892,7 +1892,7 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
             shape.Shape.Kind == OfficeShapeKind.Ellipse &&
             shape.Shape.Width == 5D &&
             shape.Shape.Height == 5D &&
-            shape.Shape.FillColor == OfficeColor.ParseHex("#F76707"));
+            shape.Shape.FillColor == OfficeColor.Parse("#F76707"));
     }
 
     [Fact]
@@ -2122,8 +2122,8 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_UsesSeriesColorsForTopBottomLegendBands() {
-        OfficeColor actualColor = OfficeColor.ParseHex("#C1121F");
-        OfficeColor targetColor = OfficeColor.ParseHex("#0077B6");
+        OfficeColor actualColor = OfficeColor.Parse("#C1121F");
+        OfficeColor targetColor = OfficeColor.Parse("#0077B6");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Bottom legend color chart",
             "Bottom Legend Colors",
@@ -2216,8 +2216,8 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
             new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
-                    new OfficeSeries("HiddenLegend", new[] { 12D, 18D }, null, OfficeColor.ParseHex("#4472c4"), null, showMarkers: true, showInLegend: false),
-                    new OfficeSeries("VisibleLegend", new[] { 10D, 16D }, null, OfficeColor.ParseHex("#70ad47"))
+                    new OfficeSeries("HiddenLegend", new[] { 12D, 18D }, null, OfficeColor.Parse("#4472c4"), null, showMarkers: true, showInLegend: false),
+                    new OfficeSeries("VisibleLegend", new[] { 10D, 16D }, null, OfficeColor.Parse("#70ad47"))
                 }),
 width: global::OfficeIMO.OfficeLength.Points(320D),
 height: global::OfficeIMO.OfficeLength.Points(190D),
@@ -2330,7 +2330,7 @@ height: global::OfficeIMO.OfficeLength.Points(210D)));
 
     [Fact]
     public void FlowDrawing_RendersRadarPointColorsOnMarkers() {
-        OfficeColor highlight = OfficeColor.ParseHex("#F76707");
+        OfficeColor highlight = OfficeColor.Parse("#F76707");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Radar point colors",
             "Radar Points",
@@ -2342,7 +2342,7 @@ height: global::OfficeIMO.OfficeLength.Points(210D)));
                         "Current",
                         new[] { 7D, 6D, 5D, 8D },
                         null,
-                        OfficeColor.ParseHex("#2563EB"),
+                        OfficeColor.Parse("#2563EB"),
                         new OfficeColor?[] { null, null, highlight, null })
                 }),
 width: global::OfficeIMO.OfficeLength.Points(300D),

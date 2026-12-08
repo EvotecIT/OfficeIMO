@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Invoice INV-001", document["Invoice"].Cell(1, 1).GetValue<string>());
                 Assert.Equal("Customer: Adatum", document["Invoice"].Cell(2, 1).GetValue<string>());
                 Assert.Equal("Total: 123.45", document["Summary"].Cell(1, 1).GetValue<string>());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
                 using (SpreadsheetDocument package = SpreadsheetDocument.Open(outputPath, false)) {
                     Assert.NotNull(package.WorkbookPart!.GetPartsOfType<ThemePart>().FirstOrDefault());
                 }
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Hello Adatum ", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal(string.Empty, sheet.Cell(2, 1).GetValue<string>());
                 Assert.Equal("Still ", sheet.Cell(3, 1).GetValue<string>());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, replacements);
             using var bytes = new MemoryStream(document.ToBytes());
             using var reopened = ExcelDocument.Load(bytes);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             ExcelSheet saved = reopened["Invoice"];
             Assert.Equal("First", saved.Cell(2, 1).GetValue<string>());
             Assert.Equal("Second", saved.Cell(3, 1).GetValue<string>());
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Support", sheet.Cell(3, 1).GetValue<string>());
                 Assert.Equal(300d, sheet.Cell(3, 2).GetValue<double>());
                 Assert.Equal("Footer", sheet.Cell(4, 1).GetValue<string>());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -515,7 +515,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Reason", sheet.Cell(3, 1).GetValue<string>());
                 Assert.Equal("Loyalty", sheet.Cell(3, 2).GetValue<string>());
                 Assert.Equal("Footer", sheet.Cell(4, 1).GetValue<string>());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -541,7 +541,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Header", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal("Footer", sheet.Cell(2, 1).GetValue<string>());
                 Assert.Null(sheet.Cell(3, 1).GetValue<string>());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -760,7 +760,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document["Invoice"];
                 Assert.Equal("'Invoice'!$A$5:$B$6", document.GetNamedRangeText("GlobalSales"));
                 Assert.Equal("$A$5:$B$6", sheet.GetNamedRangeText("LocalSales"));
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
 
             using (var spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -802,7 +802,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document["Invoice"];
                 Assert.Equal("'Invoice'!$A$3:$B$4", document.GetNamedRangeText("GlobalSales"));
                 Assert.Equal("$A$3:$B$4", sheet.GetNamedRangeText("LocalSales"));
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
 
             using (var spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -904,7 +904,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(250d, south.Cell(3, 2).GetValue<double>());
                 Assert.Equal("Bob", south.Cell(7, 1).GetValue<string>());
                 Assert.Equal("$A$1:$B$3", south.GetNamedRangeText("TemplateArea"));
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
 
             using (var spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -1348,7 +1348,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Total: $123.45", sheet.Cell(2, 1).GetValue<string>());
                 Assert.Equal("Issued: 2026-05-21", sheet.Cell(3, 1).GetValue<string>());
                 Assert.Equal("Completion: 50.00%", sheet.Cell(4, 1).GetValue<string>());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -1388,7 +1388,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Customer ADATUM", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal("Risk High", sheet.Cell(2, 1).GetValue<string>());
                 Assert.Equal("n/a", sheet.Cell(3, 1).GetValue<string>());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 

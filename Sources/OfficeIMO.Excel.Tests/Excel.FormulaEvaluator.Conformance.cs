@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(document.InspectFormulas().Formulas, formula => Assert.True(formula.IsSupportedByOfficeIMO,
                     $"{formula.SheetName}!{formula.CellReference}: {formula.UnsupportedReason}"));
                 document.Save(path);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
             Assert.Equal(12, spills.Count);
             using var saved = SpreadsheetDocument.Open(path, false);
@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
                 }
                 Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
                 document.Save();
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
             using var reopened = ExcelDocumentReader.Open(path);
             object?[,] actualValues = reopened.GetSheet("Expressions").ReadRange("B1:B166");

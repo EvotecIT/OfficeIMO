@@ -34,7 +34,7 @@ internal static class WordRunColor {
             OfficeColor? role = ReadRole(themeColor);
             if (role.HasValue) return role;
         }
-        return OfficeColor.TryParseHex(value, out var color) ? color : null;
+        return OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out var color) ? color : null;
     }
 
     internal static OfficeColor? ReadRole(string? slot) => slot switch {

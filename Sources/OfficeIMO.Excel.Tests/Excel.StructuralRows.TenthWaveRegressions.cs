@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(0U, scenarios.Show!.Value);
                 Assert.Equal("A2", Assert.Single(surviving.Elements<InputCells>()).CellReference!.Value);
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -173,7 +173,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("A6:B6", normalSelection.SequenceOfReferences!.InnerText);
             Assert.Equal("C6", customSelection.ActiveCell!.Value);
             Assert.Equal("C6:D6", customSelection.SequenceOfReferences!.InnerText);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

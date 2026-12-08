@@ -23,11 +23,11 @@ public sealed class PdfInvoiceContainerTests {
                 : new PdfCreateOptions { ComplianceProfile = profile };
             Assert.Null(options.PdfAIdentification);
             Assert.Null(options.PdfUaIdentification);
-            NotSupportedException error = Assert.Throws<NotSupportedException>(() => snapshot.ToPdfBytes(options));
+            NotSupportedException error = Assert.Throws<NotSupportedException>(() => snapshot.ToPdf(options).ToBytes());
             foreach (string supported in new[] { "PDF/A-3a", "PDF/A-3b", "PDF/A-3u", "PDF/UA-1" })
                 Assert.Contains(supported, error.Message);
             Assert.Contains(profile.ToString(), error.Message);
-            Assert.Contains("ToPresentationPdfBytes", error.Message);
+            Assert.Contains("embedInvoiceXml set to false", error.Message);
             Assert.Equal(profile, options.ComplianceProfile);
             Assert.Null(options.PdfAIdentification);
             Assert.Null(options.ElectronicInvoiceMetadata);
@@ -44,7 +44,7 @@ public sealed class PdfInvoiceContainerTests {
         PdfCreateOptions options = Options().RequireCompliance(profile);
         Assert.Null(options.PdfAIdentification);
         Assert.Null(options.PdfUaIdentification);
-        byte[] pdf = Snapshot().ToPdfBytes(options);
+        byte[] pdf = Snapshot().ToPdf(options).ToBytes();
         PdfDocument saved = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         Assert.Equal(3, saved.Inspect().XmpMetadata!.PdfAPart);
         Assert.Equal(conformance, saved.Inspect().XmpMetadata!.PdfAConformance);
@@ -60,14 +60,14 @@ public sealed class PdfInvoiceContainerTests {
     public void HybridUa2IsRejectedBeforeRenderingAndPresentationUa2RemainsAvailable() {
         PdfInvoiceDocument snapshot = Snapshot();
         PdfCreateOptions options = Options().PdfUa(PdfComplianceProfile.PdfUa2);
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => snapshot.ToPdfBytes(options));
+        NotSupportedException error = Assert.Throws<NotSupportedException>(() => snapshot.ToPdf(options).ToBytes());
         foreach (string supported in new[] { "PDF/A-3a", "PDF/A-3b", "PDF/A-3u", "PDF/UA-1" })
             Assert.Contains(supported, error.Message);
         Assert.Contains("PDF/UA-2", error.Message);
-        Assert.Contains("ToPresentationPdfBytes", error.Message);
+        Assert.Contains("embedInvoiceXml set to false", error.Message);
         Assert.Null(options.ElectronicInvoiceMetadata);
 
-        byte[] presentation = snapshot.ToPresentationPdfBytes(options);
+        byte[] presentation = snapshot.ToPdf(options, embedInvoiceXml: false).ToBytes();
         PdfDocument saved = PdfDocument.Load(new System.IO.MemoryStream(presentation));
         Assert.Equal(2, saved.Inspect().XmpMetadata!.PdfUaPart);
         Assert.Empty(saved.Attachments.Extract());
@@ -88,13 +88,13 @@ public sealed class PdfInvoiceContainerTests {
                 .SetEmbeddedFileModificationDate("evidence.txt", DateTimeOffset.UtcNow);
         }
 
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => snapshot.ToPdfBytes(options));
+        NotSupportedException error = Assert.Throws<NotSupportedException>(() => snapshot.ToPdf(options).ToBytes());
         foreach (string supported in new[] { "PDF/A-3a", "PDF/A-3b", "PDF/A-3u", "PDF/UA-1" })
             Assert.Contains(supported, error.Message);
         Assert.Equal(part, options.PdfAIdentification!.Part);
         Assert.Null(options.ElectronicInvoiceMetadata);
 
-        byte[] presentation = snapshot.ToPresentationPdfBytes(options);
+        byte[] presentation = snapshot.ToPdf(options, embedInvoiceXml: false).ToBytes();
         PdfDocument saved = PdfDocument.Load(new System.IO.MemoryStream(presentation));
         Assert.Equal(part, saved.Inspect().XmpMetadata!.PdfAPart);
         Assert.Equal(conformance, saved.Inspect().XmpMetadata!.PdfAConformance);
@@ -220,7 +220,7 @@ public sealed class PdfInvoiceContainerTests {
     [Fact]
     public void HybridPresentationCheckReadsDateFromAnAuthoredInvoice() {
         PdfInvoiceDocument snapshot = Snapshot();
-        PdfDocument document = PdfDocument.Load(snapshot.ToPdfBytes(Options()));
+        PdfDocument document = PdfDocument.Load(snapshot.ToPdf(Options()).ToBytes());
         string date = snapshot.ToInvoice().IssueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         PdfTextMatch match = Assert.Single(document.Text.Find(date));
         var region = new PdfPageRegion(match.PageNumber, match.X - 1, match.Y - 1, match.Width + 2, match.Height + 2);

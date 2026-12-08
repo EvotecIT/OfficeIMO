@@ -53,16 +53,14 @@ public sealed partial class DbxStoreReaderTests {
     }
 
     [Fact]
-    public void LiveSearchRejectsSameLengthChangesBetweenYieldedResults() {
+    public void LiveSearchRejectsSameLengthChangesBetweenSearches() {
         byte[] database = CreateDatabase();
         using var input = new MemoryStream(database);
         using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
-        using IEnumerator<EmailStoreSearchResult> results = session.Search(new EmailStoreQuery()).GetEnumerator();
-        Assert.True(results.MoveNext());
-        Assert.Equal("Archived receipt", results.Current.Summary.Subject);
+        Assert.Equal("Archived receipt", session.Search(new EmailStoreQuery()).Results[0].Summary.Subject);
         database[database.Length - 1] ^= 1;
 
-        Assert.Throws<InvalidDataException>(() => results.MoveNext());
+        Assert.Throws<InvalidDataException>(() => session.Search(new EmailStoreQuery()));
     }
 
     [Fact]

@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests
 
             using (var reopened = ExcelDocument.Load(authoredOutput))
             {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
                 var source = reopened.GetSheet("Source");
                 for (int measure = 0; measure < 2; measure++)
                 {
@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests
 
             var error = Assert.Throws<NotSupportedException>(() => source.MaterializePivotTable("ValuePivot"));
             Assert.Contains("qualified axis rule", error.Message, StringComparison.Ordinal);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         private static void AssertTwoMeasureMixedPivotView(object?[,] expected, object?[,] actual, bool valuesOnRows, bool valuesFirst, bool valuesMiddle) {

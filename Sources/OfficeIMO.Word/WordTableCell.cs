@@ -216,7 +216,7 @@ namespace OfficeIMO.Word {
         public Color? ShadingFillColor {
             get {
                 string fill = ShadingFillValue;
-                return OfficeColor.TryParseHex(fill, out var color) ? color : null;
+                return OfficeColor.TryParse(fill, OfficeColorSyntax.Hex, out var color) ? color : null;
             }
             set {
                 if (!value.HasValue) {

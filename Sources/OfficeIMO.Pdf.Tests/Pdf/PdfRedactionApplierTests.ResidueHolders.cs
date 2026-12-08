@@ -75,7 +75,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(input, options);
         PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral(ResidueHolderQuery));
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => source.Redactions.ApplyWithEvidence(plan));
+        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => source.Redactions.Apply(plan));
 
         Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
     }
@@ -92,9 +92,9 @@ public partial class PdfRedactionApplierTests {
         PdfRedactionPlan numbers = source.Redactions.Search(new PdfRedactionSearchOptions().AddRegex(@"\d{3}"));
 
         Assert.Contains(held.Findings, static finding => finding.Code == "redaction-search-unplanned-residue");
-        Assert.Throws<InvalidOperationException>(() => source.Redactions.ApplyWithEvidence(held));
-        Assert.Equal(input, source.Redactions.ApplyWithEvidence(absent).Pdf);
-        Assert.Equal(input, source.Redactions.ApplyWithEvidence(numbers).Pdf);
+        Assert.Throws<InvalidOperationException>(() => source.Redactions.Apply(held));
+        Assert.Equal(input, source.Redactions.Apply(absent).Pdf);
+        Assert.Equal(input, source.Redactions.Apply(numbers).Pdf);
     }
 
     [Theory]
@@ -107,7 +107,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(BuildResidueHolderPdf(markedContent));
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
         string output = Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf);
         Assert.DoesNotContain(ResidueHolderQuery, output, StringComparison.Ordinal);
@@ -134,7 +134,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(BuildResidueHolderPdf("/Span<</ActualText(TOPSECRET)>>BDC " + body + " EMC"));
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
         Assert.Contains("(bystander)", Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf), StringComparison.Ordinal);
         Assert.True(result.Evidence.IsVerified);
@@ -157,7 +157,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(BuildResidueHolderPdf("BT /F1 12 Tf 72 700 Td (visible) Tj ET /Figure<</Alt(described)>>BDC EMC"));
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
         Assert.Contains("/Alt(described)", Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf), StringComparison.Ordinal);
         Assert.True(result.Evidence.IsVerified);
@@ -172,7 +172,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(BuildResidueHolderPdf(new[] { "/Figure<</Alt(TOPSECRET)>>BDC", paint, "EMC" }));
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, areaWidth, 30) });
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
         Assert.DoesNotContain(ResidueHolderQuery, Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf), StringComparison.Ordinal);
         Assert.True(result.Evidence.IsVerified);
@@ -193,7 +193,7 @@ public partial class PdfRedactionApplierTests {
         var search = new PdfRedactionSearchOptions();
         search.AddLiteral(ResidueHolderQuery);
 
-        Assert.Throws<InvalidOperationException>(() => source.Redactions.ApplyWithEvidence(source.Redactions.Search(search)));
+        Assert.Throws<InvalidOperationException>(() => source.Redactions.Apply(source.Redactions.Search(search)));
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(input);
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 
         Assert.DoesNotContain(ResidueHolderQuery, Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf), StringComparison.Ordinal);
         Assert.True(result.Evidence.IsVerified);
@@ -215,7 +215,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(input);
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
 
-        string output = Encoding.GetEncoding("ISO-8859-1").GetString(source.Redactions.Apply(plan).ToBytes());
+        string output = Encoding.GetEncoding("ISO-8859-1").GetString(source.Redactions.Apply(plan).ToDocument().ToBytes());
 
         Assert.True(output.IndexOf("/Span BMC", StringComparison.Ordinal) < output.IndexOf("/Span /P1 BDC", StringComparison.Ordinal));
     }
@@ -226,7 +226,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(input);
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
 
-        string output = Encoding.GetEncoding("ISO-8859-1").GetString(source.Redactions.Apply(plan).ToBytes());
+        string output = Encoding.GetEncoding("ISO-8859-1").GetString(source.Redactions.Apply(plan).ToDocument().ToBytes());
 
         Assert.Contains("/OC /P1 BDC", output, StringComparison.Ordinal);
     }
@@ -250,7 +250,7 @@ public partial class PdfRedactionApplierTests {
         search.AddLiteral(ResidueHolderQuery);
         search.PageNumbers.Add(1);
 
-        PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(source.Redactions.Search(search));
+        PdfRedactionApplyResult result = source.Redactions.Apply(source.Redactions.Search(search));
 
         string output = Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf);
         Assert.Contains("/Span BMC", output, StringComparison.Ordinal);

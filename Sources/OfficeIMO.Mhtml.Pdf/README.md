@@ -26,7 +26,7 @@ using OfficeIMO.Html;
 var options = new HtmlPdfExportOptions { ViewportWidth = 816, ViewportHeight = 900 };
 var request = HtmlRenderRequest.Create(
     HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options);
-PdfDocumentConversionResult screen = await archive.RenderToPdfDocumentResultAsync(request);
+PdfDocumentConversionResult screen = (await archive.ToPdfAsync(request)).Output;
 await screen.SaveAsync("quarterly-update-screen.pdf");
 ```
 

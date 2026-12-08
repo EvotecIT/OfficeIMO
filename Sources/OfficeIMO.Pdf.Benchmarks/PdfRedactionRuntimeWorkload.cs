@@ -54,7 +54,7 @@ namespace OfficeIMO.Pdf.Benchmarks {
                 throw new InvalidOperationException("Search is blocked or empty: " + string.Join(" ", search.Findings.Select(finding => finding.Code)));
             }
             _plan = source.Redactions.Plan(search.Areas.Select(area => area.WithLabel("Reviewed")));
-            _result = source.Redactions.ApplyWithEvidence(_plan, verificationOptions: new PdfRedactionVerificationOptions {
+            _result = source.Redactions.Apply(_plan, verificationOptions: new PdfRedactionVerificationOptions {
                 CheckManagedRendering = true,
                 RequireCompleteStreamInspection = true,
                 FailOnUndecodablePdfStreams = true

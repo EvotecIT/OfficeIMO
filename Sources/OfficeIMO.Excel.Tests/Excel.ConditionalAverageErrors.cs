@@ -36,7 +36,7 @@ public sealed class ExcelConditionalAverageErrorTests {
         Assert.Equal("#DIV/0!", destination.Cell(1, 5).GetValue<string>());
         Assert.Equal(99d, destination.Cell(2, 5).GetValue<double>());
         Assert.True(destination.Cell(4, 5).GetValue<bool>());
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
         if (noNumbers) destination.Cell(1, 2).Value(10d);
         else destination.Cell(1, 4).Value("EU");
         Assert.Equal(4, reopened.Calculate());
@@ -45,7 +45,7 @@ public sealed class ExcelConditionalAverageErrorTests {
         using var edited = new MemoryStream(); reopened.Save(edited); edited.Position = 0;
         using var final = ExcelDocument.Load(edited);
         Assert.Equal(10d, final.Sheets[0].Cell(1, 5).GetValue<double>());
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class ExcelConditionalAverageErrorTests {
         using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         Verify(reopened.Sheets[0]);
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
 
         void Verify(ExcelSheet destination) {
             foreach (JsonElement cell in manifest.RootElement.GetProperty("emptyAverageCells").EnumerateArray()) {

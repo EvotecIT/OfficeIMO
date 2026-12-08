@@ -29,11 +29,11 @@ public partial class Excel {
                     DefaultFontMaximumDigitWidth = OfficeLength.Pixels(8)
                 }).Value
                 : ExcelDocument.Load(path);
-            IReadOnlyList<OfficeOpenXmlValidationError> actual = workbook.DocumentValidationErrors;
+            IReadOnlyList<OfficeOpenXmlValidationError> actual = workbook.ValidateDocument();
             int expectedComparedCount = 0;
             bool hasMasterFindings = fixture.TryGetProperty("Findings", out JsonElement expected)
                 && expected.GetArrayLength() != 0;
-            if ((actual.Count == 0) == hasMasterFindings || workbook.DocumentIsValid == hasMasterFindings)
+            if ((actual.Count == 0) == hasMasterFindings)
                 differences.Add($"{relativePath}: the public validity verdict differs from master.");
 
             if (hasMasterFindings) {

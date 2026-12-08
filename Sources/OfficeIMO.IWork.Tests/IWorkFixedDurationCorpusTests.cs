@@ -85,7 +85,7 @@ public sealed class IWorkFixedDurationCorpusTests {
             Assert.Equal("C5+C5", sheet.GetFormulaText(5, 4));
             Assert.Equal(3.5d, sheet.Cell(5, 4).GetValue<double>());
         }
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
         Assert.Equal(decoded.RootElement.GetProperty("sourceSha256").GetString(), Hash(sourcePath));
     }
 

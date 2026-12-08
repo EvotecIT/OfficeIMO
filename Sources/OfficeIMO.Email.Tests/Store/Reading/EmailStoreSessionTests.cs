@@ -169,7 +169,7 @@ public sealed class EmailStoreSessionTests {
             subjectContains: "synthetic pst",
             itemKind: OfficeIMO.Email.OutlookItemKind.Message,
             maxItemsScanned: 1,
-            maxResults: 1)));
+            maxResults: 1)).Results);
 
         Assert.Equal("Synthetic PST message", result.Summary.Subject);
         Assert.Equal("IPM.Note", result.Summary.MessageClass);
@@ -182,8 +182,8 @@ public sealed class EmailStoreSessionTests {
         using var source = new MemoryStream(PstTestFileBuilder.Create());
         using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
 
-        Assert.Empty(session.Search(new EmailStoreQuery(hasAttachments: false)));
-        Assert.Empty(session.Search(new EmailStoreQuery(isRead: true)));
+        Assert.Empty(session.Search(new EmailStoreQuery(hasAttachments: false)).Results);
+        Assert.Empty(session.Search(new EmailStoreQuery(isRead: true)).Results);
     }
 
     [Fact]

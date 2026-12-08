@@ -18,7 +18,7 @@ public sealed class HtmlImageFontCoverageTests {
             FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
         };
 
-        HtmlPdfRenderRequestResult pdf = document.RenderToPdfResult(
+        HtmlPdfRenderRequestResult pdf = document.ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
 
         Assert.Contains(pdf.Output.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced

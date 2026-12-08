@@ -276,7 +276,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeColor? ParseColor(string? value) {
             if (string.IsNullOrWhiteSpace(value)) return null;
             string normalized = value!.Trim().TrimStart('#');
-            return OfficeColor.TryParseHex(normalized, out OfficeColor color) ? color : (OfficeColor?)null;
+            return OfficeColor.TryParse(normalized, OfficeColorSyntax.Hex, out OfficeColor color) ? color : (OfficeColor?)null;
         }
 
         private static string NormalizeVisibleText(string value) =>

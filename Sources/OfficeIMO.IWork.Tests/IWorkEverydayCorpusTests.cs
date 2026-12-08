@@ -47,7 +47,7 @@ public sealed class IWorkEverydayCorpusTests {
                 Assert.Equal("general", style.HorizontalAlignment);
             }
         }
-        Assert.Empty(actual.ValidateOpenXml());
+        Assert.Empty(actual.ValidateDocument());
         result.Report.RequireCompleteEditableReconstruction();
     }
 

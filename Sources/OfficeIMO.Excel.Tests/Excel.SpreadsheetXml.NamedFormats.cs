@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             documentResult.ThrowIfLoss();
             using ExcelDocument document = documentResult.Value;
             Assert.Equal(expected, document.Sheets[0].Cell(1, 1).GetStyle().NumberFormatCode);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Theory]

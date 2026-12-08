@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             sheet.DeleteRows(2);
 
             Assert.Null(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<DataValidations>());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             sheet.DeleteRows(2);
 
             Assert.Null(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Hyperlinks>());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             Xdr.OneCellAnchor shifted = Assert.Single(
                 sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
             Assert.Equal("4", shifted.FromMarker!.RowId!.Text);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

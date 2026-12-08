@@ -144,11 +144,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.SharedContract.Styles.xlsx");
             var sharedData = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
                 new OfficeSeries("Styled", new[] { 12D, 18D }, xValues: null,
-                    color: OfficeColor.ParseHex("#2563EB"),
-                    pointColors: new OfficeColor?[] { OfficeColor.ParseHex("#DC2626"), OfficeColor.ParseHex("#16A34A") },
+                    color: OfficeColor.Parse("#2563EB"),
+                    pointColors: new OfficeColor?[] { OfficeColor.Parse("#DC2626"), OfficeColor.Parse("#16A34A") },
                     showMarkers: true, connectLine: true, markerSize: OfficeLength.Inches(0.125) + OfficeLength.Points(0.5),
                     markerShape: OfficeChartMarkerShape.Diamond,
-                    markerOutlineColor: OfficeColor.ParseHex("#111827"), markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(1.5D),
+                    markerOutlineColor: OfficeColor.Parse("#111827"), markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(1.5D),
                     strokeWidth: global::OfficeIMO.OfficeLength.Points(2.25D), strokeDashStyle: OfficeStrokeDashStyle.Dash,
                     showInLegend: false, renderKind: OfficeChartType.Line)
             });
@@ -218,13 +218,13 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.SharedContract.InterleavedStyles.xlsx");
             var sharedData = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
                 new OfficeSeries("Columns A", new[] { 12D, 18D }, null,
-                    OfficeColor.ParseHex("#DC2626"), null, showMarkers: false,
+                    OfficeColor.Parse("#DC2626"), null, showMarkers: false,
                     renderKind: OfficeChartType.ColumnClustered),
                 new OfficeSeries("Trend", new[] { 14D, 20D }, null,
-                    OfficeColor.ParseHex("#16A34A"), null, showMarkers: true,
+                    OfficeColor.Parse("#16A34A"), null, showMarkers: true,
                     renderKind: OfficeChartType.Line),
                 new OfficeSeries("Columns B", new[] { 10D, 16D }, null,
-                    OfficeColor.ParseHex("#2563EB"), null, showMarkers: false,
+                    OfficeColor.Parse("#2563EB"), null, showMarkers: false,
                     renderKind: OfficeChartType.ColumnClustered)
             });
 

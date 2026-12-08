@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
                     .ElementAt((int)normalFormatId).OuterXml);
                 Assert.Equal(normalFormatId, styles.Single(style => style.Name?.Value == "Alias").FormatId!.Value);
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests
             Assert.Equal(new uint[] { 0, 1 }, items.Where(item => item.Index != null).Select(item => item.Index!.Value));
             Assert.Equal(subtotal, items.Any(item => item.ItemType?.Value == ItemValues.Default));
             Assert.Null(fields[2].Items);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

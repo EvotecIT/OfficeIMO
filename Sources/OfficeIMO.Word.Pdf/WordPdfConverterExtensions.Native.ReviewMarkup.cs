@@ -292,7 +292,7 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            private OfficeColor AuthorColorOf(NativeComment comment) => OfficeColor.ParseHex(GetAuthorColor(comment.Source.Author));
+            private OfficeColor AuthorColorOf(NativeComment comment) => OfficeColor.Parse(GetAuthorColor(comment.Source.Author), OfficeColorSyntax.Hex);
 
             internal void PrepareBalloons(NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
                 if (!ShowsPane) return;

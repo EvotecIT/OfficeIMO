@@ -31,8 +31,8 @@ public sealed partial class EarlyBiffImportTests {
         if (expectedLocations.Length != 0 || hasOtherLoss) {
             Assert.Throws<NotSupportedException>(() => document.Save(output, new ExcelSaveOptions { AllowLoss = false }));
             Assert.Equal(0, output.Length);
-        } else document.Save(output, new ExcelSaveOptions { AllowLoss = false, ValidateOpenXml = true });
-        document.Save(output, new ExcelSaveOptions { AllowLoss = true, ValidateOpenXml = true });
+        } else document.Save(output, new ExcelSaveOptions { AllowLoss = false, Validate = true });
+        document.Save(output, new ExcelSaveOptions { AllowLoss = true, Validate = true });
         output.Position = 0;
         using var package = new ZipArchive(output, ZipArchiveMode.Read);
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

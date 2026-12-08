@@ -22,24 +22,6 @@ internal static partial class HtmlPdfRenderedConverter {
         return await ConvertAsync(document, request, options, cancellationToken).ConfigureAwait(false);
     }
 
-    internal static byte[] ConvertToBytes(
-        HtmlConversionDocument document,
-        HtmlPdfExportOptions options,
-        CancellationToken cancellationToken = default) {
-        HtmlRenderRequest request = HtmlRenderRequest.FromLegacy(
-            options, HtmlRenderEncoder.Pdf, HtmlRenderPageSet.All(), forcePrintPaged: true);
-        return ConvertToBytes(document, request, options, cancellationToken);
-    }
-
-    internal static async Task<byte[]> ConvertToBytesAsync(
-        HtmlConversionDocument document,
-        HtmlPdfExportOptions options,
-        CancellationToken cancellationToken) {
-        HtmlRenderRequest request = HtmlRenderRequest.FromLegacy(
-            options, HtmlRenderEncoder.Pdf, HtmlRenderPageSet.All(), forcePrintPaged: true);
-        return await ConvertToBytesAsync(document, request, options, cancellationToken).ConfigureAwait(false);
-    }
-
     internal static HtmlPdfRenderResult Convert(
         HtmlConversionDocument document,
         HtmlRenderRequest request,
@@ -62,32 +44,6 @@ internal static partial class HtmlPdfRenderedConverter {
         return await HtmlRenderEngine.ExecuteWithDeadlineAsync(resolved, cancellationToken,
             operationCancellationToken => ConvertCoreAsync(
                 document, prepared, resolved, operationCancellationToken)).ConfigureAwait(false);
-    }
-
-    internal static byte[] ConvertToBytes(
-        HtmlConversionDocument document,
-        HtmlRenderRequest request,
-        HtmlPdfExportOptions options,
-        CancellationToken cancellationToken = default) {
-        PreparedPdfRequest prepared = PrepareRequest(request, options);
-        HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, prepared.Request);
-        return HtmlRenderEngine.ExecuteWithDeadline(resolved, cancellationToken, operationCancellationToken =>
-            ConvertCore(document, prepared, resolved, operationCancellationToken)
-                .Document.SerializeBytes(operationCancellationToken));
-    }
-
-    internal static async Task<byte[]> ConvertToBytesAsync(
-        HtmlConversionDocument document,
-        HtmlRenderRequest request,
-        HtmlPdfExportOptions options,
-        CancellationToken cancellationToken) {
-        PreparedPdfRequest prepared = PrepareRequest(request, options);
-        HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, prepared.Request);
-        return await HtmlRenderEngine.ExecuteWithDeadlineAsync(resolved, cancellationToken, async operationCancellationToken => {
-            HtmlPdfRenderResult rendered = await ConvertCoreAsync(
-                document, prepared, resolved, operationCancellationToken).ConfigureAwait(false);
-            return rendered.Document.SerializeBytes(operationCancellationToken);
-        }).ConfigureAwait(false);
     }
 
     internal static HtmlRenderOptions ResolveRenderOptions(HtmlPdfExportOptions options) {
@@ -679,7 +635,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 canvas.SearchableText(field.Value, x, y + Math.Min(height, fontSize), logicalOrder: field.SemanticSourceOrder);
             }
         } else if (field.FieldKind == HtmlRenderFormFieldKind.CheckBox) {
-            canvas.CheckBoxWithExportValue(field.Name, field.IsSelected, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y), global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), field.RadioOption ?? "Yes", field.Value, style);
+            canvas.CheckBox(field.Name, field.IsSelected, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y), global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), field.RadioOption ?? "Yes", style: style, exportValue: field.Value);
         } else if (field.FieldKind == HtmlRenderFormFieldKind.Choice) {
             IReadOnlyList<PdfCore.PdfFormFieldOption> choiceOptions = field.Options
                 .Select((label, index) => new PdfCore.PdfFormFieldOption(

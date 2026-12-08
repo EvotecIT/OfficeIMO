@@ -42,7 +42,7 @@ internal static class NativeNumbersIntegerTextSmoke {
             && reopened.Sheets[1].Cell(7, 3).GetValue<double>() == 18d, "Changed numeric text did not recalculate.");
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;
         using var final = ExcelDocument.Load(finalBytes);
-        Require(!final.ValidateOpenXml().Any() && final.Sheets[0].Cell(4, 2).GetValue<string>() == "18"
+        Require(!final.ValidateDocument().Any() && final.Sheets[0].Cell(4, 2).GetValue<string>() == "18"
             && final.Sheets[1].Cell(4, 3).GetValue<double>() == 18d && Hash(path) == expectedHash,
             "Saved edited output or immutable native source changed.");
     }

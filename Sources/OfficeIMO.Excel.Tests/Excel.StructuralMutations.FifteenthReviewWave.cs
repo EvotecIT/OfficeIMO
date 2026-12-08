@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("B2", reloaded.CellReference);
             Assert.Equal("Copied image", reloaded.AltText);
             Assert.Equal(TinyPng, reloaded.Bytes);
-            Assert.Empty(loaded.ValidateOpenXml());
+            Assert.Empty(loaded.ValidateDocument());
         }
 
         [Fact]

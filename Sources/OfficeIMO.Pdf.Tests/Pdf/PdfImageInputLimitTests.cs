@@ -4,45 +4,33 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfImageInputLimitTests {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ImageStampBoundsNonSeekableEncodedInputBeforeBuffering(bool watermark) {
+    [Fact]
+    public void ImageStampBoundsNonSeekableEncodedInputBeforeBuffering() {
         byte[] image = PdfPngTestImages.CreateRgbPng(25, 50, 75);
         using var stream = new ChunkedNonSeekableStream(image, maximumChunkSize: 3);
         PdfDocument document = PdfDocument.Load(BuildPdf());
         var options = new PdfImageStampOptions { MaximumEncodedImageBytes = 16 };
 
-        Assert.Throws<InvalidDataException>(() => watermark
-            ? document.Stamp.ImageWatermark(stream, options)
-            : document.Stamp.Image(stream, options));
+        Assert.Throws<InvalidDataException>(() => document.Stamp.Image(stream, options));
         Assert.InRange(stream.BytesRead, 17, 19);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ImageStampRejectsOversizedSeekableInputBeforeReading(bool watermark) {
+    [Fact]
+    public void ImageStampRejectsOversizedSeekableInputBeforeReading() {
         using var stream = new LengthOnlyReadStream(PdfImageInput.DefaultMaximumEncodedBytes + 1L);
         PdfDocument document = PdfDocument.Load(BuildPdf());
 
-        Assert.Throws<InvalidDataException>(() => watermark
-            ? document.Stamp.ImageWatermark(stream)
-            : document.Stamp.Image(stream));
+        Assert.Throws<InvalidDataException>(() => document.Stamp.Image(stream));
         Assert.False(stream.WasRead);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ImageStampBoundsCallerBytesBeforeMutation(bool watermark) {
+    [Fact]
+    public void ImageStampBoundsCallerBytesBeforeMutation() {
         byte[] image = PdfPngTestImages.CreateRgbPng(25, 50, 75);
         PdfDocument document = PdfDocument.Load(BuildPdf());
         var options = new PdfImageStampOptions { MaximumEncodedImageBytes = image.Length - 1L };
 
-        Assert.Throws<InvalidDataException>(() => watermark
-            ? document.Stamp.ImageWatermark(image, options)
-            : document.Stamp.Image(image, options));
+        Assert.Throws<InvalidDataException>(() => document.Stamp.Image(image, options));
         Assert.Empty(document.Images.Extract());
     }
 

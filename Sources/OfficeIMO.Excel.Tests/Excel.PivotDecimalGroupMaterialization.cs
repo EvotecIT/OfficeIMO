@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests
             var field = Assert.Single(pivot.Fields, field => field.FieldName == "Quantity");
             Assert.Equal(new[] { "0.25-0.75" }, field.HiddenItems);
             Assert.Equal(new[] { "<0.25", "0.75-1.25", "1.25-1.75", "1.75-2.25", ">2.25" }, field.VisibleItems);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Fact]

@@ -83,7 +83,7 @@ internal static class NativeNumbersFixedDurationSmoke {
                     "Integral second operands or recalculated caches lost a second in saved display.");
             }
         }
-        Require(!final.ValidateOpenXml().Any(), "Native duration XLSX failed validation.");
+        Require(!final.ValidateDocument().Any(), "Native duration XLSX failed validation.");
         Require(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))) == hash, "Native duration conversion changed the source.");
         Console.WriteLine("PASS | native Numbers fixed " + (milliseconds ? "millisecond" : "second") + " ranges | " + hash
             + " | three profiles, 42 typed caches, 21 formulas, native XLSX codes, saved/reopened recalculation, integral-second boundaries and explicit display limits");

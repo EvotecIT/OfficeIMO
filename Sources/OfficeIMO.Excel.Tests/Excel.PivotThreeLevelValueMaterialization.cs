@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests
 
             using (var reopened = ExcelDocument.Load(output))
             {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
                 var source = reopened.GetSheet("Source");
                 AssertPivotLookupOracleValue(expectedLookups[0, 0], source.GetPivotData("ValuePivot", "Metric").Value);
                 for (int index = 0; index < rows.Length; index++)
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests
 
             using (var reopened = ExcelDocument.Load(authoredOutput))
             {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
                 var source = reopened.GetSheet("Source");
                 AssertPivotLookupOracleValue(expectedLookups[0, 0], source.GetPivotData("ValuePivot", "Metric").Value);
                 for (int index = 0; index < ThreeLevelTopTwoRows.Length; index++)
@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests
 
             var error = Assert.Throws<NotSupportedException>(() => source.MaterializePivotTable("ValuePivot"));
             Assert.Contains("qualified axis rule", error.Message, StringComparison.Ordinal);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         private static void PopulateThreeLevelPivotSource(ExcelSheet source,

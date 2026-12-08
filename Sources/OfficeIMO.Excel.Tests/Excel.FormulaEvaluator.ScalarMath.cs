@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             using var reopened = ExcelDocument.Load(saved);
             Assert.Equal(formula, reopened.Sheets[0].GetFormulaText(1, 1));
             Assert.Equal(expected, Assert.Single(reopened.InspectFormulas().Formulas).CachedValue);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Theory]

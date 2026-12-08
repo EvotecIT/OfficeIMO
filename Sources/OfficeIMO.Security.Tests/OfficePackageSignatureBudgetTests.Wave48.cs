@@ -26,7 +26,7 @@ public sealed class OfficePackageSignatureBudgetTestsWave48 {
                     new XElement(opc + "RelationshipReference", new XAttribute("SourceId", "rId1"))),
                 new XElement(ds + "Transform", new XAttribute("Algorithm", "urn:unsupported"))),
             new XElement(ds + "DigestMethod", new XAttribute("Algorithm", XmlDigitalSignatureAlgorithms.Sha256)),
-            new XElement(ds + "DigestValue", Convert.ToBase64String(SHA256.HashData(Array.Empty<byte>()))));
+            new XElement(ds + "DigestValue", Convert.ToBase64String(TestBytes.Sha256(Array.Empty<byte>()))));
 
         Assert.Throws<OfficePackageSignatureResourceLimitException>(() =>
             archive.VerifyReference(reference, maxPartBytes: 4096, maxDigestBytes: relationships.Length - 1));

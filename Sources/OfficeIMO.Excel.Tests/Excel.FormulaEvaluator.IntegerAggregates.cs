@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
             using var reopened = ExcelDocument.Load(saved);
             Assert.Equal(formula, reopened.Sheets[0].GetFormulaText(1, 1));
             Assert.Equal(expected, Assert.Single(reopened.InspectFormulas().Formulas).CachedValue);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Fact]
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
             using var cleared = new MemoryStream(); reopened.Save(cleared); cleared.Position = 0;
             using var clearedReopened = ExcelDocument.Load(cleared);
             for (int row = 0; row < blank.Length; row++) AssertCache(clearedReopened.Sheets[1], row + 1, blank[row]);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
     }
 }

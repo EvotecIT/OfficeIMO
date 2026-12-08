@@ -80,7 +80,7 @@ internal static class HtmlMhtmlEvidenceRunner {
         if (document != null) {
             switch (isolatedIntent) {
                 case "print":
-                    await RunConversionAsync("officeimo-print", () => document.RenderToPdfDocumentResultAsync(
+                    await RunConversionAsync("officeimo-print", () => RenderPdfAsync(document, 
                         HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                             userAgent == "document" ? new HtmlPdfExportOptions() : CreatePdfOptions(userAgent))),
                         output, results, failures).ConfigureAwait(false);
@@ -89,7 +89,7 @@ internal static class HtmlMhtmlEvidenceRunner {
                     await RunConversionAsync("officeimo-print-zero-margin", () => {
                         HtmlPdfExportOptions options = CreatePdfOptions(userAgent);
                         options.Margins = HtmlRenderMargins.All(0);
-                        return document.RenderToPdfDocumentResultAsync(
+                        return RenderPdfAsync(document, 
                             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
                     }, output, results, failures).ConfigureAwait(false);
                     break;
@@ -173,6 +173,9 @@ internal static class HtmlMhtmlEvidenceRunner {
         return options;
     }
 
+    private static async Task<PdfCore.PdfDocumentConversionResult> RenderPdfAsync(MhtmlDocument document, HtmlRenderRequest request) =>
+        (await document.ToPdfAsync(request).ConfigureAwait(false)).Output;
+
     private static Task<PdfCore.PdfDocumentConversionResult> RenderScreenPdfAsync(MhtmlDocument document, HtmlRenderIntentProfile profile, string userAgent, bool allowDocumentFontEmbedding = false) {
         HtmlPdfExportOptions options = CreatePdfOptions(userAgent);
         options.ViewportWidth = ViewportWidth;
@@ -186,7 +189,7 @@ internal static class HtmlMhtmlEvidenceRunner {
                 global::OfficeIMO.OfficeLength.Inches(ViewportHeight / HtmlRenderOptions.CssPixelsPerInch));
         }
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
-        return document.RenderToPdfDocumentResultAsync(request);
+        return RenderPdfAsync(document, request);
     }
 
     private static async Task RunConversionAsync(

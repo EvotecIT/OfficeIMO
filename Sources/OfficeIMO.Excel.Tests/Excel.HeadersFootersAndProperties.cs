@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests
                 Assert.Contains("&P", hf.Header.Right.Text);
                 Assert.Contains("&N", hf.Header.Right.Text);
                 Assert.NotNull(hf.Header.Center.Image);
-                Assert.Empty(verify.ValidateOpenXml());
+                Assert.Empty(verify.ValidateDocument());
             }
         }
 
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -174,7 +174,7 @@ namespace OfficeIMO.Tests
                 var hf = sheet.PageSetup;
                 Assert.Null(hf.Header.Center.Image);
                 Assert.Equal("Plain header", hf.Header.Center.Text);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 

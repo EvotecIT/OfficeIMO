@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(savedTable.Table!.ConnectionId);
             Assert.All(savedTable.Table!.TableColumns!.Elements<TableColumn>(), column => Assert.Null(column.QueryTableFieldId));
             Assert.Empty(savedTable.QueryTableParts);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

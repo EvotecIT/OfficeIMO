@@ -8,7 +8,7 @@ public static partial class HtmlComputedStyleEngine {
     private static bool IsSupportedBackgroundLonghandSyntax(string name, string value) {
         if (name == "background-color") {
             return value.Equals("currentcolor", StringComparison.OrdinalIgnoreCase)
-                || OfficeColor.TryParseCss(value, out _)
+                || OfficeColor.TryParse(value, OfficeColorSyntax.Css, out _)
                 || HtmlCssPropertyParser.Parse("color", value, UnboundedPropertyTokenization).IsAccepted
                 || IsRelativeBackgroundColorDiagnosticSyntax(value);
         }
@@ -102,7 +102,7 @@ public static partial class HtmlComputedStyleEngine {
         IReadOnlyList<string> parts = HtmlRenderCssValues.SplitWhitespace(alphaParts[0]);
         int first = function == "color" ? 3 : 2;
         if (parts.Count != first + 3 || !parts[0].Equals("from", StringComparison.OrdinalIgnoreCase)
-            || !OfficeColor.TryParseCss(parts[1], out _) && !HtmlCssPropertyParser.Parse("color", parts[1], UnboundedPropertyTokenization).IsAccepted) return false;
+            || !OfficeColor.TryParse(parts[1], OfficeColorSyntax.Css, out _) && !HtmlCssPropertyParser.Parse("color", parts[1], UnboundedPropertyTokenization).IsAccepted) return false;
         if (function == "color" && !IsKnownKeyword(parts[2], "srgb", "srgb-linear", "display-p3", "a98-rgb", "prophoto-rgb", "rec2020", "xyz", "xyz-d50", "xyz-d65")) return false;
         string channels = function is "hsl" or "hsla" ? "hsl" : function == "hwb" ? "hwb"
             : function is "lab" or "oklab" ? "lab" : function is "lch" or "oklch" ? "lch"

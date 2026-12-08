@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
             sheet.DeleteRows(2);
 
             Assert.Null(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<MergeCells>());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

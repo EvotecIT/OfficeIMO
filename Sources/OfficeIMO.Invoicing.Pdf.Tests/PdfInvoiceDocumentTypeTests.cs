@@ -24,7 +24,7 @@ public sealed class PdfInvoiceDocumentTypeTests {
         byte[] font = File.ReadAllBytes(OfficeIMO.Tests.Pdf.PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
         var options = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Source Serif")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Source Serif");
-        byte[] pdf = snapshot.ToPdfBytes(options);
+        byte[] pdf = snapshot.ToPdf(options).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
         Assert.Contains(heading, text);
         Assert.Contains(invoice.Number, text);

@@ -32,7 +32,7 @@ namespace OfficeIMO.Examples.Excel {
                 document.Save();
                 
                 // Check validation
-                var errors = document.DocumentValidationErrors;
+                var errors = document.ValidateDocument();
                 Console.WriteLine($"Validation errors: {errors.Count}");
                 
                 if (openExcel) {

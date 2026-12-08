@@ -38,7 +38,7 @@ PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions {
 
 Console.WriteLine($"{plan.Matches.Count} matches, reviewable: {plan.IsReviewable}");
 
-PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(plan).ThrowIfUnverified();
+PdfRedactionApplyResult result = source.Redactions.Apply(plan).ThrowIfUnverified();
 result.ToDocument().Save("statement-redacted.pdf");
 ```
 

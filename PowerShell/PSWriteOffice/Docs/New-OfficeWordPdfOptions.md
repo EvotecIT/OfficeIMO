@@ -11,7 +11,7 @@ Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <PdfPageSize>] [-Orientation <OfficePageOrientation>] [-FallbackPageSize <PdfPageSize>] [-FallbackOrientation <OfficePageOrientation>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-IncludePageNumbers] [-PageNumberFormat <string>] [-DefaultTableBorders] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [<CommonParameters>]
+New-OfficeWordPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <PdfPageSize>] [-Orientation <OfficePageOrientation>] [-FallbackPageSize <PdfPageSize>] [-FallbackOrientation <OfficePageOrientation>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-IncludePageNumbers] [-PageNumberFormat <string>] [-DefaultTableBorders] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [-Markup <WordPdfMarkupView>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -244,6 +244,22 @@ Type: OfficeLength
 Parameter Sets: Default
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Markup
+How comments and tracked changes appear: AllMarkup (default) draws Word's markup pane with comment balloons for comments on body text (comments in headers, footers and notes are left out) and change bars, Inline shows revisions in the text without the pane, Final shows the document with revisions applied and comments left out.
+
+```yaml
+Type: WordPdfMarkupView
+Parameter Sets: Default
+Aliases: None
+Possible values: AllMarkup, Inline, Final
 
 Required: False
 Position: named

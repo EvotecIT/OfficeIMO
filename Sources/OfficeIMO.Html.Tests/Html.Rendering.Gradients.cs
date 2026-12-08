@@ -329,7 +329,7 @@ public sealed partial class HtmlRenderingTests {
                     + "</style><div id='target'" + (stylesheet ? "" : " style='" + declarations + "'") + "></div>";
                 HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
                 HtmlComputedStyle style = HtmlComputedStyleEngine.Compute(document)[document.Document.QuerySelector("#target")!];
-                Assert.Equal(variable ? OfficeColor.Transparent : OfficeColor.Red, OfficeColor.ParseCss(style.GetValue("background-color")));
+                Assert.Equal(variable ? OfficeColor.Transparent : OfficeColor.Red, OfficeColor.Parse(style.GetValue("background-color"), OfficeColorSyntax.Css));
                 Assert.Equal("none", style.GetValue("background-image"));
                 HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document, new HtmlRenderOptions {
                     Mode = HtmlRenderMode.Continuous,
@@ -356,7 +356,7 @@ public sealed partial class HtmlRenderingTests {
                 HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
                 HtmlComputedStyle style = HtmlComputedStyleEngine.Compute(document)[document.Document.QuerySelector("#target")!];
                 Assert.Equal(image, style.GetValue("background-image"));
-                Assert.Equal(OfficeColor.Blue, OfficeColor.ParseCss(style.GetValue("background-color")));
+                Assert.Equal(OfficeColor.Blue, OfficeColor.Parse(style.GetValue("background-color"), OfficeColorSyntax.Css));
                 HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document, new HtmlRenderOptions {
                     Mode = HtmlRenderMode.Continuous, ViewportWidth = 816D, Margins = HtmlRenderMargins.All(0D)
                 });

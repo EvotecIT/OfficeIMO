@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("TimePeriod", rule.Type);
                 Assert.Single(rule.Formulas);
                 Assert.Contains("TODAY()", rule.Formulas[0], StringComparison.OrdinalIgnoreCase);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 

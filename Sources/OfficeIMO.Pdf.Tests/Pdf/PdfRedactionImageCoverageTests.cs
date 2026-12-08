@@ -26,7 +26,7 @@ public class PdfRedactionImageCoverageTests {
     }
 
     [Fact]
-    public void ApplyWithEvidence_RewritesPixelWhoseFootprintIntersectsExactSliver() {
+    public void ApplyRewritesPixelWhoseFootprintIntersectsExactSliver() {
         byte[] source = BuildImagePdf(
             "q\n40 0 0 20 20 30 cm\n/ImTarget Do\nQ\n",
             "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode",
@@ -39,7 +39,7 @@ public class PdfRedactionImageCoverageTests {
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan(region.Areas);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
 
         Assert.True(result.IsVerified, result.Evidence.Summary);
         Assert.Equal(1, CountBlackPixels(DecodePrimaryImage(result.Pdf, out _)));

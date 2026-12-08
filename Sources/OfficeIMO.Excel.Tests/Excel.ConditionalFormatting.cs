@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("CellIs", info.Type);
                 Assert.Equal(nameof(ConditionalFormattingOperatorValues.GreaterThan), info.Operator);
                 Assert.Equal(new[] { "10" }, info.Formulas);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("2", containsText.Text);
                 Assert.Equal("ContainsText", containsText.Operator);
                 Assert.Equal("FFFFF2CC", containsText.DifferentialFillColorArgb);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(rules, info => info.Type == "NotContainsErrors");
                 Assert.Contains(rules, info => info.Type == "AboveAverage");
                 Assert.Contains(rules, info => info.Type == "TimePeriod" && info.TimePeriod == nameof(TimePeriodValues.Today));
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("33", info.IconSetThresholds[1].Value);
                 Assert.Equal("67", info.IconSetThresholds[2].Value);
                 Assert.All(info.IconSetThresholds, threshold => Assert.True(threshold.GreaterThanOrEqual));
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
     }

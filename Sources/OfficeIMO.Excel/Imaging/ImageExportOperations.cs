@@ -1,16 +1,6 @@
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
-    public sealed partial class ExcelChart {
-        private OfficeImageExportOperation<ExcelImageExportOptions> CreateImageExportOperation(
-            ExcelImageExportOptions? options, OfficeImageExportFormat format) {
-            ExcelImageExportOptions snapshot = options?.Clone() ?? new ExcelImageExportOptions();
-            return new OfficeImageExportOperation<ExcelImageExportOptions>(snapshot, format,
-                snapshot.FileConflictPolicy,
-                (encoding, effective) => this.ToImage(encoding, effective),
-                (encoding, effective, token) => this.ToImage(encoding, effective, token));
-        }
-    }
     public sealed partial class ExcelRange {
         private OfficeImageExportOperation<ExcelImageExportOptions> CreateImageExportOperation(
             ExcelImageExportOptions? options, OfficeImageExportFormat format) {

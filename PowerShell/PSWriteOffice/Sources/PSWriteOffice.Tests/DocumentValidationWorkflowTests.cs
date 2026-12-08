@@ -157,7 +157,7 @@ public sealed class DocumentValidationWorkflowTests {
         shell.AddScript("""
             $checks = New-OfficeExcelTestOptions -Capability ReadWorkbookData -IncludeFeatures -IncludeRepairHints -NoOpenXmlValidation
             $book | Test-OfficeDocument -Options $checks
-            Test-OfficeDocument -Document $book -Check Structure -Options @{ ValidateOpenXml = $false } -Quiet
+            Test-OfficeDocument -Document $book -Check Structure -Options @{ CheckStructure = $false } -Quiet
             """);
         var output = shell.Invoke();
         Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));

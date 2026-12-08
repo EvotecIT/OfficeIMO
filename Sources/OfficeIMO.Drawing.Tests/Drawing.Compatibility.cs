@@ -153,6 +153,39 @@ public sealed class DrawingCompatibilityTests {
         Assert.Contains("SHA-256 mismatch", error, StringComparison.Ordinal);
     }
 
+    // .NET Framework's ZipArchive throws ArgumentException for an entry name that is not a valid path.
+    [Fact]
+    public void SourceCarrierTreatsEntryNamesThatAreNotPathsAsNoCarrier() {
+        using var output = new MemoryStream();
+        using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
+            WriteEntry(archive, "OfficeIMOCompatibility/SourceMetadata", "{}");
+            WriteEntry(archive, "invalid_name.xml", "<x/>");
+        }
+        byte[] package = ReplaceAscii(output.ToArray(), "invalid_name", "invalid\0name");
+
+        Assert.False(OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(package));
+        using (var stream = new MemoryStream(package, writable: false)) {
+            Assert.False(OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(stream));
+        }
+        Assert.False(OfficeCompatibilitySourceCarrier.TryReadPackage(package, out OfficeCompatibilitySourcePayload? payload, out _));
+        Assert.Null(payload);
+    }
+
+    private static byte[] ReplaceAscii(byte[] data, string from, string to) {
+        byte[] source = System.Text.Encoding.ASCII.GetBytes(from);
+        byte[] target = System.Text.Encoding.ASCII.GetBytes(to);
+        Assert.Equal(source.Length, target.Length);
+        byte[] result = (byte[])data.Clone();
+        int replaced = 0;
+        for (int index = 0; index + source.Length <= result.Length; index++) {
+            if (!result.AsSpan(index, source.Length).SequenceEqual(source)) continue;
+            target.CopyTo(result, index);
+            replaced++;
+        }
+        Assert.True(replaced >= 2, "Expected the name in the local and central directory headers.");
+        return result;
+    }
+
     private static byte[] CreateMinimalOpcPackage() {
         using var output = new MemoryStream();
         using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {

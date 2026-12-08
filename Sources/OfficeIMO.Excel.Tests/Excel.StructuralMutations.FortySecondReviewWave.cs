@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests
             await Task.WhenAll(callers);
             Assert.Equal(1, successes);
             Assert.Equal("SharedFilter", Assert.Single(document.GetPivotInteractions()).Name);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

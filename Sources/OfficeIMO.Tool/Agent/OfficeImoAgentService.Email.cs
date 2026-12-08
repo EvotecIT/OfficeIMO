@@ -85,7 +85,7 @@ internal sealed partial class OfficeImoAgentService {
             isRead: isRead,
             maxItemsScanned: 10_000,
             maxResults: requested);
-        EmailStoreSearchReport report = session.SearchWithReport(emailQuery, cancellationToken);
+        EmailStoreSearchReport report = session.Search(emailQuery, cancellationToken);
         EmailStoreSearchResult[] page = report.Results
             .Skip(cursor)
             .Take(take + 1)

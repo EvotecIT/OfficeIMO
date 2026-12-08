@@ -55,128 +55,29 @@ public sealed class PdfPageBuilder {
         Options.BackgroundColor = color;
         return this;
     }
-    /// <summary>Sets or clears the page-scoped text watermark rendered behind page content.</summary>
-    public PdfPageBuilder Watermark(PdfTextWatermark? watermark) {
-        Options.TextWatermark = watermark;
+    /// <summary>Sets or clears the page-scoped text or image watermark drawn centered behind page content.</summary>
+    public PdfPageBuilder Watermark(PdfWatermarkOptions? watermark) {
+        Options.Watermark = watermark;
         return this;
     }
-    /// <summary>Sets a page-scoped text watermark rendered behind page content.</summary>
-    public PdfPageBuilder Watermark(string text, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? color = null, double? opacity = null, double? rotationAngle = null, PdfStandardFont? font = null, bool bold = true, bool italic = false) {
-        var watermark = new PdfTextWatermark(text) {
-            Bold = bold,
-            Italic = italic
-        };
-        if (fontSize.HasValue) watermark.FontSize = fontSize.Value;
-        if (color.HasValue) watermark.Color = color.Value;
-        if (opacity.HasValue) watermark.Opacity = opacity.Value;
-        if (rotationAngle.HasValue) watermark.RotationAngle = rotationAngle.Value;
-        if (font.HasValue) watermark.Font = font.Value;
-        Options.TextWatermark = watermark;
+    /// <summary>Sets or clears the first-page watermark drawn behind page content.</summary>
+    public PdfPageBuilder FirstPageWatermark(PdfWatermarkOptions? watermark) {
+        Options.FirstPageWatermark = watermark;
         return this;
     }
-    /// <summary>Sets or clears the first-page text watermark rendered behind page content.</summary>
-    public PdfPageBuilder FirstPageWatermark(PdfTextWatermark? watermark) {
-        Options.FirstPageTextWatermark = watermark;
-        return this;
-    }
-    /// <summary>Suppresses the inherited text watermark on the first page.</summary>
-    public PdfPageBuilder SuppressFirstPageTextWatermark() {
-        Options.SuppressFirstPageTextWatermark();
-        return this;
-    }
-    /// <summary>Suppresses inherited text and image watermarks on the first page.</summary>
+    /// <summary>Suppresses the inherited watermark on the first page.</summary>
     public PdfPageBuilder SuppressFirstPageWatermark() {
-        return SuppressFirstPageTextWatermark().SuppressFirstPageImageWatermark();
-    }
-    /// <summary>Sets a first-page text watermark rendered behind page content.</summary>
-    public PdfPageBuilder FirstPageWatermark(string text, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? color = null, double? opacity = null, double? rotationAngle = null, PdfStandardFont? font = null, bool bold = true, bool italic = false) {
-        var watermark = new PdfTextWatermark(text) {
-            Bold = bold,
-            Italic = italic
-        };
-        if (fontSize.HasValue) watermark.FontSize = fontSize.Value;
-        if (color.HasValue) watermark.Color = color.Value;
-        if (opacity.HasValue) watermark.Opacity = opacity.Value;
-        if (rotationAngle.HasValue) watermark.RotationAngle = rotationAngle.Value;
-        if (font.HasValue) watermark.Font = font.Value;
-        Options.FirstPageTextWatermark = watermark;
+        Options.SuppressFirstPageWatermark();
         return this;
     }
-    /// <summary>Sets or clears the even-page text watermark rendered behind page content.</summary>
-    public PdfPageBuilder EvenPagesWatermark(PdfTextWatermark? watermark) {
-        Options.EvenPageTextWatermark = watermark;
+    /// <summary>Sets or clears the even-page watermark drawn behind page content.</summary>
+    public PdfPageBuilder EvenPagesWatermark(PdfWatermarkOptions? watermark) {
+        Options.EvenPageWatermark = watermark;
         return this;
     }
-    /// <summary>Suppresses the inherited text watermark on even pages.</summary>
-    public PdfPageBuilder SuppressEvenPagesTextWatermark() {
-        Options.SuppressEvenPageTextWatermark();
-        return this;
-    }
-    /// <summary>Suppresses inherited text and image watermarks on even pages.</summary>
+    /// <summary>Suppresses the inherited watermark on even pages.</summary>
     public PdfPageBuilder SuppressEvenPagesWatermark() {
-        return SuppressEvenPagesTextWatermark().SuppressEvenPagesImageWatermark();
-    }
-    /// <summary>Sets an even-page text watermark rendered behind page content.</summary>
-    public PdfPageBuilder EvenPagesWatermark(string text, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? color = null, double? opacity = null, double? rotationAngle = null, PdfStandardFont? font = null, bool bold = true, bool italic = false) {
-        var watermark = new PdfTextWatermark(text) {
-            Bold = bold,
-            Italic = italic
-        };
-        if (fontSize.HasValue) watermark.FontSize = fontSize.Value;
-        if (color.HasValue) watermark.Color = color.Value;
-        if (opacity.HasValue) watermark.Opacity = opacity.Value;
-        if (rotationAngle.HasValue) watermark.RotationAngle = rotationAngle.Value;
-        if (font.HasValue) watermark.Font = font.Value;
-        Options.EvenPageTextWatermark = watermark;
-        return this;
-    }
-    /// <summary>Sets or clears the page-scoped image watermark rendered behind page content.</summary>
-    public PdfPageBuilder ImageWatermark(PdfImageWatermark? watermark) {
-        Options.ImageWatermark = watermark;
-        return this;
-    }
-    /// <summary>Sets a page-scoped image watermark rendered behind page content.</summary>
-    public PdfPageBuilder ImageWatermark(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, double? opacity = null, double? rotationAngle = null) {
-        var watermark = new PdfImageWatermark(imageBytes, width, height);
-        if (opacity.HasValue) watermark.Opacity = opacity.Value;
-        if (rotationAngle.HasValue) watermark.RotationAngle = rotationAngle.Value;
-        Options.ImageWatermark = watermark;
-        return this;
-    }
-    /// <summary>Sets or clears the first-page image watermark rendered behind page content.</summary>
-    public PdfPageBuilder FirstPageImageWatermark(PdfImageWatermark? watermark) {
-        Options.FirstPageImageWatermark = watermark;
-        return this;
-    }
-    /// <summary>Suppresses the inherited image watermark on the first page.</summary>
-    public PdfPageBuilder SuppressFirstPageImageWatermark() {
-        Options.SuppressFirstPageImageWatermark();
-        return this;
-    }
-    /// <summary>Sets a first-page image watermark rendered behind page content.</summary>
-    public PdfPageBuilder FirstPageImageWatermark(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, double? opacity = null, double? rotationAngle = null) {
-        var watermark = new PdfImageWatermark(imageBytes, width, height);
-        if (opacity.HasValue) watermark.Opacity = opacity.Value;
-        if (rotationAngle.HasValue) watermark.RotationAngle = rotationAngle.Value;
-        Options.FirstPageImageWatermark = watermark;
-        return this;
-    }
-    /// <summary>Sets or clears the even-page image watermark rendered behind page content.</summary>
-    public PdfPageBuilder EvenPagesImageWatermark(PdfImageWatermark? watermark) {
-        Options.EvenPageImageWatermark = watermark;
-        return this;
-    }
-    /// <summary>Suppresses the inherited image watermark on even pages.</summary>
-    public PdfPageBuilder SuppressEvenPagesImageWatermark() {
-        Options.SuppressEvenPageImageWatermark();
-        return this;
-    }
-    /// <summary>Sets an even-page image watermark rendered behind page content.</summary>
-    public PdfPageBuilder EvenPagesImageWatermark(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, double? opacity = null, double? rotationAngle = null) {
-        var watermark = new PdfImageWatermark(imageBytes, width, height);
-        if (opacity.HasValue) watermark.Opacity = opacity.Value;
-        if (rotationAngle.HasValue) watermark.RotationAngle = rotationAngle.Value;
-        Options.EvenPageImageWatermark = watermark;
+        Options.SuppressEvenPageWatermark();
         return this;
     }
     /// <summary>Sets or clears the page-scoped page border.</summary>

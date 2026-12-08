@@ -24,7 +24,7 @@ public sealed class ExcelOpenLifecycleWorkflowTests {
             shell.Runspace = runspace;
             shell.AddCommand("Open-OfficeExcel").AddParameter("LiteralPath", path)
                 .AddParameter("Password", password).AddParameter("PassThru")
-                .AddParameter("SaveOptions", new System.Collections.Hashtable { ["ValidateOpenXml"] = true })
+                .AddParameter("SaveOptions", new System.Collections.Hashtable { ["Validate"] = true })
                 .AddParameter("Content", ScriptBlock.Create("ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Reviewed' }"));
             FileInfo result = Assert.IsType<FileInfo>(Assert.Single(shell.Invoke()).BaseObject);
             Assert.False(shell.HadErrors, Errors(shell));

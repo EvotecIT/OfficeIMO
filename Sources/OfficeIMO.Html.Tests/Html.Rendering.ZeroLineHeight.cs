@@ -36,7 +36,7 @@ public sealed class HtmlZeroLineHeightTests {
         Assert.NotEmpty(rendered.Pages[0].CreateDrawing().Elements);
         rendered.ThrowIfLoss();
 
-        HtmlPdfRenderRequestResult result = document.RenderToPdfResult(HtmlRenderRequest.Create(
+        HtmlPdfRenderRequestResult result = document.ToPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options: Options()));
         PdfReadDocument pdf = PdfReadDocument.Open(result.ToBytes());
         // Inspect the serialized spans: geometric reading order can place a
@@ -52,7 +52,7 @@ public sealed class HtmlZeroLineHeightTests {
     [InlineData(HtmlRenderIntentProfile.ScreenSnapshotPaged)]
     public void ScreenPagingPreservesZeroLineHeightTextAndFollowingGeometry(HtmlRenderIntentProfile profile) {
         var document = HtmlConversionDocument.Parse(Source("empty-atom"));
-        HtmlPdfRenderRequestResult result = document.RenderToPdfResult(HtmlRenderRequest.Create(
+        HtmlPdfRenderRequestResult result = document.ToPdf(HtmlRenderRequest.Create(
             profile, HtmlRenderEncoder.Pdf, options: Options()));
         HtmlRenderDocument rendered = result.RenderResult.Document;
 

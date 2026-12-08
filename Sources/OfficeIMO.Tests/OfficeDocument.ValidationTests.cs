@@ -59,7 +59,7 @@ public sealed class OfficeDocumentValidationTests {
             byte[] before = File.ReadAllBytes(path);
             sheet.Cell(1, 2).Formula("UNSUPPORTED(A1)");
             var options = new OfficeExcelValidationOptions {
-                Doctor = new ExcelWorkbookDoctorOptions { ValidateOpenXml = false },
+                Doctor = new ExcelWorkbookDoctorOptions { CheckStructure = false },
                 Capability = new[] { ExcelPreflightCapability.CalculateFormulas },
                 IncludeFeatures = true, IncludeRepairHints = true
             };
@@ -126,7 +126,7 @@ public sealed class OfficeDocumentValidationTests {
         using ExcelDocument workbook = ExcelDocument.Create();
         workbook.AddSheet("Data").Cell(1, 1).Value("Valid workbook");
 
-        Assert.True(workbook.DocumentIsValid);
+        Assert.Empty(workbook.ValidateDocument());
         Assert.True(OfficeDocument.Validate(workbook, new[] { OfficeDocumentCheck.Structure }).IsValid);
         var schema = OfficeDocument.Validate(workbook, new[] { OfficeDocumentCheck.Schema });
         Assert.False(schema.IsValid);

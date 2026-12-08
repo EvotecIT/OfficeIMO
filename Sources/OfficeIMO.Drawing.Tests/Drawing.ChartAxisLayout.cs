@@ -255,8 +255,8 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void OfficeChartDrawingRenderer_RendersMixedBarAndColumnSeriesWithAxisAlignedColumns() {
-        OfficeColor columnColor = OfficeColor.ParseHex("#2563EB");
-        OfficeColor barColor = OfficeColor.ParseHex("#DC2626");
+        OfficeColor columnColor = OfficeColor.Parse("#2563EB");
+        OfficeColor barColor = OfficeColor.Parse("#DC2626");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Mixed bar column",
             "Mixed Bar Column",
@@ -288,8 +288,8 @@ height: global::OfficeIMO.OfficeLength.Points(220D),
     [InlineData(false)]
     [InlineData(true)]
     public void OfficeChartDrawingRenderer_AlignsMixedLinePointsWithColumnCategoryCenters(bool reverseCategoryAxis) {
-        OfficeColor columnColor = OfficeColor.ParseHex("#2563EB");
-        OfficeColor lineColor = OfficeColor.ParseHex("#DC2626");
+        OfficeColor columnColor = OfficeColor.Parse("#2563EB");
+        OfficeColor lineColor = OfficeColor.Parse("#DC2626");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Mixed column line",
             "Mixed Column Line",
@@ -345,8 +345,8 @@ height: global::OfficeIMO.OfficeLength.Points(220D)));
 
     [Fact]
     public void OfficeChartDrawingRenderer_UsesIndependentSecondaryValueAxisRange() {
-        OfficeColor columnColor = OfficeColor.ParseHex("#2563EB");
-        OfficeColor lineColor = OfficeColor.ParseHex("#DC2626");
+        OfficeColor columnColor = OfficeColor.Parse("#2563EB");
+        OfficeColor lineColor = OfficeColor.Parse("#DC2626");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Secondary axis",
             "Secondary Axis",
@@ -378,8 +378,8 @@ height: global::OfficeIMO.OfficeLength.Points(220D),
 
     [Fact]
     public void OfficeChartDrawingRenderer_UsesIndependentSecondaryRangeForHorizontalBars() {
-        OfficeColor primaryColor = OfficeColor.ParseHex("#2563EB");
-        OfficeColor secondaryColor = OfficeColor.ParseHex("#DC2626");
+        OfficeColor primaryColor = OfficeColor.Parse("#2563EB");
+        OfficeColor secondaryColor = OfficeColor.Parse("#DC2626");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Horizontal secondary axis",
             "Horizontal Secondary Axis",
@@ -410,8 +410,8 @@ height: global::OfficeIMO.OfficeLength.Points(220D),
 
     [Fact]
     public void OfficeChartDrawingRenderer_UsesAssignedAxisRangeForScatterSeries() {
-        OfficeColor primaryColor = OfficeColor.ParseHex("#2563EB");
-        OfficeColor secondaryColor = OfficeColor.ParseHex("#DC2626");
+        OfficeColor primaryColor = OfficeColor.Parse("#2563EB");
+        OfficeColor secondaryColor = OfficeColor.Parse("#DC2626");
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
             "Scatter axes",
             "Scatter Axes",

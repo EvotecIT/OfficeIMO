@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
                 || options?.DisableFastPackageWriter == true
                 || options?.SafePreflight == true
                 || options?.SafeRepairDefinedNames == true
-                || options?.ValidateOpenXml == true
+                || options?.Validate == true
                 || HasCalculationSaveWork(options)
                 || HasMaterializedSignatureOrigin()) {
                 return false;

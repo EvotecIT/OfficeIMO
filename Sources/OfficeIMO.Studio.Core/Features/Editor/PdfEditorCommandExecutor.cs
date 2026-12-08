@@ -76,7 +76,7 @@ internal static class PdfEditorCommandExecutor {
             return new PdfVerifiedRedactionResult(sharing.ToBytes(), plan, sharing.Redaction, sharing.Summary);
         }
         PdfRedactionApplyResult applied = source.Redactions
-            .ApplyWithEvidence(plan, applyOptions, verificationOptions, cancellationToken: cancellationToken)
+            .Apply(plan, applyOptions, verificationOptions, cancellationToken: cancellationToken)
             .ThrowIfUnverified();
         return new PdfVerifiedRedactionResult(applied.Pdf, plan, applied.Evidence, applied.Evidence.CreateShareableSummary());
     }

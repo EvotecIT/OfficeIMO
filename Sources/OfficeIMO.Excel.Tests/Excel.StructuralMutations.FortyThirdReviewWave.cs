@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2d, dataSheet.Cell(sharedRange.SeriesStartRow + 1, sharedRange.SeriesStartColumn).GetValue<double>());
             Assert.Contains(sheet.ModernCharts, item =>
                 item.DataRange?.DataRangeA1 == sharedRange.DataRangeA1);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
             ExcelIgnoredErrorRegionInfo ignored = Assert.Single(sheet.GetIgnoredErrorRegions());
             Assert.Equal(new[] { "C1" }, ignored.Ranges);
             Assert.Equal(ExcelIgnoredErrorKind.NumberStoredAsText, ignored.Errors);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
     }
 }

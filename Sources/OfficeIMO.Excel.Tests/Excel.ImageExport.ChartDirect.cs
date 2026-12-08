@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Ticket status" });
             chart.Name = "TicketStatus";
 
-            OfficeImageExportResult result = chart.ToImage(format);
+            OfficeImageExportResult result = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = format });
 
             Assert.Equal(format, result.Format);
             Assert.Equal("TicketStatus", result.Name);
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).Value(12);
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Ticket status" });
 
-            byte[] result = chart.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Webp, Scale = 1.25D }).Bytes;
+            byte[] result = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Webp, Scale = 1.25D }).Bytes;
 
             Assert.Equal(OfficeImageFormat.Webp, OfficeImageReader.Identify(result).Format);
             Assert.NotEmpty(result);
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).Value(12);
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Bounded chart" });
 
-            byte[] result = chart.ToImage(new ExcelImageExportOptions {
+            byte[] result = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions {
                 Format = format, Scale = 2D, MaximumOutputWidth = 180, MaximumOutputHeight = 100
             }).Bytes;
 
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).Value(12);
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(90), Title = "Small chart" });
 
-            OfficeImageExportResult result = chart.ToImage(format);
+            OfficeImageExportResult result = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = format });
 
             Assert.Equal(160, result.Width);
             Assert.Equal(90, result.Height);
@@ -99,11 +99,7 @@ namespace OfficeIMO.Tests {
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Transparent chart" });
             chart.ChartAreaStyle(noFill: true, noLine: true);
 
-            string svg = Encoding.UTF8.GetString(chart.ToImage(
-                OfficeImageExportFormat.Svg,
-                new ExcelImageExportOptions {
-                    BackgroundColor = OfficeColor.FromRgb(12, 34, 56)
-                }).Bytes);
+            string svg = Encoding.UTF8.GetString(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg, BackgroundColor = OfficeColor.FromRgb(12, 34, 56) }).Bytes);
 
             Assert.Contains("#0C2238", svg, System.StringComparison.OrdinalIgnoreCase);
         }
@@ -131,7 +127,7 @@ namespace OfficeIMO.Tests {
 
                 using ExcelDocument loaded = ExcelDocument.Load(filePath);
                 ExcelChart chart = Assert.Single(loaded.Sheets.Single().Charts);
-                OfficeImageExportResult result = chart.ToImage(OfficeImageExportFormat.Png);
+                OfficeImageExportResult result = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
 
                 Assert.Equal(210, result.Width);
                 Assert.Equal(110, result.Height);

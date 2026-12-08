@@ -16,7 +16,7 @@ public sealed partial class HtmlRenderingTests {
             : "<table style='border-collapse:collapse;border:0;margin:0'><tr><td style='padding:0;border:0'>"
                 + content + "</td></tr></table>";
         string html = FixedHeightOverflowSource("<div style='height:60px'>LEAD</div>" + table + "<p>AFTER</p>");
-        HtmlPdfRenderRequestResult output = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult output = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 FixedHeightOverflowOptions()));
         HtmlRenderDocument rendered = output.RenderResult.Document;

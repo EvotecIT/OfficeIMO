@@ -32,7 +32,7 @@ namespace OfficeIMO.Word {
         public Color? ShadingFillColor {
             get {
                 string fill = ShadingFillValue;
-                return fill.Length > 0 && OfficeIMO.OfficeColor.TryParseHex(fill, out OfficeIMO.OfficeColor color) ? color : null;
+                return fill.Length > 0 && OfficeIMO.OfficeColor.TryParse(fill, OfficeColorSyntax.Hex, out OfficeIMO.OfficeColor color) ? color : null;
             }
             set => ShadingFillValue = value?.ToRgbHex() ?? string.Empty;
         }

@@ -25,7 +25,7 @@ public sealed class PdfCompositeTextDecodingTests {
 
         Assert.True(plan.IsReviewable);
         Assert.Equal(2, plan.Areas.Count);
-        PdfDocument result = document.Redactions.Apply(plan);
+        PdfDocument result = document.Redactions.Apply(plan).ToDocument();
         string text = result.Read().Text;
         Assert.DoesNotContain("private account 123", text);
         Assert.Contains("Public summary remains readable.", text);

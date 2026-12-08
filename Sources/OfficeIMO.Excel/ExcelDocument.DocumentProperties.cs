@@ -42,27 +42,5 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Gets the persistence policy selected when the workbook was created or loaded.</summary>
         public DocumentPersistenceMode PersistenceMode => _persistenceMode;
-
-        /// <summary>
-        /// Indicates whether <see cref="ValidateDocument"/> returns neither findings nor incomplete-coverage diagnostics.
-        /// </summary>
-        public bool DocumentIsValid {
-            get {
-                if (DocumentValidationErrors.Count > 0) {
-                    return false;
-                }
-
-                return true;
-            }
-        }
-
-        /// <summary>
-        /// Gets the findings from <see cref="ValidateDocument"/>.
-        /// </summary>
-        public IReadOnlyList<OfficeOpenXmlValidationError> DocumentValidationErrors {
-            get {
-                return ValidateDocument();
-            }
-        }
     }
 }

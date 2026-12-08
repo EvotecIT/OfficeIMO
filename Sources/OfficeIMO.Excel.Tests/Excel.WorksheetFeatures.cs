@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("C3", comments[1].CellReference);
                 Assert.Equal("Bob (BB)", comments[1].Author);
                 Assert.Equal("Keep status", comments[1].Text);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests
                 Assert.True(comment.RichTextRuns[0].Bold);
                 Assert.True(comment.RichTextRuns[1].Strikethrough);
                 Assert.Equal("FF0563C1", comment.RichTextRuns[1].Color?.ToArgbHex());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
 
             using (var doc = SpreadsheetDocument.Open(filePath, false)) {
@@ -334,7 +334,7 @@ namespace OfficeIMO.Tests
                     sheet.Cell(2, 2 + i).Value((double)(i + 1));
                 }
 
-                sheet.AddSparklines("B2:G2", "H2:H2", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#FF0000"));
+                sheet.AddSparklines("B2:G2", "H2:H2", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.Parse("#FF0000"));
                 document.Save();
             }
 
@@ -363,7 +363,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -379,7 +379,7 @@ namespace OfficeIMO.Tests
                     sheet.Cell(2, 2 + i).Value((double)(i + 1));
                 }
 
-                sheet.AddSparklines("B2:G2", "H2:H2", ExcelSparklineType.Column, displayMarkers: true, displayHighLow: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("4472C4"));
+                sheet.AddSparklines("B2:G2", "H2:H2", ExcelSparklineType.Column, displayMarkers: true, displayHighLow: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.Parse("4472C4"));
                 document.Save();
             }
 
@@ -402,7 +402,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -420,7 +420,7 @@ namespace OfficeIMO.Tests
                 }
 
                 // A formula-style range with a leading '=' is stored without it, qualified with this sheet.
-                sheet.AddSparklines("=C2:D4", "E2:E4", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#FF0000"));
+                sheet.AddSparklines("=C2:D4", "E2:E4", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.Parse("#FF0000"));
                 document.Save();
             }
 
@@ -439,7 +439,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -456,7 +456,7 @@ namespace OfficeIMO.Tests
                     sheet.Cell(row, 4).Value((double)(row + 10));
                 }
 
-                sheet.AddSparklines("C2:D4", "C5:D5", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#FF0000"));
+                sheet.AddSparklines("C2:D4", "C5:D5", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.Parse("#FF0000"));
                 document.Save();
             }
 
@@ -474,7 +474,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -662,7 +662,7 @@ namespace OfficeIMO.Tests
                 Assert.True(Assert.Single(worksheet.Columns).Collapsed);
                 Assert.Equal((byte?)2, Assert.Single(worksheet.Rows).OutlineLevel);
                 Assert.True(Assert.Single(worksheet.Rows).Collapsed);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -966,7 +966,7 @@ namespace OfficeIMO.Tests
             stream.Position = 0;
             using var loaded = ExcelDocument.Load(stream);
             loaded.SheetCachingEnabled = cacheSheets;
-            Assert.Empty(loaded.ValidateOpenXml());
+            Assert.Empty(loaded.ValidateDocument());
             Assert.Equal(new[] { "First", "Second", "Third" }, loaded.Sheets.Select(sheet => sheet.Name));
             Assert.Equal(expectedIndex, loaded.ActiveWorksheetIndex);
             Assert.Equal(expectedName, loaded.ActiveWorksheet?.Name);
@@ -982,7 +982,7 @@ namespace OfficeIMO.Tests
             loaded.Save(saved);
             saved.Position = 0;
             using var reloaded = ExcelDocument.Load(saved);
-            Assert.Empty(reloaded.ValidateOpenXml());
+            Assert.Empty(reloaded.ValidateDocument());
             Assert.Equal(1, reloaded.ActiveWorksheetIndex);
             Assert.Equal("Second", reloaded.ActiveWorksheet!.Name);
             Assert.Equal("Second value", reloaded.ActiveWorksheet.Cell(1, 1).GetValue<string>());
@@ -1054,7 +1054,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal((byte)1, column2.OutlineLevel.GetValueOrDefault());
                 Assert.True(column2.Hidden);
                 Assert.True(column4.Collapsed);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
     }

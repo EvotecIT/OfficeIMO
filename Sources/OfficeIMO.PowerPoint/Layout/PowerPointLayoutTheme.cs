@@ -301,7 +301,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeColor current = color;
             for (int i = 0; i < 20 && Contrast(Hex(current), bg) < ratio; i++) {
                 bool darken = Luminance(bg) > 0.5D;
-                current = Mix(current, darken ? OfficeColor.ParseHex("000000") : OfficeColor.ParseHex("FFFFFF"), 0.08D);
+                current = Mix(current, darken ? OfficeColor.Parse("000000") : OfficeColor.Parse("FFFFFF"), 0.08D);
             }
 
             return current;
@@ -309,13 +309,13 @@ namespace OfficeIMO.PowerPoint {
 
         internal static OfficeColor Mix(OfficeColor a, OfficeColor b, double amount) {
             byte M(byte x, byte y) => (byte)Math.Round(x + (y - x) * amount);
-            return OfficeColor.ParseHex(string.Format(CultureInfo.InvariantCulture, "{0:X2}{1:X2}{2:X2}",
-                M(a.R, b.R), M(a.G, b.G), M(a.B, b.B)));
+            return OfficeColor.Parse(string.Format(CultureInfo.InvariantCulture, "{0:X2}{1:X2}{2:X2}",
+                M(a.R, b.R), M(a.G, b.G), M(a.B, b.B)), OfficeColorSyntax.Hex);
         }
 
         /// <summary>Mixes <paramref name="hex" /> over <paramref name="over" /> at <paramref name="alpha" />.</summary>
         internal static string Blend(string hex, string over, double alpha) =>
-            Hex(Mix(OfficeColor.ParseHex(over), OfficeColor.ParseHex(hex), alpha));
+            Hex(Mix(OfficeColor.Parse(over, OfficeColorSyntax.Hex), OfficeColor.Parse(hex, OfficeColorSyntax.Hex), alpha));
 
         /// <summary>
         ///     <paramref name="hex" /> blended over <paramref name="background" /> at <paramref name="alpha" />, made more
@@ -333,7 +333,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal static double Luminance(string hex) {
-            OfficeColor c = OfficeColor.ParseHex(hex);
+            OfficeColor c = OfficeColor.Parse(hex, OfficeColorSyntax.Hex);
             static double F(byte v) {
                 double s = v / 255D;
                 return s <= 0.03928D ? s / 12.92D : Math.Pow((s + 0.055D) / 1.055D, 2.4D);

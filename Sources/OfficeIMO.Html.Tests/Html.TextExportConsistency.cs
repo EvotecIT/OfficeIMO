@@ -150,7 +150,7 @@ public class HtmlTextExportConsistencyTests {
         var source = HtmlConversionDocument.Parse(html);
         var options = new HtmlPdfExportOptions { AllowSystemFontFallback = false };
         options.Fonts.Add("Arial", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B'));
-        HtmlRenderDocument rendered = source.RenderToPdfResult(HtmlRenderRequest.Create(
+        HtmlRenderDocument rendered = source.ToPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).RenderResult.Document;
         HtmlRenderText[] runs = rendered.Pages[0].Visuals.OfType<HtmlRenderText>().ToArray();
         foreach (var run in runs) _log.WriteLine($"{run.Text}: paint={run.TextPaintWidth} advance={run.TextAdvanceWidth}");
