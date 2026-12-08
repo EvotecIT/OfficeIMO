@@ -134,6 +134,20 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_OpensNoMarkupPaneForADeletedCellAlone() {
+        const string body =
+            "<w:p><w:r><w:t>Reviewed</w:t></w:r></w:p>" +
+            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:cellDel w:id=\"1\" " + ReviewMarkupRevision + "/></w:tcPr>" +
+            "<w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        using WordDocument document = LoadReviewMarkupDocument(body);
+
+        using PdfPigDocument read = OpenReviewMarkupPdf(document, WordPdfMarkupView.AllMarkup);
+
+        // Nothing would be drawn in the pane, so the page keeps its full size.
+        Assert.InRange(Assert.Single(read.GetPage(1).GetWords(), word => word.Text == "Reviewed").BoundingBox.Left, 71D, 73D);
+    }
+
+    [Fact]
     public void LoadsRepliesToCommentsWithSeveralParagraphs() {
         using WordDocument document = LoadCommentThreadDocument();
 

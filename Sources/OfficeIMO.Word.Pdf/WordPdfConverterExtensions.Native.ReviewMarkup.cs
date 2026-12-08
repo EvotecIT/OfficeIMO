@@ -104,7 +104,6 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _revisionRuns = new();
             private readonly Dictionary<string, NativeComment> _comments = new(StringComparer.Ordinal);
             private bool _hasRevisions;
-            private bool _hasDeletedCells;
 
             internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view) {
                 _view = view;
@@ -114,8 +113,8 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>True when the output needs a page overlay: change bars or the markup pane.</summary>
             internal bool HasMarkup => _hasRevisions || ShowsPane;
 
-            // Deleted table cells get a balloon of their own, so they open the pane even without comments.
-            private bool ShowsPane => _view == WordPdfMarkupView.AllMarkup && (_comments.Count > 0 || _hasDeletedCells);
+            // The pane opens only for balloons it can draw.
+            private bool ShowsPane => _view == WordPdfMarkupView.AllMarkup && _comments.Count > 0;
 
             /// <summary>The number of comments, replies included, drawn in the markup pane.</summary>
             internal int ShownCommentCount => ShowsPane ? _comments.Count : 0;
@@ -151,7 +150,6 @@ namespace OfficeIMO.Word.Pdf {
                 // Comments are drawn for the body; comments in other stories stay reported as omitted.
                 OfficeXmlNode body = document.BodyNode();
                 if (body.IsNone) return;
-                _hasDeletedCells = body.DescendantElements().Any(element => element.IsW("cellDel"));
                 bool pane = _view == WordPdfMarkupView.AllMarkup;
                 Dictionary<string, WordComment> commentsById = pane
                     ? document.Comments.Where(comment => comment.Id != null).GroupBy(comment => comment.Id!, StringComparer.Ordinal)
