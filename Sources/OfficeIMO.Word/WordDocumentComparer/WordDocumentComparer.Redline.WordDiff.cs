@@ -278,6 +278,25 @@ namespace OfficeIMO.Word {
         /// its kind alone: the note's own changes are tracked in the notes part, so a renumbered note or one whose text
         /// changed keeps its reference in place.
         /// </summary>
+        /// <summary>
+        /// A note reference's diff key: the kind, the note id and the note's text. <see cref="WordDiffKeyComparer"/> takes
+        /// two references of a kind as the same when their notes share the id (a note whose text changed) or the text (a
+        /// renumbered note), so only a reference to another note altogether is a replacement.
+        /// </summary>
+        private static string NoteReferenceKey(OfficeXmlNode reference) {
+            WordPartView? main = WordPackageView.OwnedPartContaining(reference)?.Package.Main;
+            if (main == null || GetNoteId(reference) is not long id) return reference.LocalName;
+            string idText = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            bool footnote = reference.LocalName == "footnoteReference";
+            OfficeXmlNode root = footnote ? FootnotesRoot(FootnotesPart(main)) : EndnotesRoot(EndnotesPart(main));
+            OfficeXmlNode note = default;
+            foreach (OfficeXmlNode candidate in root.Children(W, footnote ? "footnote" : "endnote")) {
+                if (GetNoteId(candidate) == id) { note = candidate; break; }
+            }
+            string text = note.Exists ? string.Join("\n", note.DescendantElements(W, "p").Select(GetParagraphText)) : string.Empty;
+            return reference.LocalName + NoteKeySeparator + idText + NoteKeySeparator + text;
+        }
+
         private static bool TryReadWordDiffTokens(OfficeXmlNode paragraph, out List<OfficeXmlNode> runs, out List<WordDiffToken> tokens) {
             runs = new List<OfficeXmlNode>();
             tokens = new List<WordDiffToken>();
@@ -294,7 +313,7 @@ namespace OfficeIMO.Word {
                             tokens.Add(new WordDiffToken("t\u001f" + word.Text, word.Text, default, runIndex));
                         }
                     } else if (content.LocalName is "footnoteReference" or "endnoteReference") {
-                        tokens.Add(new WordDiffToken(content.LocalName, null, content, runIndex));
+                        tokens.Add(new WordDiffToken(NoteReferenceKey(content), null, content, runIndex));
                     } else {
                         tokens.Add(new WordDiffToken(content.LocalName + "\u001f" + GetElementSignature(content), null, content, runIndex));
                     }
@@ -369,6 +388,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Token equality under the comparison's case and whitespace options, so the redline marks what the comparison found.</summary>
+        private const string NoteKeySeparator = "\u001e";
+
         private sealed class WordDiffKeyComparer : IEqualityComparer<string> {
             private static readonly WordDiffKeyComparer[] Instances = {
                 new(false, false), new(true, false), new(false, true), new(true, true)
@@ -387,13 +408,31 @@ namespace OfficeIMO.Word {
             public bool Equals(string? x, string? y) {
                 if (string.Equals(x, y, StringComparison.Ordinal)) return true;
                 if (x == null || y == null) return false;
+                if (TrySplitNoteKey(x, out string xKind, out string xId, out string xText) &&
+                    TrySplitNoteKey(y, out string yKind, out string yId, out string yText)) {
+                    return xKind == yKind && (xId == yId || string.Equals(xText, yText, StringComparison.Ordinal));
+                }
                 if (_ignoreWhitespace && IsWhitespace(x) && IsWhitespace(y)) return true;
                 return _ignoreCase && string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
             }
 
             public int GetHashCode(string obj) {
+                // Note references that match by id or by text have to hash alike: only the kind counts.
+                if (TrySplitNoteKey(obj, out string kind, out _, out _)) return StringComparer.Ordinal.GetHashCode(kind);
                 if (_ignoreWhitespace && IsWhitespace(obj)) return 0;
                 return _ignoreCase ? StringComparer.OrdinalIgnoreCase.GetHashCode(obj) : StringComparer.Ordinal.GetHashCode(obj);
+            }
+
+            private static bool TrySplitNoteKey(string key, out string kind, out string id, out string text) {
+                kind = id = text = string.Empty;
+                int first = key.IndexOf(NoteKeySeparator, StringComparison.Ordinal);
+                if (first < 0) return false;
+                int second = key.IndexOf(NoteKeySeparator, first + 1, StringComparison.Ordinal);
+                if (second < 0) return false;
+                kind = key.Substring(0, first);
+                id = key.Substring(first + 1, second - first - 1);
+                text = key.Substring(second + 1);
+                return true;
             }
 
             private static bool IsWhitespace(string key) {

@@ -195,6 +195,39 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineRestoresTheSourceNoteOfAReplacedFootnoteReference() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_footnote_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Anchor paragraph").AddFootNote("Note seven");
+                document.Save();
+            }
+
+            // The target's note has another number and other text.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_footnote_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Anchor paragraph").AddFootNote("Note nine");
+                document.Save();
+            }
+
+            using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
+                target.MainDocumentPart!.Document!.Body!.Descendants<FootnoteReference>().Single().Id = 9;
+                target.MainDocumentPart.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(note => note.Id?.Value == 1).Id = 9;
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_footnote_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            foreach ((bool accept, string text) in new[] { (false, "Note seven"), (true, "Note nine") }) {
+                using WordprocessingDocument resolved = OpenResolved(outputPath, accept);
+                FootnoteReference reference = Assert.Single(resolved.MainDocumentPart!.Document!.Body!.Descendants<FootnoteReference>());
+                Footnote note = resolved.MainDocumentPart.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(item => item.Id?.Value == reference.Id?.Value);
+                Assert.Equal(text, note.InnerText.Trim());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareRedlineTracksIdenticalHeadersInEverySection() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_section_headers_source.docx");
             CreateSectionHeaderDocument(sourcePath, "Classification: Draft");
