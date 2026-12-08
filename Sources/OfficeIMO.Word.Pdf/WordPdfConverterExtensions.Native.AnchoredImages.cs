@@ -49,14 +49,16 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>
     /// True when anything that takes up line space comes before the anchor in its paragraph: text, tabs, symbols,
     /// line breaks or inline objects. Only an anchor with none of these is known to be on the first line.
-    /// Hidden runs are skipped by the same rule the renderer uses, because they produce no line content.
+    /// Hidden runs are skipped by the same rule the renderer uses, because they produce no line content. Deleted
+    /// text takes up line space only in a view that draws revision markup.
     /// </summary>
     private static bool HasNativeLineContentBefore(WordDocument document, OfficeXmlNode drawing) {
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
         if (paragraph.IsNone) return false;
+        bool deletedTextShown = ShowsNativeRevisionMarkup;
         foreach (OfficeXmlNode element in paragraph.DescendantElements()) {
             if (element == drawing) return false;
-            if ((element.IsW("t") && element.InnerText.Length > 0 ||
+            if (((element.IsW("t") || deletedTextShown && element.IsW("delText")) && element.InnerText.Length > 0 ||
                 element.IsW("cr") || element.IsW("br") && element.WAttr("type") is null or "textWrapping" ||
                 element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") || element.IsW("sym") ||
                 element.IsW("noBreakHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) &&
