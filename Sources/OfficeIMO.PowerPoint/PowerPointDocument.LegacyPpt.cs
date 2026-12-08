@@ -536,7 +536,13 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static long ToEmus(int masterUnits) => checked((long)Math.Round(
-            masterUnits * EmusPerLegacyMasterUnit, MidpointRounding.AwayFromZero));
+        // PowerPoint refuses coordinates outside the 32-bit EMU range. Binary producers write
+        // sentinel anchors near int.MinValue for placeholders without a position; real shapes
+        // stay far inside the range (it spans about 2,300 inches).
+        private static long ToEmus(int masterUnits) {
+            long emus = checked((long)Math.Round(
+                masterUnits * EmusPerLegacyMasterUnit, MidpointRounding.AwayFromZero));
+            return Math.Min(int.MaxValue, Math.Max(int.MinValue, emus));
+        }
     }
 }
