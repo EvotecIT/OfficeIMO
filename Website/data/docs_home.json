@@ -11,6 +11,8 @@
     { "label": "Reader", "title": "Extract text for search or AI", "summary": "One reader for Office, PDF, web and data files, with chunking.", "url": "/docs/reader/quick-start/" }
   ],
   "surfaces": [
+    { "title": "Find by task", "summary": "PowerShell cmdlets and .NET APIs side by side for each job, with examples.", "url": "/docs/tasks/" },
+    { "title": "Cmdlet index", "summary": "Every PSWriteOffice cmdlet grouped by area, with what it does.", "url": "/docs/cmdlets/" },
     { "title": "PowerShell", "summary": "PSWriteOffice cmdlets for scripts and scheduled jobs.", "url": "/docs/pswriteoffice/" },
     { "title": "Command line", "summary": "The officeimo CLI for conversion, inspection and CI.", "url": "/docs/cli/" }
   ]

@@ -37,7 +37,7 @@ Use inspection before a workflow assumes that a PDF can be read, searched, or re
 using OfficeIMO.Pdf;
 
 byte[] input = File.ReadAllBytes("document.pdf");
-PdfDocumentPreflight report = PdfDocument.Preflight(input);
+PdfDocumentPreflight report = PdfInspector.Preflight(input);
 
 Console.WriteLine($"Readable: {report.CanRead}");
 Console.WriteLine($"Rewritable: {report.CanRewrite}");

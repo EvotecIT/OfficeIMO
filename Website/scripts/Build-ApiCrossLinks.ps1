@@ -90,7 +90,8 @@ foreach ($reference in $xref.RootElement.GetProperty('references').EnumerateArra
     if ($uid -match '^[MPFE]:(.+?)(\(.*\))?$') {
         $key = $Matches[1] -replace '``?\d+', ''
         if ($key.EndsWith('.#ctor') -or $members.ContainsKey($key)) { continue }
-        $members[$key] = [pscustomobject]@{ Name = $name; Href = $href }
+        # Generic members carry their arity in the name (RowsAs``1); pages write them without it.
+        $members[$key] = [pscustomobject]@{ Name = ($name -replace '``?\d+', ''); Href = $href }
         continue
     }
     if ($href.Contains('#')) { continue }

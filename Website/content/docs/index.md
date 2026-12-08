@@ -8,6 +8,7 @@ slug: index
 
 ## Find the workflow you need
 
+- [Find by task](/docs/tasks/) puts the PSWriteOffice cmdlets and .NET APIs for each job side by side, with a PowerShell and a C# example. [Formats](/docs/formats/) does the same for each file type, and the [cmdlet index](/docs/cmdlets/) lists every cmdlet by area.
 - [Workflow Finder](/docs/workflows/) maps inputs and outcomes to focused .NET packages and PowerShell commands.
 - [Database reporting](/docs/workflows/database-reporting/) connects DbaClientX query and bulk-write paths to Excel and CSV artifacts.
 - [Content publishing](/docs/workflows/content-publishing/) covers Markdown, HTML, RTF, OneNote, OpenDocument, Office, and PDF routes.

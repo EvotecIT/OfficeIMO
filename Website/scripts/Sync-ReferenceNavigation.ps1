@@ -165,6 +165,23 @@ foreach ($component in $documentation.components) {
 $packageFormats = @{}
 foreach ($package in $capabilities.packages) { $packageFormats[$package.id] = $package }
 
+# Every published library gets a generated API reference, and every reference feeds the merged xref map,
+# so guides, task pages and search can link to any public type.
+foreach ($component in $documentation.components | Where-Object kind -eq 'package') {
+    if (-not $component.apiUrl) {
+        $problems.Add("Package '$($component.packageId)' has no API reference. Add it to an apidocs step and its project to a dotnet-build step in pipeline.json.")
+    }
+}
+$pipeline = Read-Json 'pipeline.json'
+$xrefStep = @($pipeline.steps | Where-Object task -eq 'xref-merge')
+$mapFiles = @($xrefStep | ForEach-Object { $_.mapFiles })
+foreach ($step in $pipeline.steps | Where-Object task -eq 'apidocs') {
+    foreach ($source in $(if ($step.inputs) { $step.inputs } else { $step })) {
+        $map = ([string] $source.out).TrimEnd('/') + '/xrefmap.json'
+        if ($mapFiles -notcontains $map) { $problems.Add("API reference '$($source.out)' is not merged into the xref map. Add '$map' to the xref-merge step in pipeline.json.") }
+    }
+}
+
 function Assert-Package([string] $Package, [string] $Context) {
     $component = $components[$Package]
     if (-not $component) { $problems.Add("$Context names package '$Package', which is not in the documentation catalog."); return $null }

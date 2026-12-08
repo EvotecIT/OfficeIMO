@@ -293,6 +293,22 @@
       "workingDirectory": "."
     },
     {
+      "task": "exec",
+      "id": "test-reference-navigation",
+      "dependsOn": [
+        "build-documentation-catalog"
+      ],
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "./scripts/Sync-ReferenceNavigation.ps1",
+        "-Verify"
+      ],
+      "workingDirectory": "."
+    },
+    {
       "task": "dotnet-build",
       "id": "build-api-net10-0-optional",
       "projects": [
@@ -819,6 +835,7 @@
       "id": "build-site",
       "dependsOn": [
         "test-documentation-contracts",
+        "test-reference-navigation",
         "update-cli-catalog",
         "build-api-net10-0-optional",
         "build-release-hub",
