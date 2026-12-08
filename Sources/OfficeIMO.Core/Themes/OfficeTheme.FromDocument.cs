@@ -43,7 +43,7 @@ public sealed partial class OfficeTheme {
                 color?.Name == drawing + "sysClr" ? (string?)color.Attribute("lastClr") : null;
             if (hex == null || hex.Length != 6 || hex.Any(character => !Uri.IsHexDigit(character)))
                 throw new InvalidDataException("Theme colour " + slot + " has no literal RGB value.");
-            return OfficeColor.ParseHex(hex);
+            return OfficeColor.Parse(hex, OfficeColorSyntax.Hex);
         }
         var palette = new OfficeThemePalette(Color("lt1"), Color("dk1"), Color("dk2"),
             Color("accent1"), Color("accent2"), Color("accent3"), Color("accent4"), Color("accent5"), Color("accent6"),

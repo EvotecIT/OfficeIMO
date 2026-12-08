@@ -43,7 +43,7 @@ public class PdfInvoiceLocalizationTests {
         InvoicePdfLayoutOptions layout = InvoicePdfLayoutOptions.ForCultures(culture);
 
         byte[] pdf = PdfInvoiceDocument.Create(InvoiceFixture.Create(), Contract(), layout)
-            .ToPresentationPdfBytes(MultilingualOptions());
+            .ToPdf(MultilingualOptions(), embedInvoiceXml: false).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
 
         Assert.Contains(heading, text, StringComparison.Ordinal);
@@ -64,7 +64,7 @@ public class PdfInvoiceLocalizationTests {
 
         layout.Languages.Clear();
         layout.DateFormat = "yyyy";
-        byte[] pdf = snapshot.ToPdfBytes(MultilingualOptions());
+        byte[] pdf = snapshot.ToPdf(MultilingualOptions()).ToBytes();
 
         PdfDocument loaded = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         Assert.Equal(xml, Assert.Single(loaded.Attachments.Extract()).Bytes);
@@ -98,7 +98,7 @@ public class PdfInvoiceLocalizationTests {
         layout.Languages.Add(custom);
         layout.FormattingCulture = custom.Culture;
 
-        byte[] pdf = PdfInvoiceDocument.Create(InvoiceFixture.Create(), Contract(), layout).ToPdfBytes(MultilingualOptions());
+        byte[] pdf = PdfInvoiceDocument.Create(InvoiceFixture.Create(), Contract(), layout).ToPdf(MultilingualOptions()).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
         Assert.Contains("Faktura INV-2026-001", text, StringComparison.Ordinal);
         Assert.Contains("Seller", text, StringComparison.Ordinal);

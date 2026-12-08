@@ -286,7 +286,7 @@ public partial class WordDocument {
 
     private static bool TryParseWordColor(string? value, out OfficeColor color) {
         string normalized = value?.Trim() ?? string.Empty;
-        if (normalized.Length == 6 && OfficeColor.TryParseHex(normalized, out color)) return true;
+        if (normalized.Length == 6 && OfficeColor.TryParse(normalized, OfficeColorSyntax.Hex, out color)) return true;
         color = default;
         return false;
     }

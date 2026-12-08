@@ -76,7 +76,7 @@ public sealed class SetOfficeWordBackgroundCommand : PSCmdlet
         }
         else
         {
-            document.Background.Color(OfficeColor.ParseHex(WordRunColor.Resolve(Color, document).ToRgbHex()));
+            document.Background.Color(OfficeColor.Parse(WordRunColor.Resolve(Color, document).ToRgbHex(), OfficeColorSyntax.Hex));
         }
 
         if (PassThru.IsPresent)

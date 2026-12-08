@@ -13,7 +13,7 @@ namespace OfficeIMO.Examples.Excel {
                 sheet.Cell(2, 1).Value(20d);
                 sheet.Cell(3, 1).Value(30d);
                 // Light status tints keep the values readable: a pure red-to-green scale passes through brown.
-                sheet.Range("A1:A3").ConditionalFormat().ColorScale(Color.ParseHex("F8D7DA"), Color.ParseHex("C9ECD3"));
+                sheet.Range("A1:A3").ConditionalFormat().ColorScale(Color.Parse("F8D7DA"), Color.Parse("C9ECD3"));
                 document.Save();
                 if (openExcel) document.OpenInApplication();
             }

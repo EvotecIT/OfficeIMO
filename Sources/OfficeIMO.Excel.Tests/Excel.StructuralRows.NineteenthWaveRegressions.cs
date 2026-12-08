@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             sheet.DeleteRows(6);
 
             AssertViews();
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("A6", CellLinkedDrawingShape(snapshot, "Data", 1U).TextLink!.Value);
                 Assert.Equal("Data!A6", CellLinkedDrawingShape(snapshot, "Dashboard", 2U).TextLink!.Value);
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

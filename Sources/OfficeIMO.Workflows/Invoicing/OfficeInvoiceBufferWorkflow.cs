@@ -90,8 +90,8 @@ public static partial class OfficeInvoiceBufferWorkflow {
             if (request.Operation == OfficeInvoiceWorkflowOperation.Validate) return Result(!diagnostics.HasErrors);
             byte[] output = request.Operation switch {
                 OfficeInvoiceWorkflowOperation.Convert => xml!,
-                OfficeInvoiceWorkflowOperation.RenderPresentationPdf => pdf!.ToPresentationPdfBytes(request.PdfOptions, token),
-                OfficeInvoiceWorkflowOperation.RenderHybridPdf => pdf!.ToPdfBytes(request.PdfOptions, token),
+                OfficeInvoiceWorkflowOperation.RenderPresentationPdf => RenderPdf(pdf!, request.PdfOptions, embedInvoiceXml: false, token),
+                OfficeInvoiceWorkflowOperation.RenderHybridPdf => RenderPdf(pdf!, request.PdfOptions, embedInvoiceXml: true, token),
                 _ => throw new InvalidOperationException("Unsupported invoice workflow operation.")
             };
             token.ThrowIfCancellationRequested();
@@ -106,6 +106,13 @@ public static partial class OfficeInvoiceBufferWorkflow {
             new(request, hash, succeeded, source, model, diagnostics.ToList(),
                 standards,
                  output, outputXml);
+    }
+
+    private static byte[] RenderPdf(PdfInvoiceDocument invoice, OfficeIMO.Pdf.PdfCreateOptions? options, bool embedInvoiceXml,
+        CancellationToken token) {
+        using var output = new MemoryStream();
+        invoice.SaveAsPdf(output, options, embedInvoiceXml, token);
+        return output.ToArray();
     }
 
     private sealed class OperationDiagnostics {
@@ -127,5 +134,5 @@ public static partial class OfficeInvoiceBufferWorkflow {
             if (_omitted != 0) result.Add(new InvoiceDiagnostic("INV-WORKFLOW-DIAGNOSTICS-LIMIT", _omitted + " additional findings were omitted; the summary retains their highest severity.", "Diagnostics", _omittedSeverity));
             return result.AsReadOnly();
         }
-    }
+}
 }

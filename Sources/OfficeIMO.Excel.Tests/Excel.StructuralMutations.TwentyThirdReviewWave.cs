@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests
                     part => part.RelationshipType.Contains("richValueRel", StringComparison.Ordinal));
             }
             Assert.Empty(sheet.GetInCellImages());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         private static void SeedPivotCacheRecords(SpreadsheetDocument package) {

@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
                 var sheet = loaded.Sheets[0];
                 Assert.Empty(sheet.Table("Records").RowsAs<EmptyTableRecord>());
                 Assert.Empty(sheet.TableToDataTable("Records").Rows.Cast<DataRow>());
-                Assert.Empty(loaded.ValidateOpenXml());
+                Assert.Empty(loaded.ValidateDocument());
             }
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document.Sheets[0];

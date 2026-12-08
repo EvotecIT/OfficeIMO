@@ -19,7 +19,7 @@ public sealed class ExcelFutureFunctionStorageTests {
         original.Position = 0;
         using var reopened = ExcelDocument.Load(original);
         Verify(reopened.Sheets[0], edited: false);
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
         reopened.Sheets[0].Cell(2, 2).Value(50d);
         Assert.Equal(count, reopened.Calculate());
         Verify(reopened.Sheets[0], edited: true);
@@ -27,7 +27,7 @@ public sealed class ExcelFutureFunctionStorageTests {
         changed.Position = 0;
         using var final = ExcelDocument.Load(changed);
         Verify(final.Sheets[0], edited: true);
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
 
         void Verify(ExcelSheet sheet, bool edited) {
             foreach (JsonElement cell in manifest.RootElement.GetProperty("cells").EnumerateArray()) {
@@ -124,7 +124,7 @@ public sealed class ExcelFutureFunctionStorageTests {
         }
         saved.Position = 0;
         using var final = ExcelDocument.Load(saved);
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
         for (int index = 0; index < cases.Length; index++) {
             Assert.True(final.Sheets[0].TryGetCachedFormulaValue(index + firstFormulaRow, 5, out string? value));
             Assert.Equal(cases[index].Item3, value);
@@ -192,7 +192,7 @@ public sealed class ExcelFutureFunctionStorageTests {
         VerifyStoredFormulas(output);
         output.Position = 0;
         using var reopened = ExcelDocument.Load(output);
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
         for (int index = 0; index < cases.Length; index++)
             Assert.Equal(cases[index].Stored, reopened.Sheets[0].GetFormulaText(firstFormulaRow + index, 2));
         using var saved = new MemoryStream(); reopened.Save(saved);
@@ -257,7 +257,7 @@ public sealed class ExcelFutureFunctionStorageTests {
         using var output = new MemoryStream(); document.Save(output); output.Position = 0;
         using var reopened = ExcelDocument.Load(output);
         Assert.Equal(stored, reopened.Sheets[0].GetFormulaText(1, 1));
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
 
         void Set(string formula) {
             if (dynamic) sheet.SetDynamicArrayFormula("A1", formula);
@@ -278,6 +278,6 @@ public sealed class ExcelFutureFunctionStorageTests {
         using var output = new MemoryStream(); document.Save(output); output.Position = 0;
         using var reopened = ExcelDocument.Load(output);
         Assert.Equal(stored, reopened.Sheets[0].GetFormulaText(1, 4));
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 }

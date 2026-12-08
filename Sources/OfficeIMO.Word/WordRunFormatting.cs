@@ -160,8 +160,8 @@ internal static partial class WordRunFormatting {
             Attribute(shading, "themeTint"),
             Attribute(shading, "themeShade"),
             colorScheme);
-        return OfficeColor.TryParseHex(resolvedThemeForeground, out foreground)
-            || OfficeColor.TryParseHex(Attribute(shading, "color"), out foreground);
+        return OfficeColor.TryParse(resolvedThemeForeground, OfficeColorSyntax.Hex, out foreground)
+            || OfficeColor.TryParse(Attribute(shading, "color"), OfficeColorSyntax.Hex, out foreground);
     }
 
     private static bool TryResolveShadingBackground(OfficeXmlNode shading, OfficeXmlNode colorScheme, out OfficeColor background) {
@@ -170,11 +170,11 @@ internal static partial class WordRunFormatting {
             Attribute(shading, "themeFillTint"),
             Attribute(shading, "themeFillShade"),
             colorScheme);
-        if (OfficeColor.TryParseHex(resolvedThemeBackground, out background)) {
+        if (OfficeColor.TryParse(resolvedThemeBackground, OfficeColorSyntax.Hex, out background)) {
             return true;
         }
 
-        return OfficeColor.TryParseHex(Attribute(shading, "fill"), out background);
+        return OfficeColor.TryParse(Attribute(shading, "fill"), OfficeColorSyntax.Hex, out background);
     }
 
     private static double ResolveShadingPatternForegroundRatio(string pattern) {

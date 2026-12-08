@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             using var reopened = ExcelDocument.Load(saved);
             Assert.Equal(formula, reopened.Sheets[0].GetFormulaText(1, 1));
             Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Theory]

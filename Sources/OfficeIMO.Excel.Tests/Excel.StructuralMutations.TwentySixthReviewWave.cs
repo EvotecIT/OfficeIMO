@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
 
             sheet.Cell(1, 1).Value("rollback-only");
             sheet.Cell(1, 2).Value(new DateTime(2026, 8, 2));
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
 
             using var stream = new MemoryStream();
             document.Save(stream);
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts);
             Assert.Empty(document.GetQueryBackedTables());
             Assert.Null(document.SdkWorkbookPart().ConnectionsPart);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             Assert.True(document.SdkWorkbookPart().ConnectionsPart == null
                 || !document.SdkWorkbookPart().ConnectionsPart.Connections!.Elements<Connection>()
                     .Any(connection => connection.Id?.Value == query.ConnectionId));
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<Filters>()!.Blank!.Value);
             Assert.Equal(1d, tableFilter.Elements<FilterColumn>().Single(column => column.ColumnId?.Value == 1U)
                 .GetFirstChild<Top10>()!.Val!.Value);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("A1:A1", sheet.GetTableRange(query.TableName));
             Assert.Equal("Value", sheet.Cell(1, 1).GetValue<string>());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]
@@ -191,12 +191,12 @@ namespace OfficeIMO.Tests {
             Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
             Assert.Equal("A", document[dataRange.SheetName]
                 .Cell(dataRange.CategoryStartRow, dataRange.CategoryStartColumn).GetValue<string>());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
 
             // Saving the snapshot re-reads the drawing, so take the wrapper again.
             Assert.Single(sheet.ModernCharts).Remove();
             Assert.Null(sheet.SdkWorksheetPart().DrawingsPart);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
     }
 }

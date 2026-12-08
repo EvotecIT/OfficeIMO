@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests {
                 var inspected = Assert.Single(sheet.InspectFormulas().Formulas);
                 Assert.True(inspected.Array?.IsDynamic);
                 Assert.Equal("G1:G1", inspected.Array.Range);
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
                 "Authored dynamic-array metadata must open and spill in desktop Excel.",
@@ -57,8 +57,8 @@ namespace OfficeIMO.Tests {
                 Assert.False(sheet.TryGetCellText(4, 8, out _));
                 Assert.False(sheet.TryGetCellText(2, 8, out _));
                 Assert.Equal("G1:H1", Assert.Single(sheet.InspectFormulas().Formulas, f => f.Array?.IsDynamic == true).Array!.Range);
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
             using (var reopened = ExcelDocument.Load(path)) {
                 var sheet = reopened["Data"];
@@ -89,8 +89,8 @@ namespace OfficeIMO.Tests {
             Assert.True(sheet.TryGetCellText(2, 8, out var recovered));
             Assert.Equal("4", recovered);
             Assert.Equal("G1:H2", Assert.Single(sheet.InspectFormulas().Formulas, f => f.Array?.IsDynamic == true).Array!.Range);
-            document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-            Assert.Empty(document.ValidateOpenXml());
+            document.Save(new ExcelSaveOptions { Validate = true });
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -114,8 +114,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(expected, actual);
                 }
                 Assert.False(document["Shrunk"].TryGetCellText(2, 8, out _));
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
             using (var reopened = ExcelDocument.Load(path)) {
                 Assert.True(reopened["Blocked"].TryGetCachedFormulaValue(1, 7, out var blocked));
@@ -227,8 +227,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("#SPILL!", error);
                 Assert.True(sheet.TryGetCellText(2, 8, out var retained));
                 Assert.Equal("99", retained);
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
                 "A changed spill child must remain an intact blocker in desktop Excel.",
@@ -274,8 +274,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("1", anchor);
                 Assert.False(sheet.TryGetCellText(2, 8, out _));
                 Assert.Equal("G1:H1", Assert.Single(sheet.InspectFormulas().Formulas).Array!.Range);
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
                 "An unchanged loaded spill must shrink without retaining old child values.",
@@ -353,8 +353,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.TryGetCellText(1, 8, out var value));
                 Assert.Equal("2", value);
                 Assert.False(sheet.TryGetCellText(2, 8, out _));
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -382,8 +382,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("2", value);
                     Assert.False(sheet.TryGetCellText(row + 1, 8, out _));
                 }
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -401,8 +401,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.TryGetCellText(1, 8, out var retained));
                 Assert.Equal("2", retained);
                 Assert.False(sheet.TryGetCellText(2, 8, out _));
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
                 "An Excel-produced dynamic spill must shrink safely after loading.",
@@ -465,8 +465,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("beta", first);
                 Assert.True(sheet.TryGetCellText(2, 7, out var second));
                 Assert.Equal("gamma", second);
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -573,8 +573,8 @@ namespace OfficeIMO.Tests {
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(2,2)");
                 sheet.Cell(1, 9).Formula("G1");
                 document.RecalculateSupportedFormulas();
-                document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
-                Assert.Empty(document.ValidateOpenXml());
+                document.Save(new ExcelSaveOptions { Validate = true });
+                Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
                 "Authored blocked dynamic arrays must remain native Excel spill errors.",
@@ -586,7 +586,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.TryGetCellText(1, 7, out var text));
                 Assert.Equal("7", text);
                 Assert.DoesNotContain(sheet.InspectFormulas().Formulas, f => f.Array?.IsDynamic == true);
-                reopened.Save(new ExcelSaveOptions { ValidateOpenXml = true });
+                reopened.Save(new ExcelSaveOptions { Validate = true });
             }
         }
 

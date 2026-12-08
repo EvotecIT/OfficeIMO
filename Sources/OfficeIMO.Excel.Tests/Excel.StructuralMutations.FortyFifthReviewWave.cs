@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
                 ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                     .Where(cell => cell.Reference is "A1" or "B1"),
                 cell => Assert.Null(cell.ValueMetadataIndex));
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Theory]
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "Owner", "Spill" }, images.Select(i => i.AltText));
             Assert.All(images, image => Assert.Equal(TinyPng, image.Bytes));
             Assert.Empty(reopened.Sheets[0].GetFormulaCells());
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Fact]
@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<OperationCanceledException>(() =>
                 ExcelDocument.ThrowIfOpenXmlValidationFails(
                     path,
-                    new ExcelSaveOptions { ValidateOpenXml = true },
+                    new ExcelSaveOptions { Validate = true },
                     cancellation.Token));
         }
 
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(table.AutoFilter!.Elements<FilterColumn>());
                 Assert.Null(worksheetPart.Worksheet.GetFirstChild<AutoFilter>());
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

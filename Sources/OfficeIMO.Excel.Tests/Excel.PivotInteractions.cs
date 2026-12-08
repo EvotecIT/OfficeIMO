@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(1, snapshot.TimelineBindingMetadataPartCount);
                 Assert.True(snapshot.HasSlicerBindingMetadata);
                 Assert.True(snapshot.HasTimelineBindingMetadata);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
 
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false))

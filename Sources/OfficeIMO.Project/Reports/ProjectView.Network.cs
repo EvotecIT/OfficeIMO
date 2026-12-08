@@ -61,7 +61,7 @@ public sealed partial class ProjectView {
             for (int i = 0; i < count; i++) {
                 var row = Rows[offset + i];
                 double x = Layout.Margin + i % columns * cell, y = tops[i / columns], height = rowHeights[rowOffset + i / columns] - 20;
-                Rect(drawing, x, y, cell - 16, height, OfficeColor.ParseHex("#EFF4F8"));
+                Rect(drawing, x, y, cell - 16, height, OfficeColor.Parse("#EFF4F8"));
                 Rect(drawing, x, y, 4, height, row.IsSummary ? Ink : row.IsCritical ? Critical : Accent);
                 Text(drawing, row.Uid + "  " + row.Name, x + 10, y + 10, cell - 36, titleHeights[offset + i], 11, Ink, true, true);
                 double dateY = y + 16 + titleHeights[offset + i];

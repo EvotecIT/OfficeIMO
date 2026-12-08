@@ -16,7 +16,7 @@ namespace OfficeIMO.Word {
         public OfficeIMO.OfficeColor? Color {
             get {
                 string? value = _document.SettingsDocumentRoot.WChild("background").WAttr("color");
-                return value != null && OfficeIMO.OfficeColor.TryParseHex(value, out OfficeIMO.OfficeColor color) ? color : null;
+                return value != null && OfficeIMO.OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out OfficeIMO.OfficeColor color) ? color : null;
             }
             set => _document.Settings.BackgroundColor = value;
         }

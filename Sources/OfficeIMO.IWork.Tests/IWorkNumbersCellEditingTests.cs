@@ -32,7 +32,7 @@ public sealed class IWorkNumbersCellEditingTests {
         Assert.Contains(converted.Report.Diagnostics, item => item.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED");
         using var stream = new MemoryStream(); converted.Value.Save(stream); stream.Position = 0;
         using var reopened = ExcelDocument.Load(stream);
-        Assert.Equal(3, reopened.Sheets.Count); Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Equal(3, reopened.Sheets.Count); Assert.Empty(reopened.ValidateDocument());
         Assert.Equal(42.125, reopened.Sheets[0].Cell(2, 2).GetValue<double>());
         Assert.False(reopened.Sheets[0].Cell(2, 3).GetValue<bool>());
         Assert.Equal(123.75, reopened.Sheets[1].Cell(1, 2).GetValue<double>());

@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.DocumentValidationErrors);
+                Assert.Empty(document.ValidateDocument());
                 Assert.Equal("A1:B3", document.GetSheet("Copy").GetTableRange("SalesTable2"));
             }
 
@@ -242,7 +242,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(targetPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.DocumentValidationErrors);
+                Assert.Empty(document.ValidateDocument());
                 Assert.Equal("A1:B3", document.GetSheet("Imported").GetTableRange("SourceSales"));
             }
 

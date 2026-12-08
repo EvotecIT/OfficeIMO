@@ -57,7 +57,7 @@ public static class EmailMessageReader {
         if (data.Store != null) {
             EmailStoreSession store = data.Store;
             string? folderId = ResolveFolder(store, query.Folder);
-            EmailStoreSearchReport report = store.SearchWithReport(query.ToStoreQuery(folderId), token);
+            EmailStoreSearchReport report = store.Search(query.ToStoreQuery(folderId), token);
             foreach (EmailStoreSearchResult match in report.Results) {
                 token.ThrowIfCancellationRequested();
                 EmailStoreItem item = store.ReadItem(match.Reference, new EmailStoreItemReadOptions(

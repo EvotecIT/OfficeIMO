@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(total, reopened.GetSheet("Source").GetPivotData("FilteredPivot", "Metric").Value);
         }
 
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(50d, grouped.GetPivotData("ValuePivot", "Metric").Value);
                 var error = Assert.Throws<NotSupportedException>(() => grouped.MaterializePivotTable("ValuePivot"));
                 Assert.Contains("tied cutoff", error.Message, StringComparison.OrdinalIgnoreCase);
-                Assert.Empty(imported.ValidateOpenXml());
+                Assert.Empty(imported.ValidateDocument());
             }
 
             using var authored = ExcelDocument.Create();
@@ -187,7 +187,7 @@ namespace OfficeIMO.Tests
 
             var authoredError = Assert.Throws<NotSupportedException>(() => source.MaterializePivotTable("ValuePivot"));
             Assert.Contains("tied cutoff", authoredError.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Empty(authored.ValidateOpenXml());
+            Assert.Empty(authored.ValidateDocument());
         }
 
         [Theory]
@@ -305,7 +305,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(total, reopened.GetSheet("Source").GetPivotData("FilteredPivot", "Metric").Value);
         }
 
@@ -388,7 +388,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(total, reopened.GetSheet("Source").GetPivotData("FilteredPivot", "Metric").Value);
         }
 

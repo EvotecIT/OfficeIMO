@@ -277,7 +277,7 @@ public sealed class ExcelChartPlotSemanticsTests {
         });
         chart = Assert.Single(edited.Sheets[0].Charts);
 
-        string svg = System.Text.Encoding.UTF8.GetString(chart.ToImage(OfficeImageExportFormat.Svg).Bytes);
+        string svg = System.Text.Encoding.UTF8.GetString(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
 
         // March (160) keeps its own +90 once February's row is hidden, so the value axis reaches 250.
         double largest = System.Text.RegularExpressions.Regex.Matches(svg, ">([0-9]+)<").Cast<System.Text.RegularExpressions.Match>()

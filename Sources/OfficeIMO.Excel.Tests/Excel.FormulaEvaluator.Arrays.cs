@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(declaredFormulaCount, document.Calculate());
                 Assert.All(document.InspectFormulas().Formulas, formula => Assert.True(formula.IsSupportedByOfficeIMO));
                 document.Save();
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
             using var reopened = ExcelDocumentReader.Open(path);
             foreach (var item in expected) {

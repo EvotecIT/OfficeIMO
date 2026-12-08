@@ -42,12 +42,13 @@ Both scanning and returned results are bounded:
 ```csharp
 using EmailStoreSession session = EmailStoreSession.Open("mailbox.ost");
 
-foreach (EmailStoreSearchResult match in session.Search(new EmailStoreQuery(
+EmailStoreSearchReport report = session.Search(new EmailStoreQuery(
     folderId: session.Folders.Single(folder => folder.Name == "Inbox").Id,
     subjectContains: "quarterly report",
     since: DateTimeOffset.UtcNow.AddYears(-1),
     maxItemsScanned: 250_000,
-    maxResults: 100))) {
+    maxResults: 100));
+foreach (EmailStoreSearchResult match in report.Results) {
     Console.WriteLine($"{match.Summary.ReceivedAt:u} {match.Summary.Subject}");
 
     EmailStoreItem item = session.ReadItem(match.Reference);

@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             using var reopened = ExcelDocument.Load(saved);
             Assert.Equal(formula, reopened.Sheets[0].GetFormulaText(1, 1));
             Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetValue<double>(), 12);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Theory]
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved);
             Assert.Equal(expected, Assert.Single(reopened.InspectFormulas().Formulas).CachedValue);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Theory]

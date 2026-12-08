@@ -16,7 +16,6 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(filePath)) {
                 var errors = document.ValidateDocument();
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
-                Assert.True(document.DocumentIsValid);
             }
         }
 
@@ -70,7 +69,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(broken.ValidateDocument(), error => error.Id == "table-columns"
                 && error.PartUri == partUri && error.Path == "/table/tableColumns");
-            Assert.False(broken.DocumentIsValid);
         }
 
         [Fact]

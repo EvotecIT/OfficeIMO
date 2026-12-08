@@ -460,8 +460,8 @@ public abstract partial class OdfDocument {
         } else {
             return false;
         }
-        OfficeColor foregroundColor = OfficeColor.ParseHex(foreground.ToString());
-        OfficeColor backgroundColor = OfficeColor.ParseHex(background.ToString());
+        OfficeColor foregroundColor = OfficeColor.Parse(foreground.ToString(), OfficeColorSyntax.Hex);
+        OfficeColor backgroundColor = OfficeColor.Parse(background.ToString(), OfficeColorSyntax.Hex);
         ratio = OfficeColorContrast.ContrastRatio(foregroundColor, backgroundColor);
         evidence = "Effective OpenDocument foreground " + foreground + " against background " + background;
         return true;

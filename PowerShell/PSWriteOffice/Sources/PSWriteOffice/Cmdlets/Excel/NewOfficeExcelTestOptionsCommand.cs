@@ -42,6 +42,6 @@ public sealed class NewOfficeExcelTestOptionsCommand : PSCmdlet {
     public SwitchParameter IncludeRepairHints { get; set; }
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => WriteObject(new ExcelTestOptions { Doctor = new ExcelWorkbookDoctorOptions { ValidateOpenXml = !NoOpenXmlValidation }, Capability = Capability, IncludeFeatures = IncludeFeatures, IncludeRepairHints = IncludeRepairHints });
+    protected override void ProcessRecord() => WriteObject(new ExcelTestOptions { Doctor = new ExcelWorkbookDoctorOptions { CheckStructure = !NoOpenXmlValidation }, Capability = Capability, IncludeFeatures = IncludeFeatures, IncludeRepairHints = IncludeRepairHints });
 
 }

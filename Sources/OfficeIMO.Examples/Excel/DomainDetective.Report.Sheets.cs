@@ -123,7 +123,7 @@ namespace OfficeIMO.Examples.Excel
                 await idx.PageSetup.Header.Left.SetImageFromUrlAsync(logoUrl, width: OfficeLength.Points(96), height: OfficeLength.Points(32));
             }
 
-            var errors = doc.ValidateOpenXml();
+            var errors = doc.ValidateDocument();
             if (errors.Count > 0)
                 Console.WriteLine($"[!] OpenXML validation issues: {errors.Count}");
             doc.Save();

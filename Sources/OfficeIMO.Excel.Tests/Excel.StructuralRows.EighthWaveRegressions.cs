@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
                 DataConsolidate consolidate = Assert.Single(snapshot.Worksheet("Summary").Worksheet.Elements<DataConsolidate>());
                 Assert.Null(consolidate.GetFirstChild<DataReferences>());
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
             using (var snapshot = SdkPackageSnapshot.Open(document)) {
                 Assert.Null(snapshot.Worksheet("Data").Worksheet.GetFirstChild<Scenarios>());
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             sheet.DeleteRows(2);
 
             Assert.Null(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<RowBreaks>());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(worksheet.Descendants<X14.SparklineGroup>());
                 Assert.Empty(worksheet.Descendants<X14.SparklineGroups>());
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

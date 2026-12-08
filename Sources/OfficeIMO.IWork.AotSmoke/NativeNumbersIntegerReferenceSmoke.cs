@@ -27,7 +27,7 @@ internal static class NativeNumbersIntegerReferenceSmoke {
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;
         using var final = ExcelDocument.Load(finalBytes);
         Require(final.Sheets[0].Cell(2, 7).GetValue<double>() == 12
-            && final.Sheets[0].Cell(2, 8).GetValue<double>() == 360 && !final.ValidateOpenXml().Any()
+            && final.Sheets[0].Cell(2, 8).GetValue<double>() == 360 && !final.ValidateDocument().Any()
             && Hash(path) == expectedHash, "Final integer reference save or input immutability failed.");
         Console.WriteLine("PASS | native Numbers integer references | " + expectedHash
             + " | numeric ranges, single/absolute/mixed reference arguments, native caches, saved operand edits and incompatible-cache retention");

@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel {
     public sealed class ExcelWorkbookDoctorOptions {
         /// <summary>Gets or sets whether to check workbook package and worksheet structure.</summary>
         /// <remarks>Use <see cref="ExcelDocument.ValidateDocument"/> for structural validation with version-aware markup compatibility.</remarks>
-        public bool ValidateOpenXml { get; set; } = true;
+        public bool CheckStructure { get; set; } = true;
         /// <summary>Gets or sets whether to check duplicate and broken defined names.</summary>
         public bool CheckDefinedNames { get; set; } = true;
         /// <summary>Gets or sets whether to check external and volatile formulas.</summary>
@@ -273,9 +273,9 @@ namespace OfficeIMO.Excel {
             }
 
             var issues = new List<ExcelWorkbookDiagnosticIssue>();
-            if (options.ValidateOpenXml) {
+            if (options.CheckStructure) {
                 foreach (ExcelPackageStructureIssue issue in ValidateCurrentStructure(maximumErrors: 50)) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("OpenXml", ExcelFindingSeverity.Error, issue.Message,
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("Structure", ExcelFindingSeverity.Error, issue.Message,
                         repairAction: "Inspect package XML or save with validation enabled."));
                 }
             }

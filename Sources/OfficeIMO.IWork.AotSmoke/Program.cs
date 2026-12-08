@@ -69,7 +69,7 @@ foreach (var (name, hash) in fixtures) {
             Require(reopened.Calculate() > 0 && sheet.Cell(2, 2).GetValue<double>() == 12,
                 "NativeAOT XLSX recalculation did not follow the edited operand.");
         }
-        Require(!reopened.ValidateOpenXml().Any(), "Saved XLSX failed validation.");
+        Require(!reopened.ValidateDocument().Any(), "Saved XLSX failed validation.");
         Require(result.Report.PreservedRecords.Count > 0, "Numbers lost source evidence.");
     }
     Require(input.CanRead, "Conversion closed the caller-owned stream.");

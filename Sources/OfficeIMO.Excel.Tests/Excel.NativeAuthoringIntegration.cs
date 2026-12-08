@@ -97,7 +97,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
             CreateTable = true, IncludeHeaders = headers, TableStyle = ExcelTableStyle.None, AutoFit = true,
             ColumnFormat = new ExcelColumnFormatPlan().AddFormat("Amount", "0.000"),
             DocumentProperties = new Dictionary<string, object?> { ["Author"] = "Owner", ["Title"] = "Native export", ["Company"] = "Example", ["Created"] = new DateTime(2025, 1, 2, 0, 0, 0, DateTimeKind.Utc) },
-            SaveOptions = new ExcelSaveOptions { ValidateOpenXml = true }
+            SaveOptions = new ExcelSaveOptions { Validate = true }
         };
         ExcelDataSetImportResult result;
         using (var workbook = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
@@ -266,7 +266,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     [Fact]
     public void ExplicitPasswordPolicyUsesTheNativeSaveOwnerAndItsCapturedOptions() {
         using var output = new MemoryStream();
-        var save = new ExcelSaveOptions { Password = "synthetic-writer-password", ValidateOpenXml = true };
+        var save = new ExcelSaveOptions { Password = "synthetic-writer-password", Validate = true };
         using (var workbook = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { SaveOptions = save }, leaveOpen: true)) {
             save.Password = "changed after writer creation";
             using var rows = workbook.BeginTable("Protected");

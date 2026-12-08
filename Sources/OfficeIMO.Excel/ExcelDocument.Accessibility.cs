@@ -499,7 +499,7 @@ namespace OfficeIMO.Excel {
                 string? argb = ExcelThemeColorResolver.Resolve(color, () => ExcelThemeColorResolver.FindColorScheme(_theme.Root), _palette);
                 if (argb == null || argb.Length < 6) return null;
                 string rgb = argb.Substring(argb.Length - 6);
-                return OfficeColor.TryParseHex("#" + rgb, out OfficeColor parsed) ? parsed : null;
+                return OfficeColor.TryParse("#" + rgb, OfficeColorSyntax.Hex, out OfficeColor parsed) ? parsed : null;
             }
         }
     }

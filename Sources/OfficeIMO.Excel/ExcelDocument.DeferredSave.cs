@@ -231,7 +231,7 @@ namespace OfficeIMO.Excel {
             _deferredWorkbook != null
             && (!_customDocumentPropertiesDirty || SourceFormat == ExcelFileFormat.Xlsx)
             && !HasCalculationSaveWork(options)
-            && (options == null || !options.ValidateOpenXml && !options.SafeRepairDefinedNames && !options.SafePreflight
+            && (options == null || !options.Validate && !options.SafeRepairDefinedNames && !options.SafePreflight
                 && !options.DisableFastPackageWriter && options.Format == ExcelFileFormat.Xlsx);
 
         /// <summary>

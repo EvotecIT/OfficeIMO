@@ -171,7 +171,7 @@ namespace OfficeIMO.Examples.Excel
                 {
                     v.FreezeHeaderRow = false;
                     v.NumericColumnDecimals["B"] = 0;
-                    v.DataBars["B"] = OfficeIMO.OfficeColor.ParseHex("5B9BD5");
+                    v.DataBars["B"] = OfficeIMO.OfficeColor.Parse("5B9BD5");
                 }).Range!;
                 s.ApplyColumnSizing(rr, o =>
                 {
@@ -480,7 +480,7 @@ namespace OfficeIMO.Examples.Excel
                         {
                             v.FreezeHeaderRow = false;
                             v.NumericColumnDecimals["B"] = 0;
-                            v.DataBars["B"] = OfficeIMO.OfficeColor.ParseHex("5B9BD5");
+                            v.DataBars["B"] = OfficeIMO.OfficeColor.Parse("5B9BD5");
                         }).Range!;
                         ar.ApplyColumnSizing(rr, o =>
                         {

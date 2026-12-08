@@ -56,7 +56,7 @@ internal static class OfficeDocumentImageRenderer {
                     var charts = selected.Select(sheet => sheet.GetChart(chart)
                         ?? throw new PSArgumentException("Chart '" + chart + "' does not exist on sheet '" + sheet.Name + "'.")).ToArray();
                     OfficeImageExportBatchProcessor.ForEachOrdered(charts, 1,
-                        (item, _, cancellation) => item.ToImage(format, options.Excel, cancellation), results.Add, token, options.Excel);
+                        (item, _, cancellation) => item.ToImage(ChartOptions(options.Excel, format), cancellation), results.Add, token, options.Excel);
                 }
                 break;
             case VisioDocument visio:

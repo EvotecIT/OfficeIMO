@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
                 1,
                 ExcelModernChartType.Treemap);
             Assert.True(document[replacement.DataRange!.SheetName].Hidden);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]

@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Transferred source", image.AltText);
                 Assert.Equal(TinyPng, image.Bytes);
             });
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

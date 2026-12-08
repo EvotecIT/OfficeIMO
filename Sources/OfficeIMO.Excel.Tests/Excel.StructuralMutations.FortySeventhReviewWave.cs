@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests
             Assert.Equal("RenamedResults", tablePart.Table!.Name!.Value);
             Assert.Equal("RenamedResults", tablePart.Table.DisplayName!.Value);
             Assert.Equal("RenamedResults", queryPart.QueryTable!.Name!.Value);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
 
         [Fact]
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests
             Assert.Equal(secondName, second.Name);
             Assert.Equal(first.Name, sheet.GetModernChart("SharedName")!.Name);
             Assert.Equal(2, sheet.ModernCharts.Count());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.StructuralFindings());
         }
     }
 }
