@@ -1,6 +1,6 @@
 # OfficeIMO Word support matrix
 
-Last reviewed: 2026-12-04
+Last reviewed: 2026-12-08
 
 This matrix lists what `OfficeIMO.Word` does with each WordprocessingML capability in `.docx`, `.docm`, `.dotx` and `.dotm` documents. It covers the engine's own package layer; no Open XML SDK or Office installation is involved. A cell reads `Yes` only when a test or a runnable example exercises that operation. The [compatibility matrix](../Sources/OfficeIMO.Word/COMPATIBILITY.md) covers legacy DOC and other source formats, and the [Word guide](officeimo.word-guide.md) shows the APIs with examples.
 
@@ -19,29 +19,30 @@ Columns:
 | --- | --- | --- | --- | --- | --- |
 | Forward-only DOCX writer | Yes | n/a | n/a | n/a | `WordDocument.CreateWriter` supports paragraphs, runs, tables, inline PNG/JPEG, sections, primary text headers and footers, paragraph styles, and single-level lists. See [the writer guide and benchmark](officeimo.word-guide.md#forward-only-docx-writing). |
 | Core properties | Yes | Yes | Yes | Yes | `BuiltinDocumentProperties`. |
-| Extended properties | Partial | Yes | Partial | Yes | `ApplicationProperties`; company, manager and similar fields are writable. Page, word and character counts aren't recalculated on save. |
+| Extended properties | Partial | Yes | Partial | Yes | `ApplicationProperties`; company, manager and similar fields are writable. Word and character counts aren't recalculated on save; `Pages` is updated when `UpdateFields` runs with layout pagination. |
 | Custom properties | Yes | Yes | Yes | Yes | `CustomDocumentProperties` with typed values. |
 | Document variables | Yes | Yes | Yes | Yes | `DocumentVariables`. |
-| Document statistics | n/a | Partial | n/a | n/a | `Statistics` counts words, characters, paragraphs, tables and images from the content. `Pages` comes from the saved extended properties, so it is empty or stale for new and edited documents; use `NUMPAGES` with layout pagination for a real page count. |
+| Document statistics | n/a | Yes | n/a | n/a | `Statistics` counts words, characters, paragraphs, tables and images from the content. `Pages` returns the page count of the last `UpdateFields` run with a layout pagination provider (`OfficeIMO.Word.Pdf` supplies one) until the document changes, and writes it to the extended properties; without one it falls back to the saved value. |
 | Compatibility settings | Yes | Yes | Yes | Yes | `Compatibility` exposes the compatibility mode and three layout options; other settings are preserved. |
 | Themes | Yes | Yes | Yes | Yes | `ApplyTheme`, theme colours and fonts. |
 | Templates | Yes | Yes | Yes | Yes | `.dotx` and `.dotm` load and save; `ConvertDotxToDocx`; style import from another document. |
-| Attached template | No | No | Partial | Yes | Removed by `ConvertDotxToDocx` and `RemoveHiddenData`; it can't be set or read. |
-| Building blocks and glossary | No | No | No | Yes | The glossary part is kept; there is no AutoText or Quick Parts API. Built-in cover pages, watermarks and page numbers use the engine's own building blocks. |
+| Attached template | Yes | Yes | Yes | Yes | `Settings.AttachedTemplate` reads, sets and removes the template path; `Settings.LinkStyles` updates styles from it when Word opens the document. `ConvertDotxToDocx` and `RemoveHiddenData` remove it. |
+| Building blocks and glossary | Yes | Yes | Yes | Yes | `BuildingBlocks` lists the glossary document's entries with name, gallery, category and description; `Add` stores paragraphs, tables and pictures as an AutoText or Quick Parts entry, `InsertAfter` places a copy in the document, and `Remove` deletes it. |
 | Strict Open XML | n/a | Yes | Yes | Partial | Strict documents load and edit; they are saved in the Transitional form. |
+| Package parts | Yes | Yes | Partial | Yes | `PackageParts` lists every part with its content type and relationships, reads its bytes or XML, and adds a part with a relationship and content type. Parts the object model doesn't edit can be replaced; the main document, headers, footers, notes, comments and charts are edited through their APIs instead. |
 
 ## Styles and formatting
 
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Paragraph, character and table styles | Yes | Yes | Yes | Yes | Built-in style library, `Styles.AddParagraphStyle`, `AddCharacterStyle`, `AddTableStyle`, `Remove` (dependants are rebased), `Import` with conflict modes. Localized built-in style names resolve. |
-| Style inheritance | Partial | Partial | Yes | Yes | `BasedOnStyleId`, `NextStyleId` and `LinkedStyleId` are exposed. There is no public API for the resolved, effective formatting of a paragraph or run. |
+| Style inheritance | Yes | Yes | Yes | Yes | `BasedOnStyleId`, `NextStyleId` and `LinkedStyleId` are exposed. `WordParagraph.EffectiveFormatting` resolves direct formatting, the paragraph and character style chains, table styles, document defaults and theme fonts with the resolver the PDF and HTML converters use. |
 | Latent styles | No | No | No | Yes | Kept in the styles part; not addressable. |
 | Run formatting | Yes | Yes | Yes | Yes | Fonts per script, size, colour, theme colour, highlight, shading, bold, italic, underline styles, single and double strikethrough, caps, small caps, superscript, subscript, spacing, scale, kerning, hidden text, emboss, shadow, outline and language. |
 | Paragraph formatting | Yes | Yes | Yes | Yes | Alignment, indentation, spacing and line rules, keep with next, keep lines together, widow control, page break before, borders, shading, tab stops and right-to-left paragraphs. |
 | Proofing | Partial | Partial | Partial | Yes | `DoNotCheckSpellingOrGrammar` on runs; document-level proofing state isn't exposed. |
 | East Asian typography | Partial | Partial | Partial | Yes | East Asian fonts and character spacing control. East Asian layout, ruby and line-breaking rules aren't exposed. |
-| Hyphenation | No | No | No | Yes | Automatic hyphenation and hyphenation zone settings are kept but not exposed. |
+| Hyphenation | Yes | Yes | Yes | Yes | `Settings.AutoHyphenation`, `HyphenationZone`, `ConsecutiveHyphenLimit` and `DoNotHyphenateCaps`. |
 
 ## Lists
 
@@ -64,8 +65,8 @@ Columns:
 | Page borders | Yes | Yes | Yes | Yes | Built-in and custom borders per section. |
 | Page background | Yes | Yes | Yes | Yes | Colour or image through `Background`. |
 | Watermarks | Yes | Yes | Yes | Yes | Text and image watermarks; read, recolour and remove. |
-| Line numbering | No | No | No | Yes | Kept unchanged; no API. |
-| Vertical alignment of a section | No | No | No | Yes | Kept unchanged; no API. |
+| Line numbering | Yes | Yes | Yes | Yes | `WordSection.LineNumbering`: count by, start, distance from text and restart mode; `Enabled = false` removes it. |
+| Vertical alignment of a section | Yes | Yes | Yes | Yes | `WordSection.VerticalAlignment`: top, center, justified or bottom. |
 | Cover pages | Yes | Partial | Partial | Yes | Built-in cover page designs with bound document properties. |
 
 ## Headers, footers and page numbers
@@ -73,7 +74,7 @@ Columns:
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Default, first and even headers and footers | Yes | Yes | Yes | Yes | `AddHeadersAndFooters`, `DifferentFirstPage`, `DifferentOddAndEvenPages`; per section, with removal of individual parts. |
-| Link to previous | Partial | No | No | Yes | A section without its own header inherits the previous one, and splitting a document materializes inherited headers. The link can't be read or changed. |
+| Link to previous | Yes | Yes | Yes | Yes | `PageSetup.IsHeaderLinkedToPrevious`, `LinkHeaderToPrevious` and the footer equivalents, per header and footer type. Unlinking copies the inherited header or footer into the section's own part; linking removes the section's part when nothing else uses it. |
 | Page numbers | Yes | Yes | Yes | Yes | `AddPageNumber` styles, restart per section and number formats (Arabic, Roman, letters, custom). |
 
 ## Fields and references
@@ -111,10 +112,10 @@ Columns:
 | Floating pictures and wrapping | Yes | Yes | Yes | Yes | All wrapping styles, position, behind and in front of text. |
 | Crop, alt text and title | Yes | Yes | Yes | Yes | Crop by ratio or physical units; `AltText`, `Title`. |
 | Extract pictures | n/a | Yes | n/a | n/a | `ToBytes`, `ToStream`, `Save`. |
-| Replace picture content | No | n/a | No | n/a | A picture has to be removed and added again. Picture content controls do accept new images. |
+| Replace picture content | Yes | n/a | Yes | n/a | `WordImage.ReplaceImage` swaps the image bytes, including SVG with a PNG fallback, and keeps the size, position, wrapping, crop and alt text. The old image part is removed when nothing else uses it. |
 | Shapes and groups | Yes | Yes | Yes | Yes | `AddShape`, `AddShapeDrawing`, `Shapes`, shape groups. |
 | Text boxes | Yes | Yes | Yes | Yes | DrawingML and VML text boxes with autofit options. |
-| WordArt | No | Partial | No | Yes | Kept unchanged and drawn in PDF export; not authored. |
+| WordArt | Yes | Partial | Yes | Yes | `AddWordArt` writes a borderless text box with text fill, outline, shadow, font and a preset warp; `WordTextBox.TextWarp` reads and changes the warp. Run text effects of existing WordArt are kept and drawn in PDF export but not exposed as typed properties. |
 | Charts | Yes | Yes | Yes | Yes | Bar, column, line, area, pie, doughnut, scatter, bubble, radar, the 3-D bar, line, area and pie variants, and combo charts. Loaded charts accept new data, series values and names. Stock, surface and the newer chart types (waterfall, histogram, treemap and others) aren't authored. |
 | SmartArt | Partial | Yes | Partial | Yes | Six layouts (basic process, hierarchy, cycle, picture organization chart, continuous block process and a custom layout), with node insertion, removal and text edits. |
 | Equations | Yes | Yes | Yes | Yes | `AddEquation` and the shared math model, including LaTeX and MathML input. |
@@ -126,7 +127,7 @@ Columns:
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Footnotes and endnotes | Yes | Yes | Yes | Yes | `AddFootNote`, `AddEndNote`, numbering and placement properties. |
-| Comments | Yes | Yes | Yes | Yes | `AddComment`, replies, threads, resolved state, `Remove`, `RemoveAllComments`. Comment authors aren't written to the people part. PDF export draws comments in Word's markup pane. |
+| Comments | Yes | Yes | Yes | Yes | `AddComment`, replies, threads, resolved state, `Remove`, `RemoveAllComments`. Comment authors are written to the people part; `SetCommentAuthor` records a directory identity and `CommentAuthors` lists them. PDF export draws comments in Word's markup pane. |
 | Reading tracked changes | n/a | Yes | n/a | Yes | `InspectReview`, `GetRevisionsByAuthor`, `WordRevisionInfo`. |
 | Accepting and rejecting changes | n/a | n/a | Yes | Yes | All changes, or filtered by author, type, date, ID or paragraph. |
 | Recording tracked changes | Partial | Yes | n/a | Yes | `AddInsertedText` and `AddDeletedText` write insertions and deletions; document comparison produces a full redline. Setting `TrackChanges` turns tracking on for people editing in Word but doesn't record changes made through the API. Formatting changes aren't recorded. |

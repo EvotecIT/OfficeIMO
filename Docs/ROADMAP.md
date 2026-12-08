@@ -723,20 +723,12 @@ These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel]
 ### Word
 
 - [ ] Record edits made through the API as tracked changes while `TrackChanges` is on: inserted and deleted text, paragraph insertion and removal, and run and paragraph formatting changes, with author and date. Today only `AddInsertedText` and `AddDeletedText` write revisions.
-- [ ] Replace the image of an existing picture in place, keeping its size, position, wrapping, crop and alt text, as picture content controls already allow.
-- [ ] Read and change whether a section's headers and footers are linked to the previous section, per header and footer type, materializing or removing the section's own parts.
 - [ ] Evaluate `IF` fields in field update and mail merge, and `NEXT`, `NEXTIF` and `SKIPIF` in record merges, instead of only reporting them.
 - [ ] Create content controls bound to custom XML parts: add and edit the custom XML part, set the XPath and namespace mapping, and keep the bound value and the control in step on save.
 - [ ] Complete document protection: SHA-512 password hashing, a restriction that keeps its type when the password changes, restrictions without a password, and editable regions for everyone or named editors.
 - [ ] Read and fill legacy text, check box and drop-down form fields, including their default values, formatting and protection behaviour.
-- [ ] Expose the effective formatting of a paragraph and run, resolved through direct formatting, styles, document defaults and the theme, using the resolver the PDF and HTML converters already share.
-- [ ] Add typed section settings for line numbering and vertical alignment, and document settings for automatic hyphenation and hyphenation zone.
 - [ ] Insert captions for tables, pictures and equations with a single call that writes the label, `SEQ` field and optional chapter numbering.
-- [ ] Write comment authors to the people part so that Word shows the same identity and presence information as for comments it created.
 - [ ] Author bubble, stock and surface charts and the newer chart types (waterfall, histogram, Pareto, box and whisker, treemap, sunburst, funnel), matching what `OfficeIMO.Excel` already writes.
-- [ ] Calculate `Statistics.Pages` from the layout engine when it's available, instead of returning the value saved in the extended properties.
-- [ ] Add an API for the glossary document (building blocks and AutoText entries) and for the attached template path.
-- [ ] Author WordArt text effects.
 
 ### Excel
 
