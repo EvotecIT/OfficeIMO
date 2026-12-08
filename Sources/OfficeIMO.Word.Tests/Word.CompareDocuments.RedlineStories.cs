@@ -738,6 +738,54 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineGivesASectionNamingAnEarlierSectionsHeaderItsOwnSourceHeader() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_explicit_shared_header_source.docx");
+            CreateThreeSectionHeaderDocument(sourcePath, "Alpha header", "Beta header", "Beta header");
+
+            // The second section names the first section's header part itself, rather than inheriting it.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_explicit_shared_header_target.docx");
+            CreateThreeSectionHeaderDocument(targetPath, "Xray header", "Unused header", "Beta header");
+            using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
+                MainDocumentPart main = target.MainDocumentPart!;
+                List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();
+                HeaderReference first = sections[0].Elements<HeaderReference>().Single();
+                HeaderReference second = sections[1].Elements<HeaderReference>().Single();
+                HeaderPart unused = (HeaderPart)main.GetPartById(second.Id!.Value!);
+                second.Id = first.Id!.Value;
+                main.DeletePart(unused);
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_explicit_shared_header_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal("Alpha header", SectionHeaderPart(rejected, 0).Header!.InnerText);
+                Assert.Equal("Beta header", SectionHeaderPart(rejected, 1).Header!.InnerText);
+                Assert.Equal("Beta header", SectionHeaderPart(rejected, 2).Header!.InnerText);
+            }
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Equal("Xray header", SectionHeaderPart(accepted, 0).Header!.InnerText);
+                Assert.Equal("Xray header", SectionHeaderPart(accepted, 1).Header!.InnerText);
+                Assert.Equal("Beta header", SectionHeaderPart(accepted, 2).Header!.InnerText);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        private static void CreateThreeSectionHeaderDocument(string path, string first, string second, string third) {
+            using WordDocument document = WordDocument.Create(path);
+            document.AddParagraph("First section body");
+            document.PageSetup.Header!.AddParagraph(first);
+            WordSection secondSection = document.AddSection();
+            secondSection.AddParagraph("Second section body");
+            secondSection.PageSetup.Header!.AddParagraph(second);
+            WordSection thirdSection = document.AddSection();
+            thirdSection.AddParagraph("Third section body");
+            thirdSection.PageSetup.Header!.AddParagraph(third);
+            document.Save();
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();

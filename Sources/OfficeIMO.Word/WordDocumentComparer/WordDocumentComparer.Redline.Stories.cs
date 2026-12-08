@@ -274,8 +274,16 @@ namespace OfficeIMO.Word {
                     return false;
                 }
 
-                // The section shows an earlier section's part, whose revisions are for another source story.
-                if (targetOwn != null) return false;
+                if (targetOwn != null) {
+                    // The section names a part the comparison read with another source story. Once that part holds
+                    // revisions for that story, this section gets a story of its own, so rejecting gives its own source.
+                    bool revised = _targetOriginals.TryGetValue(target, out OfficeXmlNode ownOriginal) &&
+                        !HaveSameMarkup(target.RootNamed(W, kind.RootName), ownOriginal);
+                    if (!revised) return false;
+                    AddRunningStory(kind, targetSection, type, source, target);
+                    written = (source, target);
+                    return true;
+                }
                 if (IsWritten(written, source, target)) return true;
                 // A story is added only for the deletion or insertion findings the caller kept and tracks.
                 if (sourceKey != null ? !_trackedDeletedParts.Contains(sourceKey) : !_trackedInsertedParts.Contains(targetKey)) return false;
@@ -316,8 +324,14 @@ namespace OfficeIMO.Word {
                 AddStoryReference(kind, section, type, id);
             }
 
-            /// <summary>Makes a section reference the header or footer part with relationship <paramref name="id"/> for one type.</summary>
+            /// <summary>
+            /// Makes a section reference the header or footer part with relationship <paramref name="id"/> for one type,
+            /// in place of a reference it had for that type.
+            /// </summary>
             private static void AddStoryReference(RunningStoryKind kind, OfficeXmlNode section, string type, string id) {
+                foreach (OfficeXmlNode existing in section.Children(W, kind.ReferenceName).ToList()) {
+                    if (string.Equals(existing.Attribute(W, "type") ?? "default", type, StringComparison.Ordinal)) existing.Remove();
+                }
                 OfficeXmlNode reference = section.CreateElement(W, kind.ReferenceName);
                 reference.SetAttribute(W, "type", type);
                 reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
