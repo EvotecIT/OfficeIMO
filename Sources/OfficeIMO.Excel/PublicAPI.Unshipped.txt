@@ -2255,3 +2255,41 @@ OfficeIMO.Excel.ExcelChartSheet.Name.get -> string!
 OfficeIMO.Excel.ExcelChartSheet.Remove() -> void
 OfficeIMO.Excel.ExcelDocument.ChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSheet!>!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.ChartSheetName(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
+OfficeIMO.Excel.ExcelDocument.ExternalLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelExternalLink!>!
+OfficeIMO.Excel.ExcelDocument.Parts.get -> OfficeIMO.Excel.ExcelPackageParts!
+OfficeIMO.Excel.ExcelExternalLink
+OfficeIMO.Excel.ExcelExternalLink.Break() -> void
+OfficeIMO.Excel.ExcelExternalLink.CachedValues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelExternalLinkCell!>!
+OfficeIMO.Excel.ExcelExternalLink.Index.get -> int
+OfficeIMO.Excel.ExcelExternalLink.Kind.get -> OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelExternalLink.PartUri.get -> string!
+OfficeIMO.Excel.ExcelExternalLink.SheetNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.ExcelExternalLink.Target.get -> string?
+OfficeIMO.Excel.ExcelExternalLink.UpdateCachedValues(OfficeIMO.Excel.ExcelDocument! source) -> void
+OfficeIMO.Excel.ExcelExternalLinkCell
+OfficeIMO.Excel.ExcelExternalLinkCell.IsError.get -> bool
+OfficeIMO.Excel.ExcelExternalLinkCell.Reference.get -> string!
+OfficeIMO.Excel.ExcelExternalLinkCell.SheetName.get -> string!
+OfficeIMO.Excel.ExcelExternalLinkCell.Value.get -> object?
+OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelExternalLinkKind.Dde = 1 -> OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelExternalLinkKind.Ole = 2 -> OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelExternalLinkKind.Workbook = 0 -> OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelPackageParts
+OfficeIMO.Excel.ExcelPackageParts.Add(string? sourceUri, string! relationshipType, string! contentType, byte[]! content, string? uri = null) -> OfficeIMO.Excel.ExcelPackagePartInfo!
+OfficeIMO.Excel.ExcelPackageParts.Add(string? sourceUri, string! relationshipType, string! contentType, string! xml) -> OfficeIMO.Excel.ExcelPackagePartInfo!
+OfficeIMO.Excel.ExcelPackageParts.Contains(string! uri) -> bool
+OfficeIMO.Excel.ExcelPackageParts.GetRelatedParts(string? sourceUri) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelPackagePartInfo!>!
+OfficeIMO.Excel.ExcelPackageParts.GetWorksheetUri(OfficeIMO.Excel.ExcelSheet! sheet) -> string!
+OfficeIMO.Excel.ExcelPackageParts.List() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelPackagePartInfo!>!
+OfficeIMO.Excel.ExcelPackageParts.ReadBytes(string! uri) -> byte[]!
+OfficeIMO.Excel.ExcelPackageParts.ReadXml(string! uri) -> string!
+OfficeIMO.Excel.ExcelPackageParts.Remove(string! uri) -> void
+OfficeIMO.Excel.ExcelPackageParts.Replace(string! uri, byte[]! content) -> void
+OfficeIMO.Excel.ExcelPackageParts.Replace(string! uri, string! xml) -> void
+OfficeIMO.Excel.ExcelPackageParts.WorkbookUri.get -> string!
+OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.get -> bool
+OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.set -> void
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.StrictOpenXml(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorkbookMetadataPart(string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorksheetMetadataPart(OfficeIMO.Excel.ExcelSheet! sheet, string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!

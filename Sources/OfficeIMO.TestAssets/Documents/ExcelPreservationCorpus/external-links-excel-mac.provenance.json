@@ -1,0 +1,9 @@
+{
+  "createdUtc": "2026-12-08",
+  "nativeProducer": "Microsoft Excel for Mac 16.115.2, en-US",
+  "method": "Excel created two source workbooks (LinkSource.xlsx: Prices!A1 Apple, B1 1.25, B2 2.5; LinkRates.xlsx: Rates!B1 0.2) and a report workbook through AppleScript, typed the linking formulas and defined name, and saved the report as XLSX. The absolute source folder in workbook.xml (x15ac:absPath) and in the externalLinkPath alternate URLs was afterwards replaced with /Users/Shared/Links/; no other bytes of any part were changed.",
+  "coverage": "Two external workbook links ([1] LinkSource.xlsx with sheet Prices, [2] LinkRates.xlsx with sheet Rates), cached string and number values, Report!A1 =[1]Prices!$A$1, B1 =[1]Prices!$B$1, B2 =[1]Prices!$B$2*2, B3 =[2]Rates!$B$1, B4 =B1+B3, defined name LinkedPear =[1]Prices!$B$2, xxl21 alternate URLs and calcChain.",
+  "files": {
+    "external-links-excel-mac.xlsx": "546c9ff77a03fa2de00d30512bc181234a770ad3754a55aca4a5fd9be2dc1f69"
+  }
+}

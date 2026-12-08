@@ -2242,6 +2242,48 @@ if (!report.Can(ExcelPreflightCapability.ExportPdfReport)) {
 
 Use workflow preflight when an application needs to decide whether a workbook is safe for readback, cell-value edits, structure-changing edits, cached-formula reads, OfficeIMO formula calculation, template binding, or first-party PDF report export. Preserve-only features such as macros, unsupported imported interaction markup, threaded comments, external links, custom XML, OLE objects, and form controls are reported with package details instead of being silently ignored.
 
+### Raw package parts
+
+`ExcelDocument.Parts` reads and edits the parts OfficeIMO does not model. `List()` returns every part with its
+content type, `GetRelatedParts(sourceUri)` the parts a part (or, with `null`, the package) relates to, and
+`ReadXml`/`ReadBytes` a part's content; reading a worksheet or styles part includes edits not saved yet. `Add`
+creates a part with its content type and relationship, `Replace` swaps its content and `Remove` deletes it with its
+relationships. Parts the workbook model owns (workbook, worksheets, styles, shared strings, tables, charts, comments
+and the like) are read-only here.
+
+```csharp
+ExcelPackagePartInfo settings = document.Parts.Add(document.Parts.WorkbookUri,
+    "https://schemas.example.com/relationships/settings", "application/vnd.example.settings+xml",
+    "<settings xmlns=\"urn:example\"><mode>draft</mode></settings>");
+document.Parts.Replace(settings.Uri, "<settings xmlns=\"urn:example\"><mode>final</mode></settings>");
+string xml = document.Parts.ReadXml(settings.Uri);
+```
+
+### External workbook links
+
+`ExternalLinks` lists the links formulas such as `[1]Prices!B2` use: the target file, the linked sheet names and the
+values Excel cached. `UpdateCachedValues(source)` refreshes the cache from a workbook you load, and `Break()` replaces
+the formulas that use the link with their results and removes the link, its defined names and its part; later links
+are renumbered.
+
+```csharp
+using var prices = ExcelDocument.Load("Prices.xlsx");
+foreach (ExcelExternalLink link in report.ExternalLinks) {
+    Console.WriteLine($"[{link.Index}] {link.Target}: {link.CachedValues.Count} cached cells");
+}
+report.ExternalLinks[0].UpdateCachedValues(prices);
+report.ExternalLinks[0].Break();
+```
+
+### Strict Open XML
+
+Workbooks Excel saved as "Strict Open XML Spreadsheet" load like any other XLSX, and saving them keeps the Strict
+form, including sheets and parts added after loading. Set `StrictOpenXml` to write any workbook in the Strict form:
+
+```csharp
+document.Save("report-strict.xlsx", new ExcelSaveOptions { StrictOpenXml = true });
+```
+
 ### Package and VBA signatures
 
 `InspectSignatures()` and `OfficeDocument.Inspect(path, options).PackageSignatures` remain provider-free. Pass an optional security provider only when creating a package signature or validating its cryptography, package digests, certificate chain, and revocation. OPC timestamp elements are reported as structural evidence; this shared result surface does not claim timestamp-token validation:

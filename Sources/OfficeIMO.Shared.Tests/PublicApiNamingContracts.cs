@@ -445,8 +445,6 @@ public sealed class PublicApiNamingContracts {
             "AddWorksheetQueryTableMetadata",
             "AddWorkbookSlicerCache",
             "AddWorkbookTimelineCache",
-            "AddWorkbookMetadataPart",
-            "AddWorksheetMetadataPart",
             "AddPivotSlicerCache",
             "AddPivotTimelineCache"
         };
