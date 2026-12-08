@@ -15,6 +15,9 @@ namespace OfficeIMO.Word {
             }
 
             EnsureOutputDirectory(outputPath);
+            if (string.IsNullOrWhiteSpace(options.RevisionAuthor)) {
+                options = options.WithRevisionAuthor(DefaultRevisionAuthor(target));
+            }
 
             if (options.OutputMode == WordComparisonOutputMode.TrackedChanges) {
                 WriteTrackedChangesDocument(source, target, outputPath, result, options);
@@ -38,6 +41,12 @@ namespace OfficeIMO.Word {
             }
 
             document.Save();
+        }
+
+        /// <summary>The author Word's compare labels its changes with: the edited document's last author, else "Comparison".</summary>
+        private static string DefaultRevisionAuthor(WordDocument target) {
+            string? author = target.Properties.LastModifiedBy;
+            return string.IsNullOrWhiteSpace(author) ? "Comparison" : author!.Trim();
         }
 
         private static void ValidateOutputPath(string? sourcePath, string? targetPath, string outputPath) {
@@ -74,26 +83,47 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> sourceHyperlinks = GetRedlineHyperlinks(source);
             List<OfficeXmlNode> targetHyperlinks = GetRedlineHyperlinks(target);
             List<OfficeXmlNode> targetHyperlinkRoots = targetHyperlinks.Select(RootElement).ToList();
-            HashSet<OfficeXmlNode> targetMoveSources = GetRedlineMoveSources(target);
+            HashSet<OfficeXmlNode> targetOwnRemovals = GetRedlineOwnRemovals(target);
             HashSet<OfficeXmlNode> targetOwnControls = new(GetRedlineContentControlEntries(target).Select(entry => entry.ContentControl));
+            BeginCarryingComments(source, target, document);
+            BeginCarryingNumbering(source, target, document);
             HashSet<int> rewrittenParagraphs = ApplyParagraphFindings(
                 source,
                 target,
                 result,
                 options,
                 out IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
-                out IReadOnlyList<RedlineParagraphEntry> targetParagraphs);
+                out IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
+                out Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies,
+                out HashSet<WordComparisonFinding> unrelatedParagraphPairs);
             ApplyRunFindings(sourceParagraphs, targetParagraphs, result, options, rewrittenParagraphs);
+            var paragraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs);
+            Dictionary<(string PartKey, int LocalIndex), RedlineParagraphEntry> targetByPlace = targetParagraphs
+                .GroupBy(entry => (entry.PartKey, entry.LocalIndex)).ToDictionary(group => group.Key, group => group.First());
+            RedlineParagraphEntry? MatchedTarget(RedlineParagraphEntry sourceEntry) =>
+                paragraphPlaces.Matched(sourceEntry) is int local && local >= 0 &&
+                targetByPlace.TryGetValue((sourceEntry.PartKey, local), out RedlineParagraphEntry? targetEntry) ? targetEntry : null;
+            FinishCarryingComments(target.Main, sourceParagraphs, targetParagraphs, MatchedTarget);
+            Dictionary<OfficeXmlNode, RedlineParagraphEntry> sourceByParagraph = sourceParagraphs
+                .GroupBy(entry => entry.Paragraph).ToDictionary(group => group.Key, group => group.First());
+            // What a source paragraph became in the redline: its deleted copy or the target paragraph it was matched with.
+            OfficeXmlNode TargetForSourceParagraph(OfficeXmlNode sourceParagraph) =>
+                deletedParagraphCopies.TryGetValue(sourceParagraph, out OfficeXmlNode copy) ? copy
+                : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
+                : default;
             ApplyContentControlFindings(source, target, result, options, targetOwnControls);
-            ApplyImageFindings(source, target, result, options, targetMoveSources);
+            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies);
 
             ApplyTableCellFindings(source, target, result, options);
             ApplyTableRowFindings(source, target, result, options);
-            ApplyTableFindings(source, target, result, options);
+            ApplyTableFindings(source, target, result, options, TargetForSourceParagraph);
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
             stories.Write();
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
+            AddRemovedHeadersAndFooters(source, target, options);
+            RemoveUnpairedCarriedBookmarks(target.Main);
+            FinishCarryingNumbering(target);
 
             document.Save(outputPath,
                 new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
@@ -799,12 +829,12 @@ namespace OfficeIMO.Word {
                 bool wroteRevision = false;
 
                 if (ShouldTrackFinding(finding, options) && ShouldEmitDeletedText(finding)) {
-                    paragraph.AddDeletedText(finding.SourceText!, options.RevisionAuthor, options.RevisionDate);
+                    paragraph.AddDeletedText(finding.SourceText!, options.RevisionAuthor!, options.RevisionDate);
                     wroteRevision = true;
                 }
 
                 if (ShouldTrackFinding(finding, options) && ShouldEmitInsertedText(finding)) {
-                    paragraph.AddInsertedText(finding.TargetText!, options.RevisionAuthor, options.RevisionDate);
+                    paragraph.AddInsertedText(finding.TargetText!, options.RevisionAuthor!, options.RevisionDate);
                     wroteRevision = true;
                 }
 

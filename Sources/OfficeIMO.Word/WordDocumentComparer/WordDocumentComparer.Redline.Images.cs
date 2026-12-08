@@ -5,14 +5,16 @@ namespace OfficeIMO.Word {
         private const string OfficeRelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
         /// <summary>
-        /// Tracks image findings. <paramref name="targetMoveSources"/> holds the target's own <c>w:moveFrom</c> elements,
-        /// read before paragraphs were rewritten: pictures in moved-from copies added since then aren't part of the target
-        /// the comparison numbered, so they're left out of its image indices.
+        /// Tracks image findings. <paramref name="targetOwnRemovals"/> holds the target's own <c>w:moveFrom</c> and
+        /// <c>w:del</c> elements, read before paragraphs were rewritten: pictures in moved-from or deleted copies added
+        /// since then aren't part of the target the comparison numbered, so they're left out of its image indices.
+        /// A removed picture whose paragraph went in whole as a deleted copy (<paramref name="deletedParagraphs"/>, keyed
+        /// by source paragraph) is already in the redline.
         /// </summary>
-        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetMoveSources) {
+        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphs) {
             List<RedlineImageContainer> targetContainers = GetRedlineImageContainers(targetDocument);
             List<RedlineImageEntry> sourceImages = GetRedlineImageEntries(sourceDocument);
-            List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument, targetMoveSources);
+            List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument, targetOwnRemovals);
             var rewrittenTargetImages = new HashSet<int>();
             var insertedSourceImages = new HashSet<int>();
             var insertedBeforeImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
@@ -62,6 +64,8 @@ namespace OfficeIMO.Word {
                 int deletedSourceIndex = GetSourceImageIndex(finding);
                 if (deletedSourceIndex < 0 || deletedSourceIndex >= sourceImages.Count || insertedSourceImages.Contains(deletedSourceIndex)) continue;
                 RedlineImageEntry deletedImage = sourceImages[deletedSourceIndex];
+                // A picture whose paragraph went in whole as a deleted copy is already in the redline.
+                if (deletedParagraphs.ContainsKey(AncestorW(deletedImage.Run, "p"))) continue;
                 bool InsertDeleted() => InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
                 // A source header, footer or note the target lacks is written whole, its pictures with it.
                 if (RedlineStories.Active is { } stories && stories.WritesSourceStory(deletedImage.PartKey)) {
@@ -72,10 +76,10 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static List<RedlineImageEntry> GetRedlineImageEntries(WordPackageView document, HashSet<OfficeXmlNode>? moveSources = null) {
+        private static List<RedlineImageEntry> GetRedlineImageEntries(WordPackageView document, HashSet<OfficeXmlNode>? ownRemovals = null) {
             var entries = new List<RedlineImageEntry>();
             foreach (RedlineImageContainer container in GetRedlineImageContainers(document)) {
-                AddRedlineImageEntries(entries, container, moveSources);
+                AddRedlineImageEntries(entries, container, ownRemovals);
             }
 
             return entries;
@@ -134,16 +138,17 @@ namespace OfficeIMO.Word {
             return containers;
         }
 
-        /// <summary>The target's <c>w:moveFrom</c> elements, so later moved-from copies can be told apart from them.</summary>
-        private static HashSet<OfficeXmlNode> GetRedlineMoveSources(WordPackageView document) {
-            var moveSources = new HashSet<OfficeXmlNode>();
+        /// <summary>The target's <c>w:moveFrom</c> and <c>w:del</c> elements, so later moved-from and deleted copies can be told apart from them.</summary>
+        private static HashSet<OfficeXmlNode> GetRedlineOwnRemovals(WordPackageView document) {
+            var removals = new HashSet<OfficeXmlNode>();
             foreach (RedlineImageContainer container in GetRedlineImageContainers(document)) {
-                foreach (OfficeXmlNode moveFrom in container.Container.Descendants(W, "moveFrom")) moveSources.Add(moveFrom);
+                foreach (OfficeXmlNode moveFrom in container.Container.Descendants(W, "moveFrom")) removals.Add(moveFrom);
+                foreach (OfficeXmlNode deleted in container.Container.Descendants(W, "del")) removals.Add(deleted);
             }
-            return moveSources;
+            return removals;
         }
 
-        private static void AddRedlineImageEntries(List<RedlineImageEntry> entries, RedlineImageContainer container, HashSet<OfficeXmlNode>? moveSources) {
+        private static void AddRedlineImageEntries(List<RedlineImageEntry> entries, RedlineImageContainer container, HashSet<OfficeXmlNode>? ownRemovals) {
             int containerImageIndex = 0;
             foreach (OrderedElement ordered in EnumerateDescendantsWithOrder(container.Container, container.OrderBase)) {
                 if (!IsRedlineImageElement(ordered.Element)) {
@@ -155,7 +160,9 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                if (moveSources != null && AncestorW(ordered.Element, "moveFrom") is { IsNone: false } moveFrom && !moveSources.Contains(moveFrom)) {
+                if (ownRemovals != null &&
+                    ((AncestorW(ordered.Element, "moveFrom") is { IsNone: false } moveFrom && !ownRemovals.Contains(moveFrom)) ||
+                     (AncestorW(ordered.Element, "del") is { IsNone: false } deleted && !ownRemovals.Contains(deleted)))) {
                     continue;
                 }
 
@@ -209,8 +216,9 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            parent.InsertBefore(WrapRunAsDeleted(parent, deletedRun, options), targetRun);
+            // Like Word's compare, the new picture comes before the one it replaces.
             parent.InsertBefore(WrapRunAsInserted(parent, CloneImageOnlyRun(parent, targetEntry), options), targetRun);
+            parent.InsertBefore(WrapRunAsDeleted(parent, deletedRun, options), targetRun);
             RemoveImageElementFromRun(targetEntry);
             return true;
         }
@@ -484,9 +492,11 @@ namespace OfficeIMO.Word {
                 return targetPart.AddExternalRelationship(relationshipType, sourcePart.RawTarget(relationshipId) ?? string.Empty);
             }
 
-            return sourcePart.GetPartById(relationshipId) != null && IsImagePartRelationship(sourcePart, relationshipId)
+            if (sourcePart.GetPartById(relationshipId) == null) return null;
+            // A chart, diagram or embedded object is copied with the parts it refers to.
+            return IsImagePartRelationship(sourcePart, relationshipId)
                 ? CopyEmbeddedImageRelationship(sourcePart, targetPart, relationshipId)
-                : null;
+                : CopySourcePart(sourcePart, targetPart, relationshipId);
         }
 
         private static string? CopyEmbeddedImageRelationship(WordPartView sourcePart, WordPartView targetPart, string relationshipId) {

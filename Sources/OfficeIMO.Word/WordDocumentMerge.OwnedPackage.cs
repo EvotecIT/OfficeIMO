@@ -146,7 +146,7 @@ internal sealed partial class WordDocumentMerge {
     }
 
     /// <summary>Declares the source root's namespaces on the destination root and carries over the ignorable prefixes it declares.</summary>
-    private static void MergeOwnedNamespaces(OfficeXmlNode source, OfficeXmlNode destination) {
+    internal static void MergeOwnedNamespaces(OfficeXmlNode source, OfficeXmlNode destination) {
         if (source.IsNone || destination.IsNone) return;
         HashSet<string> declared = DeclareOwnedNamespaces(source, destination);
 

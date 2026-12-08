@@ -1,1 +1,5 @@
 #nullable enable
+*REMOVED*OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string!
+OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string?
+*REMOVED*static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string! value) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string? value) -> OfficeIMO.Word.WordComparisonOptions!
