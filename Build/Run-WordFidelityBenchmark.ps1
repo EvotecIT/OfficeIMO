@@ -172,10 +172,14 @@ function Invoke-DocxTest([string] $Mode, [object[]] $Items) {
     # cannot start; only a completed run prints its "rendered N ok, M failed" summary, so without it the run stops.
     $render = Join-Path $run 'render'
     Push-Location $bench
+    # A wide console keeps each FAIL line on one line, so the checks below can read it.
+    $columns = $env:COLUMNS
+    $env:COLUMNS = '10000'
     try {
         $renderOutput = @(& uv run bench render $docx $render --backend $Renderer --jobs $Jobs 2>&1 | ForEach-Object { "$_" })
         $renderExit = $LASTEXITCODE
     } finally {
+        $env:COLUMNS = $columns
         Pop-Location
     }
     $renderOutput | Write-Host
@@ -183,10 +187,12 @@ function Invoke-DocxTest([string] $Mode, [object[]] $Items) {
     if ($renderExit -ne 0 -and -not $summary) {
         throw "The renderer could not run (exit code $renderExit)."
     }
-    # The harness also reports a renderer that failed its own setup (Word not responding, for one) as every document
-    # failing, so a run that rendered nothing stops here instead of scoring every document 0.
-    if ($summary -match '^rendered 0 ok, ([1-9]\d*) failed') {
-        throw "The renderer produced none of the $($Matches[1]) documents; check that $Renderer runs before scoring."
+    # The harness also reports a Word batch that failed its own setup (Word not responding, for one) as every document
+    # failing. word_pdf.py exits 2 only for setup and option errors, before any document, and each document's failure
+    # then names that exit; a document that failed on its own exits 1 and still scores 0.
+    $setupFailure = @($renderOutput | Where-Object { $_ -match '^\s*FAIL .*: no PDF from word_pdf\.py \(exit 2\)\s*$' })
+    if ($setupFailure.Count -gt 0) {
+        throw "The $Renderer renderer failed its setup before rendering ($($setupFailure.Count) documents); check that it runs before scoring."
     }
 
     # bench compare pairs files by name, so each render and its reference are placed side by side under the key.
