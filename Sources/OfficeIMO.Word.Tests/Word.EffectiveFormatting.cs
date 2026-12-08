@@ -46,6 +46,25 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(defaults.FontSize);
         }
 
+        [Fact]
+        public void EffectiveBoldCombinesParagraphAndCharacterStylesAsToggles() {
+            using var document = WordDocument.Create();
+            WordStyle heading = document.Styles.AddParagraphStyle("BoldBody", "Bold Body");
+            heading.Bold = true;
+            WordStyle strong = document.Styles.AddCharacterStyle("BoldTerm", "Bold Term");
+            strong.Bold = true;
+
+            WordParagraph paragraph = document.AddParagraph("Bold").Style(heading);
+            WordParagraph term = paragraph.AddText(" flipped").CharacterStyle(strong);
+            Assert.True(paragraph.EffectiveFormatting.Bold);
+            // Two styles that both turn bold on cancel out, as Word shows them.
+            Assert.False(term.EffectiveFormatting.Bold);
+
+            // Direct formatting stays absolute.
+            term.Bold = true;
+            Assert.True(term.EffectiveFormatting.Bold);
+        }
+
         [Theory]
         [InlineData("start", "left", 72, 36)]
         [InlineData("left", "start", 72, 36)]

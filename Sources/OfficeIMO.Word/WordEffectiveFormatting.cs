@@ -24,13 +24,14 @@ namespace OfficeIMO.Word {
                         ?? fonts.WAttr("ascii") ?? fonts.WAttr("hAnsi");
             }
             if (Number(First(run, "sz").WVal()) is int halfPoints) FontSize = OfficeLength.Points(halfPoints / 2D);
-            Bold = Toggle(run, "b");
-            Italic = Toggle(run, "i");
-            Strike = Toggle(run, "strike");
+            List<List<OfficeXmlNode>> toggleSources = ToggleSources(paragraph);
+            Bold = StyleToggle(toggleSources, "b");
+            Italic = StyleToggle(toggleSources, "i");
+            Strike = StyleToggle(toggleSources, "strike");
             DoubleStrike = Toggle(run, "dstrike");
-            Hidden = Toggle(run, "vanish");
-            bool caps = Toggle(run, "caps");
-            bool smallCaps = Toggle(run, "smallCaps");
+            Hidden = StyleToggle(toggleSources, "vanish");
+            bool caps = StyleToggle(toggleSources, "caps");
+            bool smallCaps = StyleToggle(toggleSources, "smallCaps");
             Caps = caps ? WordCapsStyle.Caps : smallCaps ? WordCapsStyle.SmallCaps : WordCapsStyle.None;
             if (First(run, "u").WVal() is { } underline && WordUnderlineStyleTokens.TryParse(underline, out WordUnderlineStyle underlineStyle)) {
                 Underline = underlineStyle == WordUnderlineStyle.None ? null : underlineStyle;
@@ -147,6 +148,36 @@ namespace OfficeIMO.Word {
         }
 
         private static bool Toggle(List<OfficeXmlNode> sources, string name) => First(sources, name).OnOff() == true;
+
+        // Toggle run properties (bold, italic, caps and the like) follow their own cascade: direct formatting is absolute,
+        // the character, paragraph and table styles each flip the value (each style's own based-on chain resolves to one
+        // value first), and the document defaults apply only when no style sets the property.
+        private static List<List<OfficeXmlNode>> ToggleSources(WordParagraph paragraph) {
+            OfficeXmlNode styles = WordRunFormatting.GetStylesRoot(paragraph._document);
+            OfficeXmlNode direct = WordRunFormatting.GetDirectRunProperties(paragraph);
+            return new List<List<OfficeXmlNode>> {
+                direct.IsNone ? new List<OfficeXmlNode>() : new List<OfficeXmlNode> { direct },
+                StyleRunProperties(WordRunFormatting.GetStyleChain(styles, paragraph.CharacterStyleId, "character")),
+                StyleRunProperties(WordRunFormatting.GetStyleChain(styles, paragraph.StyleId, "paragraph")),
+                WordRunFormatting.EnumerateTableRunPropertySources(paragraph.ParagraphNode, styles).ToList(),
+                new List<OfficeXmlNode> { WordRunFormatting.GetDocumentDefaultRunProperties(paragraph) }
+            };
+        }
+
+        private static List<OfficeXmlNode> StyleRunProperties(IEnumerable<OfficeXmlNode> chain) =>
+            chain.Select(style => style.WChild("rPr")).Where(properties => !properties.IsNone).ToList();
+
+        private static bool StyleToggle(List<List<OfficeXmlNode>> sources, string name) {
+            if (First(sources[0], name).OnOff() is bool direct) return direct;
+            bool value = false, styled = false;
+            for (int index = 1; index <= 3; index++) {
+                if (First(sources[index], name).OnOff() is bool style) {
+                    styled = true;
+                    value ^= style;
+                }
+            }
+            return styled ? value : First(sources[4], name).OnOff() == true;
+        }
 
         // Equivalent attributes (left and start, right and end) are resolved within each source before the next
         // source in the cascade, so a direct start indent overrides a style's left indent.
