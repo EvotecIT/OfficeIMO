@@ -53,31 +53,66 @@ public sealed partial class PdfInvoiceDocument {
     public Invoice ToInvoice() => InvoiceParser.Read(_xml).Invoice;
 
     /// <summary>
-    /// Renders the captured invoice and attaches its exact CII XML using Factur-X PDF/A-3 groundwork.
+    /// Composes the captured invoice as a PDF document. By default the exact CII XML is attached using Factur-X PDF/A-3 groundwork.
     /// Supported hybrid profiles are PDF/A-3a, PDF/A-3b and PDF/A-3u, optionally with PDF/UA-1.
     /// A PDF/A-3 compliance profile without identification metadata configures that requested conformance level.
     /// A PDF/UA-1 compliance profile without identification metadata configures PDF/UA-1 alongside the invoice carrier.
     /// Supply embedded fonts through the PDF options. Validate the exact output with PDF/A and invoice validators before claiming compliance.
     /// </summary>
-    public byte[] ToPdfBytes(PdfCreateOptions? options = null) => ToPdfBytes(options, default);
+    /// <param name="options">PDF creation settings; the invoice layout limits still apply.</param>
+    /// <param name="embedInvoiceXml">
+    /// True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice. False creates a presentation-only PDF,
+    /// which rejects options that carry Factur-X/ZUGFeRD metadata, compliance settings or a <c>factur-x.xml</c> attachment.
+    /// </param>
+    /// <param name="cancellationToken">Token used to cancel composition.</param>
+    /// <returns>The composed document. Its output size is bounded by <see cref="InvoicePdfLayoutOptions.MaxOutputBytes"/>.</returns>
+    public PdfDocument ToPdf(PdfCreateOptions? options = null, bool embedInvoiceXml = true,
+        System.Threading.CancellationToken cancellationToken = default) =>
+        ComposePdf(options, embedInvoiceXml, cancellationToken);
 
-    /// <summary>Renders the captured hybrid invoice with cancellation support.</summary>
-    public byte[] ToPdfBytes(PdfCreateOptions? options, System.Threading.CancellationToken cancellationToken) {
-        return RenderPdf(options, embedInvoiceXml: true, cancellationToken);
+    /// <summary>Composes the captured invoice as a PDF and writes it to a file.</summary>
+    /// <param name="path">Destination file path.</param>
+    /// <param name="options">PDF creation settings; the invoice layout limits still apply.</param>
+    /// <param name="embedInvoiceXml">True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice; false creates a presentation-only PDF.</param>
+    /// <param name="cancellationToken">Token used to cancel composition.</param>
+    /// <returns>The conversion report with the written page count.</returns>
+    /// <exception cref="InvalidDataException">The PDF exceeds <see cref="InvoicePdfLayoutOptions.MaxOutputBytes"/>.</exception>
+    public OfficeConversionReport SaveAsPdf(string path, PdfCreateOptions? options = null, bool embedInvoiceXml = true,
+        System.Threading.CancellationToken cancellationToken = default) {
+        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A destination path is required.", nameof(path));
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        byte[] pdf = RenderPdf(options, embedInvoiceXml, cancellationToken, out int? pages);
+        File.WriteAllBytes(path, pdf);
+        return new OfficeConversionReport("Invoice", "PDF", path, pages ?? 0, timer.Elapsed);
     }
 
-    /// <summary>
-    /// Renders the captured invoice as a presentation-only PDF without attaching CII XML.
-    /// Use <see cref="ToPdfBytes(PdfCreateOptions?)"/> when a Factur-X/ZUGFeRD hybrid document is required.
-    /// </summary>
-    public byte[] ToPresentationPdfBytes(PdfCreateOptions? options = null) => ToPresentationPdfBytes(options, default);
-
-    /// <summary>Renders the presentation-only invoice with cancellation support.</summary>
-    public byte[] ToPresentationPdfBytes(PdfCreateOptions? options, System.Threading.CancellationToken cancellationToken) {
-        return RenderPdf(options, embedInvoiceXml: false, cancellationToken);
+    /// <summary>Composes the captured invoice as a PDF and writes it to a caller-owned stream.</summary>
+    /// <param name="stream">Writable destination stream; it is left open.</param>
+    /// <param name="options">PDF creation settings; the invoice layout limits still apply.</param>
+    /// <param name="embedInvoiceXml">True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice; false creates a presentation-only PDF.</param>
+    /// <param name="cancellationToken">Token used to cancel composition.</param>
+    /// <returns>The conversion report with the written page count.</returns>
+    /// <exception cref="InvalidDataException">The PDF exceeds <see cref="InvoicePdfLayoutOptions.MaxOutputBytes"/>.</exception>
+    public OfficeConversionReport SaveAsPdf(Stream stream, PdfCreateOptions? options = null, bool embedInvoiceXml = true,
+        System.Threading.CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!stream.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(stream));
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        byte[] pdf = RenderPdf(options, embedInvoiceXml, cancellationToken, out int? pages);
+        stream.Write(pdf, 0, pdf.Length);
+        return new OfficeConversionReport("Invoice", "PDF", null, pages ?? 0, timer.Elapsed);
     }
 
-    private byte[] RenderPdf(PdfCreateOptions? options, bool embedInvoiceXml, System.Threading.CancellationToken cancellationToken) {
+    private byte[] RenderPdf(PdfCreateOptions? options, bool embedInvoiceXml, System.Threading.CancellationToken cancellationToken,
+        out int? pageCount) {
+        PdfDocument document = ComposePdf(options, embedInvoiceXml, cancellationToken);
+        byte[] pdf = document.SerializeBytes(cancellationToken, out pageCount);
+        if (pdf.Length > _layout.MaxOutputBytes)
+            throw new InvalidDataException("Invoice PDF exceeds the configured output byte limit.");
+        return pdf;
+    }
+
+    private PdfDocument ComposePdf(PdfCreateOptions? options, bool embedInvoiceXml, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (_xml.Length > _layout.MaxInvoiceXmlBytes)
             throw new InvalidDataException("Invoice XML exceeds the configured PDF presentation input limit.");
@@ -97,7 +132,7 @@ public sealed partial class PdfInvoiceDocument {
                  "factur-x.xml",
                  StringComparison.OrdinalIgnoreCase)))) {
             throw new ArgumentException(
-                "Presentation-only PDF options cannot contain Factur-X/ZUGFeRD metadata or compliance settings. Use ToPdfBytes to create a hybrid electronic invoice.",
+                "Presentation-only PDF options cannot contain Factur-X/ZUGFeRD metadata or compliance settings. Call ToPdf with embedInvoiceXml set to true to create a hybrid electronic invoice.",
                 nameof(options));
         }
         PdfCreateOptions configured = options?.Clone() ?? new PdfCreateOptions();
@@ -108,11 +143,11 @@ public sealed partial class PdfInvoiceDocument {
         if (embedInvoiceXml) {
             const string supportedProfiles = "Hybrid invoices support only PDF/A-3a, PDF/A-3b and PDF/A-3u, optionally with PDF/UA-1.";
             if (configured.PdfUaIdentification?.Part == 2 || configured.ComplianceProfile == PdfComplianceProfile.PdfUa2)
-                throw new NotSupportedException(supportedProfiles + " PDF/UA-2 (PdfUa2) is not supported for hybrid invoices. Use ToPresentationPdfBytes for a PDF without invoice XML.");
+                throw new NotSupportedException(supportedProfiles + " PDF/UA-2 (PdfUa2) is not supported for hybrid invoices. Call ToPdf with embedInvoiceXml set to false for a PDF without invoice XML.");
             if (configured.ComplianceProfile is PdfComplianceProfile.PdfA2A or PdfComplianceProfile.PdfA2B
                 or PdfComplianceProfile.PdfA2U or PdfComplianceProfile.PdfA4 or PdfComplianceProfile.PdfA4E
                 or PdfComplianceProfile.PdfA4F or PdfComplianceProfile.PdfX1A2003 or PdfComplianceProfile.PdfX4)
-                throw new NotSupportedException(supportedProfiles + " Requested compliance profile " + configured.ComplianceProfile + " is not supported for hybrid invoices. Use ToPresentationPdfBytes for a PDF without invoice XML.");
+                throw new NotSupportedException(supportedProfiles + " Requested compliance profile " + configured.ComplianceProfile + " is not supported for hybrid invoices. Call ToPdf with embedInvoiceXml set to false for a PDF without invoice XML.");
             if (configured.PdfUaIdentification == null && configured.ComplianceProfile == PdfComplianceProfile.PdfUa1)
                 configured.ConfigurePdfUaGroundwork(PdfComplianceProfile.PdfUa1);
             if (configured.PdfAIdentification == null && configured.ComplianceProfile is
@@ -122,7 +157,7 @@ public sealed partial class PdfInvoiceDocument {
             // instead of silently replacing the caller's requested profile.
             if (configured.PdfAIdentification is PdfAIdentification archival) {
                 if (archival.Part != 3 || archival.Conformance is not ("A" or "B" or "U"))
-                    throw new NotSupportedException(supportedProfiles + " PDF/A-4, PDF/A-4e and PDF/A-4f are not supported invoice containers. Use ToPresentationPdfBytes for a PDF without invoice XML.");
+                    throw new NotSupportedException(supportedProfiles + " PDF/A-4, PDF/A-4e and PDF/A-4f are not supported invoice containers. Call ToPdf with embedInvoiceXml set to false for a PDF without invoice XML.");
                 configured.AddFacturXInvoiceXml(_xml, relationship: PdfAssociatedFileRelationship.Alternative);
             } else {
                 configured.FacturX(_xml, relationship: PdfAssociatedFileRelationship.Alternative);
@@ -153,9 +188,6 @@ public sealed partial class PdfInvoiceDocument {
                 if (configured.PageSetup.DifferentOddAndEvenPages) footer.EvenPagesStyledZones(identity, null, count);
             }).Content(Compose)));
         } else Compose(document.Content);
-        byte[] pdf = document.SerializeBytes(cancellationToken);
-        if (pdf.Length > _layout.MaxOutputBytes)
-            throw new InvalidDataException("Invoice PDF exceeds the configured output byte limit.");
-        return pdf;
+        return document;
     }
 }

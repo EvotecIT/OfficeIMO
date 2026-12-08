@@ -29,7 +29,7 @@ public class PdfInvoiceReadabilityTests {
         invoice.Lines[0].Quantity = 1250m;
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract(), InvoicePdfLayoutOptions.ForCultures("en-GB"));
 
-        string text = Text(snapshot.ToPdfBytes(Options()));
+        string text = Text(snapshot.ToPdf(Options()).ToBytes());
 
         Assert.Contains("1,250 hours", text, StringComparison.Ordinal);
         Assert.DoesNotContain(" HUR", text, StringComparison.Ordinal);
@@ -51,7 +51,7 @@ public class PdfInvoiceReadabilityTests {
         invoice.Lines[0].Quantity = decimal.Parse(quantity, System.Globalization.CultureInfo.InvariantCulture);
         invoice.Lines[0].PriceBaseQuantity = decimal.Parse(priceBase, System.Globalization.CultureInfo.InvariantCulture);
         byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), InvoicePdfLayoutOptions.ForCultures("en-GB"))
-            .ToPresentationPdfBytes(Options());
+            .ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         string text = Text(pdf);
         Assert.Contains(quantityText, text, StringComparison.Ordinal);
         // A price for one unit reads as an amount; its unit is the quantity's. Other price bases name theirs.
@@ -77,7 +77,7 @@ public class PdfInvoiceReadabilityTests {
         invoice.Lines[0].UnitCode = "HUR";
         invoice.Lines[0].Quantity = decimal.Parse(quantity, System.Globalization.CultureInfo.InvariantCulture);
         string text = Text(PdfInvoiceDocument.Create(invoice, Contract(), InvoicePdfLayoutOptions.ForCultures(culture))
-            .ToPresentationPdfBytes(Options()));
+            .ToPdf(Options(), embedInvoiceXml: false).ToBytes());
         Assert.Contains(quantityText, text, StringComparison.Ordinal);
     }
 
@@ -89,7 +89,7 @@ public class PdfInvoiceReadabilityTests {
         var layout = InvoicePdfLayoutOptions.ForCultures("en-GB");
         layout.Languages[0] = layout.Languages[0].WithCodeDescriptions(
             units: new Dictionary<string, string> { ["HUR"] = "hr" });
-        string text = Text(PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPresentationPdfBytes(Options()));
+        string text = Text(PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(Options(), embedInvoiceXml: false).ToBytes());
         Assert.Contains("6 hr", text, StringComparison.Ordinal);
         Assert.DoesNotContain("hrs", text, StringComparison.Ordinal);
     }
@@ -98,7 +98,7 @@ public class PdfInvoiceReadabilityTests {
     public void SellerEmailRepeatingTheElectronicAddressAppearsOnce() {
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(InvoiceFixture.Create(), Contract());
 
-        string text = Text(snapshot.ToPdfBytes(Options()));
+        string text = Text(snapshot.ToPdf(Options()).ToBytes());
 
         int first = text.IndexOf("seller@example.test", StringComparison.Ordinal);
         Assert.True(first >= 0);
@@ -112,7 +112,7 @@ public class PdfInvoiceReadabilityTests {
             Id = index.ToString(System.Globalization.CultureInfo.InvariantCulture), Name = "Service line " + index,
             Quantity = 1m, UnitPrice = 5m, Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m }
         });
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), InvoicePdfLayoutOptions.ForCultures("en-GB")).ToPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), InvoicePdfLayoutOptions.ForCultures("en-GB")).ToPdf(Options()).ToBytes();
 
         PdfDocument read = PdfDocument.Load(new MemoryStream(pdf));
         int pages = read.Pages.Count;

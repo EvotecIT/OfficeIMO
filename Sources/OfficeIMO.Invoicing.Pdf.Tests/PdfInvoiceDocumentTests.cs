@@ -16,7 +16,7 @@ public class PdfInvoiceDocumentTests {
         invoice.CreditorIdentifier = "standalone-creditor";
         invoice.DirectDebitMandateReference = "standalone-mandate";
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
-        byte[] pdf = snapshot.ToPdfBytes(Options());
+        byte[] pdf = snapshot.ToPdf(Options()).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
         Assert.Contains("standalone-reference", text, StringComparison.Ordinal);
         Assert.Contains("standalone-creditor", text, StringComparison.Ordinal);
@@ -30,11 +30,10 @@ public class PdfInvoiceDocumentTests {
         var layout = new InvoicePdfLayoutOptions { MaxLineTextCharacters = 5 };
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract(), layout);
 
-        Assert.Throws<InvalidDataException>(() => snapshot.ToPdfBytes(Options()));
+        Assert.Throws<InvalidDataException>(() => snapshot.ToPdf(Options()).ToBytes());
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
-        Assert.Throws<OperationCanceledException>(() => snapshot.ToPresentationPdfBytes(
-            Options(), cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => snapshot.ToPdf(Options(), false, cancellation.Token).ToBytes());
     }
 
     [Fact]
@@ -42,7 +41,7 @@ public class PdfInvoiceDocumentTests {
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(InvoiceFixture.Create(), Contract(),
             new InvoicePdfLayoutOptions { MaxOutputBytes = 128 });
 
-        Assert.Throws<InvalidDataException>(() => snapshot.ToPdfBytes(Options()));
+        Assert.Throws<InvalidDataException>(() => snapshot.SaveAsPdf(Stream.Null, Options()));
     }
 
     [Fact]
@@ -50,7 +49,7 @@ public class PdfInvoiceDocumentTests {
         Invoice invoice = InvoiceFixture.Create();
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
 
-        byte[] pdf = snapshot.ToPresentationPdfBytes(Options());
+        byte[] pdf = snapshot.ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         string text = string.Join(" ", PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
         Assert.Empty(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Attachments.Extract());
@@ -64,19 +63,19 @@ public class PdfInvoiceDocumentTests {
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
         PdfCreateOptions options = Options().FacturX(snapshot.ToXmlBytes());
 
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => snapshot.ToPresentationPdfBytes(options));
+        ArgumentException exception = Assert.Throws<ArgumentException>(() => snapshot.ToPdf(options, embedInvoiceXml: false).ToBytes());
         Assert.Equal("options", exception.ParamName);
-        Assert.Contains("ToPdfBytes", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("embedInvoiceXml set to true", exception.Message, StringComparison.Ordinal);
 
         options.ElectronicInvoiceMetadata = null;
-        Assert.Throws<ArgumentException>(() => snapshot.ToPresentationPdfBytes(options));
+        Assert.Throws<ArgumentException>(() => snapshot.ToPdf(options, embedInvoiceXml: false).ToBytes());
 
         PdfCreateOptions genericAttachment = Options().AddEmbeddedFile(
             "FACTUR-X.XML",
             snapshot.ToXmlBytes(),
             "application/xml",
             PdfAssociatedFileRelationship.Alternative);
-        Assert.Throws<ArgumentException>(() => snapshot.ToPresentationPdfBytes(genericAttachment));
+        Assert.Throws<ArgumentException>(() => snapshot.ToPdf(genericAttachment, embedInvoiceXml: false).ToBytes());
     }
 
     [Fact]
@@ -88,12 +87,12 @@ public class PdfInvoiceDocumentTests {
         layout.Approvals.Add(new InvoicePdfApproval("Prepared by", "Marta Nowak", "Finance", invoice.IssueDate));
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract(), layout);
 
-        byte[] first = snapshot.ToPresentationPdfBytes(Options());
+        byte[] first = snapshot.ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         theme.Accent = global::OfficeIMO.OfficeColor.Black;
         theme.CornerRadius = 0D;
         layout.Theme = null;
         layout.Approvals.Clear();
-        byte[] second = snapshot.ToPresentationPdfBytes(Options());
+        byte[] second = snapshot.ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(first)).ExtractUnwrappedText();
 
         Assert.Equal(first, second);
@@ -117,7 +116,7 @@ public class PdfInvoiceDocumentTests {
         var layout = InvoicePdfLayoutOptions.ForCultures("en-GB");
         layout.Theme = InvoicePdfTheme.Modern(global::OfficeIMO.OfficeColor.FromRgb(63, 92, 255));
 
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPresentationPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
 
         Assert.Equal(3, text.Split(new[] { "SECOND-PAYMENT-REFERENCE" }, StringSplitOptions.None).Length - 1);
@@ -136,7 +135,7 @@ public class PdfInvoiceDocumentTests {
         Assert.Equal(OfficeImageFit.Contain, layout.LogoFit);
         Assert.Throws<ArgumentOutOfRangeException>(() => layout.LogoFit = (OfficeImageFit)999);
 
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPresentationPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         PdfImagePlacement placement = Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Pages[0].GetImagePlacements());
 
         Assert.InRange(placement.Width, 29.99D, 30.01D);
@@ -149,7 +148,7 @@ public class PdfInvoiceDocumentTests {
         var layout = InvoicePdfLayoutOptions.ForCultures("en-GB");
         layout.Theme = InvoicePdfTheme.Modern(global::OfficeIMO.OfficeColor.FromRgb(63, 92, 255));
 
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPresentationPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         string text = string.Join(" ", PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         WriteEvidence("modern-financial-details", pdf);
 
@@ -171,7 +170,7 @@ public class PdfInvoiceDocumentTests {
         layout.Approvals.Add(new InvoicePdfApproval("Approved by", "Marta Nowak",
             string.Join(" ", Enumerable.Repeat("Long approval role", 180)) + " FINAL-APPROVAL-MARKER", invoice.IssueDate));
 
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPresentationPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         string text = document.ExtractUnwrappedText();
 
@@ -190,7 +189,7 @@ public class PdfInvoiceDocumentTests {
         var layout = InvoicePdfLayoutOptions.ForCultures("en-GB");
         layout.Theme = InvoicePdfTheme.Modern(global::OfficeIMO.OfficeColor.FromRgb(63, 92, 255));
 
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPresentationPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         string text = document.ExtractUnwrappedText();
 
@@ -205,7 +204,7 @@ public class PdfInvoiceDocumentTests {
         var layout = InvoicePdfLayoutOptions.ForCultures("en-GB");
         layout.Approvals.Add(new InvoicePdfApproval("Approved by", "Marta Nowak", "Finance", invoice.IssueDate));
 
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPresentationPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(Options(), embedInvoiceXml: false).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
 
         Assert.Contains("Approvals", text, StringComparison.Ordinal);
@@ -218,7 +217,7 @@ public class PdfInvoiceDocumentTests {
         invoice.Seller.ElectronicAddress = new InvoiceIdentifier("1234567890128", "0088");
         invoice.Buyer.ElectronicAddress = new InvoiceIdentifier("1234567890135", "0088");
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
-        byte[] pdf = snapshot.ToPdfBytes(Options().RequireCompliance(PdfComplianceProfile.FacturX));
+        byte[] pdf = snapshot.ToPdf(Options().RequireCompliance(PdfComplianceProfile.FacturX)).ToBytes();
         Assert.Equal(snapshot.ToXmlBytes(), Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Attachments.Extract()).Bytes);
         WriteEvidence("required-factur-x", pdf);
     }
@@ -227,7 +226,7 @@ public class PdfInvoiceDocumentTests {
     public void LongInvoiceHeadingFlowsIntoVisiblePages() {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Number = string.Join(" ", Enumerable.Repeat("INVOICE-NUMBER", 700)) + " FINAL-NUMBER-MARKER";
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract()).ToPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract()).ToPdf(Options()).ToBytes();
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         Assert.True(document.Pages.Count > 2);
         Assert.Contains("FINAL-NUMBER-MARKER", document.ExtractUnwrappedText(), StringComparison.Ordinal);
@@ -247,7 +246,7 @@ public class PdfInvoiceDocumentTests {
         Assert.Equal(profile, InvoiceProfileDeclaration.Read(updated.ToXmlBytes()).Profile);
         Assert.Equal("EDITED-INVOICE", updated.ToInvoice().Number);
         Assert.NotEqual("EDITED-INVOICE", original.ToInvoice().Number);
-        byte[] pdf = updated.ToPdfBytes(Options());
+        byte[] pdf = updated.ToPdf(Options()).ToBytes();
         Assert.Equal(updated.ToXmlBytes(), Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Attachments.Extract()).Bytes);
         var report = PdfDocument.Load(new System.IO.MemoryStream(pdf)).AssessCompliance(PdfComplianceProfile.FacturX);
         Assert.Equal(PdfComplianceRequirementStatus.Satisfied,
@@ -269,7 +268,7 @@ public class PdfInvoiceDocumentTests {
         Assert.Equal("RECAPTURED-LOWER-PROFILE", recaptured.Number);
         Assert.Equal(profile, InvoiceProfileDeclaration.Read(recaptured.ToXmlBytes()).Profile);
 
-        byte[] pdf = snapshot.ToPdfBytes(Options());
+        byte[] pdf = snapshot.ToPdf(Options()).ToBytes();
         Assert.Equal(snapshot.ToXmlBytes(), Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Attachments.Extract()).Bytes);
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
         Assert.Contains("Invoice INV-2026-001", text, StringComparison.Ordinal);
@@ -296,7 +295,7 @@ public class PdfInvoiceDocumentTests {
         if (group == "Delivery") invoice.Delivery!.Name = name;
         else if (group == "Payee") invoice.Payee!.Name = name;
         else invoice.TaxRepresentative!.Name = name;
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract()).ToPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract()).ToPdf(Options()).ToBytes();
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         Assert.True(document.Pages.Count > 1);
         Assert.Contains("FINAL-DETAIL-MARKER", document.ExtractUnwrappedText(), StringComparison.Ordinal);
@@ -311,7 +310,7 @@ public class PdfInvoiceDocumentTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Period = new InvoicePeriod { Start = start ? new DateTime(2026, 9, 1) : null, End = end ? new DateTime(2026, 9, 10) : null };
         invoice.Lines[0].Period = invoice.Period;
-        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract()).ToPdfBytes(Options());
+        byte[] pdf = PdfInvoiceDocument.Create(invoice, Contract()).ToPdf(Options()).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
         Assert.Contains(expected, text, StringComparison.Ordinal);
         Assert.Contains("Period: " + expected, text, StringComparison.Ordinal);
@@ -329,7 +328,7 @@ public class PdfInvoiceDocumentTests {
         invoice.Delivery!.LocationIdentifier!.SchemeId = "0088";
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
         byte[] xml = snapshot.ToXmlBytes();
-        byte[] pdf = snapshot.ToPdfBytes(Options());
+        byte[] pdf = snapshot.ToPdf(Options()).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
         foreach (string expected in new[] { "Identifier (0088): seller-1", "Identifier (0088): buyer-id",
             "Identifier (0088): payee-1", "Legal registration (0002): HRB 12345", "Legal registration (0002): payee-register",
@@ -354,7 +353,7 @@ public class PdfInvoiceDocumentTests {
         invoice.ObjectIdentifier!.SchemeId = "ABZ";
         invoice.Lines[0].Classifications[0].ListVersion = "2026";
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
-        byte[] pdf = snapshot.ToPdfBytes(Options());
+        byte[] pdf = snapshot.ToPdf(Options()).ToBytes();
         string text = string.Join(" ", PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         foreach (string expected in new[] { "Order line: 10", "Accounting reference: project-cost", "Object (ABZ): line-object",
             "Standard item (0160): 1234567890128", "Origin: DE", "Classification (IB, version 2026): 0721-880X",
@@ -377,7 +376,7 @@ public class PdfInvoiceDocumentTests {
         if (documentLevel) invoice.AllowancesAndCharges.Add(adjustment);
         else invoice.Lines[0].AllowancesAndCharges.Add(adjustment);
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
-        byte[] pdf = snapshot.ToPdfBytes(Options());
+        byte[] pdf = snapshot.ToPdf(Options()).ToBytes();
         string text = string.Join(" ", PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         foreach (string expected in new[] { "Base: 100.00 EUR", "Percentage: 1.00001%", "Adjusted service", "Reason code: " + adjustment.ReasonCode })
             Assert.Contains(expected, text, StringComparison.Ordinal);
@@ -394,7 +393,7 @@ public class PdfInvoiceDocumentTests {
         line.PriceDiscount = 0.001m;
         line.UnitPrice = 0.003m;
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
-        byte[] pdf = snapshot.ToPdfBytes(Options());
+        byte[] pdf = snapshot.ToPdf(Options()).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
         Assert.Contains("Gross price: 0.004 EUR", text, StringComparison.Ordinal);
         Assert.Contains("Price discount: 0.001 EUR", text, StringComparison.Ordinal);
@@ -427,7 +426,7 @@ public class PdfInvoiceDocumentTests {
         });
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
         Assert.Null(snapshot.ToInvoice().AllowancesAndCharges[0].Tax!.Rate);
-        byte[] pdf = snapshot.ToPdfBytes(Options());
+        byte[] pdf = snapshot.ToPdf(Options()).ToBytes();
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
         Assert.Contains("Outside scope adjustment", text, StringComparison.Ordinal);
         Assert.Contains(charge ? "Charge" : "Allowance", text, StringComparison.Ordinal);
@@ -458,7 +457,7 @@ public class PdfInvoiceDocumentTests {
         invoice.Number = "MUTATED"; invoice.Lines[0].UnitPrice = 999m;
         snapshot.ToInvoice().Number = "SECOND-MUTATION";
         byte[] returned = snapshot.ToXmlBytes(); returned[0] ^= 1;
-        byte[] pdf = snapshot.ToPdfBytes(Options());
+        byte[] pdf = snapshot.ToPdf(Options()).ToBytes();
         Assert.Equal(xml, snapshot.ToXmlBytes());
         var attachment = Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Attachments.Extract());
         Assert.Equal("factur-x.xml", attachment.FileName);
