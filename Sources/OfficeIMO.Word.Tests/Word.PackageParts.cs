@@ -1,0 +1,71 @@
+using System.Text;
+using System.Xml;
+using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed class WordPackagePartsTests {
+    private const string CustomXmlRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml";
+
+    [Fact]
+    public void AddedPartIsRelatedTypedAndReadableAfterReload() {
+        byte[] saved;
+        string id;
+        using (var document = WordDocument.Create()) {
+            document.AddParagraph("Body");
+            WordPackageRelationship relationship = document.PackageParts.Add("/customXml/item9.xml", "application/xml",
+                Encoding.UTF8.GetBytes("<order xmlns=\"urn:test:orders\"><id>42</id></order>"), CustomXmlRelationship, "/word/document.xml");
+            id = relationship.Id;
+            Assert.Equal("/customXml/item9.xml", relationship.TargetUri);
+            saved = document.ToBytes();
+        }
+
+        using (var reloaded = WordDocument.Load(new MemoryStream(saved))) {
+            WordPackagePart part = reloaded.PackageParts["/customXml/item9.xml"];
+            Assert.Equal("application/xml", part.ContentType);
+            Assert.Equal("42", XElement.Parse(part.ReadXml()).Value);
+            Assert.Contains(reloaded.PackageParts["/word/document.xml"].Relationships,
+                r => r.Id == id && r.Type == CustomXmlRelationship && r.TargetUri == "/customXml/item9.xml");
+            Assert.Contains(reloaded.PackageParts, p => p.Uri == "/customXml/item9.xml");
+        }
+
+        using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+        CustomXmlPart custom = Assert.Single(package.MainDocumentPart!.CustomXmlParts);
+        Assert.Equal(id, package.MainDocumentPart.GetIdOfPart(custom));
+        using var reader = new StreamReader(custom.GetStream());
+        Assert.Equal("42", XElement.Parse(reader.ReadToEnd()).Value);
+    }
+
+    [Fact]
+    public void ReplacingSettingsIsWhatTheDocumentReadsAndSaves() {
+        using var document = WordDocument.Create();
+        document.AddParagraph("Body");
+        Assert.False(document.TrackChanges);
+        WordPackagePart settings = document.PackageParts.Single(p => p.ContentType.EndsWith(".settings+xml", StringComparison.Ordinal));
+
+        settings.ReplaceXml("<?xml version=\"1.0\" encoding=\"utf-16\"?><w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trackRevisions/></w:settings>");
+
+        Assert.True(document.TrackChanges);
+        byte[] saved = document.ToBytes();
+        using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+        Assert.NotNull(package.MainDocumentPart!.DocumentSettingsPart!.Settings.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TrackRevisions>());
+    }
+
+    [Fact]
+    public void StoryPartsBookkeepingAndMalformedMarkupAreRefused() {
+        using var document = WordDocument.Create();
+        document.AddParagraph("Body");
+        WordPackagePart main = document.PackageParts["/word/document.xml"];
+
+        Assert.Contains("Body", main.ReadXml());
+        Assert.Throws<InvalidOperationException>(() => main.ReplaceXml("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"/>"));
+        Assert.Throws<InvalidOperationException>(() => document.PackageParts["/_rels/.rels"].ReplaceXml("<Relationships/>"));
+        Assert.Throws<XmlException>(() => document.PackageParts.Add("/customXml/item1.xml", "application/xml",
+            Encoding.UTF8.GetBytes("<unclosed>"), CustomXmlRelationship, "/word/document.xml"));
+        Assert.False(document.PackageParts.Contains("/customXml/item1.xml"));
+        Assert.Throws<KeyNotFoundException>(() => document.PackageParts["/word/missing.xml"]);
+    }
+}

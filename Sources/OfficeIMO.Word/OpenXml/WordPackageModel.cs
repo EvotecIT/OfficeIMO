@@ -156,6 +156,13 @@ internal sealed class WordPackageModel : IDisposable {
         _styles = null;
     }
 
+    /// <summary>Drops the settings and styles read from their parts, after one of them was replaced.</summary>
+    internal void ForgetPartReads() {
+        InvalidateOwnedStyles();
+        _settings = null;
+        _relatedPartCandidates.Clear();
+    }
+
     private bool? _bodyHasFieldsOrContentControls;
 
     /// <summary>
