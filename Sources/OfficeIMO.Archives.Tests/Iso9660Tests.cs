@@ -198,6 +198,16 @@ public sealed class Iso9660Tests {
     }
 
     [Fact]
+    public void TruncatedJolietNamesDoNotEndInASpace() {
+        string name = new string('a', 63) + " z";
+        byte[] image = Write(new[] { ArchiveWriteEntry.File(name, new byte[] { 1 }) }, new() { RockRidge = false });
+
+        using var output = new ArchiveFixtures();
+        var result = ArchiveExtractor.Extract(new MemoryStream(image), output.Destination);
+        Assert.Equal(new string('a', 63), Assert.Single(result.Files).RelativePath);
+    }
+
+    [Fact]
     public void JolietAliasesStayDistinctWhenTheyDifferOnlyByCase() {
         byte[] image = Write(new[] {
             ArchiveWriteEntry.File("a;b.txt", new byte[] { 1 }),

@@ -53,7 +53,8 @@ internal sealed partial class Iso9660ImageWriter {
             name = ToJoliet(name);
             extension = ToJoliet(extension);
             max = 64;
-            extension = Truncate(extension, 62);
+            // Extraction refuses names ending in a space or dot, so truncation must not leave one at the end.
+            extension = Truncate(extension, 62).TrimEnd(' ', '.');
         } else {
             name = ToPrimary(name);
             extension = ToPrimary(extension);
@@ -64,6 +65,8 @@ internal sealed partial class Iso9660ImageWriter {
         int nameLimit = joliet || _options.Level == Iso9660InterchangeLevel.Level2
             ? max - extension.Length - (joliet && extension.Length > 0 ? 1 : 0) : 8;
         name = Truncate(name, nameLimit);
+        if (joliet && extension.Length == 0) name = name.TrimEnd(' ', '.');
+        if (name.Length == 0) name = "_";
         string trailing = extension.Length == 0 ? string.Empty : "." + extension;
         if (aliases.TryAdd(name + trailing)) return (name, extension);
         // Members of one collision family probe the same suffix sequence, and every suffix below the last one chosen
@@ -79,7 +82,7 @@ internal sealed partial class Iso9660ImageWriter {
             if (suffix.Length > state.NameLimit) {
                 // Very long extensions can leave room for only one or two stem characters.
                 if (state.Extension.Length == 0) throw new NotSupportedException("ISO 9660 filename aliases are exhausted.");
-                state.Extension = state.Extension.Substring(0, state.Extension.Length - 1);
+                state.Extension = state.Extension.Substring(0, state.Extension.Length - 1).TrimEnd(' ', '.');
                 state.NameLimit++;
             }
             string candidate = Truncate(name, state.NameLimit - suffix.Length) + suffix;
