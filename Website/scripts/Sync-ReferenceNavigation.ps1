@@ -315,9 +315,8 @@ foreach ($task in $navigation.tasks) {
         "meta.seo_title: $(ConvertTo-YamlString ($task.title + ' in PowerShell and C# | OfficeIMO'))"
     ) + (Get-YamlList 'packages' @($task.packages)) + (Get-YamlList 'cmdlets' $exportedCmdlets) + (Get-YamlList 'search_terms' $searchTerms)
 
+    # The page layout shows the description under the title, so the body starts with the next section.
     $body = [System.Collections.Generic.List[string]]::new()
-    $body.Add($task.summary)
-    $body.Add('')
     $body.Add('## Cmdlets and APIs')
     $body.Add('')
     $body.Add('| Step | PowerShell (PSWriteOffice) | .NET |')
@@ -427,9 +426,8 @@ foreach ($format in $navigation.formats) {
     $commands = @($format.commandFamilies | ForEach-Object { $families[$_].groups } | ForEach-Object { $_.commands })
     $formatIndex.Add("| [$($format.title)](/docs/formats/$($format.id)/) | $($commands.Count) | $(@($format.packages | Select-Object -First 3) -join ', ')$(if (@($format.packages).Count -gt 3) { ', …' }) | [Guide]($($format.guide)) |")
 
+    # The page layout shows the description under the title, so the body starts with the next section.
     $body = [System.Collections.Generic.List[string]]::new()
-    $body.Add($format.summary)
-    $body.Add('')
     $formatTasks = @($navigation.tasks | Where-Object { $_.formats -contains $format.id })
     if ($formatTasks.Count -gt 0) {
         $body.Add('## Tasks')
