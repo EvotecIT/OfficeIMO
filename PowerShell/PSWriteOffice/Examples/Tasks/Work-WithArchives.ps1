@@ -2,5 +2,6 @@ New-Item -ItemType Directory -Path .\Site -Force | Out-Null
 Set-Content -Path .\Site\index.html -Value '<h1>Status</h1>'
 Compress-Archive -Path .\Site\* -DestinationPath .\Site.zip -Force
 
-Get-OfficeArchive -LiteralPath .\Site.zip -Verify | Select-Object Path, Length, Compression
+Get-OfficeArchive -LiteralPath .\Site.zip -Verify |
+    Select-Object @{ Name = 'Path'; Expression = { $_.Entry.Path } }, @{ Name = 'Length'; Expression = { $_.Entry.Length } }, Status, IntegrityChecks
 Expand-OfficeArchive -LiteralPath .\Site.zip -Destination .\Site-copy

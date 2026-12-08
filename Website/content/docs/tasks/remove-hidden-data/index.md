@@ -42,7 +42,11 @@ search_terms:
 New-OfficeWord -Path .\Offer.docx { Add-OfficeWordParagraph -Text 'Offer for Northwind Traders' }
 
 Get-OfficeHiddenData -Path .\Offer.docx
-Remove-OfficeHiddenData -Path .\Offer.docx -OutputPath .\Offer-clean.docx
+
+# The default categories keep tracked changes, hidden content, attachments and provenance; select them explicitly.
+$options = New-OfficeHiddenDataOptions -Kind All -TrackedChanges AcceptAll
+$report = Remove-OfficeHiddenData -Path .\Offer.docx -OutputPath .\Offer-clean.docx -Options $options
+$report.Findings | Where-Object Outcome -eq 'Retained' | Select-Object Kind, Location, Reason, Note
 ```
 
 Source: [PowerShell/PSWriteOffice/Examples/Tasks/Remove-HiddenData.ps1](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Tasks/Remove-HiddenData.ps1)
@@ -50,9 +54,14 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Remove-HiddenData.ps1](https://
 ### C#
 
 ```csharp
-OfficeHiddenDataReport cleaned = OfficeDocument.RemoveHiddenData("Offer-Northwind.docx", "Offer-Northwind-clean.docx");
-foreach (OfficeHiddenDataFinding finding in cleaned.Findings) {
-    Console.WriteLine($"{finding.Kind}: {finding.Outcome}");
+// The default categories keep tracked changes, hidden content, attachments and provenance; select them explicitly.
+var hiddenDataOptions = new OfficeHiddenDataOptions {
+    Kinds = OfficeHiddenDataKind.All,
+    TrackedChanges = OfficeTrackedChangesAction.AcceptAll
+};
+OfficeHiddenDataReport cleaned = OfficeDocument.RemoveHiddenData("Offer-Northwind.docx", "Offer-Northwind-clean.docx", hiddenDataOptions);
+foreach (OfficeHiddenDataFinding finding in cleaned.Findings.Where(finding => finding.Outcome == OfficeHiddenDataOutcome.Retained)) {
+    Console.WriteLine($"Still in the file: {finding.Kind} at {finding.Location} ({finding.Reason})");
 }
 ```
 

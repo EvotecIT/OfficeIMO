@@ -1,4 +1,4 @@
-// Task examples shown on the officeimo.com task pages (Website/data/api_tasks.json names each region).
+// Task examples shown on the officeimo.com task pages (Website/data/reference_navigation.json names each region).
 // Each region runs as written in the documentation examples workflow, after the files it reads exist.
 using OfficeIMO;
 using OfficeIMO.Archives;
@@ -95,9 +95,14 @@ if (args.Length == 1) {
 #endregion
 
 #region RemoveHiddenData
-OfficeHiddenDataReport cleaned = OfficeDocument.RemoveHiddenData("Offer-Northwind.docx", "Offer-Northwind-clean.docx");
-foreach (OfficeHiddenDataFinding finding in cleaned.Findings) {
-    Console.WriteLine($"{finding.Kind}: {finding.Outcome}");
+// The default categories keep tracked changes, hidden content, attachments and provenance; select them explicitly.
+var hiddenDataOptions = new OfficeHiddenDataOptions {
+    Kinds = OfficeHiddenDataKind.All,
+    TrackedChanges = OfficeTrackedChangesAction.AcceptAll
+};
+OfficeHiddenDataReport cleaned = OfficeDocument.RemoveHiddenData("Offer-Northwind.docx", "Offer-Northwind-clean.docx", hiddenDataOptions);
+foreach (OfficeHiddenDataFinding finding in cleaned.Findings.Where(finding => finding.Outcome == OfficeHiddenDataOutcome.Retained)) {
+    Console.WriteLine($"Still in the file: {finding.Kind} at {finding.Location} ({finding.Reason})");
 }
 #endregion
 

@@ -358,7 +358,8 @@ foreach ($task in $navigation.tasks) {
     if ($formatNames.Count -gt 0) { $body.Add("- **Formats:** $($formatNames -join ', ')") }
     $frameworkText = Get-FrameworkText @($task.packages)
     if ($frameworkText) { $body.Add("- **.NET:** $frameworkText") }
-    $body.Add("- **PowerShell:** $powerShellPlatforms")
+    # A task whose cmdlets need more than the module as a whole states its own requirement.
+    $body.Add("- **PowerShell:** $(if ($task.powershellRequires) { $task.powershellRequires } else { $powerShellPlatforms })")
     if ($task.platformNote) { $body.Add("- $($task.platformNote)") }
     $limits = @($task.packages | Where-Object { $packageFormats.ContainsKey($_) } | ForEach-Object { "[$_](/compatibility/#package-$($packageFormats[$_].slug))" })
     if ($limits.Count -gt 0) { $body.Add("- **Support matrix:** $($limits -join ', ')") }
@@ -549,7 +550,16 @@ foreach ($entry in $expected.GetEnumerator()) {
     $path = Join-Path $SiteRoot $entry.Key
     $current = if (Test-Path -LiteralPath $path) { (Get-Content -LiteralPath $path -Raw) -replace "`r`n", "`n" } else { $null }
     if ($current -ceq $entry.Value) { continue }
-    if ($Verify) { $problems.Add("$($entry.Key) is missing or out of date. Run scripts/Sync-ReferenceNavigation.ps1."); continue }
+    if ($Verify) {
+        # Name the first differing line, so a failure in CI says which input moved.
+        $detail = if ($null -eq $current) { 'the file is missing' } else {
+            $currentLines = $current -split "`n"; $expectedLines = $entry.Value -split "`n"; $line = 0
+            while ($line -lt $currentLines.Count -and $line -lt $expectedLines.Count -and $currentLines[$line] -ceq $expectedLines[$line]) { $line++ }
+            "line $($line + 1) is '$(if ($line -lt $currentLines.Count) { $currentLines[$line] })', expected '$(if ($line -lt $expectedLines.Count) { $expectedLines[$line] })'"
+        }
+        $problems.Add("$($entry.Key) is out of date ($detail). Run scripts/Sync-ReferenceNavigation.ps1.")
+        continue
+    }
     New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
     [System.IO.File]::WriteAllText($path, $entry.Value, [System.Text.UTF8Encoding]::new($false))
     Write-Host "Wrote $($entry.Key)"
@@ -572,7 +582,8 @@ if ($tocText -cne $expectedToc) {
 
 if ($problems.Count -gt 0) {
     $unique = @($problems | Select-Object -Unique)
-    throw "Reference navigation has $($unique.Count) problem(s):`n - " + ($unique -join "`n - ")
+    # The pipeline log keeps only the first line of a failing step, so the problems stay on one line.
+    throw "Reference navigation has $($unique.Count) problem(s): " + ($unique -join ' | ')
 }
 Write-Host "Reference navigation: $($navigation.tasks.Count) tasks, $($navigation.formats.Count) formats, $($exported.Count) cmdlets." -ForegroundColor Green
 #endregion

@@ -1073,6 +1073,7 @@
       "packages": [
         "OfficeIMO.Workflows"
       ],
+      "powershellRequires": "PowerShell 7.6 or newer on Windows, Linux and macOS. The printing cmdlets are not available in Windows PowerShell 5.1.",
       "examples": {
         "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Print-Documents.ps1",
         "csharp": {

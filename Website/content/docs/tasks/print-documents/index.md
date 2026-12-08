@@ -48,7 +48,7 @@ Get-OfficePrinter
 
 New-OfficePdf -Path .\Report.pdf { Add-OfficePdfHeading -Text 'Quarterly report' }
 
-Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3' -PagesPerSheet 2 -Duplex LongEdge
+Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -Page '1' -Duplex LongEdge
 ```
 
 Source: [PowerShell/PSWriteOffice/Examples/Tasks/Print-Documents.ps1](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Tasks/Print-Documents.ps1)
@@ -77,7 +77,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 
 - **Formats:** AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, Project, RTF, SVG, TIFF, Web article list, WebP
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
-- **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
+- **PowerShell:** PowerShell 7.6 or newer on Windows, Linux and macOS. The printing cmdlets are not available in Windows PowerShell 5.1.
 - **Support matrix:** [OfficeIMO.Workflows](/compatibility/#package-workflows)
 
 ## Related
