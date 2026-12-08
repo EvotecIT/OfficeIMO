@@ -69,7 +69,8 @@ public sealed class CmsPadesSigningTests {
         var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true };
         var client = new Rfc3161TimestampClient((request, _) => Task.FromResult(previousResponse ??= CreateResponse(request, certificate)), trust);
         await client.GetTimestampAsync(new byte[] { 1 });
-        await Assert.ThrowsAsync<TspValidationException>(() => client.GetTimestampAsync(new byte[] { 1 }));
+        CryptographicException replayed = await Assert.ThrowsAsync<CryptographicException>(() => client.GetTimestampAsync(new byte[] { 1 }));
+        Assert.IsType<TspValidationException>(replayed.InnerException);
         var untrusted = new Rfc3161TimestampClient((request, _) => Task.FromResult(CreateResponse(request, certificate)),
             new CertificateValidationOptions { ChainEvaluator = (_, _) => false });
         await Assert.ThrowsAsync<CryptographicException>(() => untrusted.GetTimestampAsync(new byte[1]));
