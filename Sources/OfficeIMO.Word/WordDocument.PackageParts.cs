@@ -37,6 +37,18 @@ namespace OfficeIMO.Word {
             if (partName.StartsWith("/customXml/", StringComparison.OrdinalIgnoreCase)) _coverPageProperties = null;
         }
 
+        /// <summary>
+        /// Writes edits that are kept in memory until saving (document variables and custom properties) into their part
+        /// before that part is read, so reading it, and replacing it with what was read, keeps them.
+        /// </summary>
+        internal void WriteDeferredPartContent(string? contentType) {
+            if (IsOwnedReadOnly) return;
+            if (_documentVariables != null && IsContentType(contentType, WordPackageView.WordprocessingMlContentType("settings"))) {
+                WordDocumentVariables.Write(this);
+            }
+            if (_customProperties != null && IsContentType(contentType, OfficeOpcContentTypes.CustomProperties)) WordCustomProperties.Write(this);
+        }
+
         private static bool IsContentType(string? contentType, string expected) =>
             string.Equals(contentType, expected, StringComparison.OrdinalIgnoreCase);
     }

@@ -92,6 +92,7 @@ namespace OfficeIMO.Word {
         internal byte[] ReadBytes(string name) {
             WordPackageModel model = Model;
             EnsureExists(name);
+            _document.WriteDeferredPartContent(model.Package.GetContentType(name));
             return model.Package.ReadPartBytes(name);
         }
 

@@ -104,6 +104,31 @@ public sealed class WordPackagePartsTests {
     }
 
     [Fact]
+    public void ReadingAPartIncludesItsPendingVariablesAndCustomProperties() {
+        byte[] created;
+        using (var source = WordDocument.Create()) {
+            source.AddParagraph("Body");
+            source.DocumentVariables["Region"] = "South";
+            source.CustomProperties["Reviewer"] = new WordCustomProperty("Bo");
+            created = source.ToBytes();
+        }
+        using var document = WordDocument.Load(new MemoryStream(created));
+        document.DocumentVariables["Region"] = "North";
+        document.CustomProperties["Reviewer"] = new WordCustomProperty("Ada");
+
+        WordPackagePart settings = document.PackageParts.Single(part => part.Uri.EndsWith("/settings.xml", StringComparison.Ordinal));
+        WordPackagePart custom = document.PackageParts.Single(part => part.Uri == "/docProps/custom.xml");
+        Assert.Contains("North", settings.ReadXml());
+        Assert.Contains("Ada", custom.ReadXml());
+        // Replacing a part with what was read from it keeps the edits.
+        settings.ReplaceXml(settings.ReadXml());
+        custom.ReplaceXml(custom.ReadXml());
+
+        Assert.Equal("North", document.DocumentVariables["Region"]);
+        Assert.Equal("Ada", document.CustomProperties["Reviewer"].Value);
+    }
+
+    [Fact]
     public void StoryPartsBookkeepingAndMalformedMarkupAreRefused() {
         using var document = WordDocument.Create();
         document.AddParagraph("Body");
