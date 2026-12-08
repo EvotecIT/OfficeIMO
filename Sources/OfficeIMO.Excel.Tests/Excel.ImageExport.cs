@@ -781,8 +781,10 @@ namespace OfficeIMO.Tests {
                 (int)(firstScaleCell.Y + firstScaleCell.Height - 8),
                 OfficeColor.Red,
                 tolerance: 3);
-            OfficeColor barPixel = rendered!.GetPixel((int)(finalBar.X + finalBar.Width - 8), (int)(finalBar.Y + (finalBar.Height / 2D)));
-            Assert.True(barPixel.B > 120 && barPixel.R < 40 && barPixel.G < 40, "Expected a blue data-bar pixel.");
+            // The cell value is drawn over the bar's right end, so a single pixel there depends on the font's glyph
+            // shapes. Check that the bar's last 12 pixels are mostly blue instead.
+            Assert.True(BlueShare(rendered!, (int)(finalBar.X + finalBar.Width - 12), (int)finalBar.Y + 2, 10, (int)finalBar.Height - 4) > 0.5D,
+                "Expected the data bar to reach the end of the cell.");
             ExcelVisualConditionalIcon finalIcon = snapshot.ConditionalIcons.Single(icon => icon.Row == 3 && icon.Column == 3);
             Assert.True(CountGreenIconPixels(rendered!, finalIcon) > 4, "Expected visible green conditional-formatting icon pixels.");
         }
@@ -5394,6 +5396,20 @@ namespace OfficeIMO.Tests {
                 expected,
                 tolerance);
             Assert.True(hasExpectedPixel, $"Expected R{cell.Row}C{cell.Column} interior to contain a pixel near {expected}.");
+        }
+
+        private static double BlueShare(OfficeRasterImage image, int left, int top, int width, int height) {
+            int blue = 0;
+            for (int y = top; y < top + height; y++) {
+                for (int x = left; x < left + width; x++) {
+                    OfficeColor pixel = image.GetPixel(x, y);
+                    if (pixel.B > 120 && pixel.R < 40 && pixel.G < 40) {
+                        blue++;
+                    }
+                }
+            }
+
+            return blue / (double)(width * height);
         }
 
         private static int CountGreenIconPixels(OfficeRasterImage image, ExcelVisualConditionalIcon icon) {
