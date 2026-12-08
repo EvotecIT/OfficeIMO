@@ -36,7 +36,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                // The SDK path threw for a reference to a relationship that targets no part.
+                // A reference to a relationship that targets no part throws, as it did in 3.x.
                 WordPartView part = mainPart.GetPartById(relationshipId) ??
                     throw new ArgumentOutOfRangeException("id");
                 if (!string.Equals(mainPart.PartRelationshipType(relationshipId), relationshipType, StringComparison.Ordinal) ||
@@ -215,7 +215,7 @@ namespace OfficeIMO.Word {
                         continue;
                     }
 
-                    // The SDK path built this map with ToDictionary, which rejects a repeated identifier.
+                    // A repeated identifier throws, as it did in 3.x.
                     notesById.Add(id.Value, note);
                 }
             }

@@ -74,7 +74,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             return element;
         }
 
-        /// <summary>Creates an on/off property that always states its value, as the SDK writes an explicit boolean.</summary>
+        /// <summary>Creates an on/off property that always states its value as an explicit true or false.</summary>
         internal static int OnOffValue(OfficeXmlTree tree, string localName, bool enabled) =>
             Element(tree, localName, enabled ? "true" : "false");
 

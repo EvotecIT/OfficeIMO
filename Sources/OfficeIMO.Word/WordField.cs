@@ -219,7 +219,6 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode _paragraph;
         private OfficeXmlNode _simpleField;
         private readonly List<OfficeXmlNode> _runs;
-        private readonly Action<OfficeXmlNode>? _replaceSdkRuns;
 
         /// <summary>
         /// Gets the type of the current field.
@@ -368,12 +367,11 @@ namespace OfficeIMO.Word {
             WordComplexFieldRunVisibility.EnumerateResultChildren(_runs, simpleField: _simpleField.Exists);
 
         internal WordField(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode simpleField,
-            List<OfficeXmlNode>? runs = null, Action<OfficeXmlNode>? replaceSdkRuns = null) {
+            List<OfficeXmlNode>? runs = null) {
             _document = document;
             _paragraph = paragraph;
             _simpleField = simpleField;
             _runs = runs ?? simpleField.Children(W, "r").ToList();
-            _replaceSdkRuns = replaceSdkRuns;
         }
 
         // Field wrappers may outlive the owned package, just like their containing paragraphs.

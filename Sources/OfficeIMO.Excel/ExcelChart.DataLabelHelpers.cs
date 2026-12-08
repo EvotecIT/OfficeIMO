@@ -375,7 +375,7 @@ namespace OfficeIMO.Excel {
                 if (sourceLinked.HasValue) format.Attr("sourceLinked", sourceLinked.Value);
                 if (existing.IsNone) {
                     // c:delete and the formatting children are the two branches of one choice; adding a format leaves
-                    // the formatting branch, as the SDK's AddChild did.
+                    // the formatting branch.
                     label.RemoveChildren(C, "delete");
                     label.AddOrdered(format, label.Is(C, "dLbls") ? CDLblsView.Order : CDLblView.Order);
                 }

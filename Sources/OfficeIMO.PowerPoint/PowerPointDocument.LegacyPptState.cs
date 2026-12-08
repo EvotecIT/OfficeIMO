@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        // Field initializers would run in every constructor, the SDK one included, so these start null.
+        // Field initializers would run in every constructor, so these start null.
         private LegacyPptImportDiagnostic[]? _legacyPptImportDiagnostics;
         private string? _legacyPptSourcePath;
         private LegacyPptPackage? _legacyPptPackage;

@@ -182,7 +182,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             }
 
             if (!IsSupportedTableStyleConditionalRowType(type)) {
-                throw new NotSupportedException($"Native DOC saving supports conditional table style row formatting only for whole-table, first/last row, and horizontal band regions. Unsupported conditional row type: {FormatSdkEnumValue(type, "TableStyleOverrideValues")}.");
+                throw new NotSupportedException($"Native DOC saving supports conditional table style row formatting only for whole-table, first/last row, and horizontal band regions. Unsupported conditional row type: {type}.");
             }
 
             int? rowHeightTwips = null;
@@ -472,7 +472,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return columnBandSize > 0 && !tableLook.NoVerticalBand && TryGetBandType(columnIndex, tableLook.FirstColumn, columnBandSize, type == "band1Vert");
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support table style conditional type '{FormatSdkEnumValue(type, "TableStyleOverrideValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support table style conditional type '{type}'.");
         }
 
         private static LegacyDocTableCellBorders CreateSupportedConditionalTableBorders(

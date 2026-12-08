@@ -21,6 +21,19 @@ internal static class CorpusProcess {
         if (heapLimitMegabytes is int limit) {
             startInfo.Environment["DOTNET_GCHeapHardLimit"] = ((long)limit * 1024L * 1024L).ToString("X", System.Globalization.CultureInfo.InvariantCulture);
         }
+        // Each worker gets its own temp folder, deleted once the worker has exited, so files a killed worker left
+        // behind (a save round trip's copies, an engine's spill files) don't build up over a long run.
+        string temp = Path.Combine(Path.GetTempPath(), "officeimo-corpus-worker-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        foreach (string variable in new[] { "TMPDIR", "TMP", "TEMP" }) startInfo.Environment[variable] = temp;
+        try {
+            return await RunWorkerAsync(startInfo, timeout, cancellationToken).ConfigureAwait(false);
+        } finally {
+            try { Directory.Delete(temp, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static async Task<CorpusProcessResult> RunWorkerAsync(ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken cancellationToken) {
         using var process = new Process { StartInfo = startInfo };
         var stopwatch = Stopwatch.StartNew();
         if (!process.Start()) throw new InvalidOperationException("Unable to start the corpus worker process.");
@@ -90,7 +103,10 @@ internal static class CorpusProcess {
 
     private static void TryKill(Process process) {
         try {
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            if (!process.HasExited) {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(5000);
+            }
         } catch (InvalidOperationException) {
         } catch (System.ComponentModel.Win32Exception) {
         }

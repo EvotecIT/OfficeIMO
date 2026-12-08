@@ -295,7 +295,7 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        /// <summary>The typed class the SDK reads a <c>w:sdt</c> as, which depends on where it sits.</summary>
+        /// <summary>The level of a <c>w:sdt</c>, which depends on where it sits.</summary>
         private enum SdtKind {
             Block,
             Run,
@@ -315,7 +315,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode parent = contentControl.Parent;
             for (int depth = 0; !parent.IsNone && depth < 256; depth++) {
                 if (parent.NamespaceId != W) {
-                    // The SDK read a control in a Word 2010 conflict revision as a run-level control.
+                    // A control in a Word 2010 conflict revision is a run-level control.
                     return IsConflictRevision(parent) ? SdtKind.Run : SdtKind.Block;
                 }
 

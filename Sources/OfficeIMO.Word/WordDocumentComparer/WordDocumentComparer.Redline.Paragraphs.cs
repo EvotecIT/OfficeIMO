@@ -424,8 +424,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Puts a property element in place of the existing one with its name, or in schema order, as a typed SDK property
-        /// does. A revision record (<c>w:rPrChange</c>, <c>w:pPrChange</c>) comes last in its schema, after extension
+        /// Puts a property element in place of the existing one with its name, or in schema order when there is none.
+        /// A revision record (<c>w:rPrChange</c>, <c>w:pPrChange</c>) comes last in its schema, after extension
         /// properties too, so without an order it is appended.
         /// </summary>
         private static OfficeXmlNode SetPropertyChild(OfficeXmlNode properties, OfficeXmlNode child, OfficeIMO.Core.Internal.OpenXml.OfficeXmlChildOrder? order) {

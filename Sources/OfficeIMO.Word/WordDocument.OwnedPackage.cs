@@ -26,7 +26,9 @@ namespace OfficeIMO.Word {
         internal bool _ownedAxisIdsSeeded;
         internal WordLoadState? _loadState;
         // The package as it stood when a document that handed out paragraphs was disposed, and the copy parsed from it
-        // on first use, so those paragraphs stay readable as they are on the SDK path.
+        // on first use, so those paragraphs stay readable after the dispose. PowerShell formats objects a using block
+        // or pipeline emitted only after the document is disposed, and C# callers keep paragraphs past a using block;
+        // both read this copy. It is kept only when paragraphs were handed out, and edits to it are not saved.
         private byte[]? _disposedPackageBytes;
         private WordPackageModel? _disposedReadModel;
         // Where each element of the disposed tree sits in document order, and the copy's element at each position.
@@ -131,9 +133,9 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// The identifier to store for a built-in style, as <see cref="UseBuiltInStyle"/> returns it, when applying the
-        /// style adds no definition; otherwise null, and the SDK path adds it.
+        /// style adds no definition; otherwise null, and the caller adds the style's definition.
         /// </summary>
-        internal string? TryUseBuiltInStyleWithoutSdk(WordPackageModel model, string builtInStyleId) {
+        internal string? TryUseExistingBuiltInStyle(WordPackageModel model, string builtInStyleId) {
             WordOwnedStyles styles = model.Styles;
             string? styleId = styles.FindBuiltInStyleId(builtInStyleId);
             if (styleId != null && !string.Equals(styleId, builtInStyleId, StringComparison.Ordinal)) return styleId;
@@ -146,18 +148,18 @@ namespace OfficeIMO.Word {
         /// part without a field update requested on open, and no content control or field in the body that could be a table
         /// of contents. Returns false when the full notification may be needed.
         /// </summary>
-        internal bool TryHeadingModifiedWithoutSdk(WordPackageModel model) {
+        internal bool TryHeadingModifiedWithoutScan(WordPackageModel model) {
             if (_deferHeadingModified) {
                 _headingModifiedWhileDeferred = true;
                 return true;
             }
-            // Reading the settings on the SDK path adds a settings part to a package without one.
+            // A package without a settings part needs the full notification.
             if (!model.HasSettings) return false;
             if (_tableOfContentUpdateQueued || model.SettingsHave("updateFields")) {
                 HeadingModified();
                 return true;
             }
-            // The SDK path finds a table of contents in a content control or in a TOC field of a body paragraph.
+            // The full notification looks for a table of contents in a content control or a TOC field of a body paragraph.
             return !model.BodyHasFieldsOrContentControls;
         }
 

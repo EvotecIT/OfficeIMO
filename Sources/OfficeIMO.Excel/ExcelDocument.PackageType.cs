@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
             MarkPackageDirty();
         }
 
-        /// <summary>Preserves unsaved workbook metadata and live worksheet identities when the SDK replaces its main part.</summary>
+        /// <summary>Preserves unsaved workbook metadata and live worksheet identities when the package replaces its main part.</summary>
         private void ChangeSpreadsheetDocumentType(ExcelDocumentType target) {
             if (ReadOpenDocumentType() == target) return;
 

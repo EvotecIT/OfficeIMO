@@ -483,8 +483,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// The <c>w:type</c> of a break as the SDK path read it: "textWrapping" when absent, a format error for a value
-        /// the SDK doesn't parse.
+        /// The <c>w:type</c> of a break: "textWrapping" when absent, a format error for a value outside the schema's
+        /// tokens.
         /// </summary>
         private static string GetBreakType(OfficeXmlNode breakNode) =>
             EnumToken(breakNode.Attribute(W, "type"), "page", "column", "textWrapping") ?? "textWrapping";

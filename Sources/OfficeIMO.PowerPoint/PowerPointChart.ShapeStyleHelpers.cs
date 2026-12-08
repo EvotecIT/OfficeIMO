@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint {
         // The fills a shape or line properties element holds at most one of.
         private static readonly string[] ShapeFills = { "solidFill", "noFill", "gradFill", "pattFill", "blipFill", "grpFill" };
 
-        // Parents whose c:extLst the SDK reads as its generic chart extension list. Other chart elements (series, chart
+        // Parents whose c:extLst counts as the generic chart extension list. Other chart elements (series, chart
         // groups, axes, data labels, the chart space) have an extension list class of their own, which a lookup of the
         // generic one never found, so positions computed from it skip theirs.
         private static readonly HashSet<string> GenericExtensionListParents = new(StringComparer.Ordinal) {
@@ -128,7 +128,7 @@ namespace OfficeIMO.PowerPoint {
             return default;
         }
 
-        /// <summary>The <c>c:extLst</c> of <paramref name="parent"/> where the SDK typed it as its generic extension list.</summary>
+        /// <summary>The <c>c:extLst</c> of <paramref name="parent"/> where it counts as the generic extension list.</summary>
         private static OfficeXmlNode GenericExtensionList(OfficeXmlNode parent) =>
             GenericExtensionListParents.Contains(parent.LocalName) ? parent.Child(CNs, "extLst") : default;
 
@@ -147,8 +147,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Sets a chart child element carrying <paramref name="value"/> as its <c>val</c> the way an SDK property assignment
-        /// does: whatever fills the same schema slot is replaced, and the new element goes in schema order.
+        /// Sets a chart child element carrying <paramref name="value"/> as its <c>val</c>: whatever fills the same schema
+        /// slot is replaced, and the new element goes in schema order.
         /// </summary>
         private static OfficeXmlNode SetValChild(OfficeXmlNode parent, string localName, string value, OfficeXmlChildOrder order) =>
             OfficeChartXml.SetOrdered(parent, parent.CreateVal(CNs, localName, value), order);

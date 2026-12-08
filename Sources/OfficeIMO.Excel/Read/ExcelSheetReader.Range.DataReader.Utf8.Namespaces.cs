@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>
-            /// Accepts a cell child that binds its own prefix to SpreadsheetML, as the Open XML SDK writes an element
+            /// Accepts a cell child that binds its own prefix to SpreadsheetML, as some producers write an element
             /// created in code under a root with a default namespace (<c>&lt;x:f xmlns:x="..."&gt;</c>). Only the general
             /// cell scan uses it, so the worksheet still receives the complete XmlReader and namespace proof.
             /// </summary>

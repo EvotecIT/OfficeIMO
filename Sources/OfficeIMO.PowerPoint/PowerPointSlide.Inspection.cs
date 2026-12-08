@@ -8,7 +8,7 @@ public partial class PowerPointSlide {
     /// <summary>Zero-based position in the owning presentation, or -1 for a detached slide.</summary>
     public int Index {
         get {
-            // A slide removed before the SDK opened is no longer in the presentation.
+            // A slide removed from the package is no longer in the presentation.
             if (RemovedFromPackage) return -1;
             if (OwnerDocument.GetPackageSlides() is { } packageSlides) return packageSlides.IndexOf(this);
             if (OwnerDocument is not { } document) return -1;

@@ -211,7 +211,7 @@ namespace OfficeIMO.Excel {
             private void WaitForRowBatchXmlCheck(long partOffset) {
                 RowBatchXmlCheck check = _batchXmlCheck ??= StartRowBatchXmlCheck();
                 check.WaitFor(partOffset, _batchCt);
-                // The check found content that needs the SDK; rows from here come from the general reader.
+                // The check found content that needs the full reader; rows from here come from the general reader.
                 // A failed check is reported by WaitFor once a row reaches the failure.
                 if (check.IsCompleted && !check.IsFaulted && !check.Result) throw new RowBatchHandoverException();
             }

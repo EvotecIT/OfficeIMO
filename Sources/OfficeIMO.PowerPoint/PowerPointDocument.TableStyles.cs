@@ -16,7 +16,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef styles = presentation.RelatedPart(TableStylesRelationshipType);
             if (GetPackage(edit: true) is not { } package) return styles;
             if (!styles.IsNone) {
-                // An empty styles part gets the built-in styles, as the SDK path fills it.
+                // An empty styles part gets the built-in styles.
                 if (package.ReadPartBytes(styles.Name).Length == 0) {
                     byte[] content = PowerPointUtils.TableStylesBytes.Value;
                     package.ReplacePart(styles.Name, content, content.Length);

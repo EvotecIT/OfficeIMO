@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel {
                                 && bytes[position + 2] == (byte)'>') {
                             return false;
                         }
-                        // Leave SpreadsheetML escaped text to the canonical XML/SDK loader.
+                        // Leave SpreadsheetML escaped text to the full XML loader.
                         if (value == (byte)'_' && position + 1 < length
                             && bytes[position + 1] is (byte)'x' or (byte)'X') return false;
                         position++;
@@ -167,7 +167,7 @@ namespace OfficeIMO.Excel {
             TryReadSimpleAsciiHeader(bytes, length, out _, out _, out _, out _);
 
         /// <summary>
-        /// Accepts the declarations Excel and the Open XML SDK write: an unprefixed table bound by
+        /// Accepts the declarations Excel and OfficeIMO write: an unprefixed table bound by
         /// the default namespace, or one prefix bound on the root and used by every element.
         /// </summary>
         private static bool TryReadSimpleAsciiHeader(

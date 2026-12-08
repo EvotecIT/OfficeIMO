@@ -6,8 +6,8 @@ using W = DocumentFormat.OpenXml.Wordprocessing;
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// Markup in places Word doesn't put it (an inline control in the body, a block control in a paragraph, style containers
-/// out of order) is read where it is, not where it would usually be.
+/// Markup in places Word doesn't put it (style containers out of order) is read where it is, not where it would usually
+/// be.
 /// </summary>
 public sealed class WordUntypedMarkupWalks {
     private const string WordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";

@@ -190,8 +190,8 @@ namespace OfficeIMO.Word {
 
             BeginEdit();
             SplitBoundaries();
-            // A formatting call can open the SDK package, and reading the range then moves its endpoints onto it, so the
-            // bounds are taken before the first call and later paragraphs are read from where the document holds them.
+            // A formatting call can move the range's elements, so the bounds are taken before the first call and later
+            // paragraphs are read from where the document holds them.
             int start = _start, end = _end, last = paragraphs.Count - 1;
             for (int index = 0; index <= last; index++) {
                 OfficeXmlNode current = _document.ReadRetainedNode(paragraphs[index]);
@@ -204,7 +204,7 @@ namespace OfficeIMO.Word {
                     if (atom.Run.IsModel("r") && !runs.Contains(atom.Run)) runs.Add(atom.Run);
                 }
                 foreach (OfficeXmlNode run in runs) {
-                    // A formatting call can open the SDK package; the paragraph and run are then read from it.
+                    // A formatting call can move elements; the paragraph and run are read where the document holds them.
                     format(WordParagraph.Wrap(_document, _document.ReadRetainedNode(current), _document.ReadRetainedNode(run)));
                 }
             }
@@ -304,7 +304,7 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode hyperlink = parent.CreateElement(W, "hyperlink");
-            // The attributes go in the order the schema lists them, as the SDK writes them.
+            // The attributes go in the order the schema lists them.
             hyperlink.SetAttribute(W, "history", "true");
             if (uri != null) {
                 WordPartView part = WordPackageView.PartContaining(_document, _startParagraph)
@@ -323,8 +323,8 @@ namespace OfficeIMO.Word {
         }
 
         internal void Sync() {
-            // Edits compare the paragraphs they recorded, so a paragraph an edit removed keeps its identity even after
-            // the SDK package opened; the range reads where its paragraphs stand now once every edit is applied.
+            // Edits compare the paragraphs they recorded, so a paragraph an edit removed keeps its identity; the range
+            // reads where its paragraphs stand now once every edit is applied.
             List<WordRangeEdit> edits = _document.RangeEdits;
             for (; _version < edits.Count; _version++) {
                 WordRangeEdit edit = edits[_version];
@@ -342,8 +342,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Reads the range's elements again where the document holds them now: after a call that opened the SDK package,
-        /// the elements of the owned tree are the SDK elements built from them.
+        /// Reads the range's elements again where the document holds them now, following elements that moved to another
+        /// tree or to the copy a disposed document keeps.
         /// </summary>
         private void Resolve() {
             _startParagraph = _document.ReadRetainedNode(_startParagraph);
@@ -372,7 +372,7 @@ namespace OfficeIMO.Word {
         /// <summary>Whether a <c>w:</c> element with this name is an ancestor of <paramref name="element"/>.</summary>
         private static bool IsInside(OfficeXmlNode element, string localName) => !element.Parent.AncestorOrSelf(W, localName).IsNone;
 
-        /// <summary>The nearest inline content control holding <paramref name="element"/>, as the SDK's <c>Ancestors&lt;SdtRun&gt;()</c> finds it.</summary>
+        /// <summary>The nearest inline content control holding <paramref name="element"/>, the nearest <c>w:sdt</c> ancestor at run level.</summary>
         private static OfficeXmlNode RunContentControlOf(OfficeXmlNode element) {
             foreach (OfficeXmlNode ancestor in element.Ancestors()) {
                 if (ancestor.IsRunContentControl()) return ancestor;
@@ -408,7 +408,7 @@ namespace OfficeIMO.Word {
                 throw new ArgumentException("A range cannot span different stories, such as the body and a header.");
             }
             List<OfficeXmlNode>? result = null;
-            // Paragraphs the SDK types: extension lists and unknown markup hold none.
+            // Paragraphs of the story itself: those inside extension lists and unknown markup don't count.
             foreach (OfficeXmlNode paragraph in root.DescendantElements(excludeUnknownContent: true)) {
                 if (!paragraph.Is(W, "p")) continue;
                 if (result == null) {
@@ -792,7 +792,7 @@ namespace OfficeIMO.Word {
             try {
                 content(WordParagraph.Wrap(_document, scratch));
             } finally {
-                // The content can open the SDK package; the scratch paragraph is then the SDK element built from it.
+                // The content can move the scratch paragraph; it is read where the document holds it now.
                 scratch = _document.ReadRetainedNode(scratch);
                 if (!scratch.IsNone) scratch.Remove();
                 Resolve();
@@ -942,7 +942,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Whether two recorded paragraphs are the same one. The edit and the range may have read them before and after
-        /// the SDK package opened; a paragraph that no longer has an SDK element matches only itself.
+        /// the paragraph moved; a paragraph the document no longer holds matches only itself.
         /// </summary>
         private bool Same(OfficeXmlNode first, OfficeXmlNode second) {
             if (first == second) return first.Exists;

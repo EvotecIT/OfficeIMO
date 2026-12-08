@@ -236,8 +236,8 @@ namespace OfficeIMO.OpenXml.Internal {
         private static OfficeXmlNode InsertSeries(OfficeXmlNode chart, OfficeXmlNode series) {
             OfficeXmlNode insertBefore = default;
             for (OfficeXmlNode child = chart.FirstChild; !child.IsNone; child = child.NextSibling) {
-                // A layer's c:marker is the show-marker flag, which the SDK reads as a different class than the series
-                // marker, so it is not a stop here.
+                // A layer's c:marker is the show-marker flag, a different element from the series marker, so it is
+                // not a stop here.
                 if (child.NamespaceId == NsC && child.LocalName is "dLbls" or "gapWidth" or "overlap" or "axId" or
                     "firstSliceAng" or "holeSize" or "smooth" or "serLines") {
                     insertBefore = child;

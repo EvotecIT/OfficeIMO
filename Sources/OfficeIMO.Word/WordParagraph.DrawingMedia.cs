@@ -41,8 +41,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Enumerates direct run content of the run held by the SDK package while selecting the active
-        /// markup-compatibility branch.
+        /// Enumerates direct run content of the paragraph's run while selecting the active markup-compatibility branch.
         /// </summary>
         internal IEnumerable<OfficeXmlNode> EffectiveRunContentNodes() {
             foreach (OfficeXmlNode child in VisibleSourceRunChildNodes()) {
@@ -77,7 +76,7 @@ namespace OfficeIMO.Word {
                 node.LocalName is "shape" or "textbox" or "rect" or "roundrect" or "oval" or "line" or "polyline") &&
             WordXml.IsWordStoryMarkup(node);
 
-        // The children of the run held by the SDK package, or the SDK elements of its visible source children.
+        // The children of the paragraph's run, or its visible source children as the document holds them now.
         private IEnumerable<OfficeXmlNode> VisibleSourceRunChildNodes() =>
             VisibleRunSourceChildren?.Select(_document.ReadRetainedNode) ?? InlineRunNode.Elements();
 

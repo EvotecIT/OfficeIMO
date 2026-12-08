@@ -23,7 +23,7 @@ internal static class WordOwnedText {
         StringBuilder? builder = null;
         for (int child = tree.FirstChildOf(run); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
             OfficeXmlTreeNodeKind kind = tree.KindOf(child);
-            // Character data and comments between a run's elements carry no text on the SDK path either.
+            // Character data and comments between a run's elements carry no text.
             if (kind != OfficeXmlTreeNodeKind.Element) continue;
             if (tree.NamespaceOf(child) != W) {
                 if (tree.FirstChildOf(child) != OfficeXmlTree.NoNode) return false;
@@ -48,12 +48,12 @@ internal static class WordOwnedText {
                     if (!TryReadBreak(tree, child, out bool textWrapping)) return false;
                     part = ReadRunControl(name, textWrapping)!;
                     break;
-                // A hidden comment reference hides the run's text; those runs stay on the SDK path.
+                // A hidden comment reference hides the run's text; those runs are left to the visible-text traversal.
                 case "commentReference":
                     return false;
                 case "fldChar":
                 case "instrText":
-                    // Field runs are read as fields by the SDK path's paragraph enumeration.
+                    // Field runs are read as fields by the paragraph enumeration.
                     return false;
                 default:
                     // Elements with content, such as drawings, objects and ruby text, can contribute text of their own.

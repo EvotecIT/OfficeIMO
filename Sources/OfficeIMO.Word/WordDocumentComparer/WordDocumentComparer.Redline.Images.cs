@@ -461,7 +461,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// A relationship attribute the image copy above already remapped. An image inside an extension list is not one:
-        /// the image copy finds images the way the SDK's typed lookups did, which skip extension content.
+        /// the image copy skips extension content when it looks for images.
         /// </summary>
         private static bool IsHandledImageRelationshipAttribute(OfficeXmlNode element, WordXmlAttribute attribute) {
             bool handled = element.Is(Dml, "blip") &&

@@ -7,7 +7,8 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word {
     /// <summary>
     /// How the comparer reads WordprocessingML: elements are <see cref="OfficeXmlNode"/>s from <see cref="WordPartView"/>
-    /// parts, read with the meaning the SDK's typed members gave them.
+    /// parts. Numbers and most tokens are read strictly, so a malformed one is a format error; on/off flags such as a
+    /// style's <c>w:default</c> are read permissively.
     /// </summary>
     public static partial class WordDocumentComparer {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
@@ -78,7 +79,7 @@ namespace OfficeIMO.Word {
 
         // ---- Typed values ---------------------------------------------------------------------------------------
 
-        /// <summary>An integer attribute as the SDK's typed value reads it: null when absent, a format error when invalid.</summary>
+        /// <summary>An integer attribute: null when absent, a format error when invalid.</summary>
         private static int? ParseInt32(string? text) => text == null ? null : OfficeXmlViewValues.ParseInt32(text) ?? throw InvalidNumber(text);
 
         private static long? ParseInt64(string? text) => text == null ? null : OfficeXmlViewValues.ParseInt64(text) ?? throw InvalidNumber(text);
@@ -91,10 +92,10 @@ namespace OfficeIMO.Word {
 
         private static string? Int64Text(string? text) => ParseInt64(text)?.ToString(CultureInfo.InvariantCulture);
 
-        /// <summary>An on/off attribute value: null when absent, a format error for a value the SDK doesn't parse.</summary>
+        /// <summary>An on/off attribute value: null when absent, a format error for a value that isn't an on/off token.</summary>
         private static bool? ParseOnOff(string? text) => OfficeXmlViewValues.ParseOnOffStrict(text);
 
-        /// <summary>An enumeration attribute: null when absent, the token when the SDK maps it, a format error otherwise.</summary>
+        /// <summary>An enumeration attribute: null when absent, the token when it is one of <paramref name="tokens"/>, a format error otherwise.</summary>
         private static string? EnumToken(string? text, params string[] tokens) {
             if (text == null) return null;
             foreach (string token in tokens) {
@@ -123,8 +124,8 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// The elements below <paramref name="container"/> in document order, each <c>mc:AlternateContent</c> read through
         /// its selected branch. An element inside an extension list (<c>extLst</c>) comes back as
-        /// <see cref="OfficeXmlNode.None"/>: it still takes its place in document order, but the SDK read such markup as
-        /// unknown elements, so no typed match finds it.
+        /// <see cref="OfficeXmlNode.None"/>: it still takes its place in document order, but extension content is
+        /// unknown markup, so no element match finds it.
         /// </summary>
         private static IEnumerable<OfficeXmlNode> EnumerateComparableDescendants(OfficeXmlNode container) {
             if (container.IsNone) yield break;
@@ -151,7 +152,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>An extension list, whose content the SDK read as unknown elements.</summary>
+        /// <summary>An extension list, whose content is read as unknown markup.</summary>
         private static bool IsExtensionList(OfficeXmlNode element) => string.Equals(element.LocalName, "extLst", StringComparison.Ordinal);
 
         /// <summary>Whether the element sits inside an extension list.</summary>
@@ -164,8 +165,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// The elements below <paramref name="element"/> in document order that the SDK's typed lookups could find: the
-        /// content of extension lists is left out.
+        /// The elements below <paramref name="element"/> in document order, leaving out the content of extension lists.
         /// </summary>
         private static IEnumerable<OfficeXmlNode> TypedDescendants(OfficeXmlNode element) {
             if (element.IsNone) yield break;
@@ -221,8 +221,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Writes an element so that two elements write the same text exactly when they hold the same markup: names by
-        /// namespace URI, attributes in a fixed order, and the text of leaf elements. It takes the place of comparing
-        /// the SDK's serialized markup, and reads the same whichever layer holds the element.
+        /// namespace URI, attributes in a fixed order, and the text of leaf elements.
         /// </summary>
         private static string GetElementSignature(OfficeXmlNode element, SignatureRules? rules = null) {
             if (element.IsNone) return string.Empty;
@@ -262,7 +261,7 @@ namespace OfficeIMO.Word {
             return result != 0 ? result : string.CompareOrdinal(x.LocalName, y.LocalName);
         }
 
-        /// <summary>Changes a signature makes to the markup it writes, as the SDK path edited a copy before serializing it.</summary>
+        /// <summary>Changes a signature makes to the markup it writes, without editing the element itself.</summary>
         private class SignatureRules {
             internal static readonly SignatureRules None = new();
 
@@ -299,7 +298,7 @@ namespace OfficeIMO.Word {
         private const string PictureNamespaceUri = "http://schemas.openxmlformats.org/drawingml/2006/picture";
         private const string VmlNamespaceUri = "urn:schemas-microsoft-com:vml";
 
-        /// <summary>The markup of a drawing's identity attributes reset the way the SDK path reset them: id 0, empty name.</summary>
+        /// <summary>The markup of a drawing's identity attributes reset: id 0, empty name.</summary>
         private static void ResetDrawingProperties(OfficeXmlNode element, List<WordXmlAttribute> attributes) {
             if (element.Is(Wp, "docPr") || element.Is(Pic, "cNvPr")) {
                 SetSignatureAttribute(attributes, string.Empty, "id", "0");

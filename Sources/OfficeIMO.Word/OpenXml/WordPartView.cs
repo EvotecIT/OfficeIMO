@@ -23,10 +23,8 @@ internal readonly struct WordPartRelationship {
 }
 
 /// <summary>
-/// The parts of a Word package as readers that walk its markup see them, over whatever holds the package: OfficeIMO's
-/// own package while the document works without the Open XML SDK, or the SDK package once it is open. Each part is
-/// read through <see cref="WordPartView"/>, which hands out its elements as <see cref="OfficeXmlNode"/>. Reading never
-/// opens the SDK package.
+/// The parts of a Word package as readers that walk its markup see them, over the document's own package. Each part is
+/// read through <see cref="WordPartView"/>, which hands out its elements as <see cref="OfficeXmlNode"/>.
 /// </summary>
 internal sealed partial class WordPackageView {
     internal const string HeaderRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "header";
@@ -116,7 +114,7 @@ internal sealed partial class WordPackageView {
     }
 
     /// <summary>
-    /// The owned package that parsed <paramref name="element"/>'s part, and that part's view; null for an SDK element or a
+    /// The owned package that parsed <paramref name="element"/>'s part, and that part's view; null for an element of a
     /// detached tree. The view reads relationships and related parts without the document that holds the package.
     /// </summary>
     internal static WordPartView? OwnedPartContaining(OfficeXmlNode element) {
@@ -546,7 +544,7 @@ internal sealed partial class WordPartView {
         return Added(id);
     }
 
-    // A read-only package rejects new parts before anything is added, as the SDK package does.
+    // A read-only package rejects new parts before anything is added.
     private void ThrowIfReadOnly() {
         if (Package.Document?.IsOwnedReadOnly == true) throw new IOException("Cannot modify readonly container");
     }

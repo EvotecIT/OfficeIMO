@@ -107,7 +107,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 showValueMinorGridLines: !valueMinor.IsNone && !valueMinorGrid.NoOutline);
         }
 
-        // The chart groups whose c:ser the SDK types as a pie series.
+        // The chart groups whose c:ser follows the pie series schema.
         private static bool IsPieSeriesGroup(OfficeXmlNode group) =>
             group.NamespaceId == NsC && group.LocalName is "pieChart" or "pie3DChart" or "doughnutChart" or "ofPieChart";
 

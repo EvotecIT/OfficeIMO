@@ -604,7 +604,7 @@ namespace OfficeIMO.Excel {
         private static bool TryGetImageExportTextFontStyle(OfficeXmlNode properties, out OfficeFontStyle fontStyle) {
             fontStyle = OfficeFontStyle.Regular;
             bool hasStyle = false;
-            // A value that isn't an xsd:boolean throws, as the SDK's typed read did, so the snapshot reports the style.
+            // A value that isn't an xsd:boolean throws a FormatException, so the snapshot reports the style.
             if (properties.Attribute("b") is string bold) {
                 hasStyle = true;
                 if (System.Xml.XmlConvert.ToBoolean(bold)) {

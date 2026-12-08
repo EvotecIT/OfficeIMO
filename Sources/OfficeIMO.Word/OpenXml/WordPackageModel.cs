@@ -134,7 +134,7 @@ internal sealed class WordPackageModel : IDisposable {
     internal bool IsChanged => _isChanged || _document?.IsChanged == true || Package.HasChangedXml(_document);
     private bool _isChanged;
 
-    /// <summary>Whether the body has been brought to the state an SDK load leaves it in; see <see cref="WordOwnedEdits.PrepareBodyEdit"/>.</summary>
+    /// <summary>Whether the body has its final section properties for editing; see <see cref="WordOwnedEdits.PrepareBodyEdit"/>.</summary>
     internal bool BodyPrepared { get; set; }
 
     private WordOwnedStyles? _styles;
@@ -357,7 +357,7 @@ internal sealed class WordPackageModel : IDisposable {
         }
     }
 
-    /// <summary>The bytes of the last save without the SDK, and the state of every part they were written from.</summary>
+    /// <summary>The bytes of the last save, and the state of every part they were written from.</summary>
     internal byte[]? LastSavedBytes { get; private set; }
     private OfficeOpcEditablePackage.EditState? _lastSavedState;
 

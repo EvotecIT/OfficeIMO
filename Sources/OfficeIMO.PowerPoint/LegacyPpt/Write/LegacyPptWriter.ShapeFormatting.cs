@@ -959,8 +959,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     /// </summary>
     internal static class LegacyPptWriterXml {
         /// <summary>
-        /// The shape's markup as an element of an Open XML layer tree: the package element itself, or a detached copy of
-        /// the SDK element while the SDK holds the document. Read it; don't compare it by identity.
+        /// The shape's markup as an element of an Open XML layer tree: the package element itself, or a detached copy
+        /// parsed from its markup when it lives outside a tree. Read it; don't compare it by identity.
         /// </summary>
         internal static OfficeXmlNode ShapeXml(PowerPointShape shape) {
             ArgumentNullException.ThrowIfNull(shape);

@@ -356,7 +356,7 @@ namespace OfficeIMO.Excel {
                 if (entry.IsWorksheet && entry.Name != null) names.Add(entry.Name);
             }
             // Each sheet is found through the model the workbook reads at that moment: inspecting one sheet can open
-            // the SDK package (a saved pivot table, say), and the sheets after it are then read through the model.
+            // the package (a saved pivot table, say), and the sheets after it are then read through the model.
             foreach (string name in names) {
                 if (FindSheetForFormulas(name) is { } sheet) formulas.AddRange(sheet.GetFormulaCells(evaluateSupport));
             }
