@@ -134,6 +134,42 @@ public class WordRevisionRecording {
         }
     }
 
+    [Fact]
+    public void RejectingATextEditKeepsContentTheEditDidNotChange() {
+        byte[] created = CreateDocument(document => document.AddParagraph("Smile"));
+        byte[] source = RewriteDocumentXml(created, xml => xml.Replace(">Smile</w:t>",
+            ">Smile</w:t><w:sym w:font=\"Wingdings\" w:char=\"F04A\"/>", StringComparison.Ordinal));
+
+        byte[] tracked = Edit(source, document => {
+            document.TrackChanges = true;
+            document.RevisionAuthor = Author;
+            document.Paragraphs[0].Text = "Grin";
+        });
+
+        XElement paragraph = ReadDocumentXml(tracked).Descendants(W + "p").First();
+        Assert.Equal("Grin", Assert.Single(paragraph.Elements(W + "ins")).Value);
+        Assert.Empty(paragraph.Elements(W + "ins").Descendants(W + "sym"));
+        XElement rejected = ReadDocumentXml(Edit(tracked, document => document.RejectRevisions())).Descendants(W + "p").First();
+        Assert.Single(rejected.Descendants(W + "sym"));
+        Assert.Equal("Smile", string.Concat(rejected.Descendants(W + "t").Select(t => t.Value)));
+    }
+
+    private static byte[] RewriteDocumentXml(byte[] source, Func<string, string> rewrite) {
+        var output = new MemoryStream();
+        output.Write(source, 0, source.Length);
+        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.GetEntry("word/document.xml")!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            string rewritten = rewrite(xml);
+            Assert.NotEqual(xml, rewritten);
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open());
+            writer.Write(rewritten);
+        }
+        return output.ToArray();
+    }
+
     private static byte[] CreateDocument(Action<WordDocument> build) {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {

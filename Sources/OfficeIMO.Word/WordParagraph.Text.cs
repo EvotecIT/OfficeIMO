@@ -90,7 +90,28 @@ namespace OfficeIMO.Word {
             OfficeXmlNode deleted = WordRevisionRecorder.CaptureReplacedText(_document, runs);
             WordOwnedText.Write(run, value, sourceRuns);
             if (!deleted.IsNone) run.Parent.InsertBefore(deleted, run);
-            if (value.Length > 0) WordRevisionRecorder.MarkInserted(_document, run);
+            if (value.Length > 0) {
+                KeepUnchangedContentOutsideInsertion(run);
+                WordRevisionRecorder.MarkInserted(_document, run);
+            }
+        }
+
+        /// <summary>
+        /// Moves what the text edit kept, such as pictures and note references, into a run of its own before the edited
+        /// run, so rejecting the insertion removes only the new text.
+        /// </summary>
+        private static void KeepUnchangedContentOutsideInsertion(OfficeXmlNode run) {
+            List<OfficeXmlNode> kept = run.Elements().Where(child => !(child.NamespaceId == W &&
+                child.LocalName is "rPr" or "t" or "tab" or "ptab" or "br" or "cr" or "noBreakHyphen" or "softHyphen" or "extLst")).ToList();
+            if (kept.Count == 0) return;
+            OfficeXmlNode unchanged = run.CreateElement(W, "r");
+            OfficeXmlNode properties = run.WChild("rPr");
+            if (!properties.IsNone) unchanged.Append(properties.Clone());
+            foreach (OfficeXmlNode child in kept) {
+                child.Remove();
+                unchanged.Append(child);
+            }
+            run.Parent.InsertBefore(unchanged, run);
         }
 
         private OfficeXmlNode ResolveTextSetterRun(out IReadOnlyList<OfficeXmlNode>? sourceRuns) {
