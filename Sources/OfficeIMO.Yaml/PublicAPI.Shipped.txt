@@ -5,7 +5,6 @@ OfficeIMO.Yaml.YamlAlias
 OfficeIMO.Yaml.YamlAlias.Name.get -> string!
 OfficeIMO.Yaml.YamlAlias.Target.get -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlAlias.YamlAlias(OfficeIMO.Yaml.YamlNode! anchored) -> void
-OfficeIMO.Yaml.YamlAliasFluent
 OfficeIMO.Yaml.YamlConverter
 OfficeIMO.Yaml.YamlConverter<T>
 OfficeIMO.Yaml.YamlConverter<T>.YamlConverter() -> void
@@ -250,7 +249,6 @@ OfficeIMO.Yaml.YamlMappingEntry
 OfficeIMO.Yaml.YamlMappingEntry.Key.get -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlMappingEntry.Value.get -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlMappingEntry.YamlMappingEntry() -> void
-OfficeIMO.Yaml.YamlMappingFluent
 OfficeIMO.Yaml.YamlMergeOptions
 OfficeIMO.Yaml.YamlMergeOptions.Lists.get -> OfficeIMO.OfficeListMerge!
 OfficeIMO.Yaml.YamlMergeOptions.Lists.set -> void
@@ -431,7 +429,6 @@ OfficeIMO.Yaml.YamlSequence.YamlSequence() -> void
 OfficeIMO.Yaml.YamlSequence.YamlSequence(OfficeIMO.Yaml.YamlStyle style) -> void
 OfficeIMO.Yaml.YamlSequence.this[int index].get -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlSequence.this[int index].set -> void
-OfficeIMO.Yaml.YamlSequenceFluent
 OfficeIMO.Yaml.YamlSequenceIndentation
 OfficeIMO.Yaml.YamlSequenceIndentation.Compact = 1 -> OfficeIMO.Yaml.YamlSequenceIndentation
 OfficeIMO.Yaml.YamlSequenceIndentation.Indented = 2 -> OfficeIMO.Yaml.YamlSequenceIndentation
@@ -573,11 +570,6 @@ override OfficeIMO.Yaml.YamlLintFinding.ToString() -> string!
 override OfficeIMO.Yaml.YamlNode.ToString() -> string!
 override OfficeIMO.Yaml.YamlQueryMatch.ToString() -> string!
 override sealed OfficeIMO.Yaml.YamlConverter<T>.Type.get -> System.Type!
-static OfficeIMO.Yaml.YamlAliasFluent.Anchor(this OfficeIMO.Yaml.YamlAlias! yamlAlias, string? name) -> OfficeIMO.Yaml.YamlAlias!
-static OfficeIMO.Yaml.YamlAliasFluent.LeadingComment(this OfficeIMO.Yaml.YamlAlias! yamlAlias, string? text) -> OfficeIMO.Yaml.YamlAlias!
-static OfficeIMO.Yaml.YamlAliasFluent.SpaceBefore(this OfficeIMO.Yaml.YamlAlias! yamlAlias, bool value = true) -> OfficeIMO.Yaml.YamlAlias!
-static OfficeIMO.Yaml.YamlAliasFluent.Tag(this OfficeIMO.Yaml.YamlAlias! yamlAlias, string? tag) -> OfficeIMO.Yaml.YamlAlias!
-static OfficeIMO.Yaml.YamlAliasFluent.TrailingComment(this OfficeIMO.Yaml.YamlAlias! yamlAlias, string? text) -> OfficeIMO.Yaml.YamlAlias!
 static OfficeIMO.Yaml.YamlDocument.Create() -> OfficeIMO.Yaml.YamlDocument!
 static OfficeIMO.Yaml.YamlDocument.Create(string! path) -> OfficeIMO.Yaml.YamlDocument!
 static OfficeIMO.Yaml.YamlDocument.Load(System.IO.Stream! stream, OfficeIMO.Yaml.YamlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
@@ -593,11 +585,6 @@ static OfficeIMO.Yaml.YamlFormatter.Format(string! yaml, OfficeIMO.Yaml.YamlForm
 static OfficeIMO.Yaml.YamlLinter.Fix(string! yaml, OfficeIMO.Yaml.YamlLintOptions? options = null) -> OfficeIMO.Yaml.YamlLintFixResult!
 static OfficeIMO.Yaml.YamlLinter.Lint(string! yaml, OfficeIMO.Yaml.YamlLintOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Yaml.YamlLintFinding!>!
 static OfficeIMO.Yaml.YamlLoadOptions.UntrustedDefaults.get -> OfficeIMO.Yaml.YamlLoadOptions!
-static OfficeIMO.Yaml.YamlMappingFluent.Anchor(this OfficeIMO.Yaml.YamlMapping! yamlMapping, string? name) -> OfficeIMO.Yaml.YamlMapping!
-static OfficeIMO.Yaml.YamlMappingFluent.LeadingComment(this OfficeIMO.Yaml.YamlMapping! yamlMapping, string? text) -> OfficeIMO.Yaml.YamlMapping!
-static OfficeIMO.Yaml.YamlMappingFluent.SpaceBefore(this OfficeIMO.Yaml.YamlMapping! yamlMapping, bool value = true) -> OfficeIMO.Yaml.YamlMapping!
-static OfficeIMO.Yaml.YamlMappingFluent.Tag(this OfficeIMO.Yaml.YamlMapping! yamlMapping, string? tag) -> OfficeIMO.Yaml.YamlMapping!
-static OfficeIMO.Yaml.YamlMappingFluent.TrailingComment(this OfficeIMO.Yaml.YamlMapping! yamlMapping, string? text) -> OfficeIMO.Yaml.YamlMapping!
 static OfficeIMO.Yaml.YamlMetadataServices.CreateCollectionInfo<TCollection, TElement>(OfficeIMO.Yaml.YamlSerializerOptions! options, System.Func<System.Collections.Generic.List<TElement>!, TCollection>! finish) -> OfficeIMO.Yaml.YamlTypeInfo<TCollection>!
 static OfficeIMO.Yaml.YamlMetadataServices.CreateDictionaryInfo<TDictionary, TKey, TValue>(OfficeIMO.Yaml.YamlSerializerOptions! options, System.Func<System.Collections.Generic.Dictionary<TKey, TValue>!, TDictionary>! finish) -> OfficeIMO.Yaml.YamlTypeInfo<TDictionary>!
 static OfficeIMO.Yaml.YamlMetadataServices.CreateEnumInfo<T>(OfficeIMO.Yaml.YamlSerializerOptions! options) -> OfficeIMO.Yaml.YamlTypeInfo<T>!
@@ -614,20 +601,10 @@ static OfficeIMO.Yaml.YamlNodeFluent.SpaceBefore<TSelf>(this TSelf! yamlNode, bo
 static OfficeIMO.Yaml.YamlNodeFluent.Tag<TSelf>(this TSelf! yamlNode, string? tag) -> TSelf!
 static OfficeIMO.Yaml.YamlNodeFluent.TrailingComment<TSelf>(this TSelf! yamlNode, string? text) -> TSelf!
 static OfficeIMO.Yaml.YamlReaderOptions.UntrustedDefaults.get -> OfficeIMO.Yaml.YamlReaderOptions!
-static OfficeIMO.Yaml.YamlScalarFluent.Anchor(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? name) -> OfficeIMO.Yaml.YamlScalar!
-static OfficeIMO.Yaml.YamlScalarFluent.LeadingComment(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? text) -> OfficeIMO.Yaml.YamlScalar!
-static OfficeIMO.Yaml.YamlScalarFluent.SpaceBefore(this OfficeIMO.Yaml.YamlScalar! yamlScalar, bool value = true) -> OfficeIMO.Yaml.YamlScalar!
-static OfficeIMO.Yaml.YamlScalarFluent.Tag(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? tag) -> OfficeIMO.Yaml.YamlScalar!
-static OfficeIMO.Yaml.YamlScalarFluent.TrailingComment(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? text) -> OfficeIMO.Yaml.YamlScalar!
 static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, bool value) -> OfficeIMO.Yaml.YamlScalar!
 static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, double value) -> OfficeIMO.Yaml.YamlScalar!
 static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, long value) -> OfficeIMO.Yaml.YamlScalar!
 static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? value, OfficeIMO.Yaml.YamlStyle style = OfficeIMO.Yaml.YamlStyle.None) -> OfficeIMO.Yaml.YamlScalar!
-static OfficeIMO.Yaml.YamlSequenceFluent.Anchor(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? name) -> OfficeIMO.Yaml.YamlSequence!
-static OfficeIMO.Yaml.YamlSequenceFluent.LeadingComment(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? text) -> OfficeIMO.Yaml.YamlSequence!
-static OfficeIMO.Yaml.YamlSequenceFluent.SpaceBefore(this OfficeIMO.Yaml.YamlSequence! yamlSequence, bool value = true) -> OfficeIMO.Yaml.YamlSequence!
-static OfficeIMO.Yaml.YamlSequenceFluent.Tag(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? tag) -> OfficeIMO.Yaml.YamlSequence!
-static OfficeIMO.Yaml.YamlSequenceFluent.TrailingComment(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? text) -> OfficeIMO.Yaml.YamlSequence!
 static OfficeIMO.Yaml.YamlSerializer.Deserialize(OfficeIMO.Yaml.YamlNode! node, System.Type! returnType, OfficeIMO.Yaml.YamlSerializerContext! context) -> object?
 static OfficeIMO.Yaml.YamlSerializer.Deserialize(OfficeIMO.Yaml.YamlNode! node, System.Type! returnType, OfficeIMO.Yaml.YamlSerializerOptions? options = null) -> object?
 static OfficeIMO.Yaml.YamlSerializer.Deserialize(OfficeIMO.Yaml.YamlReader! reader, System.Type! returnType, OfficeIMO.Yaml.YamlSerializerContext! context) -> object?
