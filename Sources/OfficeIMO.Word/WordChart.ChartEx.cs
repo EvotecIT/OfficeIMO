@@ -17,6 +17,13 @@ namespace OfficeIMO.Word {
             OfficeChartData data, string? title, OfficeLength width, OfficeLength height) {
             ValidateChartExData(kind, data);
             // Everything that can reject the data runs before the document changes.
+            if (title != null) {
+                try {
+                    System.Xml.XmlConvert.VerifyXmlChars(title);
+                } catch (System.Xml.XmlException exception) {
+                    throw new ArgumentException("The chart title contains a character XML can't hold.", nameof(title), exception);
+                }
+            }
             byte[] workbook = OfficeOpenXmlChartWriter.BuildWorkbook(data, kind);
             WordParagraph paragraph = addParagraph();
             WordPartView owner = WordPackageView.PartContaining(document, paragraph.ParagraphNode)
@@ -27,7 +34,7 @@ namespace OfficeIMO.Word {
             package.CreateBinaryPart(workbookName, OfficeOpenXmlChartWriter.SharedWorkbookContentType, workbook);
             package.CreateBinaryPart(partName, OfficeOpenXmlChartExWriter.ContentType, Array.Empty<byte>());
             string workbookId = package.AddRelationship(partName, OfficeOpcRelationshipTypes.Package, workbookName);
-            byte[] markup = ChartExMarkup(kind, data, title, workbookId);
+            byte[] markup = ChartExMarkup(document, kind, data, title, workbookId);
             package.ReplacePart(partName, markup, markup.Length);
             string chartId = package.AddRelationship(owner.PartName, OfficeOpenXmlChartExWriter.RelationshipType, partName);
             document._ownedModel?.MarkChanged();
@@ -94,7 +101,7 @@ namespace OfficeIMO.Word {
                 package.CreateBinaryPart(workbookName, OfficeOpenXmlChartWriter.SharedWorkbookContentType, workbook);
                 workbookId = package.AddRelationship(part.PartName, OfficeOpcRelationshipTypes.Package, workbookName);
             }
-            part.ReplaceContent(ChartExMarkup(kind, data, ChartExTitle(part), workbookId));
+            part.ReplaceContent(ChartExMarkup(_document, kind, data, ChartExTitle(part), workbookId));
             _document._ownedModel?.MarkChanged();
             return true;
         }
@@ -105,7 +112,7 @@ namespace OfficeIMO.Word {
             return title.IsNone ? null : title.InnerText;
         }
 
-        private static byte[] ChartExMarkup(OfficeChartType kind, OfficeChartData data, string? title, string workbookId) {
+        private static byte[] ChartExMarkup(WordDocument document, OfficeChartType kind, OfficeChartData data, string? title, string workbookId) {
             int lastRow = data.Categories.Count + 1;
             var source = new OfficeOpenXmlChartExWriter.DataSource(
                 "Sheet1!$A$2:$A$" + lastRow.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -116,7 +123,8 @@ namespace OfficeIMO.Word {
                 index => "Sheet1!$" + OfficeOpenXmlChartWriter.ColumnLetter(index + 2) + "$1",
                 workbookId);
             string markup = OfficeOpenXmlChartExWriter.BuildChartSpace(kind, data.Categories,
-                data.Series.Select(series => (series.Name, series.Values)).ToList(), title, source);
+                data.Series.Select(series => (series.Name, series.Values)).ToList(), title, source,
+                index => data.Series[index].Color is OfficeColor color ? color.Resolve(document.EffectiveCreationTheme).ToRgbHex() : null);
             return Encoding.UTF8.GetBytes(markup);
         }
 

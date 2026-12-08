@@ -61,9 +61,11 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>
         /// Builds the chart part. Every series has one value per category. A histogram bins its values automatically and
         /// a Pareto chart sorts its categories and adds a cumulative percentage line, as Office does for these types.
+        /// <paramref name="seriesFill"/> gives a series' fill as RGB hex, or null to keep the chart style's colour.
         /// </summary>
         internal static string BuildChartSpace(OfficeChartType kind, IReadOnlyList<string> categories,
-            IReadOnlyList<(string Name, IReadOnlyList<double> Values)> series, string? title, DataSource source) {
+            IReadOnlyList<(string Name, IReadOnlyList<double> Values)> series, string? title, DataSource source,
+            Func<int, string?>? seriesFill = null) {
             string layout = Layout(kind);
             XNamespace cx = Namespace;
             XNamespace r = RelationshipNamespace;
@@ -87,8 +89,13 @@ namespace OfficeIMO.OpenXml.Internal {
                     new XAttribute("layoutId", layout),
                     new XAttribute("ownerIdx", Text(position)),
                     new XAttribute("uniqueId", NewUniqueId()),
-                    new XElement(cx + "tx", text),
-                    new XElement(cx + "dataId", new XAttribute("val", Text(index))));
+                    new XElement(cx + "tx", text));
+                if (seriesFill?.Invoke(index) is string fill) {
+                    XNamespace a = DrawingNamespace;
+                    element.Add(new XElement(cx + "spPr", new XElement(a + "solidFill",
+                        new XElement(a + "srgbClr", new XAttribute("val", fill)))));
+                }
+                element.Add(new XElement(cx + "dataId", new XAttribute("val", Text(index))));
                 XElement? layoutProperties = LayoutProperties(cx, kind);
                 if (layoutProperties != null) element.Add(layoutProperties);
                 if (kind == OfficeChartType.Pareto) element.Add(AxisReference(cx, 1));

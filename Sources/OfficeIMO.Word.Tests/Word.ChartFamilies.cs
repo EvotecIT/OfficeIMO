@@ -106,6 +106,26 @@ public sealed class WordChartFamilyTests {
     }
 
     [Fact]
+    public void ChartExChart_KeepsSeriesColorsAndRejectsAnUnwritableTitleBeforeChanging() {
+        using WordDocument document = WordDocument.Create();
+        var colored = new OfficeChartData(Categories, new[] {
+            new OfficeSeries("Sales", Numbers(0, 0), null, OfficeColor.FromRgb(0x2E, 0x8B, 0x57))
+        });
+        Assert.Throws<ArgumentException>(() => document.AddChart(OfficeChartType.Funnel, colored,
+            new WordChartOptions { Title = "Bad\u0001title" }));
+        Assert.Empty(document.Paragraphs);
+
+        document.AddChart(OfficeChartType.Funnel, colored);
+        using WordDocument reopened = Reload(document);
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        ExtendedChartPart part = Assert.Single(saved.MainDocumentPart!.ExtendedChartParts);
+        OpenXmlElement fill = part.ChartSpace!.Descendants<Cx.Series>().Single().Descendants()
+            .Single(element => element.LocalName == "srgbClr");
+        Assert.Equal("2E8B57", fill.GetAttribute("val", "").Value);
+        Assert.Empty(reopened.ValidateDocument());
+    }
+
+    [Fact]
     public void ChartExCharts_AreListedAfterReloadAndAcceptNewData() {
         using WordDocument document = WordDocument.Create();
         document.AddChart(OfficeChartType.Funnel, Data(new[] { "Sales" }, 0));
