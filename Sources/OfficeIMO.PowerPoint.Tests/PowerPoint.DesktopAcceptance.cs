@@ -40,7 +40,7 @@ public sealed class PowerPointDesktopAcceptanceTests {
                 AssertNoOrphanOleShapeReference(entry.FullName, part, package);
                 if (entry.FullName.StartsWith("ppt/slideMasters/slideMaster", StringComparison.Ordinal)) {
                     foreach (XElement placeholder in part.Descendants(P + "ph")) {
-                        string type = (string?)placeholder.Attribute("type") ?? "body";
+                        string type = (string?)placeholder.Attribute("type") ?? "obj"; // the schema default for p:ph/@type
                         Assert.True(SlideMasterPlaceholderTypes.Contains(type, StringComparer.Ordinal),
                             $"{fixture}: {entry.FullName} has a '{type}' placeholder.");
                     }

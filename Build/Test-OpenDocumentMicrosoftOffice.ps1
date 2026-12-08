@@ -30,11 +30,24 @@ function Close-ComObject {
     }
 }
 
-# PowerPoint is single-instance, and COM can attach to an Office instance that is already open. Quit only an
-# instance this script started and put back the macro setting of one it did not.
-function Test-OfficeRunning {
+# Word and Excel start a new instance for each automation client, while PowerPoint attaches to one that is already
+# open. An instance counts as the script's own only when its process appeared after the script asked COM for it.
+# Quit only such an instance and put back the macro setting of any other.
+function Get-OfficeProcessIds {
     param([string] $ProcessName)
-    @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue).Count -gt 0
+    @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue | ForEach-Object Id)
+}
+
+function Start-OfficeApplication {
+    param([string] $ProgId, [string] $ProcessName)
+    $before = Get-OfficeProcessIds $ProcessName
+    $since = Get-Date
+    $application = New-Object -ComObject $ProgId
+    $started = @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue | Where-Object {
+            if ($before -contains $_.Id) { return $false }
+            try { $_.StartTime -ge $since } catch { $false }
+        })
+    [pscustomobject] @{ Application = $application; Owned = $started.Count -gt 0 }
 }
 
 function Close-OfficeApplication {
@@ -59,8 +72,9 @@ $powerPointSecurity = $null
 try {
     $odtFiles = @($files | Where-Object Extension -EQ '.odt')
     if ($odtFiles.Count -gt 0) {
-        $ownsWord = -not (Test-OfficeRunning 'WINWORD')
-        $word = New-Object -ComObject Word.Application
+        $started = Start-OfficeApplication 'Word.Application' 'WINWORD'
+        $word = $started.Application
+        $ownsWord = $started.Owned
         if ($ownsWord) {
             $word.Visible = $false
             $word.DisplayAlerts = 0
@@ -80,8 +94,9 @@ try {
 
     $odsFiles = @($files | Where-Object Extension -EQ '.ods')
     if ($odsFiles.Count -gt 0) {
-        $ownsExcel = -not (Test-OfficeRunning 'EXCEL')
-        $excel = New-Object -ComObject Excel.Application
+        $started = Start-OfficeApplication 'Excel.Application' 'EXCEL'
+        $excel = $started.Application
+        $ownsExcel = $started.Owned
         if ($ownsExcel) {
             $excel.Visible = $false
             $excel.DisplayAlerts = $false
@@ -101,8 +116,9 @@ try {
 
     $odpFiles = @($files | Where-Object Extension -EQ '.odp')
     if ($odpFiles.Count -gt 0) {
-        $ownsPowerPoint = -not (Test-OfficeRunning 'POWERPNT')
-        $powerPoint = New-Object -ComObject PowerPoint.Application
+        $started = Start-OfficeApplication 'PowerPoint.Application' 'POWERPNT'
+        $powerPoint = $started.Application
+        $ownsPowerPoint = $started.Owned
         $powerPointSecurity = $powerPoint.AutomationSecurity
         $powerPoint.AutomationSecurity = 3
         foreach ($file in $odpFiles) {

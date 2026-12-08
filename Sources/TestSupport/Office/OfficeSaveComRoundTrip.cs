@@ -60,6 +60,13 @@ internal sealed class OfficeSaveComResult {
         if (outcome > Outcome) Outcome = outcome;
         Evidence.Add(evidence);
     }
+
+    /// <summary>Takes over what a finished Office worker recorded.</summary>
+    public void Merge(OfficeSaveComResult worker) {
+        if (worker.Outcome > Outcome) Outcome = worker.Outcome;
+        OfficePartCount = worker.OfficePartCount;
+        Evidence.AddRange(worker.Evidence);
+    }
 }
 
 /// <summary>
@@ -141,11 +148,24 @@ internal static class OfficeSaveComRoundTrip {
         WaitUntilNotRunning(processName);
 
         var results = new List<OfficeSaveComResult>();
-        foreach (OfficeSaveComCase source in cases) {
+        List<OfficeSaveComCase> pending = cases.ToList();
+        for (int index = 0; index < pending.Count; index++) {
+            OfficeSaveComCase source = pending[index];
             var result = new OfficeSaveComResult(source);
             string savedPath = SavedPath(source.Path, savedSuffix);
             if (File.Exists(savedPath)) File.Delete(savedPath);
-            RunOne(processName, source, savedPath, step, result);
+            if (!RunOne(processName, source, savedPath, step, result)) {
+                // The worker may still drive Office and write files; opening more documents could mix their results.
+                results.Add(result);
+                foreach (OfficeSaveComCase skipped in pending.Skip(index + 1)) {
+                    var notRun = new OfficeSaveComResult(skipped);
+                    notRun.Downgrade(OfficeSaveComOutcome.Fail,
+                        "Not opened: Office automation for " + System.IO.Path.GetFileName(source.Path) + " could not be stopped.");
+                    results.Add(notRun);
+                }
+                break;
+            }
+
             if (result.Outcome != OfficeSaveComOutcome.Fail && File.Exists(savedPath)) {
                 result.SavedPath = savedPath;
                 try {
@@ -167,13 +187,18 @@ internal static class OfficeSaveComRoundTrip {
         return results;
     }
 
-    private static void RunOne(string processName, OfficeSaveComCase source, string savedPath, RoundTripStep step,
+    /// <summary>
+    /// Runs one document on its own STA worker. Returns false when the worker could not be stopped after a timeout;
+    /// its result is then never read, and the caller must not open further documents.
+    /// </summary>
+    private static bool RunOne(string processName, OfficeSaveComCase source, string savedPath, RoundTripStep step,
         OfficeSaveComResult result) {
         var ownership = new ProcessOwnership();
+        var workerResult = new OfficeSaveComResult(source);
         var failures = new ConcurrentQueue<Exception>();
         var worker = new Thread(() => {
             try {
-                step(source, savedPath, ownership, result);
+                step(source, savedPath, ownership, workerResult);
             } catch (Exception exception) {
                 failures.Enqueue(exception);
             }
@@ -181,35 +206,46 @@ internal static class OfficeSaveComRoundTrip {
         worker.SetApartmentState(ApartmentState.STA);
         worker.Start();
 
-        if (!worker.Join(DocumentTimeout)) {
+        bool timedOut = !worker.Join(DocumentTimeout);
+        if (timedOut) {
             result.Downgrade(OfficeSaveComOutcome.Fail,
                 "Office did not finish within " + DocumentTimeout.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)
                 + " s; a modal repair or error dialog is the usual cause.");
             KillOwnedProcess(processName, ownership, result);
-            worker.Join(ExitTimeout);
+            if (!worker.Join(ExitTimeout)) {
+                result.Downgrade(OfficeSaveComOutcome.Fail,
+                    "The Office automation thread was still running " + ExitTimeout.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)
+                    + " s after the timeout, so validation stopped here.");
+                return false;
+            }
         }
 
+        // The worker has finished, so its result is no longer changing.
+        if (!timedOut) result.Merge(workerResult);
         while (failures.TryDequeue(out Exception? failure)) {
             result.Downgrade(OfficeSaveComOutcome.Fail, RootMessage(failure));
         }
 
         WaitForOwnedProcessExit(processName, ownership, result);
+        return true;
     }
 
     private static void ExcelRoundTrip(OfficeSaveComCase source, string savedPath, ProcessOwnership ownership,
         OfficeSaveComResult result) {
         HashSet<int> before = ProcessIds("EXCEL");
+        DateTime activationStarted = DateTime.Now;
         object? application = null, workbooks = null, workbook = null, worksheets = null, windows = null, window = null;
         try {
             application = Activator.CreateInstance(Type.GetTypeFromProgID("Excel.Application")!)
                 ?? throw new InvalidOperationException("Excel.Application could not be created.");
-            RecordOwnership(ownership, before, "EXCEL", Convert.ToInt64(Get(application, "Hwnd"), CultureInfo.InvariantCulture));
+            RecordOwnership(ownership, before, activationStarted, "EXCEL",
+                Convert.ToInt64(Get(application, "Hwnd"), CultureInfo.InvariantCulture));
             Set(application, "DisplayAlerts", false);
             Set(application, "Visible", false);
             Set(application, "AutomationSecurity", MsoAutomationSecurityForceDisable);
             workbooks = Get(application, "Workbooks")!;
 
-            DateTime openedAt = DateTime.Now;
+            Dictionary<string, DateTime> earlierLogs = SnapshotExcelRepairLogs();
             object missing = Missing.Value;
             try {
                 // Filename, UpdateLinks, ReadOnly, Format, Password, WriteResPassword, IgnoreReadOnlyRecommended,
@@ -228,7 +264,7 @@ internal static class OfficeSaveComRoundTrip {
                 window = Get(windows, "Item", 1);
                 CheckRepairMarker(result, "window caption", Get(window!, "Caption"));
             }
-            foreach (string log in NewExcelRepairLogs(openedAt)) {
+            foreach (string log in NewExcelRepairLogs(earlierLogs)) {
                 result.Downgrade(OfficeSaveComOutcome.Repair, "Excel wrote a repair log: " + log);
             }
 
@@ -260,13 +296,14 @@ internal static class OfficeSaveComRoundTrip {
     private static void PowerPointRoundTrip(OfficeSaveComCase source, string savedPath, ProcessOwnership ownership,
         OfficeSaveComResult result) {
         HashSet<int> before = ProcessIds("POWERPNT");
+        DateTime activationStarted = DateTime.Now;
         object? application = null, presentations = null, presentation = null, slides = null;
         try {
             application = Activator.CreateInstance(Type.GetTypeFromProgID("PowerPoint.Application")!)
                 ?? throw new InvalidOperationException("PowerPoint.Application could not be created.");
             long hwnd = 0;
             try { hwnd = Convert.ToInt64(Get(application, "HWND"), CultureInfo.InvariantCulture); } catch (Exception) { }
-            RecordOwnership(ownership, before, "POWERPNT", hwnd);
+            RecordOwnership(ownership, before, activationStarted, "POWERPNT", hwnd);
             if (ownership.StartedByTest) {
                 // Session settings of an instance this helper started; never applied to a user's PowerPoint.
                 Set(application, "DisplayAlerts", PpAlertsNone);
@@ -312,7 +349,7 @@ internal static class OfficeSaveComRoundTrip {
         }
     }
 
-    private static IEnumerable<string> NewExcelRepairLogs(DateTime since) {
+    private static IEnumerable<string> ExcelRepairLogFiles() {
         var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string? candidate in new[] {
                      Environment.GetEnvironmentVariable("TEMP", EnvironmentVariableTarget.User),
@@ -324,13 +361,25 @@ internal static class OfficeSaveComRoundTrip {
         }
 
         foreach (string directory in directories) {
-            foreach (string file in Directory.GetFiles(directory, "error*.xml")) {
-                if (File.GetLastWriteTime(file) < since.AddSeconds(-2)) continue;
-                string text;
-                try { text = File.ReadAllText(file); } catch (IOException) { continue; }
-                if (text.IndexOf("recoveryLog", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                yield return SummarizeRepairLog(text);
-            }
+            foreach (string file in Directory.GetFiles(directory, "error*.xml")) yield return file;
+        }
+    }
+
+    /// <summary>Records the repair logs that exist before a workbook opens, so logs from earlier documents are ignored.</summary>
+    private static Dictionary<string, DateTime> SnapshotExcelRepairLogs() {
+        var snapshot = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        foreach (string file in ExcelRepairLogFiles()) snapshot[file] = File.GetLastWriteTimeUtc(file);
+        return snapshot;
+    }
+
+    /// <summary>Summarizes repair logs Excel created or rewrote since the snapshot.</summary>
+    private static IEnumerable<string> NewExcelRepairLogs(Dictionary<string, DateTime> earlier) {
+        foreach (string file in ExcelRepairLogFiles()) {
+            if (earlier.TryGetValue(file, out DateTime written) && File.GetLastWriteTimeUtc(file) == written) continue;
+            string text;
+            try { text = File.ReadAllText(file); } catch (IOException) { continue; }
+            if (text.IndexOf("recoveryLog", StringComparison.OrdinalIgnoreCase) < 0) continue;
+            yield return SummarizeRepairLog(text);
         }
     }
 
@@ -351,7 +400,13 @@ internal static class OfficeSaveComRoundTrip {
         return builder.Length == 0 ? text.Substring(0, Math.Min(text.Length, 400)) : builder.ToString();
     }
 
-    private static void RecordOwnership(ProcessOwnership ownership, HashSet<int> before, string processName, long hwnd) {
+    /// <summary>
+    /// Records the Office process behind the returned application. It counts as started by this test only when it
+    /// was not running before and started after activation began: PowerPoint attaches to a running instance, so a
+    /// process merely missing from the earlier snapshot may still be one a user opened in the meantime.
+    /// </summary>
+    private static void RecordOwnership(ProcessOwnership ownership, HashSet<int> before, DateTime activationStarted,
+        string processName, long hwnd) {
         int? processId = null;
         if (hwnd != 0 && GetWindowThreadProcessId(new IntPtr(hwnd), out uint windowProcessId) != 0 && windowProcessId != 0) {
             processId = (int)windowProcessId;
@@ -361,7 +416,20 @@ internal static class OfficeSaveComRoundTrip {
         }
 
         ownership.ProcessId = processId;
-        ownership.StartedByTest = processId.HasValue && !before.Contains(processId.Value);
+        ownership.StartedByTest = processId.HasValue && !before.Contains(processId.Value)
+            && StartedAtOrAfter(processId.Value, processName, activationStarted);
+    }
+
+    private static bool StartedAtOrAfter(int processId, string processName, DateTime moment) {
+        Process? process = TryGetProcess(processId, processName);
+        if (process == null) return false;
+        using (process) {
+            try {
+                return process.StartTime >= moment;
+            } catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception) {
+                return false;
+            }
+        }
     }
 
     private static void WaitForOwnedProcessExit(string processName, ProcessOwnership ownership, OfficeSaveComResult result) {

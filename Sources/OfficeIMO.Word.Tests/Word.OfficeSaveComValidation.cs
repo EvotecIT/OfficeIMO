@@ -79,7 +79,8 @@ namespace OfficeIMO.Tests {
             string root = string.IsNullOrWhiteSpace(configured)
                 ? Path.Combine(Path.GetTempPath(), "OfficeIMO-OfficeSaveCom")
                 : configured!;
-            string directory = Path.Combine(root, "word", GetCurrentTargetFrameworkLabel());
+            // Word reports the opened document's absolute path, which the repair check compares with the fixture path.
+            string directory = Path.GetFullPath(Path.Combine(root, "word", GetCurrentTargetFrameworkLabel()));
             Directory.CreateDirectory(directory);
             foreach (string stale in Directory.GetFiles(directory, "*.docx")) {
                 File.Delete(stale);
@@ -454,12 +455,17 @@ namespace OfficeIMO.Tests {
                 object? documents = null;
                 object? document = null;
                 try {
+                    // Word starts a new instance for each automation client, so the returned application is always
+                    // this validation's own. It is recorded before it is configured so cleanup reaches it even when
+                    // configuration fails.
                     HashSet<int> before = GetDesktopWordProcessIds();
-                    word = CreateWordComApplication();
+                    word = ActivateWordComApplication();
                     int[] started = GetDesktopWordProcessIds().Where(id => !before.Contains(id)).ToArray();
                     if (started.Length == 1) {
                         Volatile.Write(ref ownedProcessId, started[0]);
                     }
+
+                    ConfigureWordComApplication(word);
 
                     documents = GetComProperty(word, "Documents");
                     try {
@@ -495,7 +501,7 @@ namespace OfficeIMO.Tests {
 
                     ReleaseComObject(document);
                     ReleaseComObject(documents);
-                    if (word != null && Volatile.Read(ref ownedProcessId) != 0) {
+                    if (word != null) {
                         try {
                             QuitWordComApplication(word);
                         } catch (Exception ex) when (IsWordComFailure(ex)) {

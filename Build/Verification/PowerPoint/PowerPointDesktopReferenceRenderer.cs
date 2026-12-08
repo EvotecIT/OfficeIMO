@@ -94,12 +94,16 @@ namespace OfficeIMO.Verification.PowerPoint {
             object? application = null;
             object? presentations = null;
             object? presentation = null;
-            // PowerPoint is single-instance: never quit an instance the user already had open.
+            // PowerPoint is single-instance: never quit an instance the user already had open,
+            // and give such an instance its own macro setting back.
             bool ownsApplication = System.Diagnostics.Process.GetProcessesByName("POWERPNT").Length == 0;
             bool presentationClosed = false;
+            bool applicationQuit = false;
+            object? previousSecurity = null;
             try {
                 application = Activator.CreateInstance(powerPointType);
                 if (application == null) throw new InvalidOperationException("PowerPoint application could not be created.");
+                if (!ownsApplication) previousSecurity = GetProperty(application, "AutomationSecurity");
                 if (!TryConfigureApplicationSecurity(application,
                         out string securityMessage)) {
                     return new PowerPointReferenceRenderResult(
@@ -113,7 +117,7 @@ namespace OfficeIMO.Verification.PowerPoint {
                 presentationClosed = true;
                 if (ownsApplication) {
                     InvokeMethod(application, "Quit");
-                    ownsApplication = false;
+                    applicationQuit = true;
                 }
                 string[] images = GetSlideImagesInOrder(fullOutput);
                 return !ValidateSlideImages(images, expectedSlideCount,
@@ -128,7 +132,8 @@ namespace OfficeIMO.Verification.PowerPoint {
                     "PowerPoint Desktop reference rendering failed: " + GetRootMessage(ex));
             } finally {
                 if (!presentationClosed) TryCloseDocument(presentation);
-                if (ownsApplication) TryQuitApplication(application);
+                if (ownsApplication && !applicationQuit) TryQuitApplication(application);
+                if (!ownsApplication && previousSecurity != null) TryRestoreApplicationSecurity(application, previousSecurity);
                 ReleaseComObject(presentation);
                 ReleaseComObject(presentations);
                 ReleaseComObject(application);
@@ -311,6 +316,11 @@ namespace OfficeIMO.Verification.PowerPoint {
         private static void TryQuitApplication(object? application) {
             if (application == null) return;
             try { InvokeMethod(application, "Quit"); } catch { }
+        }
+
+        private static void TryRestoreApplicationSecurity(object? application, object previousSecurity) {
+            if (application == null) return;
+            try { SetRequiredProperty(application, "AutomationSecurity", previousSecurity); } catch { }
         }
 
         internal static void SetRequiredProperty(object target, string name,
