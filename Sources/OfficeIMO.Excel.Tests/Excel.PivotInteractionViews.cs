@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 2).Value(10d);
             sheet.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             var beforeErrors = document.ValidateDocument().ToArray();
-            Assert.True(beforeErrors.Length == 0, string.Join(Environment.NewLine, beforeErrors) + Environment.NewLine + sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!.OuterXml);
+            Assert.True(beforeErrors.Length == 0, string.Join(Environment.NewLine, beforeErrors.Select(error => error.Description)) + Environment.NewLine + sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!.OuterXml);
             Assert.Throws<ArgumentException>(() => document.AddPivotSlicer("Missing", "Region", "Sales"));
             Assert.Throws<ArgumentException>(() => document.AddPivotTimeline("SalesPivot", "Region", "Sales"));
             Assert.Throws<ArgumentException>(() => document.AddPivotSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Style = "Unsupported" }));
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests
             Assert.Equal("7", anchor.FromMarker!.ColumnId!.Text);
             Assert.Equal("4", anchor.FromMarker.RowId!.Text);
             var errors = document.ValidateDocument().ToArray();
-            Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
+            Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors.Select(error => error.Description)));
             document.AddSheet("Keep");
             document.RemoveWorksheet("Sales");
             Assert.Empty(document.GetPivotInteractions());

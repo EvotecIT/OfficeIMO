@@ -16,7 +16,7 @@ namespace OfficeIMO.PowerPoint {
             var view = new PSlideLayoutView(tree, tree.Root) { Type = layoutType, Preserve = true, UserDrawn = true };
             view.GetOrAddCSld().Name = name;
             var copy = new CopiedSlidePart(layout, PowerPointPackageModel.SlideLayoutContentType, tree.WriteElement(tree.Root),
-                new[] { new CopiedPartRelationship(NewRelationshipId(), SlideMasterRelationshipType, master.PartName, false) });
+                new[] { new CopiedPartRelationship(OfficeOpcEditablePackage.RandomRelationshipId(), SlideMasterRelationshipType, master.PartName, false) });
             return AttachPackageLayout(package, master, layout, id, new[] { copy });
         }
 
@@ -116,7 +116,7 @@ namespace OfficeIMO.PowerPoint {
                     !TryCopyMasterAsset(source, layout, part, link, copies, assets, out CopiedPartRelationship copied)) return false;
                 relationships.Add(copied);
             }
-            relationships.Add(new CopiedPartRelationship(NewRelationshipId(), SlideMasterRelationshipType, master, false));
+            relationships.Add(new CopiedPartRelationship(OfficeOpcEditablePackage.RandomRelationshipId(), SlideMasterRelationshipType, master, false));
             byte[] bytes = source.ReadPartBytesForSave(sourceLayout);
             if (markAsUserLayout) {
                 OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, target.Namespaces);

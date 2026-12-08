@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("5", Assert.Single(dashboard.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!
                     .Elements<Xdr.OneCellAnchor>()).FromMarker!.RowId!.Text);
                 var errors = document.StructuralFindings().ToArray();
-                Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
+                Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors.Select(error => error.Description)));
                 document.Save();
             }
 
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
             Assert.Empty(sheet.SdkWorksheetPart().DrawingsPart.ChartParts);
             var errors = document.StructuralFindings().ToArray();
-            Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
+            Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors.Select(error => error.Description)));
         }
 
         [Fact]

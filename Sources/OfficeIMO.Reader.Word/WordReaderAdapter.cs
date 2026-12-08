@@ -24,14 +24,6 @@ internal static class WordReaderAdapter {
             using FileStream file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (WordStreamingTextReader.TryRead(file, path, readerOptions, options, cancellationToken) is { } streamed) return streamed;
         }
-        return ReadModel(path, readerOptions, options, cancellationToken);
-    }
-
-    // Builds the full Word model. It is kept out of the method above, and not inlined, so a streamed read finishes
-    // without the JIT compiling the model path.
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static OfficeDocumentReadResult ReadModel(string path, ReaderOptions readerOptions, ReaderWordOptions options,
-        CancellationToken cancellationToken) {
         if (WordFormatCatalog.TryGetByExtension(path, out var format) && format!.Generation == OfficeFormatGeneration.Modern) {
             using FileStream? file = OfficeStableFileRead.TryOpen(path);
             if (file != null) {
@@ -51,12 +43,6 @@ internal static class WordReaderAdapter {
         string name = string.IsNullOrWhiteSpace(sourceName) ? "document.docx" : sourceName!;
         if (WordStreamingTextReader.Applies(readerOptions)
             && WordStreamingTextReader.TryRead(stream, name, readerOptions, options, cancellationToken) is { } streamed) return streamed;
-        return ReadModel(stream, name, readerOptions, options, cancellationToken);
-    }
-
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static OfficeDocumentReadResult ReadModel(Stream stream, string name, ReaderOptions readerOptions, ReaderWordOptions options,
-        CancellationToken cancellationToken) {
         using WordDocument document = Load(stream, readerOptions, cancellationToken);
         return Project(document, name, readerOptions, options, cancellationToken);
     }

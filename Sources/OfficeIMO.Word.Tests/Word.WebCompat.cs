@@ -191,6 +191,46 @@ namespace OfficeIMO.Tests {
             Assert.Equal(4U, cells[1].TableCellProperties?.TableCellBorders?.TopBorder?.Size?.Value);
         }
 
+        [Fact]
+        public void Test_SaveWithoutChanges_KeepsStoredNestedTables() {
+            byte[] stored;
+            using (var document = WordDocument.Create()) {
+                document.AddTable(1, 1).Rows[0].Cells[0].AddTable(1, 1);
+                using var created = new MemoryStream();
+                document.Save(created);
+                stored = created.ToArray();
+            }
+            // Word Online normalization gives the host cell vertical margins; the stored document has none.
+            using (var editable = new MemoryStream()) {
+                editable.Write(stored, 0, stored.Length);
+                using (var package = WordprocessingDocument.Open(editable, true)) {
+                    TableCell host = package.MainDocumentPart!.Document.Body!.Descendants<Table>()
+                        .Single(table => table.Ancestors<TableCell>().Any()).Ancestors<TableCell>().First();
+                    host.TableCellProperties?.TableCellMargin?.Remove();
+                }
+                stored = editable.ToArray();
+            }
+
+            byte[] untouched;
+            using (var document = WordDocument.Load(new MemoryStream(stored))) {
+                using var saved = new MemoryStream();
+                document.Save(saved);
+                untouched = saved.ToArray();
+            }
+            byte[] read;
+            using (var document = WordDocument.Load(new MemoryStream(stored))) {
+                Assert.Equal(2, document.Tables.Count + document.Tables[0].NestedTables.Count);
+                using var saved = new MemoryStream();
+                document.Save(saved);
+                read = saved.ToArray();
+            }
+
+            Assert.Equal(stored, untouched);
+            using var reloaded = WordprocessingDocument.Open(new MemoryStream(read), false);
+            Table nested = reloaded.MainDocumentPart!.Document.Body!.Descendants<Table>().Single(table => table.Ancestors<TableCell>().Any());
+            Assert.Null(nested.Ancestors<TableCell>().First().TableCellProperties?.TableCellMargin);
+        }
+
         private static void AssertMergedTable(Table table, int expectedGridColumns) {
             var firstRowCells = table.Elements<TableRow>().First().Elements<TableCell>().ToList();
             Assert.Equal(expectedGridColumns - 1, firstRowCells.Count);

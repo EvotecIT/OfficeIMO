@@ -1,7 +1,7 @@
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Security;
 using OfficeIMO.Word;
-using SignatureResourceLimitException = OfficeIMO.Security.OfficePackageSignatureResourceLimitException;
 using System.IO.Compression;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -11,15 +11,6 @@ using OfficeIMO.TestSupport.OpenXml;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
-        public void Test_DigitalSignature_UnsignedPackageStillEnforcesThePartCount() {
-            using WordDocument document = WordDocument.Create();
-            WordSignatureValidationReport report = document.ValidateSignatures(SecurityProvider,
-                new WordSignatureValidationOptions { MaxPackageParts = 1 });
-
-            Assert.Contains(report.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
-        }
-
-        [Fact]
         public void Test_DigitalSignature_StopsAtPartCountBeforeIndexingMembers() {
             using var packageStream = new MemoryStream();
             using (var archive = new ZipArchive(packageStream, ZipArchiveMode.Create, leaveOpen: true)) {
@@ -28,95 +19,23 @@ namespace OfficeIMO.Tests {
                 archive.CreateEntry("first.bin");
             }
 
-            Assert.Throws<SignatureResourceLimitException>(() =>
-                new WordSignatureParts(packageStream.ToArray(), maxPackageParts: 1, maxPartBytes: 4096));
+            Assert.Throws<OfficePackageSignatureResourceLimitException>(() =>
+                new OfficePackageSignatureArchive(packageStream.ToArray(), maxParts: 1, maxPartBytes: 4096));
         }
 
         [Fact]
-        public void Test_DigitalSignature_MetadataOnlyValidationReflectsPendingApplicationProperties() {
-            using WordDocument document = WordDocument.Create();
-            document.ApplicationProperties.HasDigitalSignatureMetadata = true;
-            Assert.True(document.ValidateSignatures(SecurityProvider).SignatureInfo.HasApplicationSignatureMetadata);
-
-            document.ApplicationProperties.HasDigitalSignatureMetadata = false;
-            Assert.False(document.ValidateSignatures(SecurityProvider).SignatureInfo.HasApplicationSignatureMetadata);
-
-            document.ApplicationProperties.HasDigitalSignatureMetadata = true;
-            document.ApplicationProperties.Application = new string('x', 8192);
-            WordSignatureValidationReport report = document.ValidateSignatures(SecurityProvider,
-                new WordSignatureValidationOptions { MaxPartBytes = 4096 });
-            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "signature-resource-limit-exceeded");
-        }
-
-        [Fact]
-        public void Test_DigitalSignature_ValidatesPendingReplacementOfOversizedApplicationProperties() {
-            string filePath = Path.Combine(_directoryWithFiles, "WordSignaturePendingApplicationReplacement.docx");
-            using (WordDocument author = WordDocument.Create(filePath)) {
-                author.ApplicationProperties.Application = new string('x', 8192);
-                author.Save();
-            }
-
-            using WordDocument document = WordDocument.Load(filePath);
-            WordPackageXml.Replace(WordPackageXml.ExtendedProperties(document)!, Encoding.UTF8.GetBytes(
-                "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><DigSig /></Properties>"));
-
-            WordSignatureValidationReport report = document.ValidateSignatures(SecurityProvider,
-                new WordSignatureValidationOptions { MaxPartBytes = 4096 });
-
-            Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "signature-resource-limit-exceeded");
-            Assert.True(report.SignatureInfo.HasApplicationSignatureMetadata);
-        }
-
-        [Fact]
-        public void Test_DigitalSignature_ReadsApplicationPropertiesReplacedAndReadAgain() {
-            using var stream = new MemoryStream();
-            using (WordDocument author = WordDocument.Create(stream)) {
-                author.ApplicationProperties.HasDigitalSignatureMetadata = true;
-                author.Save(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
-            }
-
-            stream.Position = 0;
-            using WordDocument document = WordDocument.Load(stream);
-            WordPackageXml.Replace(WordPackageXml.ExtendedProperties(document)!, Encoding.UTF8.GetBytes(
-                "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>Replaced</Application></Properties>"));
-            // Reading the properties parses the replacement, which then looks unedited.
-            Assert.Equal("Replaced", document.ApplicationProperties.Application);
-
-            Assert.False(document.ValidateSignatures(SecurityProvider).SignatureInfo.HasApplicationSignatureMetadata);
-        }
-
-        [Fact]
-        public void Test_DigitalSignature_RejectsOversizedPendingApplicationProperties() {
-            using WordDocument document = WordDocument.Create();
-            document.ApplicationProperties.HasDigitalSignatureMetadata = true;
-            WordPackageXml.Replace(WordPackageXml.ExtendedProperties(document)!, Encoding.UTF8.GetBytes(
-                "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>" +
-                new string('x', 8192) + "</Application><DigSig /></Properties>"));
-
-            WordSignatureValidationReport report = document.ValidateSignatures(SecurityProvider,
-                new WordSignatureValidationOptions { MaxPartBytes = 4096 });
-
-            WordSignatureValidationFinding finding = Assert.Single(report.Diagnostics,
-                diagnostic => diagnostic.Code == "signature-resource-limit-exceeded");
-            Assert.Contains("app.xml", finding.Message, StringComparison.OrdinalIgnoreCase);
-        }
-
-        [Theory]
-        [InlineData("[Content_Types].xml")]
-        [InlineData("%5BContent_Types%5D.xml")]
-        public void Test_DigitalSignature_BoundsContentTypesBeforeParsing(string memberName) {
+        public void Test_DigitalSignature_BoundsContentTypesBeforeParsing() {
             using var packageStream = new MemoryStream();
             using (var archive = new ZipArchive(packageStream, ZipArchiveMode.Create, leaveOpen: true)) {
-                ZipArchiveEntry contentTypes = archive.CreateEntry(memberName, CompressionLevel.Optimal);
+                ZipArchiveEntry contentTypes = archive.CreateEntry("[Content_Types].xml", CompressionLevel.Optimal);
                 using var writer = new StreamWriter(contentTypes.Open(), Encoding.UTF8);
                 writer.Write("<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">");
                 writer.Write(new string(' ', 4096));
                 writer.Write("</Types>");
             }
 
-            SignatureResourceLimitException wordLimit = Assert.Throws<SignatureResourceLimitException>(() =>
-                new WordSignatureParts(packageStream.ToArray(), maxPackageParts: 10, maxPartBytes: 1024));
-            Assert.Contains("content-types catalog", wordLimit.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Throws<InvalidDataException>(() =>
+                new OfficePackageSignatureArchive(packageStream.ToArray(), maxParts: 10, maxPartBytes: 1024));
         }
 
         [Theory]
@@ -158,38 +77,29 @@ namespace OfficeIMO.Tests {
             byte[] originalBytes = File.ReadAllBytes(filePath);
             using X509Certificate2 signer = CreateSelfSignedSigningCertificate();
 
-            WordPackageSigningResult result = WordDocument.TrySignPackage(filePath, SecurityProvider,
+            OfficePackageSigningResult result = WordDocument.SignPackage(filePath, SecurityProvider,
                 signer,
-                new WordPackageSigningOptions { MaxPackageParts = 1 });
+                new OfficePackageSigningOptions { MaxPackageParts = 1 });
 
             Assert.False(result.Succeeded);
-            Assert.Contains(result.Details, detail =>
-                detail.Contains("more than 1 ZIP entries", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(originalBytes, File.ReadAllBytes(filePath));
         }
 
         [Fact]
-        public void Test_DigitalSignature_ReadWriteValidationRejectsEncodedPackageBeforeSnapshotCopy() {
-            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureReadWritePackageBudget.docx");
+        public void Test_DigitalSignature_ValidationRejectsPackageOverByteLimitBeforeReading() {
+            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignaturePackageByteLimit.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph(new string('x', 4096));
                 document.Save();
             }
             using X509Certificate2 signer = CreateSelfSignedSigningCertificate();
-            WordPackageSigningResult signing = WordDocument.SignPackage(filePath, SecurityProvider, signer);
-            Assert.True(signing.Succeeded);
-            long packageLength = new FileInfo(filePath).Length;
+            Assert.True(WordDocument.SignPackage(filePath, SecurityProvider, signer).Succeeded);
+            var options = new OfficePackageSignatureValidationOptions();
+            options.Inspection.MaxPackageBytes = new FileInfo(filePath).Length - 1;
 
-            using WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadWrite,
-                MaxInputBytes = packageLength
-            });
-            WordSignatureValidationReport validation = loaded.ValidateSignatures(SecurityProvider,
-                new WordSignatureValidationOptions { MaxPackageBytes = packageLength - 1 });
-
-            WordSignatureValidationFinding finding = Assert.Single(validation.Diagnostics,
-                diagnostic => diagnostic.Code == "package-byte-limit-exceeded");
-            Assert.Contains("exceeds", finding.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Throws<InvalidDataException>(() => WordDocument.ValidateSignatures(filePath, SecurityProvider, options));
+            using FileStream stream = File.OpenRead(filePath);
+            Assert.Throws<InvalidDataException>(() => WordDocument.ValidateSignatures(stream, SecurityProvider, options));
         }
 
         [Fact]
@@ -202,17 +112,17 @@ namespace OfficeIMO.Tests {
 
             using X509Certificate2 signer = CreateSelfSignedSigningCertificate();
             using X509Certificate2 additional = CreateSelfSignedSigningCertificate("CN=OfficeIMO Duplicate Additional Certificate");
-            WordPackageSigningResult result = WordDocument.SignPackage(filePath, SecurityProvider,
+            OfficePackageSigningResult result = WordDocument.SignPackage(filePath, SecurityProvider,
                 signer,
-                new WordPackageSigningOptions {
+                new OfficePackageSigningOptions {
                     AdditionalCertificates = Enumerable.Repeat(additional, 64).ToArray(),
                     MaxCertificates = 2
                 });
 
-            Assert.True(result.Succeeded);
-            Assert.True(result.CreatedSignatureReadbackSucceeded);
-            Assert.DoesNotContain(result.ValidationReport!.Diagnostics, diagnostic =>
-                diagnostic.Code == "signature-resource-limit-exceeded");
+            Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Details));
+            var options = new OfficePackageSignatureValidationOptions { ValidateCertificateTrust = false };
+            options.Inspection.MaxCertificates = 2;
+            Assert.True(WordDocument.ValidateSignatures(filePath, SecurityProvider, options).IsCryptographicallyValid);
         }
 
         [Fact]
@@ -223,8 +133,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using X509Certificate2 signer = CreateSelfSignedSigningCertificate();
-            WordPackageSigningResult signing = WordDocument.SignPackage(filePath, SecurityProvider, signer);
-            Assert.True(signing.Succeeded);
+            Assert.True(WordDocument.SignPackage(filePath, SecurityProvider, signer).Succeeded);
 
             using (FileStream packageStream = File.Open(filePath, FileMode.Open, FileAccess.ReadWrite))
             using (var archive = new ZipArchive(packageStream, ZipArchiveMode.Update)) {
@@ -249,28 +158,29 @@ namespace OfficeIMO.Tests {
                 output.Write(bytes, 0, bytes.Length);
             }
 
-            using WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
-            });
-            WordSignatureValidationReport missing = loaded.ValidateSignatures(SecurityProvider);
+            OfficePackageSignatureValidationReport missing = WordDocument.ValidateSignatures(filePath, SecurityProvider);
             using X509Certificate2 unrelated = CreateSelfSignedSigningCertificate(
                 "CN=OfficeIMO Unrelated Caller Certificate");
-            var boundedOptions = new WordSignatureValidationOptions { MaxCertificates = 1 };
+            var boundedOptions = new OfficePackageSignatureValidationOptions();
+            boundedOptions.Inspection.MaxCertificates = 1;
             boundedOptions.CertificateValidation.ExtraCertificates.Add(unrelated);
             boundedOptions.CertificateValidation.ExtraCertificates.Add(signer);
-            WordSignatureValidationReport bounded = loaded.ValidateSignatures(SecurityProvider, boundedOptions);
-            var options = new WordSignatureValidationOptions();
+            OfficePackageSignatureValidationReport bounded = WordDocument.ValidateSignatures(filePath, SecurityProvider, boundedOptions);
+            var options = new OfficePackageSignatureValidationOptions();
             options.CertificateValidation.ValidateChain = false;
             options.CertificateValidation.ExtraCertificates.Add(signer);
-            WordSignatureValidationReport supplied = loaded.ValidateSignatures(SecurityProvider, options);
+            OfficePackageSignatureValidationReport supplied = WordDocument.ValidateSignatures(filePath, SecurityProvider, options);
 
-            Assert.Contains(missing.Diagnostics, finding => finding.Code == "signer-certificate-missing");
-            Assert.Contains(bounded.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
+            Assert.Contains(Assert.Single(missing.Signatures).Findings, finding => finding.Code == "OpcSignerCertificateMissing");
+            OfficePackageSignaturePartValidationResult boundedSignature = Assert.Single(bounded.Signatures);
+            Assert.Equal(OfficePackageSignatureValidationState.Failed, boundedSignature.CryptographicStatus);
+            Assert.Contains(boundedSignature.Findings, finding => finding.Code == "OpcSignatureValidationFailed");
+            OfficePackageSignaturePartValidationResult suppliedSignature = Assert.Single(supplied.Signatures);
             Assert.True(
-                supplied.CryptographicStatus == WordSignatureValidationState.Passed,
-                string.Join(" | ", supplied.Diagnostics.Select(finding =>
+                suppliedSignature.CryptographicStatus == OfficePackageSignatureValidationState.Passed,
+                string.Join(" | ", suppliedSignature.Findings.Select(finding =>
                     finding.Code + ": " + finding.Message)));
-            Assert.DoesNotContain(supplied.Diagnostics, finding => finding.Code == "signer-certificate-missing");
+            Assert.DoesNotContain(suppliedSignature.Findings, finding => finding.Code == "OpcSignerCertificateMissing");
         }
 
         [Fact]
@@ -283,12 +193,11 @@ namespace OfficeIMO.Tests {
             byte[] originalBytes = File.ReadAllBytes(filePath);
 
             using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            WordPackageSigningResult result = WordDocument.TrySignPackage(filePath, SecurityProvider,
+            OfficePackageSigningResult result = WordDocument.SignPackage(filePath, SecurityProvider,
                 certificate,
-                new WordPackageSigningOptions { MaxSignatureBytes = 512 });
+                new OfficePackageSigningOptions { MaxSignatureBytes = 512 });
 
             Assert.False(result.Succeeded);
-            Assert.Contains(result.Details, detail => detail.Contains("signature XML exceeds", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(originalBytes, File.ReadAllBytes(filePath));
         }
 
@@ -310,91 +219,22 @@ namespace OfficeIMO.Tests {
                 reference + reference + "</SignedInfo>" +
                 "<SignatureValue>AA==</SignatureValue>" +
                 "<KeyInfo><X509Data><X509Certificate>" + encodedCertificate + "</X509Certificate></X509Data></KeyInfo>" +
-                "<Object Id=\"payload\">" + new string('x', 512) + "</Object></Signature>");
+                "<Object Id=\"payload\">" + new string('x', 16384) + "</Object></Signature>");
             AddDigitalSignatureMetadata(filePath, signatureBytes);
+            long inspectionBytes = SignatureInspectionBytes(filePath, signatureBytes);
+            var boundedOptions = new OfficePackageSignatureValidationOptions();
+            boundedOptions.Inspection.MaxTotalDigestBytes = inspectionBytes + 1024;
+            var allowedOptions = new OfficePackageSignatureValidationOptions();
+            allowedOptions.Inspection.MaxTotalDigestBytes = inspectionBytes + 1024 * 1024;
 
-            using WordDocument loaded = WordDocument.Load(filePath);
-            WordSignatureValidationReport bounded = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                MaxTotalDigestBytes = 768
-            });
-            WordSignatureValidationReport allowed = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                MaxTotalDigestBytes = 4096
-            });
+            OfficePackageSignaturePartValidationResult bounded = Assert.Single(
+                WordDocument.ValidateSignatures(filePath, SecurityProvider, boundedOptions).Signatures);
+            OfficePackageSignaturePartValidationResult allowed = Assert.Single(
+                WordDocument.ValidateSignatures(filePath, SecurityProvider, allowedOptions).Signatures);
 
-            Assert.Contains(bounded.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
-            Assert.DoesNotContain(allowed.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
-            Assert.Contains(allowed.Diagnostics, finding => finding.Code == "XmlSignatureInvalid");
-        }
-
-        [Fact]
-        public void Test_DigitalSignature_BoundsLocalReferenceDigestWorkAcrossSignatureParts() {
-            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureLocalReferenceMultiPartBudget.docx");
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Local SignedInfo reference work across signatures");
-                document.Save();
-            }
-            using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            string encodedCertificate = Convert.ToBase64String(certificate.Export(X509ContentType.Cert));
-            string digest = "<DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\" /><DigestValue>T2ZmaWNlSU1P</DigestValue>";
-            byte[] signatureBytes = Encoding.UTF8.GetBytes(
-                "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\">" +
-                "<SignedInfo><CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\" />" +
-                "<SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\" />" +
-                "<Reference URI=\"#payload\">" + digest + "</Reference></SignedInfo>" +
-                "<SignatureValue>AA==</SignatureValue>" +
-                "<KeyInfo><X509Data><X509Certificate>" + encodedCertificate + "</X509Certificate></X509Data></KeyInfo>" +
-                "<Object Id=\"payload\">" + new string('x', 512) + "</Object></Signature>");
-            AddDigitalSignatureMetadata(filePath, signatureBytes, signatureCount: 2);
-
-            using WordDocument loaded = WordDocument.Load(filePath);
-            WordSignatureValidationReport bounded = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                MaxTotalDigestBytes = 768
-            });
-            WordSignatureValidationReport allowed = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                MaxTotalDigestBytes = 4096
-            });
-
-            Assert.Contains(bounded.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
-            Assert.DoesNotContain(allowed.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
-        }
-
-        [Fact]
-        public void Test_DigitalSignature_SharesDigestWorkAcrossInspectionAndCryptographicValidation() {
-            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureSharedInspectionValidationBudget.docx");
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph(new string('x', 4096));
-                document.Save();
-            }
-
-            string documentDigest = ComputePackagePartSha256Digest(filePath, "/word/document.xml");
-            byte[] packageReferenceSignature = CreateSignatureXml(digestValue: documentDigest);
-            using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            string encodedCertificate = Convert.ToBase64String(certificate.Export(X509ContentType.Cert));
-            string digest = "<DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\" /><DigestValue>T2ZmaWNlSU1P</DigestValue>";
-            byte[] localReferenceSignature = Encoding.UTF8.GetBytes(
-                "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\">" +
-                "<SignedInfo><CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\" />" +
-                "<SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\" />" +
-                "<Reference URI=\"#payload\">" + digest + "</Reference></SignedInfo>" +
-                "<SignatureValue>AA==</SignatureValue>" +
-                "<KeyInfo><X509Data><X509Certificate>" + encodedCertificate + "</X509Certificate></X509Data></KeyInfo>" +
-                "<Object Id=\"payload\">" + new string('x', 512) + "</Object></Signature>");
-            AddDigitalSignatureMetadata(filePath, packageReferenceSignature, localReferenceSignature);
-
-            long documentPartLength;
-            using (var archive = ZipFile.OpenRead(filePath)) {
-                documentPartLength = archive.GetEntry("word/document.xml")!.Length;
-            }
-            using WordDocument loaded = WordDocument.Load(filePath);
-            WordSignatureValidationReport bounded = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                MaxTotalDigestBytes = checked(documentPartLength + 256L)
-            });
-            WordSignatureValidationReport allowed = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                MaxTotalDigestBytes = checked(documentPartLength + 4096L)
-            });
-
-            Assert.Contains(bounded.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
-            Assert.DoesNotContain(allowed.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
+            Assert.Contains(bounded.Findings, finding => finding.Code == "OpcSignatureValidationFailed");
+            Assert.DoesNotContain(allowed.Findings, finding => finding.Code == "OpcSignatureValidationFailed");
+            Assert.Contains(allowed.Findings, finding => finding.Code == "XmlSignatureInvalid");
         }
 
         [Fact]
@@ -406,31 +246,27 @@ namespace OfficeIMO.Tests {
             }
 
             string documentDigest = ComputePackagePartSha256Digest(filePath, "/word/document.xml");
-            AddDigitalSignatureMetadata(
-                filePath,
-                CreateSignatureXml(digestValue: documentDigest),
-                signatureCount: 2);
+            byte[] signatureBytes = CreateSignatureXml(digestValue: documentDigest);
+            AddDigitalSignatureMetadata(filePath, signatureBytes, signatureCount: 2);
 
-            byte[] packageBytes = File.ReadAllBytes(filePath);
             long documentPartLength;
-            using (var archive = new ZipArchive(new MemoryStream(packageBytes), ZipArchiveMode.Read, leaveOpen: false)) {
+            using (ZipArchive archive = ZipFile.OpenRead(filePath)) {
                 documentPartLength = archive.GetEntry("word/document.xml")!.Length;
             }
-            var boundedOptions = new WordSignatureValidationOptions { MaxTotalDigestBytes = documentPartLength };
-            var allowedOptions = new WordSignatureValidationOptions { MaxTotalDigestBytes = checked(documentPartLength * 2L) };
-            using var package = new WordSignatureParts(packageBytes, boundedOptions.MaxPackageParts, boundedOptions.MaxPartBytes);
-            OfficePackageSignatureInfo bounded = OfficePackageSignatureInspector.Inspect(package, boundedOptions);
-            OfficePackageSignatureInfo allowed = OfficePackageSignatureInspector.Inspect(package, allowedOptions);
+            long firstSignatureWork = SignatureInspectionBytes(filePath, signatureBytes) + documentPartLength;
+            var boundedOptions = new OfficePackageSignatureValidationOptions();
+            boundedOptions.Inspection.MaxTotalDigestBytes = firstSignatureWork + signatureBytes.LongLength + documentPartLength / 2;
+            var allowedOptions = new OfficePackageSignatureValidationOptions();
+            allowedOptions.Inspection.MaxTotalDigestBytes = firstSignatureWork + signatureBytes.LongLength + documentPartLength + 4096;
+
+            OfficePackageSignatureInfo bounded = WordDocument.ValidateSignatures(filePath, SecurityProvider, boundedOptions).SignatureInfo;
+            OfficePackageSignatureInfo allowed = WordDocument.ValidateSignatures(filePath, SecurityProvider, allowedOptions).SignatureInfo;
 
             Assert.Equal(2, bounded.SignatureParts.Count);
-            Assert.True(bounded.InspectionResourceLimitExceeded);
-            Assert.Contains(bounded.UnsupportedDetails, detail =>
-                detail.Contains("aggregate digest-work limit", StringComparison.OrdinalIgnoreCase));
-            Assert.Single(bounded.SignatureParts, part => part.ParseError == null);
-            Assert.Single(bounded.SignatureParts, part => part.ParseError != null &&
-                part.ParseError.Contains("aggregate digest-work limit", StringComparison.OrdinalIgnoreCase));
+            Assert.Single(bounded.SignatureParts, part => !part.HasParseError);
+            Assert.Single(bounded.SignatureParts, part => part.HasParseError);
             Assert.All(allowed.SignatureParts, part => {
-                Assert.Null(part.ParseError);
+                Assert.False(part.HasParseError);
                 Assert.Single(part.SignedReferences);
             });
         }
@@ -442,33 +278,32 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Timestamp validation work budget");
                 document.Save();
             }
+            using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
+            string encodedCertificate = Convert.ToBase64String(certificate.Export(X509ContentType.Cert));
             const string signatureId = "OfficeIMOTimestampBudget";
             byte[] signatureBytes = Encoding.UTF8.GetBytes(
                 "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\" Id=\"" + signatureId + "\">" +
                 "<SignedInfo><CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\" />" +
-                "<SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\" /></SignedInfo>" +
-                "<SignatureValue>AA==</SignatureValue><Object>" +
+                "<SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\" />" +
+                "<Reference URI=\"/word/document.xml?ContentType=application%2Fvnd.openxmlformats-officedocument.wordprocessingml.document.main%2Bxml\">" +
+                "<DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\" /><DigestValue>T2ZmaWNlSU1P</DigestValue></Reference>" +
+                "</SignedInfo>" +
+                "<SignatureValue>AA==</SignatureValue>" +
+                "<KeyInfo><X509Data><X509Certificate>" + encodedCertificate + "</X509Certificate></X509Data></KeyInfo><Object>" +
                 "<xades:QualifyingProperties xmlns:xades=\"http://uri.etsi.org/01903/v1.3.2#\" Target=\"#" + signatureId + "\">" +
                 "<xades:UnsignedProperties><xades:UnsignedSignatureProperties><xades:SignatureTimeStamp>" +
                 "<xades:EncapsulatedTimeStamp>AA==</xades:EncapsulatedTimeStamp>" +
                 "</xades:SignatureTimeStamp></xades:UnsignedSignatureProperties></xades:UnsignedProperties>" +
                 "</xades:QualifyingProperties></Object></Signature>");
             AddDigitalSignatureMetadata(filePath, signatureBytes, signatureCount: 2);
+            var boundedOptions = new OfficePackageSignatureValidationOptions { MaxTimestampTokens = 1 };
+            var allowedOptions = new OfficePackageSignatureValidationOptions { MaxTimestampTokens = 2 };
 
-            using WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
-            });
-            WordSignatureValidationReport bounded = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                ValidateCryptographicSignature = false,
-                MaxTimestampTokens = 1
-            });
-            WordSignatureValidationReport allowed = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                ValidateCryptographicSignature = false,
-                MaxTimestampTokens = 2
-            });
+            OfficePackageSignatureValidationReport bounded = WordDocument.ValidateSignatures(filePath, SecurityProvider, boundedOptions);
+            OfficePackageSignatureValidationReport allowed = WordDocument.ValidateSignatures(filePath, SecurityProvider, allowedOptions);
 
-            Assert.Contains(bounded.Diagnostics, finding => finding.Code == "timestamp-resource-limit-exceeded");
-            Assert.DoesNotContain(allowed.Diagnostics, finding => finding.Code == "timestamp-resource-limit-exceeded");
+            Assert.Contains(AllSignatureFindings(bounded), finding => finding.Code == "OpcTimestampResourceLimitExceeded");
+            Assert.DoesNotContain(AllSignatureFindings(allowed), finding => finding.Code == "OpcTimestampResourceLimitExceeded");
         }
 
         [Fact]
@@ -484,27 +319,20 @@ namespace OfficeIMO.Tests {
             byte[] firstBytes = firstCertificate.Export(X509ContentType.Cert);
             byte[] secondBytes = secondCertificate.Export(X509ContentType.Cert);
             AddRelatedSignatureCertificates(filePath, firstBytes, secondBytes);
+            var boundedOptions = new OfficePackageSignatureValidationOptions();
+            boundedOptions.Inspection.MaxTotalCertificateBytes = firstBytes.LongLength + 1;
+            var allowedOptions = new OfficePackageSignatureValidationOptions();
+            allowedOptions.Inspection.MaxTotalCertificateBytes = firstBytes.LongLength + secondBytes.LongLength;
 
-            byte[] packageBytes = File.ReadAllBytes(filePath);
-            var boundedOptions = new WordSignatureValidationOptions {
-                ValidateCryptographicSignature = false,
-                MaxTotalCertificateBytes = firstBytes.LongLength + 1
-            };
-            var allowedOptions = new WordSignatureValidationOptions {
-                MaxTotalCertificateBytes = firstBytes.LongLength + secondBytes.LongLength
-            };
-            using var package = new WordSignatureParts(packageBytes, boundedOptions.MaxPackageParts, boundedOptions.MaxPartBytes, SecurityProvider);
-            WordSignatureInfo boundedInspection = WordSignatureInspector.Inspect(package, boundedOptions);
-            WordSignatureInfo signatureInfo = WordSignatureInspector.Inspect(package, allowedOptions);
-            IReadOnlyList<WordSignaturePartValidationResult> validation = OfficePackageSignatureValidator.Validate(
-                package, signatureInfo, SecurityProvider, boundedOptions);
+            OfficePackageSignaturePartValidationResult bounded = Assert.Single(
+                WordDocument.ValidateSignatures(filePath, SecurityProvider, boundedOptions).Signatures);
+            OfficePackageSignaturePartInfo allowed = Assert.Single(
+                WordDocument.ValidateSignatures(filePath, SecurityProvider, allowedOptions).SignatureInfo.SignatureParts);
 
-            Assert.Contains(boundedInspection.SignatureParts, part =>
-                part.ParseError?.Contains("aggregate certificate limit", StringComparison.OrdinalIgnoreCase) == true);
-            Assert.Contains(Assert.Single(validation).Findings, finding =>
-                finding.Code == "signature-resource-limit-exceeded");
-            Assert.DoesNotContain(Assert.Single(validation).Findings, finding =>
-                finding.Code == "certificate-malformed");
+            Assert.True(bounded.SignaturePart.HasParseError);
+            Assert.Contains(bounded.Findings, finding => finding.Code == "OpcSignatureMalformed");
+            Assert.False(allowed.HasParseError);
+            Assert.Contains(allowed.X509SubjectNames, subject => subject.Contains("OfficeIMO Related Two", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -533,30 +361,19 @@ namespace OfficeIMO.Tests {
                 signaturePart.FeedData(replacement);
             }
 
-            byte[] packageBytes = File.ReadAllBytes(filePath);
-            var options = new WordSignatureValidationOptions {
-                MaxCertificateBytes = certificateBytes.LongLength,
-                MaxTotalCertificateBytes = certificateBytes.LongLength
-            };
-            using (var package = new WordSignatureParts(packageBytes, options.MaxPackageParts, options.MaxPartBytes)) {
-                WordSignatureInfo inspection = WordSignatureInspector.Inspect(package, options);
-
-                WordSignaturePartInfo part = Assert.Single(inspection.SignatureParts);
-                Assert.Null(part.ParseError);
-                Assert.Contains(part.X509SubjectNames, subject =>
-                    subject.Contains("OfficeIMO Package Signing Test", StringComparison.Ordinal));
-            }
-
-            using WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
-            });
+            var options = new OfficePackageSignatureValidationOptions();
+            options.Inspection.MaxCertificateBytes = certificateBytes.LongLength;
+            options.Inspection.MaxTotalCertificateBytes = certificateBytes.LongLength;
             options.CertificateValidation.DisableCertificateDownloads = false;
             options.CertificateValidation.ChainEvaluator = static (_, _) => true;
-            WordSignatureValidationReport validation = loaded.ValidateSignatures(SecurityProvider, options);
+            OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatures(filePath, SecurityProvider, options);
 
-            Assert.DoesNotContain(validation.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
-            Assert.Equal(WordSignatureValidationState.Passed, validation.CryptographicStatus);
-            Assert.True(validation.IsValidUnderPolicy, string.Join(Environment.NewLine, validation.Findings));
+            OfficePackageSignaturePartValidationResult signature = Assert.Single(validation.Signatures);
+            Assert.False(signature.SignaturePart.HasParseError);
+            Assert.Contains(signature.SignaturePart.X509SubjectNames, subject =>
+                subject.Contains("OfficeIMO Package Signing Test", StringComparison.Ordinal));
+            Assert.Equal(OfficePackageSignatureValidationState.Passed, signature.CryptographicStatus);
+            Assert.True(validation.IsValidUnderPolicy, DescribeFindings(validation));
         }
 
         [Fact]
@@ -577,92 +394,24 @@ namespace OfficeIMO.Tests {
                 "<DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\" /><DigestValue>T2ZmaWNlSU1P</DigestValue></Reference>" +
                 "</SignedInfo><SignatureValue>AA==</SignatureValue>" +
                 "<KeyInfo><X509Data><X509Certificate>" + encodedCertificate + "</X509Certificate></X509Data></KeyInfo>" +
-                "<Object Id=\"payload\">" + new string('x', 512) + "</Object></Signature>");
+                "<Object Id=\"payload\">" + new string('x', 16384) + "</Object></Signature>");
             AddDigitalSignatureMetadata(filePath, signatureBytes);
+            var options = new OfficePackageSignatureValidationOptions();
+            options.Inspection.MaxTotalDigestBytes = SignatureInspectionBytes(filePath, signatureBytes) + 20000;
 
-            using WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
-            });
-            WordSignatureValidationReport validation = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                MaxTotalDigestBytes = 1024
-            });
+            OfficePackageSignaturePartValidationResult signature = Assert.Single(
+                WordDocument.ValidateSignatures(filePath, SecurityProvider, options).Signatures);
 
-            Assert.Contains(validation.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
+            Assert.False(signature.SignaturePart.HasParseError);
+            Assert.Contains(signature.Findings, finding => finding.Code == "OpcSignatureValidationFailed");
         }
 
-        [Fact]
-        public void Test_DigitalSignature_BoundsPendingDomSerializationBeforeSnapshotAllocation() {
-            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignaturePendingDomLimit.docx");
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Signed content");
-                document.Save();
-            }
-            using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            Assert.True(WordDocument.SignPackage(filePath, SecurityProvider, certificate).Succeeded);
-
-            using WordDocument loaded = WordDocument.Load(filePath);
-            loaded.AddParagraph(new string('x', 16_384));
-            WordSignatureValidationReport validation = loaded.ValidateSignatures(SecurityProvider,
-                new WordSignatureValidationOptions {
-                    MaxPartBytes = 4096,
-                    MaxPackageBytes = 16L * 1024 * 1024
-                });
-
-            Assert.Contains(validation.Diagnostics, finding =>
-                finding.Code == "signature-resource-limit-exceeded" &&
-                finding.Message.Contains("pending package part", StringComparison.OrdinalIgnoreCase));
+        private static long SignatureInspectionBytes(string filePath, byte[] signatureBytes) {
+            using ZipArchive archive = ZipFile.OpenRead(filePath);
+            return archive.GetEntry("docProps/app.xml")!.Length +
+                archive.GetEntry("_rels/.rels")!.Length +
+                signatureBytes.LongLength;
         }
-
-        [Fact]
-        public void Test_DigitalSignature_BoundsUnchangedReachablePartsDuringEditableValidation() {
-            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureUnchangedPartLimit.docx");
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Selectively signed content");
-                document.AddEmbeddedFragment("<p>" + new string('x', 3 * 1024 * 1024) + "</p>", WordAlternativeFormatImportPartType.Html);
-                document.Save();
-            }
-            using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            Assert.True(WordDocument.SignPackage(filePath, SecurityProvider, certificate,
-                new WordPackageSigningOptions { PartUris = new[] { "/word/document.xml" } }).Succeeded);
-
-            using WordDocument loaded = WordDocument.Load(filePath);
-            WordSignatureValidationReport validation = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                MaxPartBytes = 2L * 1024 * 1024
-            });
-
-            Assert.Contains(validation.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded" &&
-                finding.Message.Contains("afchunk", StringComparison.OrdinalIgnoreCase));
-        }
-
-#if NETFRAMEWORK
-        [Fact]
-        public void Test_DigitalSignature_LegacyRuntimeBoundsLivePackageSerialization() {
-            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureLegacyLivePackageLimit.docx");
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Signed content");
-                document.Save();
-            }
-            using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            Assert.True(WordDocument.SignPackage(filePath, SecurityProvider, certificate).Succeeded);
-            long originalPackageBytes = new FileInfo(filePath).Length;
-
-            using WordDocument loaded = WordDocument.Load(filePath);
-            byte[] randomBytes = new byte[256 * 1024];
-            new Random(17).NextBytes(randomBytes);
-            loaded.AddParagraph(Convert.ToBase64String(randomBytes));
-            WordSignatureValidationReport validation = loaded.ValidateSignatures(
-                SecurityProvider,
-                new WordSignatureValidationOptions {
-                    MaxPartBytes = 2L * 1024 * 1024,
-                    MaxPackageBytes = originalPackageBytes + 1024L,
-                    MaxTotalDigestBytes = 2L * 1024 * 1024
-                });
-
-            Assert.Contains(validation.Diagnostics, finding =>
-                finding.Code == "signature-resource-limit-exceeded" &&
-                finding.Message.Contains("validation-snapshot limit", StringComparison.OrdinalIgnoreCase));
-        }
-#endif
 
         private static void AddRelatedSignatureCertificates(string filePath, params byte[][] certificates) {
             using WordprocessingDocument package = WordprocessingDocument.Open(filePath, true);

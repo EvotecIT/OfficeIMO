@@ -194,6 +194,20 @@ public sealed class OfficePackageSignatureValidationOptions {
     public CertificateValidationOptions CertificateValidation { get; } = new CertificateValidationOptions();
     /// <summary>Whether signer certificate trust is required. Defaults to true.</summary>
     public bool ValidateCertificateTrust { get; set; } = true;
+    /// <summary>Whether embedded XAdES RFC 3161 timestamp tokens are verified. Defaults to true.</summary>
+    public bool ValidateTimestamps { get; set; } = true;
+    /// <summary>Timestamp-authority certificate trust and revocation policy.</summary>
+    public CertificateValidationOptions TimestampCertificateValidation { get; } = new CertificateValidationOptions();
+    /// <summary>Maximum RFC 3161 timestamp tokens verified across all signatures. Defaults to 16.</summary>
+    public int MaxTimestampTokens { get; set; } = 16;
+    /// <summary>Maximum encoded bytes for one RFC 3161 timestamp token. Defaults to 16 MiB.</summary>
+    public long MaxTimestampBytes { get; set; } = 16L * 1024L * 1024L;
+
+    internal void Validate() {
+        Inspection.Validate();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTimestampTokens);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTimestampBytes);
+    }
 }
 
 /// <summary>Provider-backed cryptographic result for one OPC XML signature part.</summary>
@@ -202,15 +216,21 @@ public sealed class OfficePackageSignaturePartValidationResult {
         OfficePackageSignatureValidationState cryptographicStatus,
         OfficePackageSignatureValidationState certificateChainStatus,
         OfficePackageSignatureValidationState revocationStatus,
+        OfficePackageSignatureValidationState timestampStatus,
         bool certificateTrustRequired,
         bool revocationRequired,
+        CertificateValidationResult? certificateValidation,
+        IReadOnlyList<Rfc3161TimestampVerificationResult> timestampTokens,
         IReadOnlyList<SecurityFinding> findings) {
         SignaturePart = part;
         CryptographicStatus = cryptographicStatus;
         CertificateChainStatus = certificateChainStatus;
         RevocationStatus = revocationStatus;
+        TimestampStatus = timestampStatus;
         CertificateTrustRequired = certificateTrustRequired;
         RevocationRequired = revocationRequired;
+        CertificateValidation = certificateValidation;
+        TimestampTokens = timestampTokens;
         Findings = findings;
     }
 
@@ -218,17 +238,32 @@ public sealed class OfficePackageSignaturePartValidationResult {
     public OfficePackageSignaturePartInfo SignaturePart { get; }
     /// <summary>XML signature math and signed-object result.</summary>
     public OfficePackageSignatureValidationState CryptographicStatus { get; }
+
+    internal bool IsCryptographicallyIntact => SignaturePart.IsReachableFromOrigin && !SignaturePart.HasParseError &&
+        SignaturePart.SignedReferences.Count > 0 &&
+        SignaturePart.SignedReferences.All(reference =>
+            reference.IsPackagePartReference && reference.TargetPartExists == true &&
+            reference.DigestVerificationStatus == OfficePackageSignatureValidationState.Passed) &&
+        CryptographicStatus == OfficePackageSignatureValidationState.Passed;
     /// <summary>Signer certificate-chain result.</summary>
     public OfficePackageSignatureValidationState CertificateChainStatus { get; }
     /// <summary>Signer revocation result.</summary>
     public OfficePackageSignatureValidationState RevocationStatus { get; }
+    /// <summary>
+    /// RFC 3161 timestamp-authority token result. A claimed signing time without a token is <see cref="OfficePackageSignatureValidationState.NotPresent"/>.
+    /// </summary>
+    public OfficePackageSignatureValidationState TimestampStatus { get; }
+    /// <summary>Signer certificate-chain evidence, when trust was evaluated.</summary>
+    public CertificateValidationResult? CertificateValidation { get; }
+    /// <summary>Per-token RFC 3161 verification evidence.</summary>
+    public IReadOnlyList<Rfc3161TimestampVerificationResult> TimestampTokens { get; }
     /// <summary>Whether caller policy required certificate-chain validation.</summary>
     public bool CertificateTrustRequired { get; }
     /// <summary>Whether caller policy required a conclusive revocation result.</summary>
     public bool RevocationRequired { get; }
     /// <summary>Provider and policy findings.</summary>
     public IReadOnlyList<SecurityFinding> Findings { get; }
-    /// <summary>Whether this signature satisfies package digests, signature math, and trust policy.</summary>
+    /// <summary>Whether this signature satisfies package digests, signature math, trust policy, and any embedded timestamp.</summary>
     public bool IsValidUnderPolicy =>
         SignaturePart.IsReachableFromOrigin && !SignaturePart.HasParseError && SignaturePart.SignedReferences.Count > 0 &&
         SignaturePart.SignedReferences.All(reference => reference.IsPackagePartReference &&
@@ -238,7 +273,8 @@ public sealed class OfficePackageSignaturePartValidationResult {
         (CertificateChainStatus == OfficePackageSignatureValidationState.Passed ||
             (!CertificateTrustRequired && CertificateChainStatus == OfficePackageSignatureValidationState.NotChecked)) &&
         (RevocationStatus == OfficePackageSignatureValidationState.Passed ||
-            (!RevocationRequired && RevocationStatus != OfficePackageSignatureValidationState.Failed));
+            (!RevocationRequired && RevocationStatus != OfficePackageSignatureValidationState.Failed)) &&
+        TimestampStatus != OfficePackageSignatureValidationState.Failed;
 }
 
 /// <summary>Combined structural and provider-backed OPC signature validation report.</summary>
@@ -263,10 +299,5 @@ public sealed class OfficePackageSignatureValidationReport {
 
     /// <summary>Whether package digests and XML signature math pass, independently of certificate trust.</summary>
     public bool IsCryptographicallyValid => SignatureInfo.SignatureDiscoveryComplete && SignatureInfo.HasSignatures && Signatures.Count > 0 &&
-        Signatures.All(signature => signature.SignaturePart.IsReachableFromOrigin && !signature.SignaturePart.HasParseError &&
-            signature.SignaturePart.SignedReferences.Count > 0 &&
-            signature.SignaturePart.SignedReferences.All(reference =>
-                reference.IsPackagePartReference && reference.TargetPartExists == true &&
-                reference.DigestVerificationStatus == OfficePackageSignatureValidationState.Passed) &&
-            signature.CryptographicStatus == OfficePackageSignatureValidationState.Passed);
+        Signatures.All(signature => signature.IsCryptographicallyIntact);
 }

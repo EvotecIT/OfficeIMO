@@ -35,19 +35,15 @@ public partial class ExcelDocument {
         OfficePackageSignatureService.Validate(source, securityProvider, options);
 #pragma warning restore RS0026
 
-    /// <summary>Creates and validates an OPC signature in a saved XLSX/XLSM package.</summary>
+    /// <summary>
+    /// Creates and validates an OPC signature in a saved XLSX/XLSM package.
+    /// Throws only for caller errors (missing arguments or file, invalid limits, a certificate without a private key);
+    /// every other failure is reported in the result and leaves the file unchanged.
+    /// </summary>
     public static OfficePackageSigningResult SignPackage(
         string filePath,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficePackageSigningOptions? options = null) =>
         OfficePackageSignatureService.Sign(filePath, securityProvider, signingCertificate, options);
-
-    /// <summary>Attempts OPC signature creation without throwing for an ordinary signing failure.</summary>
-    public static OfficePackageSigningResult TrySignPackage(
-        string filePath,
-        IOfficeSecurityProvider securityProvider,
-        X509Certificate2 signingCertificate,
-        OfficePackageSigningOptions? options = null) =>
-        OfficePackageSignatureService.TrySign(filePath, securityProvider, signingCertificate, options);
 }

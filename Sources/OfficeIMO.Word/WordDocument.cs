@@ -22,7 +22,8 @@ namespace OfficeIMO.Word {
         internal WordTableOfContent? _generatedTableOfContent;
         private bool _tableOfContentUpdateQueued;
         private bool _tableOfContentEnabledUpdateFieldsOnOpen;
-        private bool _tableNormalizationRequired = true;
+        // Set when this instance creates, merges or hands out tables for editing; a loaded document keeps its tables as stored.
+        private bool _tableNormalizationRequired;
         private bool _disposed;
         private DocumentPersistenceMode _persistenceMode = DocumentPersistenceMode.Explicit;
     }

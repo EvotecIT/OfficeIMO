@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeFeatureSupportLevel.PartiallyEditable, queryFeature.SupportLevel);
                 Assert.Empty(document.InspectFeatures().FindFeatures("Connections and query tables"));
                 var authoredErrors = document.ValidateDocument().ToArray();
-                Assert.True(authoredErrors.Length == 0, string.Join(Environment.NewLine, authoredErrors));
+                Assert.True(authoredErrors.Length == 0, string.Join(Environment.NewLine, authoredErrors.Select(error => error.Description)));
 
                 var host = new StubQueryHost(new ExcelQueryExecutionResult(
                     new[] { "Territory", "Amount", "AsOf" },
@@ -100,13 +100,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("B3:B4", refreshed.Range);
                 Assert.Equal("North", imported["Data"].Cell(4, 2).GetValue<string>());
                 var importedErrors = imported.ValidateDocument().ToArray();
-                Assert.True(importedErrors.Length == 0, string.Join(Environment.NewLine, importedErrors));
+                Assert.True(importedErrors.Length == 0, string.Join(Environment.NewLine, importedErrors.Select(error => error.Description)));
                 Assert.True(imported.RemoveQueryBackedTable(source.ConnectionName, preserveTable: false));
                 Assert.Empty(imported.GetQueryBackedTables());
                 Assert.Null(imported["Data"].GetTableRange(source.TableName));
                 Assert.Equal("North", imported["Data"].Cell(4, 2).GetValue<string>());
                 var removedErrors = imported.ValidateDocument().ToArray();
-                Assert.True(removedErrors.Length == 0, string.Join(Environment.NewLine, removedErrors));
+                Assert.True(removedErrors.Length == 0, string.Join(Environment.NewLine, removedErrors.Select(error => error.Description)));
             }
         }
 
