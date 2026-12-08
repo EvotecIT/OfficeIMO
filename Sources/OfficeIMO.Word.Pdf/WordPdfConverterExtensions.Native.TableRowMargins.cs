@@ -3,6 +3,22 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
+        private static bool HasNativeHiddenCellMark(WordTableCell cell) =>
+            cell.Node().WChild("tcPr").WChild("hideMark") is { Exists: true } mark && mark.IsOn();
+
+        private static PdfCore.PdfCellPadding? ReadNativeTableRowVerticalMarginExceptions(WordTableRow row) {
+            OfficeXmlNode margins = row.Node().WChild("tblPrEx").WChild("tblCellMar");
+            OfficeXmlNode top = margins.WChild("top");
+            OfficeXmlNode bottom = margins.WChild("bottom");
+            double? topPoints = top.WAttr("type") == "dxa" ? ConvertNativeTwipsToPoints(top.WAttr("w")) : null;
+            double? bottomPoints = bottom.WAttr("type") == "dxa" ? ConvertNativeTwipsToPoints(bottom.WAttr("w")) : null;
+            if (!topPoints.HasValue && !bottomPoints.HasValue) return null;
+            return new PdfCore.PdfCellPadding {
+                Top = topPoints.HasValue ? OfficeLength.Points(topPoints.Value) : null,
+                Bottom = bottomPoints.HasValue ? OfficeLength.Points(bottomPoints.Value) : null
+            };
+        }
+
         /// <summary>Resolves authored row heights into physical Word cell boxes, including effective vertical cell margins.</summary>
         private static void ApplyNativeUnspacedTableRowMargins(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style) {
             // Spaced cells use their independent border-frame geometry instead.

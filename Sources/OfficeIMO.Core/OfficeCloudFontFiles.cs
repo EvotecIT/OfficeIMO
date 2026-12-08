@@ -5,8 +5,14 @@ internal static partial class OfficeCloudFontFiles {
     /// <summary>Finds existing versioned cache roots beneath the current user's local application data.</summary>
     internal static IEnumerable<string> GetRoots() {
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (string.IsNullOrWhiteSpace(local)) yield break;
-        foreach (string root in EnumerateRoots(Path.Combine(local, "Microsoft", "FontCache"))) yield return root;
+        if (!string.IsNullOrWhiteSpace(local))
+            foreach (string root in EnumerateRoots(Path.Combine(local, "Microsoft", "FontCache"))) yield return root;
+        // Office for Mac keeps the same versioned cache in its shared group container.
+        if (!System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX)) yield break;
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (string.IsNullOrWhiteSpace(home)) yield break;
+        foreach (string root in EnumerateRoots(Path.Combine(home, "Library", "Group Containers", "UBF8T346G9.Office", "FontCache")))
+            yield return root;
     }
 
     /// <summary>Enumerates ordinary cloud-font folders within a bounded local cache.</summary>

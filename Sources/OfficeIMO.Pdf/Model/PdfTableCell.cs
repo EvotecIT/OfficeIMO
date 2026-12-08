@@ -131,6 +131,7 @@ public sealed partial class PdfTableCell {
     internal System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> Paragraphs { get; }
 
     internal bool NoWrap { get; }
+    internal bool SuppressEmptyLine { get; init; }
 
     /// <summary>Quarter-turn orientation in PDF coordinates; retained separately from physical cell borders and padding.</summary>
     internal int TextRotation { get; }
@@ -183,31 +184,31 @@ public sealed partial class PdfTableCell {
     public static PdfTableCell WithImages(string? text, System.Collections.Generic.IEnumerable<PdfTableCellImage> images, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields = null, string? linkDestinationName = null) => new PdfTableCell(text, columnSpan, linkUri, linkContents, rowSpan, checkBoxes, formFields, images, linkDestinationName);
 
     /// <summary>Returns a copy of this cell with a PDF named destination defined at the cell.</summary>
-    public PdfTableCell WithNamedDestination(string? namedDestinationName) => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, namedDestinationName, NoWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight };
+    public PdfTableCell WithNamedDestination(string? namedDestinationName) => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, namedDestinationName, NoWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight, SuppressEmptyLine = SuppressEmptyLine };
 
     /// <summary>
     /// Returns a copy that keeps each cell paragraph on one visual line. When the containing
     /// table enables text shrinking, the renderer reduces the font before clipping.
     /// </summary>
-    public PdfTableCell WithNoWrap(bool noWrap = true) => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName, noWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight };
+    public PdfTableCell WithNoWrap(bool noWrap = true) => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName, noWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight, SuppressEmptyLine = SuppressEmptyLine };
 
     /// <summary>
     /// Returns a copy that fits source text lines to this cell's width without shrinking its neighbors.
     /// The table's <see cref="PdfTableStyle.MinimumShrinkFontSize"/> limits the reduction.
     /// </summary>
-    public PdfTableCell WithShrinkTextToFit(bool shrinkTextToFit = true) => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName, NoWrap, Viewport, TextRotation, shrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight };
+    public PdfTableCell WithShrinkTextToFit(bool shrinkTextToFit = true) => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName, NoWrap, Viewport, TextRotation, shrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight, SuppressEmptyLine = SuppressEmptyLine };
 
     /// <summary>Returns a copy that renders the given portion of the full cell, including images. Cells containing check boxes or form fields cannot use a viewport.</summary>
-    public PdfTableCell WithViewport(PdfTableCellViewport? viewport) => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName, NoWrap, viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight };
+    public PdfTableCell WithViewport(PdfTableCellViewport? viewport) => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName, NoWrap, viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight, SuppressEmptyLine = SuppressEmptyLine };
 
     /// <summary>Copies the cell with every text run passed through <paramref name="replace"/>, keeping run formatting.</summary>
     internal PdfTableCell WithReplacedText(System.Func<string, string> replace) =>
         new PdfTableCell(Runs.Select(run => run.WithText(replace(run.Text))),
             Paragraphs.Select(paragraph => paragraph.WithRuns(paragraph.Runs.Select(run => run.WithText(replace(run.Text))))),
             ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName,
-            NoWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight };
+            NoWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight, SuppressEmptyLine = SuppressEmptyLine };
 
-    internal PdfTableCell Clone() => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName, NoWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight };
+    internal PdfTableCell Clone() => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName, NoWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight, SuppressEmptyLine = SuppressEmptyLine };
 
     private static void Validate(int columnSpan, int rowSpan, string? linkUri, string? linkDestinationName, string? linkContents, string? namedDestinationName) {
         if (columnSpan < 1) {

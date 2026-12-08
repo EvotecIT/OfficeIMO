@@ -83,6 +83,7 @@ internal static partial class PdfWriter {
 
         private static IPdfBlock[] GetContainedCellBlocks(TableCellLayout cell, PdfTableStyle tableStyle,
             PreparedFlowTableRows rows, int row) {
+            if (cell.SuppressEmptyLine) return Array.Empty<IPdfBlock>();
             IReadOnlyList<IPdfBlock> captured = cell.Blocks.Count > 0 ? cell.Blocks : cell.Paragraphs.Count > 0
                 ? cell.Paragraphs.Select(paragraph => (IPdfBlock)paragraph.ToBlock()).ToArray()
                 : new IPdfBlock[] { new RichParagraphBlock(cell.Runs,
