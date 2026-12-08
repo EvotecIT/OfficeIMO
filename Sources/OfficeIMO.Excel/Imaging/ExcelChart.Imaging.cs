@@ -51,10 +51,12 @@ namespace OfficeIMO.Excel {
         }
 
         private OfficeChartImageSource CreateImageSource() {
-            (int widthPixels, int heightPixels) = GetAnchorSizePixels();
+            // Round each complete anchor extent once, as the chart snapshot does, so the image keeps the anchor's aspect ratio.
+            (OfficeLength width, OfficeLength height) = GetAnchorSize(null);
             string name = Name is { Length: > 0 } chartName ? chartName : "Chart";
             string source = _sheetName + "!" + name;
-            return new OfficeChartImageSource("Excel", name, source, OfficeLength.Pixels(widthPixels), OfficeLength.Pixels(heightPixels),
+            return new OfficeChartImageSource("Excel", name, source,
+                OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(width)), OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(height)),
                 (width, height, fidelity, diagnostics) => CreateRenderSnapshot(width, height, fidelity, diagnostics, out _));
         }
 

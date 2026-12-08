@@ -75,15 +75,15 @@ public sealed partial class PdfInvoiceDocument {
     /// <param name="options">PDF creation settings; the invoice layout limits still apply.</param>
     /// <param name="embedInvoiceXml">True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice; false creates a presentation-only PDF.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
-    /// <returns>The conversion report with the written page count.</returns>
+    /// <returns>The conversion report with the written page count and any rendering findings.</returns>
     /// <exception cref="InvalidDataException">The PDF exceeds <see cref="InvoicePdfLayoutOptions.MaxOutputBytes"/>.</exception>
     public OfficeConversionReport SaveAsPdf(string path, PdfCreateOptions? options = null, bool embedInvoiceXml = true,
         System.Threading.CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A destination path is required.", nameof(path));
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        byte[] pdf = RenderPdf(options, embedInvoiceXml, cancellationToken, out int? pages);
+        byte[] pdf = RenderPdf(options, embedInvoiceXml, cancellationToken, out int? pages, out IReadOnlyList<PdfConversionWarning> warnings);
         File.WriteAllBytes(path, pdf);
-        return new OfficeConversionReport("Invoice", "PDF", path, pages ?? 0, timer.Elapsed);
+        return PdfConversionEvidence.CreateReport("Invoice", warnings, path, timer.Elapsed, pages ?? 0);
     }
 
     /// <summary>Composes the captured invoice as a PDF and writes it to a caller-owned stream.</summary>
@@ -91,22 +91,25 @@ public sealed partial class PdfInvoiceDocument {
     /// <param name="options">PDF creation settings; the invoice layout limits still apply.</param>
     /// <param name="embedInvoiceXml">True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice; false creates a presentation-only PDF.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
-    /// <returns>The conversion report with the written page count.</returns>
+    /// <returns>The conversion report with the written page count and any rendering findings.</returns>
     /// <exception cref="InvalidDataException">The PDF exceeds <see cref="InvoicePdfLayoutOptions.MaxOutputBytes"/>.</exception>
     public OfficeConversionReport SaveAsPdf(Stream stream, PdfCreateOptions? options = null, bool embedInvoiceXml = true,
         System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(stream));
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        byte[] pdf = RenderPdf(options, embedInvoiceXml, cancellationToken, out int? pages);
+        byte[] pdf = RenderPdf(options, embedInvoiceXml, cancellationToken, out int? pages, out IReadOnlyList<PdfConversionWarning> warnings);
         stream.Write(pdf, 0, pdf.Length);
-        return new OfficeConversionReport("Invoice", "PDF", null, pages ?? 0, timer.Elapsed);
+        return PdfConversionEvidence.CreateReport("Invoice", warnings, null, timer.Elapsed, pages ?? 0);
     }
 
     private byte[] RenderPdf(PdfCreateOptions? options, bool embedInvoiceXml, System.Threading.CancellationToken cancellationToken,
-        out int? pageCount) {
+        out int? pageCount, out IReadOnlyList<PdfConversionWarning> warnings) {
+        // The scope also sees findings recorded to a report the caller attached to the options.
+        using var scope = new PdfOutputDiagnosticScope();
         PdfDocument document = ComposePdf(options, embedInvoiceXml, cancellationToken);
         byte[] pdf = document.SerializeBytes(cancellationToken, out pageCount);
+        warnings = scope.Report.Warnings.ToArray();
         if (pdf.Length > _layout.MaxOutputBytes)
             throw new InvalidDataException("Invoice PDF exceeds the configured output byte limit.");
         return pdf;

@@ -45,6 +45,22 @@ public class PdfInvoiceDocumentTests {
     }
 
     [Fact]
+    public void SaveAsPdfReportsRenderingFindings() {
+        PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(InvoiceFixture.Create(), Contract());
+        PdfCreateOptions clipped = Options();
+        clipped.PageSetup.Header.Show = true;
+        clipped.PageSetup.Header.Format = "Invoice header";
+        clipped.PageSetup.Header.Offset = clipped.PageSetup.Margins.Top;
+
+        OfficeConversionReport report = snapshot.SaveAsPdf(new MemoryStream(), clipped);
+        OfficeConversionReport clean = snapshot.SaveAsPdf(new MemoryStream(), Options());
+
+        Assert.Contains(report.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.HeaderFooterPageBoundsClipped);
+        Assert.True(report.HasLoss);
+        Assert.DoesNotContain(clean.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.HeaderFooterPageBoundsClipped);
+    }
+
+    [Fact]
     public void PresentationPdfKeepsVisibleInvoiceWithoutElectronicAttachment() {
         Invoice invoice = InvoiceFixture.Create();
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
