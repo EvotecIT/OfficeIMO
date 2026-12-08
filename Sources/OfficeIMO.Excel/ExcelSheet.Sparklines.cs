@@ -147,8 +147,12 @@ namespace OfficeIMO.Excel {
 
         // Excel refuses to open a workbook whose sparkline data formula does not name a worksheet, so a range on
         // this sheet is written with its sheet name. The location (sqref) always refers to this sheet and stays bare.
-        private string QualifySparklineDataRange(string dataRange) =>
-            ExcelChartUtils.EnsureSheetQualifiedRange(Name, dataRange);
+        // The stored formula has no leading '=', so one given in formula style is dropped first.
+        private string QualifySparklineDataRange(string dataRange) {
+            string range = dataRange.Trim();
+            if (range.StartsWith("=", StringComparison.Ordinal)) range = range.Substring(1).TrimStart();
+            return ExcelChartUtils.EnsureSheetQualifiedRange(Name, range);
+        }
 
         private static IReadOnlyList<SparklineReference> BuildSparklineReferences(string dataRange, string locationRange) {
             string data = dataRange.Trim();

@@ -419,7 +419,8 @@ namespace OfficeIMO.Tests
                     sheet.Cell(row, 4).Value((double)(row + 10));
                 }
 
-                sheet.AddSparklines("C2:D4", "E2:E4", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#FF0000"));
+                // A formula-style range with a leading '=' is stored without it, qualified with this sheet.
+                sheet.AddSparklines("=C2:D4", "E2:E4", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#FF0000"));
                 document.Save();
             }
 
