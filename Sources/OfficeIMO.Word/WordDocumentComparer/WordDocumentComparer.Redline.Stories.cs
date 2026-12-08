@@ -77,7 +77,7 @@ namespace OfficeIMO.Word {
             private readonly HashSet<string> _trackedInsertedParts;
             private readonly HashSet<string> _pictureOnlyDeletedParts;
             private readonly HashSet<string> _pictureOnlyInsertedParts;
-            private readonly HashSet<OfficeXmlNode> _trackedDeletedPictures = new();
+            private readonly bool _tracksImages;
             private readonly HashSet<string> _targetStoryKeys;
             private readonly HashSet<OfficeXmlNode> _copiedSources = new();
             private readonly HashSet<OfficeXmlNode> _rewrittenTargets = new();
@@ -90,13 +90,7 @@ namespace OfficeIMO.Word {
                 _options = options;
                 _trackedDeletedParts = GetTrackedParts(source, result, options, WordComparisonChangeKind.Deleted, out _pictureOnlyDeletedParts);
                 _trackedInsertedParts = GetTrackedParts(target, result, options, WordComparisonChangeKind.Inserted, out _pictureOnlyInsertedParts);
-                List<RedlineImageEntry>? sourceImages = null;
-                foreach (WordComparisonFinding finding in result.Findings) {
-                    if (finding.Scope != WordComparisonScope.Image || finding.ChangeKind != WordComparisonChangeKind.Deleted || !ShouldTrackFinding(finding, options)) continue;
-                    sourceImages ??= GetRedlineImageEntries(source);
-                    int imageIndex = GetSourceImageIndex(finding);
-                    if (imageIndex >= 0 && imageIndex < sourceImages.Count) _trackedDeletedPictures.Add(sourceImages[imageIndex].Run);
-                }
+                _tracksImages = TracksImages(options);
                 _targetStoryKeys = new HashSet<string>(GetRedlineParagraphEntries(target).Select(entry => entry.PartKey)
                     .Concat(GetRedlineTableEntries(target).Select(entry => entry.PartKey)), StringComparer.Ordinal);
                 foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) {
@@ -281,6 +275,21 @@ namespace OfficeIMO.Word {
                             // deleted before it. That holds even when the pair the comparison read had nothing to revise.
                             RewriteRunningStory(kind, target, source);
                         }
+                    } else if (!targetKeys.Twins.ContainsKey(target) && source != null &&
+                        sourceKeys.KeyedParts.TryGetValue(sourceKey!, out WordPartView? readSource) && !ReferenceEquals(readSource, source) &&
+                        !HaveSameContent(source.RootNamed(W, kind.RootName), readSource.RootNamed(W, kind.RootName)) &&
+                        _targetOriginals.TryGetValue(target, out OfficeXmlNode shownOriginal)) {
+                        // The section shows the very part the comparison read with another source story of the same text, so
+                        // that part's revisions are for the other story: the section gets a story of its own when they don't
+                        // fit, or when its own source differs from the part in formatting the caller tracks.
+                        if (IsWritten(written, source, target)) return true;
+                        bool shownRevised = !HaveSameMarkup(target.RootNamed(W, kind.RootName), shownOriginal);
+                        if (shownRevised || _options.TrackFormattingFindings && _options.CompareRunFormatting &&
+                            !HaveSameContent(source.RootNamed(W, kind.RootName), shownOriginal)) {
+                            AddRunningStory(kind, targetSection, type, source, target);
+                            written = (source, target);
+                            return true;
+                        }
                     }
                     return false;
                 }
@@ -440,8 +449,8 @@ namespace OfficeIMO.Word {
             /// </summary>
             private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, bool? keepPictures = null) {
                 _copiedSources.Add(sourceRoot);
-                // Pictures go in only when the caller kept and tracks their deletion; otherwise the copy leaves them out.
-                bool pictures = keepPictures ?? _trackedDeletedPictures.Any(picture => IsWithin(picture, sourceRoot));
+                // Pictures go in only when the caller compares and tracks images; otherwise the copy leaves them out.
+                bool pictures = keepPictures ?? _tracksImages;
                 foreach (OfficeXmlNode child in sourceRoot.Children().ToList()) {
                     if (child.Is(W, "p")) {
                         container.Append(CreateDeletedStoryParagraph(container, child, pictures));
@@ -542,7 +551,7 @@ namespace OfficeIMO.Word {
                         OfficeXmlNode paragraph = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
                         CopyStoryRelationships(paragraph, originalPart, part);
                         TrackInsertedParagraphContent(paragraph, _options);
-                        WrapUntrackedRuns(paragraph, "ins", _options, _options.RevisionDate ?? DateTime.Now);
+                        WrapUntrackedRuns(paragraph, "ins", _options, _options.RevisionDate ?? DateTime.Now, TracksRun);
                         TrackParagraphMark(paragraph, "ins", _options);
                     } else if (child.Is(W, "tbl")) {
                         OfficeXmlNode table = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
@@ -552,7 +561,7 @@ namespace OfficeIMO.Word {
                             WrapTrackedContent(paragraph, "ins", _options, _options.RevisionDate ?? DateTime.Now);
                             TrackParagraphMark(paragraph, "ins", _options);
                         }
-                        WrapUntrackedRuns(table, "ins", _options, _options.RevisionDate ?? DateTime.Now);
+                        WrapUntrackedRuns(table, "ins", _options, _options.RevisionDate ?? DateTime.Now, TracksRun);
                         TrackTableRows(table, "ins");
                         RemoveEmptyWordColorAttributes(table);
                     } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
@@ -598,12 +607,14 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            private static bool IsWithin(OfficeXmlNode node, OfficeXmlNode ancestor) {
-                for (; node.Exists; node = node.Parent) {
-                    if (node == ancestor) return true;
-                }
-                return false;
-            }
+            /// <summary>Whether the caller compares and tracks images, so pictures a story pass copies get revisions.</summary>
+            private static bool TracksImages(WordComparisonOptions options) =>
+                options.CompareImages && options.TrackFeatureFindings &&
+                (options.IncludedScopes == null || options.IncludedScopes.Count == 0 || options.IncludedScopes.Contains(WordComparisonScope.Image)) &&
+                (options.ExcludedScopes == null || !options.ExcludedScopes.Contains(WordComparisonScope.Image));
+
+            /// <summary>Whether a run copied as inserted gets a revision: a picture only when the caller tracks images.</summary>
+            private bool TracksRun(OfficeXmlNode run) => _tracksImages || !HasPicture(run);
 
             /// <summary>Whether this pass rewrote the target story whose root element is <paramref name="targetRoot"/> as inserted content.</summary>
             internal bool RewroteTarget(OfficeXmlNode targetRoot) => _rewrittenTargets.Contains(targetRoot);
