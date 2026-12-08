@@ -108,7 +108,7 @@ static X509Certificate2 CreateTestCertificate(string subject) {
 }
 ```
 
-`SignPackage` throws for caller errors, such as a missing file or a certificate without a private key. A file that can't be opened and an I/O, format, XML, cryptographic or invalid-operation error from the security provider come back as a result with `Succeeded` set to `false` and the reason in `Details`, and the file is left unchanged; other exceptions, such as a cancellation from the provider, still propagate, and the file is left unchanged then too. One case differs, a failed rollback: if the signed file was already installed, a final check failed, and the original couldn't be put back, `Details` says so and names the files the original can be recovered from.
+`SignPackage` throws for caller errors, such as a missing file or a certificate without a private key. A file that can't be opened, and an `IOException`, `UnauthorizedAccessException`, `InvalidDataException`, `FormatException`, `XmlException`, `CryptographicException`, `InvalidOperationException`, `ArgumentException`, `NotSupportedException` or `OverflowException` from the security provider, come back as a result with `Succeeded` set to `false` and the reason in `Details`, and the file is left unchanged. Any other exception, such as a cancellation from the provider, still propagates, and the file is left unchanged then too. One case differs, a failed rollback: if the signed file was already installed, a final check failed, and the original couldn't be put back, `Details` says so and names the files the original can be recovered from.
 
 ## Sign and verify an OpenDocument file
 
