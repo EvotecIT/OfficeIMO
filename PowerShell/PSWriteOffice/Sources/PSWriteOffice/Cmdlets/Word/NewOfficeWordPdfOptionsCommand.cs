@@ -102,7 +102,7 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
     [Parameter]
     public OfficeChartFidelity? ChartFidelity { get; set; }
 
-    /// <summary>How comments and tracked changes appear: AllMarkup (default) draws Word's markup pane with comment balloons and change bars, Inline shows revisions in the text without the pane, Final shows the document with revisions applied and comments left out.</summary>
+    /// <summary>How comments and tracked changes appear: AllMarkup (default) draws Word's markup pane with comment balloons for comments on body text (comments in headers, footers and notes are left out) and change bars, Inline shows revisions in the text without the pane, Final shows the document with revisions applied and comments left out.</summary>
     [Parameter]
     public WordPdfMarkupView? Markup { get; set; }
 

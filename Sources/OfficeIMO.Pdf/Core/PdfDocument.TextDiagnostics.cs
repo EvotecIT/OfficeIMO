@@ -221,13 +221,9 @@ public sealed partial class PdfDocument {
             for (int cellIndex = 0; cellIndex < row.Count; cellIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 PdfTableCell cell = row[cellIndex];
-                string cellLocation = AppendLocation(locationPrefix, source + "[" + rowIndex.ToString(CultureInfo.InvariantCulture) + "," + cellIndex.ToString(CultureInfo.InvariantCulture) + "]");
-                if (cell.Blocks.Count == 0) AddRuns(diagnostics, cell.Runs, options, defaultFont, source, cellLocation, rowIndex, cellIndex);
-                else AnalyzeBlocks(cell.Blocks, options, diagnostics, cellLocation, cancellationToken);
-                foreach (PdfTableCellFormField field in cell.FormFields) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    AnalyzeTableFormField(field, options, diagnostics, cellLocation, rowIndex, cellIndex, cancellationToken);
-                }
+                if (cell.Blocks.Count == 0) AddCellRuns(diagnostics, cell.Runs, options, defaultFont, source, locationPrefix, rowIndex, cellIndex);
+                else AnalyzeBlocks(cell.Blocks, options, diagnostics, CellLocation(locationPrefix, source, rowIndex, cellIndex), cancellationToken);
+                AnalyzeTableFormFields(cell, options, diagnostics, source, locationPrefix, rowIndex, cellIndex, cancellationToken);
             }
         }
     }
@@ -251,15 +247,38 @@ public sealed partial class PdfDocument {
             for (int cellIndex = 0; cellIndex < row.Length; cellIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 PdfTableCell cell = row[cellIndex];
-                string cellLocation = AppendLocation(locationPrefix, "PdfTableCell[" + rowIndex.ToString(CultureInfo.InvariantCulture) + "," + cellIndex.ToString(CultureInfo.InvariantCulture) + "]");
-                AddRuns(diagnostics, cell.Runs, options, defaultFont, "PdfTableCell", cellLocation, rowIndex, cellIndex);
-                foreach (PdfTableCellFormField field in cell.FormFields) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    AnalyzeTableFormField(field, options, diagnostics, cellLocation, rowIndex, cellIndex, cancellationToken);
-                }
+                AddCellRuns(diagnostics, cell.Runs, options, defaultFont, "PdfTableCell", locationPrefix, rowIndex, cellIndex);
+                AnalyzeTableFormFields(cell, options, diagnostics, "PdfTableCell", locationPrefix, rowIndex, cellIndex, cancellationToken);
             }
 
             rowIndex++;
+        }
+    }
+
+    private static string CellLocation(string locationPrefix, string source, int rowIndex, int cellIndex) =>
+        AppendLocation(locationPrefix, source + "[" + rowIndex.ToString(CultureInfo.InvariantCulture) + "," + cellIndex.ToString(CultureInfo.InvariantCulture) + "]");
+
+    // Most cells encode cleanly, so a cell's location path is built only when its text reports a finding.
+    private static void AddCellRuns(List<PdfTextEncodingDiagnostic> diagnostics, IEnumerable<PdfTextRun> runs, PdfCreateOptions options,
+        PdfStandardFont defaultFont, string source, string locationPrefix, int rowIndex, int cellIndex) {
+        if (options.HasDiagnosticsReport) {
+            AddRunTextShapingDiagnostics(runs, options, defaultFont, source);
+        }
+
+        if (PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, string.Empty).Count == 0) return;
+        string location = CellLocation(locationPrefix, source, rowIndex, cellIndex);
+        foreach (PdfTextEncodingDiagnostic diagnostic in PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, location)) {
+            diagnostics.Add(AnnotateDiagnostic(diagnostic, null, rowIndex, cellIndex));
+        }
+    }
+
+    private static void AnalyzeTableFormFields(PdfTableCell cell, PdfCreateOptions options, List<PdfTextEncodingDiagnostic> diagnostics,
+        string source, string locationPrefix, int rowIndex, int cellIndex, System.Threading.CancellationToken cancellationToken) {
+        if (cell.FormFields.Count == 0) return;
+        string cellLocation = CellLocation(locationPrefix, source, rowIndex, cellIndex);
+        foreach (PdfTableCellFormField field in cell.FormFields) {
+            cancellationToken.ThrowIfCancellationRequested();
+            AnalyzeTableFormField(field, options, diagnostics, cellLocation, rowIndex, cellIndex, cancellationToken);
         }
     }
 

@@ -3222,3 +3222,5 @@ OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.Pdf.PdfPageSelection! selection
 OfficeIMO.Pdf.PdfDocumentPages.Reorder(params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfPageRewriteResult!
 OfficeIMO.Pdf.PdfDocumentPages.Reorder(string! pageRanges) -> OfficeIMO.Pdf.PdfPageRewriteResult!
 OfficeIMO.Pdf.PdfDocumentPages.Reorder(string! pageRanges, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfPageRewriteResult!
+OfficeIMO.Pdf.PdfLoadOptions.MaxDegreeOfParallelism.get -> int?
+OfficeIMO.Pdf.PdfLoadOptions.MaxDegreeOfParallelism.init -> void
