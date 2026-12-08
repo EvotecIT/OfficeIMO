@@ -130,6 +130,38 @@ public static partial class OfficeShapePresets {
                     horizontalFlip ? 0D : width,
                     verticalFlip ? 0D : height);
                 return true;
+            // Connector routes at their default adjustments, as open paths from the frame's top-left to bottom-right.
+            case "bentconnector2":
+                shape = Path(width, height, horizontalFlip, verticalFlip,
+                    OfficePathCommand.MoveTo(0D, 0D), OfficePathCommand.LineTo(1D, 0D), OfficePathCommand.LineTo(1D, 1D));
+                return shape != null;
+            case "bentconnector3":
+                shape = Path(width, height, horizontalFlip, verticalFlip,
+                    OfficePathCommand.MoveTo(0D, 0D), OfficePathCommand.LineTo(0.5D, 0D), OfficePathCommand.LineTo(0.5D, 1D),
+                    OfficePathCommand.LineTo(1D, 1D));
+                return shape != null;
+            case "bentconnector4":
+                shape = Path(width, height, horizontalFlip, verticalFlip,
+                    OfficePathCommand.MoveTo(0D, 0D), OfficePathCommand.LineTo(0.5D, 0D), OfficePathCommand.LineTo(0.5D, 0.5D),
+                    OfficePathCommand.LineTo(1D, 0.5D), OfficePathCommand.LineTo(1D, 1D));
+                return shape != null;
+            case "curvedconnector2":
+                shape = Path(width, height, horizontalFlip, verticalFlip,
+                    OfficePathCommand.MoveTo(0D, 0D), OfficePathCommand.CubicBezierTo(0.5D, 0D, 1D, 0.5D, 1D, 1D));
+                return shape != null;
+            case "curvedconnector3":
+                shape = Path(width, height, horizontalFlip, verticalFlip,
+                    OfficePathCommand.MoveTo(0D, 0D),
+                    OfficePathCommand.CubicBezierTo(0.25D, 0D, 0.5D, 0.25D, 0.5D, 0.5D),
+                    OfficePathCommand.CubicBezierTo(0.5D, 0.75D, 0.75D, 1D, 1D, 1D));
+                return shape != null;
+            case "curvedconnector4":
+                shape = Path(width, height, horizontalFlip, verticalFlip,
+                    OfficePathCommand.MoveTo(0D, 0D),
+                    OfficePathCommand.CubicBezierTo(0.25D, 0D, 0.5D, 0.125D, 0.5D, 0.25D),
+                    OfficePathCommand.CubicBezierTo(0.5D, 0.375D, 0.625D, 0.5D, 0.75D, 0.5D),
+                    OfficePathCommand.CubicBezierTo(0.875D, 0.5D, 1D, 0.75D, 1D, 1D));
+                return shape != null;
             case "triangle":
                 shape = Polygon(width, height, horizontalFlip, verticalFlip, (0.5D, 0D), (1D, 1D), (0D, 1D));
                 return shape != null;

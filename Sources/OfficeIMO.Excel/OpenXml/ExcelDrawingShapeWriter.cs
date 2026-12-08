@@ -30,10 +30,26 @@ namespace OfficeIMO.Excel.OpenXml {
             new[] { "pPr", "r", "br", "fld", "endParaRPr" },
             new[] { 0, 1, 1, 1, 2 });
 
-        /// <summary>Sets a solid fill, or <c>a:noFill</c> when <paramref name="color"/> is null.</summary>
-        internal static void SetFill(OfficeXmlNode shapeProperties, OfficeColor? color) {
-            OfficeXmlNode fill = color.HasValue ? NewSolidFill(shapeProperties, color.Value) : shapeProperties.New(A, "noFill");
-            shapeProperties.SetOrdered(fill, ShapePropertiesOrder);
+        /// <summary>Sets the fill of shape or group properties, or <c>a:noFill</c> when <paramref name="fill"/> is null.</summary>
+        /// <param name="shapeProperties">The <c>xdr:spPr</c> or <c>xdr:grpSpPr</c>.</param>
+        /// <param name="fill">The fill to write.</param>
+        /// <param name="createBlip">Stores a picture fill's image in the drawing part and returns the blip for a blip fill.</param>
+        internal static void SetFill(OfficeXmlNode shapeProperties, OfficeShapeFill? fill, Func<OfficeXmlNode, byte[], string?, OfficeXmlNode> createBlip) =>
+            shapeProperties.SetOrdered(ExcelDrawingFillXml.Create(shapeProperties, fill, createBlip), ShapePropertiesOrder);
+
+        /// <summary>Sets the arrowheads of a line; <see cref="OfficeLineMarkerKind.None"/> removes one.</summary>
+        internal static void SetArrows(OfficeXmlNode shapeProperties, OfficeLineMarkerKind start, OfficeLineMarkerKind end) {
+            OfficeXmlNode outline = GetOrAddOutline(shapeProperties);
+            SetArrow(outline, "headEnd", start);
+            SetArrow(outline, "tailEnd", end);
+        }
+
+        private static void SetArrow(OfficeXmlNode outline, string localName, OfficeLineMarkerKind kind) {
+            if (kind == OfficeLineMarkerKind.None) {
+                outline.RemoveChild(A, localName);
+                return;
+            }
+            outline.SetOrdered(outline.New(A, localName).Attr("type", kind.ToOpenXmlToken()), OutlineOrder);
         }
 
         /// <summary>Sets the outline paint: a solid line, or <c>a:noFill</c> when <paramref name="color"/> is null.</summary>

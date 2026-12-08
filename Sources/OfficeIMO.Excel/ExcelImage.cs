@@ -9,8 +9,9 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Represents a worksheet image anchored in the drawing layer.
     /// </summary>
-    public sealed partial class ExcelImage {
+    public sealed partial class ExcelImage : ExcelDrawingObject {
         private readonly ExcelDrawingHandle _drawingHandle;
+        internal override ExcelDrawingHandle DrawingHandle => _drawingHandle;
         /// <summary>The image's <c>xdr:pic</c> in the worksheet drawing.</summary>
         private OfficeXmlNode PictureNode => _drawingHandle.Element;
         /// <summary>The anchor (one-cell, two-cell or absolute) that holds the picture.</summary>
@@ -28,7 +29,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets or sets the image drawing name.
         /// </summary>
-        public string Name {
+        public override string Name {
             get => DrawingProperties.Attribute("name") ?? string.Empty;
             set {
                 OfficeXmlNode properties = DrawingProperties;
@@ -193,6 +194,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Restores signed native marker offsets after an importing adapter has bounded its geometry.</summary>
         internal ExcelImage SetNativeTwoCellEndingMarker(int toRow, int toColumn, OfficeLength toOffsetX, OfficeLength toOffsetY) {
+            RequireUngrouped(PictureNode, "resize");
             ExcelDrawingAnchorGeometry.SetTwoCellEndingMarker(AnchorNode, toRow, toColumn, toOffsetX, toOffsetY);
             Save();
             return this;
@@ -406,6 +408,7 @@ namespace OfficeIMO.Excel {
             if (width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
 
+            RequireUngrouped(PictureNode, "resize");
             ExcelDrawingAnchorGeometry.SetSize(AnchorNode, Transform, DrawingsPartRef, width, height);
             Save();
             return this;
@@ -436,6 +439,7 @@ namespace OfficeIMO.Excel {
         /// <param name="offsetX">Horizontal offset from the cell edge, as a document length.</param>
         /// <param name="offsetY">Vertical offset from the cell edge, as a document length.</param>
         public ExcelImage MoveTo(int row, int column, OfficeLength offsetX = default, OfficeLength offsetY = default) {
+            RequireUngrouped(PictureNode, "move");
             ExcelDrawingAnchorGeometry.MoveTo(AnchorNode, Transform, DrawingsPartRef, row, column, offsetX, offsetY);
             Save();
             return this;

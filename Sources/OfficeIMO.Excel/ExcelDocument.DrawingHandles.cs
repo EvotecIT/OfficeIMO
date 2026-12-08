@@ -60,10 +60,11 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Indexes graphic frames, pictures and shapes in document order, depth first.</summary>
+        /// <summary>Indexes graphic frames, pictures, shapes, connectors and groups in document order, depth first.</summary>
         private static void IndexDrawingElements(OfficeXmlNode root, ExcelPartRef part, Dictionary<DrawingIdentity, OfficeXmlNode> elements) {
             for (OfficeXmlNode element = root.FirstChild; !element.IsNone; element = element.NextInSubtree(root)) {
-                if (!element.Is(Xdr, "graphicFrame") && !element.Is(Xdr, "pic") && !element.Is(Xdr, "sp")) continue;
+                if (!element.Is(Xdr, "graphicFrame") && !element.Is(Xdr, "pic") && !element.Is(Xdr, "sp")
+                    && !element.Is(Xdr, "cxnSp") && !element.Is(Xdr, "grpSp")) continue;
                 if (!ExcelDrawingHandle.TryGetIdentity(element, part, out DrawingIdentity identity)) continue;
                 // Ambiguous malformed drawing identities must not attach a retained handle to an arbitrary node.
                 if (elements.ContainsKey(identity)) elements[identity] = OfficeXmlNode.None;

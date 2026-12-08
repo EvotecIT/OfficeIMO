@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Enumerates worksheet images anchored in the drawing layer.
         /// </summary>
+        /// <remarks>Pictures inside a group are listed by the group's <see cref="ExcelGroupShape.Children"/>.</remarks>
         public IEnumerable<ExcelImage> Images {
             get {
                 ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
@@ -19,7 +20,7 @@ namespace OfficeIMO.Excel {
                 var images = new List<ExcelImage>();
                 foreach (OfficeXmlNode anchor in worksheetDrawing.Children()) {
                     if (!IsSupportedImageAnchor(anchor)) continue;
-                    foreach (OfficeXmlNode picture in anchor.Descendants(Xdr, "pic")) {
+                    foreach (OfficeXmlNode picture in anchor.Children(Xdr, "pic")) {
                         images.Add(new ExcelImage(picture, anchor, drawingPart, this));
                     }
                 }
@@ -79,10 +80,12 @@ namespace OfficeIMO.Excel {
                 marker.NewText(Xdr, "rowOff", rowOffset.ToString(CultureInfo.InvariantCulture)));
         }
 
+        // Excel numbers drawings from 2. A drawing numbered 1 makes Excel renumber every drawing on open without
+        // updating connector references, which detaches connectors from their shapes.
         private static uint NextDrawingId(ExcelPartRef dp) {
             OfficeXmlNode worksheetDrawing = dp.Root;
-            if (worksheetDrawing.IsNone) return 1;
-            uint max = 0;
+            if (worksheetDrawing.IsNone) return 2;
+            uint max = 1;
             for (OfficeXmlNode current = worksheetDrawing.FirstChild; current.Exists; current = current.NextInSubtree(worksheetDrawing)) {
                 if (!current.Is(Xdr, "cNvPr")) continue;
                 uint? id = current.UInt32Attribute("id");

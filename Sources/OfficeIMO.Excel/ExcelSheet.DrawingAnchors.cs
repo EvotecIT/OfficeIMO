@@ -56,10 +56,11 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Anchors detached drawing content (made in the drawing part's tree) on the worksheet drawing, saves the part
-        /// and returns the content as it is now held under its anchor.
+        /// Anchors detached drawing content (made in the drawing part's tree) on the worksheet drawing, last or before
+        /// another anchor, saves the part and returns the content as it is now held under its anchor.
         /// </summary>
-        private OfficeXmlNode AppendAnchoredDrawing(ExcelPartRef drawingPart, in DrawingAnchorSpec spec, OfficeXmlNode content) {
+        private OfficeXmlNode AppendAnchoredDrawing(ExcelPartRef drawingPart, in DrawingAnchorSpec spec, OfficeXmlNode content,
+            OfficeXmlNode insertBefore = default) {
             OfficeXmlNode worksheetDrawing = drawingPart.Root;
             OfficeXmlNode anchor;
             switch (spec.Kind) {
@@ -90,7 +91,7 @@ namespace OfficeIMO.Excel {
                     break;
             }
 
-            anchor = worksheetDrawing.Append(anchor);
+            anchor = insertBefore.IsNone ? worksheetDrawing.Append(anchor) : worksheetDrawing.InsertBefore(anchor, insertBefore);
             drawingPart.SaveRoot();
             ExcelPartRef.SaveWorksheetElement(this);
             _excelDocument.MarkPackageDirty();

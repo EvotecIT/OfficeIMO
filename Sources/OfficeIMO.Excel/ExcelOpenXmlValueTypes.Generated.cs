@@ -1443,6 +1443,90 @@ internal static class ExcelOpenXmlValueTypeExtensions {
     internal static string ToOpenXmlToken(this OfficePresetShapeType value) =>
         (uint)(int)value < (uint)OfficePresetShapeTypeTokens.Length ? OfficePresetShapeTypeTokens[(int)value] : throw UnsupportedValue(value);
 
+    private static readonly string[] OfficePresetPatternTypeTokens = {
+        "pct5",
+        "pct10",
+        "pct20",
+        "pct25",
+        "pct30",
+        "pct40",
+        "pct50",
+        "pct60",
+        "pct70",
+        "pct75",
+        "pct80",
+        "pct90",
+        "horz",
+        "vert",
+        "ltHorz",
+        "ltVert",
+        "dkHorz",
+        "dkVert",
+        "narHorz",
+        "narVert",
+        "dashHorz",
+        "dashVert",
+        "cross",
+        "dnDiag",
+        "upDiag",
+        "ltDnDiag",
+        "ltUpDiag",
+        "dkDnDiag",
+        "dkUpDiag",
+        "wdDnDiag",
+        "wdUpDiag",
+        "dashDnDiag",
+        "dashUpDiag",
+        "diagCross",
+        "smCheck",
+        "lgCheck",
+        "smGrid",
+        "lgGrid",
+        "dotGrid",
+        "smConfetti",
+        "lgConfetti",
+        "horzBrick",
+        "diagBrick",
+        "solidDmnd",
+        "openDmnd",
+        "dotDmnd",
+        "plaid",
+        "sphere",
+        "weave",
+        "divot",
+        "shingle",
+        "wave",
+        "trellis",
+        "zigZag",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficePresetPatternType value) {
+        int index = Array.IndexOf(OfficePresetPatternTypeTokens, token);
+        value = index < 0 ? default : (OfficePresetPatternType)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficePresetPatternType value) =>
+        (uint)(int)value < (uint)OfficePresetPatternTypeTokens.Length ? OfficePresetPatternTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficeLineMarkerKindTokens = {
+        "none",
+        "triangle",
+        "stealth",
+        "diamond",
+        "oval",
+        "arrow",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficeLineMarkerKind value) {
+        int index = Array.IndexOf(OfficeLineMarkerKindTokens, token);
+        value = index < 0 ? default : (OfficeLineMarkerKind)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficeLineMarkerKind value) =>
+        (uint)(int)value < (uint)OfficeLineMarkerKindTokens.Length ? OfficeLineMarkerKindTokens[(int)value] : throw UnsupportedValue(value);
+
     private static ArgumentOutOfRangeException UnsupportedValue<TEnum>(TEnum value) where TEnum : struct, Enum =>
         new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");
 

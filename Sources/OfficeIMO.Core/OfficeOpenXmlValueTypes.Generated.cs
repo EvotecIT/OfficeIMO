@@ -556,3 +556,115 @@ public enum OfficePresetShapeType {
     ChartPlus,
 }
 
+/// <summary>Defines values used in Open XML drawing markup.</summary>
+public enum OfficePresetPatternType {
+    /// <summary>Represents the Open XML value <c>pct5</c>.</summary>
+    Percent5,
+    /// <summary>Represents the Open XML value <c>pct10</c>.</summary>
+    Percent10,
+    /// <summary>Represents the Open XML value <c>pct20</c>.</summary>
+    Percent20,
+    /// <summary>Represents the Open XML value <c>pct25</c>.</summary>
+    Percent25,
+    /// <summary>Represents the Open XML value <c>pct30</c>.</summary>
+    Percent30,
+    /// <summary>Represents the Open XML value <c>pct40</c>.</summary>
+    Percent40,
+    /// <summary>Represents the Open XML value <c>pct50</c>.</summary>
+    Percent50,
+    /// <summary>Represents the Open XML value <c>pct60</c>.</summary>
+    Percent60,
+    /// <summary>Represents the Open XML value <c>pct70</c>.</summary>
+    Percent70,
+    /// <summary>Represents the Open XML value <c>pct75</c>.</summary>
+    Percent75,
+    /// <summary>Represents the Open XML value <c>pct80</c>.</summary>
+    Percent80,
+    /// <summary>Represents the Open XML value <c>pct90</c>.</summary>
+    Percent90,
+    /// <summary>Represents the Open XML value <c>horz</c>.</summary>
+    Horizontal,
+    /// <summary>Represents the Open XML value <c>vert</c>.</summary>
+    Vertical,
+    /// <summary>Represents the Open XML value <c>ltHorz</c>.</summary>
+    LightHorizontal,
+    /// <summary>Represents the Open XML value <c>ltVert</c>.</summary>
+    LightVertical,
+    /// <summary>Represents the Open XML value <c>dkHorz</c>.</summary>
+    DarkHorizontal,
+    /// <summary>Represents the Open XML value <c>dkVert</c>.</summary>
+    DarkVertical,
+    /// <summary>Represents the Open XML value <c>narHorz</c>.</summary>
+    NarrowHorizontal,
+    /// <summary>Represents the Open XML value <c>narVert</c>.</summary>
+    NarrowVertical,
+    /// <summary>Represents the Open XML value <c>dashHorz</c>.</summary>
+    DashedHorizontal,
+    /// <summary>Represents the Open XML value <c>dashVert</c>.</summary>
+    DashedVertical,
+    /// <summary>Represents the Open XML value <c>cross</c>.</summary>
+    Cross,
+    /// <summary>Represents the Open XML value <c>dnDiag</c>.</summary>
+    DownwardDiagonal,
+    /// <summary>Represents the Open XML value <c>upDiag</c>.</summary>
+    UpwardDiagonal,
+    /// <summary>Represents the Open XML value <c>ltDnDiag</c>.</summary>
+    LightDownwardDiagonal,
+    /// <summary>Represents the Open XML value <c>ltUpDiag</c>.</summary>
+    LightUpwardDiagonal,
+    /// <summary>Represents the Open XML value <c>dkDnDiag</c>.</summary>
+    DarkDownwardDiagonal,
+    /// <summary>Represents the Open XML value <c>dkUpDiag</c>.</summary>
+    DarkUpwardDiagonal,
+    /// <summary>Represents the Open XML value <c>wdDnDiag</c>.</summary>
+    WideDownwardDiagonal,
+    /// <summary>Represents the Open XML value <c>wdUpDiag</c>.</summary>
+    WideUpwardDiagonal,
+    /// <summary>Represents the Open XML value <c>dashDnDiag</c>.</summary>
+    DashedDownwardDiagonal,
+    /// <summary>Represents the Open XML value <c>dashUpDiag</c>.</summary>
+    DashedUpwardDiagonal,
+    /// <summary>Represents the Open XML value <c>diagCross</c>.</summary>
+    DiagonalCross,
+    /// <summary>Represents the Open XML value <c>smCheck</c>.</summary>
+    SmallCheckerBoard,
+    /// <summary>Represents the Open XML value <c>lgCheck</c>.</summary>
+    LargeCheckerBoard,
+    /// <summary>Represents the Open XML value <c>smGrid</c>.</summary>
+    SmallGrid,
+    /// <summary>Represents the Open XML value <c>lgGrid</c>.</summary>
+    LargeGrid,
+    /// <summary>Represents the Open XML value <c>dotGrid</c>.</summary>
+    DottedGrid,
+    /// <summary>Represents the Open XML value <c>smConfetti</c>.</summary>
+    SmallConfetti,
+    /// <summary>Represents the Open XML value <c>lgConfetti</c>.</summary>
+    LargeConfetti,
+    /// <summary>Represents the Open XML value <c>horzBrick</c>.</summary>
+    HorizontalBrick,
+    /// <summary>Represents the Open XML value <c>diagBrick</c>.</summary>
+    DiagonalBrick,
+    /// <summary>Represents the Open XML value <c>solidDmnd</c>.</summary>
+    SolidDiamond,
+    /// <summary>Represents the Open XML value <c>openDmnd</c>.</summary>
+    OpenDiamond,
+    /// <summary>Represents the Open XML value <c>dotDmnd</c>.</summary>
+    DottedDiamond,
+    /// <summary>Represents the Open XML value <c>plaid</c>.</summary>
+    Plaid,
+    /// <summary>Represents the Open XML value <c>sphere</c>.</summary>
+    Sphere,
+    /// <summary>Represents the Open XML value <c>weave</c>.</summary>
+    Weave,
+    /// <summary>Represents the Open XML value <c>divot</c>.</summary>
+    Divot,
+    /// <summary>Represents the Open XML value <c>shingle</c>.</summary>
+    Shingle,
+    /// <summary>Represents the Open XML value <c>wave</c>.</summary>
+    Wave,
+    /// <summary>Represents the Open XML value <c>trellis</c>.</summary>
+    Trellis,
+    /// <summary>Represents the Open XML value <c>zigZag</c>.</summary>
+    ZigZag,
+}
+

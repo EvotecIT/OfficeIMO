@@ -28,8 +28,11 @@ namespace OfficeIMO.Excel {
         public string? Description { get; set; }
         /// <summary>Gets or sets the alternative text title.</summary>
         public string? Title { get; set; }
-        /// <summary>Gets or sets the solid fill color; null leaves the shape unfilled.</summary>
-        public OfficeColor? FillColor { get; set; }
+        /// <summary>
+        /// Gets or sets the fill: a color (converted to a solid fill), a gradient, a pattern or a picture; null leaves
+        /// the shape unfilled.
+        /// </summary>
+        public OfficeShapeFill? Fill { get; set; }
         /// <summary>Gets or sets the outline color; null draws no outline.</summary>
         public OfficeColor? OutlineColor { get; set; }
         /// <summary>Gets or sets the outline width. Defaults to 0.75 points.</summary>

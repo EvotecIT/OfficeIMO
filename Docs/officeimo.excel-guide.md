@@ -340,7 +340,7 @@ colors they take from the workbook theme, and every value can be changed in plac
 ```csharp
 ExcelShape note = sheet.AddShape("E2:H6", new ExcelShapeOptions {
     TextBox = true,
-    FillColor = OfficeColor.White,
+    Fill = OfficeColor.White,
     OutlineColor = OfficeColor.FromRgb(0x1F, 0x38, 0x64),
     TextRuns = new List<ExcelRichTextRun> {
         new("Summary\n") { Bold = true, FontSize = OfficeLength.Points(14) },
@@ -353,15 +353,39 @@ sheet.AddShape(OfficeLength.Points(10), OfficeLength.Points(300), new ExcelShape
 });
 
 foreach (ExcelShape shape in sheet.Shapes) {
-    Console.WriteLine($"{shape.Name}: {shape.Preset} '{shape.Text}' fill {shape.FillColor}");
+    Console.WriteLine($"{shape.Name}: {shape.Preset} '{shape.Text}' fill {shape.Fill?.Kind}");
 }
 note.Text = "Approved";
 note.Preset = OfficePresetShapeType.RoundRectangle;
 note.MoveTo(10, 2);
 ```
 
-Shapes inside groups and connectors are preserved but not listed. A shape drawn
-with custom geometry reads a null `Preset` until a preset is set.
+`Fill` takes a solid color, a linear or path gradient, a preset pattern or a
+stretched picture. `AddConnector` joins two shapes (or two points) with a straight,
+elbow or curved connector, and `GroupDrawings` groups shapes, pictures, connectors
+and groups so they move and resize together:
+
+```csharp
+ExcelShape start = sheet.AddShape("B2:C4", new ExcelShapeOptions {
+    Fill = OfficeShapeFill.LinearGradient(90, OfficeColor.White, OfficeColor.FromRgb(0x1F, 0x38, 0x64))
+});
+ExcelShape end = sheet.AddShape("F8:G10", new ExcelShapeOptions {
+    Fill = OfficeShapeFill.Patterned(OfficePresetPatternType.DarkUpwardDiagonal, OfficeColor.Navy, OfficeColor.White)
+});
+ExcelConnector link = sheet.AddConnector(start, end, new ExcelConnectorOptions {
+    Kind = ExcelConnectorKind.Elbow, EndArrow = OfficeLineMarkerKind.Triangle
+});
+ExcelGroupShape flow = sheet.GroupDrawings(new ExcelDrawingObject[] { start, end, link }, "Flow");
+flow.MoveTo(12, 2);
+flow.SetSize(OfficeLength.Points(300), OfficeLength.Points(120));
+IReadOnlyList<ExcelDrawingObject> parts = flow.Ungroup();
+```
+
+`sheet.Shapes`, `Images` and `Connectors` list the drawings anchored directly on the
+sheet; `sheet.Groups` and `ExcelGroupShape.Children` list what is inside groups. A
+connected shape that is grouped or moved keeps the connector's route as authored until
+Excel reroutes it. A shape drawn with custom geometry reads a null `Preset` until a
+preset is set.
 
 ## Tables and charts from objects
 
