@@ -107,12 +107,86 @@ foreach (string warning in chunks.SelectMany(chunk => chunk.Warnings ?? Array.Em
 Once a source reaches this handler, most formats are detected from content. Brotli has no signature and is selected by the source name. An archive named as a different document type reaches the handler only with `ReaderOptions.DetectionMode = PreferContent`. With the OneNote handler registered, OneNote packages named `.cab` are routed to it at the top level and inside archives.
 
 - `ReadDocument` reports members skipped because of unsupported names or content as `unsupported-content` diagnostics at their virtual paths, subject to `MaxWarnings`. Existing enumeration warnings still report issues such as skipped entries at a traversal limit. Set `DetectionMode = ReaderDetectionMode.PreferContent` to admit unknown filenames for verified reads and bounded content detection. These members count against the same traversal and decoded-byte limits as other candidates.
-- Path and stream dispatch, including non-seekable stream support.
+- Path and stream dispatch, including non-seekable stream support. Paths are read in place.
 - Nested archives of every kind above, including `.msi` when installer reading is on, are read with `ReadNestedArchives`, `MaxNestedDepth` and `MaxNestedArchiveBytes`, and draw on the same cumulative budget. A nested archive that is too deep, too large or damaged becomes a warning, and the rest of its parent is still read.
 
 Only selected file candidates are materialized. A compound extension registered by a format handler, such as `.fb2.zip`, uses that handler. `MaxSelectedEntryCount` limits selected file candidates, and `MaxPathDepth` skips deep member paths with a warning. `DeterministicOrder` applies ordinal path order before the cap. Set it to false to select in source order. Unsafe paths that reach selection produce per-entry warnings. Malformed container metadata can end the read before selection.
 
-The adapter checks compressed size and every physical ZIP entry before opening top-level or nested archives. Path and stream inputs are copied into bounded private snapshots so validation and parsing see the same bytes. ZIP, TAR, compressed files, 7z and RAR borrow that snapshot for inventory and verified reads. CAB/MSI still use an array-backed inventory. The snapshot is released when enumeration completes, fails, is cancelled or is disposed early. Its default source limit is 512 MiB and its default physical entry limit is 10,000. `ReaderOptions.MaxInputBytes` can lower the source limit; raise `ReaderArchiveOptions.MaxInputBytes` or `MaxEntryCount` deliberately for larger trusted archives. A top-level archive above either limit fails before metadata loading; a nested archive is skipped with a warning.
+The adapter checks the archive size and its physical entry count before opening top-level or nested archives. A top-level archive above either limit fails before its metadata is read; a nested archive is skipped with a warning. [Large archives](#large-archives) covers memory, temporary storage and every limit.
+
+## Large archives
+
+The Reader reads archives where they are. Nothing is extracted to disk, and the archive file is never copied.
+
+**What is read and when.** A path input is opened read-only, with sharing so other programs can keep using the file. The Reader reads the archive's directory first (the ZIP central directory, 7z header, RAR and TAR headers, CAB folders), applies the traversal limits to that list, and then decodes only the selected members, one at a time, as you enumerate the results. A 7z solid folder or a RAR solid group is decoded once for all of its selected members. If the file's length or last-write time changes while it is being read, the read fails with an `IOException` instead of mixing old and new bytes.
+
+**What is in memory and what goes to temporary storage.**
+
+| Data | Where it is held |
+| --- | --- |
+| A ZIP, 7z, RAR or TAR file given as a path | Read in place, never copied |
+| A stream input | Copied once into a private snapshot so every check sees the same bytes: in memory up to 64 MiB, then a private temporary file deleted when the read ends. Pass a path for large archives to avoid the copy. |
+| `.tar.gz`, `.tar.zst`, `.tar.xz`, `.tar.br`, `.tar.lz`, `.tar.bz2`, `.tar.Z` | The decoded TAR stream: in memory up to 8 MiB, then a private temporary file |
+| CAB and MSI | The whole container, in memory |
+| A selected member | Its decoded bytes, in memory, released once its handler has read it. Bounded by `MaxEntryBytes`. |
+| A nested archive | In memory, bounded by `MaxNestedArchiveBytes` |
+
+Temporary files are created with private permissions and removed when enumeration completes, fails, is cancelled or is disposed early. Limits bound logical bytes, not process peak memory: a handler can need more memory than the member it reads.
+
+**Limits.** Archive input and nested settings are on `ReaderArchiveOptions`; member selection is on `ArchiveTraversalOptions`. Both are passed to `AddArchiveHandler`, or through `ReaderAllOptions.Archives` and `ReaderAllOptions.ArchiveTraversal` with `AddAllOfficeIMOHandlers`.
+
+| Limit | Default | At the limit |
+| --- | --- | --- |
+| `ReaderArchiveOptions.MaxInputBytes` | 512 MiB | Top level: `IOException` before anything is read. `ReaderOptions.MaxInputBytes`, when set, lowers it. |
+| `ReaderArchiveOptions.MaxEntryCount` | 10,000 physical entries | Top level: the read fails before metadata is loaded. Nested: that archive is skipped with a warning. |
+| `ArchiveTraversalOptions.MaxSelectedEntryCount` | 5,000 | Selection stops with a warning chunk |
+| `ArchiveTraversalOptions.MaxEntryBytes` | 128 MiB | That member is skipped with a warning chunk |
+| `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB of selected members | Selection stops with a warning chunk |
+| `ArchiveTraversalOptions.MaxCompressionRatio` | 300 | That member is skipped with a warning chunk |
+| `ArchiveTraversalOptions.MaxPathDepth` | 16 | That member is skipped with a warning chunk |
+| `ArchiveTraversalOptions.MaxWarnings` | 256 | Later warnings are summarized in one chunk |
+| `ReaderArchiveOptions.MaxNestedDepth` | 2 | Deeper archives are skipped with a warning chunk |
+| `ReaderArchiveOptions.MaxNestedArchiveBytes` | 64 MiB | That nested archive is skipped with a warning chunk |
+| `ReaderOptions.MaxInputBytes` | not set | Members larger than it are skipped with a warning chunk |
+| `ReaderArchiveOptions.OperationBudget` | a new budget per read | Exhausting a cumulative budget ends the read with `ReaderResourceLimitException` |
+
+A member larger than 2 GiB is always skipped with a warning, because members are decoded into memory. Set `MaxEntryBytes`, `MaxExpandedBytes` or `MaxCompressionRatio` to `null` to remove that limit; raise limits only for archives you trust.
+
+### Example: a 1 GB ZIP
+
+With the defaults, a 1 GB ZIP is refused before anything is read, because it is above the 512 MiB input limit. Raise the input limit, and the member limits if large documents inside it should be read:
+
+```csharp
+using OfficeIMO.Archives;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.All;
+using OfficeIMO.Reader.Archives;
+
+var reader = new OfficeDocumentReaderBuilder()
+    .AddAllOfficeIMOHandlers(new ReaderAllOptions {
+        Archives = new ReaderArchiveOptions { MaxInputBytes = 2L * 1024 * 1024 * 1024 },
+        ArchiveTraversal = new ArchiveTraversalOptions {
+            MaxEntryBytes = 512L * 1024 * 1024,
+            MaxExpandedBytes = 4L * 1024 * 1024 * 1024
+        }
+    })
+    .Build();
+
+foreach (ReaderChunk chunk in reader.Enumerate("exports.zip")) {
+    if (chunk.Warnings is { Count: > 0 }) Console.WriteLine($"{chunk.Location.Path}: {string.Join("; ", chunk.Warnings)}");
+    else Console.WriteLine($"{chunk.Location.Path}: {chunk.Text.Length} characters");
+}
+```
+
+The ZIP is read in place. Each selected member up to 512 MiB is decoded into memory in turn and read, and the total decoded size stops at 4 GiB. A larger member, or one past the total, appears as a warning chunk and the rest of the archive is still read.
+
+In PowerShell, pass the same option objects to `Read-OfficeDocument`:
+
+```powershell
+$archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB }
+$traversal = [OfficeIMO.Archives.ArchiveTraversalOptions]@{ MaxEntryBytes = 512MB; MaxExpandedBytes = 4GB }
+Read-OfficeDocument ./exports.zip -Options $archive, $traversal -As Text
+```
 
 ## Boundaries
 
@@ -136,4 +210,4 @@ See the [complete OfficeIMO package map](../../README.md) for related formats an
 
 Reader opens ZIP inventory through `OfficeIMO.Archives` and dispatches a member only after complete length, exact Deflate framing and CRC checks pass. Corrupt ordinary or nested members produce warnings instead of document content. Archive quota exhaustion is translated to the terminal `ReaderResourceLimitException` with its native exception preserved; it is not downgraded to a parse warning.
 
-When `ArchiveTraversalOptions.OperationBudget` is null, each read creates a new cumulative archive budget shared with nested archives. A budget supplied when registering `AddArchiveHandler` is shared by every read through the built reader and is not reset between reads. Use that shared instance to apply explicit tree limits or coordinate related archive operations. The existing Reader document/chunk budgets continue to apply. ZIP input above 64 MiB uses private temporary storage; returned verified members remain buffered and consume memory beyond logical byte limits. Pass `ZipLegacyCodePage` only when the producer's encoding is known; strict ASCII/flagged-UTF-8 admission is the default, and UTF-8 declarations take precedence.
+When `ArchiveTraversalOptions.OperationBudget` is null, each read creates a new cumulative archive budget shared with nested archives. A budget supplied when registering `AddArchiveHandler` is shared by every read through the built reader and is not reset between reads. Use that shared instance to apply explicit tree limits or coordinate related archive operations. The existing Reader document/chunk budgets continue to apply. Pass `ZipLegacyCodePage` only when the producer's encoding is known; strict ASCII/flagged-UTF-8 admission is the default, and UTF-8 declarations take precedence.
