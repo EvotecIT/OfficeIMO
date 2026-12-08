@@ -722,12 +722,6 @@ These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel]
 
 ### Word
 
-- [ ] Record edits made through the API as tracked changes while `TrackChanges` is on: inserted and deleted text, paragraph insertion and removal, and run and paragraph formatting changes, with author and date. Today only `AddInsertedText` and `AddDeletedText` write revisions.
-- [ ] Evaluate `IF` fields in field update and mail merge, and `NEXT`, `NEXTIF` and `SKIPIF` in record merges, instead of only reporting them.
-- [ ] Create content controls bound to custom XML parts: add and edit the custom XML part, set the XPath and namespace mapping, and keep the bound value and the control in step on save.
-- [ ] Complete document protection: SHA-512 password hashing, a restriction that keeps its type when the password changes, restrictions without a password, and editable regions for everyone or named editors.
-- [ ] Read and fill legacy text, check box and drop-down form fields, including their default values, formatting and protection behaviour.
-- [ ] Insert captions for tables, pictures and equations with a single call that writes the label, `SEQ` field and optional chapter numbering.
 - [ ] Author bubble, stock and surface charts and the newer chart types (waterfall, histogram, Pareto, box and whisker, treemap, sunburst, funnel), matching what `OfficeIMO.Excel` already writes.
 
 ### Excel
