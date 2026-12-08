@@ -26,6 +26,19 @@ public partial class Excel {
     };
 
     [Theory]
+    [InlineData("MULTINOMIAL(1E12)", "#NUM!")]
+    [InlineData("MULTINOMIAL(100,71)", "#NUM!")]
+    [InlineData("FIXED(1E30,20)", "1,000,000,000,000,000,000,000,000,000,000.00000000000000000000")]
+    [InlineData("DOLLAR(1E30,16)", "$1,000,000,000,000,000,000,000,000,000,000.0000000000000000")]
+    public void FormulaEvaluator_ExtremeArgumentsReturnExcelResultsWithoutLongRunsOrExceptions(string formula, string expected) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Cases");
+        sheet.Cell(1, 1).Formula(formula);
+        Assert.Equal(1, document.Calculate());
+        Assert.Equal(expected, Assert.Single(sheet.InspectFormulas().Formulas).CachedValue);
+    }
+
+    [Theory]
     [InlineData("complex-numbers-native.xlsx", 131)]
     [InlineData("engineering-convert-bessel-native.xlsx", 322)]
     [InlineData("convert-prefixes-native.xlsx", 334)]

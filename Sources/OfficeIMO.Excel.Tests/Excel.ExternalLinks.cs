@@ -91,6 +91,37 @@ public partial class Excel {
     }
 
     [Fact]
+    public void ExternalLinkBreakRenumbersAndGuardsChartSheetCharts() {
+        using MemoryStream stream = ExcelExternalLinksFixture();
+        using (var document = ExcelDocument.Load(stream)) {
+            document["Report"].AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions { ChartSheetName = "Linked Chart" });
+            document.Save();
+        }
+
+        // Point the chart sheet's series at the second link, LinkRates.xlsx, as Excel stores it.
+        using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
+            ChartPart chart = package.WorkbookPart!.ChartsheetParts.Single().DrawingsPart!.ChartParts.Single();
+            chart.ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.Values>().First()
+                .Descendants<DocumentFormat.OpenXml.Drawing.Charts.Formula>().Single().Text = "[2]Rates!$B$1";
+            chart.ChartSpace.Save();
+        }
+
+        using (var document = ExcelDocument.Load(stream)) {
+            document.ExternalLinks[0].Break();
+            ExcelExternalLink rates = Assert.Single(document.ExternalLinks);
+            Assert.Throws<InvalidOperationException>(() => rates.Break());
+            document.Save();
+        }
+
+        AssertPackageValidBySdk(stream);
+        using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false)) {
+            ChartPart chart = package.WorkbookPart!.ChartsheetParts.Single().DrawingsPart!.ChartParts.Single();
+            Assert.Equal("[1]Rates!$B$1", chart.ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.Values>().First()
+                .Descendants<DocumentFormat.OpenXml.Drawing.Charts.Formula>().Single().Text);
+        }
+    }
+
+    [Fact]
     public void ExternalLinkBreakReplacesFormulasWithValuesAndRenumbersLaterLinks() {
         using MemoryStream stream = ExcelExternalLinksFixture();
         string removedPart;

@@ -207,7 +207,8 @@ namespace OfficeIMO.Excel {
         /// <summary>Tries to read the position and size of an absolutely anchored shape.</summary>
         public bool TryGetAbsoluteAnchorBounds(out OfficeLength x, out OfficeLength y, out OfficeLength width, out OfficeLength height) {
             OfficeLength left = default, top = default, right = default, bottom = default;
-            bool result = Read(() => ExcelDrawingAnchorGeometry.TryGetAbsoluteBounds(AnchorNode, Transform, DrawingsPart, out left, out top, out right, out bottom));
+            bool result = Read(() => ExcelDrawingAnchorGeometry.TryGetAbsoluteBounds(AnchorNode, Transform, DrawingsPart, out left, out top, out right, out bottom,
+                allowOneZeroExtent: true));
             x = left;
             y = top;
             width = right;

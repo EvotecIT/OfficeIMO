@@ -170,11 +170,21 @@ namespace OfficeIMO.Excel {
                         + "]. Remove that formula before breaking the link.");
                 }
             }
+            IReadOnlyList<ExcelPartRef> chartsheets = ExcelPartRef.ChartsheetParts(this).ToList();
+            foreach (ExcelPartRef chartsheet in chartsheets) {
+                if (ChartsReferenceExternalLink(chartsheet.Drawings, index)) {
+                    throw new InvalidOperationException("A chart on a chart sheet uses external link ["
+                        + index.ToString(CultureInfo.InvariantCulture) + "]. Remove that chart before breaking the link.");
+                }
+            }
 
             bool convertedFormulas = false;
             foreach (ExcelSheet sheet in sheets) {
                 convertedFormulas |= sheet.ConvertExternalLinkFormulasToValues(index, renumber);
                 if (renumber.Count > 0) RenumberLayoutExternalReferences(sheet, renumber);
+            }
+            if (renumber.Count > 0) {
+                foreach (ExcelPartRef chartsheet in chartsheets) RewriteCopiedChartReferences(chartsheet, externalReferenceMap: renumber);
             }
 
             using (BeginDefinedNameEdit()) {
@@ -229,12 +239,14 @@ namespace OfficeIMO.Excel {
                     if (FormulaReferencesExternalLink(formula.InnerText, index)) return true;
                 }
             }
-            ExcelPartRef drawings = worksheetPart.Drawings;
-            if (drawings.Exists) {
-                foreach (ExcelPartRef chart in ChartParts(drawings)) {
-                    foreach (OfficeXmlNode formula in ChartFormulaElements(chart.Root)) {
-                        if (FormulaReferencesExternalLink(formula.InnerText, index)) return true;
-                    }
+            return ChartsReferenceExternalLink(worksheetPart.Drawings, index);
+        }
+
+        private static bool ChartsReferenceExternalLink(ExcelPartRef drawings, int index) {
+            if (!drawings.Exists) return false;
+            foreach (ExcelPartRef chart in ChartParts(drawings)) {
+                foreach (OfficeXmlNode formula in ChartFormulaElements(chart.Root)) {
+                    if (FormulaReferencesExternalLink(formula.InnerText, index)) return true;
                 }
             }
             return false;

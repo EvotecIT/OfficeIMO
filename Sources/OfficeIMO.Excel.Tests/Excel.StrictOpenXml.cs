@@ -147,4 +147,25 @@ public partial class Excel {
         Assert.Equal("Grand total", Assert.Single(data.GetComments()).Text);
         Assert.True(reloaded.GetAllNamedRanges().ContainsKey("Revenue"));
     }
+
+    [Fact]
+    public void StrictSaveWithPasswordKeepsLaterSavesOfTheFileEncrypted() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-strict-" + Guid.NewGuid().ToString("N") + ".xlsx");
+        try {
+            using (var document = ExcelDocument.Create()) {
+                document.AddSheet("Data").Cell(1, 1).Value("First");
+                document.Save(path, new ExcelSaveOptions { StrictOpenXml = true, Password = "Secret1" });
+                document["Data"].Cell(2, 1).Value("Second");
+                document.Save();
+            }
+
+            byte[] saved = File.ReadAllBytes(path);
+            Assert.Equal(new byte[] { 0xD0, 0xCF, 0x11, 0xE0 }, saved.Take(4).ToArray());
+            using var reloaded = ExcelDocument.Load(path, new ExcelLoadOptions { Password = "Secret1" });
+            Assert.True(reloaded["Data"].TryGetCellText(2, 1, out string text));
+            Assert.Equal("Second", text);
+        } finally {
+            File.Delete(path);
+        }
+    }
 }

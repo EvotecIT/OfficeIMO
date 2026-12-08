@@ -71,6 +71,35 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void TableCalculatedColumnMovesRelativeReferencesWithEachRowAndKeepsCaseDifferentOverrides() {
+            string filePath = Path.Combine(_directoryWithFiles, "TableCalculatedColumnRelative.xlsx");
+            using (ExcelDocument document = ExcelDocument.Create(filePath)) {
+                ExcelSheet sheet = AddSalesTable(document);
+                sheet.Table("Sales").CalculatedColumn("Total", "=B2*C2*$B$2");
+                sheet.Table("Sales").Resize("A1:D6");
+                sheet.Cell(6, 2).Value(5d);
+                sheet.Cell(6, 3).Value(50d);
+                document.Save();
+            }
+
+            using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
+                WorksheetPart part = GetWorksheetPartByName(spreadsheet, "Data");
+                Assert.Equal("B2*C2*$B$2", part.TableDefinitionParts.Single().Table!.TableColumns!.Elements<TableColumn>().Last().CalculatedColumnFormula!.Text);
+                Dictionary<string, Cell> cells = part.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
+                for (int row = 2; row <= 6; row++) Assert.Equal($"B{row}*C{row}*$B$2", cells["D" + row].CellFormula!.Text);
+            }
+
+            using (ExcelDocument document = ExcelDocument.Load(filePath)) {
+                ExcelSheet sheet = document["Data"];
+                sheet.Table("Sales").CalculatedColumn("Total", "=\"Approved\"");
+                sheet.Cell(3, 4).Formula("=\"APPROVED\"");
+                sheet.Table("Sales").ClearCalculatedColumn("Total");
+                Assert.Equal("\"APPROVED\"", sheet.GetFormulaText(3, 4));
+                Assert.Null(sheet.GetFormulaText(2, 4));
+            }
+        }
+
         [Theory]
         [InlineData("=[@Qty]*[@Price]", "Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]")]
         [InlineData("=[@[Unit Price]]+SUM([Qty])", "Sales[[#This Row],[Unit Price]]+SUM(Sales[Qty])")]

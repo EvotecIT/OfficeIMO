@@ -158,13 +158,13 @@ namespace OfficeIMO.Excel {
             double total = 0, value = 1;
             foreach (double number in numbers) {
                 double count = Math.Truncate(number);
-                if (count < 0) { result = FormulaArgumentValue.Error("#NUM!"); return true; }
+                // The total's factorial must itself be representable; check before iterating over the count.
+                if (count < 0 || total + count > 170) { result = FormulaArgumentValue.Error("#NUM!"); return true; }
                 // Multiply by C(total + count, count) one factor at a time.
                 for (double index = 1; index <= count; index++) value = value * (total + index) / index;
                 total += count;
             }
-            // The total's factorial must itself be representable.
-            if (total > 170 || !IsFinite(value)) { result = FormulaArgumentValue.Error("#NUM!"); return true; }
+            if (!IsFinite(value)) { result = FormulaArgumentValue.Error("#NUM!"); return true; }
             result = FormulaArgumentValue.FromNumber(Math.Round(value));
             return true;
         }

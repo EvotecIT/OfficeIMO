@@ -303,7 +303,8 @@ namespace OfficeIMO.Excel {
                 }
             }
             if (digits >= 0) {
-                return Math.Round(value, digits, mode);
+                // Past decimal's range a double has no fractional digits left, and Math.Round accepts at most 15.
+                return digits > 15 ? value : Math.Round(value, digits, mode);
             }
 
             double factor = Math.Pow(10, -digits);

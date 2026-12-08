@@ -111,7 +111,8 @@ namespace OfficeIMO.Excel.OpenXml {
                         AppendEndParagraphProperties(paragraph, run);
                         paragraph = AddParagraph(body, templateCopy, alignment);
                     }
-                    if (lines[index].Length > 0) paragraph.InsertOrdered(NewRun(paragraph, run, lines[index]), ParagraphOrder);
+                    // The paragraph is new and gets its end properties only when it is closed, so runs append in order.
+                    if (lines[index].Length > 0) paragraph.Append(NewRun(paragraph, run, lines[index]));
                 }
             }
             if (paragraph.Child(A, "r").IsNone && lastRun != null) AppendEndParagraphProperties(paragraph, lastRun);

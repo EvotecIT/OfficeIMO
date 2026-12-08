@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
                 target = (rows.FirstRow, rows.LastRow, index);
             });
 
-            WriteCalculatedColumnCells(target.FirstRow, target.LastRow, target.Column, stored, overwrite: true);
+            WriteCalculatedColumnCells(target.FirstRow, target.LastRow, target.Column, stored, target.FirstRow, overwrite: true);
         }
 
         /// <summary>
@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel {
             if (previous == null) return;
 
             for (int row = target.FirstRow; row <= target.LastRow; row++) {
-                if (!HoldsCalculatedColumnFormula(TryGetExistingCell(row, target.Column), previous)) continue;
+                if (!HoldsCalculatedColumnFormula(TryGetExistingCell(row, target.Column), TranslateSharedFormula(previous, row - target.FirstRow, 0))) continue;
                 string cell = ExcelA1.CellReference(row, target.Column);
                 ClearRange(cell + ":" + cell, ExcelClearOptions.Values | ExcelClearOptions.Formulas);
             }
@@ -72,10 +72,12 @@ namespace OfficeIMO.Excel {
         internal void FillTableCalculatedColumns(string tableName, int firstRow, int lastRow) {
             if (firstRow > lastRow) return;
             var columns = new List<(int Column, string Formula)>();
+            int firstDataRow = firstRow;
             _excelDocument.ExecuteReadAfterMaterializing(() => {
                 ExcelPartRef tablePart = FindTablePartByRangeNameOrDisplayName(tableName, matchRange: false);
                 OfficeXmlNode table = tablePart.Root;
-                if (table.IsNone || !ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty, out _, out int firstColumn, out _, out _)) return 0;
+                if (table.IsNone || !ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty, out int tableFirstRow, out int firstColumn, out _, out _)) return 0;
+                firstDataRow = tableFirstRow + (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U);
                 int column = firstColumn;
                 foreach (OfficeXmlNode tableColumn in TableColumnsOf(table)) {
                     string? formula = tableColumn.ChildText(OfficeXmlNamespaces.SpreadsheetML, "calculatedColumnFormula");
@@ -84,15 +86,17 @@ namespace OfficeIMO.Excel {
                 }
                 return 0;
             });
-            foreach ((int column, string formula) in columns) WriteCalculatedColumnCells(firstRow, lastRow, column, formula, overwrite: false);
+            foreach ((int column, string formula) in columns) WriteCalculatedColumnCells(firstRow, lastRow, column, formula, firstDataRow, overwrite: false);
         }
 
-        private void WriteCalculatedColumnCells(int firstRow, int lastRow, int column, string formula, bool overwrite) {
+        // The stored formula is written for the table's first data row, as Excel stores it; relative A1 references move
+        // with each row, while absolute and structured references stay as they are.
+        private void WriteCalculatedColumnCells(int firstRow, int lastRow, int column, string formula, int firstDataRow, bool overwrite) {
             if (firstRow > lastRow) return;
             bool written = false;
             for (int row = firstRow; row <= lastRow; row++) {
                 if (!overwrite && !IsEmptyCell(TryGetExistingCell(row, column))) continue;
-                CellFormula(row, column, formula);
+                CellFormula(row, column, TranslateSharedFormula(formula, row - firstDataRow, 0));
                 written = true;
             }
             if (written) CacheUncachedFormulaResults(firstRow, column, lastRow, column);
@@ -103,7 +107,7 @@ namespace OfficeIMO.Excel {
 
         private static bool HoldsCalculatedColumnFormula(ExcelGridCell? cell, string? formula) =>
             formula != null && cell?.CellFormula?.Text is string text
-            && string.Equals(text.TrimStart('=', ' '), formula, StringComparison.OrdinalIgnoreCase);
+            && string.Equals(text.TrimStart('=', ' '), formula, StringComparison.Ordinal);
 
         private (ExcelPartRef TablePart, OfficeXmlNode Column, int ColumnIndex, (int FirstRow, int LastRow) DataRows) FindCalculatedColumn(
             string tableOrRange, string columnName) {

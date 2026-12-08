@@ -65,8 +65,12 @@ namespace OfficeIMO.Excel {
             return shapeExtent.HasValue && shapeExtent.Value > 0 ? shapeExtent.Value : 0L;
         }
 
+        /// <summary>
+        /// Reads an absolute anchor's position and size. Pictures need both extents; a shape may have one zero extent, as
+        /// a horizontal or vertical line does, but not both.
+        /// </summary>
         internal static bool TryGetAbsoluteBounds(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart,
-            out OfficeLength x, out OfficeLength y, out OfficeLength width, out OfficeLength height) {
+            out OfficeLength x, out OfficeLength y, out OfficeLength width, out OfficeLength height, bool allowOneZeroExtent = false) {
             x = y = width = height = OfficeLength.Zero;
             if (!anchor.Is(Xdr, "absoluteAnchor")) return false;
             OfficeXmlNode position = anchor.Child(Xdr, "pos");
@@ -75,11 +79,16 @@ namespace OfficeIMO.Excel {
             y = OfficeLength.Emus(position.Int64Attribute("y") ?? 0L);
             width = OfficeLength.Emus(extent.Int64Attribute("cx") ?? 0L);
             height = OfficeLength.Emus(extent.Int64Attribute("cy") ?? 0L);
-            if (width <= OfficeLength.Zero || height <= OfficeLength.Zero) {
+            if (!HasUsableExtent(width, height, allowOneZeroExtent)) {
                 width = OfficeLength.Emus(GetExtentCx(anchor, transform, drawingsPart));
                 height = OfficeLength.Emus(GetExtentCy(anchor, transform, drawingsPart));
             }
-            return width > OfficeLength.Zero && height > OfficeLength.Zero;
+            return HasUsableExtent(width, height, allowOneZeroExtent);
+        }
+
+        private static bool HasUsableExtent(OfficeLength width, OfficeLength height, bool allowOneZeroExtent) {
+            if (width < OfficeLength.Zero || height < OfficeLength.Zero) return false;
+            return allowOneZeroExtent ? width > OfficeLength.Zero || height > OfficeLength.Zero : width > OfficeLength.Zero && height > OfficeLength.Zero;
         }
 
         internal static void SetTwoCellEndingMarker(OfficeXmlNode anchor, int toRow, int toColumn, OfficeLength toOffsetX, OfficeLength toOffsetY) {

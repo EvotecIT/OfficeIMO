@@ -33,6 +33,9 @@ public sealed class ExcelShapeTests {
             sheet.AddShape(OfficeLength.Points(10), OfficeLength.Points(300), new ExcelShapeOptions {
                 Preset = OfficePresetShapeType.Ellipse, Name = "Marker", Width = OfficeLength.Points(30), Height = OfficeLength.Points(30)
             });
+            sheet.AddShape(OfficeLength.Points(10), OfficeLength.Points(360), new ExcelShapeOptions {
+                Preset = OfficePresetShapeType.Line, Name = "Rule", Width = OfficeLength.Points(100), Height = OfficeLength.Zero
+            });
             document.Save(output);
         }
 
@@ -44,7 +47,7 @@ public sealed class ExcelShapeTests {
         output.Position = 0;
         using var reopened = ExcelDocument.Load(output);
         ExcelSheet saved = reopened.Sheets[0];
-        Assert.Equal(new[] { "Status", "Notes", "Marker" }, saved.Shapes.Select(shape => shape.Name));
+        Assert.Equal(new[] { "Status", "Notes", "Marker", "Rule" }, saved.Shapes.Select(shape => shape.Name));
 
         ExcelShape status = saved.GetShape("Status")!;
         Assert.Equal(OfficePresetShapeType.RoundRectangle, status.Preset);
@@ -75,6 +78,10 @@ public sealed class ExcelShapeTests {
         Assert.Null(marker.Fill);
         Assert.False(marker.HasOutline);
         Assert.Equal(string.Empty, marker.Text);
+
+        // A horizontal line has no height; its absolute bounds are still readable.
+        Assert.True(saved.GetShape("Rule")!.TryGetAbsoluteAnchorBounds(out _, out OfficeLength ruleY, out OfficeLength ruleWidth, out OfficeLength ruleHeight));
+        Assert.Equal((OfficeLength.Points(360), OfficeLength.Points(100), OfficeLength.Zero), (ruleY, ruleWidth, ruleHeight));
     }
 
     [Fact]

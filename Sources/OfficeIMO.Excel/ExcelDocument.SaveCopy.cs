@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel {
                 ExcelDocumentType strictOriginalType = ReadOpenDocumentType();
                 try {
                     AlignSpreadsheetDocumentTypeWithFilePath(filePath);
-                    return CreateStrictPackage(options ?? new ExcelSaveOptions(), filePath);
+                    return CreateStrictPackage(options ?? new ExcelSaveOptions(), filePath, out _);
                 } finally {
                     RestoreOpenDocumentType(strictOriginalType);
                 }

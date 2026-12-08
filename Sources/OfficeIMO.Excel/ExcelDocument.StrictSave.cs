@@ -28,13 +28,13 @@ namespace OfficeIMO.Excel {
         /// Writes the workbook through the normal Transitional save, then translates the package to Strict Open XML and
         /// encrypts it when the save has a password. The document state follows the Transitional save.
         /// </summary>
-        private byte[] CreateStrictPackage(ExcelSaveOptions options, string? path) {
+        private byte[] CreateStrictPackage(ExcelSaveOptions options, string? path, out string? password) {
             if (options.Format != ExcelFileFormat.Xlsx || (path != null && (ExcelDocumentLoadRouting.HasLegacyXlsExtension(path)
                     || ExcelDocumentLoadRouting.HasXlsbExtension(path)))) {
                 throw new NotSupportedException("Strict Open XML applies to XLSX-family workbooks; XLS and XLSB have no Strict form.");
             }
 
-            string? password = ResolveSavePassword(options);
+            password = ResolveSavePassword(options);
             ExcelSaveOptions transitional = options.Clone();
             transitional.StrictOpenXml = false;
             transitional.Password = null;
@@ -54,11 +54,12 @@ namespace OfficeIMO.Excel {
         private void SaveStrictToStream(Stream destination, ExcelSaveOptions options) {
             ArgumentNullException.ThrowIfNull(destination);
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
-            byte[] package = CreateStrictPackage(options, path: null);
+            byte[] package = CreateStrictPackage(options, path: null, out string? password);
             PrepareDestinationStreamForWrite(destination);
             destination.Write(package, 0, package.Length);
             try { destination.Flush(); } catch (NotSupportedException) { }
             if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);
+            if (password != null) DisableImplicitPersistenceAfterEncryptedSave(destination);
         }
 
         private void SaveStrictToFile(string? filePath, ExcelSaveOptions options) {
@@ -68,9 +69,14 @@ namespace OfficeIMO.Excel {
             EnsureDestinationFileWritable(path);
             EnsureDirectoryWritable(path);
             AlignSpreadsheetDocumentTypeWithFilePath(path);
-            byte[] package = CreateStrictPackage(options, path);
+            byte[] package = CreateStrictPackage(options, path, out string? password);
             OfficeFileCommit.WriteAllBytes(path, package);
             FilePath = path;
+            if (password != null) {
+                // As with the Transitional encrypted save: a later Save() of this file keeps it encrypted.
+                _loadedPassword = password;
+                DisableImplicitPersistenceAfterEncryptedSave();
+            }
         }
     }
 }
