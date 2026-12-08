@@ -50,6 +50,7 @@ namespace OfficeIMO.Tests {
             using X509Certificate2 certificate = CreateSelfSignedSigningCertificate("CN=OfficeIMO VBA Signing Test");
             var options = new OfficeVbaSigningOptions();
             options.CmsVerification.CertificateValidation.ChainEvaluator = static (_, _) => true;
+            options.CmsVerification.CertificateValidation.DisableCertificateDownloads = false;
 
             OfficeVbaSigningResult blocked = WordDocument.SignVbaProject(filePath, SecurityProvider, certificate, options);
 

@@ -1909,6 +1909,9 @@ namespace OfficeIMO.Tests {
             var options = new OfficePackageSignatureValidationOptions();
             options.CertificateValidation.ChainEvaluator = static (_, _) => true;
             options.TimestampCertificateValidation.ChainEvaluator = static (_, _) => true;
+            // .NET Framework cannot enforce the no-download chain policy, so trust stays indeterminate unless downloads are allowed.
+            options.CertificateValidation.DisableCertificateDownloads = false;
+            options.TimestampCertificateValidation.DisableCertificateDownloads = false;
             return options;
         }
 
