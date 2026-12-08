@@ -1,0 +1,385 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word {
+    // Stories the tracked-changes document needs beyond the ones the comparison paired, as Word's Compare writes them:
+    // a source header, footer or note the target has none for goes in as deleted content in a story of its own, and a
+    // header or footer part the comparison read once, because another section has one just like it, gets the same
+    // revisions in every section.
+    public static partial class WordDocumentComparer {
+        private static readonly string[] HeaderFooterTypes = { "default", "first", "even" };
+
+        private sealed class RunningStoryKind {
+            internal static readonly RunningStoryKind Header = new("headerReference", "header", "hdr", HeaderPartKeyPrefix,
+                WordPackageView.HeaderRelationshipType, WordPackageView.HeaderContentType);
+
+            internal static readonly RunningStoryKind Footer = new("footerReference", "footer", "ftr", FooterPartKeyPrefix,
+                WordPackageView.FooterRelationshipType, WordPackageView.FooterContentType);
+
+            private RunningStoryKind(string referenceName, string name, string rootName, string keyPrefix, string relationshipType, string contentType) {
+                ReferenceName = referenceName;
+                Name = name;
+                RootName = rootName;
+                KeyPrefix = keyPrefix;
+                RelationshipType = relationshipType;
+                ContentType = contentType;
+            }
+
+            internal string ReferenceName { get; }
+            internal string Name { get; }
+            internal string RootName { get; }
+            internal string KeyPrefix { get; }
+            internal string RelationshipType { get; }
+            internal string ContentType { get; }
+        }
+
+        /// <summary>The comparison keys of a document's headers or footers, read before the redline changes them.</summary>
+        private sealed class RunningStoryKeys {
+            internal RunningStoryKeys(WordPartView? mainPart, RunningStoryKind kind) {
+                if (mainPart == null) return;
+                var twins = new Dictionary<WordPartView, WordPartView>();
+                foreach (KeyValuePair<WordPartView, string> keyed in CreateOrderedHeaderFooterPartKeys(mainPart, kind.ReferenceName, kind.RelationshipType, kind.RootName, kind.KeyPrefix, twins)) {
+                    KeyOf[keyed.Key] = keyed.Value;
+                    KeyedParts[keyed.Value] = keyed.Key;
+                }
+
+                foreach (KeyValuePair<WordPartView, WordPartView> twin in twins) {
+                    KeyOf[twin.Key] = KeyOf[twin.Value];
+                    Twins[twin.Key] = twin.Value;
+                }
+            }
+
+            /// <summary>Every shown part's key; a part repeating another has that part's key.</summary>
+            internal Dictionary<WordPartView, string> KeyOf { get; } = new();
+
+            /// <summary>The part the comparison read for each key.</summary>
+            internal Dictionary<string, WordPartView> KeyedParts { get; } = new(StringComparer.Ordinal);
+
+            /// <summary>Parts the comparison didn't read, each with the part of the same type and content it read instead.</summary>
+            internal Dictionary<WordPartView, WordPartView> Twins { get; } = new();
+        }
+
+        /// <summary>
+        /// What the redline of one comparison writes outside the stories the comparison paired. It is active while the
+        /// tracked-changes document is written, so deleted copies of source text can keep the notes they reference.
+        /// </summary>
+        private sealed class RedlineStories : IDisposable {
+            private static readonly AsyncLocal<RedlineStories?> ActiveStories = new();
+
+            private readonly RedlineStories? _previous;
+            private readonly WordPackageView _source;
+            private readonly WordPackageView _target;
+            private readonly WordComparisonOptions _options;
+            private readonly Dictionary<RunningStoryKind, (RunningStoryKeys Source, RunningStoryKeys Target)> _keys = new();
+            private readonly Dictionary<WordPartView, OfficeXmlNode> _targetOriginals = new();
+            private readonly Dictionary<string, NoteStories> _notes = new(StringComparer.Ordinal);
+
+            private RedlineStories(WordPackageView source, WordPackageView target, WordComparisonOptions options) {
+                _previous = ActiveStories.Value;
+                _source = source;
+                _target = target;
+                _options = options;
+                foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) {
+                    _keys[kind] = (new RunningStoryKeys(source.Main, kind), new RunningStoryKeys(target.Main, kind));
+                    foreach (WordPartView part in _keys[kind].Target.KeyOf.Keys) {
+                        OfficeXmlNode root = part.RootNamed(W, kind.RootName);
+                        if (root.Exists) _targetOriginals[part] = root.Clone(preserveMarkup: true);
+                    }
+                }
+
+                _notes["footnoteReference"] = new NoteStories(source.Main, target.Main, "footnote", WordPackageView.FootnotesRelationshipType,
+                    main => GetReferencedFootnotes(main), FootnotesPart, FootnotesRoot);
+                _notes["endnoteReference"] = new NoteStories(source.Main, target.Main, "endnote", WordPackageView.EndnotesRelationshipType,
+                    main => GetReferencedEndnotes(main), EndnotesPart, EndnotesRoot);
+            }
+
+            internal static RedlineStories Begin(WordPackageView source, WordPackageView target, WordComparisonOptions options) {
+                var stories = new RedlineStories(source, target, options);
+                ActiveStories.Value = stories;
+                return stories;
+            }
+
+            internal static RedlineStories? Active => ActiveStories.Value;
+
+            public void Dispose() => ActiveStories.Value = _previous;
+
+            /// <summary>
+            /// The id a deleted copy of a source note reference takes, when the source note has no counterpart in the
+            /// target: the note itself is written, as deleted, once the comparison's revisions are in. Null when the
+            /// reference is left out, because the target has the note or the reference was copied already.
+            /// </summary>
+            internal string? KeepDeletedNoteReference(OfficeXmlNode reference, WordPartView? sourcePart) {
+                if (sourcePart == null || !ReferenceEquals(sourcePart.Package.OwnedPackage, _source.OwnedPackage) ||
+                    !_notes.TryGetValue(reference.LocalName, out NoteStories? notes)) {
+                    return null;
+                }
+
+                return notes.Reserve(GetNoteId(reference));
+            }
+
+            /// <summary>Writes the stories the target needs once the comparison's revisions are in.</summary>
+            internal void Write() {
+                foreach (NoteStories notes in _notes.Values) notes.Write(this);
+                foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) WriteRunningStories(kind);
+            }
+
+            /// <summary>
+            /// Goes through the sections of both documents, matched by position, and makes each target section show a
+            /// header or footer whose rejected revisions give the source section's and whose accepted revisions give the
+            /// target section's.
+            /// </summary>
+            private void WriteRunningStories(RunningStoryKind kind) {
+                WordPartView? sourceMain = _source.Main;
+                WordPartView? targetMain = _target.Main;
+                if (sourceMain == null || targetMain == null) return;
+
+                (RunningStoryKeys sourceKeys, RunningStoryKeys targetKeys) = _keys[kind];
+                var sourceKeySet = new HashSet<string>(sourceKeys.KeyOf.Values, StringComparer.Ordinal);
+                List<OfficeXmlNode> sourceSections = GetSections(sourceMain);
+                List<OfficeXmlNode> targetSections = GetSections(targetMain);
+                var copiedTwins = new HashSet<WordPartView>();
+                foreach (string type in HeaderFooterTypes) {
+                    WordPartView? sourceShown = null;
+                    WordPartView? targetShown = null;
+                    (WordPartView? Source, WordPartView? Target)? written = null;
+                    for (int index = 0; index < Math.Min(sourceSections.Count, targetSections.Count); index++) {
+                        sourceShown = OwnPart(sourceMain, sourceSections[index], kind, type) ?? sourceShown;
+                        WordPartView? targetOwn = OwnPart(targetMain, targetSections[index], kind, type);
+                        targetShown = targetOwn ?? targetShown;
+                        if (targetOwn != null) written = null;
+
+                        WordPartView? source = IsHeaderFooterTypeVisible(sourceMain, type, sourceSections[index]) ? sourceShown : null;
+                        bool targetVisible = IsHeaderFooterTypeVisible(targetMain, type, targetSections[index]);
+                        WordPartView? target = targetVisible ? targetShown : null;
+                        string? sourceKey = source != null && sourceKeys.KeyOf.TryGetValue(source, out string? foundSourceKey) ? foundSourceKey : null;
+                        if (source != null && sourceKey == null) continue;
+
+                        if (target == null) {
+                            if (source == null || !targetVisible || targetOwn != null || IsWritten(written, source, null)) continue;
+                            AddRunningStory(kind, targetSections[index], type, source, null);
+                            written = (source, null);
+                            continue;
+                        }
+
+                        if (!targetKeys.KeyOf.TryGetValue(target, out string? targetKey)) continue;
+                        bool paired = source == null ? !sourceKeySet.Contains(targetKey) : string.Equals(sourceKey, targetKey, StringComparison.Ordinal);
+                        if (paired) {
+                            // The comparison read the part this one repeats: give it the same revisions.
+                            if (targetKeys.Twins.TryGetValue(target, out WordPartView? keyedPart) && copiedTwins.Add(target)) {
+                                CopyRunningStory(kind, keyedPart, target);
+                            }
+                            continue;
+                        }
+
+                        // The section shows an earlier section's part, whose revisions are for another source story.
+                        if (targetOwn != null || IsWritten(written, source, target)) continue;
+                        AddRunningStory(kind, targetSections[index], type, source, target);
+                        written = (source, target);
+                    }
+                }
+            }
+
+            /// <summary>
+            /// Adds a header or footer to a target section holding <paramref name="source"/>'s content as deleted and
+            /// <paramref name="target"/>'s content, as the comparison read it, as inserted.
+            /// </summary>
+            private void AddRunningStory(RunningStoryKind kind, OfficeXmlNode section, string type, WordPartView? source, WordPartView? target) {
+                WordPartView mainPart = _target.Main!;
+                OfficeOpcEditablePackage package = _target.OwnedPackage;
+                string partName = WordPackagePartCopier.FreePartName(package, "/word/" + kind.Name + "1.xml");
+                package.CreateXmlPart(partName, kind.ContentType, W, kind.RootName);
+                string id = package.AddRelationship(mainPart.PartName, kind.RelationshipType,
+                    WordPackagePartCopier.RelationshipTarget(mainPart.PartName, partName), id: OfficeOpcEditablePackage.RandomRelationshipId());
+                WordPartView part = _target.OwnedPart(partName);
+                OfficeXmlNode root = part.RootNamed(W, kind.RootName);
+
+                if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName));
+                if (target != null && _targetOriginals.TryGetValue(target, out OfficeXmlNode original)) AppendInsertedStoryContent(root, original, target, part);
+                EndStory(root);
+
+                OfficeXmlNode reference = section.CreateElement(W, kind.ReferenceName);
+                reference.SetAttribute(W, "type", type);
+                reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
+                OfficeXmlNode before = section.FirstChild;
+                while (before.Exists && (before.Is(W, "headerReference") || before.Is(W, "footerReference"))) before = before.NextSibling;
+                section.InsertBefore(reference, before);
+            }
+
+            /// <summary>Gives <paramref name="twin"/> the content of <paramref name="keyedPart"/>, with its revisions and relationships.</summary>
+            private void CopyRunningStory(RunningStoryKind kind, WordPartView keyedPart, WordPartView twin) {
+                OfficeXmlNode from = keyedPart.RootNamed(W, kind.RootName);
+                OfficeXmlNode to = twin.RootNamed(W, kind.RootName);
+                if (from.IsNone || to.IsNone) return;
+
+                foreach (OfficeXmlNode child in to.Children().ToList()) child.Remove();
+                foreach (OfficeXmlNode child in from.Children().ToList()) {
+                    OfficeXmlNode copy = InsertRedlineCopy(to, child.Clone(preserveMarkup: true));
+                    CopyStoryRelationships(copy, keyedPart, twin);
+                }
+            }
+
+            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot) {
+                foreach (OfficeXmlNode child in sourceRoot.Children().ToList()) {
+                    if (child.Is(W, "p")) {
+                        OfficeXmlNode paragraph = CreateDeletedParagraph(container, child, GetParagraphText(child), _options);
+                        CopyDeletedParagraphProperties(_target, paragraph, child);
+                        container.Append(paragraph);
+                    } else if (child.Is(W, "tbl")) {
+                        OfficeXmlNode table = child.Clone(preserveMarkup: true);
+                        WordPackageView.CopyGridNormalizationState(child, table);
+                        RewriteTableWithTrackedText(table, trackInserted: false, _options);
+                        RemoveEmptyWordColorAttributes(table);
+                        InsertRedlineCopy(container, table);
+                    } else if (child.Is(W, "sdt")) {
+                        AppendDeletedStoryContent(container, child.Child(W, "sdtContent"));
+                    }
+                }
+            }
+
+            private void AppendInsertedStoryContent(OfficeXmlNode container, OfficeXmlNode originalRoot, WordPartView originalPart, WordPartView part) {
+                foreach (OfficeXmlNode child in originalRoot.Children().ToList()) {
+                    if (child.Is(W, "p")) {
+                        OfficeXmlNode paragraph = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
+                        CopyStoryRelationships(paragraph, originalPart, part);
+                        TrackInsertedParagraphContent(paragraph, _options);
+                        TrackParagraphMark(paragraph, "ins", _options);
+                    } else if (child.Is(W, "tbl")) {
+                        OfficeXmlNode table = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
+                        CopyStoryRelationships(table, originalPart, part);
+                        RewriteTableWithTrackedText(table, trackInserted: true, _options);
+                        RemoveEmptyWordColorAttributes(table);
+                    } else if (child.Is(W, "sdt")) {
+                        AppendInsertedStoryContent(container, child.Child(W, "sdtContent"), originalPart, part);
+                    }
+                }
+            }
+
+            /// <summary>
+            /// A story's last paragraph mark stays: resolving the revisions leaves its paragraph, and a story that ends
+            /// with a table gets an empty paragraph after it.
+            /// </summary>
+            private static void EndStory(OfficeXmlNode root) {
+                OfficeXmlNode last = root.Children().Last();
+                if (!last.Is(W, "p")) {
+                    root.Append(root.CreateElement(W, "p"));
+                    return;
+                }
+
+                OfficeXmlNode mark = last.Child(W, "pPr").Child(W, "rPr");
+                foreach (string name in new[] { "ins", "del" }) mark.RemoveChildren(W, name);
+            }
+
+            /// <summary>Points the relationship ids in copied content at relationships of the part that now holds it.</summary>
+            private static void CopyStoryRelationships(OfficeXmlNode content, WordPartView from, WordPartView to) {
+                var elements = new List<OfficeXmlNode> { content };
+                elements.AddRange(content.DescendantElements(excludeUnknownContent: false));
+                foreach (OfficeXmlNode element in elements) {
+                    foreach (OfficeXmlAttribute attribute in element.Attributes()) {
+                        if (!string.Equals(attribute.NamespaceUri, OfficeRelationshipNamespace, StringComparison.Ordinal) || string.IsNullOrWhiteSpace(attribute.Value)) continue;
+                        if (string.Equals(from.RawTarget(attribute.Value), to.RawTarget(attribute.Value), StringComparison.Ordinal) &&
+                            to.RawTarget(attribute.Value) != null) {
+                            continue;
+                        }
+
+                        string? copied = CopyRelationship(from, to, attribute.Value);
+                        element.RemoveAttribute(OfficeXmlNamespaces.Relationships, attribute.LocalName);
+                        if (copied != null) element.SetAttribute(OfficeXmlNamespaces.Relationships, attribute.LocalName, copied);
+                    }
+                }
+            }
+
+            /// <summary>Source notes the target has no note for, written as deleted notes for the deleted references to them.</summary>
+            private sealed class NoteStories {
+                private readonly string _noteName;
+                private readonly string _relationshipType;
+                private readonly Func<WordPartView, WordPartView?> _notesPart;
+                private readonly Func<WordPartView?, OfficeXmlNode> _notesRoot;
+                private readonly WordPartView? _targetMain;
+                private readonly Dictionary<long, OfficeXmlNode> _sourceNotes = new();
+                private readonly HashSet<long> _targetNotes = new();
+                private readonly List<(OfficeXmlNode Note, long Id)> _reserved = new();
+                private readonly HashSet<long> _reservedSourceIds = new();
+                private long _nextId;
+
+                internal NoteStories(WordPartView? sourceMain, WordPartView? targetMain, string noteName, string relationshipType,
+                    Func<WordPartView, List<OfficeXmlNode>> referencedNotes, Func<WordPartView, WordPartView?> notesPart, Func<WordPartView?, OfficeXmlNode> notesRoot) {
+                    _noteName = noteName;
+                    _relationshipType = relationshipType;
+                    _notesPart = notesPart;
+                    _notesRoot = notesRoot;
+                    _targetMain = targetMain;
+                    if (sourceMain != null) {
+                        foreach (OfficeXmlNode note in referencedNotes(sourceMain)) {
+                            if (GetNoteId(note) is long id) _sourceNotes[id] = note;
+                        }
+                    }
+
+                    if (targetMain == null) return;
+                    foreach (OfficeXmlNode note in referencedNotes(targetMain)) {
+                        if (GetNoteId(note) is long id) _targetNotes.Add(id);
+                    }
+
+                    // New notes are numbered after every note the target has, so none of them takes a number the comparison read.
+                    OfficeXmlNode root = notesRoot(notesPart(targetMain));
+                    long highest = 0;
+                    if (root.Exists) {
+                        foreach (OfficeXmlNode note in root.Children(W, noteName).ToList()) {
+                            if (GetNoteId(note) is long id && id > highest) highest = id;
+                        }
+                    }
+                    _nextId = highest + 1;
+                }
+
+                internal string? Reserve(long? sourceId) {
+                    if (_targetMain == null || sourceId is not long id || _targetNotes.Contains(id) ||
+                        !_sourceNotes.TryGetValue(id, out OfficeXmlNode note) || !_reservedSourceIds.Add(id)) {
+                        return null;
+                    }
+
+                    long newId = _nextId++;
+                    _reserved.Add((note, newId));
+                    return newId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+
+                internal void Write(RedlineStories stories) {
+                    if (_reserved.Count == 0 || _targetMain == null) return;
+                    WordPartView part = _notesPart(_targetMain) ?? _targetMain.AddNotesPart(_noteName + "s", _relationshipType);
+                    OfficeXmlNode root = _notesRoot(part);
+                    if (root.IsNone) return;
+
+                    foreach ((OfficeXmlNode sourceNote, long id) in _reserved) {
+                        OfficeXmlNode note = root.CreateElement(W, _noteName);
+                        note.SetAttribute(W, "id", id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        root.Append(note);
+                        stories.AppendDeletedStoryContent(note, sourceNote);
+                        EndStory(note);
+                    }
+                }
+            }
+        }
+
+        private static bool IsWritten((WordPartView? Source, WordPartView? Target)? written, WordPartView? source, WordPartView? target) =>
+            written is { } story && ReferenceEquals(story.Source, source) && ReferenceEquals(story.Target, target);
+
+        /// <summary>The section properties of a document in order: each section break's, then the body's last.</summary>
+        private static List<OfficeXmlNode> GetSections(WordPartView mainPart) =>
+            DescendantsW(DocumentRoot(mainPart), "sectPr")
+                .Where(section => section.Parent.Is(W, "body") || section.Parent.Is(W, "pPr") && section.Parent.Parent.Is(W, "p"))
+                .ToList();
+
+        /// <summary>The header or footer part of a type that a section references itself, or null when it shows an earlier section's.</summary>
+        private static WordPartView? OwnPart(WordPartView mainPart, OfficeXmlNode section, RunningStoryKind kind, string type) {
+            foreach (OfficeXmlNode reference in section.Children(W, kind.ReferenceName).ToList()) {
+                if (GetHeaderFooterReferenceTypeKey(GetHeaderFooterReferenceType(reference)) != type ||
+                    reference.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string id ||
+                    !string.Equals(mainPart.PartRelationshipType(id), kind.RelationshipType, StringComparison.Ordinal)) {
+                    continue;
+                }
+
+                return mainPart.GetPartById(id);
+            }
+
+            return null;
+        }
+    }
+}

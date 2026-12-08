@@ -83,7 +83,7 @@ namespace OfficeIMO.Word {
                 holder.Append(ImportWordDiffElement(holder, child));
             }
 
-            PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del");
+            PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del", RedlineStories.Active);
             WrapTrackedContent(holder, revisionName, options, date);
             KeepOnlyTrackedContent(holder, revisionName);
             List<OfficeXmlNode> content = holder.Children().ToList();
@@ -103,7 +103,7 @@ namespace OfficeIMO.Word {
 
         private const string CustomXmlPropertiesNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
 
-        private static void PrepareDeletedCopy(OfficeXmlNode holder, WordPartView? sourcePart, WordPartView? targetPart, bool deletedText) {
+        private static void PrepareDeletedCopy(OfficeXmlNode holder, WordPartView? sourcePart, WordPartView? targetPart, bool deletedText, RedlineStories? stories) {
             ExpandSimpleFields(holder);
             foreach (OfficeXmlNode element in holder.DescendantElements(excludeUnknownContent: false).ToArray()) {
                 // The holder is detached, so check that the element is still in it rather than attached to a part.
@@ -113,6 +113,10 @@ namespace OfficeIMO.Word {
                 } else if (element.Parent.Is(W, "sdtPr") && DeletedCopyDroppedControlProperties.Contains(element.LocalName) &&
                            !(element.LocalName == "dataBinding" && HasBindingStore(targetPart?.Package.Main, element))) {
                     element.Remove();
+                } else if (deletedText && element.NamespaceId == W && element.LocalName is "footnoteReference" or "endnoteReference" &&
+                           element.Parent.Is(W, "r") && stories?.KeepDeletedNoteReference(element, sourcePart) is { } noteId) {
+                    // A deleted reference to a note the target doesn't have names a deleted copy of the note.
+                    element.SetAttribute(W, "id", noteId);
                 } else if (element.NamespaceId == W && AnchoredRunContent.Contains(element.LocalName) && element.Parent.Is(W, "r") &&
                            (deletedText || !PictureRunContent.Contains(element.LocalName))) {
                     OfficeXmlNode run = element.Parent;

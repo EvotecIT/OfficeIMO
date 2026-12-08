@@ -71,15 +71,21 @@ namespace OfficeIMO.Word {
             foreach (WordDiffPiece piece in pieces) {
                 // A deleted picture or reference isn't copied (it names the source part's image, note or comment). An
                 // inserted picture or comment reference stays outside the insertion; an inserted note reference is tracked.
+                // A deleted reference to a note the target doesn't have is kept, naming a deleted copy of the note.
                 bool anchored = IsAnchoredToken(piece.Tokens[0]);
-                if (anchored && piece.Kind == WordDiffPieceKind.Deleted) continue;
-                anchored = anchored && UntrackedInsertedRunContent.Contains(piece.Tokens[0].Element.LocalName);
+                string? keptNoteId = null;
+                if (anchored && piece.Kind == WordDiffPieceKind.Deleted &&
+                    (keptNoteId = RedlineStories.Active?.KeepDeletedNoteReference(piece.Tokens[0].Element, WordPackageView.OwnedPartContaining(sourceParagraph))) == null) {
+                    continue;
+                }
+                anchored = anchored && keptNoteId == null && UntrackedInsertedRunContent.Contains(piece.Tokens[0].Element.LocalName);
                 bool replacesRun = piece.Anchor < targetRuns.Count;
                 OfficeXmlNode parent = replacesRun ? targetRuns[piece.Anchor].Parent : trailingParent;
                 OfficeXmlNode before = replacesRun ? targetRuns[piece.Anchor] : trailingPlace;
                 OfficeXmlNode run = piece.Kind == WordDiffPieceKind.Deleted
                     ? CreateWordDiffRun(targetParagraph, sourceRuns[piece.SourceRun], piece.Tokens, deleted: true)
                     : CreateWordDiffRun(targetParagraph, targetRuns[piece.TargetRun], piece.Tokens, deleted: false);
+                if (keptNoteId != null) run.Child(W, piece.Tokens[0].Element.LocalName).SetAttribute(W, "id", keptNoteId);
 
                 if (piece.Kind == WordDiffPieceKind.Equal || anchored) {
                     wrapper = default;
@@ -119,10 +125,15 @@ namespace OfficeIMO.Word {
         /// mark too, so rejecting the change removes the paragraph instead of leaving it empty.
         /// </summary>
         private static void TrackInsertedParagraph(OfficeXmlNode paragraph, string? text, WordComparisonOptions options) {
+            TrackInsertedParagraphContent(paragraph, options);
+            TrackParagraphMark(TrackedMarkParagraph(paragraph), "ins", options);
+        }
+
+        /// <summary>Marks every run of an inserted paragraph as inserted, keeping its formatting; its mark is left as it is.</summary>
+        private static void TrackInsertedParagraphContent(OfficeXmlNode paragraph, WordComparisonOptions options) {
             if (!TryRewriteParagraphWithWordDiff(paragraph.CreateElement(W, "p"), paragraph, options)) {
                 RewriteParagraphWithTrackedContent(default, paragraph, options);
             }
-            TrackParagraphMark(TrackedMarkParagraph(paragraph), "ins", options);
         }
 
         /// <summary>

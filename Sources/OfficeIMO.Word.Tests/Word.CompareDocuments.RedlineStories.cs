@@ -1,0 +1,183 @@
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class Word {
+        private static readonly WordComparisonOptions StoryRedlineOptions = new() {
+            OutputMode = WordComparisonOutputMode.TrackedChanges,
+            RevisionAuthor = "OfficeIMO Tests",
+            RevisionDate = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc)
+        };
+
+        [Fact]
+        public void CompareRedlineWritesSourceHeaderAndFooterTheTargetLacksAsDeleted() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_missing_header_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                document.PageSetup.Header!.AddParagraph("Classification: Internal");
+                document.PageSetup.Footer!.AddParagraph("Page footer text");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_missing_header_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_missing_header_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal(new[] { "Classification: Internal" }, SectionStoryText<HeaderReference>(rejected, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Page footer text" }, SectionStoryText<FooterReference>(rejected, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Body stays stable." }, BodyText(rejected));
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Empty(SectionStoryText<HeaderReference>(accepted, 0, HeaderFooterValues.Default));
+                Assert.Empty(SectionStoryText<FooterReference>(accepted, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Body stays stable." }, BodyText(accepted));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareRedlineWritesSourceFootnoteTheTargetLacksAsDeleted() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_missing_footnote_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Anchor paragraph").AddFootNote("Source footnote text");
+                document.AddParagraph("Second paragraph");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_missing_footnote_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Anchor paragraph");
+                document.AddParagraph("Second paragraph");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_missing_footnote_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal(new[] { "Anchor paragraph", "Second paragraph" }, BodyText(rejected));
+                FootnoteReference reference = Assert.Single(rejected.MainDocumentPart!.Document!.Body!.Descendants<FootnoteReference>());
+                Footnote note = rejected.MainDocumentPart.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(item => item.Id?.Value == reference.Id?.Value);
+                Assert.Equal(new[] { "Source footnote text" }, note.Elements<Paragraph>().Select(paragraph => paragraph.InnerText.Trim()).Where(text => text.Length > 0));
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Equal(new[] { "Anchor paragraph", "Second paragraph" }, BodyText(accepted));
+                Assert.Empty(accepted.MainDocumentPart!.Document!.Body!.Descendants<FootnoteReference>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareRedlineTracksIdenticalHeadersInEverySection() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_section_headers_source.docx");
+            CreateSectionHeaderDocument(sourcePath, "Classification: Draft");
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_section_headers_target.docx");
+            CreateSectionHeaderDocument(targetPath, "Classification: Final");
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_section_headers_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal(new[] { "Classification: Draft" }, SectionStoryText<HeaderReference>(rejected, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Classification: Draft" }, SectionStoryText<HeaderReference>(rejected, 1, HeaderFooterValues.Default));
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Equal(new[] { "Classification: Final" }, SectionStoryText<HeaderReference>(accepted, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Classification: Final" }, SectionStoryText<HeaderReference>(accepted, 1, HeaderFooterValues.Default));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareRedlineGivesASectionItsOwnHeaderWhenTheTargetSectionShowsAnEarlierOne() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_header_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Header A");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Header B");
+                document.Save();
+            }
+
+            // The target's second section has no header of its own, so it shows the first section's.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_header_target.docx");
+            CreateSectionHeaderDocument(targetPath, "Header A2");
+            using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
+                target.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().ElementAt(1).Elements<HeaderReference>().Single().Remove();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_header_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal(new[] { "Header A" }, SectionStoryText<HeaderReference>(rejected, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Header B" }, SectionStoryText<HeaderReference>(rejected, 1, HeaderFooterValues.Default));
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Equal(new[] { "Header A2" }, SectionStoryText<HeaderReference>(accepted, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Header A2" }, SectionStoryText<HeaderReference>(accepted, 1, HeaderFooterValues.Default));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        private static void CreateSectionHeaderDocument(string path, string headerText) {
+            using WordDocument document = WordDocument.Create(path);
+            document.AddParagraph("First section body");
+            document.PageSetup.Header!.AddParagraph(headerText);
+            WordSection second = document.AddSection();
+            second.AddParagraph("Second section body");
+            second.PageSetup.Header!.AddParagraph(headerText);
+            document.Save();
+        }
+
+        private void AssertValidRedline(string path) {
+            using WordDocument redline = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            var errors = redline.ValidateDocument();
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        /// <summary>The redline with every revision accepted or rejected by OfficeIMO, read back with the Open XML SDK.</summary>
+        private static WordprocessingDocument OpenResolved(string path, bool accept) {
+            using WordDocument document = WordDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
+            if (accept) document.AcceptRevisions();
+            else document.RejectRevisions();
+            return WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+        }
+
+        private static string[] BodyText(WordprocessingDocument document) =>
+            document.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Select(paragraph => paragraph.InnerText).Where(text => text.Length > 0).ToArray();
+
+        /// <summary>The non-empty paragraph texts of the header or footer a section shows, following inheritance from earlier sections.</summary>
+        private static string[] SectionStoryText<TReference>(WordprocessingDocument document, int sectionIndex, HeaderFooterValues type) where TReference : HeaderFooterReferenceType {
+            MainDocumentPart main = document.MainDocumentPart!;
+            List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();
+            for (int index = sectionIndex; index >= 0; index--) {
+                TReference? reference = sections[index].Elements<TReference>().FirstOrDefault(item => (item.Type?.Value ?? HeaderFooterValues.Default) == type);
+                if (reference?.Id?.Value is string id) {
+                    OpenXmlPartRootElement root = (OpenXmlPartRootElement)main.GetPartById(id).RootElement!;
+                    return root.Descendants<Paragraph>().Select(paragraph => paragraph.InnerText).Where(text => text.Length > 0).ToArray();
+                }
+            }
+
+            return Array.Empty<string>();
+        }
+    }
+}

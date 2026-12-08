@@ -68,6 +68,8 @@ namespace OfficeIMO.Word {
             }
             WordPackageView source = WordPackageView.For(sourceDocument);
             WordPackageView target = WordPackageView.For(document);
+            // Read before any rewrite: which stories the comparison paired, and what the target's headers and footers held.
+            using RedlineStories stories = RedlineStories.Begin(source, target, options);
             // Read before any rewrite, so hyperlinks are numbered as the comparison numbered them.
             List<OfficeXmlNode> sourceHyperlinks = GetRedlineHyperlinks(source);
             List<OfficeXmlNode> targetHyperlinks = GetRedlineHyperlinks(target);
@@ -89,6 +91,7 @@ namespace OfficeIMO.Word {
             ApplyTableFindings(source, target, result, options);
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
+            stories.Write();
 
             document.Save(outputPath,
                 new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
