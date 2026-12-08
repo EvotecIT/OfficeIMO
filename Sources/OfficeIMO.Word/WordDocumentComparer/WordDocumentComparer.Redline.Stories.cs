@@ -78,6 +78,7 @@ namespace OfficeIMO.Word {
             private readonly HashSet<string> _pictureOnlyDeletedParts;
             private readonly HashSet<string> _pictureOnlyInsertedParts;
             private readonly bool _tracksImages;
+            private readonly bool _tracksRunFormatting;
             private readonly HashSet<string> _targetStoryKeys;
             private readonly HashSet<OfficeXmlNode> _copiedSources = new();
             private readonly HashSet<OfficeXmlNode> _rewrittenTargets = new();
@@ -91,6 +92,7 @@ namespace OfficeIMO.Word {
                 _trackedDeletedParts = GetTrackedParts(source, result, options, WordComparisonChangeKind.Deleted, out _pictureOnlyDeletedParts);
                 _trackedInsertedParts = GetTrackedParts(target, result, options, WordComparisonChangeKind.Inserted, out _pictureOnlyInsertedParts);
                 _tracksImages = TracksImages(options);
+                _tracksRunFormatting = options.TrackFormattingFindings && options.CompareRunFormatting && IncludesScope(options, WordComparisonScope.Run);
                 _targetStoryKeys = new HashSet<string>(GetRedlineParagraphEntries(target).Select(entry => entry.PartKey)
                     .Concat(GetRedlineTableEntries(target).Select(entry => entry.PartKey)), StringComparer.Ordinal);
                 foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) {
@@ -270,7 +272,7 @@ namespace OfficeIMO.Word {
                         if (revised && sameSource && HaveSameOriginal(keyedPart, target)) {
                             CopyRunningStory(kind, keyedPart, target);
                         } else if (revised || source != null && (!sameSource || !HaveSameOriginal(keyedPart, target)) &&
-                            _options.TrackFormattingFindings && _options.CompareRunFormatting &&
+                            _tracksRunFormatting &&
                             _targetOriginals.TryGetValue(target, out OfficeXmlNode twinOriginal) &&
                             !HaveSameContent(source.RootNamed(W, kind.RootName), twinOriginal)) {
                             // Same text, other formatting on either side: the twin keeps its own markup, with its own source story
@@ -286,7 +288,7 @@ namespace OfficeIMO.Word {
                         // fit, or when its own source differs from the part in formatting the caller tracks.
                         if (IsWritten(written, source, target)) return true;
                         bool shownRevised = !HaveSameMarkup(target.RootNamed(W, kind.RootName), shownOriginal);
-                        if (shownRevised || _options.TrackFormattingFindings && _options.CompareRunFormatting &&
+                        if (shownRevised || _tracksRunFormatting &&
                             !HaveSameContent(source.RootNamed(W, kind.RootName), shownOriginal)) {
                             AddRunningStory(kind, targetSection, type, source, target);
                             written = (source, target);
@@ -616,9 +618,12 @@ namespace OfficeIMO.Word {
 
             /// <summary>Whether the caller compares and tracks images, so pictures a story pass copies get revisions.</summary>
             private static bool TracksImages(WordComparisonOptions options) =>
-                options.CompareImages && options.TrackFeatureFindings &&
-                (options.IncludedScopes == null || options.IncludedScopes.Count == 0 || options.IncludedScopes.Contains(WordComparisonScope.Image)) &&
-                (options.ExcludedScopes == null || !options.ExcludedScopes.Contains(WordComparisonScope.Image));
+                options.CompareImages && options.TrackFeatureFindings && IncludesScope(options, WordComparisonScope.Image);
+
+            /// <summary>Whether the caller's scope filters keep findings of <paramref name="scope"/>.</summary>
+            private static bool IncludesScope(WordComparisonOptions options, WordComparisonScope scope) =>
+                (options.IncludedScopes == null || options.IncludedScopes.Count == 0 || options.IncludedScopes.Contains(scope)) &&
+                (options.ExcludedScopes == null || !options.ExcludedScopes.Contains(scope));
 
             /// <summary>Whether a run copied as inserted gets a revision: a picture only when the caller tracks images.</summary>
             private bool TracksRun(OfficeXmlNode run) => _tracksImages || !HasPicture(run);

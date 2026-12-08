@@ -1053,6 +1053,43 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineLeavesHeaderFormattingAloneWhenRunsAreOutOfScope() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_twin_formatting_out_of_scope_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Same header");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Same header").Bold = true;
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_twin_formatting_out_of_scope_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Same header");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Same header");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_twin_formatting_out_of_scope_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                RevisionAuthor = "OfficeIMO Tests",
+                RevisionDate = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc),
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Comment }
+            });
+
+            using WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false);
+            foreach (HeaderPart header in output.MainDocumentPart!.HeaderParts) {
+                Assert.Empty(header.Header!.Descendants<InsertedRun>());
+                Assert.Empty(header.Header.Descendants<DeletedRun>());
+            }
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();
