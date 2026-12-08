@@ -1,369 +1,342 @@
-﻿{
-    "Application":  "Microsoft Outlook (classic)",
-    "Version":  "16.0.0.20625",
-    "Build":  "16.0.20625.20142",
-    "TimeZone":  "Central European Standard Time",
-    "PstSha256":  "a9cd6c158a95baedc4b02106a090ad5e5365a1fcd08e74464406407dd8cac2a0",
-    "PlainMsgPrivacy":  "The exact default-store path was replaced with a same-length synthetic path before Outlook readback.",
-    "Messages":  [
-                     {
-                         "File":  "appointment.msg",
-                         "Sha256":  "932c6f72ec7a7d50a90f1f36b04d63249bbd826aadfdc5cfb9218279fcd9e23b",
-                         "Item":  {
-                                      "Subject":  "Workshop calendar",
-                                      "Class":  "IPM.Appointment",
-                                      "Body":  "Review the count sheets. \r\n",
-                                      "Categories":  "",
-                                      "Attachments":  [
-
-                                                      ],
-                                      "Location":  "Birch room",
-                                      "StartUtc":  "2026-08-10T09:00:00Z",
-                                      "EndUtc":  "2026-08-10T10:00:00Z",
-                                      "MeetingStatus":  0
-                                  }
-                     },
-                     {
-                         "File":  "contact.msg",
-                         "Sha256":  "a1801ca0f92aefed40bec6a7a1e1f1056d9a6d7620140672ae565e01551cdfa7",
-                         "Item":  {
-                                      "Subject":  "Jun Klein",
-                                      "Class":  "IPM.Contact",
-                                      "Body":  "Synthetic stock contact.",
-                                      "Categories":  "",
-                                      "Attachments":  [
-
-                                                      ],
-                                      "GivenName":  "Jun",
-                                      "Surname":  "Klein",
-                                      "Email":  "jun.klein@fixtures.invalid",
-                                      "Company":  "Workshop Inventory"
-                                  }
-                     },
-                     {
-                         "File":  "html.msg",
-                         "Sha256":  "ef5406a465452b0636a778fbdeacc0ae9f5ee3091e7c828b8edf2253523d465f",
-                         "Item":  {
-                                      "Subject":  "Workshop inline and attached",
-                                      "Class":  "IPM.Note",
-                                      "Body":  "Workshop stock\r\n\r\n",
-                                      "Categories":  "",
-                                      "Attachments":  [
-                                                          {
-                                                              "Name":  "badge.png",
-                                                              "Method":  1,
-                                                              "Length":  130,
-                                                              "Sha256":  "6ed001fadfcbdcac7e2752bad50c21e9a362f3069fbab1d70ab15002976bd65c",
-                                                              "ContentId":  "workshop-badge@fixtures.invalid"
-                                                          },
-                                                          {
-                                                              "Name":  "badge.png",
-                                                              "Method":  1,
-                                                              "Length":  130,
-                                                              "Sha256":  "6ed001fadfcbdcac7e2752bad50c21e9a362f3069fbab1d70ab15002976bd65c",
-                                                              "ContentId":  ""
-                                                          },
-                                                          {
-                                                              "Name":  "inventory.bin",
-                                                              "Method":  1,
-                                                              "Length":  2097152,
-                                                              "Sha256":  "338f86ef6fa0b8112f9e0ae593a04d546ccc124e47846ad86f0e529d0105895a",
-                                                              "ContentId":  ""
-                                                          }
-                                                      ],
-                                      "BodyFormat":  2,
-                                      "HasHtml":  true,
-                                      "FlagStatus":  0,
-                                      "FlagRequest":  "",
-                                      "UnRead":  true
-                                  }
-                     },
-                     {
-                         "File":  "meeting-request.msg",
-                         "Sha256":  "a6a1fa6b7c86f1a546e536d552f12e7bb1670c6b8a43c3414077dd9f2081d0be",
-                         "Item":  {
-                                      "Subject":  "Workshop meeting request",
-                                      "Class":  "IPM.Schedule.Meeting.Request",
-                                      "Body":  "Please review the count sheets. \r\n",
-                                      "Categories":  "",
-                                      "Attachments":  [
-
-                                                      ]
-                                  }
-                     },
-                     {
-                         "File":  "nested.msg",
-                         "Sha256":  "b11e5d8ebf129cf8961cf0f8a8f9c1b1df7132d671857863ec67da9265acff4a",
-                         "Item":  {
-                                      "Subject":  "Workshop nested 0",
-                                      "Class":  "IPM.Note",
-                                      "Body":  "Nested level 0",
-                                      "Categories":  "",
-                                      "Attachments":  [
-                                                          {
-                                                              "Name":  "Workshop nested 1.msg",
-                                                              "Method":  5,
-                                                              "DisplayName":  "Workshop nested 1",
-                                                              "ExportSha256":  "eace6ebca57f1a5466cc355b257d40e419c8c5438570b01da96d18aa22be985e"
-                                                          }
-                                                      ],
-                                      "BodyFormat":  1,
-                                      "FlagStatus":  0,
-                                      "FlagRequest":  "",
-                                      "UnRead":  true
-                                  }
-                     },
-                     {
-                         "File":  "plain.msg",
-                         "Sha256":  "a226dc7a8f75f86487ed004442151277c38beb172595a0bd4e63e239ff031c3a",
-                         "Item":  {
-                                      "Subject":  "Stock Łódź 林",
-                                      "Class":  "IPM.Note",
-                                      "Body":  "Birch and maple were counted.\r\nVerify the totals.",
-                                      "Categories":  "Workshop; Inventory",
-                                      "Attachments":  [
-
-                                                      ],
-                                      "BodyFormat":  1,
-                                      "FlagStatus":  2,
-                                      "FlagRequest":  "Verify stock",
-                                      "UnRead":  true
-                                  }
-                     },
-                     {
-                         "File":  "rtf.msg",
-                         "Sha256":  "a63a52a76f99f83d376cd2bfe7aaff8f936c2085dd817264b666bf0d43a25279",
-                         "Item":  {
-                                      "Subject":  "Workshop rich text",
-                                      "Class":  "IPM.Note",
-                                      "Body":  "Workshop count\r\n\r\nCheck the shelves.\r\n",
-                                      "Categories":  "",
-                                      "Attachments":  [
-
-                                                      ],
-                                      "BodyFormat":  3,
-                                      "HasRtfBold":  true,
-                                      "FlagStatus":  0,
-                                      "FlagRequest":  "",
-                                      "UnRead":  true
-                                  }
-                     },
-                     {
-                         "File":  "task.msg",
-                         "Sha256":  "51bf57831f326bfcf6898ab142ad1cba775c407ab12c92d2a6cc520e6b777746",
-                         "Item":  {
-                                      "Subject":  "Workshop review task",
-                                      "Class":  "IPM.Task",
-                                      "Body":  "Check the maple tally.",
-                                      "Categories":  "",
-                                      "Attachments":  [
-
-                                                      ],
-                                      "PercentComplete":  40,
-                                      "Status":  1,
-                                      "Due":  "2026-08-12"
-                                  }
-                     }
-                 ],
-    "Folders":  [
-                    {
-                        "Name":  "Workshop Messages",
-                        "Items":  [
-                                      {
-                                          "Subject":  "Stock Łódź 林",
-                                          "Class":  "IPM.Note",
-                                          "Body":  "Birch and maple were counted.\r\nVerify the totals.",
-                                          "Categories":  "Workshop; Inventory",
-                                          "Attachments":  [
-
-                                                          ],
-                                          "BodyFormat":  1,
-                                          "FlagStatus":  2,
-                                          "FlagRequest":  "Verify stock",
-                                          "UnRead":  true
-                                      },
-                                      {
-                                          "Subject":  "Workshop inline and attached",
-                                          "Class":  "IPM.Note",
-                                          "Body":  "Workshop stock\r\n\r\n",
-                                          "Categories":  "",
-                                          "Attachments":  [
-                                                              {
-                                                                  "Name":  "badge.png",
-                                                                  "Method":  1,
-                                                                  "Length":  130,
-                                                                  "Sha256":  "6ed001fadfcbdcac7e2752bad50c21e9a362f3069fbab1d70ab15002976bd65c",
-                                                                  "ContentId":  "workshop-badge@fixtures.invalid"
-                                                              },
-                                                              {
-                                                                  "Name":  "badge.png",
-                                                                  "Method":  1,
-                                                                  "Length":  130,
-                                                                  "Sha256":  "6ed001fadfcbdcac7e2752bad50c21e9a362f3069fbab1d70ab15002976bd65c",
-                                                                  "ContentId":  ""
-                                                              },
-                                                              {
-                                                                  "Name":  "inventory.bin",
-                                                                  "Method":  1,
-                                                                  "Length":  2097152,
-                                                                  "Sha256":  "338f86ef6fa0b8112f9e0ae593a04d546ccc124e47846ad86f0e529d0105895a",
-                                                                  "ContentId":  ""
-                                                              }
-                                                          ],
-                                          "BodyFormat":  2,
-                                          "HasHtml":  true,
-                                          "FlagStatus":  0,
-                                          "FlagRequest":  "",
-                                          "UnRead":  true
-                                      },
-                                      {
-                                          "Subject":  "Workshop rich text",
-                                          "Class":  "IPM.Note",
-                                          "Body":  "Workshop count\r\n\r\nCheck the shelves.\r\n",
-                                          "Categories":  "",
-                                          "Attachments":  [
-
-                                                          ],
-                                          "BodyFormat":  3,
-                                          "HasRtfBold":  true,
-                                          "FlagStatus":  0,
-                                          "FlagRequest":  "",
-                                          "UnRead":  true
-                                      },
-                                      {
-                                          "Subject":  "Workshop nested 3",
-                                          "Class":  "IPM.Note",
-                                          "Body":  "Nested level 3",
-                                          "Categories":  "",
-                                          "Attachments":  [
-
-                                                          ],
-                                          "BodyFormat":  1,
-                                          "FlagStatus":  0,
-                                          "FlagRequest":  "",
-                                          "UnRead":  false
-                                      },
-                                      {
-                                          "Subject":  "Workshop nested 2",
-                                          "Class":  "IPM.Note",
-                                          "Body":  "Nested level 2",
-                                          "Categories":  "",
-                                          "Attachments":  [
-                                                              {
-                                                                  "Name":  "Workshop nested 3.msg",
-                                                                  "Method":  5,
-                                                                  "DisplayName":  "Workshop nested 3",
-                                                                  "ExportSha256":  "d646a1d5f6b33671bca1e5623d89ab2c003391f32c8ed1eadc90c63066f28e85"
-                                                              }
-                                                          ],
-                                          "BodyFormat":  1,
-                                          "FlagStatus":  0,
-                                          "FlagRequest":  "",
-                                          "UnRead":  false
-                                      },
-                                      {
-                                          "Subject":  "Workshop nested 1",
-                                          "Class":  "IPM.Note",
-                                          "Body":  "Nested level 1",
-                                          "Categories":  "",
-                                          "Attachments":  [
-                                                              {
-                                                                  "Name":  "Workshop nested 2.msg",
-                                                                  "Method":  5,
-                                                                  "DisplayName":  "Workshop nested 2",
-                                                                  "ExportSha256":  "51fe04e441837dc33e6752d849dda54a9eaff47ab6ea0e973dee8af3e672ca5e"
-                                                              }
-                                                          ],
-                                          "BodyFormat":  1,
-                                          "FlagStatus":  0,
-                                          "FlagRequest":  "",
-                                          "UnRead":  false
-                                      },
-                                      {
-                                          "Subject":  "Workshop nested 0",
-                                          "Class":  "IPM.Note",
-                                          "Body":  "Nested level 0",
-                                          "Categories":  "",
-                                          "Attachments":  [
-                                                              {
-                                                                  "Name":  "Workshop nested 1.msg",
-                                                                  "Method":  5,
-                                                                  "DisplayName":  "Workshop nested 1",
-                                                                  "ExportSha256":  "b58b40be7e097f10ecfd56e459c792e30017d34d791f840ad924162276074b38"
-                                                              }
-                                                          ],
-                                          "BodyFormat":  1,
-                                          "FlagStatus":  0,
-                                          "FlagRequest":  "",
-                                          "UnRead":  true
-                                      },
-                                      {
-                                          "Subject":  "Workshop meeting request",
-                                          "Class":  "IPM.Schedule.Meeting.Request",
-                                          "Body":  "Please review the count sheets. \r\n",
-                                          "Categories":  "",
-                                          "Attachments":  [
-
-                                                          ]
-                                      }
-                                  ]
-                    },
-                    {
-                        "Name":  "Workshop Calendar",
-                        "Items":  [
-                                      {
-                                          "Subject":  "Workshop calendar",
-                                          "Class":  "IPM.Appointment",
-                                          "Body":  "Review the count sheets. \r\n",
-                                          "Categories":  "",
-                                          "Attachments":  [
-
-                                                          ],
-                                          "Location":  "Birch room",
-                                          "StartUtc":  "2026-08-10T09:00:00Z",
-                                          "EndUtc":  "2026-08-10T10:00:00Z",
-                                          "MeetingStatus":  0
-                                      }
-                                  ]
-                    },
-                    {
-                        "Name":  "Workshop Contacts",
-                        "Items":  [
-                                      {
-                                          "Subject":  "Jun Klein",
-                                          "Class":  "IPM.Contact",
-                                          "Body":  "Synthetic stock contact.",
-                                          "Categories":  "",
-                                          "Attachments":  [
-
-                                                          ],
-                                          "GivenName":  "Jun",
-                                          "Surname":  "Klein",
-                                          "Email":  "jun.klein@fixtures.invalid",
-                                          "Company":  "Workshop Inventory"
-                                      }
-                                  ]
-                    },
-                    {
-                        "Name":  "Workshop Tasks",
-                        "Items":  [
-                                      {
-                                          "Subject":  "Workshop review task",
-                                          "Class":  "IPM.Task",
-                                          "Body":  "Check the maple tally.",
-                                          "Categories":  "",
-                                          "Attachments":  [
-
-                                                          ],
-                                          "PercentComplete":  40,
-                                          "Status":  1,
-                                          "Due":  "2026-08-12"
-                                      }
-                                  ]
-                    }
-                ],
-    "Gaps":  [
-                 "S/MIME signing requires a signing certificate and private key.",
-                 "S/MIME encryption requires recipient certificates."
-             ]
+{
+  "Application": "Microsoft Outlook (classic)",
+  "Version": "16.0.0.20625",
+  "Build": "16.0.20625.20174",
+  "TimeZone": "Central European Standard Time",
+  "PstSha256": "32cfef0e0ecff51aa079fbb2b8e0c68f6bffee5b2cd101b30c696637d0d028a6",
+  "Messages": [
+    {
+      "File": "appointment.msg",
+      "Sha256": "d3492f094ff4e9a4e311d603b9840f8dadc270446e7c07c936cb473723c6d6ea",
+      "Item": {
+        "Subject": "Workshop calendar",
+        "Class": "IPM.Appointment",
+        "Body": "Review the count sheets. \r\n",
+        "Categories": "",
+        "Attachments": [],
+        "Location": "Birch room",
+        "StartUtc": "2026-08-10T09:00:00Z",
+        "EndUtc": "2026-08-10T10:00:00Z",
+        "MeetingStatus": 0
+      }
+    },
+    {
+      "File": "contact.msg",
+      "Sha256": "af25b8f911f8e80f9f4b6dc554727dad2da5eaaa7d229270d0ccee4e08952514",
+      "Item": {
+        "Subject": "Jun Klein",
+        "Class": "IPM.Contact",
+        "Body": "Synthetic stock contact.",
+        "Categories": "",
+        "Attachments": [],
+        "GivenName": "Jun",
+        "Surname": "Klein",
+        "Email": "jun.klein@fixtures.invalid",
+        "Company": "Workshop Inventory"
+      }
+    },
+    {
+      "File": "html.msg",
+      "Sha256": "fe3863fce5e8954ca57064c014f0fb39540a62d4492221fa9986d6aeb7cab79a",
+      "Item": {
+        "Subject": "Workshop inline and attached",
+        "Class": "IPM.Note",
+        "Body": "Workshop stock\r\n\r\n",
+        "Categories": "",
+        "Attachments": [
+          {
+            "Name": "badge.png",
+            "Method": 1,
+            "Length": 130,
+            "Sha256": "6ed001fadfcbdcac7e2752bad50c21e9a362f3069fbab1d70ab15002976bd65c",
+            "ContentId": "workshop-badge@fixtures.invalid"
+          },
+          {
+            "Name": "badge.png",
+            "Method": 1,
+            "Length": 130,
+            "Sha256": "6ed001fadfcbdcac7e2752bad50c21e9a362f3069fbab1d70ab15002976bd65c",
+            "ContentId": ""
+          },
+          {
+            "Name": "inventory.bin",
+            "Method": 1,
+            "Length": 2097152,
+            "Sha256": "338f86ef6fa0b8112f9e0ae593a04d546ccc124e47846ad86f0e529d0105895a",
+            "ContentId": ""
+          }
+        ],
+        "BodyFormat": 2,
+        "HasHtml": true,
+        "FlagStatus": 0,
+        "FlagRequest": "",
+        "UnRead": true
+      }
+    },
+    {
+      "File": "meeting-request.msg",
+      "Sha256": "c8f9658a522aaf071369bfba04d1eed670367ce7a77e8bd1c95a181e689c55cc",
+      "Item": {
+        "Subject": "Workshop meeting request",
+        "Class": "IPM.Schedule.Meeting.Request",
+        "Body": "Please review the count sheets. \r\n",
+        "Categories": "",
+        "Attachments": []
+      }
+    },
+    {
+      "File": "nested.msg",
+      "Sha256": "fbf8055cbf6fb7b1f88beaccada41749640ffb8a1b0ad90e0b46b06e6cd06032",
+      "Item": {
+        "Subject": "Workshop nested 0",
+        "Class": "IPM.Note",
+        "Body": "Nested level 0",
+        "Categories": "",
+        "Attachments": [
+          {
+            "Name": "Workshop nested 1.msg",
+            "Method": 5,
+            "DisplayName": "Workshop nested 1",
+            "ExportSha256": "16b8766228f7cba0b685e53cc60b723d828f2b312f3d75f3b98c1b1b61601398"
+          }
+        ],
+        "BodyFormat": 1,
+        "FlagStatus": 0,
+        "FlagRequest": "",
+        "UnRead": true
+      }
+    },
+    {
+      "File": "plain.msg",
+      "Sha256": "ac871df18c7663ba691833182fac221b67c430dd2aeca8de8611cfba982f58a5",
+      "Item": {
+        "Subject": "Stock Łódź 林",
+        "Class": "IPM.Note",
+        "Body": "Birch and maple were counted.\r\nVerify the totals.",
+        "Categories": "Workshop; Inventory",
+        "Attachments": [],
+        "BodyFormat": 1,
+        "FlagStatus": 2,
+        "FlagRequest": "Verify stock",
+        "UnRead": true
+      }
+    },
+    {
+      "File": "rtf.msg",
+      "Sha256": "f47a209483f0c8383bc222ea59a8b665e349883834f65781363b163a3a106fe4",
+      "Item": {
+        "Subject": "Workshop rich text",
+        "Class": "IPM.Note",
+        "Body": "Workshop count\r\n\r\nCheck the shelves.\r\n",
+        "Categories": "",
+        "Attachments": [],
+        "BodyFormat": 3,
+        "HasRtfBold": true,
+        "FlagStatus": 0,
+        "FlagRequest": "",
+        "UnRead": true
+      }
+    },
+    {
+      "File": "task.msg",
+      "Sha256": "178e0dd3749be82ff645628ac40329fdb3767692c8f51e95a3086d74f114a551",
+      "Item": {
+        "Subject": "Workshop review task",
+        "Class": "IPM.Task",
+        "Body": "Check the maple tally.",
+        "Categories": "",
+        "Attachments": [],
+        "PercentComplete": 40,
+        "Status": 1,
+        "Due": "2026-08-12"
+      }
+    }
+  ],
+  "Folders": [
+    {
+      "Name": "Workshop Messages",
+      "Items": [
+        {
+          "Subject": "Stock Łódź 林",
+          "Class": "IPM.Note",
+          "Body": "Birch and maple were counted.\r\nVerify the totals.",
+          "Categories": "Workshop; Inventory",
+          "Attachments": [],
+          "BodyFormat": 1,
+          "FlagStatus": 2,
+          "FlagRequest": "Verify stock",
+          "UnRead": true
+        },
+        {
+          "Subject": "Workshop inline and attached",
+          "Class": "IPM.Note",
+          "Body": "Workshop stock\r\n\r\n",
+          "Categories": "",
+          "Attachments": [
+            {
+              "Name": "badge.png",
+              "Method": 1,
+              "Length": 130,
+              "Sha256": "6ed001fadfcbdcac7e2752bad50c21e9a362f3069fbab1d70ab15002976bd65c",
+              "ContentId": "workshop-badge@fixtures.invalid"
+            },
+            {
+              "Name": "badge.png",
+              "Method": 1,
+              "Length": 130,
+              "Sha256": "6ed001fadfcbdcac7e2752bad50c21e9a362f3069fbab1d70ab15002976bd65c",
+              "ContentId": ""
+            },
+            {
+              "Name": "inventory.bin",
+              "Method": 1,
+              "Length": 2097152,
+              "Sha256": "338f86ef6fa0b8112f9e0ae593a04d546ccc124e47846ad86f0e529d0105895a",
+              "ContentId": ""
+            }
+          ],
+          "BodyFormat": 2,
+          "HasHtml": true,
+          "FlagStatus": 0,
+          "FlagRequest": "",
+          "UnRead": true
+        },
+        {
+          "Subject": "Workshop rich text",
+          "Class": "IPM.Note",
+          "Body": "Workshop count\r\n\r\nCheck the shelves.\r\n",
+          "Categories": "",
+          "Attachments": [],
+          "BodyFormat": 3,
+          "HasRtfBold": true,
+          "FlagStatus": 0,
+          "FlagRequest": "",
+          "UnRead": true
+        },
+        {
+          "Subject": "Workshop nested 3",
+          "Class": "IPM.Note",
+          "Body": "Nested level 3",
+          "Categories": "",
+          "Attachments": [],
+          "BodyFormat": 1,
+          "FlagStatus": 0,
+          "FlagRequest": "",
+          "UnRead": false
+        },
+        {
+          "Subject": "Workshop nested 2",
+          "Class": "IPM.Note",
+          "Body": "Nested level 2",
+          "Categories": "",
+          "Attachments": [
+            {
+              "Name": "Workshop nested 3.msg",
+              "Method": 5,
+              "DisplayName": "Workshop nested 3",
+              "ExportSha256": "f769009d1bf866fd8a7d19588d701a8031df976feb65826a919360e95865d330"
+            }
+          ],
+          "BodyFormat": 1,
+          "FlagStatus": 0,
+          "FlagRequest": "",
+          "UnRead": false
+        },
+        {
+          "Subject": "Workshop nested 1",
+          "Class": "IPM.Note",
+          "Body": "Nested level 1",
+          "Categories": "",
+          "Attachments": [
+            {
+              "Name": "Workshop nested 2.msg",
+              "Method": 5,
+              "DisplayName": "Workshop nested 2",
+              "ExportSha256": "86fede946ff80bf89ca1281629360e834e28647c3c4a7af3db690c09faaabee2"
+            }
+          ],
+          "BodyFormat": 1,
+          "FlagStatus": 0,
+          "FlagRequest": "",
+          "UnRead": false
+        },
+        {
+          "Subject": "Workshop nested 0",
+          "Class": "IPM.Note",
+          "Body": "Nested level 0",
+          "Categories": "",
+          "Attachments": [
+            {
+              "Name": "Workshop nested 1.msg",
+              "Method": 5,
+              "DisplayName": "Workshop nested 1",
+              "ExportSha256": "08529e5c4cfd3ea8728a04f08d65ea144234e4959ed766ef48ca7a683ffa4799"
+            }
+          ],
+          "BodyFormat": 1,
+          "FlagStatus": 0,
+          "FlagRequest": "",
+          "UnRead": true
+        },
+        {
+          "Subject": "Workshop meeting request",
+          "Class": "IPM.Schedule.Meeting.Request",
+          "Body": "Please review the count sheets. \r\n",
+          "Categories": "",
+          "Attachments": []
+        }
+      ]
+    },
+    {
+      "Name": "Workshop Calendar",
+      "Items": [
+        {
+          "Subject": "Workshop calendar",
+          "Class": "IPM.Appointment",
+          "Body": "Review the count sheets. \r\n",
+          "Categories": "",
+          "Attachments": [],
+          "Location": "Birch room",
+          "StartUtc": "2026-08-10T09:00:00Z",
+          "EndUtc": "2026-08-10T10:00:00Z",
+          "MeetingStatus": 0
+        }
+      ]
+    },
+    {
+      "Name": "Workshop Contacts",
+      "Items": [
+        {
+          "Subject": "Jun Klein",
+          "Class": "IPM.Contact",
+          "Body": "Synthetic stock contact.",
+          "Categories": "",
+          "Attachments": [],
+          "GivenName": "Jun",
+          "Surname": "Klein",
+          "Email": "jun.klein@fixtures.invalid",
+          "Company": "Workshop Inventory"
+        }
+      ]
+    },
+    {
+      "Name": "Workshop Tasks",
+      "Items": [
+        {
+          "Subject": "Workshop review task",
+          "Class": "IPM.Task",
+          "Body": "Check the maple tally.",
+          "Categories": "",
+          "Attachments": [],
+          "PercentComplete": 40,
+          "Status": 1,
+          "Due": "2026-08-12"
+        }
+      ]
+    }
+  ],
+  "Gaps": [
+    "S/MIME signing requires a signing certificate and private key.",
+    "S/MIME encryption requires recipient certificates."
+  ]
 }
