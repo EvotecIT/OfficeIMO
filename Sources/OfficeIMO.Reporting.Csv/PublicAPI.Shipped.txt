@@ -1,1 +1,4 @@
 #nullable enable
+OfficeIMO.Reporting.Csv.ReportCsvExtensions
+static OfficeIMO.Reporting.Csv.ReportCsvExtensions.SaveAsCsv(this OfficeIMO.Reporting.ReportResult! report, string! datasetName, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Csv.ReportCsvExtensions.SaveAsCsv(this OfficeIMO.Reporting.ReportResult! report, string! datasetName, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
