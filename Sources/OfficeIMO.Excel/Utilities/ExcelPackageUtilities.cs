@@ -108,9 +108,13 @@ namespace OfficeIMO.Excel.Utilities {
 
             XDocument document;
             try {
-                document = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
-            } catch {
-                document = XDocument.Parse(xml, LoadOptions.None);
+                try {
+                    document = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
+                } catch {
+                    document = XDocument.Parse(xml, LoadOptions.None);
+                }
+            } catch (Exception ex) when (ExcelPackagePartFailure.Record(ex, "/" + ContentTypesEntry)) {
+                throw;
             }
 
             var root = document.Root;
