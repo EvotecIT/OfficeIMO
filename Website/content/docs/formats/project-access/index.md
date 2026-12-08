@@ -23,9 +23,9 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Project` | [Reference](/api/project/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Access` | [Reference](/api/access/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Epub` | [Reference](/api/epub/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | EPUB |
+| `OfficeIMO.Project` | [OfficeIMO.Project API](/api/project/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Access` | [OfficeIMO.Access API](/api/access/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Epub` | [OfficeIMO.Epub API](/api/epub/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | EPUB |
 
 Start with these types: [`ProjectDocument`](/api/project/officeimo-project-projectdocument/), [`AccessDocument`](/api/access/officeimo-access-accessdocument/), [`EpubDocument`](/api/epub/officeimo-epub-epubdocument/).
 

@@ -35,8 +35,8 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Visio` | [Reference](/api/visio/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Binary Visio, Binary Visio stencil, Binary Visio template, JPEG, PNG, SVG, TIFF, Visio, Visio Open XML, VSDX, VSSX, VSTX, WebP |
-| `OfficeIMO.Visio.Pdf` | [Reference](/api/visio-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Binary Visio, PDF, Visio |
+| `OfficeIMO.Visio` | [OfficeIMO.Visio API](/api/visio/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Binary Visio, Binary Visio stencil, Binary Visio template, JPEG, PNG, SVG, TIFF, Visio, Visio Open XML, VSDX, VSSX, VSTX, WebP |
+| `OfficeIMO.Visio.Pdf` | [OfficeIMO.Visio.Pdf API](/api/visio-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Binary Visio, PDF, Visio |
 
 Start with these types: [`VisioDocument`](/api/visio/officeimo-visio-visiodocument/).
 

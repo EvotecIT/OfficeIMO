@@ -41,10 +41,10 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.PowerPoint` | [Reference](/api/powerpoint/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HEIC, JPEG, PNG, PowerPoint, PowerPoint Open XML, PPT, PPTX, SVG, TIFF, WebP |
-| `OfficeIMO.PowerPoint.Pdf` | [Reference](/api/power-point-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, PPT, PPTX |
-| `OfficeIMO.PowerPoint.Html` | [Reference](/api/power-point-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, PPTX |
-| `OfficeIMO.PowerPoint.OpenDocument` | [Reference](/api/power-point-open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | JPEG, ODP, PNG, PPTX, SVG, TIFF, WebP |
+| `OfficeIMO.PowerPoint` | [OfficeIMO.PowerPoint API](/api/powerpoint/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HEIC, JPEG, PNG, PowerPoint, PowerPoint Open XML, PPT, PPTX, SVG, TIFF, WebP |
+| `OfficeIMO.PowerPoint.Pdf` | [OfficeIMO.PowerPoint.Pdf API](/api/power-point-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, PPT, PPTX |
+| `OfficeIMO.PowerPoint.Html` | [OfficeIMO.PowerPoint.Html API](/api/power-point-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, PPTX |
+| `OfficeIMO.PowerPoint.OpenDocument` | [OfficeIMO.PowerPoint.OpenDocument API](/api/power-point-open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | JPEG, ODP, PNG, PPTX, SVG, TIFF, WebP |
 
 Start with these types: [`PowerPointDocument`](/api/powerpoint/officeimo-powerpoint-powerpointdocument/), [`PowerPointSlide`](/api/powerpoint/officeimo-powerpoint-powerpointslide/).
 

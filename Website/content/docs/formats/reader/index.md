@@ -27,10 +27,10 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Reader.All` | [Reference](/api/reader-all/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Reader.Core` | [Reference](/api/reader/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Reader.Ocr` | [Reference](/api/reader-ocr/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Ocr` | [Reference](/api/ocr/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Reader.All` | [OfficeIMO.Reader.All API](/api/reader-all/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Reader.Core` | [OfficeIMO.Reader.Core API](/api/reader/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Reader.Ocr` | [OfficeIMO.Reader.Ocr API](/api/reader-ocr/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Ocr` | [OfficeIMO.Ocr API](/api/ocr/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 
 Start with these types: [`OfficeDocumentReader`](/api/reader/officeimo-reader-officedocumentreader/), [`OfficeDocumentReaderBuilder`](/api/reader/officeimo-reader-officedocumentreaderbuilder/).
 

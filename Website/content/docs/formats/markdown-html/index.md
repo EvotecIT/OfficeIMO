@@ -39,12 +39,12 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Markdown` | [Reference](/api/markdown/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, Markdown |
-| `OfficeIMO.Markdown.Html` | [Reference](/api/markdown-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, Markdown |
-| `OfficeIMO.Markdown.Pdf` | [Reference](/api/markdown-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Markdown, PDF |
-| `OfficeIMO.Html` | [Reference](/api/html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML |
-| `OfficeIMO.Html.Pdf` | [Reference](/api/html-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, JPEG, PDF, PNG, SVG, TIFF, WebP |
-| `OfficeIMO.Mhtml` | [Reference](/api/mhtml/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Markdown` | [OfficeIMO.Markdown API](/api/markdown/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, Markdown |
+| `OfficeIMO.Markdown.Html` | [OfficeIMO.Markdown.Html API](/api/markdown-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, Markdown |
+| `OfficeIMO.Markdown.Pdf` | [OfficeIMO.Markdown.Pdf API](/api/markdown-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Markdown, PDF |
+| `OfficeIMO.Html` | [OfficeIMO.Html API](/api/html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML |
+| `OfficeIMO.Html.Pdf` | [OfficeIMO.Html.Pdf API](/api/html-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, JPEG, PDF, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.Mhtml` | [OfficeIMO.Mhtml API](/api/mhtml/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 
 Start with these types: [`MarkdownDocument`](/api/markdown/officeimo-markdown-markdowndocument/).
 

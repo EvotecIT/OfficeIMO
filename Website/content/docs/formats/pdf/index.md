@@ -64,12 +64,12 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Pdf` | [Reference](/api/pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HEIC, JPEG, Markdown, PDF, PNG, SVG, TIFF, WebP |
-| `OfficeIMO.Pdf.Ocr` | [Reference](/api/pdf-ocr/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Pdf.Word` | [Reference](/api/pdf-word/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, PDF |
-| `OfficeIMO.Pdf.Excel` | [Reference](/api/pdf-excel/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, XLSX |
-| `OfficeIMO.Pdf.PowerPoint` | [Reference](/api/pdf-power-point/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, PPTX |
-| `OfficeIMO.Workflows` | [Reference](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, Project, RTF, SVG, TIFF, Web article list, WebP |
+| `OfficeIMO.Pdf` | [OfficeIMO.Pdf API](/api/pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HEIC, JPEG, Markdown, PDF, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.Pdf.Ocr` | [OfficeIMO.Pdf.Ocr API](/api/pdf-ocr/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Pdf.Word` | [OfficeIMO.Pdf.Word API](/api/pdf-word/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, PDF |
+| `OfficeIMO.Pdf.Excel` | [OfficeIMO.Pdf.Excel API](/api/pdf-excel/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, XLSX |
+| `OfficeIMO.Pdf.PowerPoint` | [OfficeIMO.Pdf.PowerPoint API](/api/pdf-power-point/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, PPTX |
+| `OfficeIMO.Workflows` | [OfficeIMO.Workflows API](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, Project, RTF, SVG, TIFF, Web article list, WebP |
 
 Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`PdfDocumentBuilder`](/api/pdf/officeimo-pdf-pdfdocumentbuilder/), [`PdfPrintJob`](/api/workflows/officeimo-workflows-pdfprintjob/), [`PdfPrinterService`](/api/workflows/officeimo-workflows-pdfprinterservice/).
 

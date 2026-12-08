@@ -48,11 +48,11 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Excel` | [Reference](/api/excel/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Excel, Excel workbook package, HEIC, JPEG, PNG, SVG, TIFF, WebP, XLS, XLSX |
-| `OfficeIMO.Excel.Pdf` | [Reference](/api/excel-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, XLS, XLSB, XLSX |
-| `OfficeIMO.Excel.Html` | [Reference](/api/excel-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, XLSX |
-| `OfficeIMO.Excel.Csv` | [Reference](/api/excel-csv/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | CSV, XLSX |
-| `OfficeIMO.Excel.OpenDocument` | [Reference](/api/excel-open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | JPEG, ODS, PNG, SVG, TIFF, WebP, XLSX |
+| `OfficeIMO.Excel` | [OfficeIMO.Excel API](/api/excel/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Excel, Excel workbook package, HEIC, JPEG, PNG, SVG, TIFF, WebP, XLS, XLSX |
+| `OfficeIMO.Excel.Pdf` | [OfficeIMO.Excel.Pdf API](/api/excel-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, XLS, XLSB, XLSX |
+| `OfficeIMO.Excel.Html` | [OfficeIMO.Excel.Html API](/api/excel-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, XLSX |
+| `OfficeIMO.Excel.Csv` | [OfficeIMO.Excel.Csv API](/api/excel-csv/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | CSV, XLSX |
+| `OfficeIMO.Excel.OpenDocument` | [OfficeIMO.Excel.OpenDocument API](/api/excel-open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | JPEG, ODS, PNG, SVG, TIFF, WebP, XLSX |
 
 Start with these types: [`ExcelDocument`](/api/excel/officeimo-excel-exceldocument/), [`ExcelSheet`](/api/excel/officeimo-excel-excelsheet/), [`ExcelTable`](/api/excel/officeimo-excel-exceltable/), [`ExcelRange`](/api/excel/officeimo-excel-excelrange/).
 

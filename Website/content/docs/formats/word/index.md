@@ -53,12 +53,12 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Word` | [Reference](/api/word/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOC, DOCX, HEIC, Word, Word Open XML |
-| `OfficeIMO.Word.Pdf` | [Reference](/api/word-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, JPEG, PDF, PNG, SVG, TIFF, WebP |
-| `OfficeIMO.Word.Html` | [Reference](/api/word-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, HTML |
-| `OfficeIMO.Word.Markdown` | [Reference](/api/word-markdown/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, Markdown |
-| `OfficeIMO.Word.Rtf` | [Reference](/api/word-rtf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, RTF |
-| `OfficeIMO.Word.OpenDocument` | [Reference](/api/word-open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, JPEG, ODT, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.Word` | [OfficeIMO.Word API](/api/word/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOC, DOCX, HEIC, Word, Word Open XML |
+| `OfficeIMO.Word.Pdf` | [OfficeIMO.Word.Pdf API](/api/word-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, JPEG, PDF, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.Word.Html` | [OfficeIMO.Word.Html API](/api/word-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, HTML |
+| `OfficeIMO.Word.Markdown` | [OfficeIMO.Word.Markdown API](/api/word-markdown/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, Markdown |
+| `OfficeIMO.Word.Rtf` | [OfficeIMO.Word.Rtf API](/api/word-rtf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, RTF |
+| `OfficeIMO.Word.OpenDocument` | [OfficeIMO.Word.OpenDocument API](/api/word-open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, JPEG, ODT, PNG, SVG, TIFF, WebP |
 
 Start with these types: [`WordDocument`](/api/word/officeimo-word-worddocument/), [`WordParagraph`](/api/word/officeimo-word-wordparagraph/), [`WordTable`](/api/word/officeimo-word-wordtable/), [`WordSection`](/api/word/officeimo-word-wordsection/), [`WordTemplate`](/api/word/officeimo-word-wordtemplate/), [`WordDocumentComparer`](/api/word/officeimo-word-worddocumentcomparer/).
 

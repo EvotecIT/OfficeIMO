@@ -25,8 +25,8 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Archives` | [Reference](/api/archives/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Reader.Archives` | [Reference](/api/reader-zip/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Archives` | [OfficeIMO.Archives API](/api/archives/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Reader.Archives` | [OfficeIMO.Reader.Archives API](/api/reader-zip/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 
 Start with these types: [`ArchiveInspector`](/api/archives/officeimo-archives-archiveinspector/), [`ArchiveExtractor`](/api/archives/officeimo-archives-archiveextractor/), [`ZipArchiveWriter`](/api/archives/officeimo-archives-ziparchivewriter/), [`TarArchiveWriter`](/api/archives/officeimo-archives-tararchivewriter/).
 

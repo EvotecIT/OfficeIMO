@@ -20,9 +20,9 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Csv` | [Reference](/api/csv/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | CSV |
-| `OfficeIMO.Yaml` | [Reference](/api/yaml/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Toml` | [Reference](/api/toml/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Csv` | [OfficeIMO.Csv API](/api/csv/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | CSV |
+| `OfficeIMO.Yaml` | [OfficeIMO.Yaml API](/api/yaml/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Toml` | [OfficeIMO.Toml API](/api/toml/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 
 ## PowerShell cmdlets
 

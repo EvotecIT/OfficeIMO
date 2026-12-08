@@ -30,10 +30,10 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.OpenDocument` | [Reference](/api/open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | JPEG, OpenDocument, PNG, SVG, TIFF, WebP |
-| `OfficeIMO.Rtf` | [Reference](/api/rtf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | RTF |
-| `OfficeIMO.OneNote` | [Reference](/api/onenote/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | JPEG, ONE, OneNote, PNG, SVG, TIFF, WebP |
-| `OfficeIMO.IWork` | [Reference](/api/iwork/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.OpenDocument` | [OfficeIMO.OpenDocument API](/api/open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | JPEG, OpenDocument, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.Rtf` | [OfficeIMO.Rtf API](/api/rtf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | RTF |
+| `OfficeIMO.OneNote` | [OfficeIMO.OneNote API](/api/onenote/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | JPEG, ONE, OneNote, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.IWork` | [OfficeIMO.IWork API](/api/iwork/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 
 ## PowerShell cmdlets
 

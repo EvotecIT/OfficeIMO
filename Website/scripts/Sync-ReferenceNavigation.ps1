@@ -442,7 +442,7 @@ $formatIndex.Add('| --- | ---: | --- | --- |')
 foreach ($format in $navigation.formats) {
     $context = "Format '$($format.id)'"
     $commands = @($format.commandFamilies | ForEach-Object { $families[$_].groups } | ForEach-Object { $_.commands })
-    $formatIndex.Add("| [$($format.title)](/docs/formats/$($format.id)/) | $($commands.Count) | $(@($format.packages | Select-Object -First 3) -join ', ')$(if (@($format.packages).Count -gt 3) { ', …' }) | [Guide]($($format.guide)) |")
+    $formatIndex.Add("| [$($format.title)](/docs/formats/$($format.id)/) | $($commands.Count) | $(@($format.packages | Select-Object -First 3) -join ', ')$(if (@($format.packages).Count -gt 3) { ', …' }) | [$($format.title) guide]($($format.guide)) |")
 
     # The page layout shows the description under the title, so the body starts with the next section.
     $body = [System.Collections.Generic.List[string]]::new()
@@ -459,7 +459,7 @@ foreach ($format in $navigation.formats) {
     $body.Add('| --- | --- | --- | --- |')
     foreach ($package in $format.packages) {
         $component = Assert-Package $package $context
-        $api = if ($component -and $component.apiUrl) { "[Reference]($($component.apiUrl))" } else { '—' }
+        $api = if ($component -and $component.apiUrl) { "[$package API]($($component.apiUrl))" } else { '—' }
         $formats = (Get-FormatNames @($package)) -join ', '
         $body.Add("| ``$package`` | $api | $(Get-FrameworkText @($package)) | $(if ($formats) { $formats } else { '—' }) |")
     }

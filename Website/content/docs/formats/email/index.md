@@ -30,9 +30,9 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Email` | [Reference](/api/email/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | EML, MSG, OFT, PST, TNEF |
-| `OfficeIMO.Email.Html` | [Reference](/api/email-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Email.Image` | [Reference](/api/email-image/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Email, JPEG, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.Email` | [OfficeIMO.Email API](/api/email/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | EML, MSG, OFT, PST, TNEF |
+| `OfficeIMO.Email.Html` | [OfficeIMO.Email.Html API](/api/email-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
+| `OfficeIMO.Email.Image` | [OfficeIMO.Email.Image API](/api/email-image/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Email, JPEG, PNG, SVG, TIFF, WebP |
 
 ## PowerShell cmdlets
 
