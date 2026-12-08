@@ -95,13 +95,14 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             : document.Stamp.OverlayPage(path, overlay, read, _stop.Token);
     }
     private PdfDocument Watermark(PdfDocument document, string mode, PdfLoadOptions? read) {
-        var pages = document.GetPageLayouts(read, _stop.Token);
+        var layouts = document.GetPageLayouts(read, _stop.Token);
+        var pages = Page is null ? layouts : Page.Resolve(layouts.Count).Select(number => layouts[number - 1]).ToList();
         PdfWatermarkOptions watermark;
         if (mode == "Text") {
             watermark = new PdfWatermarkOptions {
                 Text = Text!,
                 FontSize = Size ?? OfficeLength.Points(24D),
-                // The smallest page bounds the box, so it fits every page and the requested size is never scaled down.
+                // The smallest target page bounds the box, so it fits every target page and the requested size is never scaled down.
                 Width = OfficeLength.Points(pages.Min(page => page.VisualWidth)),
                 Height = OfficeLength.Points(pages.Min(page => page.VisualHeight))
             };
