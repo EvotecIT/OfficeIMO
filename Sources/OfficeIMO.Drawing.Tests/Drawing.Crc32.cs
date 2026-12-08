@@ -8,8 +8,8 @@ public sealed class PngCrc32Tests {
     [Fact]
     public void StandardCheckVectorAndEmptyInputMatchCrc32() {
         byte[] check = Encoding.ASCII.GetBytes("123456789");
-        Assert.Equal(0xCBF43926U, OfficePngCrc32.Compute(check, 0, check.Length));
-        Assert.Equal(0U, OfficePngCrc32.Compute(Array.Empty<byte>(), 0, 0));
+        Assert.Equal(0xCBF43926U, OfficeCrc32.Compute(check, 0, check.Length));
+        Assert.Equal(0U, OfficeCrc32.Compute(Array.Empty<byte>(), 0, 0));
     }
 
     [Theory]
@@ -35,7 +35,7 @@ public sealed class PngCrc32Tests {
         foreach (int offset in new[] { 0, 1, 3, 7, 8, 15 }) {
             foreach (uint initial in new[] { 0U, 1U, uint.MaxValue, 0xDEADBEEFU }) {
                 Assert.Equal(AppendBitwise(initial, bytes, offset, count),
-                    OfficePngCrc32.Append(initial, bytes, offset, count));
+                    OfficeCrc32.Append(initial, bytes, offset, count));
             }
         }
     }
@@ -44,14 +44,14 @@ public sealed class PngCrc32Tests {
     public void IncrementalChunksMatchOneContinuousChecksum() {
         var bytes = new byte[8193];
         new Random(1951).NextBytes(bytes);
-        uint expected = AppendBitwise(OfficePngCrc32.Begin(), bytes, 0, bytes.Length);
+        uint expected = AppendBitwise(OfficeCrc32.Begin(), bytes, 0, bytes.Length);
         foreach (int chunkSize in new[] { 1, 3, 7, 8, 9, 15, 16, 17, 4095, 4096, 4097 }) {
-            uint actual = OfficePngCrc32.Begin();
+            uint actual = OfficeCrc32.Begin();
             for (int offset = 0; offset < bytes.Length; offset += chunkSize) {
-                actual = OfficePngCrc32.Append(actual, bytes, offset, Math.Min(chunkSize, bytes.Length - offset));
+                actual = OfficeCrc32.Append(actual, bytes, offset, Math.Min(chunkSize, bytes.Length - offset));
             }
             Assert.Equal(expected, actual);
-            Assert.Equal(expected ^ uint.MaxValue, OfficePngCrc32.Complete(actual));
+            Assert.Equal(expected ^ uint.MaxValue, OfficeCrc32.Complete(actual));
         }
     }
 

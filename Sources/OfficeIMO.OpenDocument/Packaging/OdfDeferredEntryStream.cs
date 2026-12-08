@@ -8,7 +8,7 @@ internal sealed class OdfDeferredEntryStream : Stream {
     private readonly CancellationToken _token;
     private readonly long _expectedLength;
     private readonly uint _expectedChecksum;
-    private uint _checksum = OfficeIMO.Drawing.OfficePngCrc32.Begin();
+    private uint _checksum = OfficeIMO.Drawing.OfficeCrc32.Begin();
     private long _observedLength;
     private bool _complete, _disposed;
     private OdfDeferredEntryStream(MemoryStream input, ZipArchive archive, Stream entry, long length, uint checksum, CancellationToken token) {
@@ -43,11 +43,11 @@ internal sealed class OdfDeferredEntryStream : Stream {
         int read = _entry.Read(buffer, offset, count);
         if (read > 0) {
             _observedLength = checked(_observedLength + read);
-            _checksum = OfficeIMO.Drawing.OfficePngCrc32.Append(_checksum, buffer, offset, read);
+            _checksum = OfficeIMO.Drawing.OfficeCrc32.Append(_checksum, buffer, offset, read);
             return read;
         }
         if (_observedLength != _expectedLength) throw new InvalidDataException("The decoded ODF payload differs from its declared length.");
-        if (OfficeIMO.Drawing.OfficePngCrc32.Complete(_checksum) != _expectedChecksum)
+        if (OfficeIMO.Drawing.OfficeCrc32.Complete(_checksum) != _expectedChecksum)
             throw new InvalidDataException("The decoded ODF payload does not match its ZIP checksum.");
         _complete = true;
         return 0;

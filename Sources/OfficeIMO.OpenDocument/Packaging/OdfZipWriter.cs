@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>
@@ -12,7 +13,6 @@ internal static class OdfZipWriter {
     private const ushort Utf8FileNameFlag = 0x0800;
     private const ushort StoredMethod = 0;
     private const ushort DeflateMethod = 8;
-    private static readonly uint[] CrcTable = CreateCrcTable();
 
     internal static byte[] Write(IReadOnlyList<OdfZipWriteEntry> entries, bool deterministic) {
         ArgumentNullException.ThrowIfNull(entries);
@@ -139,25 +139,7 @@ internal static class OdfZipWriter {
         return output.ToArray();
     }
 
-    private static uint ComputeCrc32(byte[] data) {
-        uint crc = uint.MaxValue;
-        for (int i = 0; i < data.Length; i++) {
-            crc = CrcTable[(crc ^ data[i]) & 0xff] ^ (crc >> 8);
-        }
-        return ~crc;
-    }
-
-    private static uint[] CreateCrcTable() {
-        var table = new uint[256];
-        for (uint index = 0; index < table.Length; index++) {
-            uint value = index;
-            for (int bit = 0; bit < 8; bit++) {
-                value = (value & 1) != 0 ? 0xedb88320u ^ (value >> 1) : value >> 1;
-            }
-            table[index] = value;
-        }
-        return table;
-    }
+    private static uint ComputeCrc32(byte[] data) => OfficeCrc32.Compute(data, 0, data.Length);
 
     private static void GetDosTimestamp(DateTime value, out ushort date, out ushort time) {
         if (value.Year < 1980) value = new DateTime(1980, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);

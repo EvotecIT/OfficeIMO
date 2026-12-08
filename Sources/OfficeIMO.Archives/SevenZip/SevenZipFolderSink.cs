@@ -16,8 +16,8 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
     private Stream? _output;
     private bool _extentStarted;
     private long _extentWritten;
-    private uint _folderCrc = OfficePngCrc32.Begin();
-    private uint _extentCrc = OfficePngCrc32.Begin();
+    private uint _folderCrc = OfficeCrc32.Begin();
+    private uint _extentCrc = OfficeCrc32.Begin();
 
     internal SevenZipFolderSink(SevenZipFolder folder, Func<int, Stream?> openOutput, bool leaveOutputOpen,
         CancellationToken token) {
@@ -70,8 +70,8 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
             StartExtent();
             int take = (int)Math.Min(Math.Min(count, 65536), extent.Length - _extentWritten);
             if (take > 0) {
-                if (_folder.Crc.HasValue) _folderCrc = OfficePngCrc32.Append(_folderCrc, buffer, offset, take);
-                if (extent.Crc.HasValue) _extentCrc = OfficePngCrc32.Append(_extentCrc, buffer, offset, take);
+                if (_folder.Crc.HasValue) _folderCrc = OfficeCrc32.Append(_folderCrc, buffer, offset, take);
+                if (extent.Crc.HasValue) _extentCrc = OfficeCrc32.Append(_extentCrc, buffer, offset, take);
                 if (_output != null) WriteDestination(_output, buffer, offset, take, _token);
                 offset += take;
                 count -= take;
@@ -109,11 +109,11 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
         _extentIndex++;
         _extentStarted = false;
         _extentWritten = 0;
-        _extentCrc = OfficePngCrc32.Begin();
+        _extentCrc = OfficeCrc32.Begin();
     }
 
     private static void CheckCrc(uint actual, uint? expected, string field) {
-        if (expected.HasValue && OfficePngCrc32.Complete(actual) != expected.Value)
+        if (expected.HasValue && OfficeCrc32.Complete(actual) != expected.Value)
             throw SevenZipInput.Invalid("The 7z " + field + " checksum does not match.");
     }
 

@@ -52,8 +52,8 @@ internal static partial class ZipArchiveContent {
 
     // Verification can decode straight to Stream.Null or the caller's single private verified-copy spool.
     private sealed class ZipChecksumOutput(Stream destination) : Stream {
-        private uint _crc = OfficePngCrc32.Begin();
-        internal uint Crc32 => OfficePngCrc32.Complete(_crc);
+        private uint _crc = OfficeCrc32.Begin();
+        internal uint Crc32 => OfficeCrc32.Complete(_crc);
 
         public override bool CanRead => false;
         public override bool CanSeek => false;
@@ -65,7 +65,7 @@ internal static partial class ZipArchiveContent {
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) {
-            _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+            _crc = OfficeCrc32.Append(_crc, buffer, offset, count);
             destination.Write(buffer, offset, count);
         }
     }

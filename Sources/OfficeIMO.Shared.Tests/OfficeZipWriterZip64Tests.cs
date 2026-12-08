@@ -94,14 +94,14 @@ public sealed class OfficeZipWriterZip64Tests {
         Assert.Equal(uint.MaxValue, BitConverter.ToUInt32(end, 16));
 
         // Our reader validates each local header and data descriptor, then streams the payload.
-        uint crc = OfficePngCrc32.Begin();
+        uint crc = OfficeCrc32.Begin();
         long read = 0;
         byte[] buffer = new byte[PatternArchiveStream.Period];
         using (Stream payload = OfficeArchiveSafety.OpenEntryPayload(archive, large)) {
-            for (int count; (count = payload.Read(buffer, 0, buffer.Length)) > 0; read += count) crc = OfficePngCrc32.Append(crc, buffer, 0, count);
+            for (int count; (count = payload.Read(buffer, 0, buffer.Length)) > 0; read += count) crc = OfficeCrc32.Append(crc, buffer, 0, count);
         }
         Assert.Equal(largeSize, read);
-        Assert.Equal(large.Crc32, OfficePngCrc32.Complete(crc));
+        Assert.Equal(large.Crc32, OfficeCrc32.Complete(crc));
         using (Stream payload = OfficeArchiveSafety.OpenEntryPayload(archive, after))
         using (var text = new StreamReader(payload, Encoding.ASCII)) {
             Assert.Equal(Encoding.ASCII.GetString(trailing), text.ReadToEnd());
