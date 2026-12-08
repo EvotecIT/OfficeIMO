@@ -3437,7 +3437,7 @@
       "old": "PdfDocumentPages.ReorderWithMapping(CancellationToken cancellationToken, params int[] pageNumbers)",
       "kind": "method",
       "action": "change",
-      "new": "PdfDocumentPages.ReorderWithMapping(PdfPageSelection order, CancellationToken cancellationToken = default)",
+      "new": "PdfDocumentPages.Reorder(PdfPageSelection selection, CancellationToken cancellationToken = default), which returns PdfPageRewriteResult",
       "reason": "Cancellable operations take a final CancellationToken cancellationToken = default; page lists use PdfPageSelection.",
       "category": "cancellation",
       "applied": true
