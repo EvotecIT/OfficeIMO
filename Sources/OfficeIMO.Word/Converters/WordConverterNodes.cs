@@ -380,8 +380,10 @@ internal static partial class WordConverterNodes {
     internal static WordTable CreateTable(WordDocument document, OfficeXmlNode table) => new(document, table);
 
     /// <summary>A read-only table view over a <c>w:tbl</c> that builds no child objects up front.</summary>
-    internal static WordTable ReadOnlyTableView(this WordDocument document, OfficeXmlNode table) =>
-        new(document, table, readOnly: true);
+    internal static WordTable ReadOnlyTableView(this WordDocument document, OfficeXmlNode table) {
+        document.RememberProjectedTable(table);
+        return new(document, table, readOnly: true);
+    }
 
     /// <summary>A shape object for a drawing in a run of a paragraph.</summary>
     internal static WordShape CreateShape(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run, OfficeXmlNode drawing) =>
