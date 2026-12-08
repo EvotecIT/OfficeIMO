@@ -22,14 +22,14 @@ public static partial class OfficeChartDrawingRenderer {
             double from = toPixel(clampedMinus), to = toPixel(clampedPlus), middle = toPixel(clampedCenter);
             if (!IsFiniteChartValue(from) || !IsFiniteChartValue(to) || !IsFiniteChartValue(crossPixel)) continue;
             OfficeColor color = bars.Color ?? OfficeColor.FromRgb(0x59, 0x59, 0x59);
-            double width = bars.Width ?? 0.75D;
+            double width = bars.WidthPoints ?? 0.75D;
             OfficeStrokeDashStyle dash = bars.DashStyle ?? OfficeStrokeDashStyle.Solid;
             if (Math.Abs(to - from) > 0.01D) AddErrorBarLine(drawing, horizontal, crossPixel, from, to, color, width, dash);
-            if (!bars.EndCaps) continue;
+            if (!bars.EndCap) continue;
             // A cap closes each end the bar reaches; an end cut off by the axis bounds has no cap.
-            if (bars.Direction != OfficeChartErrorBarDirection.Minus && clampedPlus == plusEnd && Math.Abs(to - middle) > 0.01D)
+            if (bars.Type != OfficeChartErrorBarType.Minus && clampedPlus == plusEnd && Math.Abs(to - middle) > 0.01D)
                 AddErrorBarLine(drawing, !horizontal, to, crossPixel - ErrorBarCapHalfLength, crossPixel + ErrorBarCapHalfLength, color, width, OfficeStrokeDashStyle.Solid);
-            if (bars.Direction != OfficeChartErrorBarDirection.Plus && clampedMinus == minusEnd && Math.Abs(from - middle) > 0.01D)
+            if (bars.Type != OfficeChartErrorBarType.Plus && clampedMinus == minusEnd && Math.Abs(from - middle) > 0.01D)
                 AddErrorBarLine(drawing, !horizontal, from, crossPixel - ErrorBarCapHalfLength, crossPixel + ErrorBarCapHalfLength, color, width, OfficeStrokeDashStyle.Solid);
         }
     }

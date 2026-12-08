@@ -2032,3 +2032,19 @@ OfficeIMO.Excel.ExcelSaveOptions.Validate.set -> void
 OfficeIMO.Excel.ExcelWorkbookDoctorOptions.CheckStructure.get -> bool
 OfficeIMO.Excel.ExcelWorkbookDoctorOptions.CheckStructure.set -> void
 *REMOVED*static OfficeIMO.Excel.ExcelDocument.TrySignVbaProject(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficeVbaSigningOptions? options = null, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>? certificateChain = null) -> OfficeIMO.Security.OfficeVbaSigningResult!
+OfficeIMO.Excel.ExcelChart.ChartSheet.get -> OfficeIMO.Excel.ExcelChartSheet?
+OfficeIMO.Excel.ExcelChart.ClearSeriesErrorBars(int seriesIndex, OfficeIMO.Drawing.OfficeChartErrorBarDirection? direction = null) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.ClearSeriesErrorBars(string! seriesName, OfficeIMO.Drawing.OfficeChartErrorBarDirection? direction = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.GetSeriesErrorBars(int seriesIndex) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeChartErrorBars!>!
+OfficeIMO.Excel.ExcelChart.GetSeriesErrorBars(string! seriesName, bool ignoreCase = true) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeChartErrorBars!>!
+OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(int seriesIndex, OfficeIMO.Drawing.OfficeChartErrorBarValueType valueType, double value = 1, OfficeIMO.Drawing.OfficeChartErrorBarType type = OfficeIMO.Drawing.OfficeChartErrorBarType.Both, OfficeIMO.Drawing.OfficeChartErrorBarDirection direction = OfficeIMO.Drawing.OfficeChartErrorBarDirection.Y, string? plusRange = null, string? minusRange = null, bool endCap = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(string! seriesName, OfficeIMO.Drawing.OfficeChartErrorBarValueType valueType, double value = 1, OfficeIMO.Drawing.OfficeChartErrorBarType type = OfficeIMO.Drawing.OfficeChartErrorBarType.Both, OfficeIMO.Drawing.OfficeChartErrorBarDirection direction = OfficeIMO.Drawing.OfficeChartErrorBarDirection.Y, string? plusRange = null, string? minusRange = null, bool endCap = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChartOptions.ChartSheetName.get -> string?
+OfficeIMO.Excel.ExcelChartOptions.ChartSheetName.set -> void
+OfficeIMO.Excel.ExcelChartSheet
+OfficeIMO.Excel.ExcelChartSheet.Chart.get -> OfficeIMO.Excel.ExcelChart?
+OfficeIMO.Excel.ExcelChartSheet.Hidden.get -> bool
+OfficeIMO.Excel.ExcelChartSheet.Name.get -> string!
+OfficeIMO.Excel.ExcelChartSheet.Remove() -> void
+OfficeIMO.Excel.ExcelDocument.ChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSheet!>!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.ChartSheetName(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!

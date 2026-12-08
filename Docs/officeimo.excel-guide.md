@@ -868,9 +868,11 @@ retained. Set `ExcelSaveOptions.Password` explicitly for later changes; an ordin
 original destination's persistence policy.
 
 `OpenReader` with `ExcelReaderOptions.Password` opens Office Open XML workbooks protected by Agile
-encryption from a file, byte array, or the remaining bytes of a readable stream.
-The decrypted package determines the XLSX or XLSB format. Package integrity is
-always verified. Legacy XLS password encryption uses `ExcelLoadOptions.Password`.
+or ECMA-376 Standard (AES-128, AES-192 or AES-256) encryption from a file, byte array, or the
+remaining bytes of a readable stream. `Load` with `ExcelLoadOptions.Password` accepts the same
+encryption. The decrypted package determines the XLSX or XLSB format. Agile package integrity is
+always verified; Standard encryption has no integrity data. Saving with a password always writes
+Agile encryption. Legacy XLS password encryption uses `ExcelLoadOptions.Password`.
 
 ```csharp
 using var reader = ExcelDocument.OpenReader(
@@ -1409,6 +1411,37 @@ Snapshots, managed image export, and PDF export carry these styles through the s
 renderer. Pie and doughnut legend swatches follow their slice appearance. Static area charts
 retain their series fill and report unsupported per-point appearance. See the
 [shared style example](officeimo.core-guide.md#style-individual-chart-points).
+
+### Error bars
+
+`chart.SetSeriesErrorBars` adds or replaces a series' error bars next to its trendline. Bars
+can be fixed, a percentage, standard deviations, the standard error, or custom amounts read
+from worksheet ranges, with both, plus or minus sides, end caps and a line colour and width:
+
+```csharp
+chart.SetSeriesErrorBars("Latency", OfficeChartErrorBarValueType.Custom,
+    plusRange: "C2:C8", minusRange: "D2:D8", lineColor: OfficeColor.Parse("7F7F7F"));
+```
+
+Bar, column, line, area, scatter and bubble series take error bars. Scatter and bubble series
+keep one set per direction (`OfficeChartErrorBarDirection.X` and `Y`); the other types have
+value-axis bars only. `GetSeriesErrorBars` reads them back as stored, including range formulas
+and cached amounts, and `ClearSeriesErrorBars` removes one direction or all of them.
+
+### Chart sheets
+
+Set `ExcelChartOptions.ChartSheetName` on any `AddChart` or `AddChartFromRanges` call to put
+the chart on its own chart sheet instead of the worksheet. An empty name picks Excel's next
+`ChartN` name. The returned chart edits like any other, and its `ChartSheet` names the sheet:
+
+```csharp
+ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B13",
+    new ExcelChartOptions { ChartSheetName = "Revenue chart", Title = "Revenue" });
+```
+
+`document.ChartSheets` lists chart sheets, including loaded ones, and
+`ExcelChartSheet.Remove()` deletes one with its drawing, chart and sheet-scoped names.
+Chart sheets are not worksheets, so `document.Sheets` leaves them out.
 
 ### Pie and doughnut geometry
 
