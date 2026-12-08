@@ -30,7 +30,6 @@ public sealed partial class CsvRowWriter
         // Exactly UTF8Encoding: its encoder writes ASCII as is, so the bytes match what the text path would encode.
         if (invariantRows && _writer is PooledUtf8TextWriter utf8Writer && utf8Writer.Encoding.GetType() == typeof(UTF8Encoding))
         {
-            format?.EncodeNullText(utf8Writer.Encoding);
             rowPending = WriteInvariantUtf8Records(reader, utf8Writer, fieldKinds, layout, boxedValues, format, cancellationToken);
             if (!rowPending)
             {

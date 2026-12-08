@@ -95,10 +95,13 @@ internal static partial class CsvWriter
         /// <summary>The escaped null marker, or null when nulls stay empty.</summary>
         internal string? NullText { get; }
 
-        /// <summary>The escaped null marker in the destination's UTF-8 encoding.</summary>
-        internal byte[]? NullBytes { get; private set; }
+        private byte[]? _nullBytes;
 
-        internal void EncodeNullText(Encoding encoding) => NullBytes = NullText is null ? null : encoding.GetBytes(NullText);
+        /// <summary>
+        /// The escaped null marker in the destination's UTF-8 encoding, encoded at the first null field: a marker the
+        /// encoding rejects fails only where the text path would write it.
+        /// </summary>
+        internal byte[] GetNullBytes(Encoding encoding) => _nullBytes ??= encoding.GetBytes(NullText!);
 
         /// <summary>The default quoting rule for comma output, as <see cref="AppendEscapedRecordText"/> applies it.</summary>
         private static string EscapeText(string text) =>
@@ -142,7 +145,7 @@ internal static partial class CsvWriter
             {
                 if (format?.NullText is not null)
                 {
-                    AppendNullText(output, ref free, ref position, format);
+                    AppendNullText(output, ref free, ref position, format, encoding);
                 }
 
                 continue;
@@ -217,11 +220,12 @@ internal static partial class CsvWriter
     }
 
     /// <summary>Writes the escaped null marker at <paramref name="position"/>, renewing the span when it needs more room.</summary>
-    private static void AppendNullText<TChar>(RecordBuffer<TChar> output, ref Span<TChar> free, ref int position, InvariantValueFormat format)
+    private static void AppendNullText<TChar>(
+        RecordBuffer<TChar> output, ref Span<TChar> free, ref int position, InvariantValueFormat format, Encoding? encoding)
         where TChar : unmanaged
     {
         ReadOnlySpan<TChar> text = typeof(TChar) == typeof(byte)
-            ? MemoryMarshal.Cast<byte, TChar>(format.NullBytes)
+            ? MemoryMarshal.Cast<byte, TChar>(format.GetNullBytes(encoding!))
             : MemoryMarshal.Cast<char, TChar>(format.NullText.AsSpan());
         if (free.Length - position < text.Length)
         {

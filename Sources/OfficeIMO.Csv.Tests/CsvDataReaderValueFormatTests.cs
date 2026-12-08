@@ -42,6 +42,22 @@ public sealed class CsvDataReaderValueFormatTests {
         }
     }
 
+    [Fact]
+    public void NullMarkerTheEncodingRejectsIsUsedOnlyForNullFields() {
+        var table = new DataTable();
+        table.Columns.Add("Id", typeof(int));
+        table.Rows.Add(1);
+        table.Rows.Add(2);
+        var options = new CsvSaveOptions {
+            IncludeHeader = false,
+            Culture = CultureInfo.InvariantCulture,
+            NullValue = "\uD800",
+            Encoding = new UTF8Encoding(false, true)
+        };
+
+        Assert.Equal("1" + options.NewLine + "2" + options.NewLine, Encoding.UTF8.GetString(WriteFile(table.CreateDataReader(), options)));
+    }
+
     private static DataTable CreateTable() {
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
