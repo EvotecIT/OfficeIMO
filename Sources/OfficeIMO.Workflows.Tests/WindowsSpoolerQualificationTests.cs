@@ -93,9 +93,13 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
             OfficeRasterImage raster = check.RenderRaster(sheet, 36, check.MaximumPixelsPerImage, default).Raster;
             return raster.GetPixel(raster.Width / 2, raster.Height / 2);
         }).ToArray();
-        Assert.Equal(centers[0], centers[2]);
-        Assert.Equal(centers[1], centers[3]);
-        Assert.NotEqual(centers[0], centers[1]);
+        // Each printed page must show its source page's gray, which tells green from blue in the requested order.
+        byte green = OfficeColorTransforms.Grayscale(OfficeColor.Green).R, blue = OfficeColorTransforms.Grayscale(OfficeColor.Blue).R;
+        byte[] expected = [green, blue, green, blue];
+        for (int index = 0; index < 4; index++) {
+            int other = expected[index] == green ? blue : green;
+            Assert.True(Math.Abs(centers[index].R - expected[index]) < Math.Abs(centers[index].R - other), $"Page {index + 1} shows gray {centers[index].R}.");
+        }
     }
 
     [WindowsPrintQualificationFact]
