@@ -13,7 +13,8 @@ public partial class Excel {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "ExcelPreservationCorpus", "external-links-excel-mac.xlsx");
         var stream = new MemoryStream();
-        stream.Write(File.ReadAllBytes(path));
+        byte[] bytes = File.ReadAllBytes(path);
+        stream.Write(bytes, 0, bytes.Length);
         stream.Position = 0;
         return stream;
     }
