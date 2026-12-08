@@ -93,8 +93,9 @@ Push-Location $bench
 try {
     Invoke-Checked 'uv' @('sync', '--quiet') 'uv sync failed in the benchmark checkout'
     # The tests draw on files from several fixture groups, so the whole set is fetched (about 2.5 GB the first time).
-    # Every file's SHA-256 is checked; files already present with the right bytes are kept.
-    Invoke-Checked 'uv' @('run', 'bench', 'fixtures', 'get', 'v1', '--keep-local') 'The benchmark fixtures could not be fetched and verified'
+    # Every file's SHA-256 is checked; files already present with the right bytes are kept, and a file whose bytes
+    # differ from the manifest stops the run.
+    Invoke-Checked 'uv' @('run', 'bench', 'fixtures', 'get', 'v1') 'The benchmark fixtures could not be fetched and verified'
 } finally {
     Pop-Location
 }
@@ -103,10 +104,11 @@ try {
 # beside the published OfficeIMO entry.
 $registry = Join-Path $bench 'bench.registry.yaml'
 $registryText = [System.IO.File]::ReadAllText($registry)
-if ($registryText -notmatch "(?m)^  - id: $([regex]::Escape($lane))$") {
-    $anchor = "  - id: officeimo-3.6.2`n"
-    $index = $registryText.IndexOf($anchor, [StringComparison]::Ordinal)
-    if ($index -lt 0) { throw "The benchmark registry has no OfficeIMO entry to place the local lane beside." }
+if ($registryText -notmatch "(?m)^  - id: $([regex]::Escape($lane))\r?$") {
+    # Git may check the file out with CRLF line endings, so the entry follows whichever the file uses.
+    $anchor = [regex]::Match($registryText, '(?m)^  - id: officeimo-3\.6\.2(\r?\n)')
+    if (-not $anchor.Success) { throw "The benchmark registry has no OfficeIMO entry to place the local lane beside." }
+    $newline = $anchor.Groups[1].Value
     $entry = @(
         "  - id: $lane"
         '    vendor: officeimo'
@@ -116,8 +118,8 @@ if ($registryText -notmatch "(?m)^  - id: $([regex]::Escape($lane))$") {
         "    configuration: $lane"
         "    converter_tools: [$lane]"
         '    url: https://github.com/EvotecIT/OfficeIMO'
-    ) -join "`n"
-    [System.IO.File]::WriteAllText($registry, $registryText.Insert($index, $entry + "`n"), [System.Text.UTF8Encoding]::new($false))
+    ) -join $newline
+    [System.IO.File]::WriteAllText($registry, $registryText.Insert($anchor.Index, $entry + $newline), [System.Text.UTF8Encoding]::new($false))
 }
 
 $driverFolder = Join-Path $output 'driver'
@@ -136,7 +138,11 @@ foreach ($name in 'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 
 $usesWord = $Test -ne 'Pdf' -and -not $SkipScore -and ($Renderer -eq 'word' -or ($Renderer -eq 'auto' -and $IsMacOS -and (Test-Path -LiteralPath '/Applications/Microsoft Word.app')))
 if ($usesWord -and -not $AllowWordRestart) {
     $open = & osascript -e 'if application "Microsoft Word" is running then tell application "Microsoft Word" to count of documents'
-    if ([int]("0$open".Trim()) -gt 0) {
+    $count = 0
+    if ($LASTEXITCODE -ne 0 -or -not [int]::TryParse("0$open".Trim(), [ref]$count)) {
+        throw "Could not ask Microsoft Word how many documents it has open (exit code $LASTEXITCODE). Word rendering closes them and may restart Word; check Word or pass -AllowWordRestart."
+    }
+    if ($count -gt 0) {
         throw "Microsoft Word has $open document(s) open. Word rendering closes them and may restart Word; close them first or pass -AllowWordRestart."
     }
 }
@@ -162,10 +168,20 @@ function Invoke-DocxTest([string] $Mode, [object[]] $Items) {
     if ($SkipScore) { Write-Host "DOCX: $docx"; return }
 
     # A document the renderer cannot open scores 0 like any other missing output, so a failed render is reported in
-    # the summary rather than stopping the run.
+    # the summary rather than stopping the run. The harness exits with 1 for both document failures and a renderer it
+    # cannot start; only a completed run prints its "rendered N ok, M failed" summary, so without it the run stops.
     $render = Join-Path $run 'render'
     Push-Location $bench
-    try { & uv run bench render $docx $render --backend $Renderer --jobs $Jobs } finally { Pop-Location }
+    try {
+        $renderOutput = @(& uv run bench render $docx $render --backend $Renderer --jobs $Jobs 2>&1 | ForEach-Object { "$_" })
+        $renderExit = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+    $renderOutput | Write-Host
+    if ($renderExit -ne 0 -and -not ($renderOutput -match '^rendered \d+ ok, \d+ failed')) {
+        throw "The renderer could not run (exit code $renderExit)."
+    }
 
     # bench compare pairs files by name, so each render and its reference are placed side by side under the key.
     $candidates = Join-Path $run 'candidates'
@@ -221,6 +237,20 @@ switch ($Test) {
         $documents | ForEach-Object { "$($_.stem)`t$(Join-Path $bench $_.docx)" } | Set-Content -LiteralPath $list -Encoding utf8NoBOM
         Invoke-Checked 'dotnet' @($driver, 'pdf', $list, $pdfs, $run, $TimeoutSeconds) 'The conversion run failed'
         if ($SkipScore) { Write-Host "PDFs: $pdfs"; return }
+
+        # Intent to treat: with no PDF at all every document scores 0, and the scorer refuses an empty folder.
+        if (-not (Get-ChildItem -LiteralPath $pdfs -Filter '*.pdf' -File -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+            Write-Summary ([ordered]@{
+                    Test     = "Pdf ($Set)"
+                    Items    = $documents.Count
+                    Produced = 0
+                    IttMean  = 0
+                    Median   = 0
+                    Scored   = "0/$($documents.Count)"
+                    Failures = Join-Path $run 'generate_failures.json'
+                })
+            return
+        }
 
         # The harness's own DOCX to PDF scorer: it pairs each PDF with the Word PDF beside the listed DOCX.
         $scores = Join-Path $run "docx_to_pdf_$Set.json"
