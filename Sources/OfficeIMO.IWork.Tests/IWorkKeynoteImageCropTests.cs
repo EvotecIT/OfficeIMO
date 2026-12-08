@@ -16,7 +16,7 @@ public sealed class IWorkKeynoteImageCropTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
         IWorkKeynoteProjection projection = source.ReadKeynote();
         Assert.True(projection.HasEditableContent, string.Join(Environment.NewLine, projection.Diagnostics));
-        using var result = source.ToPowerPointResult();
+        using var result = source.ToPowerPoint();
         result.Report.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream();
         result.Value.Save(output);
@@ -68,7 +68,7 @@ public sealed class IWorkKeynoteImageCropTests {
             new Dictionary<IWorkArchiveRecord, byte[]> { [mask] = payload },
             new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true }, default).Bytes;
 
-        using var result = IWorkSourceDocument.Load(modifiedPackage, IWorkDocumentKind.Keynote).ToPowerPointResult(
+        using var result = IWorkSourceDocument.Load(modifiedPackage, IWorkDocumentKind.Keynote).ToPowerPoint(
             new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Empty(Assert.Single(result.Value.Slides).Images);

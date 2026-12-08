@@ -16,7 +16,7 @@ public sealed class HtmlEditableLayoutReviewWave21Tests {
         HtmlToRtfResult result = HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence();
         RtfParagraph paragraph = Assert.Single(result.Value.Paragraphs, item =>
             item.ToPlainText().Contains("Negative frame", StringComparison.Ordinal));
-        string rtf = result.Value.ToRtf();
+        string rtf = result.Value.ToRtf().Value;
 
         Assert.Equal(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, paragraph.Frame.HorizontalPosition);
         Assert.Equal(RtfParagraphFrameVerticalPosition.NegativeAbsolute, paragraph.Frame.VerticalPosition);
@@ -38,7 +38,7 @@ public sealed class HtmlEditableLayoutReviewWave21Tests {
         Assert.True(frameIndex >= 0);
         Assert.True(pageBreakIndex >= 0);
         Assert.True(frameIndex < pageBreakIndex);
-        Assert.Contains(@"\phpg", result.Value.ToRtf(), StringComparison.Ordinal);
+        Assert.Contains(@"\phpg", result.Value.ToRtf().Value, StringComparison.Ordinal);
     }
 
     [Theory]

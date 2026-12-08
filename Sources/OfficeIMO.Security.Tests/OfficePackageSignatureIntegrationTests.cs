@@ -115,7 +115,8 @@ public sealed partial class OfficePackageSignatureIntegrationTests {
             Array.Empty<byte[]>(), null);
         var validated = new OfficePackageSignaturePartValidationResult(part,
             OfficePackageSignatureValidationState.Passed, OfficePackageSignatureValidationState.Passed,
-            OfficePackageSignatureValidationState.NotChecked, true, true, Array.Empty<SecurityFinding>());
+            OfficePackageSignatureValidationState.NotChecked, OfficePackageSignatureValidationState.NotPresent, true, true,
+            null, Array.Empty<Rfc3161TimestampVerificationResult>(), Array.Empty<SecurityFinding>());
 
         Assert.False(validated.IsValidUnderPolicy);
     }

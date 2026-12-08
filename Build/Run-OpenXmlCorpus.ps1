@@ -22,7 +22,10 @@ param(
     [switch] $SkipFetch,
 
     # Leave document text out of the difference report.
-    [switch] $WithoutDifferenceText
+    [switch] $WithoutDifferenceText,
+
+    # Also load each package into its OfficeIMO editor, save it unchanged and compare the saved package with the input.
+    [switch] $SaveRoundTrip
 )
 
 $ErrorActionPreference = 'Stop'
@@ -74,5 +77,6 @@ $run = @(
     '--include-source-names'
 )
 if (-not $WithoutDifferenceText) { $run += '--include-difference-text' }
+if ($SaveRoundTrip) { $run += '--save-round-trip' }
 & dotnet run --project $project --framework net10.0 --configuration Release --no-build -- @run
 if ($LASTEXITCODE -ne 0) { throw "The differential run failed (exit code $LASTEXITCODE)." }

@@ -11,7 +11,7 @@ public sealed class RtfThemeApplicationTests {
     [Fact]
     public void ExplicitThemeRestylesParsedContentWithoutReplacingItsSemanticsOrGeometry() {
         byte[] picture = OfficePngWriter.EncodeRgba(1, 1, new byte[] { 255, 0, 0, 255 });
-        using RtfDocument document = RtfDocument.ParseResult(Source.Replace("PICTURE", BitConverter.ToString(picture).Replace("-", string.Empty))).Document;
+        using RtfDocument document = RtfDocument.Parse(Source.Replace("PICTURE", BitConverter.ToString(picture).Replace("-", string.Empty))).Document;
         RtfParagraph body = Assert.Single(document.Paragraphs, paragraph => paragraph.ToPlainText().IndexOf("PLAIN", StringComparison.Ordinal) >= 0);
         RtfRun plain = Run(document, "PLAIN");
         RtfRun code = Run(document, "CODE");
@@ -29,8 +29,8 @@ public sealed class RtfThemeApplicationTests {
         IRtfBlock[] blocks = document.Blocks.ToArray();
         string[] text = document.Paragraphs.Select(paragraph => paragraph.ToPlainText()).ToArray();
         Assert.Equal(9D, document.ResolveRunFormatting(body, plain).FontSize);
-        string original = document.ToRtf();
-        using (RtfDocument faithful = RtfDocument.ParseResult(original).Document)
+        string original = document.ToRtf().Value;
+        using (RtfDocument faithful = RtfDocument.Parse(original).Document)
             Assert.Equal(9D, faithful.ResolveRunFormatting(faithful.Paragraphs.Single(paragraph => paragraph.ToPlainText().IndexOf("PLAIN", StringComparison.Ordinal) >= 0), Run(faithful, "PLAIN")).FontSize);
 
         OfficeTheme theme = CustomTheme();
@@ -76,13 +76,13 @@ public sealed class RtfThemeApplicationTests {
         Assert.False(tables[1].Rows[0].Cells[0].Paragraphs[0].Runs[0].Bold);
 
         var save = new RtfSaveOptions { IncludeGenerator = false };
-        string themed = document.ToRtf(save);
+        string themed = document.ToRtf(save).Value;
         int fonts = document.Fonts.Count, colors = document.Colors.Count;
         document.ApplyTheme(theme);
-        Assert.Equal(themed, document.ToRtf(save));
+        Assert.Equal(themed, document.ToRtf(save).Value);
         Assert.Equal(fonts, document.Fonts.Count);
         Assert.Equal(colors, document.Colors.Count);
-        using RtfDocument reopened = RtfDocument.ParseResult(themed).Document;
+        using RtfDocument reopened = RtfDocument.Parse(themed).Document;
         Assert.Equal(13D, Run(reopened, "PLAIN").FontSize);
         Assert.Equal("Courier New", Font(reopened, Run(reopened, "CODE")));
         Assert.Equal(picture, Assert.Single(reopened.Blocks.OfType<RtfImage>()).Data);
@@ -102,7 +102,7 @@ public sealed class RtfThemeApplicationTests {
         Assert.False(Run(document, "HEADING").Bold);
         Assert.True(Run(document, "BOLD").Bold);
         document.ApplyTheme(theme);
-        Assert.Equal(themed, document.ToRtf(save));
+        Assert.Equal(themed, document.ToRtf(save).Value);
         document.ApplyTheme(mono);
         RtfRun appended = body.AddText("APPENDED");
         document.ApplyTheme(theme);
@@ -113,7 +113,7 @@ public sealed class RtfThemeApplicationTests {
 
     [Fact]
     public void GeneratedAndEmptyParagraphsUseAuthoredStyleDefaultsBeforeAndAfterExplicitTheming() {
-        using RtfDocument document = RtfDocument.ParseResult(@"{\rtf1\ansi\deff0{\fonttbl{\f0\fmodern Courier New;}}" +
+        using RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\deff0{\fonttbl{\f0\fmodern Courier New;}}" +
             @"{\stylesheet{\s0\f0\fs36 Normal;}{\s1\sbasedon0 Derived;}}\pard\s1\chpgn\par\pard\s1\par\pard\s0 END\par}").Document;
         Assert.Null(document.Styles.Single(style => style.Id == 1 && style.Kind == RtfStyleKind.Paragraph).FontId);
         RtfGeneratedText generated = Assert.Single(document.Paragraphs[0].Inlines.OfType<RtfGeneratedText>());
@@ -136,7 +136,7 @@ public sealed class RtfThemeApplicationTests {
         Assert.Equal(PdfCore.PdfStandardFont.Courier, themedStrut.StandardFont);
         using PdfPigDocument themedPdf = PdfPigDocument.Open(themed.ToBytes());
         AssertPaint(themedPdf, "GENERATED", 13D, "Courier");
-        using RtfDocument reopened = RtfDocument.ParseResult(document.ToRtf()).Document;
+        using RtfDocument reopened = RtfDocument.Parse(document.ToRtf().Value).Document;
         int? inheritedFont = reopened.Styles.Single(style => style.Id == 1 && style.Kind == RtfStyleKind.Paragraph).FontId;
         Assert.Equal("Courier New", reopened.Fonts.Single(font => font.Id == inheritedFont).Name);
     }

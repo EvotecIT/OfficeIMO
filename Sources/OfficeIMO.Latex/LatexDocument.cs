@@ -108,37 +108,17 @@ public sealed partial class LatexDocument {
 
     // Rebind semantics once at the conversion boundary after validated source edits.
     internal LatexDocument GetCurrentView(CancellationToken cancellationToken = default) =>
-        IsModified ? Parse(ToLatex(), _options, cancellationToken) : this;
+        IsModified ? Parse(ToLatex(), _options, cancellationToken).Document : this;
 
-    /// <summary>Parses LaTeX source into the typed document model without executing it.</summary>
-    public static LatexDocument Parse(string source, LatexParseOptions? options = null) =>
-        ParseResult(source, options).Document;
-
-    /// <summary>Parses LaTeX source with syntax and recovery diagnostics without executing it.</summary>
-    public static LatexParseResult ParseResult(string source, LatexParseOptions? options = null) =>
-        LatexParser.Parse(source, options);
-
-    /// <summary>Parses LaTeX source into the typed model without executing it and cooperatively observes cancellation.</summary>
-    public static LatexDocument Parse(
-        string source,
-        LatexParseOptions? options,
-        CancellationToken cancellationToken) => ParseResult(source, options, cancellationToken).Document;
-
-    /// <summary>Parses LaTeX source with diagnostics and cooperatively observes cancellation.</summary>
-    public static LatexParseResult ParseResult(
-        string source,
-        LatexParseOptions? options,
-        CancellationToken cancellationToken) => LatexParser.Parse(source, options, cancellationToken);
-
-    /// <summary>Loads decoded text using Unicode BOM detection when no encoding is specified.</summary>
-    public static LatexDocument Load(string path, LatexParseOptions? options = null, Encoding? encoding = null) =>
-        LoadResult(path, options, encoding).Document;
+    /// <summary>Parses LaTeX source into the typed document model with syntax and recovery diagnostics, without executing it.</summary>
+    public static LatexParseResult Parse(string source, LatexParseOptions? options = null, CancellationToken cancellationToken = default) =>
+        LatexParser.Parse(source, options, cancellationToken);
 
     /// <summary>Loads decoded text with syntax and recovery diagnostics using Unicode BOM detection when no encoding is specified.</summary>
-    public static LatexParseResult LoadResult(string path, LatexParseOptions? options = null, Encoding? encoding = null) {
+    public static LatexParseResult Load(string path, LatexParseOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return LoadResult(stream, options, encoding);
+        return Load(stream, options, encoding, cancellationToken);
     }
 
     /// <summary>Writes in preserve mode.</summary>

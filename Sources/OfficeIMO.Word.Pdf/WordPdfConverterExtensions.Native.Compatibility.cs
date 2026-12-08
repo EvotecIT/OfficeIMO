@@ -62,11 +62,16 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>Resolves the effective Word layout mode while retaining stored compatibility flags.</summary>
-    private static bool UsesModernNativeWordLayout(WordDocument document) {
-        if (document.SourceFormat == WordFileFormat.Doc) return false;
-        OfficeXmlNode settings = document.SettingsNode();
-        string? modeText = settings.WChild("compat").WElements("compatSetting")
+    private static bool UsesModernNativeWordLayout(WordDocument document) =>
+        document.SourceFormat != WordFileFormat.Doc && GetNativeCompatibilityMode(document) is int mode && mode >= 15;
+
+    /// <summary>Word lays out a document that names no compatibility mode as Word 2007 (mode 12) does.</summary>
+    private static bool UsesNativeWord2007Layout(WordDocument document) =>
+        document.SourceFormat != WordFileFormat.Doc && (GetNativeCompatibilityMode(document) ?? 12) <= 12;
+
+    private static int? GetNativeCompatibilityMode(WordDocument document) {
+        string? modeText = document.SettingsNode().WChild("compat").WElements("compatSetting")
             .LastOrDefault(setting => setting.WAttr("name") == "compatibilityMode").WAttr("val");
-        return int.TryParse(modeText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int mode) && mode >= 15;
+        return int.TryParse(modeText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int mode) ? mode : null;
     }
 }

@@ -29,7 +29,7 @@ public class RtfStyleVisibilityRegressionTests {
         var hidden = Assert.Single(inspected.Findings, item => item.Kind == OfficeContentConcealmentKind.HiddenByProperty);
         Assert.Contains("Secret marker", hidden.TextPreview, StringComparison.Ordinal);
         var cleaned = RtfDocument.RemoveSelectedContent(input, new OfficeContentCleanupSelection(new[] { hidden.Id }));
-        string text = string.Join("\n", RtfDocument.Load(cleaned.Output).Paragraphs.Select(paragraph => paragraph.ToPlainText()));
+        string text = string.Join("\n", RtfDocument.Load(cleaned.Output).Document.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
         Assert.DoesNotContain("Secret marker", text, StringComparison.Ordinal);
         Assert.Contains("Visible marker", text, StringComparison.Ordinal);
         Assert.Contains("Plain marker", text, StringComparison.Ordinal);
@@ -47,10 +47,10 @@ public class RtfStyleVisibilityRegressionTests {
 
     [Fact]
     public void StylesheetHiddenTextResolvesWithoutConfusingStyleGalleryVisibility() {
-        RtfDocument document = RtfDocument.ParseResult(Input).Document;
+        RtfDocument document = RtfDocument.Parse(Input).Document;
         AssertVisibility(document);
         AssertVisibility(document.Clone());
-        AssertVisibility(RtfDocument.ParseResult(document.ToRtf()).Document);
+        AssertVisibility(RtfDocument.Parse(document.ToRtf().Value).Document);
 
         static void AssertVisibility(RtfDocument document) {
             RtfParagraph paragraph = document.Paragraphs[0];
@@ -63,7 +63,7 @@ public class RtfStyleVisibilityRegressionTests {
 
     [Fact]
     public void PdfOmitsInheritedHiddenTextAndRetainsExplicitVisibleOverrides() {
-        RtfDocument document = RtfDocument.ParseResult(Input).Document;
+        RtfDocument document = RtfDocument.Parse(Input).Document;
         string text = OfficeIMO.Pdf.PdfReadDocument.Open((document.ToPdf(new RtfPdfExportOptions {
             ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
         })).ToBytes()).ExtractText();
@@ -75,7 +75,7 @@ public class RtfStyleVisibilityRegressionTests {
 
     [Fact]
     public void HtmlMetadataRetainsVisibilityInheritanceForLaterStyleEdits() {
-        RtfDocument source = RtfDocument.ParseResult(Input).Document;
+        RtfDocument source = RtfDocument.Parse(Input).Document;
         string html = source.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
         Assert.Contains("visibility:hidden", html, StringComparison.Ordinal);
         RtfDocument document = HtmlConversionDocument.Parse(html).ToRtf();
@@ -90,7 +90,7 @@ public class RtfStyleVisibilityRegressionTests {
 
     [Fact]
     public void WordStylesAndExplicitVisibleOverridesSurviveSemanticReimport() {
-        RtfDocument document = RtfDocument.ParseResult(Input).Document;
+        RtfDocument document = RtfDocument.Parse(Input).Document;
         using var word = document.ToWord();
         RtfDocument reopened = word.ToRtf();
         RtfParagraph paragraph = reopened.Paragraphs[0];

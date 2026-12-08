@@ -22,7 +22,7 @@ public class RtfHtmlFieldTests {
             },
             inline => Assert.Equal(" done", Assert.IsType<RtfRun>(inline).Text));
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"{\field{\*\fldinst PAGE \\* MERGEFORMAT}{\fldrslt \b 1\b0 }}", rtf, StringComparison.Ordinal);
     }
 
@@ -116,7 +116,7 @@ public class RtfHtmlFieldTests {
         HtmlToRtfResult result = HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence(options);
         RtfDocument document = result.Value;
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
 
         Assert.Empty(paragraph.Inlines.OfType<RtfField>());
         Assert.Equal("Link", paragraph.ToPlainText());
@@ -232,7 +232,7 @@ public class RtfHtmlFieldTests {
         Assert.Equal("Enter", data.EntryMacro);
         Assert.Equal("Exit", data.ExitMacro);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"{\*\ffdata\fftype0\ffenabled1\ffownhelp1\ffownstat1\ffprot0\ffrecalc1\ffmaxlen50{\ffname Customer}{\ffdeftext Default}{\ffformat Uppercase}{\ffhelptext Help}{\ffstattext Status}{\ffentrymcr Enter}{\ffexitmcr Exit}}", rtf, StringComparison.Ordinal);
     }
 

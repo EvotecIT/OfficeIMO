@@ -41,20 +41,24 @@ $large = Join-Path $scratch 'inventory.bin'
 $cidProperty = 'http://schemas.microsoft.com/mapi/proptag/0x3712001F'
 $hiddenProperty = 'http://schemas.microsoft.com/mapi/proptag/0x7FFE000B'
 
-# SaveAs can embed the disposable profile's default PST path in a flagged MSG.
-# Replace only that exact UTF-16 path, preserving its length and compound-file layout.
-function Protect-ProfilePath([string] $File, [string] $ProfilePath) {
+# Flagging an item makes Outlook store the default store's entry ID, which contains the
+# profile's data file path, in PidTagSwappedToDoStore. Outlook does not let automation delete
+# the property, so it is emptied; the fixture's flag data does not depend on it.
+function Clear-ToDoStoreReference($Item) {
+    $Item.PropertyAccessor.SetProperty('http://schemas.microsoft.com/mapi/proptag/0x0E2C0102', [byte[]]@())
+    $Item.Save()
+}
+
+function Assert-NoProfilePath([string] $File, [string] $ProfilePath) {
     if ([string]::IsNullOrWhiteSpace($ProfilePath)) { return }
-    $prefix = 'C:\Fixture\'
-    $suffix = '.pst'
-    $padding = $ProfilePath.Length - $prefix.Length - $suffix.Length
-    if ($padding -lt 1) { throw 'The profile path is too short to anonymize.' }
-    $replacement = $prefix + [string]::new([char]'x', $padding) + $suffix
     $binary = [Text.Encoding]::GetEncoding(28591)
-    $source = $binary.GetString([Text.Encoding]::Unicode.GetBytes($ProfilePath))
-    $target = $binary.GetString([Text.Encoding]::Unicode.GetBytes($replacement))
     $data = $binary.GetString([IO.File]::ReadAllBytes($File))
-    if ($data.Contains($source)) { [IO.File]::WriteAllBytes($File, $binary.GetBytes($data.Replace($source, $target))) }
+    foreach ($encoding in [Text.Encoding]::Unicode, [Text.Encoding]::UTF8) {
+        $needle = $binary.GetString($encoding.GetBytes($ProfilePath))
+        if ($data.IndexOf($needle, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            throw "$([IO.Path]::GetFileName($File)) contains the Outlook profile's data file path."
+        }
+    }
 }
 
 function Read-Attachment($Attachment) {
@@ -107,8 +111,8 @@ function Read-Item($Item) {
         }
         'IPM.Appointment' {
             $record.Location = [string]$Item.Location
-            $record.StartUtc = $Item.StartUTC.ToString('yyyy-MM-ddTHH:mm:ss') + 'Z'
-            $record.EndUtc = $Item.EndUTC.ToString('yyyy-MM-ddTHH:mm:ss') + 'Z'
+            $record.StartUtc = $Item.StartUTC.ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture) + 'Z'
+            $record.EndUtc = $Item.EndUTC.ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture) + 'Z'
             $record.MeetingStatus = [int]$Item.MeetingStatus
         }
         'IPM.Contact' {
@@ -120,7 +124,7 @@ function Read-Item($Item) {
         'IPM.Task' {
             $record.PercentComplete = [int]$Item.PercentComplete
             $record.Status = [int]$Item.Status
-            $record.Due = $Item.DueDate.ToString('yyyy-MM-dd')
+            $record.Due = $Item.DueDate.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
         }
     }
     [pscustomobject]$record
@@ -169,9 +173,8 @@ try {
     $item.PropertyAccessor.SetProperty('http://schemas.microsoft.com/mapi/id/{00062008-0000-0000-C000-000000000046}/8530001F', 'Verify stock')
     $item.UnRead = $true
     $item = Save-MailToFixtureFolder $item $mail
-    $plain = Join-Path $output 'plain.msg'
-    $item.SaveAs($plain, 9)
-    Protect-ProfilePath $plain $session.DefaultStore.FilePath
+    Clear-ToDoStoreReference $item
+    $item.SaveAs((Join-Path $output 'plain.msg'), 9)
     $item.Close(1)
 
     $item = $mail.Items.Add(0)
@@ -257,6 +260,9 @@ try {
     $item.Close(1)
 
     Write-Verbose 'Reopening saved MSG artifacts through Outlook.'
+    foreach ($file in Get-ChildItem -LiteralPath $output -Filter '*.msg') {
+        Assert-NoProfilePath $file.FullName $session.DefaultStore.FilePath
+    }
     $messages = @(foreach ($file in Get-ChildItem -LiteralPath $output -Filter '*.msg') {
         Write-Verbose ("Reading " + $file.Name)
         $hash = Get-Hash $file.FullName
@@ -283,7 +289,6 @@ try {
     Build = $outlook.MainModule.FileVersionInfo.FileVersion
     TimeZone = [TimeZoneInfo]::Local.Id
     PstSha256 = $null
-    PlainMsgPrivacy = 'The exact default-store path was replaced with a same-length synthetic path before Outlook readback.'
     Messages = $messages
     Folders = $folders
     Gaps = @('S/MIME signing requires a signing certificate and private key.', 'S/MIME encryption requires recipient certificates.')

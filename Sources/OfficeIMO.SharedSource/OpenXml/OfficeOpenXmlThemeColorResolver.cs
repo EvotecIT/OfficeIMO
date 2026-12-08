@@ -84,8 +84,8 @@ internal static class OfficeOpenXmlThemeColorResolver {
             "light1" or "lt1" or "background1" or "bg1" => "bg1",
             "dark2" or "dk2" or "text2" or "tx2" => wordMap ? "t2" : "tx2",
             "light2" or "lt2" or "background2" or "bg2" => "bg2",
-            "hyperlink" or "hlink" => "hlink",
-            "followedhyperlink" or "folhlink" => "folHlink",
+            "hyperlink" or "hlink" => wordMap ? "hyperlink" : "hlink",
+            "followedhyperlink" or "folhlink" => wordMap ? "followedHyperlink" : "folHlink",
             _ => scheme
         };
         // The first attribute with this local name, in any namespace (w:clrSchemeMapping uses w: attributes).

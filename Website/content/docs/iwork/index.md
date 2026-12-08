@@ -44,7 +44,7 @@ using OfficeIMO.IWork;
 using OfficeIMO.Excel.IWork;
 
 IWorkSourceDocument source = IWorkSourceDocument.Load("budget.numbers");
-using NumbersToExcelResult result = source.ToExcelResult(
+using NumbersToExcelResult result = source.ToExcel(
     new IWorkConversionOptions { Mode = IWorkConversionMode.Auto });
 
 Console.WriteLine(result.Report.ProjectionKind);
@@ -52,7 +52,7 @@ Console.WriteLine(result.HasLoss);
 result.Value.Save("budget.xlsx");
 ```
 
-Load the source with `IWorkSourceDocument.Load`, then use `ToWord`, `ToExcel` or `ToPowerPoint` (with an optional `out OfficeConversionReport`) and `SaveAsWord`, `SaveAsExcel` or `SaveAsPowerPoint`. `ToWordResult`, `ToExcelResult` and `ToPowerPointResult` also expose the typed projection, diagnostics, preserved source records, producer build history, and the exact editable or visual-fallback result.
+Load the source with `IWorkSourceDocument.Load`, then use `ToWord`, `ToExcel` or `ToPowerPoint` to get the converted model, or `SaveAsWord`, `SaveAsExcel` or `SaveAsPowerPoint` to write a file. `ToWord`, `ToExcel` and `ToPowerPoint` return the model with its conversion report and also expose the typed projection, diagnostics, preserved source records, producer build history, and the exact editable or visual-fallback result.
 
 ## Preservation boundary
 

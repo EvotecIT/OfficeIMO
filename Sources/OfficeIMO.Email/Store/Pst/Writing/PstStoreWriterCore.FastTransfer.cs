@@ -162,6 +162,8 @@ internal sealed partial class PstStoreWriterCore {
             values.Add(attachData, new PstWriterValueReference(0x3F, _file.WriteDataTree(content)));
         }
 
+        // A placeholder of the final type, so the computed size counts the AttachSize property itself.
+        builder.Set(MapiKnownProperties.PidTag.AttachSize, 0);
         string location = string.Concat("attachment/", FormatId(nid));
         IReadOnlyList<MapiProperty> properties = _namedProperties.Map(builder.Properties, Report, location);
         return WriteAttachmentContext(properties, codePage, length, subnodes, values, objects, location);

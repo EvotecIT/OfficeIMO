@@ -5,36 +5,21 @@ namespace OfficeIMO.Excel.IWork;
 
 public static partial class ExcelIWorkConverter {
     /// <summary>Converts a Numbers spreadsheet and returns the Excel model together with the typed source projection and loss report.</summary>
-    /// <remarks>The result keeps the opened source package and its typed projection, which the common report does not carry.
-    /// A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.
-    /// Use <see cref="NumbersToExcelResult.RequireCompleteEditableReconstruction"/> to reject visual fallbacks and incomplete reconstruction.</remarks>
-    public static NumbersToExcelResult ToExcelResult(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    /// <remarks>The result keeps the opened source package and its typed projection. Partial reconstructions are returned with their report;
+    /// call <see cref="NumbersToExcelResult.ThrowIfLoss"/> to reject loss or <see cref="NumbersToExcelResult.RequireCompleteEditableReconstruction"/> to reject visual fallbacks
+    /// and incomplete reconstruction. A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
+    public static NumbersToExcelResult ToExcel(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         return ProjectNumbers(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), options);
     }
 
-    /// <summary>Converts a Numbers spreadsheet into the editable Excel model.</summary>
-    public static ExcelDocument ToExcel(this IWorkSourceDocument package, NumbersExcelExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        package.ToExcel(options, out _, cancellationToken);
-
-    /// <summary>Converts a Numbers spreadsheet into the editable Excel model and returns the completed conversion report.</summary>
-    public static ExcelDocument ToExcel(this IWorkSourceDocument package, NumbersExcelExportOptions? options, out OfficeConversionReport report,
+    /// <summary>Converts a Numbers spreadsheet on the thread pool and returns the Excel model together with the typed source projection and loss report.</summary>
+    /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
+    public static Task<NumbersToExcelResult> ToExcelAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
-        cancellationToken.ThrowIfCancellationRequested();
-        NumbersToExcelResult result = package.ToExcelResult(options?.ConversionOptions, cancellationToken);
-        ExcelDocument value = result.Value;
-        OfficeConversionReport source = result.Report;
-        return OfficeConversionOutput.Complete(value, source, options?.FailOnLoss == true, out report);
-    }
-
-    /// <summary>Converts a Numbers spreadsheet into the editable Excel model, returning the value and report together.</summary>
-    /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static Task<OfficeConversionResult<ExcelDocument>> ToExcelAsync(this IWorkSourceDocument package, NumbersExcelExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options = options?.Clone();
-        return OfficeConversionOutput.RunAsync(() => (package.ToExcel(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        return Task.Run(() => package.ToExcel(options, cancellationToken), cancellationToken);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
@@ -43,8 +28,7 @@ public static partial class ExcelIWorkConverter {
         ArgumentNullException.ThrowIfNull(package);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         path = package.GetConversionDestination(path, cancellationToken);
-        using ExcelDocument value = package.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = value.ToBytes();
+        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, options, cancellationToken);
         return package.SaveConverted(report, path, bytes, cancellationToken);
     }
 
@@ -53,8 +37,8 @@ public static partial class ExcelIWorkConverter {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
-        using ExcelDocument value = package.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, value.ToBytes(), cancellationToken);
+        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, options, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, bytes, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
@@ -65,10 +49,7 @@ public static partial class ExcelIWorkConverter {
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         path = package.GetConversionDestination(path, cancellationToken);
         options = options?.Clone();
-        var (bytes, report) = await Task.Run(() => {
-            using ExcelDocument value = package.ToExcel(options, out OfficeConversionReport converted, cancellationToken);
-            return (value.ToBytes(), converted);
-        }, cancellationToken).ConfigureAwait(false);
+        var (bytes, report) = await Task.Run(() => ConvertForSave(package, options, cancellationToken), cancellationToken).ConfigureAwait(false);
         return await package.SaveConvertedAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
     }
 
@@ -79,10 +60,14 @@ public static partial class ExcelIWorkConverter {
         ArgumentNullException.ThrowIfNull(package);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         options = options?.Clone();
-        var (bytes, report) = await Task.Run(() => {
-            using ExcelDocument value = package.ToExcel(options, out OfficeConversionReport converted, cancellationToken);
-            return (value.ToBytes(), converted);
-        }, cancellationToken).ConfigureAwait(false);
+        var (bytes, report) = await Task.Run(() => ConvertForSave(package, options, cancellationToken), cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, NumbersExcelExportOptions? options,
+        CancellationToken cancellationToken) {
+        using NumbersToExcelResult result = package.ToExcel(options?.ConversionOptions, cancellationToken);
+        if (options?.FailOnLoss == true) result.Report.ThrowIfLoss();
+        return (result.Value.ToBytes(), result.Report);
     }
 }

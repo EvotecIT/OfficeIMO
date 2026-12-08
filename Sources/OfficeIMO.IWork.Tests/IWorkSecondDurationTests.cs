@@ -36,7 +36,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(expected, display);
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Numbers) {
-            using var result = source.ToExcelResult();
+            using var result = source.ToExcel();
             result.Report.RequireCompleteEditableReconstruction();
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_DURATION_DISPLAY_APPROXIMATED");
             result.Value.Save(saved); saved.Position = 0;
@@ -45,13 +45,13 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(code, reopened.Sheets[0].Cell(1, 1).GetStyle().NumberFormatCode);
             Assert.Equal(expected, Assert.Single(reopened.Sheets[0].Range("A1").CreateVisualSnapshot().Cells).Text);
         } else if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWordResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            using var result = source.ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
             Assert.Equal(expected, reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
             Assert.Empty(reopened.ValidateDocument());
         } else {
-            using var result = source.ToPowerPointResult();
+            using var result = source.ToPowerPoint();
             result.Report.RequireCompleteEditableReconstruction();
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.PowerPoint.PowerPointDocument.Load(saved);
@@ -67,7 +67,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Fixed_second_ranges_preserve_explicit_formats_on_blank_saved_cells(IWorkDurationUnit largest, string code) {
         using var package = EmptyDurationFormatPackage(IWorkDocumentKind.Numbers,
             format: DurationFormat(largest: (ulong)largest, smallest: 16));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel();
         result.Report.RequireCompleteEditableReconstruction();
         Assert.Equal(IWorkCellKind.Empty, Assert.Single(result.Projection.Sheets[0].Tables[0].Cells).ValueKind);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;

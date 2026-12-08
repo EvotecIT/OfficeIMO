@@ -69,13 +69,13 @@ public sealed partial class IWorkRuntimeWorkload {
         using var saved = new MemoryStream();
         var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly };
         if (_kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWordResult(policy);
+            using var result = source.ToWord(policy);
             ValidateConversionPolicy(result.Report); result.Value.Save(saved);
         } else if (_kind == IWorkDocumentKind.Numbers) {
-            using var result = source.ToExcelResult(policy);
+            using var result = source.ToExcel(policy);
             ValidateConversionPolicy(result.Report); result.Value.Save(saved);
         } else {
-            using var result = source.ToPowerPointResult(policy);
+            using var result = source.ToPowerPoint(policy);
             ValidateConversionPolicy(result.Report); result.Value.Save(saved);
         }
         _output = saved.ToArray();

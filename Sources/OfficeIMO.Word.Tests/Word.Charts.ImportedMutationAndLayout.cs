@@ -141,6 +141,23 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void AnchorPositionWithoutRelativeFrom_ReadsAsUnstated() {
+            using WordDocument document = WordDocument.Create();
+            WordChart chart = document.AddChart("No reference");
+            chart.AddCategories(new List<string> { "A" });
+            chart.AddBar("Series", new List<int> { 1 }, OfficeIMO.OfficeColor.Blue);
+            ConvertChartToPageAnchor(document, chart, 300, 400);
+            EditChartDrawing(document, chart, drawing => {
+                drawing.Anchor!.HorizontalPosition!.RemoveAttribute("relativeFrom", string.Empty);
+            });
+
+            Assert.True(chart.TryGetLayoutSnapshot(out WordDrawingLayoutInfo layout));
+            Assert.Null(layout.HorizontalRelativeFrom);
+            Assert.Equal("page", layout.VerticalRelativeFrom);
+            Assert.Equal(300D, layout.HorizontalOffsetPoints!.Value, 6);
+        }
+
+        [Fact]
         public void ImportedSimplePositionAnchor_UsesPageCoordinatesInsteadOfPositionPlaceholders() {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "Chart.SimplePositionLayout.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {

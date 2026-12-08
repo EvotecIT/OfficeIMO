@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading;
 
 namespace OfficeIMO.Core.Internal.OpenXml;
 
@@ -177,73 +178,127 @@ internal static class OfficeXmlNamespaces {
     private const int KnownUriIdBase = 1 << 24;
 
     /// <summary>Per-package table that assigns ids to namespace URIs declared in the parts it reads and caches local names.</summary>
+    /// <remarks>
+    /// Readers of one package can use the table at the same time, for example when several threads take snapshots of a
+    /// worksheet under its read lock. Lookups read published arrays without locking; registering a URI or name that
+    /// is new takes a lock, fills its entry and only then publishes the slot that points to it, so a reader never
+    /// sees a slot before its entry. Arrays that grow are copied and replaced whole.
+    /// </remarks>
     internal sealed class Table {
         private const int NameCacheSize = 256;
-        private readonly List<byte[]> _dynamicUris = new();
+        private readonly object _sync = new();
         private string?[]? _names;
 
         /// <summary>The cache slot for an element local name with this hash; readers of one package share it.</summary>
+        /// <remarks>Callers compare a cached name with the bytes before using it, so a slot another reader replaces only misses.</remarks>
         internal ref string? NameSlot(int hash) => ref (_names ??= new string?[NameCacheSize])[hash & (NameCacheSize - 1)];
+        // Any index or -1 is valid here, so a lost update only costs a longer search.
         private int _lastKnown = -1;
 
         // Only trees intern qualified names; streaming readers of small parts never allocate these.
-        private OfficeXmlName[] _xmlNames = Array.Empty<OfficeXmlName>();
-        private int _xmlNameCount;
-        // Open addressing over name ids plus one; zero marks an empty slot.
-        private int[] _xmlNameSlots = Array.Empty<int>();
+        private QualifiedNames _xmlNames = QualifiedNames.Empty;
+        private DynamicUris _dynamicUris = new(8);
+
+        private sealed class QualifiedNames {
+            // Never filled: the first name grows it, so tables can share it.
+            internal static readonly QualifiedNames Empty = new(0);
+
+            internal QualifiedNames(int capacity) {
+                Names = new OfficeXmlName[capacity];
+                Utf8 = new byte[]?[capacity];
+                // Open addressing over name ids plus one; zero marks an empty slot.
+                Slots = new int[capacity * 2];
+            }
+
+            internal readonly OfficeXmlName[] Names;
+            internal readonly byte[]?[] Utf8;
+            internal readonly int[] Slots;
+            // Changed only under the table's lock.
+            internal int Count;
+        }
+
+        private sealed class DynamicUris {
+            internal DynamicUris(int capacity) {
+                Uris = new byte[capacity][];
+                Slots = new int[capacity * 2];
+            }
+
+            internal readonly byte[][] Uris;
+            // Open addressing over URI indexes plus one; zero marks an empty slot.
+            internal readonly int[] Slots;
+            // Changed only under the table's lock.
+            internal int Count;
+        }
+
+        private static int HashOfName(string localName, string? prefix, int namespaceId, int uriId) =>
+            ((localName.GetHashCode() * 31 + (prefix == null ? 1 : prefix.GetHashCode())) * 31 + namespaceId) * 31 + uriId;
 
         /// <summary>
         /// The id of a qualified name as an element or attribute uses it: local name, prefix (null when a writer picks
         /// it), folded namespace and exact URI. Trees of the package share the ids, so nodes store one integer.
         /// </summary>
         internal int GetNameId(string localName, string? prefix, int namespaceId, int uriId) {
-            if (_xmlNameSlots.Length == 0) {
-                _xmlNames = new OfficeXmlName[64];
-                _xmlNameSlots = new int[128];
-            }
-            int hash = ((localName.GetHashCode() * 31 + (prefix == null ? 1 : prefix.GetHashCode())) * 31 + namespaceId) * 31 + uriId;
-            int mask = _xmlNameSlots.Length - 1;
-            int slot = hash & mask;
+            int hash = HashOfName(localName, prefix, namespaceId, uriId);
+            int id = FindName(Volatile.Read(ref _xmlNames), hash, localName, prefix, namespaceId, uriId, out _);
+            return id >= 0 ? id : AddName(hash, localName, prefix, namespaceId, uriId);
+        }
+
+        private static int FindName(QualifiedNames names, int hash, string localName, string? prefix, int namespaceId, int uriId, out int slot) {
+            int mask = names.Slots.Length - 1;
+            slot = hash & mask;
+            if (names.Slots.Length == 0) return -1;
             while (true) {
-                int entry = _xmlNameSlots[slot];
-                if (entry == 0) break;
-                ref OfficeXmlName name = ref _xmlNames[entry - 1];
+                int entry = Volatile.Read(ref names.Slots[slot]);
+                if (entry == 0) return -1;
+                ref OfficeXmlName name = ref names.Names[entry - 1];
                 if (name.NamespaceId == namespaceId && name.UriId == uriId && string.Equals(name.LocalName, localName, StringComparison.Ordinal)
                     && string.Equals(name.Prefix, prefix, StringComparison.Ordinal)) {
                     return entry - 1;
                 }
                 slot = (slot + 1) & mask;
             }
-            if (_xmlNameCount == _xmlNames.Length) Array.Resize(ref _xmlNames, _xmlNames.Length * 2);
-            int id = _xmlNameCount++;
-            _xmlNames[id] = new OfficeXmlName(localName, prefix, namespaceId, uriId);
-            _xmlNameSlots[slot] = id + 1;
-            if (_xmlNameCount * 2 > _xmlNameSlots.Length) RehashNames();
-            return id;
+        }
+
+        private int AddName(int hash, string localName, string? prefix, int namespaceId, int uriId) {
+            lock (_sync) {
+                QualifiedNames names = _xmlNames;
+                int id = FindName(names, hash, localName, prefix, namespaceId, uriId, out int slot);
+                if (id >= 0) return id;
+                if (names.Count == names.Names.Length) {
+                    names = GrowNames(names);
+                    FindName(names, hash, localName, prefix, namespaceId, uriId, out slot);
+                }
+                id = names.Count++;
+                names.Names[id] = new OfficeXmlName(localName, prefix, namespaceId, uriId);
+                Volatile.Write(ref names.Slots[slot], id + 1);
+                // Publish a grown table only once it holds the new name.
+                if (!ReferenceEquals(names, _xmlNames)) Volatile.Write(ref _xmlNames, names);
+                return id;
+            }
+        }
+
+        private static QualifiedNames GrowNames(QualifiedNames names) {
+            var grown = new QualifiedNames(System.Math.Max(64, names.Names.Length * 2)) { Count = names.Count };
+            Array.Copy(names.Names, grown.Names, names.Count);
+            Array.Copy(names.Utf8, grown.Utf8, names.Count);
+            int mask = grown.Slots.Length - 1;
+            for (int id = 0; id < names.Count; id++) {
+                ref OfficeXmlName name = ref grown.Names[id];
+                int slot = HashOfName(name.LocalName, name.Prefix, name.NamespaceId, name.UriId) & mask;
+                while (grown.Slots[slot] != 0) slot = (slot + 1) & mask;
+                grown.Slots[slot] = id + 1;
+            }
+            return grown;
         }
 
         /// <summary>The name behind an id from <see cref="GetNameId"/>.</summary>
-        internal ref readonly OfficeXmlName GetName(int id) => ref _xmlNames[id];
-
-        private byte[]?[] _xmlNameUtf8 = Array.Empty<byte[]?>();
+        internal ref readonly OfficeXmlName GetName(int id) => ref Volatile.Read(ref _xmlNames).Names[id];
 
         /// <summary>The UTF-8 bytes of a name's local part, for writers.</summary>
         internal byte[] GetLocalNameUtf8(int id) {
-            if (id >= _xmlNameUtf8.Length) Array.Resize(ref _xmlNameUtf8, System.Math.Max(System.Math.Max(64, _xmlNameUtf8.Length * 2), id + 1));
-            return _xmlNameUtf8[id] ??= Encoding.UTF8.GetBytes(_xmlNames[id].LocalName);
-        }
-
-        private void RehashNames() {
-            var slots = new int[_xmlNameSlots.Length * 2];
-            int mask = slots.Length - 1;
-            for (int id = 0; id < _xmlNameCount; id++) {
-                ref OfficeXmlName name = ref _xmlNames[id];
-                int hash = ((name.LocalName.GetHashCode() * 31 + (name.Prefix == null ? 1 : name.Prefix.GetHashCode())) * 31 + name.NamespaceId) * 31 + name.UriId;
-                int slot = hash & mask;
-                while (slots[slot] != 0) slot = (slot + 1) & mask;
-                slots[slot] = id + 1;
-            }
-            _xmlNameSlots = slots;
+            QualifiedNames names = Volatile.Read(ref _xmlNames);
+            // Two writers may both encode a name; either copy is correct, and a grown table only loses cached bytes.
+            return names.Utf8[id] ??= Encoding.UTF8.GetBytes(names.Names[id].LocalName);
         }
 
         /// <summary>Returns the id of the UTF-8 URI in <paramref name="data"/>, registering it when it is new.</summary>
@@ -253,9 +308,10 @@ internal static class OfficeXmlNamespaces {
         /// Strict URI and its transitional counterpart share an id but not a URI id.</summary>
         internal int GetId(byte[] data, int start, int length, out int uriId) {
             // Packages repeat the same few declarations on many elements, so try the last match first.
-            if (_lastKnown >= 0 && Matches(KnownUriBytes[_lastKnown], data, start, length)) {
-                uriId = KnownUriIdBase + _lastKnown;
-                return KnownUris[_lastKnown].Value;
+            int lastKnown = _lastKnown;
+            if (lastKnown >= 0 && Matches(KnownUriBytes[lastKnown], data, start, length)) {
+                uriId = KnownUriIdBase + lastKnown;
+                return KnownUris[lastKnown].Value;
             }
             for (int index = 0; index < KnownUriBytes.Length; index++) {
                 if (Matches(KnownUriBytes[index], data, start, length)) {
@@ -266,19 +322,52 @@ internal static class OfficeXmlNamespaces {
             }
             // Other URIs are found through a hash index, so a part that declares many namespaces stays linear.
             int hash = HashOf(data, start, length);
-            int mask = _dynamicSlots.Length - 1;
-            int slot = hash & mask;
-            while (_dynamicSlots[slot] != 0) {
-                int index = _dynamicSlots[slot] - 1;
-                if (Matches(_dynamicUris[index], data, start, length)) return uriId = FirstDynamic + index;
+            int found = FindDynamicUri(Volatile.Read(ref _dynamicUris), hash, data, start, length, out _);
+            if (found < 0) found = AddDynamicUri(hash, data, start, length);
+            return uriId = FirstDynamic + found;
+        }
+
+        private static int FindDynamicUri(DynamicUris uris, int hash, byte[] data, int start, int length, out int slot) {
+            int mask = uris.Slots.Length - 1;
+            slot = hash & mask;
+            while (true) {
+                int entry = Volatile.Read(ref uris.Slots[slot]);
+                if (entry == 0) return -1;
+                if (Matches(uris.Uris[entry - 1], data, start, length)) return entry - 1;
                 slot = (slot + 1) & mask;
             }
-            var uri = new byte[length];
-            Buffer.BlockCopy(data, start, uri, 0, length);
-            _dynamicUris.Add(uri);
-            _dynamicSlots[slot] = _dynamicUris.Count;
-            if (_dynamicUris.Count * 2 > _dynamicSlots.Length) RehashDynamicUris();
-            return uriId = FirstDynamic + _dynamicUris.Count - 1;
+        }
+
+        private int AddDynamicUri(int hash, byte[] data, int start, int length) {
+            lock (_sync) {
+                DynamicUris uris = _dynamicUris;
+                int index = FindDynamicUri(uris, hash, data, start, length, out int slot);
+                if (index >= 0) return index;
+                if (uris.Count == uris.Uris.Length) {
+                    uris = GrowDynamicUris(uris);
+                    FindDynamicUri(uris, hash, data, start, length, out slot);
+                }
+                var uri = new byte[length];
+                Buffer.BlockCopy(data, start, uri, 0, length);
+                index = uris.Count++;
+                uris.Uris[index] = uri;
+                Volatile.Write(ref uris.Slots[slot], index + 1);
+                if (!ReferenceEquals(uris, _dynamicUris)) Volatile.Write(ref _dynamicUris, uris);
+                return index;
+            }
+        }
+
+        private static DynamicUris GrowDynamicUris(DynamicUris uris) {
+            var grown = new DynamicUris(uris.Uris.Length * 2) { Count = uris.Count };
+            Array.Copy(uris.Uris, grown.Uris, uris.Count);
+            int mask = grown.Slots.Length - 1;
+            for (int index = 0; index < uris.Count; index++) {
+                byte[] uri = grown.Uris[index];
+                int slot = HashOf(uri, 0, uri.Length) & mask;
+                while (grown.Slots[slot] != 0) slot = (slot + 1) & mask;
+                grown.Slots[slot] = index + 1;
+            }
+            return grown;
         }
 
         /// <summary>Returns the id of a URI given as a string, registering it when it is new.</summary>
@@ -301,25 +390,11 @@ internal static class OfficeXmlNamespaces {
 
         /// <summary>Returns the URI behind an id; for a fixed id this is its transitional spelling.</summary>
         internal string GetUri(int id) {
-            if (id >= FirstDynamic) return Encoding.UTF8.GetString(_dynamicUris[id - FirstDynamic]);
+            if (id >= FirstDynamic) return Encoding.UTF8.GetString(Volatile.Read(ref _dynamicUris).Uris[id - FirstDynamic]);
             foreach (KeyValuePair<string, int> known in KnownUris) {
                 if (known.Value == id) return known.Key;
             }
             return string.Empty;
-        }
-
-        private int[] _dynamicSlots = new int[16];
-
-        private void RehashDynamicUris() {
-            var slots = new int[_dynamicSlots.Length * 2];
-            int mask = slots.Length - 1;
-            for (int index = 0; index < _dynamicUris.Count; index++) {
-                byte[] uri = _dynamicUris[index];
-                int slot = HashOf(uri, 0, uri.Length) & mask;
-                while (slots[slot] != 0) slot = (slot + 1) & mask;
-                slots[slot] = index + 1;
-            }
-            _dynamicSlots = slots;
         }
 
         // FNV-1a over the URI bytes.

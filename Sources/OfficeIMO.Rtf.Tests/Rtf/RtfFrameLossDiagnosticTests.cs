@@ -61,7 +61,7 @@ public class RtfFrameLossDiagnosticTests {
         source.AddParagraph("BODY");
         RtfParagraph framed = AddParagraph(source, story);
         framed.Style(7).AddText("FRAMEDMARKER");
-        string original = source.ToRtf();
+        string original = source.ToRtf().Value;
 
         PdfCore.PdfDocumentConversionResult direct = source.ConvertToPdfWithEvidence();
         PdfCore.PdfConversionWarning directWarning = Assert.Single(direct.Warnings,
@@ -115,7 +115,7 @@ public class RtfFrameLossDiagnosticTests {
             // extraction excludes them; that is not evidence of missing paint.
             Assert.DoesNotContain("FRAMEDMARKER", PdfCore.PdfReadDocument.Open(savedPdf).ExtractText(), StringComparison.Ordinal);
         }
-        Assert.Equal(original, source.ToRtf());
+        Assert.Equal(original, source.ToRtf().Value);
         Assert.False(framed.Frame.HasAnyValue);
     }
 

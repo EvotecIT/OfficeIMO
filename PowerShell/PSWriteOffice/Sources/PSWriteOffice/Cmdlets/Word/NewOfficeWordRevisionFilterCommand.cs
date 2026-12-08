@@ -23,7 +23,7 @@ public sealed class NewOfficeWordRevisionFilterCommand : PSCmdlet {
     [Parameter] public System.DateTime? DateFrom { get; set; }
     /// <summary>Latest revision date.</summary>
     [Parameter] public System.DateTime? DateTo { get; set; }
-    /// <summary>Word part or container location kind.</summary>
+    /// <summary>Word part or container location kind: the body, a header, footer, footnote or endnote, the comments, the style definitions or the numbering definitions.</summary>
     [Parameter] public WordReviewLocationKind? LocationKind { get; set; }
     /// <summary>Package part URI.</summary>
     [Parameter] public string? PartUri { get; set; }

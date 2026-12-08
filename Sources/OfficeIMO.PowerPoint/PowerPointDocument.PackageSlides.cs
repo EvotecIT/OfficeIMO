@@ -14,7 +14,7 @@ namespace OfficeIMO.PowerPoint {
         private List<PowerPointSlide>? _packageSlideOrder;
 
         /// <summary>
-        /// The package that holds what is read and edited without the SDK, opened on first use; null when the document
+        /// The package that holds what is read and edited, opened on first use; null when the document
         /// can't be read that way. <paramref name="edit"/> also requires that it can be edited.
         /// </summary>
         private OfficeOpcEditablePackage? GetPackage(bool edit) {
@@ -37,13 +37,7 @@ namespace OfficeIMO.PowerPoint {
                 maximumPartXmlCharacters: _deferredOpenSettings?.MaxCharactersInPart ?? 0);
             try {
                 if (_loadedPackage?.HasInterleavedParts == true) {
-#if NET8_0
-                    var assembledRelationships = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
-                    AssemblePackagePieces(package, default, assembledRelationships);
-                    _assembledRelationshipParts = assembledRelationships;
-#else
                     AssemblePackagePieces(package, default);
-#endif
                 }
                 return package;
             } catch {
@@ -52,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        // Whether notes were added without the SDK, so a save counts notes the loaded package had no content type for.
+        // Whether notes were added since the load, so a save counts notes the loaded package had no content type for.
         private bool _packageNotesAdded;
 
         // Live wrappers whose backing content may need invalidation when a slide is removed.
@@ -79,19 +73,19 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>Whether slides and shapes can be edited in the package without the SDK.</summary>
+        /// <summary>Whether slides and shapes can be edited in the package.</summary>
         internal bool CanEditPackage => GetPackage(edit: true) != null;
 
-        /// <summary>The package read without the SDK, or null while the SDK holds the document.</summary>
+        /// <summary>The package the document is read from, or null when it can't be read that way.</summary>
         internal OfficeOpcEditablePackage? ReadablePackage => GetPackage(edit: false);
 
-        /// <summary>The package edited without the SDK, or null when the document can't be edited that way.</summary>
+        /// <summary>The package edited in place, or null when the document can't be edited that way.</summary>
         internal OfficeOpcEditablePackage? EditablePackage => GetPackage(edit: true);
 
-        /// <summary>Records an edit made in the package, so the next save or SDK open writes it.</summary>
+        /// <summary>Records an edit made in the package, so the next save writes it.</summary>
         internal void MarkPackageEdited() => _pendingEdits = true;
 
-        /// <summary>A part's tree in the package read without the SDK, or null when the package can't be read that way.</summary>
+        /// <summary>A part's tree in the package, or null when the package can't be read that way.</summary>
         internal OfficeXmlTree? GetPackageXml(string partName, bool enforceCharacterLimit = true) {
             if (GetPackage(edit: false) is not { } package || !package.PartExists(partName)) return null;
             try {
@@ -107,7 +101,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// A slide's notes tree when the model would read the notes without adding anything: the notes slide links back to
         /// the slide and to the presentation's notes master, which has a theme and is listed in the presentation. Null
-        /// otherwise, and the model reads or creates them through the SDK.
+        /// otherwise, and the model reads or creates them.
         /// </summary>
         internal OfficeXmlTree? GetPackageNotes(string slidePart) {
             if (GetPackage(edit: false) is not { } package) return null;
@@ -288,7 +282,7 @@ namespace OfficeIMO.PowerPoint {
             Append(notes, Append(notes, root, OfficeXmlNamespaces.PresentationML, "clrMapOvr"), OfficeXmlNamespaces.DrawingML, "masterClrMapping");
         }
 
-        // The first internal relationship of a type, as the SDK's typed part properties find it.
+        // The first internal relationship of a type.
         private static string? FirstRelated(OfficeOpcEditablePackage package, string? source, string type, out string? id) {
             id = null;
             string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(source);

@@ -31,8 +31,8 @@ public sealed class OpenOfficeRtfCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (Text != null) { Emit(RtfDocument.ParseResult(Text), null); return; }
-        foreach (var path in OfficePath.ResolveInput(SessionState, LiteralPath ?? Path!, LiteralPath != null)) Emit(RtfDocument.LoadResult(path), path);
+        if (Text != null) { Emit(RtfDocument.Parse(Text), null); return; }
+        foreach (var path in OfficePath.ResolveInput(SessionState, LiteralPath ?? Path!, LiteralPath != null)) Emit(RtfDocument.Load(path), path);
     }
     private void Emit(RtfReadResult result, string? path) {
         WriteObject(AsResult ? (object)result : result.Document);

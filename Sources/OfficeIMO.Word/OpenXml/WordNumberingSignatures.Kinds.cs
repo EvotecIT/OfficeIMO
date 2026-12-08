@@ -16,8 +16,8 @@ internal static partial class WordNumberingSignatures {
     /// <summary>
     /// The elements a numbering definition can hold: each one's name, the attributes it knows in the order the signature
     /// text writes them, and the elements it can hold. Every name is in the WordprocessingML namespace, except attributes
-    /// written with a prefix. The order is the one the signature text has always used, from the Open XML SDK 3.5 schema
-    /// metadata the comparer read numbering through, so it stays as it is.
+    /// written with a prefix. The order is the one the signature text has always used, the 3.x schema
+    /// order, so signatures stay the same across versions.
     /// </summary>
     private static readonly NumberingKind[] NumberingKinds = {
         /* 0 */ new("abstractNum", new[] { "abstractNumId" }, new[] { 2, 3, 4, 5, 6, 7, 8 }),

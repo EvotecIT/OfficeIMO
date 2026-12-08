@@ -57,8 +57,8 @@ public partial class WordRtfConverterTests {
         using WordDocument source = WordDocument.Load(input);
         string sourceStyles = WordPartXml.Styles(source).OuterXml;
 
-        string encoded = source.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        RtfDocument parsed = RtfDocument.ParseResult(encoded).Document;
+        string encoded = source.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        RtfDocument parsed = RtfDocument.Parse(encoded).Document;
 
         Assert.Equal(sourceStyles, WordPartXml.Styles(source).OuterXml);
         Assert.Equal(new[] { "Implicit body", "Explicit body" }, parsed.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
@@ -117,8 +117,8 @@ public partial class WordRtfConverterTests {
         using WordDocument source = WordDocument.Load(input);
         string sourceStyles = WordPartXml.Styles(source).OuterXml;
 
-        string encoded = source.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        RtfDocument parsed = RtfDocument.ParseResult(encoded).Document;
+        string encoded = source.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        RtfDocument parsed = RtfDocument.Parse(encoded).Document;
 
         Assert.Equal(sourceStyles, WordPartXml.Styles(source).OuterXml);
         Assert.Equal(new[] { "Upper", "Lower" }, parsed.Paragraphs.Select(paragraph => paragraph.ToPlainText()));

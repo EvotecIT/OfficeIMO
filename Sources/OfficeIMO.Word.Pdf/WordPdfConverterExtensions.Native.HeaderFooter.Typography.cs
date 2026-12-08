@@ -382,17 +382,6 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static IEnumerable<string> EnumerateNativeParagraphOwnFontFamilies(WordParagraph paragraph) {
-            foreach (string? familyName in EnumerateNativeLatinFontFamilies(
-                paragraph._document, GetNativeRunProperties(paragraph).WChild("rFonts")).Concat(new[] {
-                paragraph.FontFamilyEastAsia,
-                paragraph.FontFamilyComplexScript
-            })) {
-                if (!string.IsNullOrWhiteSpace(familyName)) {
-                    yield return familyName!;
-                }
-            }
-        }
 
     }
 }

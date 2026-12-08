@@ -151,7 +151,7 @@ public partial class Html {
 
         Assert.Contains("Hello", markdown, StringComparison.Ordinal);
         Assert.NotNull(markdownDocument);
-        Assert.Contains("Hello", rtfDocument.ToRtf(), StringComparison.Ordinal);
+        Assert.Contains("Hello", rtfDocument.ToRtf().Value, StringComparison.Ordinal);
         Assert.NotEmpty(wordDocument.Paragraphs);
 
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());

@@ -225,7 +225,7 @@ internal static class RealWorldWorkflowShowcase {
         AddRtfBullet(document, "Record validation results and close the change.");
         #endregion
 
-        File.WriteAllText(sourcePath, document.ToRtf(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        File.WriteAllText(sourcePath, document.ToRtf().Value, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         string pdfPath = Path.Combine(output, "change-approval-memo.pdf");
         document.SaveAsPdf(pdfPath);
         Console.WriteLine($"✓ PDF: {pdfPath}");

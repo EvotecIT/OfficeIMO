@@ -2,9 +2,9 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     /// <summary>
-    /// Resolves DrawingML colors to <see cref="OfficeColor"/> through <see cref="OfficeXmlNode"/>, so it reads the same
-    /// from OfficeIMO's own trees and from SDK elements: literal colors, scheme colors through a color map and scheme,
-    /// the placeholder color of a style reference, and the color transforms in child order.
+    /// Resolves DrawingML colors to <see cref="OfficeColor"/> through <see cref="OfficeXmlNode"/>, in OfficeIMO's own
+    /// trees: literal colors, scheme colors through a color map and scheme, the placeholder color
+    ///  of a style reference, and the color transforms in child order.
     /// </summary>
     internal static class OfficeXmlThemeColors {
         private const int D = OfficeXmlNamespaces.DrawingML;

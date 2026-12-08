@@ -135,11 +135,13 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         // isn't smaller a little later, the segment will be stored, and coding stops.
         bool optimal = _horizon != 0;
         int check = optimal || storable ? start + count / 8 : int.MaxValue;
+        // An LZMA1 coder carries earlier segments' output, so only this segment's output is compared with its input.
+        long writtenBefore = coder.Written;
         for (int position = start; position < end;) {
             token.ThrowIfCancellationRequested();
             if (position >= check) {
                 check = position + IncompressibleCheckBytes;
-                if (coder.Written >= position - start) {
+                if (coder.Written - writtenBefore >= position - start) {
                     if (!optimal) {
                         if (storable) {
                             _finder.IndexUntil(end);

@@ -9,7 +9,7 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults, bool containedTable = false) {
         if (layout.Rows.Count == 0 || layout.Rows[0].Count == 0 || style.CellSpacing.ToPoints() > 0D ||
             style.BorderFrame?.Border != null ||
-            table.PropertiesNode().WChild("tblpPr").Exists) return;
+            IsNativeFloatingTablePosition(table.PropertiesNode().WChild("tblpPr"))) return;
 
         // Body legacy placement translates its text margin into a page grid.
         // A contained table already receives its physical cell content frame.

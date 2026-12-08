@@ -15,6 +15,9 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions?.Clone() ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
             pdfOptions.UseFontUnitTextLayout = true;
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
+            // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
+            pdfOptions.SubstituteUncoveredText = options?.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
+            ConfigureNativeReviewMarkupOverlay(pdfOptions);
             if (options?.IncludeLayoutPageLabels == true) {
                 pdfOptions.IncludePageLabels = true;
                 pdfOptions.IncludeLayoutPageNumberLabels = true;
@@ -358,6 +361,15 @@ namespace OfficeIMO.Word.Pdf {
 
             RegisterNativePageFootnoteFonts(document, pdfOptions, registeredFamilies, registeredFontSlots,
                 allowSystemFontEmbedding, nativeFontMap);
+
+            // Comment balloons in the markup pane use the comments' own fonts.
+            if (CurrentNativeReviewMarkup is { } reviewMarkup) {
+                var balloonParagraphs = new HashSet<OfficeXmlNode>();
+                foreach (WordParagraph paragraph in reviewMarkup.BalloonParagraphs) {
+                    if (!balloonParagraphs.Add(paragraph.ParagraphNode)) continue;
+                    RegisterNativeElementFonts(paragraph, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
+                }
+            }
 
             return registeredFontSlots;
         }

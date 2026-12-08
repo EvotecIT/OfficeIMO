@@ -16,11 +16,11 @@ public class RtfHtmlTableFormatTests {
         Assert.Equal(RtfTableRowDirection.LeftToRight, table.Rows[1].Direction);
         Assert.Null(table.Rows[2].Direction);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\rtlrow", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ltrrow", rtf, StringComparison.Ordinal);
 
-        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.Equal(RtfTableRowDirection.RightToLeft, roundTripTable.Rows[0].Direction);
         Assert.Equal(RtfTableRowDirection.LeftToRight, roundTripTable.Rows[1].Direction);
         Assert.Null(roundTripTable.Rows[2].Direction);
@@ -59,12 +59,12 @@ public class RtfHtmlTableFormatTests {
         Assert.Equal(RtfTableCellTextFlow.BottomToTopLeftToRight, table.Rows[0].Cells[1].TextFlow);
         Assert.Equal(RtfTableCellTextFlow.TopToBottomRightToLeftVertical, table.Rows[0].Cells[2].TextFlow);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\cltxtbrl", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\cltxbtlr", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\cltxtbrlv", rtf, StringComparison.Ordinal);
 
-        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.Equal(RtfTableCellTextFlow.TopToBottomRightToLeft, roundTripTable.Rows[0].Cells[0].TextFlow);
         Assert.Equal(RtfTableCellTextFlow.BottomToTopLeftToRight, roundTripTable.Rows[0].Cells[1].TextFlow);
         Assert.Equal(RtfTableCellTextFlow.TopToBottomRightToLeftVertical, roundTripTable.Rows[0].Cells[2].TextFlow);
@@ -102,11 +102,11 @@ public class RtfHtmlTableFormatTests {
         Assert.True(table.Rows[0].Cells[0].FitText);
         Assert.True(table.Rows[0].Cells[1].NoWrap);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\clhidemark\clNoWrap\clFitText", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clNoWrap", rtf, StringComparison.Ordinal);
 
-        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.True(roundTripTable.Rows[0].Cells[0].HideCellMark);
         Assert.True(roundTripTable.Rows[0].Cells[0].NoWrap);
         Assert.True(roundTripTable.Rows[0].Cells[0].FitText);
@@ -152,7 +152,7 @@ public class RtfHtmlTableFormatTests {
         Assert.Equal(3750, cell.ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkForwardDiagonal, cell.ShadingPattern);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\trcfpat", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trpat7", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trshdng6250", rtf, StringComparison.Ordinal);
@@ -161,7 +161,7 @@ public class RtfHtmlTableFormatTests {
         Assert.Contains(@"\clshdng3750", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clbgdkfdiag", rtf, StringComparison.Ordinal);
 
-        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.Equal(RtfShadingPattern.DarkDiagonalCross, roundTripTable.Rows[0].ShadingPattern);
         Assert.Equal(6250, roundTripTable.Rows[0].ShadingPatternPercent);
         Assert.Equal(7, roundTripTable.Rows[0].ShadingPatternValue);

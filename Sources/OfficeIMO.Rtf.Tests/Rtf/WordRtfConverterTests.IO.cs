@@ -14,7 +14,7 @@ public partial class WordRtfConverterTests {
         var options = new RtfSaveOptions { IncludeGenerator = false };
 
         byte[] bytes = word.ToRtf().ToBytes(options);
-        string rtf = word.ToRtf().ToRtf(options);
+        string rtf = word.ToRtf().ToRtf(options).Value;
 
         Assert.Equal(rtf, Encoding.UTF8.GetString(bytes));
 
@@ -30,21 +30,21 @@ public partial class WordRtfConverterTests {
         Assert.Equal(bytes, saved);
         Assert.Equal(rtf, Encoding.UTF8.GetString(saved));
 
-        using WordDocument fromBytes = RtfDocument.LoadResult(bytes).Document.ToWord();
+        using WordDocument fromBytes = RtfDocument.Load(bytes).Document.ToWord();
         Assert.Contains("Clinical ż", string.Concat(fromBytes.Paragraphs.Select(paragraph => paragraph.Text)), StringComparison.Ordinal);
 
         using var input = new MemoryStream();
         input.WriteByte(0x2A);
         input.Write(bytes, 0, bytes.Length);
         input.Position = 1;
-        using WordDocument fromStream = RtfDocument.LoadResult(input).Document.ToWord();
+        using WordDocument fromStream = RtfDocument.Load(input).Document.ToWord();
         Assert.Equal(1, input.Position);
         Assert.Contains("Clinical ż", string.Concat(fromStream.Paragraphs.Select(paragraph => paragraph.Text)), StringComparison.Ordinal);
 
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".rtf");
         try {
             File.WriteAllBytes(path, bytes);
-            using WordDocument fromFile = RtfDocument.LoadResult(path).Document.ToWord();
+            using WordDocument fromFile = RtfDocument.Load(path).Document.ToWord();
             Assert.Contains("Clinical ż", string.Concat(fromFile.Paragraphs.Select(paragraph => paragraph.Text)), StringComparison.Ordinal);
         } finally {
             if (File.Exists(path)) {

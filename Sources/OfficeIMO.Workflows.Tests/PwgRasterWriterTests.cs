@@ -12,7 +12,7 @@ public sealed class PwgRasterWriterTests {
         for (int i = 0; i < pixels.Length; i++) pixels[i] = 255;
         pixels[4 * 2 + 1] = 0; // third row: white, black, white, white
 
-        byte[] raster = Write(new PwgRasterPage(4, 3, 300, 300, PwgRasterColorSpace.Gray8, pixels));
+        byte[] raster = Write(new RasterPage(4, 3, 300, 300, RasterColorSpace.Gray8, pixels));
 
         Assert.Equal(new byte[] { (byte)'R', (byte)'a', (byte)'S', (byte)'2' }, raster.Take(4));
         // PWG 5102.4 requires the NUL-terminated "PwgRaster" identifier at the start of each page header.
@@ -23,7 +23,7 @@ public sealed class PwgRasterWriterTests {
 
     [ExternalToolFact(RasterToTiff)]
     public void CupsRasterReaderDecodesIdenticalRgbPixels() {
-        PwgRasterPage page = Pattern(PwgRasterColorSpace.Rgb8, 161, 300, seed: 2);
+        RasterPage page = Pattern(RasterColorSpace.Rgb8, 161, 300, seed: 2);
         string path = Path.Combine(Path.GetTempPath(), "officeimo-pwg-" + Guid.NewGuid().ToString("N") + ".pwg");
         try {
             File.WriteAllBytes(path, Write(page));
@@ -38,7 +38,7 @@ public sealed class PwgRasterWriterTests {
 
     [ExternalToolFact(IppEvePcl)]
     public void IppEvePclConverterAcceptsTheRaster() {
-        byte[] raster = Write(Pattern(PwgRasterColorSpace.Gray8, 600, 400, seed: 3));
+        byte[] raster = Write(Pattern(RasterColorSpace.Gray8, 600, 400, seed: 3));
         string path = Path.Combine(Path.GetTempPath(), "officeimo-pwg-" + Guid.NewGuid().ToString("N") + ".pwg");
         try {
             File.WriteAllBytes(path, raster);
@@ -50,8 +50,8 @@ public sealed class PwgRasterWriterTests {
         }
     }
 
-    internal static PwgRasterPage Pattern(PwgRasterColorSpace colorSpace, int width, int height, int seed) {
-        int bpp = colorSpace == PwgRasterColorSpace.Rgb8 ? 3 : 1;
+    internal static RasterPage Pattern(RasterColorSpace colorSpace, int width, int height, int seed) {
+        int bpp = colorSpace == RasterColorSpace.Rgb8 ? 3 : 1;
         var pixels = new byte[width * height * bpp];
         var random = new Random(seed);
         for (int y = 0; y < height; y++) {
@@ -68,18 +68,18 @@ public sealed class PwgRasterWriterTests {
                 }
             }
         }
-        return new PwgRasterPage(width, height, 300, 300, colorSpace, pixels) { PageSizeName = "custom" };
+        return new RasterPage(width, height, 300, 300, colorSpace, pixels) { PageSizeName = "custom" };
     }
 
-    internal static byte[] Write(params PwgRasterPage[] pages) {
+    internal static byte[] Write(params RasterPage[] pages) {
         using var output = new MemoryStream();
         var writer = new PwgRasterWriter(output, pages.Length);
-        foreach (PwgRasterPage page in pages) writer.WritePage(page);
+        foreach (RasterPage page in pages) writer.WritePage(page);
         return output.ToArray();
     }
 
     /// <summary>Concatenates the strips of a big-endian, uncompressed TIFF written by CUPS.</summary>
-    private static byte[] UncompressedTiffSamples(byte[] tiff) {
+    internal static byte[] UncompressedTiffSamples(byte[] tiff) {
         Assert.Equal((byte)'M', tiff[0]);
         int ifd = UInt(tiff, 4);
         int entries = UShort(tiff, ifd);

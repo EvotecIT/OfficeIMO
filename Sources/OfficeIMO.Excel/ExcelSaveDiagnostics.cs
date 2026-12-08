@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
         StandardPackage,
 
         /// <summary>
-        /// The loaded package was written again through OfficeIMO's own Open XML layer, without the Open XML SDK.
+        /// The loaded package was written again through OfficeIMO's own Open XML layer.
         /// </summary>
         OwnedPackage,
 

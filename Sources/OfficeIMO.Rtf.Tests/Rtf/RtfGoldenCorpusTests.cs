@@ -55,12 +55,12 @@ public class RtfGoldenCorpusTests {
         foreach (CorpusFixture fixture in manifest.Fixtures) {
             string path = GetFixturePath(corpusPath, fixture.File);
             byte[] sourceBytes = File.ReadAllBytes(path);
-            RtfReadResult result = RtfDocument.LoadResult(sourceBytes);
+            RtfReadResult result = RtfDocument.Load(sourceBytes);
 
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error);
             Assert.Equal(sourceBytes, result.ToBytesLossless());
-            string normalized = result.Document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-            RtfReadResult normalizedResult = RtfDocument.ParseResult(normalized);
+            string normalized = result.Document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+            RtfReadResult normalizedResult = RtfDocument.Parse(normalized);
             Assert.DoesNotContain(normalizedResult.Diagnostics, diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error);
 
             string source = result.ToRtfLossless();
@@ -83,7 +83,7 @@ public class RtfGoldenCorpusTests {
         CorpusManifest manifest = LoadManifest(corpusPath);
 
         foreach (CorpusFixture fixture in manifest.Fixtures.Where(item => item.Adapters.Count > 1)) {
-            RtfDocument document = RtfDocument.LoadResult(GetFixturePath(corpusPath, fixture.File)).Document;
+            RtfDocument document = RtfDocument.Load(GetFixturePath(corpusPath, fixture.File)).Document;
             if (fixture.Adapters.Contains("Html")) {
                 Assert.False(string.IsNullOrWhiteSpace(document.ToHtml()), fixture.Id + ": Html");
             }
@@ -99,7 +99,7 @@ public class RtfGoldenCorpusTests {
             if (fixture.Adapters.Contains("Word")) {
                 using WordDocument word = document.ConvertToWordWithEvidence().Value;
                 RtfDocument roundTrip = word.ToRtf();
-                Assert.False(string.IsNullOrWhiteSpace(roundTrip.ToRtf()), fixture.Id + ": Word");
+                Assert.False(string.IsNullOrWhiteSpace(roundTrip.ToRtf().Value), fixture.Id + ": Word");
             }
         }
     }

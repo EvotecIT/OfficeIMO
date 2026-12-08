@@ -439,7 +439,7 @@
       "package": "OfficeIMO.AsciiDoc.Markdown",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "AsciiDocDocument.ParseResult(source).Document.ToMarkdown(options, out report)",
+      "api": "AsciiDocDocument.Parse(source).Document.ToMarkdown(options, out report)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -454,7 +454,7 @@
       "package": "OfficeIMO.AsciiDoc.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "AsciiDocDocument.ParseResult(source).Document.SaveAsPdf(output, options)",
+      "api": "AsciiDocDocument.Parse(source).Document.SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet"
       ]
@@ -2544,7 +2544,7 @@
       "package": "OfficeIMO.Latex.Markdown",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "LatexDocument.ParseResult(source).Document.ToMarkdown(options, out report)",
+      "api": "LatexDocument.Parse(source).Document.ToMarkdown(options, out report)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -2559,7 +2559,7 @@
       "package": "OfficeIMO.Latex.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "LatexDocument.ParseResult(source).Document.SaveAsPdf(output, options)",
+      "api": "LatexDocument.Parse(source).Document.SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet"
       ]
@@ -4270,7 +4270,7 @@
       "package": "OfficeIMO.Word.Rtf",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "RtfDocument.LoadResult(stream, readOptions).SaveAsWord(output, options)",
+      "api": "RtfDocument.Load(stream, readOptions).SaveAsWord(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4304,7 +4304,7 @@
       "package": "OfficeIMO.Html.Rtf",
       "support": "Established",
       "fidelity": "Semantic",
-      "api": "RtfDocument.LoadResult(stream, readOptions).Document.SaveAsHtml(output, options)",
+      "api": "RtfDocument.Load(stream, readOptions).Document.SaveAsHtml(output, options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -4319,7 +4319,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4331,7 +4331,7 @@
       "package": "OfficeIMO.Rtf.Markdown",
       "support": "Established",
       "fidelity": "Semantic",
-      "api": "RtfDocument.LoadResult(stream, readOptions).Document.SaveAsMarkdown(output, options)",
+      "api": "RtfDocument.Load(stream, readOptions).Document.SaveAsMarkdown(output, options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -4346,7 +4346,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Established",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).SaveAsPdf(output, options)",
+      "api": "RtfDocument.Load(stream).Document.SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4363,7 +4363,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4375,7 +4375,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4387,7 +4387,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4399,7 +4399,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]

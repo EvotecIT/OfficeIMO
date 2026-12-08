@@ -34,7 +34,7 @@ public sealed partial class IWorkBoundaryTests {
                 new[] { hyperlinkId, boldStyleId }));
         }
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(Message(records.ToArray()))));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord();
         using var reopened = WordDocument.Load(new MemoryStream(result.Value.ToBytes()));
 
         var main = WordPackageXml.OpenSaved(reopened).MainDocumentPart!;

@@ -114,7 +114,7 @@ public partial class WordSection {
     }
 
     internal static List<WordSection> LoadOwnedSections(WordDocument document, WordPackageModel model) {
-        // The SDK initializes missing final properties when it first loads the sections.
+        // A body without final section properties gets Word's defaults when its sections are first loaded.
         WordOwnedSave.EnsureBodySectionProperties(model);
         var sections = new List<WordSection>();
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);

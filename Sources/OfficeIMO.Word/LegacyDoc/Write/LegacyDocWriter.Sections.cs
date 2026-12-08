@@ -231,7 +231,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocPageBorderDisplay.NotFirstPage;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support section page border display '{FormatSdkEnumValue(display, "PageBorderDisplayValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support section page border display '{display}'.");
         }
 
         private static LegacyDocPageBorderOffsetFrom ReadSupportedSectionPageBorderOffsetFrom(string? offsetFrom) {
@@ -247,7 +247,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocPageBorderOffsetFrom.Page;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support section page border offset '{FormatSdkEnumValue(offsetFrom, "PageBorderOffsetValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support section page border offset '{offsetFrom}'.");
         }
 
         private static LegacyDocPageBorderZOrder ReadSupportedSectionPageBorderZOrder(string? zOrder) {
@@ -263,7 +263,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocPageBorderZOrder.Back;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support section page border z-order '{FormatSdkEnumValue(zOrder, "PageBorderZOrderValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support section page border z-order '{zOrder}'.");
         }
 
         private static LegacyDocParagraphBorder ReadSupportedSectionPageBorder(LegacyDocElement border) {
@@ -323,7 +323,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocParagraphBorderStyle.Dashed;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support section page border style '{FormatSdkEnumValue(value, "BorderValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support section page border style '{value}'.");
         }
 
         private static bool IsOnOffEnabled(LegacyDocElement element) {
@@ -439,7 +439,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             return GetPageNumberFormatOperand(value) != null
                 ? value
-                : throw new NotSupportedException($"Native DOC saving does not support section page number format '{FormatSdkEnumValue(value, "NumberFormatValues")}'.");
+                : throw new NotSupportedException($"Native DOC saving does not support section page number format '{value}'.");
         }
 
         private static string? ReadFootnotePosition(string? value) {
@@ -449,7 +449,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             return GetFootnotePositionOperand(value) != null
                 ? value
-                : throw new NotSupportedException($"Native DOC saving does not support section footnote placement '{FormatSdkEnumValue(value, "FootnotePositionValues")}'.");
+                : throw new NotSupportedException($"Native DOC saving does not support section footnote placement '{value}'.");
         }
 
         private static string? ReadEndnotePosition(string? value) {
@@ -459,7 +459,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             return GetEndnotePositionOperand(value) != null
                 ? value
-                : throw new NotSupportedException($"Native DOC saving does not support section endnote placement '{FormatSdkEnumValue(value, "EndnotePositionValues")}'.");
+                : throw new NotSupportedException($"Native DOC saving does not support section endnote placement '{value}'.");
         }
 
         private static string? ReadFootnoteRestart(string? value) {
@@ -469,7 +469,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             return GetNoteRestartOperand(value) != null
                 ? value
-                : throw new NotSupportedException($"Native DOC saving does not support section footnote numbering restart '{FormatSdkEnumValue(value, "RestartNumberValues")}'.");
+                : throw new NotSupportedException($"Native DOC saving does not support section footnote numbering restart '{value}'.");
         }
 
         private static string? ReadEndnoteRestart(string? value) {
@@ -483,7 +483,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             return GetNoteRestartOperand(value) != null
                 ? value
-                : throw new NotSupportedException($"Native DOC saving does not support section endnote numbering restart '{FormatSdkEnumValue(value, "RestartNumberValues")}'.");
+                : throw new NotSupportedException($"Native DOC saving does not support section endnote numbering restart '{value}'.");
         }
 
         private static int? ReadNoteNumberStart(string? value, string description) {
@@ -549,7 +549,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             return GetLineNumberRestartOperand(value) != null
                 ? value
-                : throw new NotSupportedException($"Native DOC saving does not support section line number restart mode '{FormatSdkEnumValue(value, "LineNumberRestartValues")}'.");
+                : throw new NotSupportedException($"Native DOC saving does not support section line number restart mode '{value}'.");
         }
 
         private static string? ReadVerticalAlignment(string? value) {
@@ -559,7 +559,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             return GetVerticalAlignmentOperand(value) != null
                 ? value
-                : throw new NotSupportedException($"Native DOC saving does not support section vertical alignment '{FormatSdkEnumValue(value, "VerticalJustificationValues")}'.");
+                : throw new NotSupportedException($"Native DOC saving does not support section vertical alignment '{value}'.");
         }
 
         private static byte[] CreateSepx(LegacyDocSectionFormat sectionFormat) {
@@ -830,7 +830,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return 4;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support section break type '{FormatSdkEnumValue(sectionBreakType, "SectionMarkValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support section break type '{sectionBreakType}'.");
         }
 
         private static byte? GetPageNumberFormatOperand(string format) {

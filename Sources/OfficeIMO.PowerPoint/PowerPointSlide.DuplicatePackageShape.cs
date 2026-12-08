@@ -80,7 +80,7 @@ namespace OfficeIMO.PowerPoint {
             pending.Push(clone);
             while (pending.Count > 0) {
                 OfficeXmlNode node = pending.Pop();
-                // The SDK reserves an ID for each direct child of a group before checking the element type.
+                // Every direct child of a group reserves an ID before its element type is checked.
                 yield return node;
                 if (!node.Is(OfficeXmlNamespaces.PresentationML, "grpSp")) continue;
                 for (OfficeXmlNode child = node.LastChild; child.Exists; child = child.PreviousSibling) pending.Push(child);

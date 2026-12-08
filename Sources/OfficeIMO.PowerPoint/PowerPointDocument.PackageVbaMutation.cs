@@ -128,7 +128,7 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 Dictionary<string, string> projectGraph = ReachVbaPackageParts(graph, current.Part, null, null, null);
-                // An SDK data part is accounted for separately from the child parts walked above.
+                // A referenced media data part is accounted for separately from the child parts walked above.
                 if (referencedData.Any(edge => projectGraph.ContainsKey(edge.Owner) || projectGraph.ContainsKey(edge.Target))) return false;
                 string[] dead = Array.Empty<string>();
                 if (signatureIds == null || signatureIds.Count > 0) {
@@ -172,7 +172,7 @@ namespace OfficeIMO.PowerPoint {
         private static string ReservePackageMutationRelationshipId(IReadOnlyList<OfficeOpcRelationship> links) {
             string id;
             do {
-                id = NewRelationshipId();
+                id = OfficeOpcEditablePackage.RandomRelationshipId();
             } while (links.Any(link => link.Id == id));
             return id;
         }

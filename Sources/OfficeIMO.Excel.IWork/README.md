@@ -11,7 +11,7 @@ using OfficeIMO.Excel.IWork;
 using OfficeIMO.IWork;
 
 IWorkSourceDocument source = IWorkSourceDocument.Load("source.numbers");
-using NumbersToExcelResult result = source.ToExcelResult(
+using NumbersToExcelResult result = source.ToExcel(
     new IWorkConversionOptions { Mode = IWorkConversionMode.Auto });
 
 Console.WriteLine(result.Report.ProjectionKind);
@@ -19,7 +19,7 @@ Console.WriteLine(result.HasLoss);
 result.Value.Save("converted.xlsx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToExcel(options, out report)` returns the workbook with the common `OfficeConversionReport`. `SaveAsExcel` writes the workbook and returns that report. `FailOnLoss` rejects reported loss. `ToExcelResult` is the evidence operation: it also exposes the typed Numbers projection, diagnostics, preserved source records, and exact editable-versus-visual-fallback result.
+`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToExcel(options)` returns the workbook together with the typed Numbers projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsExcel` writes the workbook and returns the report, and its `FailOnLoss` option rejects reported loss.
 
 A qualified 2D column chart keeps its series names, categories and values linked to real worksheet cells. `IWorkNumbersSheet.Charts` exposes the original table binding and chart frame. Excel styling and placement beside the source grid are reported as approximations. [Chart support and native evidence](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md#numbers-linked-column-charts)
 
@@ -68,7 +68,7 @@ Selected and applicable body/header/footer region top/middle/bottom cell alignme
 Set `NormalizeWorksheetNames = true` to use the Excel owner's rules for invalid, long, or colliding worksheet names. The result's `WorksheetMappings` links each destination name to its one-based source sheet/table position and original name. Each source table still receives its own worksheet; table-local formulas retain their references. Renames produce `IWORK_NUMBERS_WORKSHEET_RENAMED`, an approximation diagnostic. Coordinate-backed single-cell, same-target endpoint ranges and finite rectangular cross-table references bind native table identities to the actual destination worksheet names, including forward references and normalized collision suffixes. Mixed absolute and relative endpoints retain their flags. Table-local and cross-table whole-row/column and header-named axis references map to explicit ranges over the current target table body: header columns are excluded from row references, and header/footer rows are excluded from column references. `IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED` reports fixed extents and lost native named labels or automatic table expansion; `ThrowIfLoss()` rejects it. Other named-reference families remain unqualified. Single cells retain mixed flags and do not introduce the fixed-body approximation; endpoint ranges use one qualifier and require the same target identity. Unresolved identities and ambiguous table-body metadata can leave a recovered cache without a translatable formula. The resulting formula omission requires explicit partial acceptance before the adapter can publish that cache as a constant.
 
 ```csharp
-using NumbersToExcelResult normalized = source.ToExcelResult(
+using NumbersToExcelResult normalized = source.ToExcel(
     new IWorkConversionOptions { NormalizeWorksheetNames = true });
 foreach (NumbersWorksheetMapping mapping in normalized.WorksheetMappings) {
     Console.WriteLine($"{mapping.SourceSheetIndex}/{mapping.SourceTableIndex}: {mapping.RequestedName} -> {mapping.DestinationName}");
@@ -81,7 +81,7 @@ Loading and converting both accept cancellation:
 using var cancellation = new CancellationTokenSource();
 IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
     "source.numbers", IWorkDocumentKind.Numbers, null, cancellation.Token);
-using NumbersToExcelResult cancellable = cancellableSource.ToExcelResult(options, cancellation.Token);
+using NumbersToExcelResult cancellable = cancellableSource.ToExcel(options, cancellation.Token);
 ```
 
 The token supplied when opening a package applies to later projections and conversions by default. Pass a cancellable token to an adapter to replace it for that operation, or use `WithCancellation` for a reusable source view. Direct path saves protect packages opened by path or through an identifiable file stream. Give a byte-array or memory-stream source a separate destination.

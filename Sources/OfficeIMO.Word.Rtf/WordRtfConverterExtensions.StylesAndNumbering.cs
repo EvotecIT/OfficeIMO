@@ -363,7 +363,7 @@ public static partial class WordRtfConverterExtensions {
     // Style kinds are w:type tokens.
     private static RtfStyleKind ToRtfStyleKind(string? kind) => kind == "character" ? RtfStyleKind.Character : kind == "table" ? RtfStyleKind.Table : RtfStyleKind.Paragraph;
     private static string ToWordStyleKind(RtfStyleKind kind) => kind == RtfStyleKind.Character ? "character" : kind == RtfStyleKind.Table ? "table" : "paragraph";
-    /// <summary>An on/off property as the SDK's <c>OnOffType</c> reads it: null when missing, on when it has no value.</summary>
+    /// <summary>An on/off property: null when missing, on when it has no value.</summary>
     private static bool? ReadToggle(OfficeXmlNode value) => value.IsNone ? null : value.IsOn();
     private static int? ParseInt(string? value) => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) ? parsed : null;
     private static int? Negate(int? value) => value.HasValue ? -value.Value : null;

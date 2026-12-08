@@ -46,11 +46,11 @@ public sealed class OpenOfficeAsciiDocCommand : PSCmdlet
         {
             var path = inputPath!;
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' was not found.", path);
-            result = AsciiDocDocument.LoadResult(path, Options);
+            result = AsciiDocDocument.Load(path, Options);
         }
         else
         {
-            result = AsciiDocDocument.ParseResult(Text ?? string.Empty, Options);
+            result = AsciiDocDocument.Parse(Text ?? string.Empty, Options);
         }
 
         WriteObject(AsResult.IsPresent ? result : result.Document);

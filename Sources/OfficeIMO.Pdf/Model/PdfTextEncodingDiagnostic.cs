@@ -11,6 +11,12 @@ public sealed class PdfTextEncodingDiagnostic {
     private readonly string? _code;
     private readonly Func<int, string>? _messageFactory;
 
+    /// <summary>The font maps the character, but only to color art the writer cannot paint.</summary>
+    internal bool IsUnpaintableColorGlyph { get; private init; }
+
+    internal PdfTextEncodingDiagnostic AsUnpaintableColorGlyph() =>
+        new(this, Index, PageNumber, TableRowIndex, TableColumnIndex, FieldName, Location, RunIndex) { IsUnpaintableColorGlyph = true };
+
     /// <summary>
     /// Creates a text encoding diagnostic.
     /// </summary>
@@ -191,6 +197,7 @@ public sealed class PdfTextEncodingDiagnostic {
         FieldName = fieldName;
         _code = original._code;
         _messageFactory = original._messageFactory;
+        IsUnpaintableColorGlyph = original.IsUnpaintableColorGlyph;
         Message = _messageFactory?.Invoke(Index)
             ?? CreateMessage(Index, CodePoint, Text, IsControlCharacter, Encoding, Remediation);
     }

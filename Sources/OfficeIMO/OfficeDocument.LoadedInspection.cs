@@ -27,7 +27,7 @@ public static partial class OfficeDocument {
         OfficeInspectOptions settings = options ?? new();
         if (settings.Reader == null || settings.Formats == null) throw new ArgumentException("Reader and format settings are required.", nameof(options));
         if (settings.ContentSafety != null || settings.Provenance != null || settings.PackageSignatures != null ||
-            settings.VbaSignatures != null || settings.WordMacroSignatures != null || settings.PdfPreflight != null)
+            settings.VbaSignatures != null || settings.PdfPreflight != null)
             throw new NotSupportedException("Selected source reports require the path or stream inspection overload.");
         var result = new OfficeDocumentInfo(document switch {
             WordDocument word => word.FilePath ?? string.Empty,

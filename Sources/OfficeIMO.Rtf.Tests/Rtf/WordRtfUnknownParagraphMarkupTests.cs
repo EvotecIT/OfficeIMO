@@ -38,6 +38,25 @@ public sealed class WordRtfUnknownParagraphMarkupTests {
         Assert.DoesNotContain("Wrapped", actualRtf, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AnXmlCommentKeepsAnImageInsideItsParagraph() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        using (var stream = new MemoryStream(OnePixelPng(), writable: false)) {
+            paragraph.AddImage(stream, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16),
+                options: new WordImageOptions { AltText = "Inline image" });
+        }
+        Assert.IsType<RtfImage>(Assert.Single(document.ToRtf().Blocks));
+
+        paragraph.Edit(sdkParagraph => sdkParagraph.AppendChild(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--note-->")));
+
+        RtfParagraph converted = Assert.IsType<RtfParagraph>(Assert.Single(document.ToRtf().Blocks));
+        Assert.Equal("Inline image", Assert.IsType<RtfImage>(Assert.Single(converted.Inlines)).Description);
+    }
+
+    private static byte[] OnePixelPng() => Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=");
+
     private static (string Rtf, string Report) Export(string? wrappedStory) {
         using var document = WordDocument.Create();
         WordParagraph header = document.PageSetup.Header.AddParagraph("Header text");
@@ -59,7 +78,7 @@ public sealed class WordRtfUnknownParagraphMarkupTests {
         RtfDocument rtf = document.ToRtf(null, out OfficeConversionReport report);
         string diagnostics = string.Join("\n", report.Diagnostics.Select(diagnostic =>
             diagnostic.Code + " " + diagnostic.Message));
-        return (rtf.ToRtf(new RtfSaveOptions { IncludeGenerator = false }), diagnostics);
+        return (rtf.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value, diagnostics);
     }
 
     // Built as unknown markup with inner XML, the way the package holds it when loaded: the Word elements inside stay untyped.

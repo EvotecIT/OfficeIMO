@@ -69,7 +69,7 @@ public partial class WordList : WordElement {
     private string GetListParagraphStyleId() {
         const string name = "ListParagraph";
         if (_document._ownedModel is not { } model) return _document.UseBuiltInStyle(name);
-        if (_document.TryUseBuiltInStyleWithoutSdk(model, name) is { } existing) return existing;
+        if (_document.TryUseExistingBuiltInStyle(model, name) is { } existing) return existing;
 
         WordInlineStyles.Ensure(_document, name);
         return name;

@@ -56,6 +56,19 @@ namespace OfficeIMO.Tests {
             Assert.Equal(50, ShapeCached(data, 3, 3));
         }
 
+        // Encoding each relative reference lengthens the text; a formula within the length limit still calculates.
+        [Fact]
+        public void Test_FormulaEvaluator_LongFormulaWhoseShapeExceedsTheLimitCalculates() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Formula(string.Join("+", Enumerable.Repeat("A1", 2000)));
+
+            document.Calculate();
+
+            Assert.Equal(2000, ShapeCached(sheet, 1, 2));
+        }
+
         private static double ShapeCached(ExcelSheet sheet, int row, int column) {
             Assert.True(sheet.TryGetCachedFormulaValue(row, column, out string? value));
             return double.Parse(value!, NumberStyles.Float, CultureInfo.InvariantCulture);

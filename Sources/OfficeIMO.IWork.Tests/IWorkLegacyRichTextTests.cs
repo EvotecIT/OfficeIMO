@@ -29,7 +29,7 @@ public sealed class IWorkLegacyRichTextTests {
         Assert.Equal((72d, 36d), (image.Geometry!.WidthPoints, image.Geometry.HeightPoints));
         Assert.NotNull(projection.Body.Paragraphs[2].Runs.Single(run => run.InlineObject != null).InlineObject);
 
-        using var result = source.ToWordResult(new IWorkConversionOptions {
+        using var result = source.ToWord(new IWorkConversionOptions {
             Mode = IWorkConversionMode.EditableOnly,
             AllowPartialEditableReconstruction = true
         });
@@ -111,7 +111,7 @@ public sealed class IWorkLegacyRichTextTests {
             Assert.Equal(projection.Images.Select(image => image.SourceIdentity!.RecordIdentifier),
                 projection.Body.Paragraphs.SelectMany(paragraph => paragraph.Runs)
                     .Where(run => run.InlineObject != null).Select(run => run.InlineObject!.Drawable.RecordIdentifier));
-            using var result = source.ToWordResult(new IWorkConversionOptions {
+            using var result = source.ToWord(new IWorkConversionOptions {
                 Mode = IWorkConversionMode.EditableOnly,
                 AllowPartialEditableReconstruction = true
             });

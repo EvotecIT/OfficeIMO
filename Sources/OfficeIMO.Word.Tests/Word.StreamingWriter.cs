@@ -146,10 +146,16 @@ public partial class Word {
                 } catch (Exception exception) {
                     failure.Add(DescribeWordComFailure(exception));
                 } finally {
+                    // An exception that leaves this thread would end the test host, so cleanup failures are recorded.
                     try {
-                        CloseWordComDocument(document);
+                        try {
+                            CloseWordComDocument(document);
+                        } finally {
+                            QuitWordComApplication(word);
+                        }
+                    } catch (Exception exception) {
+                        failure.Add(DescribeWordComFailure(exception));
                     } finally {
-                        QuitWordComApplication(word);
                         ReleaseComObject(document);
                         ReleaseComObject(documents);
                         ReleaseComObject(word);

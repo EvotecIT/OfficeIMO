@@ -135,6 +135,17 @@ public sealed class CmsPadesSigningTests {
             },
             (_, _) => {
                 attempts++;
+                // A transport that enforces its own timeout through cancellation.
+                throw new OperationCanceledException("Second TSA timed out.");
+            },
+            (_, _) => {
+                attempts++;
+                // How .NET Framework's HttpClientHandler reports a refused connection.
+                throw new HttpRequestException("Third TSA unreachable.",
+                    new System.Net.WebException("Unable to connect.", System.Net.WebExceptionStatus.ConnectFailure));
+            },
+            (_, _) => {
+                attempts++;
                 throw new HttpRequestException("The TSA rejected the credentials.", null, System.Net.HttpStatusCode.Unauthorized);
             },
             (_, _) => throw new InvalidOperationException("Failover must stop on the authorization error.")
@@ -142,7 +153,7 @@ public sealed class CmsPadesSigningTests {
 
         HttpRequestException error = await Assert.ThrowsAsync<HttpRequestException>(() => client.GetTimestampAsync(new byte[] { 1 }));
         Assert.Equal(System.Net.HttpStatusCode.Unauthorized, error.StatusCode);
-        Assert.Equal(2, attempts);
+        Assert.Equal(4, attempts);
     }
 
     [Fact]

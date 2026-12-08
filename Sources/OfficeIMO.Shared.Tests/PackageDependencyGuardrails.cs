@@ -538,7 +538,6 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlThemeColorResolver.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeXmlNode.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeXmlThemeColors.cs",
-                "Sources/OfficeIMO.SharedSource/OpenXmlSdk/OfficeVbaProjectPartEditor.cs",
                 "Sources/OfficeIMO.SharedSource/Packaging/OfficeCrc32Combine.cs",
                 "Sources/OfficeIMO.SharedSource/Packaging/OfficeDeflateEncoder.cs",
                 "Sources/OfficeIMO.SharedSource/Packaging/OfficeZipWriter.cs",
@@ -1044,6 +1043,92 @@ public sealed class PackageDependencyGuardrailTests {
         Assert.Contains("net472", condition!, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("net10.0", condition!, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("netstandard2.0", condition!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The 4.0 packages read and write Open XML through OfficeIMO's own package layer. Tests, benchmarks and build
+    // tools may keep the SDK as an independent oracle; nothing a consumer installs may bring it in, through a project
+    // reference or a NuGet dependency.
+    [Fact]
+    public void PackableProjects_DoNotDependOnTheOpenXmlSdk() =>
+        AssertPackableProjectsDoNotReach("the Open XML SDK", IsOpenXmlSdkPackage, allowedOwner: null);
+
+    // Visio still reads and writes its packages through System.IO.Packaging; no other package may take it up.
+    [Fact]
+    public void PackableProjects_DoNotDependOnSystemIOPackagingOutsideVisio() =>
+        AssertPackableProjectsDoNotReach("System.IO.Packaging",
+            static id => id.Equals("System.IO.Packaging", StringComparison.OrdinalIgnoreCase),
+            allowedOwner: "Sources/OfficeIMO.Visio/OfficeIMO.Visio.csproj");
+
+    /// <summary>
+    /// Fails when a packable project references a matching package, directly or through a project reference, or
+    /// resolves one in its restored assets. Only <paramref name="allowedOwner"/> may reference it, and projects that
+    /// reference that owner may resolve it.
+    /// </summary>
+    private static void AssertPackableProjectsDoNotReach(string description, Func<string, bool> isPackage, string? allowedOwner) {
+        string[] packable = EnumerateProjectFiles()
+            .Where(static path => !IsNonProductionProject(path) && !IsBuildOrWebsiteProject(path) && IsPackable(path))
+            .ToArray();
+        Assert.NotEmpty(packable);
+        string? owner = allowedOwner == null ? null : GetRepositoryPath(allowedOwner);
+        if (owner != null) Assert.True(File.Exists(owner), "Project file is missing: " + owner);
+
+        var violations = new List<string>();
+        foreach (string project in packable) {
+            bool reachesOwner = false;
+            foreach (string reached in ProjectClosure(project)) {
+                if (owner != null && string.Equals(Path.GetFullPath(reached), Path.GetFullPath(owner), StringComparison.OrdinalIgnoreCase)) {
+                    reachesOwner = true;
+                    continue;
+                }
+                foreach (string package in GetPackageReferences(reached).Where(isPackage)) {
+                    violations.Add(GetRepositoryRelativePath(project) + " -> " + GetRepositoryRelativePath(reached) + " references " + package);
+                }
+            }
+            if (reachesOwner) continue;
+            // A restored project lists every package it resolves, so a NuGet dependency that brings the package in shows up here.
+            string assets = Path.Combine(Path.GetDirectoryName(project)!, "obj", "project.assets.json");
+            if (!File.Exists(assets)) continue;
+            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
+            if (!document.RootElement.TryGetProperty("libraries", out JsonElement libraries)) continue;
+            foreach (JsonProperty library in libraries.EnumerateObject()) {
+                string id = library.Name.Split('/')[0];
+                if (isPackage(id) && library.Value.TryGetProperty("type", out JsonElement type) && type.GetString() == "package") {
+                    violations.Add(GetRepositoryRelativePath(project) + " resolves " + library.Name);
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, "Packable projects reach " + description + ":" + Environment.NewLine + string.Join(Environment.NewLine, violations.Distinct()));
+    }
+
+    private static bool IsOpenXmlSdkPackage(string id) =>
+        id.Equals("DocumentFormat.OpenXml", StringComparison.OrdinalIgnoreCase) ||
+        id.StartsWith("DocumentFormat.OpenXml.", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsBuildOrWebsiteProject(string projectPath) {
+        string relative = GetRepositoryRelativePath(projectPath);
+        return relative.StartsWith("Build/", StringComparison.OrdinalIgnoreCase) || relative.StartsWith("Website/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsPackable(string projectPath) {
+        var document = XDocument.Load(projectPath);
+        var ns = document.Root?.Name.Namespace ?? XNamespace.None;
+        return !document.Descendants(ns + "IsPackable").Any(static element => string.Equals(element.Value.Trim(), "false", StringComparison.OrdinalIgnoreCase)) &&
+            !document.Descendants(ns + "IsTestProject").Any(static element => string.Equals(element.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static IEnumerable<string> ProjectClosure(string projectPath) {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pending = new Stack<string>();
+        pending.Push(Path.GetFullPath(projectPath));
+        while (pending.Count > 0) {
+            string current = pending.Pop();
+            if (!seen.Add(current) || !File.Exists(current)) continue;
+            yield return current;
+            foreach (string reference in GetProjectReferences(current)) {
+                pending.Push(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(current)!, reference.Replace('/', Path.DirectorySeparatorChar))));
+            }
+        }
     }
 
     private static string GetRepositoryRoot([System.Runtime.CompilerServices.CallerFilePath] string sourcePath = "") =>

@@ -11,7 +11,7 @@ using OfficeIMO.IWork;
 using OfficeIMO.PowerPoint.IWork;
 
 IWorkSourceDocument source = IWorkSourceDocument.Load("source.key");
-using KeynoteToPowerPointResult result = source.ToPowerPointResult(
+using KeynoteToPowerPointResult result = source.ToPowerPoint(
     new IWorkConversionOptions { Mode = IWorkConversionMode.Auto });
 
 Console.WriteLine(result.Report.ProjectionKind);
@@ -19,7 +19,7 @@ Console.WriteLine(result.HasLoss);
 result.Value.Save("converted.pptx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToPowerPoint(options, out report)` returns the presentation with the common `OfficeConversionReport`. `SaveAsPowerPoint` writes the presentation and returns that report. `FailOnLoss` rejects reported loss. `ToPowerPointResult` is the evidence operation: it also exposes the typed Keynote projection, diagnostics, preserved source records, and exact editable-versus-visual-fallback result.
+`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToPowerPoint(options)` returns the presentation together with the typed Keynote projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsPowerPoint` writes the presentation and returns the report, and its `FailOnLoss` option rejects reported loss.
 
 Qualified opaque slide background colors and explicit no-fill overrides survive PPTX save/reopen, including selected style inheritance. Unsupported backgrounds require visual fallback or explicit partial conversion and retain source diagnostics. See the [background contract and native evidence](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md#keynote-slide-backgrounds) for the supported color subset and remaining master/export limits.
 
@@ -65,7 +65,7 @@ Loading and converting both accept cancellation:
 using var cancellation = new CancellationTokenSource();
 IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
     "source.key", IWorkDocumentKind.Keynote, null, cancellation.Token);
-using KeynoteToPowerPointResult cancellable = cancellableSource.ToPowerPointResult(options, cancellation.Token);
+using KeynoteToPowerPointResult cancellable = cancellableSource.ToPowerPoint(options, cancellation.Token);
 ```
 
 The token supplied when opening a package applies to later projections and conversions by default. Pass a cancellable token to an adapter to replace it for that operation, or use `WithCancellation` for a reusable source view. Direct path saves protect packages opened by path or through an identifiable file stream. Give a byte-array or memory-stream source a separate destination.

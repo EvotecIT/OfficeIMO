@@ -244,6 +244,50 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_Range_FollowsItsParagraphThroughTwoMerges() {
+            string filePath = Path.Combine(_directoryWithFiles, "RangeTwoMerges.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                WordParagraph a = document.AddParagraph("a");
+                WordParagraph b = document.AddParagraph("bONE");
+                WordParagraph c = document.AddParagraph("c");
+                WordParagraph d = document.AddParagraph("dTWO");
+                WordRange two = d.GetRange(1, 3);
+                Assert.Equal("TWO", two.Text);
+
+                a.GetRange(1, 0).ExtendTo(b.GetRange(0, 0)).Replace("+");
+                c.GetRange(1, 0).ExtendTo(d.GetRange(0, 0)).Replace("+");
+
+                two.Replace("X");
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.Equal(new[] { "a+bONE", "c+dX" }, WordPartXml.Body(document).Elements<Paragraph>().Select(p => p.InnerText));
+            }
+        }
+
+        [Fact]
+        public void Test_Range_InARemovedParagraphStaysRemoved() {
+            string filePath = Path.Combine(_directoryWithFiles, "RangeRemovedParagraph.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                WordParagraph first = document.AddParagraph("one");
+                WordParagraph middle = document.AddParagraph("two");
+                WordParagraph last = document.AddParagraph("three");
+                WordRange removed = middle.GetRange(0, 3);
+                Assert.Equal("two", removed.Text);
+
+                first.GetRange(3, 0).ExtendTo(last.GetRange(0, 0)).Replace("+");
+
+                Assert.Throws<InvalidOperationException>(() => removed.Replace("X"));
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.Equal(new[] { "one+three" }, WordPartXml.Body(document).Elements<Paragraph>().Select(p => p.InnerText));
+            }
+        }
+
+        [Fact]
         public void Test_Range_FieldResultSpanningParagraphsIsNotEditable() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Contents ").Edit(p => p.Append(

@@ -493,7 +493,7 @@ namespace OfficeIMO.PowerPoint {
         private static bool IsVerticalPosition(OfficeXmlNode axis) =>
             axis.Child(CNs, "axPos").Val() is "l" or "r";
 
-        // Whether a boolean child is present and not false, as the SDK reads an omitted val as true.
+        // Whether a boolean child is present and not false; an omitted val reads as true.
         private static bool IsOn(OfficeXmlNode element) => element.Exists && element.BoolVal() != false;
 
         private OfficeChartLayout ReadChartLayout(

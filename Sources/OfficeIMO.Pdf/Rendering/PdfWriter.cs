@@ -925,6 +925,7 @@ internal static partial class PdfWriter {
             // string -> bytes re-encode. A background ending in white space cannot join a resource name with
             // the layout content, so the page's names are the union of both parts' names.
             if (page.Images.Count == 0 &&
+                page.ContentTransform == null && page.OverlayContent == null &&
                 page.EffectGroups.Count == 0 &&
                 !flattenVisualAnnotations &&
                 pageColorTransform == null &&
@@ -978,6 +979,19 @@ internal static partial class PdfWriter {
                     contentStr += WrapArtifactContent(ReplaceInlineImageDrawTokens(footerText, page.Images), markInfo, "/Type /Pagination /Subtype /Footer");
                 }
                 contentStr += foregroundImages.ToString();
+                if (page.ContentTransform is { } contentTransform) {
+                    // The page's own content is scaled into place; the overlay is drawn at paper size over it.
+                    var scaled = new StringBuilder(contentStr.Length + 64 + (page.OverlayContent?.Length ?? 0));
+                    ContentStreamBuilder.AppendGraphicsSave(scaled);
+                    ContentStreamBuilder.AppendGraphicsTransform(scaled, contentTransform);
+                    scaled.Append(contentStr);
+                    if (contentStr.Length > 0 && contentStr[contentStr.Length - 1] != '\n') scaled.Append('\n');
+                    ContentStreamBuilder.AppendGraphicsRestore(scaled);
+                    if (page.OverlayContent != null) scaled.Append(ReplaceInlineImageDrawTokens(page.OverlayContent, page.Images));
+                    contentStr = scaled.ToString();
+                } else if (page.OverlayContent != null) {
+                    contentStr += ReplaceInlineImageDrawTokens(page.OverlayContent, page.Images);
+                }
                 if (flattenVisualAnnotations) {
                     contentStr += BuildFlattenedVisualAnnotationContent(
                         page,

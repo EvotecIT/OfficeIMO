@@ -86,6 +86,7 @@ public sealed class PdfPrintJobStatusTests {
         public Task<IReadOnlyList<PdfPrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<PdfPrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<PdfPrintSubmission> SubmitAsync(PdfPrintJob job, PdfPrintDeliveryOptions options, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<PdfPrintJobStatus> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

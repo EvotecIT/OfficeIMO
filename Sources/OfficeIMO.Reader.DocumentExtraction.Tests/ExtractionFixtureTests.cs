@@ -433,7 +433,7 @@ public sealed class ExtractionFixtureTests {
         rtf.AddParagraph("Second").List(listId: 1, level: 0, kind: RtfListKind.Decimal);
         rtf.AddParagraph("Point").List(listId: 2, level: 0, kind: RtfListKind.Bullet);
 
-        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "list.rtf");
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf().Value), "list.rtf");
 
         Assert.Equal(new[] { "3. First", "4. Second", "- Point" },
             extracted.EnumerateContent().OfType<ExtractionDocumentTextElement>().Where(element => element.Role == "listItem").Select(Text).ToArray());
@@ -448,7 +448,7 @@ public sealed class ExtractionFixtureTests {
         rtf.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Inside").List(listId: 1, level: 0, kind: RtfListKind.Decimal);
         rtf.AddParagraph("After").List(listId: 1, level: 0, kind: RtfListKind.Decimal);
 
-        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "table-list.rtf");
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf().Value), "table-list.rtf");
 
         Assert.Equal(new[] { "1. Before", "3. After" },
             extracted.EnumerateContent().OfType<ExtractionDocumentTextElement>().Where(element => element.Role == "listItem").Select(Text).ToArray());
@@ -460,7 +460,7 @@ public sealed class ExtractionFixtureTests {
         RtfParagraph paragraph = rtf.AddParagraph("Download: ");
         paragraph.AddField("HYPERLINK \"https://example.test/guide\" \\o \"Download\"").AddText("Get the PDF");
 
-        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "link.rtf");
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf().Value), "link.rtf");
 
         var text = Assert.IsType<TextContent>(Assert.Single(extracted.EnumerateContent(), element => Text(element).Contains("Get the PDF")).Content);
         AssertLink(text, "Get the PDF", "https://example.test/guide");

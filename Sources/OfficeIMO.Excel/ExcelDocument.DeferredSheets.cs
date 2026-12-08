@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel {
             return created;
         });
 
-        /// <summary>The names of the workbook's sheets, read without the SDK while its package is not open.</summary>
+        /// <summary>The names of the workbook's sheets, read from the workbook part while its package is not open.</summary>
         private IEnumerable<string> DeferredSheetNames() {
             foreach (ExcelDeferredSheet entry in _deferredWorkbook!.Sheets) yield return entry.Name;
         }

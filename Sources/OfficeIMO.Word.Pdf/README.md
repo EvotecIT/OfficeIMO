@@ -50,28 +50,42 @@ document.SaveAsPdf("report.pdf");
 
 ## Examples
 
-### Tracked changes
+### Comments and tracked changes
 
-PDF export shows tracked insertions underlined and deletions struck through
-in a revision colour by default. Reviewer names, dates and balloons are not
-included. Documents without revisions are unaffected.
+PDF export shows review markup the way Word's own PDF export does. When a
+document has comments, each page is scaled down beside a markup pane: every
+comment gets a balloon labelled `Commented [initials#]`, with replies below
+their comment, a dotted connector to the commented text, and the commented
+text tinted in the reviewer's colour. Resolved comments are faded. Tracked
+insertions are underlined and deletions struck through in the reviewer's
+colour, and a change bar in the left margin marks each revised line.
+Documents without comments or revisions are unaffected.
 
-For accepted text only, choose the Final view:
+`WordPdfExportOptions.Markup` picks the view:
+
+| View | Result |
+| --- | --- |
+| `AllMarkup` (default) | Markup pane with comment balloons, revisions in the text, change bars |
+| `Inline` | Revisions in the text and change bars, no pane; comments left out |
+| `Final` | Revisions applied and comments left out |
 
 ```csharp
 document.SaveAsPdf("final.pdf", new WordPdfExportOptions {
-    TrackedChanges = WordPdfTrackedChangeView.Final
+    Markup = WordPdfMarkupView.Final
 });
 ```
 
 The conversion report includes `tracked-revisions-projected` only when Final
 omits revisions from a document that has tracked changes, with the number of
-insertions, deletions and formatting changes. The Markup view draws tracked
-formatting changes with their new formatting and reports them as
-`tracked-formatting-changes-not-shown`.
+insertions, deletions and formatting changes. The other views draw tracked
+formatting changes with their new formatting and report them as
+`tracked-formatting-changes-not-shown`. The pane shows comments on body text;
+comments in headers, footers and notes, and all comments in the other views,
+are left out and reported as `comments-omitted` with their number. When the
+balloons on a page are taller than the pane, their text is drawn smaller so
+they all fit.
 
-Comments are not drawn in either view; the report includes `comments-omitted`
-with the number of comments. Equations are written as linear text, such as
+Equations are written as linear text, such as
 `x=(-b±sqrt(b^(2)-4ac))/(2a)`, and reported as `native-equation-linear-text`
 with the number of equations.
 
@@ -471,6 +485,23 @@ Use `WordPdfExportOptions` when callers need to override page geometry, metadata
 - Editable PDF-to-Word import reconstructs parser-supported logical objects. Complex or unsupported PDF image streams, interactive controls, unresolved destinations, and remote or cross-document navigation actions are not reconstructed as native Word objects. Visual pages preserve rendered appearance as images within the managed renderer's support and configured limits. Open reconstruction work is tracked in the repository [roadmap](../../Docs/ROADMAP.md).
 
 Use `OfficeIMO.Pdf` for direct PDF layout and manipulation. PowerShell workflows are available through [PSWriteOffice](https://github.com/EvotecIT/PSWriteOffice).
+
+## Startup time
+
+Most of a process's first conversion is spent compiling the converter's code.
+Applications that convert once per process, such as command-line tools and
+serverless functions, can publish with ReadyToRun:
+
+```xml
+<PropertyGroup>
+  <PublishReadyToRun>true</PublishReadyToRun>
+</PropertyGroup>
+```
+
+On an Apple M4, the first conversion of a long document with tracked
+changes and comments dropped from about 3.5 s to 2.0 s in a new process.
+Long-running services gain little, because later conversions run from
+compiled code either way.
 
 ## Related packages
 

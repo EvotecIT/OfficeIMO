@@ -76,7 +76,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rtf = new MemoryStream();
         result.SaveAsRtf(rtf, OfficeConversionLossPolicy.Allow);
         rtf.Position = 0;
-        var fields = RtfDocument.Load(rtf).Blocks.OfType<RtfParagraph>().SelectMany(paragraph => paragraph.Inlines)
+        var fields = RtfDocument.Load(rtf).Document.Blocks.OfType<RtfParagraph>().SelectMany(paragraph => paragraph.Inlines)
             .OfType<RtfField>().ToArray();
         Assert.Equal(new[] { HeaderPictureLink, FooterPictureLink }, fields.Select(field => field.Hyperlink?.OriginalString));
         Assert.Equal(new[] { HeaderPictureHint, FooterPictureHint }, fields.Select(field => field.HyperlinkField?.ScreenTip));

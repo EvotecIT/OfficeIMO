@@ -13,7 +13,7 @@ public partial class WordRtfConverterTests {
         word.AddParagraph("Async clinical ż");
         var options = new RtfSaveOptions { IncludeGenerator = false };
 
-        string rtf = word.ToRtf().ToRtf(options);
+        string rtf = word.ToRtf().ToRtf(options).Value;
         byte[] bytes = word.ToRtf().ToBytes(options);
 
         Assert.Equal(rtf, Encoding.UTF8.GetString(bytes));
@@ -35,7 +35,7 @@ public partial class WordRtfConverterTests {
             await word.SaveAsRtfAsync(path, new OfficeIMO.Word.Rtf.WordRtfExportOptions { SaveOptions = options, Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false) });
             Assert.Equal(bytes, File.ReadAllBytes(path));
 
-            RtfReadResult fileRead = await RtfDocument.LoadResultAsync(path);
+            RtfReadResult fileRead = await RtfDocument.LoadAsync(path);
             using WordDocument fromFile = fileRead.Document.ToWord();
             Assert.Contains("Async clinical ż", string.Concat(fromFile.Paragraphs.Select(paragraph => paragraph.Text)), StringComparison.Ordinal);
         } finally {
@@ -44,10 +44,10 @@ public partial class WordRtfConverterTests {
             }
         }
 
-        using WordDocument fromText = RtfDocument.ParseResult(rtf).Document.ToWord();
+        using WordDocument fromText = RtfDocument.Parse(rtf).Document.ToWord();
         Assert.Contains("Async clinical ż", string.Concat(fromText.Paragraphs.Select(paragraph => paragraph.Text)), StringComparison.Ordinal);
 
-        using WordDocument fromBytes = RtfDocument.LoadResult(bytes).Document.ToWord();
+        using WordDocument fromBytes = RtfDocument.Load(bytes).Document.ToWord();
         Assert.Contains("Async clinical ż", string.Concat(fromBytes.Paragraphs.Select(paragraph => paragraph.Text)), StringComparison.Ordinal);
 
         using var input = new MemoryStream();
@@ -55,7 +55,7 @@ public partial class WordRtfConverterTests {
         input.Write(bytes, 0, bytes.Length);
         input.Position = 1;
 
-        RtfReadResult streamRead = await RtfDocument.LoadResultAsync(input);
+        RtfReadResult streamRead = await RtfDocument.LoadAsync(input);
         using WordDocument fromStream = streamRead.Document.ToWord();
         Assert.Equal(1, input.Position);
         Assert.Contains("Async clinical ż", string.Concat(fromStream.Paragraphs.Select(paragraph => paragraph.Text)), StringComparison.Ordinal);
@@ -70,6 +70,6 @@ public partial class WordRtfConverterTests {
         cts.Cancel();
 
         using var input = new MemoryStream(new byte[] { 123, 125 });
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => RtfDocument.LoadResultAsync(input, cancellationToken: cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => RtfDocument.LoadAsync(input, cancellationToken: cts.Token));
     }
 }

@@ -104,8 +104,8 @@ public class RtfPdfImportTests {
     public void Pdf_ToRtf_Serializes_And_RoundTrips_Imported_Text() {
         byte[] pdf = CreateSemanticPdf();
 
-        string rtf = LoadSemanticPdf(pdf).ToRtf(CreateImportOptions()).ToRtf();
-        RtfDocument roundTrip = RtfDocument.ParseResult(rtf).Document;
+        string rtf = LoadSemanticPdf(pdf).ToRtf(CreateImportOptions()).ToRtf().Value;
+        RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
 
         Assert.Contains("Clinical Summary", rtf, StringComparison.Ordinal);
         Assert.Contains(roundTrip.Paragraphs, paragraph => paragraph.ToPlainText() == "Clinical Summary");
@@ -136,7 +136,7 @@ public class RtfPdfImportTests {
             Assert.Contains(fromFile.Paragraphs, paragraph => paragraph.ToPlainText() == "Second page body.");
 
             fromFile.Save(rtfPath, encoding: Encoding.UTF8);
-            RtfDocument saved = RtfDocument.LoadResult(rtfPath, encoding: Encoding.UTF8).Document;
+            RtfDocument saved = RtfDocument.Load(rtfPath, encoding: Encoding.UTF8).Document;
             Assert.Contains(saved.Paragraphs, paragraph => paragraph.ToPlainText() == "Clinical Summary");
         } finally {
             if (Directory.Exists(directory)) {
@@ -186,7 +186,7 @@ public class RtfPdfImportTests {
         Assert.False(syncReport.HasLoss);
         Assert.Null(syncReport.OutputPath);
         Assert.IsType<PdfRtfConversionReport>(syncReport);
-        using RtfDocument syncRtf = RtfDocument.ParseResult(Encoding.UTF8.GetString(sync.ToArray())).Document;
+        using RtfDocument syncRtf = RtfDocument.Parse(Encoding.UTF8.GetString(sync.ToArray())).Document;
         Assert.Contains(syncRtf.Paragraphs, paragraph => paragraph.ToPlainText() == "Clinical Summary");
         Assert.True(sync.CanWrite);
 
@@ -197,7 +197,7 @@ public class RtfPdfImportTests {
         Assert.False(asyncReport.HasLoss);
         Assert.Null(asyncReport.OutputPath);
         Assert.IsType<PdfRtfConversionReport>(asyncReport);
-        using RtfDocument asyncRtf = RtfDocument.ParseResult(Encoding.UTF8.GetString(asyncOutput.ToArray())).Document;
+        using RtfDocument asyncRtf = RtfDocument.Parse(Encoding.UTF8.GetString(asyncOutput.ToArray())).Document;
         Assert.Contains(asyncRtf.Paragraphs, paragraph => paragraph.ToPlainText() == "Clinical Summary");
         Assert.True(asyncOutput.CanWrite);
 
@@ -211,7 +211,7 @@ public class RtfPdfImportTests {
             Assert.Equal(Path.GetFullPath(syncPath), syncFile.OutputPath);
             Assert.Equal(convertedReport.Warnings.Select(w => (w.Code, w.LossKind)),
                 Assert.IsType<PdfRtfConversionReport>(syncFile).Warnings.Select(w => (w.Code, w.LossKind)));
-            using RtfDocument savedSync = RtfDocument.LoadResult(syncPath).Document;
+            using RtfDocument savedSync = RtfDocument.Load(syncPath).Document;
             Assert.Contains(savedSync.Paragraphs, paragraph => paragraph.ToPlainText() == "Clinical Summary");
 
             string asyncPath = Path.Combine(directory, "async.rtf");
@@ -221,7 +221,7 @@ public class RtfPdfImportTests {
             Assert.Equal(Path.GetFullPath(asyncPath), asyncFile.OutputPath);
             Assert.Equal(convertedReport.Diagnostics.Select(d => (d.Code, d.LossKind)),
                 Assert.IsType<PdfRtfConversionReport>(asyncFile).Diagnostics.Select(d => (d.Code, d.LossKind)));
-            using RtfDocument savedAsync = RtfDocument.LoadResult(asyncPath).Document;
+            using RtfDocument savedAsync = RtfDocument.Load(asyncPath).Document;
             Assert.Contains(savedAsync.Paragraphs, paragraph => paragraph.ToPlainText() == "Second page body.");
         } finally {
             Directory.Delete(directory, recursive: true);
@@ -315,7 +315,7 @@ public class RtfPdfImportTests {
 
         RtfDocument rtf = LoadSemanticPdf(document.ToBytes()).ToRtf(CreateImportOptions());
         // Readers number from the written list definitions, not from the marker text kept beside each item.
-        RtfDocument reloaded = RtfDocument.Parse(rtf.ToRtf());
+        RtfDocument reloaded = RtfDocument.Parse(rtf.ToRtf().Value).Document;
         var numbering = new RtfListNumbering(reloaded);
         Dictionary<string, string?> markers = reloaded.Paragraphs.ToDictionary(paragraph => paragraph.ToPlainText(), paragraph => numbering.Next(paragraph)?.Text);
         Assert.Equal("1.", markers["Collect requirements"]);

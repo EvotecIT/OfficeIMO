@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
         private const string DialogSheetRelationshipSuffix = "/dialogsheet";
         private const string MacroSheetRelationshipSuffix = "/macrosheet";
         private const string InternationalMacroSheetRelationshipSuffix = "/intlMacrosheet";
-        // Excel and the Open XML SDK write macro sheets under the Office 2006 relationship namespace.
+        // Excel writes macro sheets under the Office 2006 relationship namespace.
         private const string OfficeMacroSheetRelationshipType =
             "http://schemas.microsoft.com/office/2006/relationships/xlMacrosheet";
         private const string OfficeInternationalMacroSheetRelationshipType =
@@ -374,7 +374,7 @@ namespace OfficeIMO.Excel {
                     : "MaxRichValuePartBytes";
             OfficeIMO.OpenXml.Internal.OfficeXmlNode Read(string name) {
                 using Stream stream = _parts.OpenPart(name, maximumBytes, _options.CancellationToken, limitName: limitName);
-                return ExcelReaderPackage.ReadPartRoot(stream, _options.CancellationToken, maximumBytes);
+                return ExcelReaderPackage.ReadPartRoot(stream, _options.CancellationToken, maximumBytes, partName: name);
             }
             return RichValueErrorLookup.FromRoots(Read(metadata), Read(values), Read(structures));
         }
@@ -403,7 +403,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Parses a small package metadata part from its UTF-8 bytes, positioned on the root element. The rest of the
         /// part is read afterwards, so it must be well-formed as a whole. Parts the reader does not accept, and parts
-        /// that declare another encoding for non-ASCII content, use the SDK path.
+        /// that declare another encoding for non-ASCII content, use the full package reader.
         /// </summary>
         private TResult ReadXmlPart<TResult>(string partName, int maximumBytes, Func<OfficeXmlPullReader, TResult> parse) {
             byte[]? rented = null;

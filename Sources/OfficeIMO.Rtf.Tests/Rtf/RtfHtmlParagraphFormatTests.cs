@@ -21,11 +21,11 @@ public class RtfHtmlParagraphFormatTests {
         Assert.Equal(RtfParagraphBorderStyle.Single, boxed.RightBorder.Style);
         Assert.False(document.Paragraphs[1].TopBorder.HasAnyValue);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\brdrt\brdrs\brdrw20\brdrcf1", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\brdrl\brdrdb\brdrw40\brdrcf2", rtf, StringComparison.Ordinal);
 
-        RtfParagraph roundTripBoxed = RtfDocument.ParseResult(rtf).Document.Paragraphs[0];
+        RtfParagraph roundTripBoxed = RtfDocument.Parse(rtf).Document.Paragraphs[0];
         Assert.Equal(RtfParagraphBorderStyle.Single, roundTripBoxed.TopBorder.Style);
         Assert.Equal(RtfParagraphBorderStyle.Double, roundTripBoxed.LeftBorder.Style);
         Assert.Equal(40, roundTripBoxed.LeftBorder.Width);
@@ -70,12 +70,12 @@ public class RtfHtmlParagraphFormatTests {
         Assert.Equal(1045, document.Paragraphs[0].Runs.Single(run => run.Text == "Polish").LanguageId);
         Assert.Null(document.Paragraphs[1].Runs.Single(run => run.Text == "RTL default").Direction);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\deflang1025", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\rtldoc", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\pard\ltrpar", rtf, StringComparison.Ordinal);
 
-        RtfDocument roundTrip = RtfDocument.ParseResult(rtf).Document;
+        RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
         Assert.Equal(1025, roundTrip.Settings.DefaultLanguageId);
         Assert.Equal(RtfTextDirection.RightToLeft, roundTrip.Settings.Direction);
         Assert.Equal(RtfTextDirection.LeftToRight, roundTrip.Paragraphs[0].Direction);
@@ -125,13 +125,13 @@ public class RtfHtmlParagraphFormatTests {
             inline => Assert.Equal(RtfBreakKind.Page, Assert.IsType<RtfBreak>(inline).Kind),
             inline => Assert.Equal("Styled", Assert.IsType<RtfRun>(inline).Text));
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\page", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\column", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\softline", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\softpage", rtf, StringComparison.Ordinal);
 
-        RtfParagraph roundTripParagraph = Assert.Single(RtfDocument.ParseResult(rtf).Document.Paragraphs);
+        RtfParagraph roundTripParagraph = Assert.Single(RtfDocument.Parse(rtf).Document.Paragraphs);
         Assert.Contains(roundTripParagraph.Inlines, inline => inline is RtfBreak { Kind: RtfBreakKind.Page });
         Assert.Contains(roundTripParagraph.Inlines, inline => inline is RtfBreak { Kind: RtfBreakKind.Column });
         Assert.Contains(roundTripParagraph.Inlines, inline => inline is RtfBreak { Kind: RtfBreakKind.SoftLine });

@@ -41,6 +41,9 @@ internal struct ReportNumericSum {
         try {
             switch (value) {
                 case int integer: _exact += integer; break;
+                // Every integer type the dataset accepts fits a decimal exactly.
+                case long or uint or ulong or short or ushort or byte or sbyte:
+                    _exact += Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture); break;
                 case decimal currency: _exact += currency; break;
                 case double number: _floating += number; break;
                 case null: break;

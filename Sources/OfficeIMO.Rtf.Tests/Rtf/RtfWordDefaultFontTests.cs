@@ -18,11 +18,11 @@ public sealed class RtfWordDefaultFontTests {
         string family, string paintedFont, int expectedFontId) {
         RtfDocument authored = CreateSource(out int selectedFont, family);
         authored.AddParagraph().AddText("DEFAULTFONT").FontSize(12);
-        RtfDocument source = parsed ? RtfDocument.ParseResult(authored.ToRtf()).Document : authored;
+        RtfDocument source = parsed ? RtfDocument.Parse(authored.ToRtf().Value).Document : authored;
         Assert.Equal(expectedFontId, selectedFont);
         Assert.Equal(selectedFont, source.Settings.DefaultFontId);
         Assert.All(source.Paragraphs.SelectMany(paragraph => paragraph.Runs), run => Assert.Null(run.FontId));
-        string original = source.ToRtf();
+        string original = source.ToRtf().Value;
 
         using WordDocument converted = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(converted.ToBytes()));
@@ -32,7 +32,7 @@ public sealed class RtfWordDefaultFontTests {
         AssertDefaultFonts(reopened, family);
         Assert.All(WordPartXml.Document(reopened).Descendants<W.Run>(),
             run => Assert.Null(run.RunProperties?.RunFonts));
-        Assert.Equal(original, source.ToRtf());
+        Assert.Equal(original, source.ToRtf().Value);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class RtfWordDefaultFontTests {
         RtfNote note = source.AddNote(RtfNoteKind.Footnote);
         note.AddParagraph().AddText("NOTEFONT").FontSize(12);
         source.AddParagraph("Anchor").AddNoteReference(note);
-        string original = source.ToRtf();
+        string original = source.ToRtf().Value;
 
         using WordDocument converted = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(converted.ToBytes()));
@@ -56,7 +56,7 @@ public sealed class RtfWordDefaultFontTests {
         var main = WordPackageXml.OpenSaved(reopened).MainDocumentPart!;
         Assert.All(main.Document!.Descendants<W.Run>(), run => Assert.Null(run.RunProperties?.RunFonts));
         Assert.All(main.FootnotesPart!.Footnotes!.Descendants<W.Run>(), run => Assert.Null(run.RunProperties?.RunFonts));
-        Assert.Equal(original, source.ToRtf());
+        Assert.Equal(original, source.ToRtf().Value);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class RtfWordDefaultFontTests {
         source.AddParagraph().Style(7).AddText("STYLEFONT").FontSize(12);
         RtfRun run = source.AddParagraph().Style(7).AddText("DIRECTFONT").FontSize(12);
         run.FontId = directFont;
-        string original = source.ToRtf();
+        string original = source.ToRtf().Value;
 
         using WordDocument converted = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(converted.ToBytes()));
@@ -76,7 +76,7 @@ public sealed class RtfWordDefaultFontTests {
 
         AssertPaintedFont(pdf, "STYLEFONT", "Times");
         AssertPaintedFont(pdf, "DIRECTFONT", "Helvetica");
-        Assert.Equal(original, source.ToRtf());
+        Assert.Equal(original, source.ToRtf().Value);
     }
 
     private static RtfDocument CreateSource(out int selectedFont, string family = "Courier New") {

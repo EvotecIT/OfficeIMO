@@ -219,15 +219,17 @@ namespace OfficeIMO.Internal {
                 string? openedPath = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                     ? GetWindowsFinalPath(stream.SafeFileHandle)
                     : GetUnixOpenedPath(stream.SafeFileHandle);
+                string? verifiedPath = null;
                 bool isWithinRoot = openedPath != null
                     ? IsPhysicalPathWithinRoot(openedPath, physicalRoot)
                     : (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || IsIosFileSystem)
-                        && IsOpenedFileWithinRootByIdentity(fullPath, physicalRoot, stream.SafeFileHandle);
+                        && IsOpenedFileWithinRootByIdentity(fullPath, physicalRoot, stream.SafeFileHandle, out verifiedPath);
                 if (!isWithinRoot) {
                     throw new InvalidDataException("The opened filesystem entry resolves outside the source directory.");
                 }
-                // Without a handle path the identity check above matched the handle to this resolved path.
-                openedPhysicalPath = openedPath ?? ResolvePhysicalPath(fullPath);
+                // Without a handle path, report the path the identity check matched to the handle; resolving the
+                // path again could follow a link replaced in the meantime.
+                openedPhysicalPath = openedPath ?? verifiedPath!;
                 return stream;
             } catch {
                 stream.Dispose();
@@ -236,12 +238,18 @@ namespace OfficeIMO.Internal {
         }
 
         internal static bool IsOpenedFileWithinRootByIdentity(string path, string physicalRoot,
-            SafeFileHandle handle) {
+            SafeFileHandle handle) => IsOpenedFileWithinRootByIdentity(path, physicalRoot, handle, out _);
+
+        private static bool IsOpenedFileWithinRootByIdentity(string path, string physicalRoot,
+            SafeFileHandle handle, out string? verifiedPath) {
+            verifiedPath = null;
             string resolvedPath = ResolvePhysicalPath(path);
             if (!IsPhysicalPathWithinRoot(resolvedPath, physicalRoot)) return false;
             OfficeFileMetadata pathMetadata = GetMetadata(resolvedPath);
             OfficeFileMetadata handleMetadata = GetMetadata(resolvedPath, handle);
-            return AreIdentitiesEquivalent(pathMetadata.Identity, handleMetadata.Identity);
+            if (!AreIdentitiesEquivalent(pathMetadata.Identity, handleMetadata.Identity)) return false;
+            verifiedPath = resolvedPath;
+            return true;
         }
 
         private static bool IsPhysicalPathWithinRoot(string candidatePath, string physicalRoot) {

@@ -1229,24 +1229,24 @@
     {
       "id": "markdown-technical-guide-technical-guide.md",
       "path": "/downloads/showcase/features/markdown-technical-guide/technical-guide.md",
-      "bytes": 759,
-      "sha256": "ed6d9eb2b9400ac7736f632632b7c10fc1e1957cc74adb6fcd5c893358968389",
+      "bytes": 767,
+      "sha256": "60e8f725dd43050beb9789fdfda3b24ffeeaa109e061f69c3bd9005178367f34",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-features --showcase-group markdown",
       "evidence": "Generated Markdown example output."
     },
     {
       "id": "markdown-technical-guide-technical-guide.pdf",
       "path": "/downloads/showcase/features/markdown-technical-guide/technical-guide.pdf",
-      "bytes": 4234,
-      "sha256": "5aedddd872b96ea77dfcd7f5fe9f1f3e2446c8218b998176ed0a56b64ff368a9",
+      "bytes": 26310,
+      "sha256": "fee108e7e1e6f2783ffc0c3e0014348bc554c09e3025d4cb67c2ae24dd40d697",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-features --showcase-group markdown",
       "evidence": "Generated Markdown example output."
     },
     {
       "id": "markdown-technical-guide-preview",
       "path": "/downloads/showcase/features/markdown-technical-guide/preview.png",
-      "bytes": 89978,
-      "sha256": "3a3fc764ca89d9e5be06884cccef574ce8062fb365dbc9206136b54a2a40ef94",
+      "bytes": 82283,
+      "sha256": "7dddffdf43e5f1926f587657be45a03f0f801a06d1dc3d40924c0f9f1666af81",
       "generator": "Poppler pdftocairo page-one render",
       "evidence": "Independent page-one PDF render. Open the PDF for the complete document."
     },
@@ -2501,8 +2501,8 @@
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 2683,
-      "sha256": "857864a690893536ebcd03c7cc5f2b0b7c23f08625a8780fcf70f4422fc7c2e8",
+      "bytes": 2689,
+      "sha256": "b1884234991acda4151fe00e5a03ade950350bb1745219c9e3b9a9613bf42571",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3341,8 +3341,8 @@
     {
       "id": "rtf-desk-reference-source",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "bytes": 2687,
-      "sha256": "3266bcc37da735f9903172f510134a5523263dbfc3e20cdf0b257a78c1151e0f",
+      "bytes": 2693,
+      "sha256": "dbf7fddf5860841025b59a8e1d1b09646293eefedc5eaecfc6abbbd2f8a850bf",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

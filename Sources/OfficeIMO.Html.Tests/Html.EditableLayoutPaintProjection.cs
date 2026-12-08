@@ -83,7 +83,7 @@ public sealed class HtmlEditableLayoutPaintProjectionTests {
             }
             case "rtf": {
                 var result = source.ConvertToRtfWithEvidence();
-                RtfReadResult reopened = RtfDocument.ParseResult(result.Value.ToRtf());
+                RtfReadResult reopened = RtfDocument.Parse(result.Value.ToRtf().Value);
                 RtfParagraph frame = Assert.Single(reopened.Document.Paragraphs, paragraph => paragraph.Frame.HasAnyValue);
                 Assert.Equal("Lead Alpha Tail", frame.ToPlainText());
                 Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == HtmlEditableLayoutDiagnosticCodes.RegionProjected);

@@ -68,7 +68,7 @@ public sealed partial class PowerPointDocument {
                 package.GetPartName, package.GetContentType, cancellationToken, visit, validateForSave: validateForSave, allowUnknownPartTypes: allowUnknownPartTypes);
         } catch (Exception exception) when (exception is InvalidDataException or IOException or System.Xml.XmlException
             or ArgumentException or NotSupportedException or InvalidOperationException or OverflowException) {
-            // The existing SDK opener decides how to report or repair malformed relationships.
+            // Malformed relationships are left to the full package load to report or repair.
             return false;
         }
     }
@@ -137,7 +137,7 @@ public sealed partial class PowerPointDocument {
                 }
                 string identity = OfficeOpcPackage.GetPartIdentity(part);
                 if (reference) {
-                    // The SDK clones referenced media data parts, which do not contribute child relationships.
+                    // Referenced media data parts are copied as they are and contribute no child relationships.
                     string? dataType = getContentType(part);
                     if (dataType == null || !MatchesSubtypeSavePart(relationship.Type, dataType) || visited.ContainsKey(identity)) {
                         if (rejectInvalidTargets)

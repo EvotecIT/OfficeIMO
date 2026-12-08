@@ -18,6 +18,8 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3' -PagesPerSheet 2 -Duplex LongEdge</code></example>
 /// <example><summary>Print a Word document to an IPP printer and wait for it to finish.</summary><prefix>PS&gt; </prefix>
 /// <code>Send-OfficePrinter -Path .\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' | Get-OfficePrintJob -Wait</code></example>
+/// <example><summary>Staple a report at the top left in high quality on a printer that asks for a password.</summary><prefix>PS&gt; </prefix>
+/// <code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'ipps://printer.local/ipp/print' -Finishing StapleTopLeft -Quality High -Credential (Get-Credential)</code></example>
 /// <example><summary>Print odd pages four to a sheet in grayscale.</summary><prefix>PS&gt; </prefix>
 /// <code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale</code></example>
 [Cmdlet(VerbsCommunications.Send, "OfficePrinter", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
@@ -66,6 +68,33 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
     /// <summary>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</summary>
     [Parameter, OfficePageSizeTransformation(typeof(OfficePageSize)), ArgumentCompleter(typeof(OfficePdfPageSizeArgumentCompleter))]
     public OfficePageSize PaperSize { get; set; } = OfficePageSizes.A4;
+    /// <summary>Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.</summary>
+    [Parameter]
+    [ValidateSet("Staple", "Punch", "SaddleStitch", "Fold", "StapleTopLeft", "StapleBottomLeft", "StapleTopRight", "StapleBottomRight",
+        "StapleDualLeft", "StapleDualTop", "StapleDualRight", "StapleDualBottom", "PunchDualLeft", "PunchDualTop", "PunchDualRight", "PunchDualBottom",
+        "PunchTripleLeft", "PunchTripleTop", "PunchTripleRight", "PunchTripleBottom", "PunchQuadLeft", "PunchQuadTop", "PunchQuadRight", "PunchQuadBottom",
+        "FoldHalf", "FoldLetter", "FoldZ")]
+    public string[] Finishing { get; set; } = Array.Empty<string>();
+
+    /// <summary>Print quality the printer should use.</summary>
+    [Parameter] [ValidateSet("PrinterDefault", "Draft", "Normal", "High")]
+    public string Quality { get; set; } = "PrinterDefault";
+
+    /// <summary>Media type identifier from Get-OfficePrinterCapability, such as photographic-glossy on IPP printers or a driver media code on Windows.</summary>
+    [Parameter] public string? MediaTypeId { get; set; }
+
+    /// <summary>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</summary>
+    [Parameter] public SwitchParameter Borderless { get; set; }
+
+    /// <summary>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</summary>
+    [Parameter] public SwitchParameter UsePrintQueue { get; set; }
+
+    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>
+    [Parameter] [System.Management.Automation.Credential] public PSCredential? Credential { get; set; }
+
+    /// <summary>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</summary>
+    [Parameter] public string[]? TrustedCertificateFingerprint { get; set; }
+
     /// <summary>Password for an encrypted PDF; printing permissions remain enforced.</summary>
     [Parameter]
     [OfficePasswordTransformation]
@@ -87,7 +116,7 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
         foreach (string input in inputs)
             if (ShouldProcess(PrinterName, "Submit " + input + " as a print job")) work.Add(input);
         string? password = Password.ToPlainText();
-        var service = new PdfPrinterService();
+        var service = PdfPrinterServices.Create(Credential, TrustedCertificateFingerprint);
         foreach (string input in work) {
             OfficePrintResult result = await service.PrintAsync(new OfficePrintRequest {
                 Layout = new PdfPrintPlanRequest {
@@ -103,7 +132,10 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
                 Delivery = new PdfPrintDeliveryOptions {
                     PrinterName = PrinterName, DocumentName = System.IO.Path.GetFileName(input), Copies = Copies,
                     Duplex = (PdfPrintDuplex)Enum.Parse(typeof(PdfPrintDuplex), Duplex, true), PaperSourceId = PaperSourceId, OutputFilePath = output,
-                    MaximumRasterDpi = Dpi, RasterizeGrayscale = RasterizeGrayscale
+                    MaximumRasterDpi = Dpi, RasterizeGrayscale = RasterizeGrayscale,
+                    Finishings = Finishing.Select(item => (PdfPrintFinishing)Enum.Parse(typeof(PdfPrintFinishing), item, true)).ToList(),
+                    Quality = (PdfPrintQuality)Enum.Parse(typeof(PdfPrintQuality), Quality, true), MediaTypeId = MediaTypeId, Borderless = Borderless,
+                    Route = UsePrintQueue ? PdfPrintRoute.Queue : PdfPrintRoute.Automatic
                 }
             }, CancelToken);
             if (result.Conversion is { } conversion)

@@ -26,6 +26,9 @@ namespace OfficeIMO.Word.Pdf {
             public static NativeDocumentDefaults WordDefault { get; } = new(null, null, 12D, NativeDefaultParagraphLineHeight, 0D, false, NativeDefaultParagraphSpacingAfter, false, true, null) { OpenTypeFeaturesEnabled = true };
         }
 
+        private const double NativeMissingParagraphDefaultLine = 276D;
+        private const double NativeMissingParagraphDefaultAfter = 8D;
+
         private static NativeDocumentDefaults GetNativeDocumentDefaults(
             WordDocument? document,
             NativeFontMap? nativeFontMap = null) {
@@ -53,14 +56,17 @@ namespace OfficeIMO.Word.Pdf {
             double fontSize = GetNativeDefaultFontSize(defaults) ?? 10D;
             OfficeXmlNode spacing = defaults.WChild("pPrDefault").WChild("pPr").WChild("spacing");
 
-            double lineHeight = GetNativeDefaultParagraphLineHeight(
-                spacing,
-                fontFamily,
-                nativeFontMap) ?? NativeDocumentDefaults.WordDefault.ParagraphLineHeight;
+            // Without any paragraph defaults, Word 2007 layout uses its own application defaults
+            // (1.15 lines, 8 pt after) rather than single spacing with no gap.
+            bool missingParagraphDefaults = defaults.WChild("pPrDefault").IsNone && document != null && UsesNativeWord2007Layout(document);
+            double lineHeight = missingParagraphDefaults
+                ? Math.Max(0.01D, ResolveNativeWordSingleLineHeight(nativeFontMap, fontFamily) * NativeMissingParagraphDefaultLine / 240D)
+                : GetNativeDefaultParagraphLineHeight(spacing, fontFamily, nativeFontMap) ?? NativeDocumentDefaults.WordDefault.ParagraphLineHeight;
             bool spacingBeforeDeclared = IsNativeSpacingBeforeDeclared(spacing);
-            bool spacingAfterDeclared = IsNativeSpacingAfterDeclared(spacing);
+            bool spacingAfterDeclared = missingParagraphDefaults || IsNativeSpacingAfterDeclared(spacing);
             double spacingBefore = GetNativeSpacingBeforePoints(spacing, fontSize, lineHeight) ?? NativeDocumentDefaults.WordDefault.ParagraphSpacingBefore;
-            double spacingAfter = GetNativeSpacingAfterPoints(spacing, fontSize, lineHeight) ?? NativeDocumentDefaults.WordDefault.ParagraphSpacingAfter;
+            double spacingAfter = missingParagraphDefaults ? NativeMissingParagraphDefaultAfter
+                : GetNativeSpacingAfterPoints(spacing, fontSize, lineHeight) ?? NativeDocumentDefaults.WordDefault.ParagraphSpacingAfter;
             bool widowControl = ReadNativeOnOff(defaults.WChild("pPrDefault").WChild("pPr").WChild("widowControl")) ?? NativeDocumentDefaults.WordDefault.ParagraphWidowControl;
             OfficeXmlNode defaultRuns = defaults.WChild("rPrDefault").WChild("rPr");
             return new NativeDocumentDefaults(fontFamily, language, fontSize, lineHeight, spacingBefore, spacingBeforeDeclared, spacingAfter, spacingAfterDeclared, widowControl, defaultTabStopWidth) {
@@ -80,7 +86,9 @@ namespace OfficeIMO.Word.Pdf {
                     SmallCaps = ReadNativeOnOff(defaultRuns.WChild("smallCaps"))
                 },
                 OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
-                LineSpacing = ReadNativeLineSpacing(spacing, defaults.WChild("pPrDefault").WChild("pPr").WChild("textAlignment")),
+                LineSpacing = missingParagraphDefaults
+                    ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto")
+                    : ReadNativeLineSpacing(spacing, defaults.WChild("pPrDefault").WChild("pPr").WChild("textAlignment")),
                 ParagraphSpacing = default(NativeParagraphSpacing).Merge(defaults.WChild("pPrDefault").WChild("pPr"))
             };
         }

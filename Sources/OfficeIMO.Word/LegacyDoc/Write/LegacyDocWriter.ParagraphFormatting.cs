@@ -237,7 +237,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return 3;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support paragraph vertical character alignment '{FormatSdkEnumValue(value, "VerticalTextAlignmentValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support paragraph vertical character alignment '{value}'.");
         }
 
         private static void ReadSupportedNumberingProperties(LegacyDocElement numberingProperties, out ushort? numberingListIndex, out byte? numberingLevel) {
@@ -342,7 +342,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocParagraphBorderStyle.Dashed;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support paragraph border style '{FormatSdkEnumValue(value, "BorderValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support paragraph border style '{value}'.");
         }
 
         private static LegacyDocParagraphShading ReadSupportedParagraphShading(LegacyDocElement shading) {
@@ -400,12 +400,12 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
                 string? tabAlignment = tabStop.Val;
                 if (!TryReadSupportedTabAlignment(tabAlignment ?? "left", out LegacyDocTabStopAlignment alignment)) {
-                    throw new NotSupportedException($"Native DOC saving does not support tab stop alignment '{FormatSdkEnumValue(tabAlignment, "TabStopValues")}'.");
+                    throw new NotSupportedException($"Native DOC saving does not support tab stop alignment '{tabAlignment}'.");
                 }
 
                 string? tabLeader = tabStop.Attr("leader");
                 if (!TryReadSupportedTabLeader(tabLeader ?? "none", out LegacyDocTabStopLeader leader)) {
-                    throw new NotSupportedException($"Native DOC saving does not support tab stop leader '{FormatSdkEnumValue(tabLeader, "TabStopLeaderCharValues")}'.");
+                    throw new NotSupportedException($"Native DOC saving does not support tab stop leader '{tabLeader}'.");
                 }
 
                 tabStops.Add(new LegacyDocTabStop(LegacyDocValues.XmlInt32(position), alignment, leader));
@@ -532,7 +532,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return 3;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support paragraph alignment '{FormatSdkEnumValue(value, "JustificationValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support paragraph alignment '{value}'.");
         }
 
         private static void ReadSupportedParagraphSpacing(

@@ -181,7 +181,8 @@ internal sealed class PdfTestPki : IDisposable {
         lock (_clientGate) {
             if (_activeClient is { } client) {
                 try {
-                    client.Client.Shutdown(SocketShutdown.Both);
+                    // A client that finished its response is already disposed and has no socket.
+                    client.Client?.Shutdown(SocketShutdown.Both);
                 } catch (SocketException) {
                 } catch (ObjectDisposedException) {
                 }
@@ -191,9 +192,9 @@ internal sealed class PdfTestPki : IDisposable {
         try {
             // A loaded runner can still be building a response when the test ends. The thread is a background
             // thread and its sockets are closed, so a slow stop is not a test failure; only a server error is.
-            bool stopped = _serverThread.Join(TimeSpan.FromSeconds(30));
-            if (stopped && _serverError is not null) {
-                throw new InvalidOperationException("The test PKI responder failed.", _serverError);
+            _serverThread.Join(TimeSpan.FromSeconds(30));
+            if (Volatile.Read(ref _serverError) is { } serverError) {
+                throw new InvalidOperationException("The test PKI responder failed.", serverError);
             }
         } finally {
             _stop.Dispose();
@@ -311,7 +312,7 @@ internal sealed class PdfTestPki : IDisposable {
                 }
             }
         } catch (Exception error) {
-            _serverError ??= error;
+            Interlocked.CompareExchange(ref _serverError, error, null);
         }
     }
 
@@ -346,7 +347,7 @@ internal sealed class PdfTestPki : IDisposable {
             } catch (SocketException) {
             } catch (ObjectDisposedException) when (_stop.IsCancellationRequested) {
             } catch (Exception error) {
-                _serverError ??= error;
+                Interlocked.CompareExchange(ref _serverError, error, null);
             }
         }
     }

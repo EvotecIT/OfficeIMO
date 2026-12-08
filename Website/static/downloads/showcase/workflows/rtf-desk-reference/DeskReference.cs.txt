@@ -29,7 +29,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 document.AddParagraph(item).List(kind: RtfListKind.Bullet).Indentation(leftTwips: 540, firstLineTwips: -240);
             Heading("Use a clear final message");
             document.AddParagraph("Your request is with the access team. They will confirm the next step by Thursday at 15:00. Use the original request identifier if you need to follow up.");
-            File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf());
+            File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf().Value);
             void Heading(string text, double size = 14) {
                 var paragraph = document.AddParagraph(text); paragraph.SpaceBeforeTwips = 220; paragraph.SpaceAfterTwips = 140;
                 foreach (var run in paragraph.Runs) { run.FontSize = size; run.Bold = true; run.ForegroundColorIndex = navy; }

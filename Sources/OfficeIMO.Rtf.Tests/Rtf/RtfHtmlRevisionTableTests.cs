@@ -56,7 +56,7 @@ public class RtfHtmlRevisionTableTests {
         Assert.Equal(bob, removed.RevisionAuthorIndex);
         Assert.Equal(50, removed.DeletionRevisionSaveId);
 
-        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"{\*\revtbl{Alice;}{Bob;}}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\*\rsidtbl\rsidroot7\rsid15\rsid1024\rsid65535}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\pararsid20", rtf, StringComparison.Ordinal);

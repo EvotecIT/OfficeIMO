@@ -7,7 +7,7 @@ public sealed class LatexForwardOwnerTests {
 
     [Fact]
     public void PreservedPartsCannotShiftVisibleHeadingLevels() {
-        MarkdownDocument result = LatexDocument.Parse(Wrap("\\unknown{\\part{Hidden}}\\section{Visible}")).ToMarkdown();
+        MarkdownDocument result = LatexDocument.Parse(Wrap("\\unknown{\\part{Hidden}}\\section{Visible}")).Document.ToMarkdown();
         Assert.Equal(1, Assert.Single(result.Blocks.OfType<HeadingBlock>()).Level);
         Assert.Contains("\\unknown{\\part{Hidden}}", Assert.Single(result.Blocks.OfType<CodeBlock>()).Content, StringComparison.Ordinal);
     }
@@ -15,17 +15,17 @@ public sealed class LatexForwardOwnerTests {
     [Fact]
     public void InertMetadataCannotShadowActivePreambleOrCreateProjectedMetadata() {
         const string trailer = "\\title{INERT TITLE}\\author{PRIVATE}\\date{INERT DATE}\\documentclass{report}";
-        var result = LatexDocument.Parse(Wrap("Public") + trailer).ToMarkdown(null);
+        var result = LatexDocument.Parse(Wrap("Public") + trailer).Document.ToMarkdown(null);
         Assert.Null(result.FindFrontMatterEntry("title"));
         Assert.Null(result.FindFrontMatterEntry("author"));
         Assert.Null(result.FindFrontMatterEntry("date"));
         Assert.Equal("article", result.FindFrontMatterEntry("documentclass")?.Value.AsString());
         Assert.Empty(result.Blocks.OfType<HeadingBlock>());
-        string text = PdfDocument.Load(new System.IO.MemoryStream(LatexDocument.Parse(Wrap("Public") + trailer).ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string text = PdfDocument.Load(new System.IO.MemoryStream(LatexDocument.Parse(Wrap("Public") + trailer).Document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
         Assert.Contains("Public", text, StringComparison.Ordinal);
         Assert.DoesNotContain("PRIVATE", text, StringComparison.Ordinal);
         Assert.DoesNotContain("INERT", text, StringComparison.Ordinal);
-        MarkdownDocument active = LatexDocument.Parse("\\title{Active}\\author{Author}\\date{Today}" + Wrap("Body") + trailer).ToMarkdown();
+        MarkdownDocument active = LatexDocument.Parse("\\title{Active}\\author{Author}\\date{Today}" + Wrap("Body") + trailer).Document.ToMarkdown();
         Assert.Equal("Active", active.FindFrontMatterEntry("title")?.Value.AsString());
         Assert.Equal("Author", active.FindFrontMatterEntry("author")?.Value.AsString());
         Assert.Equal("Today", active.FindFrontMatterEntry("date")?.Value.AsString());
@@ -37,15 +37,15 @@ public sealed class LatexForwardOwnerTests {
     [InlineData("description")]
     public void EveryListKindRetainsAndDiagnosesUnrepresentedSetupAndItemlessContent(string kind) {
         string source = "\\begin{" + kind + "}\\setcounter{enumi}{4}\\item Five\\end{" + kind + "}";
-        var result = LatexDocument.Parse(Wrap(source)).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2);
+        var result = LatexDocument.Parse(Wrap(source)).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2);
         var resultReport = (LatexToMarkdownReport)conversionReport2;
         Assert.Equal("\\setcounter{enumi}{4}", Assert.Single(result.Blocks.OfType<CodeBlock>()).Content);
         Assert.Contains(resultReport.NativeDiagnostics, static diagnostic => diagnostic.Feature == "list-content" && diagnostic.Outcome == LatexMarkdownConversionOutcome.SourceFallback);
-        var omitted = LatexDocument.Parse(Wrap(source)).ToMarkdown(new LatexMarkdownExportOptions { PreserveUnsupportedAsSource = false }, out OfficeIMO.OfficeConversionReport conversionReport3);
+        var omitted = LatexDocument.Parse(Wrap(source)).Document.ToMarkdown(new LatexMarkdownExportOptions { PreserveUnsupportedAsSource = false }, out OfficeIMO.OfficeConversionReport conversionReport3);
         var omittedReport = (LatexToMarkdownReport)conversionReport3;
         Assert.Empty(omitted.Blocks.OfType<CodeBlock>());
         Assert.Contains(omittedReport.NativeDiagnostics, static diagnostic => diagnostic.Feature == "list-content" && diagnostic.Outcome == LatexMarkdownConversionOutcome.Omitted);
-        var itemless = LatexDocument.Parse(Wrap("\\begin{" + kind + "}IMPORTANT\\end{" + kind + "}")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport4);
+        var itemless = LatexDocument.Parse(Wrap("\\begin{" + kind + "}IMPORTANT\\end{" + kind + "}")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport4);
         var itemlessReport = (LatexToMarkdownReport)conversionReport4;
         Assert.Equal("IMPORTANT", Assert.Single(itemless.Blocks.OfType<CodeBlock>()).Content);
         Assert.True(itemlessReport.HasLoss);
@@ -54,7 +54,7 @@ public sealed class LatexForwardOwnerTests {
     [Fact]
     public void CommonColumnAlignmentsSurviveBothDirections() {
         const string source = "\\begin{tabular}{lcr}\\textbf{L}&\\textbf{C}&\\textbf{R}\\\\left&center&right\\\\\\end{tabular}";
-        var result = LatexDocument.Parse(Wrap(source)).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport5);
+        var result = LatexDocument.Parse(Wrap(source)).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport5);
         var resultReport = (LatexToMarkdownReport)conversionReport5;
         TableBlock table = Assert.Single(result.Blocks.OfType<TableBlock>());
         Assert.Equal(new[] { MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Center, MarkdownColumnAlignment.Right }, table.Alignments);
@@ -69,20 +69,20 @@ public sealed class LatexForwardOwnerTests {
     public void SparseTableAlignmentCannotExpandPastProjectedCellBudget() {
         string rows = string.Concat(Enumerable.Repeat("A\\\\", 256));
         string source = Wrap("\\begin{tabular}{" + new string('l', 1024) + "}" + rows + "\\end{tabular}");
-        Assert.Throws<System.IO.InvalidDataException>(() => LatexDocument.Parse(source).ToMarkdown());
+        Assert.Throws<System.IO.InvalidDataException>(() => LatexDocument.Parse(source).Document.ToMarkdown());
     }
 
     [Fact]
     public void ColumnAlignmentCannotExceedProjectedColumnBudget() {
         string source = Wrap("\\begin{tabular}{" + new string('l', 4097) + "}A\\\\\\end{tabular}");
-        Assert.Throws<System.IO.InvalidDataException>(() => LatexDocument.Parse(source).ToMarkdown());
+        Assert.Throws<System.IO.InvalidDataException>(() => LatexDocument.Parse(source).Document.ToMarkdown());
     }
 
     [Fact]
     public void MultipleSparseTablesShareProjectionCellBudget() {
         string table = "\\begin{tabular}{" + new string('l', 128) + "}"
             + string.Concat(Enumerable.Repeat("A\\\\", 256)) + "\\end{tabular}";
-        Assert.Throws<System.IO.InvalidDataException>(() => LatexDocument.Parse(Wrap(table + table)).ToMarkdown());
+        Assert.Throws<System.IO.InvalidDataException>(() => LatexDocument.Parse(Wrap(table + table)).Document.ToMarkdown());
     }
 
     [Theory]
@@ -115,7 +115,7 @@ public sealed class LatexForwardOwnerTests {
     [InlineData("p{3cm}r", false)]
     [InlineData("*{2}{c}", false)]
     public void UnsupportedColumnLayoutSemanticsAreReportedWithoutInventingAlignment(string columns, bool aligned) {
-        var result = LatexDocument.Parse(Wrap("\\begin{tabular}{" + columns + "}\\textbf{C}&\\textbf{R}\\\\A&B\\\\\\end{tabular}")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport11);
+        var result = LatexDocument.Parse(Wrap("\\begin{tabular}{" + columns + "}\\textbf{C}&\\textbf{R}\\\\A&B\\\\\\end{tabular}")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport11);
         var resultReport = (LatexToMarkdownReport)conversionReport11;
         TableBlock table = Assert.Single(result.Blocks.OfType<TableBlock>());
         Assert.Equal(aligned ? 2 : 0, table.Alignments.Count);
@@ -128,7 +128,7 @@ public sealed class LatexForwardOwnerTests {
     [InlineData("\\unknown{\\begin{itemize}\\item Item\\end{itemize}}")]
     [InlineData("\\unknown{first\n\nsecond}")]
     public void FragmentedCommandArgumentsRetainTheirCompleteFallbackAndSurroundingProse(string command) {
-        var result = LatexDocument.Parse(Wrap("Before " + command + " After")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport12);
+        var result = LatexDocument.Parse(Wrap("Before " + command + " After")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport12);
         var resultReport = (LatexToMarkdownReport)conversionReport12;
         Assert.Equal(command, Assert.Single(result.Blocks.OfType<CodeBlock>()).Content);
         Assert.Equal(2, result.Blocks.OfType<ParagraphBlock>().Count());
@@ -138,7 +138,7 @@ public sealed class LatexForwardOwnerTests {
         LatexMarkdownConversionDiagnostic diagnostic = Assert.Single(resultReport.NativeDiagnostics, static diagnostic => diagnostic.Code == "LATEXMD297");
         Assert.StartsWith("command:", diagnostic.Feature);
         Assert.Equal(LatexMarkdownConversionOutcome.SourceFallback, diagnostic.Outcome);
-        var omitted = LatexDocument.Parse(Wrap("Before " + command + " After")).ToMarkdown(new LatexMarkdownExportOptions { PreserveUnsupportedAsSource = false }, out OfficeIMO.OfficeConversionReport conversionReport13);
+        var omitted = LatexDocument.Parse(Wrap("Before " + command + " After")).Document.ToMarkdown(new LatexMarkdownExportOptions { PreserveUnsupportedAsSource = false }, out OfficeIMO.OfficeConversionReport conversionReport13);
         var omittedReport = (LatexToMarkdownReport)conversionReport13;
         Assert.Empty(omitted.Blocks.OfType<CodeBlock>());
         Assert.Equal(2, omitted.Blocks.OfType<ParagraphBlock>().Count());
@@ -147,21 +147,21 @@ public sealed class LatexForwardOwnerTests {
 
     [Fact]
     public void PreservedArgumentCommandsCannotBecomeContainerItemsCaptionsLabelsOrImages() {
-        var list = LatexDocument.Parse(Wrap("\\begin{itemize}\\item Before \\unknown{\\item Hidden} After\\end{itemize}")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport14);
+        var list = LatexDocument.Parse(Wrap("\\begin{itemize}\\item Before \\unknown{\\item Hidden} After\\end{itemize}")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport14);
         var listReport = (LatexToMarkdownReport)conversionReport14;
         Assert.Single(Assert.Single(list.Blocks.OfType<UnorderedListBlock>()).Items);
         Assert.Contains("\\unknown{\\item Hidden}", list.ToMarkdown(), StringComparison.Ordinal);
         Assert.Contains(listReport.NativeDiagnostics, static item => item.Feature == "command:unknown");
-        MarkdownDocument figure = LatexDocument.Parse(Wrap("\\begin{figure}\\includegraphics{actual.png}\\unknown{\\caption{Hidden}}\\caption{Actual}\\end{figure}")).ToMarkdown();
+        MarkdownDocument figure = LatexDocument.Parse(Wrap("\\begin{figure}\\includegraphics{actual.png}\\unknown{\\caption{Hidden}}\\caption{Actual}\\end{figure}")).Document.ToMarkdown();
         Assert.Equal("Actual", Assert.Single(figure.Blocks.OfType<ImageBlock>()).Caption);
         Assert.Contains("\\unknown{\\caption{Hidden}}", Assert.Single(figure.Blocks.OfType<CodeBlock>()).Content, StringComparison.Ordinal);
-        MarkdownDocument opaqueImage = LatexDocument.Parse(Wrap("\\begin{figure}\\phantom{\\includegraphics{hidden.png}}\\end{figure}")).ToMarkdown();
+        MarkdownDocument opaqueImage = LatexDocument.Parse(Wrap("\\begin{figure}\\phantom{\\includegraphics{hidden.png}}\\end{figure}")).Document.ToMarkdown();
         Assert.Empty(opaqueImage.Blocks.OfType<ImageBlock>());
         Assert.Contains("\\phantom{\\includegraphics{hidden.png}}", Assert.Single(opaqueImage.Blocks.OfType<CodeBlock>()).Content, StringComparison.Ordinal);
-        MarkdownDocument theorem = LatexDocument.Parse(Wrap("\\begin{theorem}\\unknown{\\label{hidden}}\\label{actual}Body\\end{theorem}")).ToMarkdown();
+        MarkdownDocument theorem = LatexDocument.Parse(Wrap("\\begin{theorem}\\unknown{\\label{hidden}}\\label{actual}Body\\end{theorem}")).Document.ToMarkdown();
         Assert.Equal("actual", Assert.Single(theorem.Blocks.OfType<CalloutBlock>()).Attributes.ElementId);
         Assert.Contains("\\unknown{\\label{hidden}}", theorem.ToMarkdown(), StringComparison.Ordinal);
-        var opaqueLabel = LatexDocument.Parse(Wrap("\\begin{theorem}\\unknown{A\\label{x}B}\\end{theorem}")).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport15);
+        var opaqueLabel = LatexDocument.Parse(Wrap("\\begin{theorem}\\unknown{A\\label{x}B}\\end{theorem}")).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport15);
         var opaqueLabelReport = (LatexToMarkdownReport)conversionReport15;
         Assert.Null(Assert.Single(opaqueLabel.Blocks.OfType<CalloutBlock>()).Attributes.ElementId);
         Assert.Contains("\\unknown{A\\label{x}B}", opaqueLabel.ToMarkdown(), StringComparison.Ordinal);

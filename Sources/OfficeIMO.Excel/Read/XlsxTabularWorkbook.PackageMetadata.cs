@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
                             || !IsValidContentType(contentType)
                             || overrides.ContainsKey(normalizedPartName)) {
                             throw new XlsxTabularFastPathNotSupportedException(
-                                "The package content-type overrides require the Open XML SDK fallback path.");
+                                "The package content-type overrides require the general workbook reader.");
                         }
                         overrides.Add(normalizedPartName, contentType!);
                     } else if (reader.IsElement(OfficeXmlNamespaces.ContentTypes, "Default")) {
@@ -35,12 +35,12 @@ namespace OfficeIMO.Excel {
                             || !IsValidContentType(contentType)
                             || defaults.ContainsKey(extension!)) {
                             throw new XlsxTabularFastPathNotSupportedException(
-                                "The package content-type defaults require the Open XML SDK fallback path.");
+                                "The package content-type defaults require the general workbook reader.");
                         }
                         defaults.Add(extension!, contentType!);
                     } else {
                         throw new XlsxTabularFastPathNotSupportedException(
-                            "The package content-type manifest requires the Open XML SDK fallback path.");
+                            "The package content-type manifest requires the general workbook reader.");
                     }
                     reader.SkipElement();
                 }
@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
                     if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 2) continue;
                     if (!reader.IsElement(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
                         throw new XlsxTabularFastPathNotSupportedException(
-                            "The package relationships require the Open XML SDK fallback path.");
+                            "The package relationships require the general workbook reader.");
                     }
 
                     string? id = GetAttribute(reader, "Id");
@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel {
                         || !Uri.TryCreate(target, UriKind.RelativeOrAbsolute, out _)
                         || result.ContainsKey(id!)) {
                         throw new XlsxTabularFastPathNotSupportedException(
-                            "The package relationships require the Open XML SDK fallback path.");
+                            "The package relationships require the general workbook reader.");
                     }
 
                     result.Add(id!, new PackageRelationship(
@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
                     dateSystem = ExcelDateSystem.NineteenFour;
                 } else if (date1904 != "0" && !string.Equals(date1904, "false", StringComparison.OrdinalIgnoreCase)) {
                     throw new XlsxTabularFastPathNotSupportedException(
-                        "The workbook date-system flag requires the Open XML SDK fallback path.");
+                        "The workbook date-system flag requires the general workbook reader.");
                 }
             }
 
@@ -161,7 +161,7 @@ namespace OfficeIMO.Excel {
                     || string.IsNullOrEmpty(relationshipId)
                     || !relationships.TryGetValue(relationshipId!, out PackageRelationship? relationship)) {
                     throw new XlsxTabularFastPathNotSupportedException(
-                        "A workbook sheet requires the Open XML SDK fallback path.");
+                        "A workbook sheet requires the general workbook reader.");
                 }
                 if (relationship.IsExternal) {
                     throw new InvalidDataException(
@@ -173,11 +173,11 @@ namespace OfficeIMO.Excel {
                             continue;
                         }
                         throw new XlsxTabularFastPathNotSupportedException(
-                            "Non-worksheet sheet relationships require the Open XML SDK fallback path.");
+                            "Non-worksheet sheet relationships require the general workbook reader.");
                     }
 
                     throw new XlsxTabularFastPathNotSupportedException(
-                        "A workbook sheet relationship requires the Open XML SDK fallback path.");
+                        "A workbook sheet relationship requires the general workbook reader.");
                 }
                 if (!worksheetNames.Add(name!)) {
                     throw new InvalidDataException(

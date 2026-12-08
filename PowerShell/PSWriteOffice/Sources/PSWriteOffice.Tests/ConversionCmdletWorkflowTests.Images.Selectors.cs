@@ -20,13 +20,13 @@ public sealed partial class ConversionCmdletWorkflowTests {
         runspace.SessionStateProxy.SetVariable("document", word);
         runspace.SessionStateProxy.SetVariable("options", options);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript("$document | ConvertTo-OfficeDocumentImage -Format Svg -Options @($options, @{ LayoutOptions = @{ TrackedChanges = 'Final' } }) -ErrorAction Stop");
+        shell.AddScript("$document | ConvertTo-OfficeDocumentImage -Format Svg -Options @($options, @{ LayoutOptions = @{ Markup = 'Final' } }) -ErrorAction Stop");
         var result = shell.Invoke();
         Assert.Empty(shell.Streams.Error);
         var image = Assert.IsType<OfficeImageExportResult>(Assert.Single(result).BaseObject);
         Assert.Equal(400, image.Width);
         Assert.Equal(500, image.Height);
-        Assert.Equal(OfficeIMO.Word.Pdf.WordPdfTrackedChangeView.Markup, options.LayoutOptions.TrackedChanges);
+        Assert.Equal(OfficeIMO.Word.Pdf.WordPdfMarkupView.AllMarkup, options.LayoutOptions.Markup);
         Assert.Equal(400D, options.LayoutOptions.PageSize!.Value.Width.ToPoints());
     }
 

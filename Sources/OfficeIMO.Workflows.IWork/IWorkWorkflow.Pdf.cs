@@ -13,7 +13,7 @@ public static partial class IWorkWorkflow {
     private static void AddPdfRegistrations(List<OfficeWorkflowConversionRegistration> registrations,
         IWorkLoadOptions reading, IWorkConversionOptions conversion) {
         Add("pages-pdf", (input, output, limits, settings, token) => {
-            using PagesToWordResult editable = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToWordResult(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), cancellationToken: token);
+            using PagesToWordResult editable = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToWord(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), cancellationToken: token);
             editable.Report.RequireCompleteEditableReconstruction();
             return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(settings?.PagesPdfOptions, token), editable.Report, editable.Source, output, token);
         });
@@ -40,7 +40,7 @@ public static partial class IWorkWorkflow {
             if (!options.IncludeTextBoxes || !options.IncludePictures || !options.IncludeAutoShapes
                 || !options.IncludeTables || !options.IncludeCharts || !options.IncludeSmartArt || !options.IncludeSlideBackgrounds)
                 throw new NotSupportedException("Complete Keynote PDF conversion requires every supported slide content type and background to remain enabled.");
-            using KeynoteToPowerPointResult editable = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToPowerPointResult(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), cancellationToken: token);
+            using KeynoteToPowerPointResult editable = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToPowerPoint(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), cancellationToken: token);
             editable.Report.RequireCompleteEditableReconstruction();
             return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token), editable.Report, editable.Source, output, token,
                 allowSpeakerNotesOmission: slidesOnly && !options.IncludeSpeakerNotes);

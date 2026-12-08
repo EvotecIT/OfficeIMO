@@ -161,7 +161,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
 
         /// <summary>
         /// Points the part's relationships of <paramref name="relationshipType"/> at <paramref name="target"/> instead: the old
-        /// ones go and one new relationship, with the SDK's kind of id, is added.
+        /// ones go and one new relationship, with a random id, is added.
         /// </summary>
         internal void ReplaceRelatedPart(string relationshipType, PowerPointPartRef target) {
             OfficeOpcEditablePackage package = EditablePackage();
@@ -169,7 +169,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             string relationshipTarget = _document?.UsesRootedAuthoringTargets == true
                 ? target.Name : OfficeOpcPartNames.GetRelativeTarget(_name!, target.Name);
             string added = package.AddRelationship(_name, relationshipType, relationshipTarget,
-                id: PowerPointDocument.NewRelationshipId());
+                id: OfficeOpcEditablePackage.RandomRelationshipId());
             OfficeXmlTree tree = package.GetXml(OfficeOpcPartNames.GetRelationshipsPartName(_name));
             for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;) {
                 int next = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship");
@@ -289,7 +289,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
                 OfficeXmlTree tree = package.GetXml(relationshipsPart);
                 for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
                     node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                    // A hyperlink relationship to the slide is not the part relationship the SDK would find.
+                    // A hyperlink relationship to the slide is not a part relationship.
                     if (OfficeXmlNamespaces.NormalizeRelationshipType(tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type") ?? string.Empty) == HyperlinkRelationshipType
                         || string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) continue;
                     if (string.Equals(OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target")), target.Name, StringComparison.Ordinal)
@@ -301,7 +301,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             bool rooted = _document?.UsesRootedAuthoringTargets == true;
             string relationshipTarget = rooted ? target.Name : OfficeOpcPartNames.GetRelativeTarget(_name!, target.Name);
             string id = package.AddRelationship(_name, SlideRelationshipType, relationshipTarget,
-                id: rooted ? PowerPointDocument.NewRelationshipId() : null);
+                id: rooted ? OfficeOpcEditablePackage.RandomRelationshipId() : null);
             MarkRelationshipsEdited();
             return id;
         }
@@ -348,7 +348,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             return false;
         }
 
-        // Pictures, sounds and video: parts the SDK deletes once nothing refers to them.
+        // Pictures, sounds and video: parts that are deleted once nothing refers to them.
         private static bool IsMedia(OfficeOpcEditablePackage package, string partName) {
             string? contentType = package.GetContentType(partName);
             return contentType != null && (contentType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) || contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase)

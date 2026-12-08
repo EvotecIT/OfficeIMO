@@ -53,7 +53,7 @@ public class HtmlRtfRoleTables {
         string html = "<div role='table'><div role='rowgroup'><div role='row'><span role='cell' aria-rowspan='" + span + "'>A</span><span role='cell'>B</span></div>"
             + "<div role='row'><span role='cell'>C</span></div></div><div role='rowgroup'><div role='row'><span role='cell'>D</span><span role='cell'>E</span></div></div></div>";
         var result = HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence();
-        var reopened = RtfDocument.Load(result.RequireValue().ToBytes());
+        var reopened = RtfDocument.Load(result.RequireValue().ToBytes()).Document;
         var table = Assert.Single(reopened.Blocks.OfType<RtfTable>());
         Assert.Equal(RtfTableCellMerge.First, table.Rows[0].Cells[0].VerticalMerge);
         Assert.Equal(RtfTableCellMerge.Continue, table.Rows[1].Cells[0].VerticalMerge);

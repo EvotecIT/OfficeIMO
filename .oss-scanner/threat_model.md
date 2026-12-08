@@ -77,7 +77,9 @@ format; exceptions outside the parser's contract are reported as defects:
 dotnet /opt/officeimo-fuzz/bin/OfficeIMO.Fuzzing.dll list
 dotnet /opt/officeimo-fuzz/bin/OfficeIMO.Fuzzing.dll repro pdf-load /path/to/input.pdf
 dotnet /opt/officeimo-fuzz/bin/OfficeIMO.Fuzzing.dll run pdf-load --queue /tmp/q --findings /tmp/f --seeds /opt/officeimo-fuzz/seeds/pdf-load --seconds 600
-libfuzzer-dotnet --target_path=/path/to/wrapper.sh /tmp/q /opt/officeimo-fuzz/seeds/pdf-load
+printf '#!/bin/sh\nexec dotnet /opt/officeimo-fuzz/bin/OfficeIMO.Fuzzing.dll libfuzzer:pdf-load\n' > /tmp/pdf-load.sh
+chmod +x /tmp/pdf-load.sh
+libfuzzer-dotnet --target_path=/tmp/pdf-load.sh /tmp/q /opt/officeimo-fuzz/seeds/pdf-load
 ```
 
 Some integration, browser, visual, cloud and independent-producer checks need

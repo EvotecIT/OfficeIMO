@@ -529,7 +529,7 @@ namespace OfficeIMO.Excel {
                 ? payload.Properties.ApplyTo(payload.PackageBytes, options, payload.PrepareForEncryption)
                 : payload.PackageBytes;
             ThrowIfPackageMaterializationExceedsLimit(withProperties.LongLength, options);
-            // SDK cloning and property rewriting can choose a different XML default even when the live package was normalized.
+            // Part cloning and property rewriting can choose a different XML default even when the live package was normalized.
             byte[] finalized = NormalizePackageBytes(withProperties, options, payload.PrepareForEncryption);
             ThrowIfPackageMaterializationExceedsLimit(finalized.LongLength, options);
             return finalized;

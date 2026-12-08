@@ -11,7 +11,7 @@ Reports the media, paper sources, duplex, color, resolution and copy capabilitie
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Get-OfficePrinterCapability [-Name] <string> [<CommonParameters>]
+Get-OfficePrinterCapability [-Name] <string> [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,6 +28,22 @@ PS> Get-OfficePrinterCapability -Name 'Office printer'
 
 ## PARAMETERS
 
+### -Credential
+User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.
+
+```yaml
+Type: PSCredential
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Name
 Printer queue name or IPP printer URI.
 
@@ -41,6 +57,22 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -TrustedCertificateFingerprint
+SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.
+
+```yaml
+Type: String[]
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

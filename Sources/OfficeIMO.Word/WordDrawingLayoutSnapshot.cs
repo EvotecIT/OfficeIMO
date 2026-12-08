@@ -116,8 +116,8 @@ namespace OfficeIMO.Word {
 
     internal static partial class WordDrawingLayoutReader {
         /// <summary>
-        /// Reads the persisted frame of a <c>w:drawing</c>. Values are read as the SDK's typed members read them, so a
-        /// malformed number throws <see cref="FormatException"/>.
+        /// Reads the persisted frame of a <c>w:drawing</c>. A malformed number in an attribute throws
+        /// <see cref="FormatException"/>; a malformed <c>wp:posOffset</c> reads as unknown.
         /// </summary>
         internal static bool TryRead(OfficeXmlNode drawing, out WordDrawingLayoutInfo snapshot) {
             OfficeXmlNode inline = WordAlternateContentResolver.EffectiveChild(drawing, Wp, "inline");
@@ -220,7 +220,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Whether a graphic data element of the drawing declares a group payload. Graphic data inside an extension list
-        /// doesn't count: the SDK read extension content as unknown elements, which its typed lookup skipped.
+        /// doesn't count: extension content is read as unknown markup.
         /// </summary>
         private static bool IsGroupDrawing(OfficeXmlNode drawing) {
             foreach (OfficeXmlNode data in drawing.Descendants(OfficeXmlNamespaces.DrawingML, "graphicData")) {
@@ -270,10 +270,9 @@ namespace OfficeIMO.Word {
         private static OfficeLength? ReadCoordinate(long? emu) =>
             emu.HasValue ? OfficeLength.Emus(emu.Value) : null;
 
-        // As the SDK's GetAttribute reads it: a missing attribute on a present element throws KeyNotFoundException.
+        // A missing or blank attribute reads as unknown, so one malformed anchor doesn't stop the whole layout read.
         private static string? ReadAttribute(OfficeXmlNode element, string localName) {
-            if (element.IsNone) return null;
-            string value = element.Attribute(localName) ?? throw new KeyNotFoundException();
+            string? value = element.IsNone ? null : element.Attribute(localName);
             return string.IsNullOrWhiteSpace(value) ? null : value;
         }
 

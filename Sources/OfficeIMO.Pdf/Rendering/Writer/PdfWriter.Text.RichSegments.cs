@@ -45,7 +45,7 @@ internal static partial class PdfWriter {
             int leadingSpaceCount = 1, double leadingSpaceRemainder = 0, double leadingSpaceUnitAdvance = 0,
             bool contributesLineBoxDescent = true, bool isLineBoxStrut = false,
             bool preservesPaintedGlyphs = false, PdfInlineFormField? formField = null, PdfFootnoteDefinition? footnoteReference = null,
-            bool leadingIsOrdinarySpace = false, double baselineShift = 0D) {
+            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null) {
             Text = text;
             Bold = bold;
             Italic = italic;
@@ -95,6 +95,7 @@ internal static partial class PdfWriter {
             IsLineBoxStrut = isLineBoxStrut;
             PreservesPaintedGlyphs = preservesPaintedGlyphs;
             FormField = formField;
+            LayoutAnchor = layoutAnchor;
             FootnoteReference = footnoteReference;
             BaselineShift = baselineShift;
             LineAlignmentRise = baselineShift;
@@ -149,6 +150,7 @@ internal static partial class PdfWriter {
             BaselineShift = source.BaselineShift;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
+            LayoutAnchor = source.LayoutAnchor;
             FootnoteReference = source.FootnoteReference;
             FootnoteReferenceOrigin = source.FootnoteReferenceOrigin;
             SourceTabRun = source.SourceTabRun;
@@ -190,6 +192,8 @@ internal static partial class PdfWriter {
 
         public PdfInlineElement? InlineElement { get; }
         public PdfInlineFormField? FormField { get; private set; }
+        /// <summary>Opaque marker whose laid-out rectangles the page records, such as a comment anchor.</summary>
+        public string? LayoutAnchor { get; private set; }
         public PdfFootnoteDefinition? FootnoteReference { get; private set; }
         public RichSeg? FootnoteReferenceOrigin { get; private set; }
 

@@ -10,9 +10,9 @@ The current level is **extended semantic reconstruction**. Normal document conte
 
 | Source | Typed source projection | Opt-in adapter | Entry points |
 |---|---|---|---|
-| Pages | `IWorkPagesProjection` | `OfficeIMO.Word.IWork` | `ToWord`, `SaveAsWord`, `ToWordResult` |
-| Numbers | `IWorkNumbersProjection` | `OfficeIMO.Excel.IWork` | `ToExcel`, `SaveAsExcel`, `ToExcelResult` |
-| Keynote | `IWorkKeynoteProjection` | `OfficeIMO.PowerPoint.IWork` | `ToPowerPoint`, `SaveAsPowerPoint`, `ToPowerPointResult` |
+| Pages | `IWorkPagesProjection` | `OfficeIMO.Word.IWork` | `ToWord`, `ToWordAsync`, `SaveAsWord` |
+| Numbers | `IWorkNumbersProjection` | `OfficeIMO.Excel.IWork` | `ToExcel`, `ToExcelAsync`, `SaveAsExcel` |
+| Keynote | `IWorkKeynoteProjection` | `OfficeIMO.PowerPoint.IWork` | `ToPowerPoint`, `ToPowerPointAsync`, `SaveAsPowerPoint` |
 
 `IWorkSourceDocument.Load` is the shared loading and inspection entry point. It accepts paths, streams, and byte arrays; exposes normalized package entries, IWA payload records, producer build history, previews, diagnostics, and application-specific typed projections; and can be converted more than once with independent destination options. Adapter result APIs retain that same source model beside the generated Office document.
 

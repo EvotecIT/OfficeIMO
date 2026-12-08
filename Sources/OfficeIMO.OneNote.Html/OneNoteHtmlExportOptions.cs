@@ -15,6 +15,7 @@ public sealed class OneNoteHtmlExportOptions {
     /// <summary>
     /// Embeds images and ink that the projection's asset resolver does not place as <c>data:</c> URIs, so the
     /// HTML is self-contained. Defaults to true; set false to emit readable placeholders instead.
+    /// Embedding stays on while <see cref="OneNoteMarkdownExportOptions.EmbedImages"/> in <see cref="ProjectionOptions"/> is true.
     /// </summary>
     public bool EmbedImages { get; set; } = true;
 

@@ -53,8 +53,7 @@ internal sealed partial class WordPartView {
             (type == WordPackageView.HyperlinkRelationshipType || IsInlineAssetRelationship(type)));
         if (removed) {
             Package.Document?._ownedModel?.MarkChanged();
-            _relationships = null;
-            _relationshipIndexes = null;
+            _relationshipSnapshot = null;
         }
     }
 

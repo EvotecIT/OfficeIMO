@@ -41,13 +41,18 @@ internal sealed class ProjectNativeTaskNotes {
         }
     }
 
-    private static string ProjectText(IReadOnlyList<IRtfBlock> blocks) => string.Join("\n", blocks
-        .Select(block => block switch {
+    // RTF group depth does not bound table nesting, so the projection caps it well above what real notes use.
+    private const int MaxTableDepth = 64;
+
+    private static string ProjectText(IReadOnlyList<IRtfBlock> blocks, int depth = 0) {
+        if (depth > MaxTableDepth) throw new InvalidDataException("The task note nests tables too deeply.");
+        return string.Join("\n", blocks.Select(block => block switch {
             RtfParagraph paragraph => paragraph.ToPlainText(),
             RtfTable table => string.Join("\n", table.Rows.Select(row =>
-                string.Join("\t", row.Cells.Select(cell => ProjectText(cell.Blocks))))),
+                string.Join("\t", row.Cells.Select(cell => ProjectText(cell.Blocks, depth + 1))))),
             _ => ""
         }));
+    }
 
     private static bool HasRichFormatting(RtfDocument document, RtfParagraph paragraph) {
         bool hasStyles = document.Styles.Count != 0;
@@ -95,7 +100,7 @@ internal sealed class ProjectNativeTaskNotes {
 
         int length = source.Length;
         while (length > 0 && source.Byte(length - 1) == 0) length--;
-        return RtfDocument.LoadResult(source.Slice(0, length).Copy(), new RtfLoadOptions {
+        return RtfDocument.Load(source.Slice(0, length).Copy(), new RtfLoadOptions {
             DeferBinaryPayloads = true
         }, token);
     }

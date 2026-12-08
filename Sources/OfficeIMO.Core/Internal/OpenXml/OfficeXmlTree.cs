@@ -879,7 +879,7 @@ internal sealed partial class OfficeXmlTree {
         if (rank >= 0) {
             // Unranked children, such as extensions or unknown elements, are skipped: the new element goes before the
             // first ranked sibling that follows it in schema order, or after the last ranked one, so unknown markup
-            // keeps its place among its ranked neighbours as the SDK leaves it. With no ranked sibling at all, the new
+            // keeps its place among its ranked neighbours. With no ranked sibling at all, the new
             // element goes before the unranked ones, which are usually extensions that end the parent.
             int lastRanked = NoNode, firstUnranked = NoNode;
             for (int sibling = _nodes[parent].FirstChild; sibling != NoNode; sibling = _nodes[sibling].Next) {

@@ -224,7 +224,7 @@ public sealed class PdfClippedImageImportTests {
 
         using RtfDocument rtf = logical.ToRtf(null, out OfficeConversionReport rtfReport);
         Assert.DoesNotContain(rtf.Paragraphs.SelectMany(static paragraph => paragraph.Inlines), static inline => inline is RtfImage);
-        Assert.DoesNotContain("Im1", rtf.ToRtf(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Im1", rtf.ToRtf().Value, StringComparison.Ordinal);
         Assert.Contains(rtfReport.Diagnostics, static diagnostic =>
             diagnostic.Code == OfficeDiagnosticCodes.ImageClipNotSafelyEditable && diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }

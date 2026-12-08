@@ -11,7 +11,7 @@ public class RtfLosslessRoundTripTests {
         const string rtf = @"{\rtf1\ansi{\*\unknown\foo-12 bar \'80}{\object\objdata 0102}\pard Before \bin4 a{b} after\par}";
 
         RtfSyntaxTree tree = RtfSyntaxTree.Parse(rtf);
-        RtfReadResult result = RtfDocument.ParseResult(rtf);
+        RtfReadResult result = RtfDocument.Parse(rtf);
 
         Assert.DoesNotContain(tree.Diagnostics, diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error);
         Assert.Equal(rtf, tree.ToRtf());
@@ -30,7 +30,7 @@ public class RtfLosslessRoundTripTests {
         try {
             File.WriteAllBytes(inputPath, bytes);
 
-            RtfReadResult result = RtfDocument.LoadResult(inputPath);
+            RtfReadResult result = RtfDocument.Load(inputPath);
             result.SaveLossless(outputPath);
 
             Assert.Equal(bytes, File.ReadAllBytes(outputPath));
@@ -47,7 +47,7 @@ public class RtfLosslessRoundTripTests {
             123, 92, 114, 116, 102, 49, 92, 97, 110, 115, 105, 92, 98, 105, 110, 49, 32, 0x80, 125
         };
 
-        RtfReadResult result = RtfDocument.LoadResult(bytes);
+        RtfReadResult result = RtfDocument.Load(bytes);
 
         Assert.Equal(bytes, result.ToBytesLossless());
         Assert.Equal(@"{\rtf1\ansi\bin1 " + (char)0x80 + "}", result.ToRtfLossless());
@@ -65,7 +65,7 @@ public class RtfLosslessRoundTripTests {
         try {
             File.WriteAllBytes(inputPath, bytes);
 
-            RtfReadResult result = await RtfDocument.LoadResultAsync(inputPath);
+            RtfReadResult result = await RtfDocument.LoadAsync(inputPath);
             await result.SaveLosslessAsync(outputPath);
 
             Assert.Equal(bytes, File.ReadAllBytes(outputPath));
@@ -83,7 +83,7 @@ public class RtfLosslessRoundTripTests {
         };
 
         using var input = new MemoryStream(bytes);
-        RtfReadResult result = await RtfDocument.LoadResultAsync(input);
+        RtfReadResult result = await RtfDocument.LoadAsync(input);
 
         using var output = new MemoryStream();
         output.WriteByte(0x2A);
@@ -98,7 +98,7 @@ public class RtfLosslessRoundTripTests {
     [Fact]
     public async Task LosslessEditor_SaveLosslessAsync_PreservesSyntaxAndOverwritesAndRewindsOutput() {
         const string rtf = @"{\rtf1\ansi{\*\unknown Keep}{\pict\pngblip\bin3 abc}\pard Existing\par}";
-        RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
+        RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
         editor.AppendParagraph("Next");
 
         using var output = new MemoryStream();
@@ -111,7 +111,7 @@ public class RtfLosslessRoundTripTests {
         Assert.Contains(@"{\*\unknown Keep}", editor.ToRtf(), StringComparison.Ordinal);
         Assert.Contains(@"{\pict\pngblip\bin3 abc}", editor.ToRtf(), StringComparison.Ordinal);
 
-        RtfReadResult edited = RtfDocument.ParseResult(editor.ToRtf());
+        RtfReadResult edited = RtfDocument.Parse(editor.ToRtf());
         Assert.Equal(editor.ToRtf(), edited.ToRtfLossless());
     }
 
@@ -127,7 +127,7 @@ public class RtfLosslessRoundTripTests {
         byte[] saved = output.ToArray();
 
         Assert.Equal(0, output.Position);
-        Assert.Equal(document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }), Encoding.UTF8.GetString(saved));
+        Assert.Equal(document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value, Encoding.UTF8.GetString(saved));
     }
 
     [Fact]
@@ -137,6 +137,6 @@ public class RtfLosslessRoundTripTests {
 
         using var input = new MemoryStream(new byte[] { 123, 125 });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            RtfDocument.LoadResultAsync(input, cancellationToken: cts.Token));
+            RtfDocument.LoadAsync(input, cancellationToken: cts.Token));
     }
 }
