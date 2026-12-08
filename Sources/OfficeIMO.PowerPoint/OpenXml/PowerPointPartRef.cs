@@ -169,7 +169,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             string relationshipTarget = _document?.UsesRootedAuthoringTargets == true
                 ? target.Name : OfficeOpcPartNames.GetRelativeTarget(_name!, target.Name);
             string added = package.AddRelationship(_name, relationshipType, relationshipTarget,
-                id: PowerPointDocument.NewRelationshipId());
+                id: OfficeOpcEditablePackage.RandomRelationshipId());
             OfficeXmlTree tree = package.GetXml(OfficeOpcPartNames.GetRelationshipsPartName(_name));
             for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;) {
                 int next = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship");
@@ -301,7 +301,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             bool rooted = _document?.UsesRootedAuthoringTargets == true;
             string relationshipTarget = rooted ? target.Name : OfficeOpcPartNames.GetRelativeTarget(_name!, target.Name);
             string id = package.AddRelationship(_name, SlideRelationshipType, relationshipTarget,
-                id: rooted ? PowerPointDocument.NewRelationshipId() : null);
+                id: rooted ? OfficeOpcEditablePackage.RandomRelationshipId() : null);
             MarkRelationshipsEdited();
             return id;
         }

@@ -172,7 +172,7 @@ namespace OfficeIMO.PowerPoint {
         private static string ReservePackageMutationRelationshipId(IReadOnlyList<OfficeOpcRelationship> links) {
             string id;
             do {
-                id = NewRelationshipId();
+                id = OfficeOpcEditablePackage.RandomRelationshipId();
             } while (links.Any(link => link.Id == id));
             return id;
         }

@@ -151,7 +151,7 @@ namespace OfficeIMO.PowerPoint {
                     DeclareCommonNamespaces(tree);
                     fill(new OfficeXmlNode(tree, tree.Root));
                     string id = package.AddRelationship(owner.Name, relationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, name),
-                        id: relationshipId ?? NewRandomRelationshipId());
+                        id: relationshipId ?? OfficeOpcEditablePackage.RandomRelationshipId());
                     MarkEdited();
                     part = new LegacyPptImportPart(name, -1);
                     return id;
@@ -172,7 +172,7 @@ namespace OfficeIMO.PowerPoint {
                     string name = NameFor(package, contentType, requestedName, numbered);
                     package.CreateBinaryPart(name, contentType, content);
                     string id = package.AddRelationship(owner.Name, relationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, name),
-                        id: relationshipId ?? NewRandomRelationshipId());
+                        id: relationshipId ?? OfficeOpcEditablePackage.RandomRelationshipId());
                     MarkEdited();
                     part = new LegacyPptImportPart(name, -1);
                     return id;
@@ -191,7 +191,7 @@ namespace OfficeIMO.PowerPoint {
                     string name = NameFor(package, contentType, requestedName, numbered);
                     CreatePart(package, name, contentType, data);
                     string id = package.AddRelationship(owner.Name, relationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, name),
-                        id: generatedId ? NewRandomRelationshipId() : SmallestFreeRelationshipId(package, owner.Name));
+                        id: generatedId ? OfficeOpcEditablePackage.RandomRelationshipId() : SmallestFreeRelationshipId(package, owner.Name));
                     MarkEdited();
                     part = new LegacyPptImportPart(name, -1);
                     return id;
@@ -204,11 +204,11 @@ namespace OfficeIMO.PowerPoint {
                 if (IsPackageHeld && target.PartName != null) {
                     OfficeOpcEditablePackage package = Package;
                     string id = package.AddRelationship(owner.Name, relationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, target.PartName),
-                        id: generatedId ? NewRandomRelationshipId() : SmallestFreeRelationshipId(package, owner.Name));
+                        id: generatedId ? OfficeOpcEditablePackage.RandomRelationshipId() : SmallestFreeRelationshipId(package, owner.Name));
                     MarkEdited();
                     return id;
                 }
-                string pendingId = NewRandomRelationshipId();
+                string pendingId = OfficeOpcEditablePackage.RandomRelationshipId();
                 _pendingRelationships.Add(new PendingRelationship(owner.Name, relationshipType, target, pendingId));
                 return pendingId;
             }
@@ -263,7 +263,7 @@ namespace OfficeIMO.PowerPoint {
                 byte[] data, bool numbered, out LegacyPptImportPart part) {
                 _pendingParts.Add(new PendingPart(requestedName, contentType, data, numbered));
                 part = new LegacyPptImportPart(null, _pendingParts.Count - 1);
-                string id = NewRandomRelationshipId();
+                string id = OfficeOpcEditablePackage.RandomRelationshipId();
                 _pendingRelationships.Add(new PendingRelationship(owner.Name, relationshipType, part, id));
                 return id;
             }
@@ -302,8 +302,6 @@ namespace OfficeIMO.PowerPoint {
             // ---- Names and ids ------------------------------------------------------------------------------------
 
             /// <summary>A random relationship id, the form a part added without a named id gets (<c>R</c> and 16 hex digits).</summary>
-            internal static string NewRandomRelationshipId() => OfficeOpcEditablePackage.RandomRelationshipId();
-
             /// <summary>The smallest free <c>rIdN</c> of a part, as the engine numbers relationships it names itself.</summary>
             internal static string SmallestFreeRelationshipId(OfficeOpcEditablePackage package, string owner) {
                 var used = new HashSet<string>(StringComparer.Ordinal);

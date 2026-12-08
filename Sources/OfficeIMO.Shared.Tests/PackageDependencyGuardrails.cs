@@ -1049,33 +1049,56 @@ public sealed class PackageDependencyGuardrailTests {
     // tools may keep the SDK as an independent oracle; nothing a consumer installs may bring it in, through a project
     // reference or a NuGet dependency.
     [Fact]
-    public void PackableProjects_DoNotDependOnTheOpenXmlSdk() {
+    public void PackableProjects_DoNotDependOnTheOpenXmlSdk() =>
+        AssertPackableProjectsDoNotReach("the Open XML SDK", IsOpenXmlSdkPackage, allowedOwner: null);
+
+    // Visio still reads and writes its packages through System.IO.Packaging; no other package may take it up.
+    [Fact]
+    public void PackableProjects_DoNotDependOnSystemIOPackagingOutsideVisio() =>
+        AssertPackableProjectsDoNotReach("System.IO.Packaging",
+            static id => id.Equals("System.IO.Packaging", StringComparison.OrdinalIgnoreCase),
+            allowedOwner: "Sources/OfficeIMO.Visio/OfficeIMO.Visio.csproj");
+
+    /// <summary>
+    /// Fails when a packable project references a matching package, directly or through a project reference, or
+    /// resolves one in its restored assets. Only <paramref name="allowedOwner"/> may reference it, and projects that
+    /// reference that owner may resolve it.
+    /// </summary>
+    private static void AssertPackableProjectsDoNotReach(string description, Func<string, bool> isPackage, string? allowedOwner) {
         string[] packable = EnumerateProjectFiles()
             .Where(static path => !IsNonProductionProject(path) && !IsBuildOrWebsiteProject(path) && IsPackable(path))
             .ToArray();
         Assert.NotEmpty(packable);
+        string? owner = allowedOwner == null ? null : GetRepositoryPath(allowedOwner);
+        if (owner != null) Assert.True(File.Exists(owner), "Project file is missing: " + owner);
 
         var violations = new List<string>();
         foreach (string project in packable) {
+            bool reachesOwner = false;
             foreach (string reached in ProjectClosure(project)) {
-                foreach (string package in GetPackageReferences(reached).Where(IsOpenXmlSdkPackage)) {
+                if (owner != null && string.Equals(Path.GetFullPath(reached), Path.GetFullPath(owner), StringComparison.OrdinalIgnoreCase)) {
+                    reachesOwner = true;
+                    continue;
+                }
+                foreach (string package in GetPackageReferences(reached).Where(isPackage)) {
                     violations.Add(GetRepositoryRelativePath(project) + " -> " + GetRepositoryRelativePath(reached) + " references " + package);
                 }
             }
-            // A restored project lists every package it resolves, so a NuGet dependency that brings the SDK in shows up here.
+            if (reachesOwner) continue;
+            // A restored project lists every package it resolves, so a NuGet dependency that brings the package in shows up here.
             string assets = Path.Combine(Path.GetDirectoryName(project)!, "obj", "project.assets.json");
             if (!File.Exists(assets)) continue;
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
             if (!document.RootElement.TryGetProperty("libraries", out JsonElement libraries)) continue;
             foreach (JsonProperty library in libraries.EnumerateObject()) {
                 string id = library.Name.Split('/')[0];
-                if (IsOpenXmlSdkPackage(id) && library.Value.TryGetProperty("type", out JsonElement type) && type.GetString() == "package") {
+                if (isPackage(id) && library.Value.TryGetProperty("type", out JsonElement type) && type.GetString() == "package") {
                     violations.Add(GetRepositoryRelativePath(project) + " resolves " + library.Name);
                 }
             }
         }
 
-        Assert.True(violations.Count == 0, "Packable projects reach the Open XML SDK:" + Environment.NewLine + string.Join(Environment.NewLine, violations.Distinct()));
+        Assert.True(violations.Count == 0, "Packable projects reach " + description + ":" + Environment.NewLine + string.Join(Environment.NewLine, violations.Distinct()));
     }
 
     private static bool IsOpenXmlSdkPackage(string id) =>

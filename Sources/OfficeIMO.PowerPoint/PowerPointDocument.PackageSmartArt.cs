@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
             string Plan(string stem, string kind, string relationshipType, byte[] bytes) {
                 string contentType = "application/vnd.openxmlformats-officedocument.drawingml.diagram" + kind + "+xml";
                 string path = NextPartName(package, contentType, directory + stem, ".xml");
-                string id = NewRelationshipId();
+                string id = OfficeOpcEditablePackage.RandomRelationshipId();
                 parts.Add(new CopiedSlidePart(path, contentType, bytes, Array.Empty<CopiedPartRelationship>()));
                 links.Add(new CopiedPartRelationship(id, relationshipType, path, false));
                 return id;
