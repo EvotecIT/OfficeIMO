@@ -422,23 +422,6 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Updates page and total page number fields.
-        /// When a table of contents is present the document is flagged to refresh
-        /// fields on open so Word can update the TOC.
-        /// </summary>
-        public void UpdateFields() {
-            WordFieldUpdater.UpdatePageCounters(this);
-        }
-
-        /// <summary>
-        /// Updates page and total page number fields, using the supplied options for supported deterministic field refresh.
-        /// </summary>
-        /// <param name="options">Options controlling deterministic field refresh behavior.</param>
-        public void UpdateFields(WordFieldUpdateOptions options) {
-            UpdateFieldsAndGetReport(options);
-        }
-
-        /// <summary>
         /// Adds a table of contents to the current document.
         /// </summary>
         /// <param name="tableOfContentStyle">Optional style to use when creating the table of contents.</param>

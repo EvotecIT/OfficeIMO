@@ -789,8 +789,8 @@
     {
       "id": "source-officeimo-examples-word-reviewreports-reviewreports-workflow-cs",
       "path": "/downloads/showcase/source/Word/ReviewReports/ReviewReports.Workflow.cs.txt",
-      "bytes": 2007,
-      "sha256": "112bb85b18c692cf85377991482e03f4d9404e4c97111193633ea0ee0f640cac",
+      "bytes": 2001,
+      "sha256": "23959478f451caba2add93e2660cc9d1fda9a090f81677fd247b3c34ba684191",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },

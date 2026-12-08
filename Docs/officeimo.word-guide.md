@@ -804,7 +804,7 @@ contents.UpdateField = true;
 contents.Paragraph.Style = WordParagraphStyles.Normal;
 ```
 
-`UpdateFields()` refreshes only the `PAGE` and `NUMPAGES` page counters. `UpdateFields(WordFieldUpdateOptions)` evaluates the full deterministic field subset, and by default leaves tables of contents for Word to rebuild on open. To write final entries without Word, regenerate them and take page numbers from OfficeIMO's own page layout, the engine behind PDF conversion:
+`UpdateFields()` evaluates the full deterministic field subset in the body, headers, footers, footnotes and endnotes, and returns a `WordFieldUpdateReport` with the outcome of each field it found there. Fields inside comments are not scanned, and `PAGE` fields outside the body, such as page numbers in headers and footers, are reported as skipped and keep their stored result for Word to refresh. Options narrow or extend the refresh. By default it leaves tables of contents as they are and does not change `Settings.UpdateFieldsOnOpen`: a table of contents added with OfficeIMO asks Word to rebuild it on open until it is regenerated with `UpdateTablesOfContents` (a locked table of contents, or `UpdateFieldsOnOpen` set by the caller, keeps that request), and one in a loaded document may not, so set `document.Settings.UpdateFieldsOnOpen = true` to have Word rebuild it. Locked fields keep their stored results. To write final entries without Word, regenerate them and take page numbers from OfficeIMO's own page layout, the engine behind PDF conversion:
 
 ```csharp
 document.UpdateFields(new WordFieldUpdateOptions {
@@ -910,7 +910,7 @@ merge.AddField(totalField);
 For a strict merge, use the structured result rather than assuming every field was bound:
 
 ```csharp
-WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+WordMailMergeExecutionReport report = WordMailMerge.Execute(
     document,
     new Dictionary<string, string> {
         ["CustomerName"] = "Ada Lovelace",
@@ -920,7 +920,7 @@ WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
 report.EnsureComplete();
 ```
 
-The report distinguishes merged fields, missing values, and unsupported formatting. `ExecuteBatchWithReport(...)` retains the same evidence for every output record.
+The report distinguishes merged fields, missing values, and unsupported formatting. `ExecuteBatch(...)` retains the same evidence for every output record.
 
 ### OPC package signatures
 

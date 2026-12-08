@@ -36,7 +36,7 @@ The detailed legacy contract is documented in [DOC/DOCX compatibility](../../Doc
 
 ## Field evaluator
 
-`WordDocument.UpdateFieldsAndGetReport()` refreshes the deterministic subset below and reports each field as updated, skipped, unsupported, or malformed. Unsupported fields and switches are preserved rather than silently rewritten.
+`WordDocument.UpdateFields()` refreshes the deterministic subset below and reports each field as updated, skipped, unsupported, or malformed. Unsupported fields and switches are preserved rather than silently rewritten.
 
 | Family | Evaluated subset and boundary |
 | --- | --- |

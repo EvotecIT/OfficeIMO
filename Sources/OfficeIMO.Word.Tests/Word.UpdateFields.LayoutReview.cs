@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Target").AddBookmark("AfterSummary");
             document.AddParagraph("See page ").AddField(WordFieldType.PageRef, parameters: new List<string> { "AfterSummary" });
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions().WithPdfLayoutPagination());
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions().WithPdfLayoutPagination());
 
             string pageReference = report.Results.Single(x => x.FieldType == WordFieldType.PageRef).ResultText!;
             Assert.Equal(PageContaining(document, "Target"), int.Parse(pageReference, System.Globalization.CultureInfo.InvariantCulture));
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = document.AddParagraph(string.Join(" ", Enumerable.Repeat("This paragraph starts on the first page and ends on the second.", 60)) + " Page ");
             paragraph.AddField(WordFieldType.Page);
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions().WithPdfLayoutPagination());
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions().WithPdfLayoutPagination());
 
             Assert.Equal(1, PageContaining(document, "This paragraph starts"));
             Assert.Equal("2", report.Results.Single(x => x.FieldType == WordFieldType.Page).ResultText);

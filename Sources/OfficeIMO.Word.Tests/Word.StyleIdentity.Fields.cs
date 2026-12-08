@@ -81,7 +81,7 @@ public partial class Word {
             Instruction = " REF CaseNumberTarget \\n "
         }));
 
-        WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+        WordFieldUpdateResult result = Assert.Single(document.UpdateFields().Results);
 
         Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
         Assert.Equal("1", result.ResultText);
@@ -112,7 +112,7 @@ public partial class Word {
         document.AddParagraph("Figure ").AddField(WordFieldType.Seq,
             parameters: new List<string> { "Figure", "\\s 1" });
 
-        WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+        WordFieldUpdateReport report = document.UpdateFields();
 
         Assert.Equal(3, report.UpdatedCount);
         Assert.Equal(new[] { "1", "2", "1" }, report.Results.Select(result => result.ResultText));
