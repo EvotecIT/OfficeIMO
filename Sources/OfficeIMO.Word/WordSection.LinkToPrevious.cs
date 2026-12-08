@@ -37,10 +37,25 @@ public partial class WordSection {
         string name = header ? "header" : "footer";
         string copy = model.Package.NumberedPartName("/word/" + name, ".xml");
         model.Package.CreateBinaryPart(copy, model.Package.GetContentType(source), model.Package.ReadPartBytes(source));
-        // The copy keeps the relationship ids its markup refers to; both parts sit in the same folder.
+        // The copy keeps the relationship ids its markup refers to; both parts sit in the same folder. Pictures stay
+        // shared, while a chart gets its own part and workbook so editing one section's chart leaves the other's alone.
+        WordPackagePartCopier? copier = null;
         foreach (OfficeOpcRelationship relationship in model.Package.ReadRelationships(source)) {
-            model.Package.AddRelationship(copy, relationship.Type, relationship.Target, relationship.IsExternal, relationship.Id);
+            string? target = relationship.IsExternal || relationship.TargetPartName == null ? null
+                : model.Package.GetPartName(relationship.TargetPartName);
+            if (target != null && WordPackagePartCopier.IsCopiedWithContent(relationship.Type)) {
+                copier ??= new WordPackagePartCopier(model.Package, model.Package);
+                model.Package.AddRelationship(copy, relationship.Type, WordPackagePartCopier.RelationshipTarget(copy, copier.Copy(target)),
+                    id: relationship.Id);
+            } else {
+                model.Package.AddRelationship(copy, relationship.Type, relationship.Target, relationship.IsExternal, relationship.Id);
+            }
         }
+        // Drawing and content control identifiers are unique across the document, so the copy gets its own.
+        OfficeXmlTree story = model.Package.GetXml(copy);
+        OfficeXmlNode storyRoot = new(story, story.Root);
+        WordDrawingIdAllocator.Reassign(_document, storyRoot);
+        _document.AssignNewSdtIds(storyRoot);
         ReadOwnedStories(model);
         AddOwnedStoryReference(model, header, token, copy);
     }

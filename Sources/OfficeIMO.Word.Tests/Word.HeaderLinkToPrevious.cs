@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
@@ -48,6 +49,38 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Shared header", header.Header.InnerText);
             Assert.Single(main.FooterParts);
             Assert.Single(main.Document.Descendants<HeaderReference>());
+        }
+        [Fact]
+        public void UnlinkingAHeaderWithAPictureAndChartGivesTheCopyItsOwnIdentifiersAndChart() {
+            byte[] saved;
+            using (var document = WordDocument.Create()) {
+                document.AddParagraph("First section");
+                WordHeader shared = document.Sections[0].PageSetup.Header;
+                shared.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                shared.AddParagraph().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" },
+                    new[] { new OfficeSeries("Value", new[] { 1D, 2D }) }), new OfficeChartOptions { Title = "Original" });
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section");
+
+                second.PageSetup.LinkHeaderToPrevious(WordHeaderFooterType.Default, linked: false);
+                WordHeader own = second.PageSetup.GetHeader(WordHeaderFooterType.Default)!;
+                own.Paragraphs.Select(paragraph => paragraph.Chart).Single(chart => chart != null)!.Title = "Changed";
+                Assert.Equal("Original", shared.Paragraphs.Select(paragraph => paragraph.Chart).Single(chart => chart != null)!.Title);
+                saved = document.ToBytes();
+            }
+
+            using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+            HeaderPart[] headers = package.MainDocumentPart!.HeaderParts.ToArray();
+            Assert.Equal(2, headers.Length);
+            uint[] drawingIds = headers.SelectMany(header => header.Header.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties>())
+                .Select(properties => properties.Id!.Value).ToArray();
+            Assert.Equal(4, drawingIds.Length);
+            Assert.Equal(4, drawingIds.Distinct().Count());
+            ChartPart[] charts = headers.SelectMany(header => header.ChartParts).ToArray();
+            Assert.Equal(2, charts.Length);
+            Assert.Equal(2, charts.Select(chart => chart.EmbeddedPackagePart!.Uri).Distinct().Count());
+            Assert.Single(charts, chart => chart.ChartSpace.InnerText.Contains("Changed"));
+            Assert.Single(headers.SelectMany(header => header.ImageParts).Select(image => image.Uri).Distinct());
         }
     }
 }

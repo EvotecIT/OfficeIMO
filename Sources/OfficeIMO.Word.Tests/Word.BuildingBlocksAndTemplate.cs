@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
 using Xunit;
@@ -81,6 +82,54 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, bookmarks.Length);
             Assert.Equal(3, bookmarks.Select(b => b.Name!.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count());
             Assert.Equal(3, bookmarks.Select(b => b.Id!.Value).Distinct().Count());
+        }
+
+        [Fact]
+        public void InsertedBuildingBlockChartsAndContentControlsAreIndependentCopies() {
+            byte[] saved;
+            using (var document = WordDocument.Create()) {
+                WordParagraph source = document.AddParagraph("Figure");
+                source.AddStructuredDocumentTag("Value", tag: "Field");
+                document.AddParagraph().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" },
+                    new[] { new OfficeSeries("Value", new[] { 1D, 2D }) }), new OfficeChartOptions { Title = "Original" });
+                WordParagraph chartParagraph = Assert.Single(document.ParagraphsCharts);
+                WordBuildingBlock block = document.BuildingBlocks.Add("Figure", WordBuildingBlockGallery.QuickParts,
+                    new WordElement[] { source, chartParagraph });
+                WordParagraph body = document.AddParagraph("Body");
+                block.InsertAfter(body);
+                block.InsertAfter(body);
+
+                IReadOnlyList<WordChart> bodyCharts = document.Charts;
+                Assert.Equal(3, bodyCharts.Count);
+                bodyCharts[2].Title = "Changed";
+                Assert.Equal(new[] { "Original", "Original", "Changed" }, document.Charts.Select(chart => chart.Title));
+                saved = document.ToBytes();
+            }
+
+            using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+            MainDocumentPart main = package.MainDocumentPart!;
+            ChartPart[] charts = main.ChartParts.ToArray();
+            Assert.Equal(3, charts.Length);
+            Assert.Equal(3, charts.Select(chart => chart.Uri).Distinct().Count());
+            Assert.All(charts, chart => Assert.NotNull(chart.EmbeddedPackagePart));
+            Assert.Equal(3, charts.Select(chart => chart.EmbeddedPackagePart!.Uri).Distinct().Count());
+            Assert.Single(charts, chart => chart.ChartSpace.InnerText.Contains("Changed"));
+            int[] controlIds = main.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.SdtId>().Select(id => id.Val!.Value).ToArray();
+            Assert.Equal(3, controlIds.Length);
+            Assert.Equal(3, controlIds.Distinct().Count());
+        }
+
+        [Fact]
+        public void AddingABuildingBlockFromAnotherDocumentLeavesTheGlossaryUnchanged() {
+            using var other = WordDocument.Create();
+            WordParagraph foreign = other.AddParagraph("Elsewhere");
+            using var document = WordDocument.Create();
+            WordParagraph own = document.AddParagraph("Here");
+
+            Assert.Throws<ArgumentException>(() => document.BuildingBlocks.Add("Mixed", WordBuildingBlockGallery.AutoText, new WordElement[] { own, foreign }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => document.BuildingBlocks.Add("Unknown", (WordBuildingBlockGallery)99, new WordElement[] { own }));
+            Assert.Empty(document.BuildingBlocks);
+            Assert.Null(document.BuildingBlocks.Find("Mixed"));
         }
     }
 }

@@ -87,8 +87,15 @@ namespace OfficeIMO.Word {
             if (category == null) throw new ArgumentNullException(nameof(category));
             WordPackageModel model = Model;
             if (_document.IsOwnedReadOnly) throw new InvalidOperationException("The document was opened read-only.");
+            string galleryToken = GalleryToken(gallery);
             List<OfficeXmlNode> blocks = content.Select(ContentNode).ToList();
             if (blocks.Count == 0) throw new ArgumentException("A building block needs at least one paragraph or table.", nameof(content));
+            // Everything is checked before the glossary changes, so a rejected call leaves no partial building block.
+            foreach (OfficeXmlNode block in blocks) {
+                if (block.Tree == null || model.Package.FindPartName(block.Tree) == null) {
+                    throw new ArgumentException("A building block holds paragraphs and tables of this document only.", nameof(content));
+                }
+            }
 
             OfficeXmlNode root = WordDocument.GetGlossaryRoot(model, create: true);
             OfficeXmlNode parts = root.Child(W, "docParts");
@@ -98,14 +105,19 @@ namespace OfficeIMO.Word {
             Value(properties, "name", name);
             OfficeXmlNode categoryNode = properties.Append(properties.CreateElement(W, "category"));
             Value(categoryNode, "name", category);
-            Value(categoryNode, "gallery", GalleryToken(gallery));
+            Value(categoryNode, "gallery", galleryToken);
             Value(properties.Append(properties.CreateElement(W, "behaviors")), "behavior", "content");
             if (!string.IsNullOrEmpty(description)) Value(properties, "description", description!);
             Value(properties, "guid", "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}");
             OfficeXmlNode body = part.Append(part.CreateElement(W, "docPartBody"));
             string glossaryPart = model.Package.FindPartName(root.Tree!)!;
-            foreach (OfficeXmlNode block in blocks) {
-                CopyBlock(model, block, body, default, glossaryPart);
+            try {
+                foreach (OfficeXmlNode block in blocks) {
+                    CopyBlock(model, block, body, default, glossaryPart);
+                }
+            } catch {
+                part.Remove();
+                throw;
             }
             // A part body ends with a paragraph, as Word writes it.
             if (!body.LastChild.Is(W, "p")) body.Append(body.CreateElement(W, "p"));
@@ -132,30 +144,41 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Copies a block element into <paramref name="parent"/> before <paramref name="before"/>, giving the copy its own
-        /// relationships in <paramref name="destinationPart"/> to the parts and targets the original refers to.
+        /// relationships in <paramref name="destinationPart"/> to the parts and targets the original refers to. A chart gets
+        /// its own copy of its part and embedded workbook, so changing one copy's data leaves the others as they were.
         /// </summary>
         internal static OfficeXmlNode CopyBlock(WordPackageModel model, OfficeXmlNode block, OfficeXmlNode parent, OfficeXmlNode before, string destinationPart) {
             if (block.Tree == null || parent.Tree == null) throw new InvalidOperationException("The content isn't part of the document.");
             string sourcePart = model.Package.FindPartName(block.Tree) ?? throw new InvalidOperationException("The content isn't part of the document.");
             OfficeXmlNode copy = new(parent.Tree, parent.Tree.ImportElement(block.Tree, block.Node));
-            if (!string.Equals(sourcePart, destinationPart, StringComparison.OrdinalIgnoreCase)) {
-                string relationshipNamespace = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
-                List<OfficeOpcRelationship> relationships = model.Package.ReadRelationships(sourcePart);
-                var mapped = new Dictionary<string, string>(StringComparer.Ordinal);
-                foreach (OfficeXmlNode element in new[] { copy }.Concat(copy.DescendantElements())) {
-                    foreach (OfficeXmlAttribute attribute in element.Attributes().ToList()) {
-                        if (attribute.NamespaceUri != relationshipNamespace) continue;
-                        if (!mapped.TryGetValue(attribute.Value, out string? id)) {
-                            OfficeOpcRelationship? relationship = relationships.FirstOrDefault(candidate => candidate.Id == attribute.Value);
-                            if (relationship == null) continue;
+            bool samePart = string.Equals(sourcePart, destinationPart, StringComparison.OrdinalIgnoreCase);
+            string relationshipNamespace = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
+            List<OfficeOpcRelationship> relationships = model.Package.ReadRelationships(sourcePart);
+            var mapped = new Dictionary<string, string>(StringComparer.Ordinal);
+            WordPackagePartCopier? copier = null;
+            foreach (OfficeXmlNode element in new[] { copy }.Concat(copy.DescendantElements())) {
+                foreach (OfficeXmlAttribute attribute in element.Attributes().ToList()) {
+                    if (attribute.NamespaceUri != relationshipNamespace) continue;
+                    if (!mapped.TryGetValue(attribute.Value, out string? id)) {
+                        OfficeOpcRelationship? relationship = relationships.FirstOrDefault(candidate => candidate.Id == attribute.Value);
+                        if (relationship == null) continue;
+                        string? target = relationship.IsExternal || relationship.TargetPartName == null ? null
+                            : model.Package.GetPartName(relationship.TargetPartName);
+                        if (target != null && WordPackagePartCopier.IsCopiedWithContent(relationship.Type)) {
+                            copier ??= new WordPackagePartCopier(model.Package, model.Package);
+                            id = model.Package.AddRelationship(destinationPart, relationship.Type,
+                                OfficeOpcPartNames.GetRelativeTarget(destinationPart, copier.Copy(target)));
+                        } else if (samePart) {
+                            id = relationship.Id;
+                        } else {
                             id = relationship.IsExternal || relationship.TargetPartName == null
                                 ? model.Package.AddRelationship(destinationPart, relationship.Type, relationship.Target, relationship.IsExternal)
                                 : model.Package.AddRelationship(destinationPart, relationship.Type,
                                     OfficeOpcPartNames.GetRelativeTarget(destinationPart, relationship.TargetPartName));
-                            mapped.Add(attribute.Value, id);
                         }
-                        element.SetAttribute(WordXml.R, attribute.LocalName, id);
+                        mapped.Add(attribute.Value, id);
                     }
+                    if (id != attribute.Value) element.SetAttribute(WordXml.R, attribute.LocalName, id);
                 }
             }
             return parent.InsertBefore(copy, before);
@@ -253,7 +276,10 @@ namespace OfficeIMO.Word {
             }
             WordDocumentMerge.RemapBookmarks(copies, identifiers);
             WordDocumentMerge.RemapParagraphIds(copies, identifiers);
-            foreach (OfficeXmlNode copy in copies) WordDrawingIdAllocator.Reassign(_blocks.Document, copy);
+            foreach (OfficeXmlNode copy in copies) {
+                WordDrawingIdAllocator.Reassign(_blocks.Document, copy);
+                _blocks.Document.AssignNewSdtIds(copy);
+            }
             foreach (WordParagraph added in inserted) added.RefreshParent();
             model.MarkChanged();
             return inserted;
