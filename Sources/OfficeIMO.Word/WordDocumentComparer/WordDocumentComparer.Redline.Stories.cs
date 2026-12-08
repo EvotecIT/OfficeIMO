@@ -281,7 +281,11 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode root = part.RootNamed(W, kind.RootName);
 
                 if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName));
-                if (target != null && _targetOriginals.TryGetValue(target, out OfficeXmlNode original)) AppendInsertedStoryContent(root, original, target, part);
+                if (target != null && _targetOriginals.TryGetValue(target, out OfficeXmlNode original)) {
+                    AppendInsertedStoryContent(root, original, target, part);
+                    DeclareRequiredPrefixes(root, original);
+                }
+                if (source != null) DeclareRequiredPrefixes(root, source.RootNamed(W, kind.RootName));
                 EndStory(root);
                 ReassignDrawingIds(root);
 
@@ -328,6 +332,8 @@ namespace OfficeIMO.Word {
                 foreach (OfficeXmlNode child in root.Children().ToList()) child.Remove();
                 if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName));
                 AppendInsertedStoryContent(root, original, part, part);
+                if (source != null) DeclareRequiredPrefixes(root, source.RootNamed(W, kind.RootName));
+                DeclareRequiredPrefixes(root, original);
                 EndStory(root);
                 ReassignDrawingIds(root);
             }
@@ -471,6 +477,21 @@ namespace OfficeIMO.Word {
             /// A story's last paragraph mark stays: resolving the revisions leaves its paragraph, and a story that is
             /// empty or ends with a table gets an empty paragraph after it.
             /// </summary>
+            /// <summary>
+            /// Declares on <paramref name="root"/> the prefixes that copied compatibility branches require, as
+            /// <paramref name="from"/> declares them: the copy leaves the source root's declarations behind.
+            /// </summary>
+            private static void DeclareRequiredPrefixes(OfficeXmlNode root, OfficeXmlNode from) {
+                if (from.IsNone) return;
+                foreach (OfficeXmlNode choice in root.Descendants(Mc, "Choice")) {
+                    foreach (string prefix in (choice.Attribute("Requires") ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
+                        if (choice.LookupNamespace(prefix) != null) continue;
+                        string? uri = from.LookupNamespace(prefix);
+                        if (uri != null) root.DeclareNamespace(prefix, uri);
+                    }
+                }
+            }
+
             private static void EndStory(OfficeXmlNode root) {
                 OfficeXmlNode last = default;
                 foreach (OfficeXmlNode child in root.Children()) last = child;
@@ -571,6 +592,7 @@ namespace OfficeIMO.Word {
                         note.SetAttribute(W, "id", id.ToString(System.Globalization.CultureInfo.InvariantCulture));
                         root.Append(note);
                         stories.AppendDeletedStoryContent(note, sourceNote);
+                        DeclareRequiredPrefixes(root, sourceNote);
                         EndStory(note);
                         stories.ReassignDrawingIds(note);
                     }

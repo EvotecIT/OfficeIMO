@@ -594,6 +594,47 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineKeepsAPictureInCompatibilityMarkupOfASourceHeaderTheTargetLacks() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_compatibility_picture_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                document.PageSetup.Header!.AddParagraph("Logo").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.Save();
+            }
+
+            // The picture run sits in paragraph-level compatibility markup, with a text fallback.
+            using (WordprocessingDocument source = WordprocessingDocument.Open(sourcePath, true)) {
+                Header header = source.MainDocumentPart!.HeaderParts.Single().Header!;
+                if (header.LookupNamespace("wp") == null) header.AddNamespaceDeclaration("wp", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing");
+                Run picture = header.Descendants<Run>().Single(run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                var compatibility = new AlternateContent(
+                    new AlternateContentChoice(picture.CloneNode(true)) { Requires = "wp" },
+                    new AlternateContentFallback(new Run(new Text("[logo]"))));
+                picture.InsertBeforeSelf(compatibility);
+                picture.Remove();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_compatibility_picture_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_compatibility_picture_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
+                HeaderPart header = SectionHeaderPart(output, 0);
+                AlternateContent compatibility = Assert.Single(header.Header!.Descendants<AlternateContent>());
+                Assert.NotEmpty(compatibility.Descendants<DeletedRun>());
+                DocumentFormat.OpenXml.Drawing.Blip blip = Assert.Single(compatibility.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.IsAssignableFrom<ImagePart>(header.GetPartById(blip.Embed!.Value!));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();

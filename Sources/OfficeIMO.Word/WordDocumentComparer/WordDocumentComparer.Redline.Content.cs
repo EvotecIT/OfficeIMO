@@ -218,7 +218,9 @@ namespace OfficeIMO.Word {
         private static void KeepOnlyTrackedContent(OfficeXmlNode container, string revisionName) {
             foreach (OfficeXmlNode child in container.Children().ToList()) {
                 if (child.Is(W, revisionName)) continue;
-                if (child.NamespaceId == W && TrackedContentContainers.Contains(child.LocalName)) {
+                // Compatibility markup holds tracked runs too when a copy keeps its pictures: it stays while a branch does.
+                if (child.NamespaceId == W && TrackedContentContainers.Contains(child.LocalName) ||
+                    child.Is(Mc, "AlternateContent") || child.Is(Mc, "Choice") || child.Is(Mc, "Fallback")) {
                     KeepOnlyTrackedContent(child, revisionName);
                     if (child.DescendantElements(W, revisionName).Any()) continue;
                 }
