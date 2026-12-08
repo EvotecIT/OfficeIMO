@@ -24,12 +24,12 @@ Columns:
 | Inline strings | Partial | Yes | Yes | Yes | The writer chooses shared or inline strings; there is no switch to force inline storage. |
 | Number formats | Yes | Yes | Yes | Yes | `SetNumberFormat` with built-in IDs or custom codes. The built-in table maps IDs 0–4, 9–22, 27, 30, 36–40 and 45–49; the locale-dependent IDs 5–8 and 41–44 aren't mapped. |
 | Fonts | Yes | Yes | Yes | Yes | Family, size, bold, italic, underline, strikethrough, colour, superscript and subscript on cells and ranges; `GetStyle()` returns `ExcelCellStyleInfo`. |
-| Fills | Yes | Yes | Yes | Yes | Solid fills through `SetFillColor` and linear gradients through `SetGradientFill`. Other pattern fills and path gradients are read and preserved but have no setter. |
+| Fills | Yes | Yes | Yes | Yes | Solid fills and all 19 pattern fills, with pattern and background colours, through `FillColor(color, pattern, patternColor)` and `ExcelStyleDefinition.FillPattern`/`PatternColor`; linear gradients through `GradientFill`. Path gradients are read and preserved but can't be authored. |
 | Borders | Yes | Yes | Yes | Yes | `SetBorder` and `SetDiagonalBorder` per edge. |
 | Alignment, wrap, shrink, rotation | Yes | Yes | Yes | Yes | Horizontal and vertical alignment, `SetWrapText`, `SetShrinkToFit`, `SetTextRotation` (0–180 and stacked). |
-| Indent | No | Yes | No | Yes | Read through `ExcelCellStyleInfo.TextIndent`; there is no setter. |
-| Named cell styles | Yes | Yes | Yes | Yes | `DefineNamedStyle`, `GetNamedStyles`, `RemoveNamedStyle`, `ApplyNamedStyle`. `ExcelStyleDefinition` covers font, fill colour, alignment, wrap and number format, not borders or protection. |
-| Cell locked and formula hidden | No | No | No | Yes | Existing protection flags in the stylesheet are kept, but cells can't be unlocked or have formulas hidden through the API. |
+| Indent | Yes | Yes | Yes | Yes | `Indent(0-250)` on cells and ranges and `ExcelStyleDefinition.Indent`; read through `ExcelCellStyleInfo.TextIndent`. Indenting text that has no horizontal alignment aligns it left, as Excel does. |
+| Named cell styles | Yes | Yes | Yes | Yes | `DefineNamedStyle`, `GetNamedStyles`, `RemoveNamedStyle`, `ApplyNamedStyle`. `ExcelStyleDefinition` covers font, fill colour and pattern, per-side and diagonal borders, alignment, indent, wrap, protection and number format. |
+| Cell locked and formula hidden | Yes | Yes | Yes | Yes | `Locked(bool)` and `FormulaHidden(bool)` on cells and ranges, and `ExcelStyleDefinition.Locked`/`FormulaHidden` for named and tabular styles; read through `ExcelCellStyleInfo.Locked`/`FormulaHidden`. They take effect once the sheet is protected. |
 
 ## Formulas and calculation
 
@@ -40,7 +40,7 @@ Columns:
 | Legacy array formulas | Yes | Yes | Yes | Yes | `SetArrayFormula`, `ClearArrayFormula`, `ExcelFormulaArrayInfo`. |
 | Dynamic arrays and spills | Yes | Yes | Yes | Yes | `SetDynamicArrayFormula`; recalculation resizes spill ranges and reports blocked spills. |
 | Newer functions | Yes | Yes | Yes | Yes | `_xlfn.` and `_xlws.` prefixes are added and removed automatically on write and read. |
-| Calculation engine | Partial | n/a | n/a | n/a | `Calculate`, `RecalculateSupportedFormulas` and custom functions through `ExcelCalculationOptions`. 206 functions are evaluated, covering logic, text, lookup (including `XLOOKUP`, `FILTER`, `SORT`, `UNIQUE`), statistics, date and time, and common financial functions. Formulas that use other functions keep their cached values. |
+| Calculation engine | Yes | n/a | n/a | n/a | `Calculate`, `RecalculateSupportedFormulas` and custom functions through `ExcelCalculationOptions`. 494 functions are evaluated, including `LET`, `LAMBDA` and its helpers, dynamic arrays and array shaping, lookup, text, statistics with the compatibility names, regression (`LINEST`, `LOGEST`, `TREND`, `GROWTH`), matrices, trigonometry, engineering with complex numbers, `CONVERT` and Bessel functions, database functions, and the financial functions including odd-period bonds and depreciation. Results are checked against workbooks calculated by Excel. Functions that need a connection, add-in or host, such as `CUBE*`, `WEBSERVICE`, `RTD`, `INFO` and `CELL`, aren't evaluated, nor are `FORECAST.ETS`, `GROUPBY` and `PIVOTBY`; formulas that use them keep their cached values. |
 | Calculation chain | n/a | n/a | n/a | Yes | Kept byte-identical on an untouched save and updated when formula edits require it. |
 | Recalculate on open | Yes | Partial | Yes | Yes | Calculation properties and full-calculation-on-load requests. |
 | Defined names | Yes | Yes | Yes | Yes | `SetNamedRange`, `SetNamedFormula`, `GetNamedRange`, `GetAllNamedRanges`, `RemoveNamedRange`, rename; workbook and sheet scope, hidden names. |
@@ -62,7 +62,7 @@ Columns:
 | Copy sheets and merge workbooks | Yes | n/a | Yes | n/a | `CopyWorksheet`, `CopyWorksheetFrom`, `MergeWorkbookFrom`. Slicer frames are dropped when copying a sheet into another workbook. |
 | Hidden and very hidden sheets, tab colour | Yes | Yes | Yes | Yes | `SetHidden`, `SetVeryHidden`, `SetTabColor`. |
 | Freeze panes | Yes | Yes | Yes | Yes | `ExcelSheetView.Freeze` and unfreeze. |
-| Split panes | No | Partial | No | Yes | Split position and pane state are readable; splits can't be authored. |
+| Split panes | Yes | Yes | Yes | Yes | `ExcelSheetView.Split(leftPaneWidth, topPaneHeight, topLeftCell, activePane)`, measured from the window edge with the headings included, as Excel stores it; `Split()` with no sizes removes the split. `Inspect()` reads it. |
 | Sheet view options | Yes | Yes | Yes | Yes | Zoom, gridlines, right-to-left, headings, zero values, normal, page layout and page break preview. Custom views are preserved only. |
 
 ## Data features
@@ -87,12 +87,12 @@ Columns:
 | Newer chart types | Yes | Yes | Partial | Yes | Funnel, waterfall, box and whisker, treemap, sunburst, histogram and Pareto. Data in imported charts of these types is read-only. |
 | Combo charts and secondary axes | Yes | Yes | Yes | Yes | |
 | Trendlines | Yes | Partial | Yes | Yes | `SetSeriesTrendline`, `ClearSeriesTrendline`. |
-| Error bars | No | Partial | No | Yes | Read for image export only. |
-| Chart sheets | No | Partial | Partial | Yes | Existing chart sheets are kept, hidden and copied; new ones can't be created. |
+| Error bars | Yes | Yes | Yes | Yes | `SetSeriesErrorBars`, `ClearSeriesErrorBars` and `GetSeriesErrorBars`: fixed value, percentage, standard deviation, standard error and custom ranges; both, plus or minus, end cap, line colour and width. Bar, column, line and area series get value-axis bars; scatter and bubble series get one set per direction. |
+| Chart sheets | Yes | Yes | Yes | Yes | `ExcelChartOptions.ChartSheetName` puts any `AddChart` chart on its own chart sheet. `ExcelDocument.ChartSheets` lists them with `Name`, `Hidden`, `Chart` and `Remove()`; the last visible sheet can't be removed. Existing chart sheets are kept, hidden and copied. |
 | Sparklines | Yes | Yes | Yes | Yes | `AddSparklines`, `GetSparklines`, `SetSparklineType`, `RemoveSparklines`. |
-| Pictures | Yes | Yes | Partial | Yes | `AddImage` with one-cell, two-cell and absolute anchors, SVG with a PNG fallback, alt text, crop, rotation and flip. Pictures can be moved and resized but not removed or given new image bytes. |
+| Pictures | Yes | Yes | Yes | Yes | `AddImage` with one-cell, two-cell and absolute anchors, SVG with a PNG fallback, alt text, crop, rotation, flip and hyperlinks. `ExcelImage.Remove()` deletes the anchor and releases the media and an emptied drawing part only when nothing else uses them; `ReplaceImage` swaps the image bytes and keeps the anchor, size, crop, alt text and hyperlink. |
 | Pictures in cells | Yes | Yes | Yes | Yes | `SetInCellImage`, `GetInCellImages`, `RemoveInCellImage`; they follow structural edits. |
-| Shapes and text boxes | No | Partial | No | Yes | Drawn in image and PDF export; no typed model or authoring. |
+| Shapes and text boxes | Yes | Yes | Yes | Yes | `AddShape` with `ExcelShapeOptions`, `ExcelSheet.Shapes` and `GetShape`: preset geometry, solid or no fill, outline colour, width and dash, rotation, rich text runs, paragraph alignment and vertical anchor, with one-cell, two-cell and absolute anchors. Text, paint and geometry can be edited, and shapes moved, resized and removed. Group shapes, connectors and gradient, pattern and picture fills on shapes are read as unsupported and not authored. Shapes are drawn in image and PDF export. |
 | Form controls and ActiveX | No | Partial | Partial | Yes | Listed, extracted, replaced and removed as embedded payloads. |
 | OLE objects | No | Yes | Partial | Yes | Payloads can be listed, extracted, replaced and removed; new objects can't be inserted. |
 
@@ -112,7 +112,7 @@ Columns:
 | Sheet protection | Yes | Yes | Yes | Yes | `Protect` with `ExcelSheetProtectionOptions`, `Unprotect`, table-editing preset. |
 | Workbook structure protection | Yes | Yes | Yes | Yes | `ProtectWorkbook`, `UnprotectWorkbook` for structure and windows separately. |
 | Allowed edit ranges | Yes | Yes | Yes | Yes | `SetAllowedEditRange`, `GetAllowedEditRanges`, `RemoveAllowedEditRange`. |
-| Password to open | Yes | Yes | Yes | Yes | Agile encryption on load and save, including `SaveCopy`. Workbooks using the older Standard encryption are rejected on load. |
+| Password to open | Yes | Yes | Yes | Yes | Agile encryption on load and save, including `SaveCopy`. Workbooks using the older Standard encryption (AES-128, 192 or 256) open too; they are saved with Agile encryption. |
 | Macros | Yes | Yes | Yes | Yes | `.xlsm` round trips; `ReadVbaProject`, `SetVbaProject`, `RemoveMacros`, `ExtractMacros`, VBA signing and validation. Macros are never executed. |
 | Page setup | Yes | Yes | Yes | Yes | Orientation, paper size, margins, scaling, fit to page, centring and page order through `PageSetup` and `ApplyLayout`. |
 | Print headers and footers | Yes | Yes | Yes | Yes | Odd, even and first-page variants, section-level edits and header pictures. |
