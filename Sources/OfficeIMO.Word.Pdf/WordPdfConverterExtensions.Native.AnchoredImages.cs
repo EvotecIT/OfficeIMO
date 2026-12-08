@@ -8,17 +8,17 @@ public static partial class WordPdfConverterExtensions {
     private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY);
 
     /// <summary>Shares supported picture-anchor geometry between running-story admission and emission.</summary>
-    private static bool TryResolveNativeAnchoredImagePlacement(WordDrawingLayoutInfo layout,
+    private static bool TryResolveNativeAnchoredImagePlacement(OfficeXmlNode drawing, WordDrawingLayoutInfo layout,
         WordSection? section, PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins, double width, double height,
         out NativeAnchoredImagePlacement placement) {
         placement = default;
         if (layout.Wrap != WordDrawingWrapKind.None) return false;
-        return TryResolveNativeAnchoredImageGeometry(layout, section, pageSize, margins, width, height,
+        return TryResolveNativeAnchoredImageGeometry(drawing, layout, section, pageSize, margins, width, height,
             out placement);
     }
 
     /// <summary>Resolves source anchor geometry independently of the wrapping admission policy.</summary>
-    private static bool TryResolveNativeAnchoredImageGeometry(WordDrawingLayoutInfo layout,
+    private static bool TryResolveNativeAnchoredImageGeometry(OfficeXmlNode drawing, WordDrawingLayoutInfo layout,
         WordSection? section, PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins, double width, double height,
         out NativeAnchoredImagePlacement placement) {
         placement = default;
@@ -29,6 +29,8 @@ public static partial class WordPdfConverterExtensions {
         bool marginY = layout.VerticalRelativeFrom == "margin";
         // A line-relative position is measured from the top of the line holding the anchor. The paragraph top is
         // the nearest edge the flow exposes, and it is the same edge whenever the anchor sits on the first line.
+        // An explicit line break before the anchor puts it on a later line, which the flow cannot locate.
+        if (layout.VerticalRelativeFrom == "line" && HasNativeLineBreakBefore(drawing)) return false;
         bool paragraphY = layout.VerticalRelativeFrom is "paragraph" or "line";
         if ((marginX || marginY) && section == null) return false;
         // A flowing multi-column position needs the actual column chosen by pagination.
@@ -42,6 +44,16 @@ public static partial class WordPdfConverterExtensions {
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
         placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY);
         return true;
+    }
+
+    private static bool HasNativeLineBreakBefore(OfficeXmlNode drawing) {
+        OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
+        if (paragraph.IsNone) return false;
+        foreach (OfficeXmlNode element in paragraph.DescendantElements()) {
+            if (element == drawing) return false;
+            if (element.IsW("cr") || element.IsW("br") && element.WAttr("type") is null or "textWrapping") return true;
+        }
+        return false;
     }
 
     /// <summary>Retains picture anchors and supported rectangular wrapping on their source paragraph.</summary>
@@ -78,7 +90,7 @@ public static partial class WordPdfConverterExtensions {
             return true;
         }
 
-        if (!TryResolveNativeAnchoredImagePlacement(layout, section, pdf.PageSize, margins, width, height,
+        if (!TryResolveNativeAnchoredImagePlacement(drawing, layout, section, pdf.PageSize, margins, width, height,
                 out NativeAnchoredImagePlacement placement)) return false;
 
         var imageCanvas = new PdfCore.PdfPageCanvas();

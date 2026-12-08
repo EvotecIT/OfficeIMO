@@ -60,7 +60,7 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
         if (anchor.IsNone ||
             !WordConverterNodes.TryReadDrawingLayout(drawing, out layout) ||
-            !TryResolveNativeAnchoredImageGeometry(layout, section, pageSize, margins, width, height,
+            !TryResolveNativeAnchoredImageGeometry(drawing, layout, section, pageSize, margins, width, height,
                 out placement)) {
             layout = null!;
             unsupportedReason = "The picture anchor cannot be resolved in the current page and paragraph frame.";
