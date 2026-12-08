@@ -50,6 +50,13 @@ namespace OfficeIMO.Word {
             return chart;
         }
 
+        /// <summary>Whether a <c>w:drawing</c> shows a ChartEx chart: its frame's graphic data is a <c>cx:chart</c> reference.</summary>
+        internal static bool IsChartExDrawing(OfficeXmlNode drawing) {
+            OfficeXmlNode graphicData = SelectedChild(SelectedChild(DrawingFrame(drawing), NsA, "graphic"), NsA, "graphicData");
+            return graphicData.Attribute("uri") == OfficeOpenXmlChartExWriter.Namespace &&
+                !graphicData.Child(OfficeOpenXmlChartExWriter.Namespace, "chart").IsNone;
+        }
+
         /// <summary>Whether the chart is an Office 2016 ChartEx chart, which the classic chart members don't edit.</summary>
         internal bool IsChartEx => ChartExPart != null;
 

@@ -106,6 +106,35 @@ public sealed class WordChartFamilyTests {
     }
 
     [Fact]
+    public void ChartExCharts_AreListedAfterReloadAndAcceptNewData() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Funnel, Data(new[] { "Sales" }, 0));
+        document.AddChart(OfficeChartType.Treemap, Data(new[] { "Sales" }, 0));
+
+        using WordDocument loaded = Reload(document);
+        Assert.Equal(2, loaded.Charts.Count);
+        Assert.Equal(2, loaded.AllCharts.Count);
+        WordChart funnel = loaded.Charts[0];
+        WordChart treemap = loaded.Charts[1];
+        funnel.Data(OfficeChartType.Funnel, Data(new[] { "Sales" }, 20));
+        treemap.Data(OfficeChartType.Treemap, Data(new[] { "Sales" }, 30));
+        funnel.Name = "Funnel";
+        treemap.AltText = "Regional treemap";
+
+        using WordDocument reopened = Reload(loaded);
+        Assert.Equal("Funnel", reopened.Charts[0].Name);
+        Assert.Equal("Regional treemap", reopened.Charts[1].AltText);
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        var dataPoints = saved.MainDocumentPart!.ExtendedChartParts
+            .Select(part => part.ChartSpace!.Descendants().Single(element => element.LocalName == "numDim")
+                .Descendants().Where(element => element.LocalName == "pt").Select(point => point.InnerText).ToArray())
+            .ToList();
+        Assert.Contains(Values(0, 20), dataPoints);
+        Assert.Contains(Values(0, 30), dataPoints);
+        Assert.Empty(reopened.ValidateDocument());
+    }
+
+    [Fact]
     public void ChartExChart_RejectsCombinationsBeforeChangingTheDocument() {
         using WordDocument document = WordDocument.Create();
         var data = new OfficeChartData(Categories, new[] {
