@@ -179,6 +179,39 @@ namespace OfficeIMO.PowerPoint {
         }
 
 
+        // After shapes are added to or removed from the shape tree directly, as header and footer placeholders are, the
+        // loaded shape list follows the tree again, keeping the shape objects it already handed out, and new shapes get
+        // ids after the ones the tree now uses.
+        internal void ShapeTreeEdited() {
+            if (!_shapesLoaded) return;
+            if (RemovedFromPackage || PackagePartName is not { } part || OwnerDocument?.ReadablePackage is not { } package) return;
+            OfficeXmlTree slide = package.GetXml(part);
+            int data = slide.FindChild(slide.Root, OfficeXmlNamespaces.PresentationML, "cSld");
+            int tree = data == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : slide.FindChild(data, OfficeXmlNamespaces.PresentationML, "spTree");
+            var known = new Dictionary<int, PowerPointShape>();
+            foreach (PowerPointShape shape in _shapes) {
+                if (ReferenceEquals(shape.PackageTree, slide)) known[shape.PackageNode] = shape;
+            }
+            var shapes = new List<PowerPointShape>(_shapes.Count + 3);
+            if (tree != OfficeXmlTree.NoNode) {
+                for (int child = slide.FirstChildOf(tree); child != OfficeXmlTree.NoNode; child = slide.NextSiblingOf(child)) {
+                    if (slide.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
+                    if (known.TryGetValue(child, out PowerPointShape? existing)) shapes.Add(existing);
+                    else if (CreatePackageShape(slide, child) is { } shape) shapes.Add(shape);
+                }
+            }
+            _shapes.Clear();
+            _shapes.AddRange(shapes);
+            if (_shapeIdsResolved) {
+                uint maxId = 1;
+                foreach (OfficeXmlNode properties in ReadShapeTree().ContentDescendants(OfficeXmlNamespaces.PresentationML, "cNvPr")) {
+                    maxId = Math.Max(maxId, properties.UInt32Attribute("id") ?? 0U);
+                }
+                if (maxId == uint.MaxValue) _shapeIdsExhausted = true;
+                else ReserveShapeIdsThrough(maxId + 1U);
+            }
+        }
+
         // Materialize only direct drawing children. Extension payloads and unselected compatibility markup
         // stay in the package tree without becoming shapes.
         private void LoadPackageShapes() {

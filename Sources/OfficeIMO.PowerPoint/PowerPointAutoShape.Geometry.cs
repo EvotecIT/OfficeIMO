@@ -27,7 +27,21 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(geometry);
             OfficeXmlNode properties = ShapePropertiesElement(create: true);
             OfficeXmlNode transform = properties.Child(GeometryDrawing, "xfrm");
-            OfficeXmlNode replacement = PowerPointSlide.CreateCustomGeometry(properties, geometry, PowerPointSlide.GetCustomGeometryCommands(geometry));
+            IReadOnlyList<OfficePathCommand> commands = PowerPointSlide.GetCustomGeometryCommands(geometry);
+            if (commands.Count > PowerPointSlide.MaximumCustomGeometryCommands) {
+                throw new ArgumentException($"Custom geometry supports at most {PowerPointSlide.MaximumCustomGeometryCommands} path commands.", nameof(geometry));
+            }
+            // DrawingML fills with the nonzero rule. The rules differ only for several contours, such as a ring whose
+            // contours wind the same way and would lose its hole, or for a contour that crosses itself.
+            int contours = commands.Count(command => command.Kind == OfficePathCommandKind.MoveTo);
+            bool straight = commands.All(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.LineTo or OfficePathCommandKind.Close);
+            bool crossing = straight && commands.Count(command => command.Kind == OfficePathCommandKind.LineTo) >= 2
+                && !PowerPointSlide.CanEncodeEvenOddFillAsNonZero(commands);
+            if (geometry.FillRule == OfficeFillRule.EvenOdd && (contours > 1 || crossing)) {
+                throw new NotSupportedException(
+                    "DrawingML custom geometry cannot faithfully encode the even-odd fill rule. Use a non-zero fill rule or split the geometry into separate shapes.");
+            }
+            OfficeXmlNode replacement = PowerPointSlide.CreateCustomGeometry(properties, geometry, commands);
             properties.RemoveChildren(GeometryDrawing, "prstGeom");
             properties.RemoveChildren(GeometryDrawing, "custGeom");
             if (transform.Exists) properties.InsertBefore(replacement, transform.NextNode());

@@ -92,6 +92,22 @@ public class PowerPointGeometryPasswordPosterTests {
     }
 
     [Fact]
+    public void Even_odd_geometry_whose_hole_nonzero_would_fill_is_refused() {
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        // Two squares wound the same way: even-odd leaves a hole, nonzero fills it.
+        OfficeShape ring = OfficeShape.Path(100, 100,
+            OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(100, 0), OfficePathCommand.LineTo(100, 100), OfficePathCommand.LineTo(0, 100), OfficePathCommand.Close(),
+            OfficePathCommand.MoveTo(25, 25), OfficePathCommand.LineTo(75, 25), OfficePathCommand.LineTo(75, 75), OfficePathCommand.LineTo(25, 75), OfficePathCommand.Close());
+        Assert.Throws<NotSupportedException>(() => shape.SetCustomGeometry(ring));
+        Assert.Null(shape.CustomGeometry);
+        ring.FillRule = OfficeFillRule.NonZero;
+        shape.SetCustomGeometry(ring);
+        Assert.NotNull(shape.CustomGeometry);
+    }
+
+    [Fact]
     public void Password_to_modify_is_set_verified_and_removed() {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {

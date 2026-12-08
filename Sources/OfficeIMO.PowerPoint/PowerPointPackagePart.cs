@@ -45,11 +45,24 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>The part's XML as a save would write it now.</summary>
         /// <exception cref="InvalidOperationException">The part doesn't hold XML.</exception>
+        /// <exception cref="InvalidDataException">The part has more characters than the load settings' <c>MaxCharactersInPart</c>.</exception>
         public string ReadXml() {
             if (!IsXml) throw new InvalidOperationException("The part '" + Name + "' doesn't hold XML.");
             byte[] bytes = ReadBytes();
             using var reader = new StreamReader(new MemoryStream(bytes, writable: false), DeclaredEncoding(bytes), detectEncodingFromByteOrderMarks: true);
-            return reader.ReadToEnd();
+            long limit = _document.MaximumRawXmlCharacters;
+            if (limit <= 0 || bytes.Length <= limit) return reader.ReadToEnd();
+            // The load settings cap the characters a part may hold; the text is read only up to just past that cap.
+            var text = new StringBuilder();
+            char[] buffer = new char[4096];
+            int read;
+            while ((read = reader.Read(buffer, 0, buffer.Length)) > 0) {
+                text.Append(buffer, 0, read);
+                if (text.Length > limit) {
+                    throw new InvalidDataException("The part '" + Name + "' has more than the " + limit + " characters the load settings allow.");
+                }
+            }
+            return text.ToString();
         }
 
         /// <summary>Replaces the part's content. XML parts must receive well-formed XML.</summary>
@@ -61,13 +74,13 @@ namespace OfficeIMO.PowerPoint {
             Replace(copy);
         }
 
-        /// <summary>Replaces the part's XML, written as UTF-8.</summary>
+        /// <summary>Replaces the part's XML, written as UTF-8; a declaration naming another encoding is changed to UTF-8.</summary>
         /// <exception cref="InvalidOperationException">The part doesn't hold XML.</exception>
         /// <exception cref="ArgumentException"><paramref name="xml"/> isn't well-formed XML.</exception>
         public void ReplaceXml(string xml) {
             ArgumentNullException.ThrowIfNull(xml);
             if (!IsXml) throw new InvalidOperationException("The part '" + Name + "' doesn't hold XML.");
-            byte[] content = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(xml);
+            byte[] content = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(WithUtf8Declaration(xml));
             EnsureWellFormed(content, nameof(xml));
             Replace(content);
         }
@@ -92,6 +105,17 @@ namespace OfficeIMO.PowerPoint {
         internal static bool IsXmlContentType(string? contentType) =>
             contentType != null && (contentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase)
                 || contentType.EndsWith("/xml", StringComparison.OrdinalIgnoreCase));
+
+        // The text is written as UTF-8, so a declaration naming another encoding, as ReadXml returns it, says UTF-8 instead.
+        private static string WithUtf8Declaration(string xml) {
+            int start = xml.Length > 0 && xml[0] == '\uFEFF' ? 1 : 0;
+            if (string.CompareOrdinal(xml, start, "<?xml", 0, 5) != 0) return xml;
+            int end = xml.IndexOf("?>", start, StringComparison.Ordinal);
+            if (end < 0) return xml;
+            string declaration = xml.Substring(start, end - start);
+            string updated = System.Text.RegularExpressions.Regex.Replace(declaration, "encoding\\s*=\\s*([\"'])[^\"']*\\1", "encoding=\"UTF-8\"");
+            return updated == declaration ? xml : xml.Substring(0, start) + updated + xml.Substring(end);
+        }
 
         // The encoding a byte order mark or the XML declaration names; UTF-8 when neither does.
         private static Encoding DeclaredEncoding(byte[] bytes) {

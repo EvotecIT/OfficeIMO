@@ -170,6 +170,24 @@ public class PowerPointActionsPropertiesSectionsTests {
     }
 
     [Fact]
+    public void Custom_properties_refuse_text_xml_cannot_hold_and_keep_the_slides_already_read() {
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        PowerPointSlide slide = presentation.AddSlide();
+        PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle);
+
+        presentation.CustomProperties["Client"] = "A & B";
+        Assert.Same(slide, presentation.Slides[0]);
+        Assert.Equal(0, slide.Index);
+        presentation.Slides[0].AddRotationAnimation(shape, 90);
+
+        Assert.Throws<ArgumentException>(() => presentation.CustomProperties["Client"] = "bad\u0000value");
+        Assert.Throws<ArgumentException>(() => presentation.CustomProperties["bad\u0000name"] = "value");
+        Assert.Equal("A & B", presentation.CustomProperties["Client"]);
+        presentation.Save();
+    }
+
+    [Fact]
     public void A_custom_properties_relationship_to_a_missing_part_gets_that_part() {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
@@ -181,7 +199,7 @@ public class PowerPointActionsPropertiesSectionsTests {
 
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
-            Assert.Equal(0, reopened.CustomProperties.Count);
+            Assert.Empty(reopened.CustomProperties);
             reopened.CustomProperties["Client"] = "Contoso";
             reopened.CustomProperties["Revision"] = 2;
             Assert.Equal(2, reopened.CustomProperties.Count);

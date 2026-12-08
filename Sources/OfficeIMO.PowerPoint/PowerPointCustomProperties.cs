@@ -75,6 +75,9 @@ namespace OfficeIMO.PowerPoint {
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("A property name is required.", nameof(name));
             ArgumentNullException.ThrowIfNull(value);
             (string type, string text) = Encode(value);
+            // Checked before anything changes, so a rejected value leaves the property as it was.
+            RequireXmlText(name, nameof(name));
+            RequireXmlText(text, nameof(value));
             OfficeXmlNode root = Root(create: true);
             OfficeXmlNode property = Find(name);
             if (property.IsNone) {
@@ -88,6 +91,14 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeXmlNode child in property.Children().ToList()) child.Remove();
             property.Append(property.CreateElement(VT, type)).SetInnerText(text);
             _document.MarkPackageEdited();
+        }
+
+        private static void RequireXmlText(string text, string parameterName) {
+            try {
+                System.Xml.XmlConvert.VerifyXmlChars(text);
+            } catch (System.Xml.XmlException exception) {
+                throw new ArgumentException("The text has a character XML can't hold.", parameterName, exception);
+            }
         }
 
         private static (string Type, string Text) Encode(object value) => value switch {
@@ -151,7 +162,7 @@ namespace OfficeIMO.PowerPoint {
                     + "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/custom-properties\" "
                     + "xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\"/>"));
                 if (!related) package.AddRelationship(null, RelationshipType, part.Substring(1));
-                _document.PackagePartReplaced();
+                _document.PackagePartAdded();
             }
             OfficeXmlNode root = PowerPointPartRef.Package(_document, part).Root;
             return root.Is(C, "Properties") ? root : throw new InvalidDataException("The custom properties part isn't valid.");

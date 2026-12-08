@@ -27,7 +27,9 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(partName);
             OfficeOpcEditablePackage package = RequireReadablePackage();
             if (IsPackageInfrastructure(partName) || !package.PartExists(partName)) return null;
-            return new PowerPointPackagePart(this, package.GetPartName(partName) ?? partName);
+            // The package matches names once unescaped, so the name it holds decides what the part is.
+            string name = package.GetPartName(partName) ?? partName;
+            return IsPackageInfrastructure(name) ? null : new PowerPointPackagePart(this, name);
         }
 
         /// <summary>
@@ -47,7 +49,9 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(content);
             if (string.IsNullOrWhiteSpace(contentType)) throw new ArgumentException("A content type is required.", nameof(contentType));
             if (string.IsNullOrWhiteSpace(relationshipType)) throw new ArgumentException("A relationship type is required.", nameof(relationshipType));
-            if (!OfficeOpcPartNames.IsCanonicalPartPath(partName) || IsPackageInfrastructure(partName)) {
+            // A relationship target can't carry an unescaped '#' or '?': readers take what follows as a fragment or query.
+            if (!OfficeOpcPartNames.IsCanonicalPartPath(partName) || IsPackageInfrastructure(partName)
+                || partName.IndexOfAny(UriDelimiters) >= 0) {
                 throw new ArgumentException("'" + partName + "' isn't a valid part name.", nameof(partName));
             }
             if (source != null && !ReferenceEquals(GetOwner(source), this)) {
@@ -119,6 +123,12 @@ namespace OfficeIMO.PowerPoint {
             return false;
         }
 
+        // A part the model adds beside the slides, such as a font or the custom properties, leaves the slides as they are.
+        internal void PackagePartAdded() {
+            MarkPackageEdited();
+            InvalidatePackageRelationships();
+        }
+
         // A raw edit can change anything the model read, so the slide list and its relationships are read again.
         internal void PackagePartReplaced() {
             MarkPackageEdited();
@@ -127,6 +137,11 @@ namespace OfficeIMO.PowerPoint {
             _packageSlides = null;
             _packageImageParts = null;
         }
+
+        private static readonly char[] UriDelimiters = { '#', '?' };
+
+        // The longest XML text a raw part read returns, from the load settings; 0 means no limit.
+        internal long MaximumRawXmlCharacters => _deferredOpenSettings?.MaxCharactersInPart ?? 0;
 
         private static PowerPointDocument GetOwner(PowerPointPackagePart part) => part.Owner;
 

@@ -111,7 +111,7 @@ namespace OfficeIMO.PowerPoint {
             entry.InsertBefore(faceElement, before);
             root.SetBooleanAttribute("embedTrueTypeFonts", true);
             presentation.MarkEdited();
-            PackagePartReplaced();
+            PackagePartAdded();
             return EmbeddedFonts.Last(embedded => string.Equals(embedded.Typeface, typeface, StringComparison.OrdinalIgnoreCase) && embedded.Style == style);
         }
 

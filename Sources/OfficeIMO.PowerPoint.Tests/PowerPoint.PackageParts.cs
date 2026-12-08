@@ -105,6 +105,41 @@ public class PowerPointPackagePartTests {
     }
 
     [Fact]
+    public void Raw_part_names_and_declarations_stay_consistent_with_the_package() {
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        presentation.AddSlide();
+        Assert.Null(presentation.GetPackagePart("/%5Frels/.rels"));
+        Assert.Throws<ArgumentException>(() => presentation.AddPackagePart("/customXml/item#1.xml", "application/xml",
+            Encoding.UTF8.GetBytes("<data/>"), CustomXmlRelationship));
+
+        PowerPointPackagePart part = presentation.AddPackagePart("/customXml/item9.xml", "application/xml",
+            Encoding.GetEncoding("ISO-8859-1").GetBytes("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><data>é</data>"), CustomXmlRelationship);
+        string xml = part.ReadXml();
+        Assert.EndsWith("<data>é</data>", xml);
+        part.ReplaceXml(xml);
+        Assert.EndsWith("<data>é</data>", part.ReadXml());
+        Assert.Contains("encoding=\"UTF-8\"", part.ReadXml());
+    }
+
+    [Fact]
+    public void Raw_xml_reads_respect_the_character_limit_of_the_load_settings() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.AddSlide();
+            presentation.AddPackagePart("/customXml/item9.xml", "application/xml",
+                Encoding.UTF8.GetBytes("<data>" + new string('x', 5000) + "</data>"), CustomXmlRelationship);
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PowerPointDocument limited = PowerPointDocument.Load(stream, new PowerPointLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 4096 }
+        });
+        Assert.Throws<InvalidDataException>(() => limited.GetPackagePart("/customXml/item9.xml")!.ReadXml());
+    }
+
+    [Fact]
     public void An_image_added_after_its_part_was_replaced_gets_its_own_content() {
         byte[] red = PdfPngTestImages.CreateRgbPng(255, 0, 0), blue = PdfPngTestImages.CreateRgbPng(0, 0, 255);
         using var stream = new MemoryStream();

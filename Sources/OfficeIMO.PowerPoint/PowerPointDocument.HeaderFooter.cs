@@ -23,7 +23,25 @@ namespace OfficeIMO.PowerPoint {
                 bool title = skipTitleSlides && slide.Layout?.LayoutType == PowerPointSlideLayoutType.Title;
                 slide.HeaderFooter = title ? hidden : settings;
             }
-            // The masters and layouts keep the settings and text too, so slides added later get the same footer.
+            // The masters and layouts keep the settings and text too, so slides added later get the same footer: every
+            // layout gets the placeholders the settings show, used by a slide yet or not.
+            IReadOnlyList<PowerPointSlideMaster> masters = SlideMasters;
+            for (int masterIndex = 0; masterIndex < masters.Count; masterIndex++) {
+                IReadOnlyList<PowerPointSlideLayout> layouts = masters[masterIndex].Layouts;
+                for (int layoutIndex = 0; layoutIndex < layouts.Count; layoutIndex++) {
+                    if (skipTitleSlides && layouts[layoutIndex].LayoutType == PowerPointSlideLayoutType.Title) continue;
+                    OfficeXmlNode root = layouts[layoutIndex].PartRef.Root;
+                    if (settings.ShowFooter && PowerPointHeaderFooterXml.FindPlaceholder(root, "ftr").IsNone) {
+                        EnsureLayoutFooterPlaceholderTextBox(masterIndex, layoutIndex);
+                    }
+                    if (settings.ShowDate && PowerPointHeaderFooterXml.FindPlaceholder(root, "dt").IsNone) {
+                        EnsureLayoutDateTimePlaceholderTextBox(masterIndex, layoutIndex);
+                    }
+                    if (settings.ShowSlideNumber && PowerPointHeaderFooterXml.FindPlaceholder(root, "sldNum").IsNone) {
+                        EnsureLayoutSlideNumberPlaceholderTextBox(masterIndex, layoutIndex);
+                    }
+                }
+            }
             foreach (PowerPointPartRef master in MasterPartRefs()) {
                 PowerPointHeaderFooterXml.SetFlags(master.Root, settings, header: false);
                 PowerPointHeaderFooterXml.SetInheritedText(master.Root, settings);
@@ -194,6 +212,7 @@ namespace OfficeIMO.PowerPoint {
                 int number = OwnerDocument.Slides.ToList().IndexOf(this) + 1;
                 PowerPointHeaderFooterXml.ApplyToPage(PartRef.Root, value, layout?.PartRef.Root ?? default, Math.Max(1, number), header: false);
                 PartRef.MarkEdited();
+                ShapeTreeEdited();
             }
         }
     }
@@ -262,7 +281,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Puts the footer and fixed date text in a master's or layout's placeholders, for slides that inherit them.</summary>
         internal static void SetInheritedText(OfficeXmlNode root, PowerPointHeaderFooter settings) {
             if (settings.FooterText != null) SetText(FindPlaceholder(root, "ftr"), settings.FooterText);
-            if (settings.DateText != null) SetText(FindPlaceholder(root, "dt"), settings.DateText);
+            OfficeXmlNode date = FindPlaceholder(root, "dt");
+            if (settings.DateText != null) SetText(date, settings.DateText);
+            else if (settings.ShowDate && !date.IsNone) SetField(date, "datetime1", CurrentDate());
         }
 
         /// <summary>Writes the settings to a notes or handout master: its <c>p:hf</c> flags and the placeholder text.</summary>

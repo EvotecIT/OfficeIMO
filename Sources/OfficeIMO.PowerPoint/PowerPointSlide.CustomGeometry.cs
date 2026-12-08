@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         private const int CustomGeometryDrawing = OfficeXmlNamespaces.DrawingML;
         private const long CustomGeometryCoordinateSize = 100000L;
-        private const int MaximumCustomGeometryCommands = 20000;
+        internal const int MaximumCustomGeometryCommands = 20000;
         private const int MaximumEvenOddIntersectionSegments = 2048;
 
         /// <summary>
@@ -68,7 +68,7 @@ namespace OfficeIMO.PowerPoint {
             return result;
         }
 
-        private static bool CanEncodeEvenOddFillAsNonZero(
+        internal static bool CanEncodeEvenOddFillAsNonZero(
             IReadOnlyList<OfficePathCommand> commands) {
             if (commands.Count(command => command.Kind
                     == OfficePathCommandKind.MoveTo) != 1

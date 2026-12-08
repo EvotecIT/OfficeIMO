@@ -23,7 +23,7 @@ public class PowerPointOleObjectRoundTripTests {
             byte[] preview = (byte[])red.Clone();
             ole.SetPreviewImage(preview, OfficeImageFormat.Png);
             // The presentation keeps its own copy of the picture.
-            preview[^1] ^= 0xFF;
+            preview[preview.Length - 1] ^= 0xFF;
             Assert.Empty(presentation.ValidateWithSchema());
             presentation.Save();
         }

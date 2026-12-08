@@ -158,6 +158,41 @@ public class PowerPointFillAndHeaderFooterTests {
     }
 
     [Fact]
+    public void Footer_placeholders_join_the_slide_shapes_and_keep_drawing_ids_unique() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide slide = presentation.AddSlide();
+            PowerPointTextBox first = slide.AddTextBox("First");
+            slide.HeaderFooter = new PowerPointHeaderFooter { ShowFooter = true, FooterText = "Footer", ShowSlideNumber = true };
+            Assert.Contains(slide.TextBoxes, box => box.PlaceholderType == PowerPointPlaceholderType.Footer);
+            Assert.Contains(slide.TextBoxes, box => ReferenceEquals(box, first));
+            slide.AddTextBox("Second");
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        uint[] ids = oracle.PresentationPart!.SlideParts.Single().Slide.Descendants<P.NonVisualDrawingProperties>().Select(properties => properties.Id!.Value).ToArray();
+        Assert.Equal(ids.Length, ids.Distinct().Count());
+    }
+
+    [Fact]
+    public void Header_footer_settings_reach_slides_added_on_layouts_no_slide_used_before() {
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        presentation.ApplyHeaderFooter(new PowerPointHeaderFooter { ShowFooter = true, FooterText = "Footer", ShowDate = true, DateText = "Fixed" });
+        // Clearing the fixed date brings back the automatic one for slides added later.
+        presentation.ApplyHeaderFooter(new PowerPointHeaderFooter { ShowFooter = true, FooterText = "Footer", ShowDate = true });
+        int lastLayout = presentation.SlideMasters[0].Layouts.Count - 1;
+
+        PowerPointHeaderFooter added = presentation.AddSlide(0, lastLayout).HeaderFooter;
+        Assert.True(added.ShowFooter);
+        Assert.Equal("Footer", added.FooterText);
+        Assert.True(added.ShowDate);
+        Assert.Null(added.DateText);
+    }
+
+    [Fact]
     public void Notes_and_handout_settings_create_masters_and_update_existing_notes_pages() {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
