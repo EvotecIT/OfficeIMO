@@ -179,8 +179,14 @@ function Invoke-DocxTest([string] $Mode, [object[]] $Items) {
         Pop-Location
     }
     $renderOutput | Write-Host
-    if ($renderExit -ne 0 -and -not ($renderOutput -match '^rendered \d+ ok, \d+ failed')) {
+    $summary = @($renderOutput | Where-Object { $_ -match '^rendered (\d+) ok, (\d+) failed' }) | Select-Object -Last 1
+    if ($renderExit -ne 0 -and -not $summary) {
         throw "The renderer could not run (exit code $renderExit)."
+    }
+    # The harness also reports a renderer that failed its own setup (Word not responding, for one) as every document
+    # failing, so a run that rendered nothing stops here instead of scoring every document 0.
+    if ($summary -match '^rendered 0 ok, ([1-9]\d*) failed') {
+        throw "The renderer produced none of the $($Matches[1]) documents; check that $Renderer runs before scoring."
     }
 
     # bench compare pairs files by name, so each render and its reference are placed side by side under the key.
