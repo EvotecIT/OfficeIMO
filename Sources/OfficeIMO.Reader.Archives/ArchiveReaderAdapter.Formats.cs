@@ -16,12 +16,15 @@ internal static partial class ArchiveReaderAdapter {
         var warnings = new SelectionWarnings();
         bool groupedFolders = format is ArchiveFormatKind.Cab or ArchiveFormatKind.Msi or ArchiveFormatKind.SevenZip;
         try {
-            // Solid archives enforce declared sizes during inventory. TAR also checks the selected total before emission.
+            // 7z, CAB and MSI folders decode every member they hold, so their declared sizes are enforced while the archive is
+            // listed. Other formats read members one at a time, and selection skips oversized members with a warning.
             ArchiveInspectionOptions options = InspectionOptions(context.Archive, budget);
-            options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryBytes ?? long.MaxValue);
-            options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxExpandedBytes ?? long.MaxValue);
+            if (groupedFolders) {
+                options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryBytes ?? long.MaxValue);
+                options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxExpandedBytes ?? long.MaxValue);
+            }
             inspection = ArchiveInspection.UsesStreamInventory(format)
-                ? ArchiveInspector.OpenArchiveSnapshot(source, format, options, context.Token, ArchiveFileName(archivePath))
+                ? ArchiveInspector.OpenArchiveSnapshot(source, format, options, context.Token, SourceName(archivePath, nestedDepth, context))
                 : ArchiveInspector.Open(source, options, context.Token);
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
             throw LimitExceeded(error, nestedDepth);

@@ -65,6 +65,59 @@ public sealed class ReaderArchivesAllPresetTests {
         return output.ToArray();
     }
 
+    [Theory]
+    [InlineData("bundle.zip")]
+    [InlineData("bundle.tar")]
+    [InlineData("bundle.tar.gz")]
+    [InlineData("image.iso")]
+    public void AMemberOverMaxEntryBytesIsSkippedWithAWarningAndTheRestIsRead(string name) {
+        var entries = new[] {
+            ArchiveWriteEntry.File("big.txt", Encoding.UTF8.GetBytes(new string('x', 4096))),
+            ArchiveWriteEntry.File("docs/note.md", Encoding.UTF8.GetBytes(Note))
+        };
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-limit-" + Guid.NewGuid().ToString("N") + "-" + name);
+        try {
+            using (FileStream output = File.Create(path)) {
+                if (name.EndsWith(".zip", StringComparison.Ordinal)) ZipArchiveWriter.Create(output, entries);
+                else if (name.EndsWith(".iso", StringComparison.Ordinal)) Iso9660ArchiveWriter.Create(output, entries);
+                else TarArchiveWriter.Create(output, entries, new TarArchiveWriterOptions {
+                    Compression = name.EndsWith(".gz", StringComparison.Ordinal) ? ArchiveCompression.GZip : ArchiveCompression.Stored
+                });
+            }
+            OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+                .AddAllOfficeIMOHandlers(new ReaderAllOptions { ArchiveTraversal = new ArchiveTraversalOptions { MaxEntryBytes = 1024 } })
+                .Build();
+
+            List<ReaderChunk> chunks = reader.Enumerate(path).ToList();
+
+            Assert.Contains(chunks, chunk => chunk.Warnings?.Any(warning => warning.Contains("exceeds MaxEntryBytes (1024)")) == true);
+            Assert.Contains(chunks, chunk => chunk.Text.Contains("The archive keeps this paragraph readable."));
+            Assert.DoesNotContain(chunks, chunk => chunk.Text.Contains("xxxx"));
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+#if NET
+    [Fact]
+    public void ABrotliNamedLinkToAnExtensionlessFileIsReadAsBrotli() {
+        if (OperatingSystem.IsWindows()) return; // Creating symbolic links needs a privilege Windows test hosts usually lack.
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-link-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            string target = Path.Combine(folder, "payload");
+            File.WriteAllBytes(target, Build("note.md.br"));
+            string link = Path.Combine(folder, "note.md.br");
+            File.CreateSymbolicLink(link, target);
+
+            OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
+            Assert.Contains(reader.Enumerate(link), chunk => chunk.Text.Contains("The archive keeps this paragraph readable."));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+#endif
+
     [Fact]
     public void PathInputIsReadInPlaceAndAChangeDuringTheReadFailsIt() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-in-place-" + Guid.NewGuid().ToString("N") + ".zip");

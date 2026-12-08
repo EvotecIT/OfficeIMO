@@ -44,7 +44,10 @@ internal static partial class ArchiveReaderAdapter {
         long length = archiveStream.Length;
         DateTime lastWrite = File.GetLastWriteTimeUtc(zipPath);
         var source = BuildArchiveSourceMetadataFromPath(zipPath, archiveStream, effectiveReaderOptions.ComputeHashes);
-        var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken);
+        var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken) {
+            // The source path is resolved through symbolic links; format selection and member names use the name supplied.
+            TopLevelName = Path.GetFileName(zipPath)
+        };
         foreach (var chunk in ReadContainer(archiveStream, source.Path, nestedDepth: 0,
                      archiveOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
             ThrowIfChanged(zipPath, archiveStream, length, lastWrite);
@@ -108,7 +111,7 @@ internal static partial class ArchiveReaderAdapter {
     private static IEnumerable<ReaderChunk> ReadContainer(Stream source, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         context.Token.ThrowIfCancellationRequested();
-        ArchiveFormatKind? named = StreamCodecs.FormatFromSourceName(ArchiveFileName(archivePath));
+        ArchiveFormatKind? named = StreamCodecs.FormatFromSourceName(SourceName(archivePath, nestedDepth, context));
         ArchiveFormatKind? format = named is ArchiveFormatKind.Brotli or ArchiveFormatKind.TarBrotli
             ? named : DetectFormat(source, context.Token);
         switch (format) {
@@ -377,7 +380,9 @@ internal static partial class ArchiveReaderAdapter {
         OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, Password = options.Password,
         MaxInputBytes = options.MaxInputBytes, MaxEntryCount = options.MaxEntryCount,
         // Inventory preserves oversized entries so ingestion policy can skip them with a warning.
-        MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue
+        MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue,
+        // Decompression work is bounded by the read's operation budget, the one setting callers can raise.
+        MaxDecompressionWorkBytes = long.MaxValue
     };
 
     /// <summary>State shared by every container and member of one read.</summary>
@@ -401,6 +406,7 @@ internal static partial class ArchiveReaderAdapter {
         internal ReaderArchiveOptions Archive { get; }
         internal WarningCounter Warnings { get; } = new WarningCounter();
         internal CancellationToken Token { get; }
+        internal string? TopLevelName { get; set; }
 
         internal void ReportSkippedMember(string archivePath, string name, string warning) {
             if (!_captureDiagnostics || _skippedMemberDiagnosticsTruncated) return;
