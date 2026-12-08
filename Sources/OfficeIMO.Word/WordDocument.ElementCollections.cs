@@ -138,6 +138,12 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// Gets the regions that stay editable while the document is restricted, in the body, headers, footers,
+        /// footnotes, endnotes and comments.
+        /// </summary>
+        public IReadOnlyList<WordEditableRegion> EditableRegions => WordEditableRegion.Collect(this, EnumerateBookmarkStoryRoots());
+
+        /// <summary>
         /// Provides a list of all tables within the document from all the sections, excluding nested tables
         /// </summary>
         public IReadOnlyList<WordTable> Tables {

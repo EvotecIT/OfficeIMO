@@ -20,12 +20,18 @@ namespace OfficeIMO.Word {
             document.Settings = this;
         }
 
-        /// <summary>Removes the document's editing protection.</summary>
-        public void RemoveProtection() {
-            if (ProtectionType.HasValue) RemoveSetting("documentProtection");
-        }
+        /// <summary>Removes the document's editing restriction and its password.</summary>
+        public void RemoveProtection() => RemoveSetting("documentProtection");
 
-        /// <summary>Gets or sets the editing restrictions for the document.</summary>
+        /// <summary>
+        /// Gets or sets the editing restriction enforced on the document. Setting a restriction keeps an existing
+        /// password, and a restriction can be set without any password. Setting <see langword="null"/> removes the
+        /// restriction and its password.
+        /// </summary>
+        /// <remarks>
+        /// Regions added with <see cref="WordRange.AddEditableRegion(string?)"/> stay editable under
+        /// <see cref="WordDocumentProtectionType.ReadOnly"/> and <see cref="WordDocumentProtectionType.Comments"/>.
+        /// </remarks>
         public WordDocumentProtectionType? ProtectionType {
             get => ReadSetting("documentProtection").WAttr("edit") switch {
                 "none" => WordDocumentProtectionType.None,
@@ -37,22 +43,22 @@ namespace OfficeIMO.Word {
                 _ => throw InvalidEnumeration()
             };
             set {
-                OfficeXmlNode settings = _document.GetSettingsRoot();
-                if (settings.IsNone) return;
-                OfficeXmlNode protection = settings.WChild("documentProtection");
-                if (protection.IsNone) {
-                    throw new InvalidOperationException("Please first set password using 'ProtectionPassword' property before setting up encryption type.");
+                if (value == null) {
+                    RemoveProtection();
+                    return;
                 }
-                string? token = value switch {
+                string token = value switch {
                     WordDocumentProtectionType.None => "none",
                     WordDocumentProtectionType.ReadOnly => "readOnly",
                     WordDocumentProtectionType.Comments => "comments",
                     WordDocumentProtectionType.TrackedChanges => "trackedChanges",
                     WordDocumentProtectionType.Forms => "forms",
-                    null => null,
                     _ => throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown document protection type.")
                 };
+                OfficeXmlNode protection = EditProtection();
+                if (protection.IsNone) return;
                 protection.SetAttribute(W, "edit", token);
+                protection.SetAttribute(W, "enforcement", "1");
                 MarkChanged();
             }
         }
@@ -64,17 +70,52 @@ namespace OfficeIMO.Word {
             return this;
         }
 
-        /// <summary>Sets the password for the document's editing restrictions.</summary>
+        /// <summary>
+        /// Sets the password that stops the editing restriction. The password is stored as a salted SHA-512 hash with
+        /// 100,000 iterations and the restriction keeps its type; a document without a restriction becomes read-only.
+        /// An empty password removes the password and keeps the restriction.
+        /// </summary>
         public string ProtectionPassword {
             set {
-                if (_document.FileOpenAccess == FileAccess.Read) throw new IOException("Cannot change document protection on a read-only document.");
-                OfficeXmlNode settings = _document.GetSettingsRoot();
-                if (settings.IsNone) return;
-                OfficeXmlNode protection = settings.CreateElement(W, "documentProtection");
-                Security.ProtectWordDoc(protection, value);
-                WordSettingsXml.SetChild(settings, protection, WordSettingsXml.SettingsOrder);
+                if (string.IsNullOrEmpty(value)) {
+                    OfficeXmlNode existing = ReadSetting("documentProtection");
+                    if (_document.FileOpenAccess == FileAccess.Read) throw new IOException("Cannot change document protection on a read-only document.");
+                    if (existing.IsNone || !Security.HasPassword(existing)) return;
+                    Security.ClearPassword(existing);
+                    MarkChanged();
+                    return;
+                }
+                OfficeXmlNode protection = EditProtection();
+                if (protection.IsNone) return;
+                if (protection.WAttr("edit") == null) protection.SetAttribute(W, "edit", "readOnly");
+                protection.SetAttribute(W, "enforcement", "1");
+                Security.SetPassword(protection, value);
                 MarkChanged();
             }
+        }
+
+        /// <summary>Gets whether the editing restriction has a password.</summary>
+        public bool HasProtectionPassword => Security.HasPassword(ReadSetting("documentProtection"));
+
+        /// <summary>
+        /// Checks a password against the editing restriction. Hashes written by OfficeIMO and by Word, including the older
+        /// SHA-1 form, are verified.
+        /// </summary>
+        /// <param name="password">Password to check.</param>
+        /// <returns>
+        /// <see langword="true"/> when the password matches, or when the document has no restriction password.
+        /// </returns>
+        /// <exception cref="NotSupportedException">The stored hash uses an algorithm other than MD5 or SHA.</exception>
+        public bool VerifyProtectionPassword(string password) {
+            ArgumentNullException.ThrowIfNull(password);
+            return Security.Verify(ReadSetting("documentProtection"), password);
+        }
+
+        private OfficeXmlNode EditProtection() {
+            if (_document.FileOpenAccess == FileAccess.Read) throw new IOException("Cannot change document protection on a read-only document.");
+            OfficeXmlNode settings = _document.GetSettingsRoot();
+            if (settings.IsNone) return default;
+            return WordSettingsXml.EnsureChild(settings, "documentProtection", WordSettingsXml.SettingsOrder);
         }
 
         /// <summary>Gets or sets the zoom preset.</summary>

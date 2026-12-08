@@ -3126,3 +3126,15 @@ OfficeIMO.Word.WordDocument.RevisionAuthor.get -> string!
 OfficeIMO.Word.WordDocument.RevisionAuthor.set -> void
 OfficeIMO.Word.WordDocumentScope.RevisionAuthor(string! value) -> OfficeIMO.Word.WordDocumentScope!
 static OfficeIMO.Word.WordDocumentFluent.RevisionAuthor(this OfficeIMO.Word.WordDocument! wordDocument, string! value) -> OfficeIMO.Word.WordDocument!
+OfficeIMO.Word.WordSettings.HasProtectionPassword.get -> bool
+OfficeIMO.Word.WordSettings.VerifyProtectionPassword(string! password) -> bool
+OfficeIMO.Word.WordDocument.EditableRegions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEditableRegion!>!
+OfficeIMO.Word.WordRange.AddEditableRegion(string? editor = null) -> OfficeIMO.Word.WordEditableRegion!
+OfficeIMO.Word.WordEditableRegion
+OfficeIMO.Word.WordEditableRegion.Id.get -> string?
+OfficeIMO.Word.WordEditableRegion.Editor.get -> string?
+OfficeIMO.Word.WordEditableRegion.EditorGroup.get -> string?
+OfficeIMO.Word.WordEditableRegion.IsEditableByEveryone.get -> bool
+OfficeIMO.Word.WordEditableRegion.Text.get -> string!
+OfficeIMO.Word.WordEditableRegion.GetRange() -> OfficeIMO.Word.WordRange!
+OfficeIMO.Word.WordEditableRegion.Remove() -> void
