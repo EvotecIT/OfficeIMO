@@ -25,6 +25,25 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
+    public void ApplyRendersEveryPageOfDocumentsLongerThanOneRenderBatch() {
+        int pageCount = new PdfPageRenderOptions().MaxPages + 1;
+        byte[] source = PdfDocument.Create(document => {
+            for (int i = 1; i <= pageCount; i++) {
+                string text = i == pageCount ? "Remove last page marker" : "Page " + i;
+                document.Page(page => page.Content(content => content.Paragraph(text)));
+            }
+        }).ToBytes();
+        PdfDocument loaded = PdfDocument.Load(source);
+        PdfRedactionPlan plan = loaded.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("Remove last page marker"));
+
+        PdfRedactionApplyResult result = loaded.Redactions.Apply(plan);
+
+        Assert.True(result.IsVerified, result.Evidence.Summary);
+        Assert.True(result.Evidence.Verification.ManagedRenderingChecked);
+        Assert.Equal(pageCount, result.ToDocument().Inspect().PageCount);
+    }
+
+    [Fact]
     public void ApplyReturnsSourceBoundActualVersusPlannedProof() {
         byte[] source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Remove evidence marker"))

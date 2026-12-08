@@ -58,6 +58,26 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     /// <summary>Text color. Image pixels retain their own colors.</summary>
     public global::OfficeIMO.OfficeColor Color { get; set; } = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D);
 
+    /// <summary>
+    /// Creates an image watermark sized to the image as displayed, one point per pixel. EXIF orientations
+    /// that turn the image a quarter turn swap its width and height.
+    /// </summary>
+    /// <exception cref="ArgumentException">The image format is not recognized.</exception>
+    public static PdfWatermarkOptions FromImage(byte[] imageBytes) {
+        Guard.NotNull(imageBytes, nameof(imageBytes));
+        // Stored dimensions for every format; TIFF identification would otherwise apply its orientation first.
+        if (!global::OfficeIMO.Drawing.OfficeImageReader.TryIdentifyByContent(imageBytes, null, System.Threading.CancellationToken.None,
+                out global::OfficeIMO.Drawing.OfficeImageInfo info, ignoreTiffOrientation: true))
+            throw new ArgumentException("The watermark image format is not recognized.", nameof(imageBytes));
+        bool swapped = global::OfficeIMO.Drawing.OfficeImageMetadataInspector.Inspect(imageBytes, info.Format).Orientation
+            >= global::OfficeIMO.Drawing.OfficeImageOrientation.Transpose;
+        return new PdfWatermarkOptions {
+            ImageBytes = imageBytes,
+            Width = global::OfficeIMO.OfficeLength.Points(swapped ? info.Height : info.Width),
+            Height = global::OfficeIMO.OfficeLength.Points(swapped ? info.Width : info.Height)
+        };
+    }
+
     /// <summary>Creates an independent copy, including any encoded image bytes.</summary>
     public PdfWatermarkOptions Clone() {
         var copy = (PdfWatermarkOptions)MemberwiseClone();

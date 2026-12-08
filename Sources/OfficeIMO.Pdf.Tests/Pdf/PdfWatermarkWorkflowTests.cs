@@ -42,6 +42,21 @@ public sealed class PdfWatermarkWorkflowTests {
         if (!image) Assert.Contains("CONFIDENTIAL", PdfDocument.Load(stamped).ExtractText());
     }
 
+    [Theory]
+    [InlineData("tif")]
+    [InlineData("jpg")]
+    public void FromImageUsesTheDisplayedOrientation(string format) {
+        var stored = new global::OfficeIMO.Drawing.OfficeRasterImage(96, 48, global::OfficeIMO.OfficeColor.Red);
+        byte[] encoded = format == "tif" ? global::OfficeIMO.Drawing.OfficeTiffCodec.Encode(stored) : global::OfficeIMO.Drawing.OfficeJpegCodec.Encode(stored);
+        var metadata = global::OfficeIMO.Drawing.OfficeImageMetadata.Read(encoded);
+        metadata.SetExifValue(global::OfficeIMO.Drawing.OfficeExifTag.Orientation, (ushort)6);
+
+        PdfWatermarkOptions watermark = PdfWatermarkOptions.FromImage(global::OfficeIMO.Drawing.OfficeImageMetadata.Apply(encoded, metadata));
+
+        Assert.Equal(48D, watermark.Width.ToPoints(), 3);
+        Assert.Equal(96D, watermark.Height.ToPoints(), 3);
+    }
+
     [Fact]
     public void RevisionRetainsResourcesWhenUnusedFormExceedsUsageAnalysisLimit() {
         var settings = Options(false);

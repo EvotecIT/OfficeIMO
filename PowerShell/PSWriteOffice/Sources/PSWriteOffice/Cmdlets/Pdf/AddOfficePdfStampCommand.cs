@@ -96,27 +96,27 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
     }
     private PdfDocument Watermark(PdfDocument document, string mode, PdfLoadOptions? read) {
         var pages = document.GetPageLayouts(read, _stop.Token);
-        var watermark = new PdfWatermarkOptions { BehindContent = true, RotationDegrees = -Rotation, Opacity = Opacity,
-            TargetPages = Page, Color = Color ?? OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D) };
+        PdfWatermarkOptions watermark;
         if (mode == "Text") {
-            watermark.Text = Text!;
-            watermark.FontSize = Size ?? OfficeLength.Points(24D);
-            watermark.Width = OfficeLength.Points(pages.Max(page => page.VisualWidth));
-            watermark.Height = OfficeLength.Points(pages.Max(page => page.VisualHeight));
+            watermark = new PdfWatermarkOptions {
+                Text = Text!,
+                FontSize = Size ?? OfficeLength.Points(24D),
+                Width = OfficeLength.Points(pages.Max(page => page.VisualWidth)),
+                Height = OfficeLength.Points(pages.Max(page => page.VisualHeight))
+            };
         } else {
-            string path = ResolveOne(ImagePath!);
             byte[] image;
-            using (FileStream source = File.OpenRead(path))
+            using (FileStream source = File.OpenRead(ResolveOne(ImagePath!)))
                 image = OfficeStreamReader.ReadAllBytes(source, new PdfImageStampOptions().MaximumEncodedImageBytes);
-            // Stored dimensions for every format (TIFF identification would otherwise apply its orientation);
-            // EXIF orientations 5-8 then swap the displayed width and height once.
-            if (!OfficeImageReader.TryIdentifyByContent(image, null, _stop.Token, out OfficeImageInfo info, ignoreTiffOrientation: true))
-                info = OfficeImageReader.Identify(image);
-            bool swapped = OfficeImageMetadataInspector.Inspect(image, info.Format, 0L, _stop.Token).Orientation >= OfficeImageOrientation.Transpose;
-            watermark.ImageBytes = image;
-            watermark.Width = Width ?? OfficeLength.Points(swapped ? info.Height : info.Width);
-            watermark.Height = Height ?? OfficeLength.Points(swapped ? info.Width : info.Height);
+            watermark = PdfWatermarkOptions.FromImage(image);
+            if (Width is { } width) watermark.Width = width;
+            if (Height is { } height) watermark.Height = height;
         }
+        watermark.BehindContent = true;
+        watermark.RotationDegrees = -Rotation;
+        watermark.Opacity = Opacity;
+        watermark.TargetPages = Page;
+        watermark.Color = Color ?? OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D);
         return document.Stamp.Watermark(watermark, read, _stop.Token);
     }
     private string ResolveOne(string value) => OfficePath.ResolveInput(SessionState, value, literal: true)[0];
