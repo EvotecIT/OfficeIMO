@@ -73,12 +73,16 @@ namespace OfficeIMO.Word {
             private readonly Dictionary<RunningStoryKind, (RunningStoryKeys Source, RunningStoryKeys Target)> _keys = new();
             private readonly Dictionary<WordPartView, OfficeXmlNode> _targetOriginals = new();
             private readonly Dictionary<string, NoteStories> _notes = new(StringComparer.Ordinal);
+            private readonly HashSet<string> _trackedDeletedParts;
+            private readonly HashSet<string> _trackedInsertedParts;
 
-            private RedlineStories(WordPackageView source, WordPackageView target, WordComparisonOptions options) {
+            private RedlineStories(WordPackageView source, WordPackageView target, WordComparisonResult result, WordComparisonOptions options) {
                 _previous = ActiveStories.Value;
                 _source = source;
                 _target = target;
                 _options = options;
+                _trackedDeletedParts = GetTrackedParts(source, result, options, WordComparisonChangeKind.Deleted);
+                _trackedInsertedParts = GetTrackedParts(target, result, options, WordComparisonChangeKind.Inserted);
                 foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) {
                     _keys[kind] = (new RunningStoryKeys(source.Main, kind), new RunningStoryKeys(target.Main, kind));
                     foreach (WordPartView part in _keys[kind].Target.KeyOf.Keys) {
@@ -93,8 +97,8 @@ namespace OfficeIMO.Word {
                     main => GetReferencedEndnotes(main), EndnotesPart, EndnotesRoot);
             }
 
-            internal static RedlineStories Begin(WordPackageView source, WordPackageView target, WordComparisonOptions options) {
-                var stories = new RedlineStories(source, target, options);
+            internal static RedlineStories Begin(WordPackageView source, WordPackageView target, WordComparisonResult result, WordComparisonOptions options) {
+                var stories = new RedlineStories(source, target, result, options);
                 ActiveStories.Value = stories;
                 return stories;
             }
@@ -102,6 +106,31 @@ namespace OfficeIMO.Word {
             internal static RedlineStories? Active => ActiveStories.Value;
 
             public void Dispose() => ActiveStories.Value = _previous;
+
+            /// <summary>
+            /// The stories of one side with paragraphs or tables the redline tracks as deleted (source) or inserted
+            /// (target), or paragraphs it tracks as changed, so a story is only added for findings the caller kept and
+            /// asked to track.
+            /// </summary>
+            private static HashSet<string> GetTrackedParts(WordPackageView document, WordComparisonResult result, WordComparisonOptions options, WordComparisonChangeKind changeKind) {
+                var parts = new HashSet<string>(StringComparer.Ordinal);
+                List<RedlineParagraphEntry>? paragraphs = null;
+                List<RedlineTableEntry>? tables = null;
+                foreach (WordComparisonFinding finding in result.Findings) {
+                    bool modified = finding.ChangeKind == WordComparisonChangeKind.Modified;
+                    if ((finding.ChangeKind != changeKind && !modified) || !ShouldTrackFinding(finding, options)) continue;
+                    int? index = changeKind == WordComparisonChangeKind.Deleted ? finding.SourceIndex : finding.TargetIndex;
+                    if (finding.Scope == WordComparisonScope.Paragraph && index is int paragraphIndex && paragraphIndex >= 0) {
+                        paragraphs ??= GetRedlineParagraphEntries(document);
+                        if (paragraphIndex < paragraphs.Count) parts.Add(paragraphs[paragraphIndex].PartKey);
+                    } else if (!modified && finding.Scope == WordComparisonScope.Table && TryParseTableLocation(finding.Location, out int tableIndex) && tableIndex >= 0) {
+                        tables ??= GetRedlineTableEntries(document);
+                        if (tableIndex < tables.Count) parts.Add(tables[tableIndex].PartKey);
+                    }
+                }
+
+                return parts;
+            }
 
             /// <summary>
             /// The id a deleted copy of a source note reference takes, when the source note has no counterpart in the
@@ -156,6 +185,7 @@ namespace OfficeIMO.Word {
 
                         if (target == null) {
                             if (source == null || !targetVisible || targetOwn != null || IsWritten(written, source, null)) continue;
+                            if (!_trackedDeletedParts.Contains(sourceKey!)) continue;
                             AddRunningStory(kind, targetSections[index], type, source, null);
                             written = (source, null);
                             continue;
@@ -173,6 +203,8 @@ namespace OfficeIMO.Word {
 
                         // The section shows an earlier section's part, whose revisions are for another source story.
                         if (targetOwn != null || IsWritten(written, source, target)) continue;
+                        // A story is added only for the deletion or insertion findings the caller kept and tracks.
+                        if (sourceKey != null ? !_trackedDeletedParts.Contains(sourceKey) : !_trackedInsertedParts.Contains(targetKey)) continue;
                         AddRunningStory(kind, targetSections[index], type, source, target);
                         written = (source, target);
                     }

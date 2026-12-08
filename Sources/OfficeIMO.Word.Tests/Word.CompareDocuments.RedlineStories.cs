@@ -46,6 +46,45 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareRedlineLeavesOutSourceHeaderAndFooterWhoseFindingsAreNotTracked(bool restrictScopes) {
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_untracked_header_source_{restrictScopes}.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                document.PageSetup.Header!.AddParagraph("Classification: Internal");
+                document.PageSetup.Footer!.AddParagraph("Page footer text");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_untracked_header_target_{restrictScopes}.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            var options = new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                RevisionAuthor = StoryRedlineOptions.RevisionAuthor,
+                RevisionDate = StoryRedlineOptions.RevisionDate
+            };
+            if (restrictScopes) {
+                options.IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Comment };
+            } else {
+                options.TrackTextFindings = false;
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_untracked_header_output_{restrictScopes}.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, options);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Empty(SectionStoryText<HeaderReference>(rejected, 0, HeaderFooterValues.Default));
+                Assert.Empty(SectionStoryText<FooterReference>(rejected, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Body stays stable." }, BodyText(rejected));
+            }
+        }
+
         [Fact]
         public void CompareRedlineWritesSourceFootnoteTheTargetLacksAsDeleted() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_missing_footnote_source.docx");
