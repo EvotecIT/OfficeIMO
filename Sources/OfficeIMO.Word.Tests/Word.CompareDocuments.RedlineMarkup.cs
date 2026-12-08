@@ -150,6 +150,56 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsCommentThreadsOfDeletedTablesWhereTheSourceHadThem() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_comment_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Introduction");
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Table note";
+                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Comment on table.").AddReply("Bob Reviewer", "BR", "Reply on table.");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+            // The comment's range ends after the table, between it and the next paragraph, as Word writes a range over a
+            // whole table.
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Body sourceBody = package.MainDocumentPart!.Document.Body!;
+                Table sourceTable = sourceBody.Elements<Table>().Single();
+                string parentId = package.MainDocumentPart.WordprocessingCommentsPart!.Comments.Elements<Comment>().First().Id!.Value!;
+                CommentRangeEnd end = sourceTable.Descendants<CommentRangeEnd>().Single(marker => marker.Id?.Value == parentId);
+                end.Remove();
+                sourceTable.InsertAfterSelf(end);
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_comment_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_comment_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+            Body body = redline.MainDocumentPart!.Document.Body!;
+            List<Comment> comments = redline.MainDocumentPart.WordprocessingCommentsPart!.Comments.Elements<Comment>().ToList();
+            Comment parent = Assert.Single(comments, comment => comment.InnerText == "Comment on table.");
+            Comment reply = Assert.Single(comments, comment => comment.InnerText == "Reply on table.");
+
+            // The range starts in the deleted table's copy and ends right after it, where the source had it.
+            Table deletedTable = body.Elements<Table>().Single();
+            Assert.Contains(deletedTable.Descendants<CommentRangeStart>(), marker => marker.Id?.Value == parent.Id?.Value);
+            Assert.True(deletedTable.NextSibling() is CommentRangeEnd rangeEnd && rangeEnd.Id?.Value == parent.Id?.Value);
+
+            // The reply stays a reply of its comment.
+            string ParagraphId(Comment comment) => comment.Elements<Paragraph>().Last().ParagraphId!.Value!;
+            var extensions = redline.MainDocumentPart.WordprocessingCommentsExPart!.CommentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>().ToList();
+            DocumentFormat.OpenXml.Office2013.Word.CommentEx replyExtension = Assert.Single(extensions, extension => extension.ParaId?.Value == ParagraphId(reply));
+            Assert.Equal(ParagraphId(parent), replyExtension.ParaIdParent?.Value);
+        }
+
+        [Fact]
         public void CompareStructureRedlineShowsUnrelatedParagraphsAsNewContentBeforeTheRemovedText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

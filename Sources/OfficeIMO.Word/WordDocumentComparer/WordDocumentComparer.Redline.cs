@@ -556,7 +556,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void RewriteCellWithTrackedText(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options) {
+        private static void RewriteCellWithTrackedText(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options, WordPartView? sourceCopyPart = null) {
             OfficeXmlNode properties = cell.Child(W, "tcPr");
             properties = properties.IsNone ? default : properties.Clone(preserveMarkup: true);
             // The cell's pictures and embedded objects stay after the revised text. Their runs keep only the objects:
@@ -565,11 +565,29 @@ namespace OfficeIMO.Word {
                 .Where(static run => run.Child(W, "drawing").Exists || run.Child(W, "pict").Exists || run.Child(W, "object").Exists)
                 .Select(static run => CloneObjectRun(run)).ToList();
             // The target's own comment and bookmark markers stay with the cell: starts at the start of its text, ends after
-            // it. A deleted cell is a source copy, whose markers name the source's comments and bookmarks.
-            List<OfficeXmlNode> markers = targetText == null ? new List<OfficeXmlNode>() : cell.DescendantElements(excludeUnknownContent: false)
-                .Where(static element => element.NamespaceId == W && element.LocalName is "commentRangeStart" or "commentRangeEnd" or "bookmarkStart" or "bookmarkEnd" ||
-                                         IsCommentReferenceRun(element))
-                .Select(static element => element.Clone(preserveMarkup: true)).ToList();
+            // it, or first when nothing came before them in their paragraph. A deleted cell is a source copy, whose markers
+            // name the source's comments and bookmarks: its comment markers are kept when the comment is carried into
+            // <paramref name="sourceCopyPart"/>, under the comment's new id.
+            var markers = new List<(OfficeXmlNode Marker, bool First)>();
+            if (targetText != null || sourceCopyPart != null) {
+                foreach (OfficeXmlNode paragraph in cell.Descendants(W, "p").ToList()) {
+                    bool afterContent = false;
+                    foreach (OfficeXmlNode child in paragraph.Children().ToList()) {
+                        bool comment = child.NamespaceId == W && child.LocalName is "commentRangeStart" or "commentRangeEnd" || IsCommentReferenceRun(child);
+                        bool bookmark = child.NamespaceId == W && child.LocalName is "bookmarkStart" or "bookmarkEnd";
+                        if (!comment && !bookmark) {
+                            afterContent |= !child.Is(W, "pPr") && HasVisibleContent(child);
+                            continue;
+                        }
+                        OfficeXmlNode copy = child.Clone(preserveMarkup: true);
+                        if (targetText == null) {
+                            if (!comment || !CarryCommentMarker(copy.Is(W, "r") ? copy.Child(W, "commentReference") : copy, sourceCopyPart)) continue;
+                        }
+                        markers.Add((copy, !afterContent));
+                        afterContent |= copy.Is(W, "r");
+                    }
+                }
+            }
             RemoveAllChildren(cell);
             if (!properties.IsNone) {
                 cell.Append(properties);
@@ -590,10 +608,10 @@ namespace OfficeIMO.Word {
             }
             EnsureCellHasParagraph(cell);
             List<OfficeXmlNode> paragraphs = cell.Children(W, "p").ToList();
-            foreach (OfficeXmlNode marker in markers) {
-                if (marker.LocalName is "commentRangeStart" or "bookmarkStart") {
-                    OfficeXmlNode first = paragraphs[0];
-                    first.InsertBefore(marker, first.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr")));
+            foreach ((OfficeXmlNode marker, bool first) in markers) {
+                if (marker.LocalName is "commentRangeStart" or "bookmarkStart" || first && !marker.Is(W, "r")) {
+                    OfficeXmlNode paragraph = marker.LocalName is "commentRangeStart" or "bookmarkStart" ? paragraphs[0] : paragraphs[paragraphs.Count - 1];
+                    paragraph.InsertBefore(marker, paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr")));
                 } else {
                     paragraphs[paragraphs.Count - 1].Append(marker);
                 }
@@ -628,13 +646,13 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void RewriteRowWithTrackedText(OfficeXmlNode row, bool trackInserted, WordComparisonOptions options) {
+        private static void RewriteRowWithTrackedText(OfficeXmlNode row, bool trackInserted, WordComparisonOptions options, WordPartView? sourceCopyPart = null) {
             foreach (OfficeXmlNode cell in ChildrenW(row, "tc")) {
                 string cellText = GetOpenXmlCellText(cell);
                 if (trackInserted) {
                     RewriteCellWithTrackedText(cell, null, cellText, options);
                 } else {
-                    RewriteCellWithTrackedText(cell, cellText, null, options);
+                    RewriteCellWithTrackedText(cell, cellText, null, options, sourceCopyPart);
                 }
             }
         }
@@ -642,7 +660,7 @@ namespace OfficeIMO.Word {
         private static void InsertDeletedRow(OfficeXmlNode targetTable, OfficeXmlNode sourceRow, int rowIndex, WordComparisonOptions options) {
             OfficeXmlNode deletedRow = sourceRow.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceRow, deletedRow);
-            RewriteRowWithTrackedText(deletedRow, trackInserted: false, options);
+            RewriteRowWithTrackedText(deletedRow, trackInserted: false, options, WordPackageView.OwnedPartContaining(targetTable));
 
             List<OfficeXmlNode> targetRows = ChildrenW(targetTable, "tr");
             if (rowIndex >= 0 && rowIndex < targetRows.Count) {

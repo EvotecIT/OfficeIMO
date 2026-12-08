@@ -63,9 +63,9 @@ namespace OfficeIMO.Word {
             return entry.PartKey + "/" + entry.LocalIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        private static void RewriteTableWithTrackedText(OfficeXmlNode table, bool trackInserted, WordComparisonOptions options) {
+        private static void RewriteTableWithTrackedText(OfficeXmlNode table, bool trackInserted, WordComparisonOptions options, WordPartView? sourceCopyPart = null) {
             foreach (OfficeXmlNode row in ChildrenW(table, "tr")) {
-                RewriteRowWithTrackedText(row, trackInserted, options);
+                RewriteRowWithTrackedText(row, trackInserted, options, sourceCopyPart);
             }
         }
 
@@ -79,18 +79,43 @@ namespace OfficeIMO.Word {
             Dictionary<OfficeXmlNode, OfficeXmlNode> insertedAfterTableAnchors,
             Dictionary<string, OfficeXmlNode> appendedDeletedTables,
             DeletedTableParagraphAnchors paragraphAnchors) {
+            OfficeXmlNode deletedTable = PlaceDeletedTable(targetDocument, sourceTables, targetTables, sourceEntry, options,
+                insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors);
+            if (!deletedTable.Exists || !deletedTable.IsAttached) return;
+
+            // A comment range that ends right after the table, between it and the next paragraph, ends after its copy, as
+            // Word's compare keeps it; Word shows no balloon for a range that ends there.
+            OfficeXmlNode after = deletedTable;
+            for (OfficeXmlNode node = sourceEntry.Table.NextSibling; node.Exists && !node.Is(W, "p") && !node.Is(W, "tbl"); node = node.NextSibling) {
+                if (!node.Is(W, "commentRangeStart") && !node.Is(W, "commentRangeEnd")) continue;
+                OfficeXmlNode copy = ImportWordDiffElement(deletedTable, node);
+                if (!CarryCommentMarker(copy, targetDocument.Main)) continue;
+                after = deletedTable.Parent.InsertBefore(copy, after.NextSibling);
+            }
+        }
+
+        private static OfficeXmlNode PlaceDeletedTable(
+            WordPackageView targetDocument,
+            IReadOnlyList<RedlineTableEntry> sourceTables,
+            IReadOnlyList<RedlineTableEntry> targetTables,
+            RedlineTableEntry sourceEntry,
+            WordComparisonOptions options,
+            Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeTableAnchors,
+            Dictionary<OfficeXmlNode, OfficeXmlNode> insertedAfterTableAnchors,
+            Dictionary<string, OfficeXmlNode> appendedDeletedTables,
+            DeletedTableParagraphAnchors paragraphAnchors) {
             OfficeXmlNode deletedTable = sourceEntry.Table.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceEntry.Table, deletedTable);
-            RewriteTableWithTrackedText(deletedTable, trackInserted: false, options);
+            RewriteTableWithTrackedText(deletedTable, trackInserted: false, options, targetDocument.Main);
             RemoveEmptyWordColorAttributes(deletedTable);
 
             if (TryInsertDeletedNestedTable(sourceTables, targetTables, sourceEntry, deletedTable)) {
-                return;
+                return default;
             }
 
             if (!IsNestedTable(sourceEntry.Table) &&
-                paragraphAnchors.TryInsert(sourceEntry.Table, deletedTable, GetRedlineContainerByPartKey(targetDocument, sourceEntry.PartKey))) {
-                return;
+                paragraphAnchors.TryInsert(sourceEntry.Table, deletedTable, GetRedlineContainerByPartKey(targetDocument, sourceEntry.PartKey), out OfficeXmlNode placed)) {
+                return placed;
             }
 
             RedlineTableEntry? nextTable = FindNextSurvivingTargetTable(sourceTables, targetTables, sourceEntry) ??
@@ -99,8 +124,7 @@ namespace OfficeIMO.Word {
                                                .OrderBy(entry => entry.LocalIndex)
                                                .FirstOrDefault();
             if (nextTable != null) {
-                InsertBeforeTableAnchor(nextTable.Table, deletedTable, insertedBeforeTableAnchors);
-                return;
+                return InsertBeforeTableAnchor(nextTable.Table, deletedTable, insertedBeforeTableAnchors);
             }
 
             RedlineTableEntry? previousTable = targetTables
@@ -108,13 +132,12 @@ namespace OfficeIMO.Word {
                 .OrderByDescending(entry => entry.LocalIndex)
                 .FirstOrDefault();
             if (previousTable != null) {
-                InsertAfterTableAnchor(previousTable.Table, deletedTable, insertedAfterTableAnchors);
-                return;
+                return InsertAfterTableAnchor(previousTable.Table, deletedTable, insertedAfterTableAnchors);
             }
 
             OfficeXmlNode targetContainer = GetRedlineContainerByPartKey(targetDocument, sourceEntry.PartKey);
             if (targetContainer.IsNone) {
-                return;
+                return default;
             }
 
             if (appendedDeletedTables.TryGetValue(sourceEntry.PartKey, out OfficeXmlNode previousAppended)) {
@@ -124,6 +147,7 @@ namespace OfficeIMO.Word {
             }
 
             appendedDeletedTables[sourceEntry.PartKey] = deletedTable;
+            return deletedTable;
         }
 
         private static RedlineTableEntry? FindNextSurvivingTargetTable(
@@ -185,7 +209,7 @@ namespace OfficeIMO.Word {
             return HasAncestorW(table, "tc");
         }
 
-        private static void InsertBeforeTableAnchor(OfficeXmlNode anchorTable, OfficeXmlNode deletedTable, Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeTableAnchors) {
+        private static OfficeXmlNode InsertBeforeTableAnchor(OfficeXmlNode anchorTable, OfficeXmlNode deletedTable, Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeTableAnchors) {
             if (insertedBeforeTableAnchors.TryGetValue(anchorTable, out OfficeXmlNode previousInserted)) {
                 deletedTable = InsertRedlineCopy(previousInserted.Parent, deletedTable, previousInserted.NextSibling);
             } else {
@@ -193,9 +217,10 @@ namespace OfficeIMO.Word {
             }
 
             insertedBeforeTableAnchors[anchorTable] = deletedTable;
+            return deletedTable;
         }
 
-        private static void InsertAfterTableAnchor(OfficeXmlNode anchorTable, OfficeXmlNode deletedTable, Dictionary<OfficeXmlNode, OfficeXmlNode> insertedAfterTableAnchors) {
+        private static OfficeXmlNode InsertAfterTableAnchor(OfficeXmlNode anchorTable, OfficeXmlNode deletedTable, Dictionary<OfficeXmlNode, OfficeXmlNode> insertedAfterTableAnchors) {
             if (insertedAfterTableAnchors.TryGetValue(anchorTable, out OfficeXmlNode previousInserted)) {
                 deletedTable = InsertRedlineCopy(previousInserted.Parent, deletedTable, previousInserted.NextSibling);
             } else {
@@ -203,6 +228,7 @@ namespace OfficeIMO.Word {
             }
 
             insertedAfterTableAnchors[anchorTable] = deletedTable;
+            return deletedTable;
         }
 
         private static OfficeXmlNode AppendRedlineTable(OfficeXmlNode targetContainer, OfficeXmlNode deletedTable) {
@@ -456,7 +482,8 @@ namespace OfficeIMO.Word {
                 _deletedTables = deletedTables;
             }
 
-            internal bool TryInsert(OfficeXmlNode sourceTable, OfficeXmlNode deletedTable, OfficeXmlNode targetContainer) {
+            internal bool TryInsert(OfficeXmlNode sourceTable, OfficeXmlNode deletedTable, OfficeXmlNode targetContainer, out OfficeXmlNode placed) {
+                placed = default;
                 if (_targetForSourceParagraph == null) return false;
 
                 // Deleted tables in between are passed over and go before the same paragraph, in source order. A table the
@@ -468,7 +495,7 @@ namespace OfficeIMO.Word {
                     }
                     OfficeXmlNode before = _targetForSourceParagraph(next);
                     if (before.IsNone || before.Parent.IsNone) continue;
-                    InsertRedlineCopy(before.Parent, deletedTable, before);
+                    placed = InsertRedlineCopy(before.Parent, deletedTable, before);
                     return true;
                 }
 
@@ -479,7 +506,7 @@ namespace OfficeIMO.Word {
                     EndsBeforeKeptBlock(sourceTable)) {
                     return false;
                 }
-                _lastAppended[targetContainer] = _lastAppended.TryGetValue(targetContainer, out OfficeXmlNode last)
+                placed = _lastAppended[targetContainer] = _lastAppended.TryGetValue(targetContainer, out OfficeXmlNode last)
                     ? InsertRedlineCopy(last.Parent, deletedTable, last.NextSibling)
                     : AppendRedlineTable(targetContainer, deletedTable);
                 return true;
