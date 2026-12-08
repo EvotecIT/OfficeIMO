@@ -14,7 +14,7 @@ internal static partial class ArchiveReaderAdapter {
     };
 
     private static readonly HashSet<string> ArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz", ".lz4", ".bz2", ".tbz", ".tbz2", ".z", ".taz", ".a", ".ar", ".deb", ".cpio"
+        ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz", ".lz4", ".bz2", ".br", ".tbz", ".tbz2", ".z", ".taz", ".a", ".ar", ".deb", ".cpio"
     };
 
     /// <summary>Reads supported files from an archive and emits normalized chunks.</summary>
@@ -98,11 +98,13 @@ internal static partial class ArchiveReaderAdapter {
         return readerOptions.MaxInputBytes.HasValue ? Math.Min(readerOptions.MaxInputBytes.Value, maximumArchiveBytes) : maximumArchiveBytes;
     }
 
-    /// <summary>Reads one container from a seekable snapshot, choosing the format from its content.</summary>
+    /// <summary>Reads one container from a seekable snapshot, choosing the format from its content or an explicit Brotli source name.</summary>
     private static IEnumerable<ReaderChunk> ReadContainer(Stream source, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         context.Token.ThrowIfCancellationRequested();
-        ArchiveFormatKind? format = DetectFormat(source, context.Token);
+        ArchiveFormatKind? named = StreamCodecs.FormatFromSourceName(ArchiveFileName(archivePath));
+        ArchiveFormatKind? format = named is ArchiveFormatKind.Brotli or ArchiveFormatKind.TarBrotli
+            ? named : DetectFormat(source, context.Token);
         switch (format) {
             case ArchiveFormatKind.Tar:
             case ArchiveFormatKind.TarGZip:
@@ -111,6 +113,7 @@ internal static partial class ArchiveReaderAdapter {
             case ArchiveFormatKind.TarLzip:
             case ArchiveFormatKind.TarLz4:
             case ArchiveFormatKind.TarBZip2:
+            case ArchiveFormatKind.TarBrotli:
             case ArchiveFormatKind.TarUnixCompress:
             case ArchiveFormatKind.GZip:
             case ArchiveFormatKind.Zstandard:
@@ -118,6 +121,7 @@ internal static partial class ArchiveReaderAdapter {
             case ArchiveFormatKind.Lzip:
             case ArchiveFormatKind.Lz4:
             case ArchiveFormatKind.BZip2:
+            case ArchiveFormatKind.Brotli:
             case ArchiveFormatKind.UnixCompress:
             case ArchiveFormatKind.SevenZip:
             case ArchiveFormatKind.Rar5:

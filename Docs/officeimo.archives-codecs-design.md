@@ -37,7 +37,7 @@ such as Brotli, need an explicit format or a source name.
 No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 
 - A codec starts as internal types in `OfficeIMO.Archives`. Single-stream facades such as `ZstandardArchive` sit next to `GZipArchive` in the `OfficeIMO.Archives` namespace. Lower-level public codec types (span encoders and decoders, checksums) go in `OfficeIMO.Archives.Compression`.
-- A codec moves into `OfficeIMO.Core` (internal, like LZX and Deflate validation today) when a second package needs it. Brotli goes straight to Core: WOFF2 font decoding in Core and Brotli CSV files only work on .NET 8 and later today, because they use the runtime `BrotliStream`. LZ4 and Zstandard would follow if Arrow IPC buffer compression is added.
+- A codec moves into `OfficeIMO.Core` (internal, like LZX and Deflate validation today) when a second package needs it. Core owns Brotli for WOFF2 fonts, portable CSV and the Archives codecs. LZ4 and Zstandard would follow if Arrow IPC buffer compression is added.
 
 ## Specifications
 

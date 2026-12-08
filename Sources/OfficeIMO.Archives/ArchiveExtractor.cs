@@ -10,7 +10,7 @@ namespace OfficeIMO.Archives;
 public static partial class ArchiveExtractor {
     private const int StagingCopyBufferSize = 81920;
     /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar,
-    /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4, bzip2 or LZMA-alone stream.
+    /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone or Brotli stream.
     /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
     /// The destination must be absent or empty. A completed staging directory is published by a same-volume move.</summary>
@@ -33,7 +33,7 @@ public static partial class ArchiveExtractor {
 
     /// <summary>Extracts a bounded snapshot from the stream's current position through EOF, leaving it open.
     /// The operation admits input as it is copied, before the format is known. Supply a source name to name a
-    /// standalone compressed file that carries no member name. A .lzma source name explicitly selects LZMA-alone.</summary>
+    /// standalone compressed file that carries no member name. A .lzma source name selects LZMA-alone. A .br or .tar.br source name selects Brotli.</summary>
     public static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
         ArchiveExtractionOptions? options = null, string? sourceName = null, CancellationToken cancellationToken = default) {
         try {
@@ -52,17 +52,18 @@ public static partial class ArchiveExtractor {
         ArchiveFormatKind? formatHint = null, IReadOnlyList<long>? zipVolumeStarts = null) {
         ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         var work = new ArchiveBlockBudget(limits);
-        ArchiveFormatKind format = formatHint ?? (StreamCodecs.HasLzmaAloneName(sourceName)
-            ? ArchiveFormatKind.LzmaAlone : Detect(source, cancellationToken, work, limits.SevenZipPrefix, limits.ZipPrefix));
+        ArchiveFormatKind format = formatHint ?? StreamCodecs.FormatFromSourceName(sourceName)
+            ?? Detect(source, cancellationToken, work, limits.SevenZipPrefix, limits.ZipPrefix);
         StreamCodec codec = StreamCodecs.Of(format);
         if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)
-            && (codec is StreamCodec.None or StreamCodec.LzmaAlone || !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))))
+            && (codec is StreamCodec.None or StreamCodec.LzmaAlone or StreamCodec.Brotli
+                || !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))))
             throw NotAllowed(format);
         if (!inputAdmitted) limits.Operation.AdmitInput(source.Length);
 
         // Decode once before choosing between TAR and a single file. Publish checks the classified format.
         using TarSource? content = codec == StreamCodec.None ? null
-            : TarSource.OpenContent(source, limits, cancellationToken, codec, work);
+            : TarSource.OpenContent(source, limits, cancellationToken, codec, work, namedBrotliTar: format == ArchiveFormatKind.TarBrotli);
         if (content?.IsTar == true) format = StreamCodecs.TarFormat(codec);
         return Publish(output, limits, format, cancellationToken, ExtractInto);
 
@@ -85,6 +86,7 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormatKind.TarLzip:
                 case ArchiveFormatKind.TarLz4:
                 case ArchiveFormatKind.TarBZip2:
+                case ArchiveFormatKind.TarBrotli:
                 case ArchiveFormatKind.TarUnixCompress: ExtractTar(content!, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.GZip:
                 case ArchiveFormatKind.Zstandard:
@@ -93,6 +95,7 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormatKind.Lz4:
                 case ArchiveFormatKind.BZip2:
                 case ArchiveFormatKind.LzmaAlone:
+                case ArchiveFormatKind.Brotli:
                 case ArchiveFormatKind.UnixCompress: ExtractCompressedFile(codec, content!, sourceName, staging, limits, files, ref total, cancellationToken); break;
 
                 default: throw new NotSupportedException("Unsupported archive format.");

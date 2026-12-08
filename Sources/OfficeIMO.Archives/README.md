@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2 and Unix compress as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, xz, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, xz, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -84,7 +84,7 @@ foreach (var file in result.Files)
     Console.WriteLine($"{file.RelativePath}: {file.Length} bytes");
 ```
 
-`AllowedFormats` restricts the detected format. A null allow-list permits every supported format. A gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress wrapper is declined before decoding when both the standalone and corresponding TAR formats are disallowed. Otherwise its content is decoded once within the caller's limits, and the classified format is checked before publication. A `.lzma` input uses `ArchiveFormat.LzmaAlone`.
+`AllowedFormats` restricts the detected format. A null allow-list permits every supported format. A gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress wrapper is declined before decoding when both the standalone and corresponding TAR formats are disallowed. Otherwise its content is decoded once within the caller's limits, and the classified format is checked before publication. A `.lzma` input uses `ArchiveFormat.LzmaAlone`. A `.br` source name selects one file. A `.tar.br` source name requires a TAR archive.
 
 The destination must be absent or empty. Member paths are checked before files are written. The extractor writes selected files into a fresh sibling staging directory, verifies complete lengths, applicable checksums and MSI alias equality, then moves the completed directory into place. A failure or cancellation removes staging and alias-comparison files and preserves an occupied destination.
 
@@ -250,6 +250,24 @@ members and 7z BZip2 folders, including solid folders. ZIP and 7z verify the
 complete packed window and the container's own member checksums. For decoding
 limits and the supported profiles, see [Archive support](SUPPORT.md).
 
+## Read and write Brotli
+
+Use `BrotliArchive.Decompress` for one complete RFC 7932 stream, including streams with the
+built-in dictionary or metadata blocks. The method returns the decoded byte count. It checks
+block lengths, padding and exact EOF. Brotli provides no content checksum. Archive verification
+reports structural checks for Brotli-wrapped content. `ArchiveReadOptions` bounds input,
+output, declared history and decompression work. The RFC's windows range from 1 KiB minus
+16 bytes to 16 MiB minus 16 bytes. The large-window extension is unsupported.
+
+Use `BrotliArchive.Compress` or `CreateWriter` for deterministic output. Disposing the writer
+finishes the stream. `Fastest`, `Fast`, `Default`, `Best` and `Smallest` declare 16, 17, 18,
+19 and 20 window bits respectively. `TarArchiveWriterOptions.Compression = ArchiveCompression.Brotli`
+writes a `.tar.br` with that encoder.
+
+`ArchiveInspector.Open`, `ArchiveExtractor.Extract` and the Reader adapter select Brotli from a
+`.br` or `.tar.br` source name. Supply the original name when opening a stream. Brotli has no
+magic signature, so signature-only detection cannot identify it.
+
 ## Decompress Zstandard
 
 ```csharp
@@ -406,8 +424,8 @@ and CRC-32 for nonempty members. `Stored` and one independent stream per
 nonempty file are the defaults. Set `SevenZipArchiveWriterOptions.Solid`
 to group nonempty files in one folder of up to 256 MiB with either `Stored` or
 `Lzma2`. LZMA2 stores chunks when compression would make them larger.
-Use `ArchiveCompression.Lz4` for .tar.lz4
-and `ArchiveCompression.Xz` for .tar.xz. Every writer derives from `ArchiveWriter`, so ZIP, TAR, 7z, CAB, ar
+Use `ArchiveCompression.Lz4` for .tar.lz4, `ArchiveCompression.Xz` for .tar.xz, and
+`ArchiveCompression.Brotli` for .tar.br. Every writer derives from `ArchiveWriter`, so ZIP, TAR, 7z, CAB, ar
 and cpio share `Add`, `AddFile`, `AddDirectory` and `Finish`. An empty .tar.xz still contains the
 TAR end records and record padding inside one xz Block.
 The Zstandard and LZ4 writers emit bounded, checksummed frames.

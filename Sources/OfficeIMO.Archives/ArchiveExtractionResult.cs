@@ -49,7 +49,11 @@ internal enum ArchiveFormatKind {
     /// <summary>A TAR archive wrapped by Unix compress (.tar.Z).</summary>
     TarUnixCompress,
     /// <summary>A single file compressed with Unix compress (.Z).</summary>
-    UnixCompress
+    UnixCompress,
+    /// <summary>A single file compressed with Brotli (.br).</summary>
+    Brotli,
+    /// <summary>A Brotli-compressed TAR archive (.tar.br).</summary>
+    TarBrotli
 }
 
 /// <summary>A verified file published by an extraction operation.</summary>

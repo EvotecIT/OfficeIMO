@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>Finite limits for decompressing one compressed stream with the gzip, bzip2, xz, lzip, LZ4, Zstandard,
-/// LZMA-alone and Unix compress readers.</summary>
+/// LZMA-alone, Unix compress and Brotli readers.</summary>
 public sealed class ArchiveReadOptions {
     internal const int DefaultMaxEntryBytes = 16 * 1024 * 1024;
     internal const long DefaultMaxWindowBytes = 64L * 1024 * 1024;
@@ -23,7 +23,8 @@ public sealed class ArchiveReadOptions {
     /// and one pass over the decoded bytes for each Delta or branch filter.
     /// ZIP LZMA and LZMA-alone charge packed and decoded work, decoder setup, model initialization and history copying.
     /// LZ4 charges packed bytes, block and frame overhead,
-    /// decoded bytes, checksum passes and retained history copies. Defaults to 2 GiB.</summary>
+    /// decoded bytes, checksum passes and retained history copies. Brotli charges prefix tables, context maps,
+    /// metadata, commands and decoded bytes. Defaults to 2 GiB.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
     /// <summary>Maximum decoder history or block capacity, checked before any history is
     /// allocated. Defaults to 64 MiB. For Zstandard that covers zstd's default parameters at levels up to 19; levels 20 to
@@ -36,6 +37,7 @@ public sealed class ArchiveReadOptions {
     /// window only as output is produced. LZ4 requires an allowance of at least its fixed 64 KiB window.
     /// bzip2 checks the level's declared block capacity of 100,000 to 900,000 bytes.
     /// For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB. LZMA and LZMA2 then cap history at the decoded input size.
+    /// Brotli checks its RFC 7932 window declaration before allocating history.
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
     /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary
     /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 64 KiB of history under this limit.</summary>

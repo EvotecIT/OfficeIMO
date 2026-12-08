@@ -6,7 +6,7 @@ namespace OfficeIMO.Archives.Tests;
 /// <summary>Checks that independent tools accept the writers' output. Opt in with OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1;
 /// it needs unzip, tar (GNU tar or bsdtar), gzip, python3, xz, bzip2 and lz4 on PATH. For Zstandard, set
 /// OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 and provide zstd and a tar that supports .tar.zst. Set OFFICEIMO_7Z_TOOL for 7z checks or
-/// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks.</summary>
+/// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks. Set OFFICEIMO_BROTLI_TOOL for Brotli checks.</summary>
 public sealed class ArchiveToolInteropTests {
     [ToolInteropFact]
     public void UnzipTarGzipAndPythonAcceptWrittenArchives() {
@@ -89,6 +89,39 @@ public sealed class ArchiveToolInteropTests {
             using (var output = File.Create(compressed)) ZstandardArchive.Compress(input, output, level, default);
             Run("zstd", "-q", "-d", "-o", decoded, compressed);
             Assert.Equal(expected, File.ReadAllBytes(decoded));
+        }
+    }
+
+    [BrotliToolInteropFact]
+    public void ReferenceBrotliReadsEveryWriterLevelAndTarWrapper() {
+        using var fixture = new ArchiveFixtures();
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_BROTLI_TOOL")!;
+        byte[] expected = BrotliArchiveTests.WriterPayload();
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string compressed = Path.Combine(fixture.Root, level + ".br");
+            string decoded = Path.Combine(fixture.Root, level + ".bin");
+            using (var input = new MemoryStream(expected, writable: false))
+            using (var output = File.Create(compressed)) BrotliArchive.Compress(input, output, level, default);
+            Run(tool, "-d", "-o", decoded, compressed);
+            Assert.Equal(expected, File.ReadAllBytes(decoded));
+        }
+
+        string empty = Path.Combine(fixture.Root, "empty.br");
+        using (var output = File.Create(empty)) BrotliArchive.Compress(Stream.Null, output);
+        Assert.Empty(Run(tool, "-d", "-c", empty));
+
+        string archive = Path.Combine(fixture.Root, "payload.tar.br");
+        string tar = Path.Combine(fixture.Root, "payload.tar");
+        var files = new[] { ArchiveWriteEntry.File("docs/note.txt", Encoding.UTF8.GetBytes("Brotli TAR\n")) };
+        TarArchiveWriter.Create(archive, files, new() { Compression = ArchiveCompression.Brotli });
+        Run(tool, "-d", "-o", tar, archive);
+        Assert.Equal("Brotli TAR\n", Run("tar", "-xOf", tar, "docs/note.txt"));
+    }
+
+    private sealed class BrotliToolInteropFactAttribute : FactAttribute {
+        public BrotliToolInteropFactAttribute() {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OFFICEIMO_BROTLI_TOOL")))
+                Skip = "Set OFFICEIMO_BROTLI_TOOL to the path to the Brotli CLI.";
         }
     }
 
