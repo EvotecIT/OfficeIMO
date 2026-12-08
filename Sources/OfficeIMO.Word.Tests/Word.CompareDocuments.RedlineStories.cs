@@ -425,6 +425,56 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineKeepsAContentControlInAHeaderAddedForAnInheritedTargetHeader() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_control_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Header A");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Header B");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_control_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Header A");
+                document.AddSection().AddParagraph("Second section body");
+                document.Save();
+            }
+
+            using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
+                MainDocumentPart main = target.MainDocumentPart!;
+                foreach (SectionProperties section in main.Document!.Body!.Descendants<SectionProperties>().Skip(1)) {
+                    foreach (HeaderReference reference in section.Elements<HeaderReference>().ToList()) reference.Remove();
+                }
+
+                Header header = main.HeaderParts.Single().Header!;
+                Paragraph paragraph = header.Elements<Paragraph>().Single(item => item.InnerText == "Header A");
+                var control = new SdtBlock(new SdtProperties(new Tag { Val = "classification" }), new SdtContentBlock());
+                header.InsertBefore(control, paragraph);
+                paragraph.Remove();
+                control.SdtContentBlock!.Append(paragraph);
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_control_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal(new[] { "Header B" }, SectionStoryText<HeaderReference>(rejected, 1, HeaderFooterValues.Default));
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                SdtBlock control = Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<SdtBlock>());
+                Assert.Equal("classification", control.SdtProperties!.GetFirstChild<Tag>()!.Val!.Value);
+                Assert.Equal("Header A", control.SdtContentBlock!.InnerText);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();

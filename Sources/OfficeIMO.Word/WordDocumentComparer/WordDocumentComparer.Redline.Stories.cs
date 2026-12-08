@@ -346,12 +346,37 @@ namespace OfficeIMO.Word {
 
                         TrackTableRows(copied, "del");
                         RemoveEmptyWordColorAttributes(copied);
-                    } else if (child.Is(W, "sdt")) {
-                        AppendDeletedStoryContent(container, child.Child(W, "sdtContent"));
-                    } else if (child.Is(W, "customXml")) {
-                        AppendDeletedStoryContent(container, child);
+                    } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
+                        OfficeXmlNode content = AppendStoryWrapper(container, child, deleted: true);
+                        AppendDeletedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child);
                     }
                 }
+            }
+
+            /// <summary>
+            /// Appends a copy of a block-level content control or custom XML element without its content, so the copied
+            /// content keeps its wrapper and properties; returns the node the content goes in. A deleted copy leaves out
+            /// the control's id and, unless the target has its custom XML, its data binding, as other deleted copies do.
+            /// </summary>
+            private OfficeXmlNode AppendStoryWrapper(OfficeXmlNode container, OfficeXmlNode wrapper, bool deleted) {
+                OfficeXmlNode copy = InsertRedlineCopy(container, wrapper.Clone(preserveMarkup: true));
+                bool control = copy.Is(W, "sdt");
+                if (control && copy.Child(W, "sdtContent").IsNone) copy.Append(copy.CreateElement(W, "sdtContent"));
+                foreach (OfficeXmlNode child in (control ? copy.Child(W, "sdtContent") : copy).Children().ToList()) {
+                    if (!control && child.Is(W, "customXmlPr")) continue;
+                    child.Remove();
+                }
+
+                if (deleted && control) {
+                    foreach (OfficeXmlNode property in copy.Child(W, "sdtPr").Children().ToList()) {
+                        if (property.NamespaceId == W && DeletedCopyDroppedControlProperties.Contains(property.LocalName) &&
+                            !(property.LocalName == "dataBinding" && HasBindingStore(_target.Main, property))) {
+                            property.Remove();
+                        }
+                    }
+                }
+
+                return control ? copy.Child(W, "sdtContent") : copy;
             }
 
             /// <summary>
@@ -388,10 +413,10 @@ namespace OfficeIMO.Word {
                         WrapUntrackedRuns(table, "ins", _options, _options.RevisionDate ?? DateTime.Now);
                         TrackTableRows(table, "ins");
                         RemoveEmptyWordColorAttributes(table);
-                    } else if (child.Is(W, "sdt")) {
-                        AppendInsertedStoryContent(container, child.Child(W, "sdtContent"), originalPart, part);
-                    } else if (child.Is(W, "customXml")) {
-                        AppendInsertedStoryContent(container, child, originalPart, part);
+                    } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
+                        OfficeXmlNode content = AppendStoryWrapper(container, child, deleted: false);
+                        CopyStoryRelationships(content.Is(W, "sdtContent") ? content.Parent : content, originalPart, part);
+                        AppendInsertedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child, originalPart, part);
                     }
                 }
             }
