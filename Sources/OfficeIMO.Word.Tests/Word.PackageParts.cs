@@ -42,16 +42,18 @@ public sealed class WordPackagePartsTests {
     [Fact]
     public void ReplacingSettingsIsWhatTheDocumentReadsAndSaves() {
         using var document = WordDocument.Create();
-        document.AddParagraph("Body");
+        WordParagraph body = document.AddParagraph("Body");
         Assert.False(document.TrackChanges);
         WordPackagePart settings = document.PackageParts.Single(p => p.ContentType.EndsWith(".settings+xml", StringComparison.Ordinal));
 
         settings.ReplaceXml("<?xml version=\"1.0\" encoding=\"utf-16\"?><w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trackRevisions/></w:settings>");
 
         Assert.True(document.TrackChanges);
+        body.Text = "Edited";
         byte[] saved = document.ToBytes();
         using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
         Assert.NotNull(package.MainDocumentPart!.DocumentSettingsPart!.Settings.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TrackRevisions>());
+        Assert.NotEmpty(package.MainDocumentPart.Document!.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.InsertedRun>());
     }
 
     [Fact]

@@ -21,6 +21,7 @@ namespace OfficeIMO.Word {
             _compatibilitySettings = null;
             _styles = null;
             _theme = null;
+            ResetRevisionRecording();
         }
     }
 }
