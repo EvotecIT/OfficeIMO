@@ -231,6 +231,10 @@ internal static partial class OfficePackageSignatureService {
                         "An embedded RFC 3161 timestamp token is not valid base64: " + exception.Message));
                     return OfficePackageSignatureValidationState.Failed;
                 }
+                // Base64 length only bounds the decoded size to a multiple of three bytes; check the exact length.
+                if (encoded.LongLength > options.MaxTimestampBytes) {
+                    throw new InvalidDataException("An embedded RFC 3161 timestamp token exceeds the " + options.MaxTimestampBytes + " byte limit.");
+                }
                 budget.ReserveBytes(encoded.LongLength);
                 byte[] timestampedData;
                 try {
@@ -239,10 +243,20 @@ internal static partial class OfficePackageSignatureService {
                     findings.Add(new SecurityFinding(SecurityFindingSeverity.Warning, "OpcTimestampCanonicalizationUnsupported", exception.Message));
                     unsupported = true;
                     continue;
+                } catch (FormatException exception) {
+                    findings.Add(new SecurityFinding(SecurityFindingSeverity.Error, "OpcTimestampMalformed", exception.Message));
+                    return OfficePackageSignatureValidationState.Failed;
                 }
-                Rfc3161TimestampVerificationResult result = provider.VerifyTimestamp(
-                    encoded, timestampedData, options.TimestampCertificateValidation,
-                    options.MaxTimestampBytes, options.Inspection.MaxCertificates);
+                Rfc3161TimestampVerificationResult result;
+                try {
+                    result = provider.VerifyTimestamp(
+                        encoded, timestampedData, options.TimestampCertificateValidation,
+                        options.MaxTimestampBytes, options.Inspection.MaxCertificates);
+                } catch (NotSupportedException exception) {
+                    findings.Add(new SecurityFinding(SecurityFindingSeverity.Warning, "OpcTimestampVerificationUnsupported", exception.Message));
+                    unsupported = true;
+                    continue;
+                }
                 results.Add(result);
                 findings.AddRange(result.Findings);
             }
@@ -291,7 +305,13 @@ internal static partial class OfficePackageSignatureService {
         XmlElement? canonicalizationMethod = timestampProperty?.ChildNodes.OfType<XmlElement>().FirstOrDefault(element =>
             element.LocalName.Equals("CanonicalizationMethod", StringComparison.Ordinal) &&
             element.NamespaceURI == XmlDigitalSignatureAlgorithms.Namespace);
-        string algorithm = canonicalizationMethod?.GetAttribute("Algorithm") ?? XmlDigitalSignatureAlgorithms.CanonicalXml;
+        string algorithm = XmlDigitalSignatureAlgorithms.CanonicalXml;
+        if (canonicalizationMethod != null) {
+            algorithm = canonicalizationMethod.GetAttribute("Algorithm");
+            if (string.IsNullOrWhiteSpace(algorithm)) {
+                throw new FormatException("A timestamp CanonicalizationMethod has no Algorithm.");
+            }
+        }
         string? inclusiveNamespacesPrefixList = canonicalizationMethod?.ChildNodes.OfType<XmlElement>().FirstOrDefault(element =>
                 element.LocalName.Equals("InclusiveNamespaces", StringComparison.Ordinal) &&
                 element.NamespaceURI == XmlDigitalSignatureAlgorithms.ExclusiveCanonicalXml)?

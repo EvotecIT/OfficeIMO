@@ -979,18 +979,22 @@ internal static partial class PdfWriter {
                     contentStr += WrapArtifactContent(ReplaceInlineImageDrawTokens(footerText, page.Images), markInfo, "/Type /Pagination /Subtype /Footer");
                 }
                 contentStr += foregroundImages.ToString();
+                string? overlayContent = page.OverlayContent is { } overlayHandle
+                    ? ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(overlayHandle), page.Images),
+                        page.EffectGroups, page.EffectGroups.Count)
+                    : null;
                 if (page.ContentTransform is { } contentTransform) {
                     // The page's own content is scaled into place; the overlay is drawn at paper size over it.
-                    var scaled = new StringBuilder(contentStr.Length + 64 + (page.OverlayContent?.Length ?? 0));
+                    var scaled = new StringBuilder(contentStr.Length + 64 + (overlayContent?.Length ?? 0));
                     ContentStreamBuilder.AppendGraphicsSave(scaled);
                     ContentStreamBuilder.AppendGraphicsTransform(scaled, contentTransform);
                     scaled.Append(contentStr);
                     if (contentStr.Length > 0 && contentStr[contentStr.Length - 1] != '\n') scaled.Append('\n');
                     ContentStreamBuilder.AppendGraphicsRestore(scaled);
-                    if (page.OverlayContent != null) scaled.Append(ReplaceInlineImageDrawTokens(page.OverlayContent, page.Images));
+                    if (overlayContent != null) scaled.Append(overlayContent);
                     contentStr = scaled.ToString();
-                } else if (page.OverlayContent != null) {
-                    contentStr += ReplaceInlineImageDrawTokens(page.OverlayContent, page.Images);
+                } else if (overlayContent != null) {
+                    contentStr += overlayContent;
                 }
                 if (flattenVisualAnnotations) {
                     contentStr += BuildFlattenedVisualAnnotationContent(

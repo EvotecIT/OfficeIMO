@@ -3,6 +3,7 @@ using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Epub;
 using OfficeIMO.OpenDocument;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Security.Tests;
 
@@ -72,6 +73,61 @@ public sealed class OfficeXmlPackageSignatureIntegrationTests {
         format == OfficeXmlPackageSignatureFormat.OpenDocument
             ? OdfDocument.ValidateSignatures(path, OfficeSecurityProvider.Default, options)
             : EpubDocument.ValidateSignatures(path, OfficeSecurityProvider.Default, options);
+
+    [Theory]
+    [InlineData(OfficeXmlPackageSignatureFormat.OpenDocument)]
+    [InlineData(OfficeXmlPackageSignatureFormat.Epub)]
+    public void XmlPackageSigningReturnsProviderFailuresInTheResult(OfficeXmlPackageSignatureFormat format) {
+        string extension = format == OfficeXmlPackageSignatureFormat.OpenDocument ? "odt" : "epub";
+        string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-{Guid.NewGuid():N}.{extension}");
+        try {
+            if (format == OfficeXmlPackageSignatureFormat.OpenDocument) OdtDocument.Create().Save(path);
+            else CreateMinimalEpub(path);
+            byte[] original = File.ReadAllBytes(path);
+            using X509Certificate2 certificate = CreateCertificate();
+            var provider = new FailingSecurityProvider {
+                CreateXmlSignatureFailure = new InvalidOperationException("The key store is unavailable.")
+            };
+
+            OfficeXmlPackageSigningResult signed = format == OfficeXmlPackageSignatureFormat.OpenDocument
+                ? OdfDocument.SignPackage(path, provider, certificate, TrustlessOptions())
+                : EpubDocument.SignPackage(path, provider, certificate, TrustlessOptions());
+
+            Assert.False(signed.Succeeded);
+            Assert.Contains(signed.Findings, finding => finding.Contains("The key store is unavailable.", StringComparison.Ordinal));
+            Assert.Equal(original, File.ReadAllBytes(path));
+        } finally {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+#if NET
+    [Fact]
+    public void XmlPackageSigningReportsAnUnreadablePackageInsteadOfCallingItMissing() {
+        if (OperatingSystem.IsWindows()) return;
+        string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-{Guid.NewGuid():N}.epub");
+        try {
+            CreateMinimalEpub(path);
+            File.SetUnixFileMode(path, UnixFileMode.None);
+            try {
+                using (File.OpenRead(path)) { }
+                return; // Running as root: permissions don't stop the read.
+            } catch (UnauthorizedAccessException) {
+            }
+            using X509Certificate2 certificate = CreateCertificate();
+
+            OfficeXmlPackageSigningResult signed = EpubDocument.SignPackage(path, OfficeSecurityProvider.Default, certificate, TrustlessOptions());
+
+            Assert.False(signed.Succeeded);
+            Assert.Contains(signed.Findings, finding => finding.Contains("could not be opened", StringComparison.Ordinal));
+        } finally {
+            if (File.Exists(path)) {
+                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                File.Delete(path);
+            }
+        }
+    }
+#endif
 
     private static OfficeXmlPackageSignatureOptions TrustlessOptions() => new() { ValidateCertificateTrust = false };
 

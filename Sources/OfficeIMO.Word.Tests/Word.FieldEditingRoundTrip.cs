@@ -22,6 +22,37 @@ public partial class Word {
     }
 
     [Fact]
+    public void FieldParagraphFormattingFollowsTheFieldIntoAHeader() {
+        using var document = WordDocument.Create();
+        var paragraph = new WordParagraph(document, newRun: false);
+        paragraph.AddField(WordFieldType.Page);
+        paragraph.Bold = true;
+        document.Sections[0].PageSetup.Header.AddParagraph("Header anchor").AddParagraph(paragraph);
+
+        Assert.True(paragraph.Bold);
+        paragraph.Italic = true;
+
+        using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+        Paragraph saved = package.MainDocumentPart!.HeaderParts.SelectMany(part => part.Header!.Elements<Paragraph>())
+            .Single(item => item.Elements<SimpleField>().Any());
+        Assert.Empty(saved.Elements<Run>());
+        RunProperties? properties = Assert.Single(Assert.Single(saved.Elements<SimpleField>()).Elements<Run>()).RunProperties;
+        Assert.NotNull(properties?.Bold);
+        Assert.NotNull(properties?.Italic);
+    }
+
+    [Fact]
+    public void FieldParagraphFormattingReadsBackAfterTheDocumentIsDisposed() {
+        var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        paragraph.AddField(WordFieldType.Page);
+        paragraph.Bold = true;
+        document.Dispose();
+
+        Assert.True(paragraph.Bold);
+    }
+
+    [Fact]
     public void ReplacingRunTextRemovesTextControlsAndKeepsThePageBreakPosition() {
         using var fixture = WordDocument.Create();
         AddFieldTestParagraph(fixture, new Run(new Text("A"), new CarriageReturn(), new NoBreakHyphen(),

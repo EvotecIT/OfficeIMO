@@ -39,6 +39,12 @@ public sealed class OfficePackageSignatureInspectionOptions {
     /// <summary>Whether supported OPC reference digests are verified. Defaults to true.</summary>
     public bool VerifyDigests { get; set; } = true;
 
+    /// <summary>
+    /// When set, signature discovery still covers every part, but only this signature part is read and checked.
+    /// Signing readback uses it so existing signatures can't use up the budget the created signature needs.
+    /// </summary>
+    internal string? OnlySignaturePartUri { get; set; }
+
     internal void Validate() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPackageBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPackageParts);
@@ -263,7 +269,10 @@ public sealed class OfficePackageSignaturePartValidationResult {
     public bool RevocationRequired { get; }
     /// <summary>Provider and policy findings.</summary>
     public IReadOnlyList<SecurityFinding> Findings { get; }
-    /// <summary>Whether this signature satisfies package digests, signature math, trust policy, and any embedded timestamp.</summary>
+    /// <summary>
+    /// Whether this signature satisfies package digests, signature math, trust policy, and any embedded timestamp.
+    /// An embedded timestamp that was checked must pass; one that could not be verified (<see cref="OfficePackageSignatureValidationState.Unsupported"/>) fails policy.
+    /// </summary>
     public bool IsValidUnderPolicy =>
         SignaturePart.IsReachableFromOrigin && !SignaturePart.HasParseError && SignaturePart.SignedReferences.Count > 0 &&
         SignaturePart.SignedReferences.All(reference => reference.IsPackagePartReference &&
@@ -274,7 +283,9 @@ public sealed class OfficePackageSignaturePartValidationResult {
             (!CertificateTrustRequired && CertificateChainStatus == OfficePackageSignatureValidationState.NotChecked)) &&
         (RevocationStatus == OfficePackageSignatureValidationState.Passed ||
             (!RevocationRequired && RevocationStatus != OfficePackageSignatureValidationState.Failed)) &&
-        TimestampStatus != OfficePackageSignatureValidationState.Failed;
+        TimestampStatus is OfficePackageSignatureValidationState.Passed
+            or OfficePackageSignatureValidationState.NotPresent
+            or OfficePackageSignatureValidationState.NotChecked;
 }
 
 /// <summary>Combined structural and provider-backed OPC signature validation report.</summary>

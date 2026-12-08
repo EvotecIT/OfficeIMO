@@ -1,1 +1,5 @@
 #nullable enable
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
