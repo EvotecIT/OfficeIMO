@@ -85,9 +85,16 @@ public static partial class WordPdfConverterExtensions {
         WordParagraph neighbor = paragraph._document.ParagraphView(neighborSource);
         if (HasNativePageBreakBefore(neighbor) || WordDocumentTraversal.GetListInfo(neighbor) != null) return false;
         NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(neighbor);
-        return NativeParagraphBordersMatch(borders.Top, other.Top) && NativeParagraphBordersMatch(borders.Right, other.Right) &&
-            NativeParagraphBordersMatch(borders.Bottom, other.Bottom) && NativeParagraphBordersMatch(borders.Left, other.Left) &&
-            !HasNativeBorder(other.Left.Style) && !HasNativeBorder(other.Right.Style);
+        if (!NativeParagraphBordersMatch(borders.Top, other.Top) || !NativeParagraphBordersMatch(borders.Right, other.Right) ||
+            !NativeParagraphBordersMatch(borders.Bottom, other.Bottom) || !NativeParagraphBordersMatch(borders.Left, other.Left) ||
+            HasNativeBorder(other.Left.Style) || HasNativeBorder(other.Right.Style)) return false;
+        // Paragraphs with different indents have different border extents, so each keeps its own rule.
+        NativeParagraphStyleDefaults currentDefaults = GetNativeParagraphStyleDefaults(paragraph);
+        NativeParagraphStyleDefaults neighborDefaults = GetNativeParagraphStyleDefaults(neighbor);
+        return ResolveNativeParagraphBorderGroupLeft(paragraph, currentDefaults) ==
+                ResolveNativeParagraphBorderGroupLeft(neighbor, neighborDefaults) &&
+            (paragraph.IndentationAfter?.ToPoints() ?? currentDefaults.RightIndent ?? 0D) ==
+                (neighbor.IndentationAfter?.ToPoints() ?? neighborDefaults.RightIndent ?? 0D);
     }
 
     private static bool HasNativeParagraphBorderFlowBreak(WordParagraph paragraph) =>
