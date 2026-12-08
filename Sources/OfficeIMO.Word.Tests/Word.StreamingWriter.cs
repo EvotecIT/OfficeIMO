@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using DocumentFormat.OpenXml.Packaging;
@@ -111,9 +110,8 @@ public partial class Word {
     [Trait("Category", "MicrosoftOfficeInteroperability")]
     public void StreamingWriterOpensInDesktopWordWithoutRepair() {
         Assert.True(IsWindowsPlatform(), "Desktop Word qualification requires Windows.");
-        foreach (Process running in Process.GetProcessesByName("WINWORD")) {
-            using (running) Assert.Fail("Close Word before running the standalone qualification.");
-        }
+        // An earlier COM test's Word can still be shutting down; never attach to a Word someone else opened.
+        WaitForDesktopWordToBeIdle();
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Word-Stream-" + Guid.NewGuid().ToString("N") + ".docx");
         try {
             using (var writer = WordDocument.CreateWriter(path)) WriteStreamingFixture(writer);

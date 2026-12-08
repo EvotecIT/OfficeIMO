@@ -6,7 +6,7 @@
       "command": "dotnet",
       "args": [
         "dnx",
-        "OfficeIMO.Tool@3.6.2",
+        "OfficeIMO.Tool@4.0.0",
         "mcp",
         "serve",
         "--stdio",
