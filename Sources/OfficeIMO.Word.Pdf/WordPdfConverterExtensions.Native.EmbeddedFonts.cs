@@ -10,15 +10,10 @@ namespace OfficeIMO.Word.Pdf {
             foreach (WordEmbeddedFontFamily embedded in document.EmbeddedFontFamilies()) {
                 if (pdfOptions.HasNamedFontFamily(embedded.FamilyName)) continue;
                 if (PdfCore.PdfEmbeddedFontFamily.TryFromSystem(embedded.FamilyName, out _)) continue;
-                byte[]? regular = embedded.Regular ?? embedded.Bold ?? embedded.Italic ?? embedded.BoldItalic;
-                if (regular == null) continue;
-                try {
-                    var family = new PdfCore.PdfEmbeddedFontFamily(embedded.FamilyName, regular,
-                        embedded.Bold, embedded.Italic, embedded.BoldItalic);
-                    if (!pdfOptions.TryRegisterNamedFontFamily(family)) return;
-                } catch (Exception exception) when (exception is ArgumentException or InvalidDataException or NotSupportedException or FormatException) {
-                    // A damaged or unsupported program leaves the family to the installed-font lookup.
-                }
+                // Faces the PDF engine cannot read are left out; a family with none stays on the substitution path.
+                if (!PdfCore.PdfEmbeddedFontFamily.TryFromReadableFaces(embedded.FamilyName, embedded.Regular,
+                        embedded.Bold, embedded.Italic, embedded.BoldItalic, out PdfCore.PdfEmbeddedFontFamily? family)) continue;
+                if (!pdfOptions.TryRegisterNamedFontFamily(family!)) return;
             }
         }
     }

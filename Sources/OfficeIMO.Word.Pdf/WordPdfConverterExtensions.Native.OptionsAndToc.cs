@@ -55,6 +55,9 @@ namespace OfficeIMO.Word.Pdf {
             bool allowSystemFontEmbedding = options?.ResourcePolicy.AllowSystemFontEmbedding == true;
             bool allowDocumentFontEmbedding = allowSystemFontEmbedding &&
                                               options?.ResourcePolicy.AllowDocumentFontEmbedding == true;
+            // Embedded families are registered before the default font is chosen, so an embedded default family wins over
+            // a substitute while caller-registered and installed families keep precedence.
+            if (allowDocumentFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions);
             bool appliedNativeDefaultFont = false;
             if (!hasConfiguredPdfOptions || !string.IsNullOrWhiteSpace(options?.FontFamily)) {
                 appliedNativeDefaultFont = ApplyNativeDefaultFont(
@@ -311,7 +314,6 @@ namespace OfficeIMO.Word.Pdf {
         private static HashSet<PdfCore.PdfStandardFont> RegisterNativeDocumentFonts(WordDocument document, PdfCore.PdfCreateOptions pdfOptions, bool preserveConfiguredFontSlots, bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {
             var registeredFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             HashSet<PdfCore.PdfStandardFont> registeredFontSlots = pdfOptions.CreateRegisteredFontFamilySlots(preserveConfiguredFontSlots);
-            if (allowSystemFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions);
             if (!nativeFontMap.UsePdfDefaultForDocumentDefaultFont) {
                 NativeDocumentDefaults defaults = GetNativeDocumentDefaults(document);
                 RegisterNativeFontCandidates(EnumerateNativeFontFamilies(defaults.FontFamily, defaults.FontFamilies),

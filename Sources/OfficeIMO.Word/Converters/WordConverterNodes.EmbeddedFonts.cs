@@ -13,6 +13,10 @@ internal sealed record WordEmbeddedFontFamily(string FamilyName, byte[]? Regular
 
 internal static partial class WordConverterNodes {
     private const int MaximumEmbeddedFontBytes = 64 * 1024 * 1024;
+    // The PDF writer registers at most this many named families.
+    private const int MaximumEmbeddedFontFamilies = 64;
+    // Font table entries can point many families at one large part, so the faces kept in total are bounded too.
+    private const long MaximumRetainedEmbeddedFontBytes = 2L * MaximumEmbeddedFontBytes;
 
     /// <summary>
     /// The font families embedded in the document's font table (<c>w:embedRegular</c>, <c>w:embedBold</c>,
@@ -21,7 +25,9 @@ internal static partial class WordConverterNodes {
     /// <remarks>
     /// An obfuscated font has its first 32 bytes XORed with the bytes of its <c>w:fontKey</c> GUID, taken in reverse order
     /// of the GUID's hexadecimal digits. Faces that cannot be read or do not start with a TrueType or OpenType signature
-    /// are skipped.
+    /// are skipped. Entries that refer to the same part with the same key share one restored program. Collection stops
+    /// at <see cref="MaximumEmbeddedFontFamilies"/> families, and a face that would take the retained programs past
+    /// <see cref="MaximumRetainedEmbeddedFontBytes"/> is skipped.
     /// </remarks>
     internal static IReadOnlyList<WordEmbeddedFontFamily> EmbeddedFontFamilies(this WordDocument? document) {
         if (OwnedModelOf(document) == null) return Array.Empty<WordEmbeddedFontFamily>();
@@ -29,21 +35,44 @@ internal static partial class WordConverterNodes {
         OfficeXmlNode root = fontTable?.RootNamed(WordXml.W, "fonts") ?? default;
         if (fontTable == null || root.IsNone) return Array.Empty<WordEmbeddedFontFamily>();
         var families = new List<WordEmbeddedFontFamily>();
+        var faces = new EmbeddedFaceReader(fontTable);
         foreach (OfficeXmlNode font in root.WElements("font")) {
+            if (families.Count >= MaximumEmbeddedFontFamilies) break;
             string? name = font.WAttr("name");
             if (string.IsNullOrWhiteSpace(name)) continue;
-            byte[]? regular = ReadEmbeddedFace(fontTable, font.WChild("embedRegular"));
-            byte[]? bold = ReadEmbeddedFace(fontTable, font.WChild("embedBold"));
-            byte[]? italic = ReadEmbeddedFace(fontTable, font.WChild("embedItalic"));
-            byte[]? boldItalic = ReadEmbeddedFace(fontTable, font.WChild("embedBoldItalic"));
+            byte[]? regular = faces.Read(font.WChild("embedRegular"));
+            byte[]? bold = faces.Read(font.WChild("embedBold"));
+            byte[]? italic = faces.Read(font.WChild("embedItalic"));
+            byte[]? boldItalic = faces.Read(font.WChild("embedBoldItalic"));
             if (regular == null && bold == null && italic == null && boldItalic == null) continue;
             families.Add(new WordEmbeddedFontFamily(name!.Trim(), regular, bold, italic, boldItalic));
         }
         return families;
     }
 
-    private static byte[]? ReadEmbeddedFace(WordPartView fontTable, OfficeXmlNode embed) {
-        if (embed.IsNone || embed.Attribute(WordXml.R, "id") is not string id || fontTable.GetPartById(id) is not { } part) return null;
+    private sealed class EmbeddedFaceReader {
+        private readonly WordPartView _fontTable;
+        private readonly Dictionary<string, byte[]?> _faces = new(StringComparer.Ordinal);
+        private long _retainedBytes;
+
+        internal EmbeddedFaceReader(WordPartView fontTable) => _fontTable = fontTable;
+
+        internal byte[]? Read(OfficeXmlNode embed) {
+            if (embed.IsNone || embed.Attribute(WordXml.R, "id") is not string id || _fontTable.GetPartById(id) is not { } part) return null;
+            string? fontKey = embed.WAttr("fontKey");
+            string cacheKey = part.PartName + "|" + (fontKey?.Trim().ToUpperInvariant() ?? string.Empty);
+            if (_faces.TryGetValue(cacheKey, out byte[]? cached)) return cached;
+            byte[]? face = ReadEmbeddedFace(part, fontKey);
+            if (face != null) {
+                if (_retainedBytes + face.Length > MaximumRetainedEmbeddedFontBytes) face = null;
+                else _retainedBytes += face.Length;
+            }
+            _faces[cacheKey] = face;
+            return face;
+        }
+    }
+
+    private static byte[]? ReadEmbeddedFace(WordPartView part, string? fontKey) {
         byte[] bytes;
         try {
             bytes = (byte[])part.ReadBytes().Clone();
@@ -51,8 +80,8 @@ internal static partial class WordConverterNodes {
             return null;
         }
         if (bytes.Length < 32 || bytes.Length > MaximumEmbeddedFontBytes) return null;
-        if (embed.WAttr("fontKey") is string fontKey && !string.IsNullOrWhiteSpace(fontKey)) {
-            if (!TryReadFontKey(fontKey, out byte[] key)) return null;
+        if (!string.IsNullOrWhiteSpace(fontKey)) {
+            if (!TryReadFontKey(fontKey!, out byte[] key)) return null;
             for (int index = 0; index < 32; index++) bytes[index] ^= key[index % 16];
         }
         return HasFontSignature(bytes) ? bytes : null;
