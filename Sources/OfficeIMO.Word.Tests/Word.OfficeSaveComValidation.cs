@@ -20,6 +20,7 @@ namespace OfficeIMO.Tests {
         private const string OfficeSaveRepair = "repair";
         private const string OfficeSaveFail = "fail";
         private static readonly TimeSpan OfficeSaveComFileTimeout = TimeSpan.FromSeconds(90);
+        private static readonly TimeSpan OfficeSaveComWorkerExitTimeout = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan OfficeIdleWaitLimit = TimeSpan.FromMinutes(15);
         private static readonly TimeSpan OfficeIdlePollInterval = TimeSpan.FromSeconds(20);
 
@@ -38,6 +39,8 @@ namespace OfficeIMO.Tests {
             public bool WordSaved { get; set; }
             public bool OfficeImoReloaded { get; set; }
             public string WordContent { get; set; } = string.Empty;
+            /// <summary>The Word automation thread was still running after the timeout, so no further document may open.</summary>
+            public bool WorkerStillRunning { get; set; }
         }
 
 #if NET5_0_OR_GREATER
@@ -59,8 +62,21 @@ namespace OfficeIMO.Tests {
             // The control proves that this machine's Word reports a repair through the detection below.
             OfficeSaveComResult control = ValidateDocumentInDesktopWord("control-dangling-relationship", "calibration (expected repair)", controlPath, string.Empty);
             var results = new List<OfficeSaveComResult>();
+            string? stoppedAfter = control.WorkerStillRunning ? control.Name : null;
             foreach ((string name, string area, string path, string expected) in corpus) {
-                results.Add(ValidateDocumentInDesktopWord(name, area, path, expected));
+                if (stoppedAfter != null) {
+                    // A Word automation thread that could not be stopped may still drive Word; opening more documents
+                    // could mix their results.
+                    results.Add(new OfficeSaveComResult(name, area, path) {
+                        Status = OfficeSaveFail,
+                        Detail = "Not opened: Word automation for " + stoppedAfter + " could not be stopped."
+                    });
+                    continue;
+                }
+
+                OfficeSaveComResult result = ValidateDocumentInDesktopWord(name, area, path, expected);
+                results.Add(result);
+                if (result.WorkerStillRunning) stoppedAfter = name;
             }
 
             WriteOfficeSaveSummary(outputDirectory, results, control);
@@ -523,9 +539,17 @@ namespace OfficeIMO.Tests {
                     Detail = "Word did not finish within " + OfficeSaveComFileTimeout.TotalSeconds +
                         " seconds; a modal repair or error prompt is the usual cause."
                 };
+                StopOwnedWordProcess(Volatile.Read(ref ownedProcessId));
+                // The process ID is still unknown when activation itself hangs, so the worker may outlive the stop.
+                if (!worker.Join(OfficeSaveComWorkerExitTimeout)) {
+                    outcome.WorkerStillRunning = true;
+                    outcome.Detail += " The Word automation thread was still running " + OfficeSaveComWorkerExitTimeout.TotalSeconds +
+                        " seconds later, so validation stopped here.";
+                    return outcome;
+                }
+            } else {
+                StopOwnedWordProcess(Volatile.Read(ref ownedProcessId));
             }
-
-            StopOwnedWordProcess(Volatile.Read(ref ownedProcessId));
 
             if (outcome.Status == OfficeSavePass) {
                 try {
