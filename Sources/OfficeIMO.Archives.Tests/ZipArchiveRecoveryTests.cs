@@ -97,4 +97,19 @@ public sealed class ZipArchiveRecoveryTests {
         Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             ZipArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), new ArchiveExtractionOptions { MaxEntryCount = 2 }));
     }
+
+    [Fact]
+    public void UnsafePathsAreSkippedAndTheRestIsRecovered() {
+        byte[] zip = Archive(descriptors: false);
+        int third = LocalHeader(zip, "third.txt");
+        "../ab.txt"u8.CopyTo(zip.AsSpan(third + 30)); // same length as "third.txt", so the member still parses
+
+        var (report, files, inspection) = Recover(zip);
+        using (inspection) {
+            Assert.Equal(new[] { "docs", "docs/first.txt", "docs/second.txt" }, report.Members.Select(member => member.Path));
+            Assert.Equal(third, report.SkippedRanges[0].Offset);
+            Assert.Contains("unsafe", report.SkippedRanges[0].Reason, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(2, files.Count);
+        }
+    }
 }

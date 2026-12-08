@@ -311,6 +311,8 @@ public sealed class ArchiveToolInteropTests {
         var start = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
             StandardOutputEncoding = Encoding.UTF8 };
         foreach (string argument in arguments) start.ArgumentList.Add(argument);
+        // Tools such as bsdtar print non-ASCII names as octal escapes unless the locale is UTF-8.
+        start.Environment["LC_ALL"] = "en_US.UTF-8";
         using Process process = Process.Start(start)!;
         string output = process.StandardOutput.ReadToEnd();
         string error = process.StandardError.ReadToEnd();

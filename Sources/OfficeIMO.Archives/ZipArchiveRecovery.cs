@@ -105,7 +105,8 @@ public static class ZipArchiveRecovery {
                     try {
                         if (member.IsDirectory) writer.AddDirectory(member.Path, member.Time);
                         else writer.AddFile(member.Path, member.Content!, member.Time);
-                    } catch (ArgumentException error) {
+                    } catch (Exception error) when (error is ArgumentException or InvalidDataException) {
+                        // The writer refuses unsafe, nonportable and colliding paths before writing the member.
                         reason = error.Message;
                         member = null;
                     }
