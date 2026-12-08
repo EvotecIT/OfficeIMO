@@ -15,7 +15,7 @@ public sealed class RtfSeparatedTableTests {
 \trowd\cellx2000\pard\intbl Outer second\cell\row
 \pard After planets\par}";
 
-        RtfDocument document = RtfDocument.ParseResult(rtf).Document;
+        RtfDocument document = RtfDocument.Parse(rtf).Document;
 
         Assert.Equal(hasParagraph ? 4 : 3, document.Blocks.Count);
         AssertRows(Assert.IsType<RtfTable>(document.Blocks[0]), "Inner first", "Inner second");
@@ -23,7 +23,7 @@ public sealed class RtfSeparatedTableTests {
         if (hasParagraph) Assert.Equal("Between planets", Assert.IsType<RtfParagraph>(document.Blocks[1]).ToPlainText());
         AssertRows(Assert.IsType<RtfTable>(document.Blocks[secondTable]), "Outer first", "Outer second");
         Assert.Equal("After planets", Assert.IsType<RtfParagraph>(document.Blocks[secondTable + 1]).ToPlainText());
-        RtfDocument reopened = RtfDocument.ParseResult(document.ToRtf()).Document;
+        RtfDocument reopened = RtfDocument.Parse(document.ToRtf().Value).Document;
         Assert.Equal(2, reopened.Blocks.OfType<RtfTable>().Count());
         if (hasParagraph) Assert.Equal("Between planets", Assert.IsType<RtfParagraph>(reopened.Blocks[1]).ToPlainText());
     }
@@ -35,7 +35,7 @@ public sealed class RtfSeparatedTableTests {
         document.AddTable(0, 1);
         document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Second");
 
-        RtfDocument reopened = RtfDocument.ParseResult(document.ToRtf()).Document;
+        RtfDocument reopened = RtfDocument.Parse(document.ToRtf().Value).Document;
 
         Assert.Collection(reopened.Blocks,
             block => AssertRows(Assert.IsType<RtfTable>(block), "First"),

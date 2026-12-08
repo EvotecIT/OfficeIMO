@@ -66,7 +66,7 @@ using OfficeIMO.Latex;
 using OfficeIMO.Latex.Markdown;
 using OfficeIMO.Latex.Pdf;
 
-LatexDocument article = LatexDocument.Load("article.tex");
+LatexDocument article = LatexDocument.Load("article.tex").Document;
 article.Headings[0].Title = "Updated section";
 File.WriteAllText("article-edited.tex", article.ToLatex());
 

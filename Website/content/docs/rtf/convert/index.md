@@ -179,7 +179,7 @@ using (WordDocument word = WordDocument.Load("letter.docx")) {
 
 MarkdownDocument markdown = MarkdownDocument.Parse("# Notes\n\n- First\n- Second\n");
 RtfDocument fromMarkdown = markdown.ToRtf();
-File.WriteAllText("notes.rtf", fromMarkdown.ToRtf());
+File.WriteAllText("notes.rtf", fromMarkdown.ToRtf().Value);
 ```
 
 PDF import (`pdf.ToRtf(...)` from `OfficeIMO.Rtf.Pdf`) recovers metadata, headings, paragraphs and list items as editable RTF. Tables, images and form fields are reported rather than reconstructed.

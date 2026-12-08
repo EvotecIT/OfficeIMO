@@ -297,8 +297,8 @@ public sealed class Markdown_Golden_Fixture_Tests {
         var cachedEvidenceOptions = MarkdownRendererPresets.CreateIntelligenceXTranscript();
         cachedEvidenceOptions.Chart.Enabled = true;
 
-        var legacyResult = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocumentResult(legacyToolHeadingMarkdown, legacyOptions);
-        var cachedEvidenceResult = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocumentResult(cachedEvidenceVisualMarkdown, cachedEvidenceOptions);
+        var legacyResult = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument(legacyToolHeadingMarkdown, legacyOptions);
+        var cachedEvidenceResult = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument(cachedEvidenceVisualMarkdown, cachedEvidenceOptions);
 
         var sb = new StringBuilder();
         AppendRendererParseResultSummary(sb, "legacy-tool-heading", legacyResult);
@@ -317,7 +317,7 @@ public sealed class Markdown_Golden_Fixture_Tests {
         options.ReaderOptions.DocumentTransforms.Add(new GoldenReaderAppendParagraphTransform("reader tail"));
         options.DocumentTransforms.Add(new GoldenRendererAppendParagraphTransform("renderer tail"));
 
-        var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocumentResult(
+        var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument(
             "```mermaidflowchart LR A-->B\n```",
             options);
 
@@ -333,7 +333,7 @@ public sealed class Markdown_Golden_Fixture_Tests {
         options.ReaderOptions.DocumentTransforms.Add(new MarkdownCompactHeadingBoundaryTransform());
         options.DocumentTransforms.Add(new GoldenRendererAppendParagraphTransform("renderer tail"));
 
-        var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocumentResult(
+        var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument(
             "previous shutdown was unexpected### Reason",
             options);
 

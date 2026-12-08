@@ -40,7 +40,7 @@ internal static class NativeNumbersCellEditingSmoke {
             && !(bool)tables[0].GetCell(2, 3)!.Value! && (double)tables[0].GetCell(3, 2)!.Value! == -7.5
             && (bool)tables[0].GetCell(3, 3)!.Value! && (double)tables[1].GetCell(1, 2)!.Value! == 123.75
             && (bool)tables[1].GetCell(2, 1)!.Value! && tables[2].Cells.Count == 0, "Native Numbers edited values or table membership differ.");
-        using var conversion = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var conversion = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Numbers).ToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
         Require(conversion.Report.Diagnostics.Any(item => item.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"), "XLSX padding approximation was not reported.");
         using var output = new MemoryStream(); conversion.Value.Save(output); output.Position = 0;
         using var saved = ExcelDocument.Load(output);

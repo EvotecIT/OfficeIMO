@@ -11,7 +11,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
         const string fixture = "native-exports/keynote-rotation-v16.0";
         VerifyManifest("keynote-rotation-v16.0.json");
         var source = IWorkSourceDocument.Load(Corpus(fixture + ".key"));
-        using var result = source.ToPowerPointResult();
+        using var result = source.ToPowerPoint();
         result.Report.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream();
         result.Value.Save(saved);

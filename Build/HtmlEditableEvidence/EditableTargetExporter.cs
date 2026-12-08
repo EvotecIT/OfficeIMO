@@ -84,7 +84,7 @@ internal static class EditableTargetExporter {
             case "rtf": {
                 string artifact = Path.Combine(output, documentName + ".rtf");
                 OfficeConversionReport report = source.SaveAsRtf(artifact);
-                RtfDocument loaded = RtfDocument.Load(artifact);
+                RtfDocument loaded = RtfDocument.Load(artifact).Document;
                 return new EditableExport(report, artifact, loaded.ToHtml(new RtfHtmlExportOptions {
                     EmbedImagesAsDataUri = true,
                     MaxEmbeddedImageBytes = 16 * 1024 * 1024

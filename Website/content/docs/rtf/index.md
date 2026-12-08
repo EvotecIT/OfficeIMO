@@ -38,7 +38,7 @@ document.AddParagraph().AddText("Quarterly report").Bold();
 document.AddParagraph("Prepared by OfficeIMO");
 document.AddParagraph("Revenue grew in every region.");
 
-File.WriteAllText("report.rtf", document.ToRtf());
+File.WriteAllText("report.rtf", document.ToRtf().Value);
 ```
 
 ### PowerShell
@@ -63,13 +63,13 @@ using OfficeIMO.Rtf;
 
 RtfDocument template = RtfDocument.Create();
 template.AddParagraph("Contract between Contoso Ltd. and the customer.");
-File.WriteAllText("contract.rtf", template.ToRtf());
+File.WriteAllText("contract.rtf", template.ToRtf().Value);
 
-RtfDocument document = RtfDocument.Load("contract.rtf");
+RtfDocument document = RtfDocument.Load("contract.rtf").Document;
 document.InsertParagraph(0, "Confidential");
 document.ReplaceText("Contoso Ltd.", "Contoso Europe");
 
-File.WriteAllText("contract-updated.rtf", document.ToRtf());
+File.WriteAllText("contract-updated.rtf", document.ToRtf().Value);
 ```
 
 `ReplaceBookmarkText("CustomerName", "…")` replaces the text inside a named bookmark in the same way.
@@ -85,9 +85,9 @@ using OfficeIMO.Rtf;
 
 RtfDocument source = RtfDocument.Create();
 source.AddParagraph("Status: Draft");
-File.WriteAllText("input.rtf", source.ToRtf());
+File.WriteAllText("input.rtf", source.ToRtf().Value);
 
-RtfLosslessEditor editor = RtfDocument.LoadResult("input.rtf").EditLossless();
+RtfLosslessEditor editor = RtfDocument.Load("input.rtf").EditLossless();
 editor.ReplaceText("Draft", "Final");
 editor.Info(RtfDocumentInfoField.Title, "Status report");
 editor.InsertRootParagraph(editor.RootNodeCount, "Approved by the review board.");
@@ -122,7 +122,7 @@ foreach (var diagnostic in merge.Report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 
-File.WriteAllText("annual-report.rtf", merge.Document.ToRtf());
+File.WriteAllText("annual-report.rtf", merge.Document.ToRtf().Value);
 ```
 
 ## Apply a theme
@@ -139,5 +139,5 @@ RtfDocument document = RtfDocument.Create();
 document.AddParagraph("Meeting notes");
 document.ApplyTheme(OfficeTheme.Boardroom);
 
-File.WriteAllText("notes-styled.rtf", document.ToRtf());
+File.WriteAllText("notes-styled.rtf", document.ToRtf().Value);
 ```

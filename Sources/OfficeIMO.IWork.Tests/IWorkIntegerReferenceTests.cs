@@ -18,7 +18,7 @@ public sealed partial class IWorkBoundaryTests {
                 Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
         }
         using var result = IWorkSourceDocument.Load(CorpusFixture(
-            "native-exports/" + evidence.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ToExcelResult(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            "native-exports/" + evidence.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
         IWorkTable table = Assert.Single(Assert.Single(result.Projection.Sheets).Tables);
         Assert.Equal(39, table.Cells.Count(c => c.Kind == IWorkCellKind.Formula && c.FormulaIsComplete));
         Assert.False(table.GetCell(10, 6)!.FormulaIsComplete);

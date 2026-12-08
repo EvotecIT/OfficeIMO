@@ -99,7 +99,7 @@ public sealed class ConversionNativeOptionsTests {
             OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Html, output,
                 OfficeDocumentFormat.Rtf, new OfficeConversionOptions { RegisteredSettings = new OfficeWorkflowRouteSettings { HtmlRtfImport = import } });
             output.Position = 0;
-            using RtfDocument document = RtfDocument.Load(output);
+            using RtfDocument document = RtfDocument.Load(output).Document;
             Assert.Contains(document.Fonts, font => font.Name == "Courier New");
             Assert.Contains(document.Colors, color => color.Red == 0x12 && color.Green == 0x34 && color.Blue == 0x56);
             Assert.Contains(document.Paragraphs.SelectMany(paragraph => paragraph.Runs), run => run.FontSize == 17);

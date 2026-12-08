@@ -4,7 +4,7 @@ public sealed class LatexRequestedReviewTests {
     [Fact]
     public void SafeMacroMayContainAnExplicitNavigationLink() {
         var document = LatexDocument.Parse(@"\newcommand{\jump}{\hyperref[target]{Visible}}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions });
+            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
         Assert.True(Assert.Single(document.MacroDefinitions).IsSafe);
         Assert.Equal(@"\hyperref[target]{Visible}", document.ExpandSimpleMacros(@"\jump").Value);
     }
@@ -15,14 +15,14 @@ public sealed class LatexRequestedReviewTests {
     [InlineData("{A% ]\nB}")]
     public void OptionalMacroArgumentsRetainBraceProtectedBrackets(string argument) {
         var document = LatexDocument.Parse(@"\newcommand{\f}[1][D]{<#1>}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions });
+            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
         Assert.Equal("<" + argument + ">", document.ExpandSimpleMacros("\\f[" + argument + "]").Value);
     }
 
     [Fact]
     public void MacroExpansionRebindsEditedDefaultsAndTransitiveSafety() {
         var document = LatexDocument.Parse(@"\newcommand{\term}[1][old]{#1}\newcommand{\wrapper}{\term}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions });
+            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
         document.MacroDefinitions[0].Command.Arguments.Single(argument => argument.IsOptional && argument.Content == "old").Content = "new";
         Assert.Equal("new", document.ExpandSimpleMacros(@"\wrapper").Value);
         document.MacroDefinitions[0].Command.GetRequiredArgument(1)!.Content = @"\input{private}";
@@ -35,7 +35,7 @@ public sealed class LatexRequestedReviewTests {
         string Name(int index) => "chain" + (char)('a' + index / 26) + (char)('a' + index % 26);
         for (int index = 0; index < 400; index++) source.Append("\\newcommand{\\" + Name(index) + "}{" +
             (index < 399 ? "\\" + Name(index + 1) : "\\input{private}") + "}");
-        var document = LatexDocument.Parse(source.ToString());
+        var document = LatexDocument.Parse(source.ToString()).Document;
         Assert.Equal(403, document.MacroDefinitions.Count);
         Assert.All(document.MacroDefinitions.Where(definition => definition.Name.StartsWith("chain", StringComparison.Ordinal)),
             definition => Assert.False(definition.IsSafe));
@@ -47,7 +47,7 @@ public sealed class LatexRequestedReviewTests {
     [InlineData(@"TRAILING\[inactive\]")]
     public void ParagraphSpansRemainInsideTheActiveDocumentBody(string trailer) {
         string source = @"\documentclass{article}\begin{document}Public\end{document}" + trailer;
-        var document = LatexDocument.Parse(source);
+        var document = LatexDocument.Parse(source).Document;
         Assert.Equal(source, document.ToLatex());
         Assert.Equal("Public", Assert.Single(document.Paragraphs).Content);
         Assert.All(document.Paragraphs, paragraph => {

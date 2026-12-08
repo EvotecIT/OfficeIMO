@@ -722,7 +722,7 @@ Recent evidence:
 
             var document = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument(
                 markdown,
-                MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal());
+                MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal()).Document;
 
             Assert.Collection(
                 document.Blocks,
@@ -747,7 +747,7 @@ Recent evidence:
 ### Active Directory: Environment Discovery
 """;
 
-            var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocumentResult(
+            var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument(
                 markdown,
                 MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal());
 
@@ -779,7 +779,7 @@ Recent evidence:
 
             var document = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument(
                 markdown,
-                MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal());
+                MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal()).Document;
 
             Assert.Collection(
                 document.Blocks,
@@ -890,7 +890,7 @@ ix:cached-tool-evidence:v1
 ```
 """;
 
-            var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocumentResult(
+            var result = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument(
                 markdown,
                 MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal());
 

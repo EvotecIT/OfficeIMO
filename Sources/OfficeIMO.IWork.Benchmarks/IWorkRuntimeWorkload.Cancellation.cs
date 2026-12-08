@@ -44,9 +44,9 @@ public sealed partial class IWorkRuntimeWorkload {
                     break;
                 case "CancelDuringConvert":
                     using (IDisposable result = _kind switch {
-                        IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages, null, cancellation.Token).ToWordResult(cancellationToken: cancellation.Token),
-                        IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers, null, cancellation.Token).ToExcelResult(cancellationToken: cancellation.Token),
-                        IWorkDocumentKind.Keynote => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Keynote, null, cancellation.Token).ToPowerPointResult(cancellationToken: cancellation.Token),
+                        IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages, null, cancellation.Token).ToWord(cancellationToken: cancellation.Token),
+                        IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers, null, cancellation.Token).ToExcel(cancellationToken: cancellation.Token),
+                        IWorkDocumentKind.Keynote => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Keynote, null, cancellation.Token).ToPowerPoint(cancellationToken: cancellation.Token),
                         _ => throw new InvalidOperationException()
                     }) { }
                     break;

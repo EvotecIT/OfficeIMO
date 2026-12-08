@@ -12,7 +12,7 @@ using OfficeIMO.Markdown;
 using OfficeIMO.Latex;
 using OfficeIMO.Latex.Markdown;
 
-LatexDocument latex = LatexDocument.Parse(source);
+LatexDocument latex = LatexDocument.Parse(source).Document;
 MarkdownDocument converted = latex.ToMarkdown(null, out OfficeConversionReport report);
 string markdown = converted.ToMarkdown();
 ```

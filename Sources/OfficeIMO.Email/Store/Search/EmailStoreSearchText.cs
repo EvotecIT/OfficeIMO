@@ -83,7 +83,7 @@ internal static class EmailStoreSearchText {
         try {
             RtfLoadOptions options = RtfLoadOptions.UntrustedDefaults;
             options.Limits.MaxInputCharacters = rtf!.Length;
-            using RtfDocument document = RtfDocument.ParseResult(rtf, options, cancellationToken).Document;
+            using RtfDocument document = RtfDocument.Parse(rtf, options, cancellationToken).Document;
             var builder = new StringBuilder(Math.Min(rtf.Length, maximumCharacters));
             AppendRtfBlocks(document.Blocks, builder, maximumCharacters, preserveParagraphs);
             return preserveParagraphs ? builder.ToString().TrimEnd('\r', '\n') : Normalize(builder.ToString(), maximumCharacters);

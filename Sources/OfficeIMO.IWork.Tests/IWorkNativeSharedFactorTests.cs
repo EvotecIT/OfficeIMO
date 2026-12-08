@@ -13,8 +13,8 @@ public sealed partial class IWorkBoundaryTests {
         string nativePath = VerifyNativeLcmFixture(".xlsx", "098676da5f0c297b0db3180ae97f9e4854dbe1fb76a1976320c1a4e11ab08322");
 
         using var source = IWorkSourceDocument.Load(sourcePath);
-        Assert.Throws<InvalidDataException>(() => source.ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly }));
-        using var result = source.ToExcelResult(new() {
+        Assert.Throws<InvalidDataException>(() => source.ToExcel(new() { Mode = IWorkConversionMode.EditableOnly }));
+        using var result = source.ToExcel(new() {
             Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
         });
         Assert.True(result.Report.IsPartialEditableReconstruction);

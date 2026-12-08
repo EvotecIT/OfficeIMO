@@ -34,7 +34,7 @@ internal static class NativeNumbersWriterSmoke {
             && table.GetCell(3, 4)!.Kind == IWorkCellKind.Text && table.RowHeights[1] == 36
             && table.ColumnWidths[1] == 130 && empty.RowCount == 2 && empty.ColumnCount == 3 && empty.Cells.Count == 0,
             "Numbers scalar types, Unicode, dimensions or empty positions differ.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Numbers).ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Numbers).ToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
         Require(!converted.Report.IsPartialEditableReconstruction
             && converted.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED")
             && empty.GetPadding(2, 3)?.BottomPoints == 4, "Native Numbers region padding was silently discarded.");

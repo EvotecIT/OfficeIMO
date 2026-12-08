@@ -15,7 +15,7 @@ public sealed class RtfWordLegacyNumberingTests {
         const string input = @"{\rtf1\ansi\deff0{\fonttbl{\f0 Times New Roman;}}\f0\fs24"
             + @"{\pntext\f0 1.\tab}" + item + @"Alpha.\par"
             + @"{\pntext\f0 2.\tab}" + item + @"Bravo.\par}";
-        RtfDocument source = RtfDocument.Parse(input);
+        RtfDocument source = RtfDocument.Parse(input).Document;
         string before = Native(source);
 
         RtfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
@@ -297,7 +297,7 @@ public sealed class RtfWordLegacyNumberingTests {
         numbering.TextAfter = ".";
     });
 
-    private static string Native(RtfDocument document) => document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+    private static string Native(RtfDocument document) => document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
 
     private static int Id(WordParagraph paragraph) {
         NumberingProperties? numbering = paragraph.Xml().ParagraphProperties?.NumberingProperties;

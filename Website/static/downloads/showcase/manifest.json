@@ -1573,8 +1573,8 @@
     {
       "id": "pdf-branded-invoice-source",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
-      "bytes": 5148,
-      "sha256": "541afa34429c2d6134705b636532b5ac57ed97b39e50e8c337d4bcd5e87a09c8",
+      "bytes": 5153,
+      "sha256": "63f343bd69e82ea2b0e7d01fe1df63cd07559e777972cb9562636f746767a5d5",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2501,8 +2501,8 @@
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 2683,
-      "sha256": "857864a690893536ebcd03c7cc5f2b0b7c23f08625a8780fcf70f4422fc7c2e8",
+      "bytes": 2689,
+      "sha256": "b1884234991acda4151fe00e5a03ade950350bb1745219c9e3b9a9613bf42571",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3341,8 +3341,8 @@
     {
       "id": "rtf-desk-reference-source",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "bytes": 2687,
-      "sha256": "3266bcc37da735f9903172f510134a5523263dbfc3e20cdf0b257a78c1151e0f",
+      "bytes": 2693,
+      "sha256": "dbf7fddf5860841025b59a8e1d1b09646293eefedc5eaecfc6abbbd2f8a850bf",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

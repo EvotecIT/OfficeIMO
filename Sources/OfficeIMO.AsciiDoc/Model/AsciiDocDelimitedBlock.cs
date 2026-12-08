@@ -82,7 +82,7 @@ public class AsciiDocDelimitedBlock : AsciiDocBlock {
         cancellationToken.ThrowIfCancellationRequested();
         if (Kind != AsciiDocDelimitedBlockKind.Example && Kind != AsciiDocDelimitedBlockKind.Sidebar &&
             Kind != AsciiDocDelimitedBlockKind.Open && Kind != AsciiDocDelimitedBlockKind.Quote) return null;
-        return _body ??= AsciiDocDocument.Parse(_content, _bodyOptions, cancellationToken);
+        return _body ??= AsciiDocDocument.Parse(_content, _bodyOptions, cancellationToken).Document;
     }
 
     /// <inheritdoc />

@@ -6,7 +6,7 @@ public sealed class LatexTokenInspectionTests {
     [Fact]
     public void SparseAndCompleteInspectionKeepExactSpansValuesAndStableIdentity() {
         string source = string.Concat(Enumerable.Repeat("\\textbf A % comment\r\n$y_1$ ", 1100)) + "\\verb|unfinished";
-        LatexDocument document = LatexDocument.Parse(source);
+        LatexDocument document = LatexDocument.Parse(source).Document;
         IReadOnlyList<LatexToken> tokens = document.Tokens;
         LatexToken middle = tokens[tokens.Count / 2];
         LatexToken[] complete = tokens.ToArray();

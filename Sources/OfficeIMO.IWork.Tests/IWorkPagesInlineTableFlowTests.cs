@@ -8,7 +8,7 @@ namespace OfficeIMO.IWork.Tests;
 public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Native_Pages_standalone_table_starts_at_the_body_boundary_with_a_fixed_grid() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("native-exports/pages-table-borders-v15.4.pages"), IWorkDocumentKind.Pages).ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("native-exports/pages-table-borders-v15.4.pages"), IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var package = WordprocessingDocument.Open(saved, false);
@@ -29,7 +29,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData("\u0005")]
     public void Removing_an_empty_table_attachment_keeps_the_following_page_or_section_break(string separator) {
         using var source = InlineFlowPackage(separator: separator);
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var package = WordprocessingDocument.Open(saved, false);
         var body = package.MainDocumentPart!.Document!.Body!;
@@ -54,7 +54,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData("indent")]
     public void A_table_attachment_with_meaningful_paragraph_layout_retains_its_host(string style) {
         using var source = InlineFlowPackage(style: style);
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var package = WordprocessingDocument.Open(saved, false);
         var blocks = package.MainDocumentPart!.Document!.Body!.ChildElements;
@@ -74,7 +74,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Floating_drawables_retain_the_table_attachment_paragraph_as_a_page_anchor() {
         using var source = InlineFlowPackage(floatingImage: true);
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
         Assert.Equal(2, result.Projection.Drawables.Count);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var package = WordprocessingDocument.Open(saved, false);
@@ -89,7 +89,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Standalone_fixed_tables_preserve_unequal_column_widths_after_save() {
         using var source = InlineFlowPackage();
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);
@@ -108,7 +108,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(2, true)]
     public void Consecutive_standalone_tables_retain_paragraph_separators_after_save(int tableCount, bool partialGeometry) {
         using var source = InlineFlowPackage(tableCount: tableCount, left: partialGeometry ? 1 : 0);
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = partialGeometry });
+        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = partialGeometry });
         if (partialGeometry) Assert.True(result.Report.IsPartialEditableReconstruction);
         else result.Report.RequireCompleteEditableReconstruction();
         Assert.Equal(tableCount, result.Projection.Tables.Count);
@@ -134,9 +134,9 @@ public sealed partial class IWorkBoundaryTests {
     public void Offset_or_inconsistent_inline_table_geometry_still_requires_partial_reconstruction(float left, float width) {
         using var source = InlineFlowPackage(left: left, width: width);
         var opened = IWorkSourceDocument.Load(source);
-        Assert.Contains("geometry", Assert.Throws<InvalidDataException>(() => opened.ToWordResult(
+        Assert.Contains("geometry", Assert.Throws<InvalidDataException>(() => opened.ToWord(
             new() { Mode = IWorkConversionMode.EditableOnly })).Message);
-        using var result = opened.ToWordResult(new() {
+        using var result = opened.ToWord(new() {
             Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
         });
         Assert.True(result.Report.IsPartialEditableReconstruction);
@@ -151,9 +151,9 @@ public sealed partial class IWorkBoundaryTests {
         using var source = InlineFlowPackage(automatic: boundary == "automatic",
             pageLayout: boundary != "missing-page-layout", merged: boundary == "merged");
         var opened = IWorkSourceDocument.Load(source);
-        Assert.Contains("geometry", Assert.Throws<InvalidDataException>(() => opened.ToWordResult(
+        Assert.Contains("geometry", Assert.Throws<InvalidDataException>(() => opened.ToWord(
             new() { Mode = IWorkConversionMode.EditableOnly })).Message);
-        using var result = opened.ToWordResult(new() {
+        using var result = opened.ToWord(new() {
             Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
         });
         Assert.True(result.Report.IsPartialEditableReconstruction);

@@ -49,7 +49,7 @@ using OfficeIMO.MarkdownRenderer;
 using OfficeIMO.MarkdownRenderer.IntelligenceX;
 
 var options = IntelligenceXMarkdownRenderer.CreateTranscriptDesktopShell();
-MarkdownRendererParseResult result = MarkdownRenderer.ParseDocumentResult(transcript, options);
+MarkdownRendererParseResult result = MarkdownRenderer.ParseDocument(transcript, options);
 
 foreach (var diagnostic in result.TransformDiagnostics) {
     Console.WriteLine($"{diagnostic.Source}: {diagnostic.TransformName}");

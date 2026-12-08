@@ -14,7 +14,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Empty text", 1, 1, 0d, textValue: string.Empty,
                 hasFormula: formula, formulaPayload: formula ? expression : null)
         });
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel();
         var source = Assert.Single(result.Projection.Sheets.Single().Tables.Single().Cells);
         Assert.Equal(formula ? IWorkCellKind.Formula : IWorkCellKind.Text, source.Kind);
         Assert.Equal(IWorkCellKind.Text, source.ValueKind);

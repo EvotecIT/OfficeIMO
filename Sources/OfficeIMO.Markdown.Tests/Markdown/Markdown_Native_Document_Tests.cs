@@ -2258,7 +2258,7 @@ Next paragraph.
     public void Renderer_ParseNativeDocument_Uses_Reader_Normalized_Source_For_Edits() {
         var markdown = "First\r\n\r\nSecond\r\n";
 
-        var parseResult = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocumentResult(markdown);
+        var parseResult = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseDocument(markdown);
         var native = OfficeIMO.MarkdownRenderer.MarkdownRenderer.ParseNativeDocument(markdown);
         var paragraph = Assert.IsType<MarkdownNativeParagraphBlock>(native.Blocks[1]);
 

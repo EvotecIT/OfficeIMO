@@ -19,7 +19,7 @@ public sealed partial class IWorkBoundaryTests {
         using var source = IWorkSourceDocument.Load(VerifyNativeChartFixture(".numbers", NativeChartSourceSha));
         var preliminary = source.ReadNumbers();
         Assert.True(preliminary.HasEditableContent, string.Join(" ", preliminary.Diagnostics.Select(item => item.ToString())));
-        using var result = source.ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = source.ToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         var projected = Assert.Single(Assert.Single(result.Projection.Sheets).Charts);
         Assert.Contains(result.Report.SourceUnits, item => item.Kind == IWorkSourceUnitKind.Chart
@@ -104,8 +104,8 @@ public sealed partial class IWorkBoundaryTests {
             new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true }, default).Bytes;
 
         using var unsupported = IWorkSourceDocument.Load(bytes);
-        Assert.Throws<InvalidDataException>(() => unsupported.ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly }));
-        using var partial = unsupported.ToExcelResult(new() {
+        Assert.Throws<InvalidDataException>(() => unsupported.ToExcel(new() { Mode = IWorkConversionMode.EditableOnly }));
+        using var partial = unsupported.ToExcel(new() {
             Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
         });
         Assert.True(partial.Report.IsPartialEditableReconstruction);

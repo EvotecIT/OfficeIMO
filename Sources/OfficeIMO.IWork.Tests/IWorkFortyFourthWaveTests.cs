@@ -13,7 +13,7 @@ public sealed partial class IWorkBoundaryTests {
                 completeFormula: true, mixedFormulaTypeWire: true)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult(new() { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new() { AllowPartialEditableReconstruction = true });
         IWorkTableCell cell = Assert.Single(Assert.Single(
             Assert.Single(result.Projection.Sheets).Tables).Cells);
 
@@ -29,7 +29,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Height", 1, 1, 1d, defaultRowHeight: 12.345d)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel();
 
         Assert.False(result.IsVisualFallback);
         Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(12.345d)), result.Value.Sheets[0].DefaultRowHeight);
@@ -46,7 +46,7 @@ public sealed partial class IWorkBoundaryTests {
             includeBody: true, textBox: null, includePreview: true,
             documentLayoutFields: layout);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord();
 
         result.Report.RequireCompleteEditableReconstruction();
         Assert.Equal(12_241L, Assert.Single(result.Value.Sections).PageSetup.Size.Width!.Value.ToTwips());
@@ -84,7 +84,7 @@ public sealed partial class IWorkBoundaryTests {
         };
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages, options).ToWordResult());
+            IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages, options).ToWord());
 
         Assert.Contains("drawable references", exception.Message,
             StringComparison.OrdinalIgnoreCase);
@@ -102,7 +102,7 @@ public sealed partial class IWorkBoundaryTests {
         };
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options).ToExcelResult());
+            IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options).ToExcel());
 
         Assert.Contains("drawable references", exception.Message,
             StringComparison.OrdinalIgnoreCase);
@@ -119,7 +119,7 @@ public sealed partial class IWorkBoundaryTests {
         };
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote, options).ToPowerPointResult());
+            IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote, options).ToPowerPoint());
 
         Assert.Contains("drawable references", exception.Message,
             StringComparison.OrdinalIgnoreCase);

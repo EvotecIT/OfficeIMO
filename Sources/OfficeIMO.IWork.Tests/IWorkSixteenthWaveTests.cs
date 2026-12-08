@@ -25,7 +25,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Distinct_pages_list_identities_start_distinct_word_lists() {
         using MemoryStream package = CreatePagesPackageWithDistinctAdjacentLists();
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord();
         using var saved = new MemoryStream();
         result.Value.Save(saved);
         saved.Position = 0;

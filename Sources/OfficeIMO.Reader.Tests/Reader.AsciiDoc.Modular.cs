@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests;
 public sealed class ReaderAsciiDocModularTests {
     [Fact]
     public void BlockChunksResolveExternalFootnoteDefinitionsAndHeadingReferences() {
-        var document = AsciiDocDocument.Parse("[[section]]\n== A section\n\nFirst footnote:note[Definition].\n\nSecond footnote:note[] xref:section[].\n");
+        var document = AsciiDocDocument.Parse("[[section]]\n== A section\n\nFirst footnote:note[Definition].\n\nSecond footnote:note[] xref:section[].\n").Document;
         var options = new ReaderAsciiDocOptions();
         ReaderChunk[] chunks = AsciiDocReaderAdapter.Read(document, "references.adoc", asciiDocOptions: options).ToArray();
         ReaderChunk second = Assert.Single(chunks, chunk => chunk.Text.StartsWith("Second", StringComparison.Ordinal));
@@ -21,7 +21,7 @@ public sealed class ReaderAsciiDocModularTests {
     [Fact]
     public void ReadAsciiDocDocument_EmitsTypedBlockChunksWithSourceLines() {
         const string source = "= Guide\n\n== Start\nParagraph\n\n* one\n** nested\n";
-        AsciiDocDocument document = AsciiDocDocument.ParseResult(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
 
         ReaderChunk[] chunks = AsciiDocReaderAdapter.Read(document, "guide.adoc").ToArray();
 
@@ -82,7 +82,7 @@ public sealed class ReaderAsciiDocModularTests {
             "[cols=2*]\n|===\n|A |B\n|===\n";
 
         ReaderChunk[] chunks = AsciiDocReaderAdapter.Read(
-            AsciiDocDocument.ParseResult(source).Document,
+            AsciiDocDocument.Parse(source).Document,
             "phase1.adoc").ToArray();
 
         Assert.Contains(chunks, chunk => chunk.Location.SourceBlockKind == "description-list" && chunk.Text.Contains("Term: Definition", StringComparison.Ordinal));
@@ -99,7 +99,7 @@ public sealed class ReaderAsciiDocModularTests {
         const string source = ":product: OfficeIMO\n\nUse {product}.\n";
 
         ReaderChunk paragraph = Assert.Single(AsciiDocReaderAdapter.Read(
-            AsciiDocDocument.ParseResult(source).Document,
+            AsciiDocDocument.Parse(source).Document,
             "attributes.adoc"));
 
         Assert.Contains("OfficeIMO", paragraph.Markdown, StringComparison.Ordinal);
@@ -113,7 +113,7 @@ public sealed class ReaderAsciiDocModularTests {
     [InlineData(false)]
     public void SourceOrderedAttributeChangesResolveInTextAndMarkdown(bool chunkByBlock) {
         const string source = ":color: blue\n\nFirst {color}.\n\n:color: red\n\nSecond {color}.\n";
-        ReaderChunk[] chunks = AsciiDocReaderAdapter.Read(AsciiDocDocument.Parse(source), "colors.adoc",
+        ReaderChunk[] chunks = AsciiDocReaderAdapter.Read(AsciiDocDocument.Parse(source).Document, "colors.adoc",
             asciiDocOptions: new ReaderAsciiDocOptions { ChunkByBlock = chunkByBlock }).ToArray();
         string text = string.Join("\n", chunks.Select(chunk => chunk.Text));
         string markdown = string.Join("\n", chunks.Select(chunk => chunk.Markdown));
@@ -125,7 +125,7 @@ public sealed class ReaderAsciiDocModularTests {
 
     [Fact]
     public void ReaderForwardsTheConfiguredCompoundDepthLimit() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("====\nParagraph\n====\n");
+        AsciiDocDocument document = AsciiDocDocument.Parse("====\nParagraph\n====\n").Document;
         var options = new ReaderAsciiDocOptions(); options.MarkdownOptions.MaximumBlockNestingDepth = 1;
         Assert.Throws<InvalidDataException>(() => AsciiDocReaderAdapter.Read(document, "depth.adoc", asciiDocOptions: options).ToArray());
     }

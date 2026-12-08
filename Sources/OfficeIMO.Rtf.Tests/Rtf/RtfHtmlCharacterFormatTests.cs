@@ -9,7 +9,7 @@ public class RtfHtmlCharacterFormatTests {
     public void Html_Ignores_Zero_Language_Id_From_External_Producer() {
         const string rtf = @"{\rtf1\ansi\deflang0 External producer text.}";
 
-        RtfDocument document = RtfDocument.ParseResult(rtf).Document;
+        RtfDocument document = RtfDocument.Parse(rtf).Document;
         string html = document.ToHtml(RtfHtmlExportOptions.CreateWebSafeProfile());
 
         Assert.Contains("External producer text.", html, StringComparison.Ordinal);
@@ -31,10 +31,10 @@ public class RtfHtmlCharacterFormatTests {
         RtfRun sideOnly = paragraph.Runs.Single(run => run.Text == " Side");
         Assert.False(sideOnly.CharacterBorder.HasAnyValue);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\chbrdr\brdrs\brdrw20\brdrcf1", rtf, StringComparison.Ordinal);
 
-        RtfRun roundTripFlagged = RtfDocument.ParseResult(rtf).Document.Paragraphs[0].Runs.Single(run => run.Text == "Flag");
+        RtfRun roundTripFlagged = RtfDocument.Parse(rtf).Document.Paragraphs[0].Runs.Single(run => run.Text == "Flag");
         Assert.Equal(RtfParagraphBorderStyle.Single, roundTripFlagged.CharacterBorder.Style);
         Assert.Equal(20, roundTripFlagged.CharacterBorder.Width);
         Assert.Equal(1, roundTripFlagged.CharacterBorder.ColorIndex);
@@ -73,11 +73,11 @@ public class RtfHtmlCharacterFormatTests {
         Assert.Null(plain.UnderlineColorIndex);
         Assert.False(plain.DoubleStrikethrough);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\ulwave", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ulc1", rtf, StringComparison.Ordinal);
 
-        RtfRun roundTripWave = RtfDocument.ParseResult(rtf).Document.Paragraphs[0].Runs.Single(run => run.Text == "Wave");
+        RtfRun roundTripWave = RtfDocument.Parse(rtf).Document.Paragraphs[0].Runs.Single(run => run.Text == "Wave");
         Assert.Equal(RtfUnderlineStyle.Wave, roundTripWave.UnderlineStyle);
         Assert.Equal(1, roundTripWave.UnderlineColorIndex);
     }
@@ -114,10 +114,10 @@ public class RtfHtmlCharacterFormatTests {
         Assert.False(plain.Strikethrough);
         Assert.False(plain.DoubleStrikethrough);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\striked Double\striked0", rtf, StringComparison.Ordinal);
 
-        RtfRun roundTripDoubled = RtfDocument.ParseResult(rtf).Document.Paragraphs[0].Runs.Single(run => run.Text == "Double");
+        RtfRun roundTripDoubled = RtfDocument.Parse(rtf).Document.Paragraphs[0].Runs.Single(run => run.Text == "Double");
         Assert.True(roundTripDoubled.DoubleStrikethrough);
         Assert.False(roundTripDoubled.Strikethrough);
     }
@@ -147,11 +147,11 @@ public class RtfHtmlCharacterFormatTests {
         Assert.Equal(RtfCapsStyle.SmallCaps, paragraph.Runs.Single(run => run.Text == " Small").CapsStyle);
         Assert.Equal(RtfCapsStyle.None, paragraph.Runs.Single(run => run.Text == " Plain").CapsStyle);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\caps Caps", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\scaps  Small", rtf, StringComparison.Ordinal);
 
-        RtfParagraph roundTripParagraph = RtfDocument.ParseResult(rtf).Document.Paragraphs[0];
+        RtfParagraph roundTripParagraph = RtfDocument.Parse(rtf).Document.Paragraphs[0];
         Assert.Equal(RtfCapsStyle.Caps, roundTripParagraph.Runs.Single(run => run.Text == "Caps").CapsStyle);
         Assert.Equal(RtfCapsStyle.SmallCaps, roundTripParagraph.Runs.Single(run => run.Text == " Small").CapsStyle);
         Assert.Equal(RtfCapsStyle.None, roundTripParagraph.Runs.Single(run => run.Text == " Plain").CapsStyle);
@@ -193,13 +193,13 @@ public class RtfHtmlCharacterFormatTests {
         RtfRun condensed = paragraph.Runs.Single(run => run.Text == " Condensed");
         Assert.Equal(-20, condensed.CharacterSpacingTwips);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\expndtw40", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\charscalex80", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\up6", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\expndtw-20", rtf, StringComparison.Ordinal);
 
-        RtfParagraph roundTripParagraph = RtfDocument.ParseResult(rtf).Document.Paragraphs[0];
+        RtfParagraph roundTripParagraph = RtfDocument.Parse(rtf).Document.Paragraphs[0];
         Assert.Equal(40, roundTripParagraph.Runs.Single(run => run.Text == "Raised").CharacterSpacingTwips);
         Assert.Equal(80, roundTripParagraph.Runs.Single(run => run.Text == "Raised").CharacterScalePercent);
         Assert.Equal(6, roundTripParagraph.Runs.Single(run => run.Text == "Raised").CharacterOffsetHalfPoints);
@@ -243,14 +243,14 @@ public class RtfHtmlCharacterFormatTests {
         Assert.True(paragraph.Runs.Single(run => run.Text == " Imprint").Imprint);
         Assert.False(paragraph.Runs.Single(run => run.Text == " Plain").Hidden);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\v Hidden\v0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\outl  Outline\outl0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\shad  Shadow\shad0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\embo  Emboss\embo0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\impr  Imprint\impr0", rtf, StringComparison.Ordinal);
 
-        RtfParagraph roundTripParagraph = RtfDocument.ParseResult(rtf).Document.Paragraphs[0];
+        RtfParagraph roundTripParagraph = RtfDocument.Parse(rtf).Document.Paragraphs[0];
         Assert.True(roundTripParagraph.Runs.Single(run => run.Text == "Hidden").Hidden);
         Assert.True(roundTripParagraph.Runs.Single(run => run.Text == " Outline").Outline);
         Assert.True(roundTripParagraph.Runs.Single(run => run.Text == " Shadow").Shadow);
@@ -300,11 +300,11 @@ public class RtfHtmlCharacterFormatTests {
         Assert.Null(plain.Direction);
         Assert.Null(plain.LanguageId);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\rtlch \lang1025 RTL", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ltrch \lang1045  Polish", rtf, StringComparison.Ordinal);
 
-        RtfParagraph roundTripParagraph = RtfDocument.ParseResult(rtf).Document.Paragraphs[0];
+        RtfParagraph roundTripParagraph = RtfDocument.Parse(rtf).Document.Paragraphs[0];
         Assert.Equal(RtfTextDirection.RightToLeft, roundTripParagraph.Runs.Single(run => run.Text == "RTL").Direction);
         Assert.Equal(1025, roundTripParagraph.Runs.Single(run => run.Text == "RTL").LanguageId);
         Assert.Equal(RtfTextDirection.LeftToRight, roundTripParagraph.Runs.Single(run => run.Text == " Polish").Direction);

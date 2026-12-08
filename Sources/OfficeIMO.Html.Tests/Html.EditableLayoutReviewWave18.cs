@@ -53,7 +53,7 @@ public sealed class HtmlEditableLayoutReviewWave18Tests {
         HtmlToWordResult wordResult = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence();
         using WordDocument word = wordResult.Value;
         HtmlToRtfResult rtfResult = HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence();
-        string rtf = rtfResult.Value.ToRtf();
+        string rtf = rtfResult.Value.ToRtf().Value;
 
         Assert.Empty(word.TextBoxes);
         Assert.Single(word.Images);

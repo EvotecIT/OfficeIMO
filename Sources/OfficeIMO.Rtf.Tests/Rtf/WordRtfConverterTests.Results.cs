@@ -68,7 +68,7 @@ public partial class WordRtfConverterTests {
         const string rtf = @"{\rtf1{\object\objemb{\*\objdata 0102}}Visible}";
 
         RtfConversionResult<WordDocument> result = RtfDocument
-            .ParseResult(rtf, RtfLoadOptions.UntrustedDefaults)
+            .Parse(rtf, RtfLoadOptions.UntrustedDefaults)
             .ConvertToWordWithEvidence("string");
         using (result.Value) {
             RtfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "RTF105");
@@ -83,7 +83,7 @@ public partial class WordRtfConverterTests {
         options.Limits.MaxInputCharacters = 4;
 
         Assert.Throws<RtfReadLimitException>(() =>
-            RtfDocument.ParseResult(@"{\rtf1 Too large}", options).ConvertToWordWithEvidence("string"));
+            RtfDocument.Parse(@"{\rtf1 Too large}", options).ConvertToWordWithEvidence("string"));
     }
 
     [Fact]

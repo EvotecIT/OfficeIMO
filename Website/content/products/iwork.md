@@ -33,7 +33,7 @@ IWorkSourceDocument source = IWorkSourceDocument.Load("budget.numbers");
 IWorkNumbersProjection workbook = source.ReadNumbers();
 Console.WriteLine($"{source.Kind}: {workbook.Sheets.Count} sheets");
 
-using NumbersToExcelResult result = source.ToExcelResult(new IWorkConversionOptions {
+using NumbersToExcelResult result = source.ToExcel(new IWorkConversionOptions {
     Mode = IWorkConversionMode.EditableOnly,
     AllowPartialEditableReconstruction = true
 });

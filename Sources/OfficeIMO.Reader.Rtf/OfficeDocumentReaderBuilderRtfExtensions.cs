@@ -34,13 +34,13 @@ public static class OfficeDocumentReaderBuilderRtfExtensions {
                 rtfPath: path,
                 readerOptions: readerOptions,
                 rtfOptions: ReaderRtfOptionsCloner.CloneNullable(registeredOptions),
-                cancellationToken: ct),
+                cancellationToken: ct).Value,
             ReadStream = (stream, sourceName, readerOptions, ct) => RtfReaderAdapter.Read(
                 rtfStream: stream,
                 sourceName: sourceName,
                 readerOptions: readerOptions,
                 rtfOptions: ReaderRtfOptionsCloner.CloneNullable(registeredOptions),
-                cancellationToken: ct),
+                cancellationToken: ct).Value,
             ReadDocumentPath = (path, readerOptions, ct) => RtfReaderAdapter.ReadDocument(
                 rtfPath: path,
                 readerOptions: readerOptions,

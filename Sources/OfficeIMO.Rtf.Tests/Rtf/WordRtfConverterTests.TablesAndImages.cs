@@ -32,8 +32,8 @@ public partial class WordRtfConverterTests {
         word.AddParagraph("After");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         Assert.Collection(rtfDocument.Blocks,
             block => Assert.Equal("Before", Assert.IsType<RtfParagraph>(block).ToPlainText()),
@@ -157,8 +157,8 @@ public partial class WordRtfConverterTests {
         }
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
         RtfDocument roundTripRtf = roundTrip.ToRtf();
 
         RtfImage image = Assert.IsType<RtfImage>(Assert.Single(rtfDocument.Blocks));
@@ -195,8 +195,8 @@ public partial class WordRtfConverterTests {
         paragraph.AddText(" after");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
         RtfDocument semanticRoundTrip = roundTrip.ToRtf();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
@@ -944,8 +944,8 @@ public partial class WordRtfConverterTests {
         table.Rows[1].Cells[0].AddParagraph("Vertical", removeExistingParagraphs: true);
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         RtfTable rtfTable = Assert.IsType<RtfTable>(Assert.Single(rtfDocument.Blocks));
         Assert.Equal(RtfTableAlignment.Center, rtfTable.Rows[0].Alignment);

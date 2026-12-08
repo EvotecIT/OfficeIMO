@@ -27,7 +27,7 @@ public sealed class IWorkLegacyXmlTests {
             Mode = IWorkConversionMode.EditableOnly,
             AllowPartialEditableReconstruction = true
         };
-        using var result = source.ToWordResult(conversion);
+        using var result = source.ToWord(conversion);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "IWORK_LEGACY_PAGES_CONTENT_LIMITED"
             && item.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
         using var output = new MemoryStream();
@@ -96,11 +96,11 @@ public sealed class IWorkLegacyXmlTests {
         using var output = new MemoryStream();
         if (keynote) {
             Assert.Equal(expected, Assert.Single(source.ReadKeynote().Slides).Title);
-            using var result = source.ToPowerPointResult(options);
+            using var result = source.ToPowerPoint(options);
             result.Value.Save(output);
         } else {
             Assert.Equal(expected, Assert.Single(source.ReadPages().Paragraphs));
-            using var result = source.ToWordResult(options);
+            using var result = source.ToWord(options);
             result.Value.Save(output);
         }
         output.Position = 0;
