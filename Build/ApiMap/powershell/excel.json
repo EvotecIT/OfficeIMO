@@ -6723,6 +6723,138 @@
       ]
     },
     {
+      "name": "Add-OfficeExcelShape",
+      "alias": "ExcelShape",
+      "status": "new",
+      "synopsis": "Draws a native preset shape or text box at a worksheet cell or over a range.",
+      "outputType": "OfficeIMO.Excel.ExcelShape",
+      "shouldProcess": false,
+      "parameterSets": [
+        {
+          "name": "Default",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "ExcelDocument",
+              "mandatory": false,
+              "pipeline": "value"
+            },
+            {
+              "name": "Sheet",
+              "type": "OfficeSheetSelector",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Address",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "OfficePresetShapeType",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TextBox",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "position": 0
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FillColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutlineColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutlineWidth",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Width",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Height",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TextAlignment",
+              "type": "OfficeTextAlignment",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TextVerticalAlignment",
+              "type": "OfficeTextVerticalAlignment",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Placement",
+              "type": "ExcelImagePlacement",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "notes": "A cell address uses a one-cell anchor; a range uses a two-cell anchor and sets the size. The returned ExcelShape edits text, paint and position.",
+      "examples": [
+        {
+          "title": "Add a status badge",
+          "description": "Draws a gold rounded rectangle with centered text next to the summary figures.",
+          "code": "Open-OfficeExcel -Path .\\Reports\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelShape 'On track' -Address F2 -Type RoundRectangle -FillColor Gold -Width 4cm -Height 1cm -TextAlignment Center -TextVerticalAlignment Center\n    }\n}"
+        },
+        {
+          "title": "Add a note box over a range",
+          "description": "Places a text box over E2:H6 so it moves and resizes with those cells.",
+          "code": "New-OfficeExcel -Path .\\Reports\\Q3-Review.xlsx {\n    ExcelSheet 'Review' {\n        ExcelShape \"Revenue grew 12%`nCosts are flat\" -Address E2:H6 -TextBox -FillColor White -OutlineColor Navy\n    }\n}"
+        }
+      ]
+    },
+    {
       "name": "Add-OfficeExcelSparkline",
       "alias": "ExcelSparkline",
       "status": "existing",
