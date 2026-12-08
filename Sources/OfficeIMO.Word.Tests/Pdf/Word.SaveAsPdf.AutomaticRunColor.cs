@@ -60,6 +60,19 @@ public partial class Word {
         AssertAutomaticRunColorPdf(source, format, "StyledColorMarker", true, "010203");
     }
 
+    [Fact]
+    public void SaveAsPdf_DirectAutomaticRunColorDrawsBlackInAColoredParagraphStyle() {
+        using WordDocument source = WordDocument.Create();
+        WordPartXml.EditStyles(source, styles => styles.Append(new Style(new StyleName { Val = "Blue body" }, new BasedOn { Val = "Normal" },
+            new StyleRunProperties(new Color { Val = "4864A7" })) {
+            StyleId = "BlueBody", Type = StyleValues.Paragraph, CustomStyle = true
+        }));
+        WordParagraph paragraph = source.AddParagraph("AutoInBlueStyle");
+        paragraph.StyleId("BlueBody");
+        paragraph.RunColorValue = "auto";
+        AssertAutomaticRunColorPdf(source, WordFileFormat.Docx, "AutoInBlueStyle", false, null);
+    }
+
     [Theory]
     [InlineData(WordFileFormat.Docx, "cell", "auto", true)]
     [InlineData(WordFileFormat.Docx, "cell", "000000", false)]
