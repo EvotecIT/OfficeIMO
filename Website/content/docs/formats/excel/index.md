@@ -1,6 +1,6 @@
 ---
 title: "Excel: cmdlets and APIs"
-description: "Create, read and edit XLS, XLSX and XLSB workbooks: tables, formulas, charts, pivots and conversion."
+description: "Create, read and edit XLS, XLSX and XLSB workbooks: tables, formulas, charts, pivots and conversion. PSWriteOffice cmdlets and .NET APIs by task."
 meta.seo_title: "Excel in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Excel"

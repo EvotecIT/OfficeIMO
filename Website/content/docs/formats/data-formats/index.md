@@ -1,6 +1,6 @@
 ---
 title: "CSV, YAML and TOML: cmdlets and APIs"
-description: "Read, validate and write CSV, YAML and TOML data and configuration files."
+description: "Read, validate and write CSV, YAML and TOML data and configuration files. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
 meta.seo_title: "CSV, YAML and TOML in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Csv"

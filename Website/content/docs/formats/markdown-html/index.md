@@ -1,6 +1,6 @@
 ---
 title: "Markdown and HTML: cmdlets and APIs"
-description: "Build, parse and render Markdown, and read, write and convert HTML and MHTML."
+description: "Build, parse and render Markdown, and read, write and convert HTML and MHTML. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
 meta.seo_title: "Markdown and HTML in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Markdown"

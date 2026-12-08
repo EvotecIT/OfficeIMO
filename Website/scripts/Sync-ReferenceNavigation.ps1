@@ -260,6 +260,16 @@ function Test-PowerShellExample([string] $Code, [string] $Context) {
 #endregion
 
 $expected = [ordered]@{}
+# The site's SEO check wants titles of 30-60 characters and descriptions of 120-160. Pick the
+# first candidate that fits, so a new task or format with an unusual summary fails here.
+function Select-SeoText([string[]] $Candidates, [int] $Minimum, [int] $Maximum, [string] $What, [string] $Context) {
+    foreach ($candidate in $Candidates) {
+        if ($candidate.Length -ge $Minimum -and $candidate.Length -le $Maximum) { return $candidate }
+    }
+    $problems.Add("$Context $What needs $Minimum-$Maximum characters; adjust its title or summary in data/reference_navigation.json.")
+    return $Candidates[0]
+}
+
 function Add-Page([string] $RelativePath, [string[]] $FrontMatter, [string[]] $Body) {
     $lines = @('---') + $FrontMatter + @('---', '', $generatedNote, '') + $Body
     $expected[$RelativePath] = (($lines -join "`n").TrimEnd("`n") + "`n")
@@ -313,8 +323,13 @@ foreach ($task in $navigation.tasks) {
     $searchTerms = @($task.keywords) + @($cmdlets) + @($task.steps | ForEach-Object { $_.dotnet } | Where-Object { $_ } | ForEach-Object { ($_.Split('.') | Select-Object -Last 2) -join '.' }) | Select-Object -Unique
     $front = @(
         "title: $(ConvertTo-YamlString $task.title)"
-        "description: $(ConvertTo-YamlString $task.summary)"
-        "meta.seo_title: $(ConvertTo-YamlString ($task.title + ' in PowerShell and C# | OfficeIMO'))"
+        "description: $(ConvertTo-YamlString (Select-SeoText @(
+            "$($task.summary) PSWriteOffice cmdlets and .NET APIs side by side, with PowerShell and C# examples."
+            "$($task.summary) Cmdlets and .NET APIs with PowerShell and C# examples."
+            "$($task.summary) With PowerShell and C# examples.") 120 160 'description' $context))"
+        "meta.seo_title: $(ConvertTo-YamlString (Select-SeoText @(
+            "$($task.title) in PowerShell and C# | OfficeIMO"
+            "$($task.title) | OfficeIMO") 30 60 'title' $context))"
     ) + (Get-YamlList 'packages' @($task.packages)) + (Get-YamlList 'cmdlets' $exportedCmdlets) + (Get-YamlList 'search_terms' $searchTerms)
 
     # The page layout shows the description under the title, so the body starts with the next section.
@@ -479,14 +494,20 @@ foreach ($format in $navigation.formats) {
     $searchTerms = @($format.title) + @($format.packages) + @($format.entryTypes | ForEach-Object { $_.Split('.')[-1] }) + (Get-FormatNames @($format.packages)) | Select-Object -Unique
     $front = @(
         "title: $(ConvertTo-YamlString ($format.title + ': cmdlets and APIs'))"
-        "description: $(ConvertTo-YamlString $format.summary)"
-        "meta.seo_title: $(ConvertTo-YamlString ($format.title + ' in PowerShell and .NET | OfficeIMO'))"
+        "description: $(ConvertTo-YamlString (Select-SeoText @(
+            "$($format.summary) Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
+            "$($format.summary) PSWriteOffice cmdlets and .NET APIs by task."
+            "$($format.summary) Cmdlets and .NET APIs by task.") 120 160 'description' "Format '$($format.id)'"))"
+        "meta.seo_title: $(ConvertTo-YamlString (Select-SeoText @(
+            "$($format.title) in PowerShell and .NET | OfficeIMO"
+            "$($format.title) cmdlets and APIs | OfficeIMO"
+            "$($format.title) | OfficeIMO") 30 60 'title' "Format '$($format.id)'"))"
     ) + (Get-YamlList 'packages' @($format.packages)) + (Get-YamlList 'search_terms' $searchTerms)
     Add-Page "content/docs/formats/$($format.id)/index.md" $front $body
 }
 Add-Page 'content/docs/formats/index.md' @(
     'title: "Formats"'
-    'description: "Every OfficeIMO format area with its tasks, .NET packages, main types and PSWriteOffice cmdlets on one page."'
+    'description: "Every OfficeIMO format area on one page: its tasks, .NET packages and main types, and the PSWriteOffice cmdlets that read, write and convert it."'
     'meta.seo_title: "OfficeIMO formats: cmdlets and .NET packages by file type"'
     'order: 3'
 ) $formatIndex

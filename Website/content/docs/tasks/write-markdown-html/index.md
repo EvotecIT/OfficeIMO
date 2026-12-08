@@ -1,6 +1,6 @@
 ---
 title: "Write Markdown and HTML"
-description: "Build Markdown with typed blocks, parse existing Markdown and render it to HTML."
+description: "Build Markdown with typed blocks, parse existing Markdown and render it to HTML. Cmdlets and .NET APIs with PowerShell and C# examples."
 meta.seo_title: "Write Markdown and HTML in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Markdown"

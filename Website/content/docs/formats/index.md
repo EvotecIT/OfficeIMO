@@ -1,6 +1,6 @@
 ---
 title: "Formats"
-description: "Every OfficeIMO format area with its tasks, .NET packages, main types and PSWriteOffice cmdlets on one page."
+description: "Every OfficeIMO format area on one page: its tasks, .NET packages and main types, and the PSWriteOffice cmdlets that read, write and convert it."
 meta.seo_title: "OfficeIMO formats: cmdlets and .NET packages by file type"
 order: 3
 ---

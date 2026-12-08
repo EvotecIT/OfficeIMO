@@ -1,6 +1,6 @@
 ---
 title: "Print documents"
-description: "Send PDFs and converted Office files to Windows, CUPS or IPP printers, with a preview of the same job."
+description: "Send PDFs and converted Office files to Windows, CUPS or IPP printers, with a preview of the same job. Cmdlets and .NET APIs with PowerShell and C# examples."
 meta.seo_title: "Print documents in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Workflows"

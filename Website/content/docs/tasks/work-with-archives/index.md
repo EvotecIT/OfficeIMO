@@ -1,6 +1,6 @@
 ---
 title: "Work with archives"
-description: "List, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files, and create ZIP and TAR archives."
+description: "List, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files, and create ZIP and TAR archives. Cmdlets and .NET APIs with PowerShell and C# examples."
 meta.seo_title: "Work with archives in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Archives"

@@ -1,7 +1,7 @@
 ---
 title: "OpenDocument, RTF, OneNote and iWork: cmdlets and APIs"
-description: "Read and write ODT, ODS and ODP, RTF, OneNote sections and Apple iWork files."
-meta.seo_title: "OpenDocument, RTF, OneNote and iWork in PowerShell and .NET | OfficeIMO"
+description: "Read and write ODT, ODS and ODP, RTF, OneNote sections and Apple iWork files. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
+meta.seo_title: "OpenDocument, RTF, OneNote and iWork | OfficeIMO"
 packages:
   - "OfficeIMO.OpenDocument"
   - "OfficeIMO.Rtf"

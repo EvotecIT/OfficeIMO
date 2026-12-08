@@ -1,6 +1,6 @@
 ---
 title: "Extract text and tables"
-description: "Read text, Markdown and tables from Office files, PDFs and mail, and search across a folder."
+description: "Read text, Markdown and tables from Office files, PDFs and mail, and search across a folder. Cmdlets and .NET APIs with PowerShell and C# examples."
 meta.seo_title: "Extract text and tables in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Reader.All"

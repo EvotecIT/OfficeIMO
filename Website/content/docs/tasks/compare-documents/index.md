@@ -1,6 +1,6 @@
 ---
 title: "Compare two documents"
-description: "Find what changed between two versions and write a redline document."
+description: "Find what changed between two versions and write a redline document. PSWriteOffice cmdlets and .NET APIs side by side, with PowerShell and C# examples."
 meta.seo_title: "Compare two documents in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Word"

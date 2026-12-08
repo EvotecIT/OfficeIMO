@@ -1,6 +1,6 @@
 ---
 title: "PDF: cmdlets and APIs"
-description: "Write, read, edit, sign, protect, render and print PDF files."
+description: "Write, read, edit, sign, protect, render and print PDF files. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
 meta.seo_title: "PDF in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Pdf"

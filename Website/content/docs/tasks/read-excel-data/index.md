@@ -1,6 +1,6 @@
 ---
 title: "Read data from Excel"
-description: "Load an XLSX workbook and read its rows as objects you can filter and export."
+description: "Load an XLSX workbook and read its rows as objects you can filter and export. PSWriteOffice cmdlets and .NET APIs side by side, with PowerShell and C# examples."
 meta.seo_title: "Read data from Excel in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Excel"

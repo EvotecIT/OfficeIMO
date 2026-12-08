@@ -1,6 +1,6 @@
 ---
 title: "Create a PDF"
-description: "Write a PDF directly with headings, paragraphs, tables and document metadata."
+description: "Write a PDF directly with headings, paragraphs, tables and document metadata. PSWriteOffice cmdlets and .NET APIs side by side, with PowerShell and C# examples."
 meta.seo_title: "Create a PDF in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Pdf"

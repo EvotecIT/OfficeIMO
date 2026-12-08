@@ -1,6 +1,6 @@
 ---
 title: "Draw a Visio diagram"
-description: "Create a VSDX diagram with pages, shapes and connectors."
+description: "Create a VSDX diagram with pages, shapes and connectors. PSWriteOffice cmdlets and .NET APIs side by side, with PowerShell and C# examples."
 meta.seo_title: "Draw a Visio diagram in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Visio"

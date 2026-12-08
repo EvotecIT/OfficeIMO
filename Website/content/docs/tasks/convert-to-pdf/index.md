@@ -1,6 +1,6 @@
 ---
 title: "Convert documents to PDF"
-description: "Turn Word, Excel, PowerPoint, Markdown, HTML and other documents into PDF, one file or a whole folder."
+description: "Turn Word, Excel, PowerPoint, Markdown, HTML and other documents into PDF, one file or a whole folder. Cmdlets and .NET APIs with PowerShell and C# examples."
 meta.seo_title: "Convert documents to PDF in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO"

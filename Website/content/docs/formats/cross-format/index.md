@@ -1,6 +1,6 @@
 ---
 title: "Cross-format operations: cmdlets and APIs"
-description: "Convert, merge, split, compare, protect, clean and publish documents in any supported format."
+description: "Convert, merge, split, compare, protect, clean and publish documents in any supported format. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
 meta.seo_title: "Cross-format operations in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO"

@@ -1,6 +1,6 @@
 ---
 title: "Protect a PDF"
-description: "Encrypt a PDF with open and owner passwords and restrict printing or copying."
+description: "Encrypt a PDF with open and owner passwords and restrict printing or copying. PSWriteOffice cmdlets and .NET APIs side by side, with PowerShell and C# examples."
 meta.seo_title: "Protect a PDF in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Pdf"

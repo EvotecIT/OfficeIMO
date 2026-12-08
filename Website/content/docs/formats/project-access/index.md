@@ -1,6 +1,6 @@
 ---
 title: "Project, Access and EPUB: cmdlets and APIs"
-description: "Read and write Microsoft Project plans, Access databases and EPUB books."
+description: "Read and write Microsoft Project plans, Access databases and EPUB books. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
 meta.seo_title: "Project, Access and EPUB in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Project"

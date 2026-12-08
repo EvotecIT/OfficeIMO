@@ -1,7 +1,7 @@
 ---
 title: "Create a PowerPoint presentation"
-description: "Build a PPTX deck with titled slides, tables and charts from your data."
-meta.seo_title: "Create a PowerPoint presentation in PowerShell and C# | OfficeIMO"
+description: "Build a PPTX deck with titled slides, tables and charts from your data. PSWriteOffice cmdlets and .NET APIs side by side, with PowerShell and C# examples."
+meta.seo_title: "Create a PowerPoint presentation | OfficeIMO"
 packages:
   - "OfficeIMO.PowerPoint"
 cmdlets:

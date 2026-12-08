@@ -1,6 +1,6 @@
 ---
 title: "Build an Excel report"
-description: "Write rows to a formatted Excel table and chart them in an XLSX workbook."
+description: "Write rows to a formatted Excel table and chart them in an XLSX workbook. PSWriteOffice cmdlets and .NET APIs side by side, with PowerShell and C# examples."
 meta.seo_title: "Build an Excel report in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Excel"

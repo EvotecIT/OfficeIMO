@@ -1,6 +1,6 @@
 ---
 title: "Word: cmdlets and APIs"
-description: "Create, read and edit DOC and DOCX documents: content, tables, fields, templates, review and conversion."
+description: "Create, read and edit DOC and DOCX documents: content, tables, fields, templates, review and conversion. PSWriteOffice cmdlets and .NET APIs by task."
 meta.seo_title: "Word in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Word"

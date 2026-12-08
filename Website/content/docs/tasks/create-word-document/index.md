@@ -1,6 +1,6 @@
 ---
 title: "Create a Word document"
-description: "Write a DOCX report with headings, paragraphs and a table built from your data."
+description: "Write a DOCX report with headings, paragraphs and a table built from your data. Cmdlets and .NET APIs with PowerShell and C# examples."
 meta.seo_title: "Create a Word document in PowerShell and C# | OfficeIMO"
 packages:
   - "OfficeIMO.Word"

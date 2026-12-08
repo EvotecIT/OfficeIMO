@@ -1,7 +1,7 @@
 ---
 title: "Remove hidden data before sharing"
-description: "Find and remove comments, revisions, personal metadata and other hidden content from Office files and PDFs."
-meta.seo_title: "Remove hidden data before sharing in PowerShell and C# | OfficeIMO"
+description: "Find and remove comments, revisions, personal metadata and other hidden content from Office files and PDFs. With PowerShell and C# examples."
+meta.seo_title: "Remove hidden data before sharing | OfficeIMO"
 packages:
   - "OfficeIMO"
 cmdlets:

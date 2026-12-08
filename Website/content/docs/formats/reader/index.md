@@ -1,6 +1,6 @@
 ---
 title: "Extraction and OCR: cmdlets and APIs"
-description: "Read text, tables and assets from every supported format into one model, with OCR for scanned pages."
+description: "Read text, tables and assets from every supported format into one model, with OCR for scanned pages. PSWriteOffice cmdlets and .NET APIs by task."
 meta.seo_title: "Extraction and OCR in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Reader.All"

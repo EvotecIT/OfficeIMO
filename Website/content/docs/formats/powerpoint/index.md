@@ -1,6 +1,6 @@
 ---
 title: "PowerPoint: cmdlets and APIs"
-description: "Create, read and edit PPT and PPTX presentations: slides, layouts, tables, charts, notes and conversion."
+description: "Create, read and edit PPT and PPTX presentations: slides, layouts, tables, charts, notes and conversion. PSWriteOffice cmdlets and .NET APIs by task."
 meta.seo_title: "PowerPoint in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.PowerPoint"

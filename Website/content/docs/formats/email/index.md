@@ -1,6 +1,6 @@
 ---
 title: "Email and Outlook: cmdlets and APIs"
-description: "Read and write EML, MSG and mailbox files, calendars and contacts."
+description: "Read and write EML, MSG and mailbox files, calendars and contacts. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
 meta.seo_title: "Email and Outlook in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Email"

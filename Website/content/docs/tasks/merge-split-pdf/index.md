@@ -1,7 +1,7 @@
 ---
 title: "Merge, split and reorder PDF pages"
-description: "Combine PDFs, move or remove pages and split a file into parts."
-meta.seo_title: "Merge, split and reorder PDF pages in PowerShell and C# | OfficeIMO"
+description: "Combine PDFs, move or remove pages and split a file into parts. PSWriteOffice cmdlets and .NET APIs side by side, with PowerShell and C# examples."
+meta.seo_title: "Merge, split and reorder PDF pages | OfficeIMO"
 packages:
   - "OfficeIMO.Pdf"
 cmdlets:

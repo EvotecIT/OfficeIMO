@@ -1,7 +1,7 @@
 ---
 title: "Fill a Word template or run a mail merge"
-description: "Bind data to placeholders or MERGEFIELD fields in a DOCX template and save one document per record."
-meta.seo_title: "Fill a Word template or run a mail merge in PowerShell and C# | OfficeIMO"
+description: "Bind data to placeholders or MERGEFIELD fields in a DOCX template and save one document per record. Cmdlets and .NET APIs with PowerShell and C# examples."
+meta.seo_title: "Fill a Word template or run a mail merge | OfficeIMO"
 packages:
   - "OfficeIMO.Word"
 cmdlets:

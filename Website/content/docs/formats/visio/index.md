@@ -1,6 +1,6 @@
 ---
 title: "Visio: cmdlets and APIs"
-description: "Create and read VSDX diagrams: pages, shapes, connectors, stencils and images."
+description: "Create and read VSDX diagrams: pages, shapes, connectors, stencils and images. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
 meta.seo_title: "Visio in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Visio"
