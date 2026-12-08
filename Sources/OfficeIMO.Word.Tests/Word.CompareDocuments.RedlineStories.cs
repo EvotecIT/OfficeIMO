@@ -1084,6 +1084,55 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsTheTextOfAnInheritedHeaderUntrackedWhenOnlyPicturesAreTracked() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_picture_only_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Header A");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Header B").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.Save();
+            }
+
+            // The second target section inherits the first section's header, which has text but no picture.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_picture_only_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Header A");
+                document.AddSection().AddParagraph("Second section body");
+                document.Save();
+            }
+
+            using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
+                foreach (SectionProperties section in target.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().Skip(1)) {
+                    foreach (HeaderReference reference in section.Elements<HeaderReference>().ToList()) reference.Remove();
+                }
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_picture_only_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                RevisionAuthor = StoryRedlineOptions.RevisionAuthor,
+                RevisionDate = StoryRedlineOptions.RevisionDate,
+                TrackTextFindings = false
+            });
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                HeaderPart header = SectionHeaderPart(rejected, 1);
+                Assert.Contains("Header A", header.Header!.InnerText);
+                Assert.NotEmpty(header.Header.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+            }
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                HeaderPart header = SectionHeaderPart(accepted, 1);
+                Assert.Contains("Header A", header.Header!.InnerText);
+                Assert.Empty(header.Header.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareRedlineReportsAHyperlinkOfAHeaderCopiedOnlyForItsPictures() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_picture_copy_hyperlink_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

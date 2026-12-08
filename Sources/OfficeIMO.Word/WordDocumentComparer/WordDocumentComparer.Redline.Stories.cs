@@ -347,8 +347,16 @@ namespace OfficeIMO.Word {
 
                 // A story tracked for its pictures alone keeps its text out of the revisions: the caller didn't ask for it.
                 (RunningStoryKeys sourceKeys, RunningStoryKeys targetKeys) = _keys[kind];
-                bool sourcePicturesOnly = source != null && sourceKeys.KeyOf.TryGetValue(source, out string? sourceKey) && _pictureOnlyDeletedParts.Contains(sourceKey);
-                bool targetPicturesOnly = target != null && targetKeys.KeyOf.TryGetValue(target, out string? targetKey) && _pictureOnlyInsertedParts.Contains(targetKey);
+                string? sourceKey = source != null && sourceKeys.KeyOf.TryGetValue(source, out string? foundSourceKey) ? foundSourceKey : null;
+                string? targetKey = target != null && targetKeys.KeyOf.TryGetValue(target, out string? foundTargetKey) ? foundTargetKey : null;
+                bool sourcePicturesOnly = sourceKey != null && _pictureOnlyDeletedParts.Contains(sourceKey);
+                bool targetPicturesOnly = targetKey != null && _pictureOnlyInsertedParts.Contains(targetKey);
+                // A side with no tracked findings of its own follows the other: when that one is tracked for its pictures
+                // alone, this side's text stays out of the revisions too.
+                bool sourceUntracked = sourceKey == null || !_trackedDeletedParts.Contains(sourceKey);
+                bool targetUntracked = targetKey == null || !_trackedInsertedParts.Contains(targetKey);
+                (sourcePicturesOnly, targetPicturesOnly) = (sourcePicturesOnly || sourceUntracked && targetPicturesOnly,
+                    targetPicturesOnly || targetUntracked && sourcePicturesOnly);
                 if (source != null && sourcePicturesOnly) AppendDeletedStoryPictures(root, source.RootNamed(W, kind.RootName));
                 else if (source != null) AppendDeletedStoryContent(root, source.RootNamed(W, kind.RootName));
                 if (target != null && _targetOriginals.TryGetValue(target, out OfficeXmlNode original)) {
