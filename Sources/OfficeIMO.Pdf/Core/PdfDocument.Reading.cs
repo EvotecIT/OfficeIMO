@@ -18,7 +18,7 @@ public sealed partial class PdfDocument {
     /// <param name="cancellationToken">Cancels the read.</param>
     public string ExtractText(PdfTextLayoutOptions? options = null, CancellationToken cancellationToken = default) {
         PdfReadDocument document = GetReadSnapshot(cancellationToken: cancellationToken).Document;
-        return options is null ? document.ExtractText(cancellationToken) : document.ExtractTextWithColumns(options);
+        return options is null ? document.ExtractText(cancellationToken) : document.ExtractTextWithColumns(options, cancellationToken);
     }
 
     /// <summary>Extracts Markdown text from the bounded logical reading model.</summary>
