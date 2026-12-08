@@ -9,7 +9,7 @@ public sealed class LatexPdfAdapterContractTests {
     [InlineData("Only 100\\%", "", "Only 100%")]
     public void TableCaptionsRemainVisibleInRenderedPdf(string caption, string rows, string expected) {
         LatexDocument document = LatexDocument.Parse("\\documentclass{article}\\begin{document}\\begin{table}\\caption{" + caption +
-            "}\\begin{tabular}{l}" + rows + "\\end{tabular}\\end{table}\\end{document}");
+            "}\\begin{tabular}{l}" + rows + "\\end{tabular}\\end{table}\\end{document}").Document;
         string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
         Assert.Contains(expected, text, StringComparison.Ordinal);
         Assert.DoesNotContain("\\%", text, StringComparison.Ordinal);
@@ -18,7 +18,7 @@ public sealed class LatexPdfAdapterContractTests {
 
     [Fact]
     public void ParserDiagnostics_FlowIntoFinalPdfResult() {
-        LatexDocument document = LatexDocument.ParseResult("\\documentclass{article}\n\\begin{document}\nBroken $x^2\n").Document;
+        LatexDocument document = LatexDocument.Parse("\\documentclass{article}\n\\begin{document}\nBroken $x^2\n").Document;
 
         var result = document.ConvertToPdfWithEvidence(null, default);
         var warning = Assert.Single(result.Warnings, item => item.Code == "LATEX003");
@@ -31,7 +31,7 @@ public sealed class LatexPdfAdapterContractTests {
 
     [Fact]
     public void SaveAsPdf_LeavesCallerOwnedStreamOpen() {
-        LatexDocument document = LatexDocument.ParseResult(MinimalDocument).Document;
+        LatexDocument document = LatexDocument.Parse(MinimalDocument).Document;
         using var stream = new MemoryStream();
 
         document.SaveAsPdf(stream);
@@ -45,7 +45,7 @@ public sealed class LatexPdfAdapterContractTests {
 
     [Fact]
     public async Task SaveAsPdfAsync_PreCanceled_DoesNotConvertOrWrite() {
-        LatexDocument document = LatexDocument.ParseResult(MinimalDocument).Document;
+        LatexDocument document = LatexDocument.Parse(MinimalDocument).Document;
         using var stream = new MemoryStream();
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

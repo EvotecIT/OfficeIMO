@@ -18,7 +18,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.True(content.IsFormattingComplete);
         if (kind != IWorkDocumentKind.Pages) return;
         package.Position = 0;
-        using var result = IWorkSourceDocument.Load(package).ToWordResult(
+        using var result = IWorkSourceDocument.Load(package).ToWord(
             new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
                 AllowPartialEditableReconstruction = true });
         using var saved = new MemoryStream();

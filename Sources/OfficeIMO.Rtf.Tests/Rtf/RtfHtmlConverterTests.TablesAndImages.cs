@@ -48,14 +48,14 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(2, pulseCell.BackgroundColorIndex);
         Assert.Equal(RtfTableCellVerticalAlignment.Bottom, pulseCell.VerticalAlignment);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\trhdr", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clftsWidth2\clwWidth1250", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clftsWidth3\clwWidth1440", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clvertalc", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clvertalb", rtf, StringComparison.Ordinal);
 
-        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.True(roundTripTable.Rows[0].RepeatHeader);
         Assert.Equal(RtfTableWidthUnit.Percent, roundTripTable.Rows[0].Cells[0].PreferredWidthUnit);
         Assert.Equal(1250, roundTripTable.Rows[0].Cells[0].PreferredWidth);
@@ -134,13 +134,13 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal("Panel", table.Rows[0].Cells[0].Paragraphs[0].ToPlainText());
         Assert.Equal("Flag", table.Rows[0].Cells[2].Paragraphs[0].ToPlainText());
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\clmgf", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clmrg", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clvmgf", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clvmrg", rtf, StringComparison.Ordinal);
 
-        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.Equal(RtfTableCellMerge.First, roundTripTable.Rows[0].Cells[0].HorizontalMerge);
         Assert.Equal(RtfTableCellMerge.Continue, roundTripTable.Rows[0].Cells[1].HorizontalMerge);
         Assert.Equal(RtfTableCellMerge.First, roundTripTable.Rows[0].Cells[2].VerticalMerge);
@@ -184,13 +184,13 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(40, cell.BottomBorder.Width);
         Assert.Equal(2, cell.BottomBorder.ColorIndex);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\clpadt120\clpadft3", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clpadl240\clpadfl3", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clbrdrt\brdrs\brdrw20\brdrcf1", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clbrdrb\brdrdash\brdrw40\brdrcf2", rtf, StringComparison.Ordinal);
 
-        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         RtfTableCell readCell = roundTripTable.Rows[0].Cells[0];
         Assert.Equal(120, readCell.PaddingTopTwips);
         Assert.Equal(RtfTableCellBorderStyle.Single, readCell.TopBorder.Style);
@@ -250,12 +250,12 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(RtfTableWidthUnit.Percent, cell.PreferredWidthUnit);
         Assert.True(cell.NoWrap);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\clftsWidth2\clwWidth1500", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clNoWrap", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\clvertalc", rtf, StringComparison.Ordinal);
 
-        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.True(roundTripTable.Rows[0].Cells[0].NoWrap);
         Assert.Equal(RtfTableCellVerticalAlignment.Center, roundTripTable.Rows[0].Cells[0].VerticalAlignment);
     }
@@ -295,14 +295,14 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(100, row.PaddingBottomTwips);
         Assert.Equal(80, row.PaddingRightTwips);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\trrh480", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trftsWidth2\trwWidth4000", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trcbpat1", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trpaddt60\trpaddft3", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trqc", rtf, StringComparison.Ordinal);
 
-        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.Equal(RtfTableAlignment.Center, roundTripTable.Rows[0].Alignment);
         Assert.Equal(480, roundTripTable.Rows[0].HeightTwips);
         Assert.Equal(4000, roundTripTable.Rows[0].PreferredWidth);
@@ -342,10 +342,10 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(2400, image.DesiredWidthTwips);
         Assert.Equal(1200, image.DesiredHeightTwips);
 
-        string rtf = document.ToRtf();
+        string rtf = document.ToRtf().Value;
         Assert.Contains(@"\picw96\pich48\picwgoal2400\pichgoal1200", rtf, StringComparison.Ordinal);
 
-        RtfImage roundTripImage = Assert.IsType<RtfImage>(Assert.Single(RtfDocument.ParseResult(rtf).Document.Blocks));
+        RtfImage roundTripImage = Assert.IsType<RtfImage>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.Equal(96, roundTripImage.SourceWidth);
         Assert.Equal(48, roundTripImage.SourceHeight);
         Assert.Equal(2400, roundTripImage.DesiredWidthTwips);
@@ -382,7 +382,7 @@ public partial class RtfHtmlConverterTests {
         Assert.Null(small.DesiredWidthTwips);
         Assert.Null(small.DesiredHeightTwips);
         Assert.Contains(result.RtfDiagnostics, diagnostic => diagnostic.Code == "HtmlRtfImageFittedToPage");
-        RtfImage reopened = Assert.IsType<RtfImage>(RtfDocument.ParseResult(result.RequireValue().ToRtf()).Document.Blocks[0]);
+        RtfImage reopened = Assert.IsType<RtfImage>(RtfDocument.Parse(result.RequireValue().ToRtf().Value).Document.Blocks[0]);
         Assert.Equal(large.DesiredWidthTwips, reopened.DesiredWidthTwips);
         Assert.Equal(large.DesiredHeightTwips, reopened.DesiredHeightTwips);
     }

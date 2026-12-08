@@ -43,47 +43,19 @@ public sealed partial class AsciiDocDocument {
 
     internal bool IsStructureModified => _structureWasModified;
 
-    /// <summary>Parses an AsciiDoc string into the typed document model.</summary>
-    public static AsciiDocDocument Parse(string source, AsciiDocParseOptions? options = null) =>
-        ParseResult(source, options).Document;
-
-    /// <summary>Parses an AsciiDoc string with syntax and recovery diagnostics.</summary>
-    public static AsciiDocParseResult ParseResult(string source, AsciiDocParseOptions? options = null) =>
-        AsciiDocParser.Parse(source, options);
-
-    /// <summary>Parses an AsciiDoc string with cooperative cancellation.</summary>
-    public static AsciiDocDocument Parse(string source, AsciiDocParseOptions? options, System.Threading.CancellationToken cancellationToken) =>
-        ParseResult(source, options, cancellationToken).Document;
-
-    /// <summary>Parses source with recovery diagnostics and cooperative cancellation.</summary>
-    public static AsciiDocParseResult ParseResult(string source, AsciiDocParseOptions? options, System.Threading.CancellationToken cancellationToken) =>
+    /// <summary>Parses an AsciiDoc string into the typed document model with syntax and recovery diagnostics.</summary>
+    public static AsciiDocParseResult Parse(string source, AsciiDocParseOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
         AsciiDocParser.Parse(source, options, cancellationToken);
 
     /// <summary>
-    /// Loads and parses an AsciiDoc file using the selected encoding or Unicode BOM detection with a UTF-8 default.
+    /// Loads an AsciiDoc file with its lossless syntax and recovery diagnostics, using the selected encoding or Unicode BOM detection with a UTF-8 default.
     /// Retains decoded characters and line endings, not original encoding or BOM bytes.
     /// </summary>
-    public static AsciiDocDocument Load(string path, AsciiDocParseOptions? options = null, Encoding? encoding = null) =>
-        LoadResult(path, options, encoding).Document;
-
-    /// <summary>
-    /// Loads an AsciiDoc file with its lossless syntax and recovery diagnostics.
-    /// Retains decoded characters and line endings, not original encoding or BOM bytes.
-    /// </summary>
-    public static AsciiDocParseResult LoadResult(string path, AsciiDocParseOptions? options = null, Encoding? encoding = null) {
-        return LoadResult(path, options, encoding, System.Threading.CancellationToken.None);
-    }
-
-    /// <summary>Loads and parses an AsciiDoc file with cooperative cancellation.</summary>
-    public static AsciiDocDocument Load(string path, AsciiDocParseOptions? options, Encoding? encoding, System.Threading.CancellationToken cancellationToken) =>
-        LoadResult(path, options, encoding, cancellationToken).Document;
-
-    /// <summary>Loads a bounded AsciiDoc file and returns recovery diagnostics with cooperative cancellation.</summary>
-    public static AsciiDocParseResult LoadResult(string path, AsciiDocParseOptions? options, Encoding? encoding, System.Threading.CancellationToken cancellationToken) {
+    public static AsciiDocParseResult Load(string path, AsciiDocParseOptions? options = null, Encoding? encoding = null, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return LoadResult(stream, options, encoding, cancellationToken);
+        return Load(stream, options, encoding, cancellationToken);
     }
 
     /// <summary>Enumerates blocks of a requested semantic type.</summary>

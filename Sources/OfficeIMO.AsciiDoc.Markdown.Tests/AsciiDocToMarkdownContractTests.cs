@@ -11,7 +11,7 @@ public sealed class AsciiDocToMarkdownContractTests {
             "* one\n** nested\n\n" +
             "----\ncode();\n----\n" +
             "image::diagram.png[Architecture]\n";
-        AsciiDocDocument document = AsciiDocDocument.ParseResult(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
 
         var result = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
         var resultReport = (AsciiDocToMarkdownReport)conversionReport1;
@@ -31,7 +31,7 @@ public sealed class AsciiDocToMarkdownContractTests {
     [Fact]
     public void UnsupportedBlockMacro_IsSourceFallbackWithLocatedDiagnostic() {
         const string source = "diagram::architecture[format=svg]\n";
-        AsciiDocDocument document = AsciiDocDocument.ParseResult(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
 
         var result = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2);
         var resultReport = (AsciiDocToMarkdownReport)conversionReport2;
@@ -47,7 +47,7 @@ public sealed class AsciiDocToMarkdownContractTests {
 
     [Fact]
     public void TableSource_ConvertsToTypedMarkdownTable() {
-        AsciiDocDocument document = AsciiDocDocument.ParseResult("|===\n|a |b\n|===\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("|===\n|a |b\n|===\n").Document;
 
         var result = document.ToMarkdown(new AsciiDocMarkdownExportOptions {
             PreserveUnsupportedAsSource = false
@@ -63,7 +63,7 @@ public sealed class AsciiDocToMarkdownContractTests {
     public void DocumentTitleSectionsAndTableTitle_PreserveHierarchyAndCaptionMetadata() {
         const string source = "= Guide\n\n== Start\n\n.Important values\n|===\n|A |B\n|===\n";
 
-        var result = AsciiDocDocument.ParseResult(source).Document.ToMarkdown(null);
+        var result = AsciiDocDocument.Parse(source).Document.ToMarkdown(null);
 
         Assert.Equal(new[] { 1, 2 }, result.Blocks.OfType<HeadingBlock>().Select(static heading => heading.Level));
         TableBlock table = Assert.Single(result.Blocks.OfType<TableBlock>());
@@ -73,7 +73,7 @@ public sealed class AsciiDocToMarkdownContractTests {
 
     [Fact]
     public void Comments_AreOmittedByDefaultWithExplicitDiagnostic() {
-        AsciiDocDocument document = AsciiDocDocument.ParseResult("// internal note\nVisible\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("// internal note\nVisible\n").Document;
 
         var result = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport5);
         var resultReport = (AsciiDocToMarkdownReport)conversionReport5;
@@ -85,7 +85,7 @@ public sealed class AsciiDocToMarkdownContractTests {
     [Fact]
     public void TypedMarkdownProjection_UsesExistingWordBridge() {
         const string source = "= Guide\n\n== Start\nParagraph text\n\n* one\n* two\n";
-        var conversion = AsciiDocDocument.ParseResult(source).Document.ToMarkdown(null);
+        var conversion = AsciiDocDocument.Parse(source).Document.ToMarkdown(null);
 
         using var word = conversion.ToWord();
         string visibleText = string.Join(" ", word.Paragraphs.Select(paragraph => paragraph.Text));
@@ -99,7 +99,7 @@ public sealed class AsciiDocToMarkdownContractTests {
     [Fact]
     public void DirectPdfAdapter_PreservesProjectionDiagnosticsAndProducesPdf() {
         const string source = "= Guide\n:stem: asciimath\n\n== Start\nParagraph with stem:[x^2].\n\n|===\n|Name |Value\n|===\n";
-        var result = AsciiDocDocument.ParseResult(source).Document.ConvertToPdfWithEvidence(null, default);
+        var result = AsciiDocDocument.Parse(source).Document.ConvertToPdfWithEvidence(null, default);
         byte[] bytes = result.ToBytes();
         AsciiDocToMarkdownReport projection = Assert.IsType<AsciiDocToMarkdownReport>(
             Assert.Single(result.SourceConversionReports));
@@ -117,7 +117,7 @@ public sealed class AsciiDocToMarkdownContractTests {
             ":product: OfficeIMO\n" +
             "Use *{product}* with _care_, `code`, <<intro,Introduction>>, image:icon.svg[Icon], and stem:[x^2].\n";
 
-        var result = AsciiDocDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport7);
+        var result = AsciiDocDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport7);
         var resultReport = (AsciiDocToMarkdownReport)conversionReport7;
         ParagraphBlock paragraph = Assert.Single(result.Blocks.OfType<ParagraphBlock>());
 
@@ -140,7 +140,7 @@ public sealed class AsciiDocToMarkdownContractTests {
             "[cols=2*,%header]\n" +
             "|===\n|Name |Value\n2+|spanning\n|===\n";
 
-        var result = AsciiDocDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport8);
+        var result = AsciiDocDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport8);
         var resultReport = (AsciiDocToMarkdownReport)conversionReport8;
 
         Assert.Single(result.Blocks.OfType<DefinitionListBlock>());
@@ -159,7 +159,7 @@ public sealed class AsciiDocToMarkdownContractTests {
     public void BlockMetadata_MapsToMarkdownAttributesCaptionAndCodeLanguage() {
         const string source = ".Example\n[[sample]]\n[source,csharp,.wide]\n----\ncode\n----\n";
 
-        CodeBlock code = Assert.Single(AsciiDocDocument.ParseResult(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport9).Blocks.OfType<CodeBlock>());
+        CodeBlock code = Assert.Single(AsciiDocDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport9).Blocks.OfType<CodeBlock>());
 
         Assert.Equal("csharp", code.Language);
         Assert.Equal("Example", code.Caption);

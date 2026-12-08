@@ -9,7 +9,7 @@ public sealed class LatexVerbatimRangeTests {
     public void CancellableOpaqueSearchPreservesClosingDelimiterAcrossSearchChunks(int padding) {
         string source = "\\begin{document}\\begin{verbatim}" + new string('x', padding) + "\\end{verbatim}After\\end{document}";
         using var cancellation = new CancellationTokenSource();
-        LatexDocument document = LatexDocument.Parse(source, null, cancellation.Token);
+        LatexDocument document = LatexDocument.Parse(source, null, cancellation.Token).Document;
         Assert.Equal(source, document.ToLatex());
         Assert.Contains(document.Paragraphs, static paragraph => paragraph.Content == "After");
         Assert.DoesNotContain(document.Diagnostics, static diagnostic => diagnostic.Severity == LatexDiagnosticSeverity.Error);

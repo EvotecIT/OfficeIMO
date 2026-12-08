@@ -103,9 +103,9 @@ internal static class LatexEvidenceRunner {
         var stopwatch = Stopwatch.StartNew();
         object result;
         if (string.Equals(operation, "ParseWrite", StringComparison.Ordinal)) {
-            result = LatexDocument.ParseResult(fixture.Source).Document.ToLatex();
+            result = LatexDocument.Parse(fixture.Source).Document.ToLatex();
         } else {
-            LatexParseResult parsed = LatexDocument.ParseResult(fixture.Source);
+            LatexParseResult parsed = LatexDocument.Parse(fixture.Source);
             if (string.Equals(operation, "ParseInspect", StringComparison.Ordinal)) LatexBenchmarkValidation.InspectTokens(parsed.Document);
             result = parsed;
         }

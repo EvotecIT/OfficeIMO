@@ -4,7 +4,7 @@ public sealed class AsciiDocAttributeSubstitutionTests {
     [Fact]
     public void DocumentAttributes_RespectSourceOrderSetAndUnset() {
         const string source = ":product: OfficeIMO\n:edition: {product} Pro\n:product!:\n";
-        AsciiDocDocumentAttributes attributes = AsciiDocDocument.ParseResult(source).Document.GetAttributes(
+        AsciiDocDocumentAttributes attributes = AsciiDocDocument.Parse(source).Document.GetAttributes(
             new Dictionary<string, string> { ["initial"] = "yes" });
 
         Assert.False(attributes.Contains("product"));
@@ -19,7 +19,7 @@ public sealed class AsciiDocAttributeSubstitutionTests {
             source.Append(":key").Append(index).Append(": value").Append(index).Append('\n');
         source.Append(":KEY0: updated\n:key1!:\n");
 
-        AsciiDocBlockContext[] contexts = AsciiDocDocument.Parse(source.ToString())
+        AsciiDocBlockContext[] contexts = AsciiDocDocument.Parse(source.ToString()).Document
             .GetBlockContexts().ToArray();
         Assert.Equal(514, contexts.Length);
         Assert.Equal("value0", contexts[0].Attributes.GetValueOrDefault("KEY0"));
@@ -34,7 +34,7 @@ public sealed class AsciiDocAttributeSubstitutionTests {
 
     [Fact]
     public void Substitution_IsRecursiveCaseInsensitiveAndBounded() {
-        AsciiDocDocumentAttributes attributes = AsciiDocDocument.ParseResult(
+        AsciiDocDocumentAttributes attributes = AsciiDocDocument.Parse(
             ":product: OfficeIMO\n:edition: {PRODUCT} Pro\n").Document.GetAttributes();
 
         AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute("Use {edition}.", attributes);
@@ -45,7 +45,7 @@ public sealed class AsciiDocAttributeSubstitutionTests {
 
     [Fact]
     public void UndefinedAndCyclicReferences_AreDiagnosedWithoutDataLoss() {
-        AsciiDocDocumentAttributes attributes = AsciiDocDocument.ParseResult(":a: {b}\n:b: {a}\n").Document.GetAttributes();
+        AsciiDocDocumentAttributes attributes = AsciiDocDocument.Parse(":a: {b}\n:b: {a}\n").Document.GetAttributes();
 
         AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute("{a} {missing}", attributes);
 
@@ -56,7 +56,7 @@ public sealed class AsciiDocAttributeSubstitutionTests {
 
     [Fact]
     public void EscapedReference_RemainsLiteralWithoutDiagnostic() {
-        AsciiDocDocumentAttributes attributes = AsciiDocDocument.ParseResult(":name: value\n").Document.GetAttributes();
+        AsciiDocDocumentAttributes attributes = AsciiDocDocument.Parse(":name: value\n").Document.GetAttributes();
 
         AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute("\\{name} {name}", attributes);
 

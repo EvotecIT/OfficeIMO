@@ -32,7 +32,7 @@ internal static class LatexReaderAdapter {
             : nativeLimit;
         LatexParseResult result;
         try {
-            result = LatexDocument.LoadResult(stream, adapter.ParseOptions, null, cancellationToken);
+            result = LatexDocument.Load(stream, adapter.ParseOptions, null, cancellationToken);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
             throw new IOException($"Input exceeds MaxInputBytes ({adapter.ParseOptions.MaxInputBytes} bytes).", exception);
         }

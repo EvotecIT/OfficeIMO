@@ -43,7 +43,7 @@ public class RtfHtmlAutomaticNoteReferenceTests {
         Assert.Equal(RtfNoteKind.Endnote, reference.Note!.Kind);
         Assert.Equal("Endnote text", reference.Note.ToPlainText());
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"\chftn {\footnote\ftnalt", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\b text\b0", rtf, StringComparison.Ordinal);
     }

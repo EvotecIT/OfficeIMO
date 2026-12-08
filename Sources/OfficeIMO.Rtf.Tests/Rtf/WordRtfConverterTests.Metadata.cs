@@ -33,8 +33,8 @@ public partial class WordRtfConverterTests {
         word.AddParagraph("Body");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         Assert.Equal("Bridge Title", rtfDocument.Properties.Title);
         Assert.Equal("Bridge Subject", rtfDocument.Properties.Subject);
@@ -79,8 +79,8 @@ public partial class WordRtfConverterTests {
         word.AddParagraph("Body");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        using WordDocument roundTrip = RtfDocument.ParseResult(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
 
         Assert.Collection(rtfDocument.UserProperties,
             property => {

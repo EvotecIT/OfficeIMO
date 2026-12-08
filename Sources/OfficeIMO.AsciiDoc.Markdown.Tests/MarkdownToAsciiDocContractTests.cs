@@ -41,7 +41,7 @@ public sealed class MarkdownToAsciiDocContractTests {
     [Fact]
     public void StructuredTableSpans_SurviveAsciiDocMarkdownAsciiDocRoundTrip() {
         const string source = "[cols=2*,%header]\n|===\n|A |B\n2+|wide\n|===\n";
-        var markdown = AsciiDocDocument.ParseResult(source).Document.ToMarkdown(null);
+        var markdown = AsciiDocDocument.Parse(source).Document.ToMarkdown(null);
 
         var roundTrip = markdown.ToAsciiDoc(null);
         AsciiDocTableBlock table = Assert.Single(roundTrip.BlocksOfType<AsciiDocTableBlock>());

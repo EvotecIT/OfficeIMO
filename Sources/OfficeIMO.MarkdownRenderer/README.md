@@ -52,7 +52,7 @@ using OfficeIMO.Markdown;
 using OfficeIMO.MarkdownRenderer;
 
 var options = MarkdownRendererPresets.CreateRelaxed();
-MarkdownRendererParseResult result = MarkdownRenderer.ParseDocumentResult(markdownText, options);
+MarkdownRendererParseResult result = MarkdownRenderer.ParseDocument(markdownText, options);
 
 foreach (var diagnostic in result.PreProcessorDiagnostics) {
     Console.WriteLine($"{diagnostic.Stage}: {diagnostic.ProcessorName} changed={diagnostic.Changed}");

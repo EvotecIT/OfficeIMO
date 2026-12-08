@@ -58,7 +58,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 
 using var stream = File.OpenRead("large-note.rtf");
 RtfConversionResult<IReadOnlyList<ReaderChunk>> result =
-    RtfReaderAdapter.ReadResult(stream, "large-note.rtf", new ReaderOptions {
+    RtfReaderAdapter.Read(stream, "large-note.rtf", new ReaderOptions {
     MaxChars = 12_000,
     MaxInputBytes = 100L * 1024L * 1024L
 }, rtfOptions);
@@ -108,7 +108,7 @@ RTF declaring `fromhtml` with `pict` or `objdata` is refused before semantic bin
 The loaded-result extension shares one native parse between Reader projection and payload inspection:
 
 ```csharp
-RtfReadResult native = RtfDocument.LoadResult("policy.rtf", new RtfLoadOptions { DeferBinaryPayloads = true });
+RtfReadResult native = RtfDocument.Load("policy.rtf", new RtfLoadOptions { DeferBinaryPayloads = true });
 OfficeDocumentReadResult projected = native.ReadDocument("policy.rtf", new ReaderOptions {
     Projection = ReaderProjection.TextAndMetadata
 });

@@ -24,7 +24,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.True(value.CachedValueIsComplete);
         Assert.Equal("GBP", value.NumberFormat!.CurrencyCode);
         package.Position = 0;
-        using var converted = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcelResult();
+        using var converted = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel();
         Assert.DoesNotContain(converted.Report.Diagnostics, d => d.Code == "IWORK_TABLE_NUMBER_FORMAT_UNSUPPORTED");
         using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
         using var reopened = global::OfficeIMO.Excel.ExcelDocument.Load(saved);

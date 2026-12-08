@@ -137,7 +137,7 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Reads the edited syntax tree into a fresh semantic model.
     /// </summary>
-    public RtfReadResult ToReadResult(RtfLoadOptions? options = null) => RtfDocument.ParseResult(ToRtf(), options);
+    public RtfReadResult ToReadResult(RtfLoadOptions? options = null) => RtfDocument.Parse(ToRtf(), options);
 
     private static RtfGroup RewriteGroup(RtfGroup group, bool skipTextReplacement, Func<RtfNode, RtfNode> rewriteNode) {
         bool childSkip = skipTextReplacement || ShouldSkipTextReplacement(group);

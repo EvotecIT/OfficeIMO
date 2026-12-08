@@ -64,7 +64,7 @@ public class RtfHtmlRevisionTests {
         Assert.Equal(50, removed.DeletionRevisionSaveId);
         Assert.False(removed.Strikethrough);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"{\*\revtbl{Alice;}{Bob;}}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\revised \revauth0 \revdttm123 \insrsid40 Inserted", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\deleted \revauth1 \delrsid50 Removed", rtf, StringComparison.Ordinal);
@@ -82,7 +82,7 @@ public class RtfHtmlRevisionTests {
         Assert.Equal(40, tracked.InsertionRevisionSaveId);
         Assert.Equal(50, tracked.DeletionRevisionSaveId);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"\charrsid30 \insrsid40 \delrsid50 Tracked", rtf, StringComparison.Ordinal);
     }
 }

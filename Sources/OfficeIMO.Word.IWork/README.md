@@ -11,7 +11,7 @@ using OfficeIMO.IWork;
 using OfficeIMO.Word.IWork;
 
 IWorkSourceDocument source = IWorkSourceDocument.Load("source.pages");
-using PagesToWordResult result = source.ToWordResult(
+using PagesToWordResult result = source.ToWord(
     new IWorkConversionOptions { Mode = IWorkConversionMode.Auto });
 
 Console.WriteLine(result.Report.ProjectionKind);
@@ -19,7 +19,7 @@ Console.WriteLine(result.HasLoss);
 result.Value.Save("converted.docx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToWord(options, out report)` returns the document with the common `OfficeConversionReport`. `SaveAsWord` writes the document and returns that report. `FailOnLoss` rejects reported loss. `ToWordResult` is the evidence operation: it also exposes the typed Pages projection, diagnostics, preserved source records, and exact editable-versus-visual-fallback result.
+`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToWord(options)` returns the document together with the typed Pages projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsWord` writes the document and returns the report, and its `FailOnLoss` option rejects reported loss.
 
 Qualified body image attachments retain their inline run positions and point-sized frames. Native-saved cached flow positions do not become floating DOCX offsets or require measurement rounding. The [Pages image reference](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-images-v15.4.json) covers PNG alpha, JPEG, descriptions and a native resize through strict save/reopen. Floating image and preview frames also convert source points to Word’s pixel API. A qualified table attachment occupies its own paragraph and becomes a Word table between the surrounding body paragraphs. The adapter removes an empty, neutral attachment paragraph when no floating object needs it as a page anchor. Consecutive tables retain a paragraph separator so receiving applications keep them distinct. Meaningful paragraph spacing, indentation, alignment and pagination flags retain their host paragraph. Nonzero placement modes, tables mixed with other paragraph content, repeated attachment positions for one drawable, and attachment-run hyperlinks remain unsupported. Other source or destination limits can still require the explicit partial policy.
 
@@ -69,7 +69,7 @@ Loading and converting both accept cancellation:
 using var cancellation = new CancellationTokenSource();
 IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
     "source.pages", IWorkDocumentKind.Pages, null, cancellation.Token);
-using PagesToWordResult cancellable = cancellableSource.ToWordResult(options, cancellation.Token);
+using PagesToWordResult cancellable = cancellableSource.ToWord(options, cancellation.Token);
 ```
 
 The token supplied when opening a package applies to later projections and conversions by default. Pass a cancellable token to an adapter to replace it for that operation, or use `WithCancellation` for a reusable source view. Direct path saves protect packages opened by path or through an identifiable file stream. Give a byte-array or memory-stream source a separate destination.

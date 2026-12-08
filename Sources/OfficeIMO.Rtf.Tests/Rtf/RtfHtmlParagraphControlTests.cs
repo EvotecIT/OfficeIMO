@@ -54,7 +54,7 @@ public class RtfHtmlParagraphControlTests {
                 Assert.Equal(RtfTabLeader.MiddleDots, tabStop.Leader);
             });
 
-        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"\keepn", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\keep", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\noline", rtf, StringComparison.Ordinal);

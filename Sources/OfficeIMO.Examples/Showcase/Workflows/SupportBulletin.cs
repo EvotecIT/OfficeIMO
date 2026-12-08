@@ -30,7 +30,7 @@ internal static class SupportBulletin {
         for (int row = 0; row < 4; row++) for (int column = 0; column < 2; column++) table.Rows[row].Cells[column].AddParagraph(rows[row, column]);
         Heading("Close the loop");
         document.AddParagraph("Tell the user whether the request was received and when to expect the next update. Avoid including personal message content in the support record.");
-        File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf());
+        File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf().Value);
 
         void Heading(string text, double size = 14) {
             var paragraph = document.AddParagraph(text);

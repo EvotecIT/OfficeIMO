@@ -17,7 +17,7 @@ internal static class NativeNumbersBlankReferenceSmoke {
         for (int state = 0; state < 2; state++) {
             string path = Path.Combine(AppContext.BaseDirectory, names[state]);
             Require(Hash(path) == hashes[state], "Native blank-reference source changed.");
-            using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcelResult(new() {
+            using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcel(new() {
                 Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = state == 0
             });
             IWorkTable checks = result.Projection.Sheets[1].Tables.Single();

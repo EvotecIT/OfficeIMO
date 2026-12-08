@@ -65,7 +65,7 @@ public class RtfHtmlDocumentDataTests {
                 Assert.Equal(string.Empty, variable.Value);
             });
 
-        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"{\*\userprops{\propname Client}\proptype30{\staticval Contoso}{\propname Approved}\proptype11{\staticval 1}{\propname Score}\proptype5{\staticval 98.5}{\propname External}{\linkval Sheet1!A1}}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\*\docvar {Mode}{Draft}}{\*\docvar {Empty}{}}", rtf, StringComparison.Ordinal);
     }

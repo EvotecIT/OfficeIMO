@@ -12,21 +12,21 @@ RtfDocument document = RtfDocument.Create();
 document.AddParagraph().AddText("Quarterly report").Bold();
 document.AddParagraph("Prepared by OfficeIMO");
 
-string rtf = document.ToRtf();
-RtfDocument parsed = RtfDocument.Parse(rtf);
+string rtf = document.ToRtf().Value;
+RtfDocument parsed = RtfDocument.Parse(rtf).Document;
 ```
 
 `RtfDocument.ToRtf()` writes a normalized semantic document. Use the lossless path when untouched source syntax, unknown destinations, binary payloads, or trailing bytes must remain exact:
 
 ```csharp
-RtfReadResult read = RtfDocument.LoadResult("input.rtf");
+RtfReadResult read = RtfDocument.Load("input.rtf");
 read.SaveLossless("unchanged-copy.rtf");
 ```
 
-Use `ToRtfResult()` when a semantic save must account for source content that the model cannot retain. Its report includes unbound destinations, unsupported stylesheet syntax, style cycles and missing references, read-policy omissions, and stale encapsulated HTML, even when optional read warnings are disabled:
+`ToRtf()` returns the RTF text in `Value` with a report for a semantic save that must account for source content that the model cannot retain. Its report includes unbound destinations, unsupported stylesheet syntax, style cycles and missing references, read-policy omissions, and stale encapsulated HTML, even when optional read warnings are disabled:
 
 ```csharp
-RtfConversionResult<string> normalized = read.Document.ToRtfResult();
+RtfConversionResult<string> normalized = read.Document.ToRtf();
 string acceptedRtf = normalized.ThrowIfLoss();
 ```
 
@@ -35,7 +35,7 @@ The report belongs to that write operation. A lossless copy preserves the origin
 Semantic writing materializes supported effective formatting in the body by default, so native readers such as Word use the intended appearance:
 
 ```csharp
-RtfConversionResult<string> nativeOutput = document.ToRtfResult(new RtfSaveOptions {
+RtfConversionResult<string> nativeOutput = document.ToRtf(new RtfSaveOptions {
     MaterializeStyleFormatting = true
 });
 File.WriteAllText("native-output.rtf", nativeOutput.Value);
@@ -82,7 +82,7 @@ The default OfficeIMO profile is bounded, does not materialize embedded objects 
 RtfLoadOptions options = RtfLoadOptions.UntrustedDefaults;
 using FileStream input = File.OpenRead("upload.rtf");
 
-RtfReadResult read = await RtfDocument.LoadResultAsync(
+RtfReadResult read = await RtfDocument.LoadAsync(
     input,
     options,
     cancellationToken: cancellationToken);
@@ -101,7 +101,7 @@ Set `RtfLoadOptions.DeferBinaryPayloads` to keep picture and object data as immu
 using OfficeIMO;
 using OfficeIMO.Rtf;
 
-RtfReadResult read = RtfDocument.LoadResult("report.rtf", new RtfLoadOptions {
+RtfReadResult read = RtfDocument.Load("report.rtf", new RtfLoadOptions {
     DeferBinaryPayloads = true
 });
 using OfficeEmbeddedPayloadInspection payloads = read.InspectEmbeddedPayloads(
@@ -154,9 +154,9 @@ Apply an `OfficeTheme` explicitly when an existing document needs a new appearan
 using OfficeIMO;
 using OfficeIMO.Rtf;
 
-using RtfDocument document = RtfDocument.Load("notes.rtf");
+using RtfDocument document = RtfDocument.Load("notes.rtf").Document;
 document.ApplyTheme(OfficeTheme.Boardroom);
-File.WriteAllText("notes-styled.rtf", document.ToRtf());
+File.WriteAllText("notes-styled.rtf", document.ToRtf().Value);
 ```
 
 The theme changes the native model's typography, paragraph spacing and table decoration. Content, emphasis, code and symbol fonts, lists, fields, page geometry, table widths and merged cells remain attached to their existing objects. Declared repeating rows receive header styling. New typography and padding can change wrapping and pagination. Export this model with the existing adapters to carry the selected appearance into Word, HTML or PDF; ordinary reads and conversions do not apply a theme.
@@ -166,7 +166,7 @@ RTF stores RGB colors without alpha. Reapplying a theme during the same editing 
 Semantic editing produces normalized RTF and is the simplest option when the document meaning is more important than its original control-word layout:
 
 ```csharp
-RtfDocument document = RtfDocument.Load("input.rtf");
+RtfDocument document = RtfDocument.Load("input.rtf").Document;
 
 document.InsertParagraph(0, "Confidential");
 document.MoveBlock(0, document.Blocks.Count - 1);
@@ -190,7 +190,7 @@ RtfDocumentMergeResult merge = document.AppendDocument(otherDocument,
 merge.Report.ThrowIfLoss();
 ```
 
-An appended document starts with its own header/footer stories and page defaults. `GetEffectivePageSetup(section)` resolves document defaults beneath a section's explicit settings. `ToRtfResult()` reports when mixed page orientation requires materializing a document-wide landscape default as section settings.
+An appended document starts with its own header/footer stories and page defaults. `GetEffectivePageSetup(section)` resolves document defaults beneath a section's explicit settings. `ToRtf()` reports when mixed page orientation requires materializing a document-wide landscape default as section settings.
 
 ## Lossless structural editing
 
@@ -198,7 +198,7 @@ An appended document starts with its own header/footer stories and page defaults
 `RtfLosslessEditor` changes selected syntax nodes while retaining every untouched node:
 
 ```csharp
-RtfLosslessEditor editor = RtfDocument.LoadResult("input.rtf").EditLossless();
+RtfLosslessEditor editor = RtfDocument.Load("input.rtf").EditLossless();
 
 editor.ReplaceText("Old text", "New text");
 editor.Info(RtfDocumentInfoField.Title, "Updated title");

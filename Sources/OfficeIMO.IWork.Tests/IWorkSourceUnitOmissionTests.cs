@@ -176,14 +176,14 @@ public sealed partial class IWorkBoundaryTests {
             RequireCompleteVisualCoverage = false
         };
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages, readOptions).ToWordResult(options);
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages, readOptions).ToWord(options);
             return result.Report;
         }
         if (kind == IWorkDocumentKind.Numbers) {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, readOptions).ToExcelResult(options);
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, readOptions).ToExcel(options);
             return result.Report;
         }
-        using var keynote = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote, readOptions).ToPowerPointResult(options);
+        using var keynote = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote, readOptions).ToPowerPoint(options);
         return keynote.Report;
     }
 }

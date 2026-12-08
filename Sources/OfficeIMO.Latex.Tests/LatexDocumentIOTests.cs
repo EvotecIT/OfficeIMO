@@ -9,10 +9,10 @@ public sealed class LatexDocumentIOTests {
     public void ParseAndLoadExposeDirectAndStructuredLifecycleResults() {
         const string source = "\\documentclass{article}\n\\begin{document}\nBody\n\\end{document}\n";
 
-        LatexDocument direct = LatexDocument.Parse(source);
-        LatexParseResult parsed = LatexDocument.ParseResult(source);
+        LatexDocument direct = LatexDocument.Parse(source).Document;
+        LatexParseResult parsed = LatexDocument.Parse(source);
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(source));
-        LatexDocument loaded = LatexDocument.Load(stream);
+        LatexDocument loaded = LatexDocument.Load(stream).Document;
 
         Assert.Equal(source, direct.ToLatex());
         Assert.Equal(source, loaded.ToLatex());
@@ -27,7 +27,7 @@ public sealed class LatexDocumentIOTests {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source));
         input.Position = 5;
 
-        LatexParseResult loaded = await LatexDocument.LoadResultAsync(input);
+        LatexParseResult loaded = await LatexDocument.LoadAsync(input);
 
         Assert.Equal(5, input.Position);
         input.ReadByte();
@@ -44,7 +44,7 @@ public sealed class LatexDocumentIOTests {
 
     [Fact]
     public async Task AsyncLifecycle_HonorsPreCanceledTokensWithoutMutatingStreams() {
-        LatexDocument document = LatexDocument.ParseResult("Body\n").Document;
+        LatexDocument document = LatexDocument.Parse("Body\n").Document;
         using var output = new MemoryStream(new byte[] { 1, 2, 3 });
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -63,7 +63,7 @@ public sealed class LatexDocumentIOTests {
         var options = new LatexParseOptions { MaxInputBytes = 5 };
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            LatexDocument.LoadResult(input, options));
+            LatexDocument.Load(input, options));
 
         Assert.Contains("maximum size", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(4, input.Position);
@@ -75,7 +75,7 @@ public sealed class LatexDocumentIOTests {
         byte[] payload = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(source)).ToArray();
         using var input = new MemoryStream(payload);
 
-        LatexParseResult result = LatexDocument.LoadResult(input);
+        LatexParseResult result = LatexDocument.Load(input);
 
         Assert.Equal(source, result.Document.ToLatex());
     }
@@ -96,7 +96,7 @@ public sealed class LatexDocumentIOTests {
                 byte[] payload = encoding.GetPreamble().Concat(encoding.GetBytes(source)).ToArray();
                 File.WriteAllBytes(path, payload);
 
-                LatexParseResult result = LatexDocument.LoadResult(path);
+                LatexParseResult result = LatexDocument.Load(path);
 
                 Assert.Equal(source, result.Document.ToLatex());
             } finally {
@@ -111,7 +111,7 @@ public sealed class LatexDocumentIOTests {
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() =>
-            LatexDocument.ParseResult("Body\n", options: null, cancellation.Token));
+            LatexDocument.Parse("Body\n", options: null, cancellation.Token));
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class LatexDocumentIOTests {
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            LatexDocument.LoadResultAsync(input, cancellationToken: cancellation.Token));
+            LatexDocument.LoadAsync(input, cancellationToken: cancellation.Token));
 
         Assert.Equal(2, input.Position);
     }

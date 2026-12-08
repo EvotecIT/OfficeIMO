@@ -16,7 +16,7 @@ public sealed class RtfWordTableCompatibilityGeometryTests {
     public void ModernImportPreservesNativeLegacyFixtureContentOrigin(int gapTwips) {
         string name = "table-cell-minimum-exact-gap" + gapTwips.ToString(System.Globalization.CultureInfo.InvariantCulture);
         string directory = Path.Combine(AppContext.BaseDirectory, "Documents", "RtfTableGapNative");
-        RtfDocument source = RtfDocument.Load(Path.Combine(directory, name + ".rtf"));
+        RtfDocument source = RtfDocument.Load(Path.Combine(directory, name + ".rtf")).Document;
         using WordDocument mapped = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(mapped.ToBytes()));
         using WordDocument native = WordDocument.Load(Path.Combine(directory, name + ".native.docx"));

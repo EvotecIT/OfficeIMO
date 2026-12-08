@@ -6,15 +6,8 @@ namespace OfficeIMO.Reader.Rtf;
 /// RTF ingestion adapter for <see cref="OfficeDocumentReader"/>.
 /// </summary>
 internal static partial class RtfReaderAdapter {
-    /// <summary>
-    /// Reads an RTF file and emits normalized chunks.
-    /// </summary>
-    public static IEnumerable<ReaderChunk> Read(string rtfPath, ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        return ReadResult(rtfPath, readerOptions, rtfOptions, encoding, cancellationToken).Value;
-    }
-
     /// <summary>Reads an RTF file and returns normalized chunks with operation-scoped fidelity diagnostics.</summary>
-    public static RtfConversionResult<IReadOnlyList<ReaderChunk>> ReadResult(string rtfPath, ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    public static RtfConversionResult<IReadOnlyList<ReaderChunk>> Read(string rtfPath, ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(rtfPath);
         if (rtfPath.Length == 0) throw new ArgumentException("RTF path cannot be empty.", nameof(rtfPath));
         if (!File.Exists(rtfPath)) throw new FileNotFoundException($"RTF file '{rtfPath}' doesn't exist.", rtfPath);
@@ -24,20 +17,13 @@ internal static partial class RtfReaderAdapter {
         ReaderInputLimits.EnforceFileSize(rtfPath, effectiveReaderOptions.MaxInputBytes);
         var source = BuildSourceMetadataFromPath(rtfPath, effectiveReaderOptions.ComputeHashes, cancellationToken);
 
-        RtfReadResult readResult = RtfDocument.LoadResult(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
+        RtfReadResult readResult = RtfDocument.Load(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
         IReadOnlyList<ReaderChunk> chunks = ReadRtfResultCore(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken).ToArray();
         return CompleteChunkResult(chunks, effectiveRtfOptions.Report);
     }
 
-    /// <summary>
-    /// Reads an RTF stream and emits normalized chunks.
-    /// </summary>
-    public static IEnumerable<ReaderChunk> Read(Stream rtfStream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        return ReadResult(rtfStream, sourceName, readerOptions, rtfOptions, encoding, cancellationToken).Value;
-    }
-
     /// <summary>Reads an RTF stream and returns normalized chunks with operation-scoped fidelity diagnostics.</summary>
-    public static RtfConversionResult<IReadOnlyList<ReaderChunk>> ReadResult(Stream rtfStream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    public static RtfConversionResult<IReadOnlyList<ReaderChunk>> Read(Stream rtfStream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(rtfStream);
         if (!rtfStream.CanRead) throw new ArgumentException("RTF stream must be readable.", nameof(rtfStream));
 
@@ -57,7 +43,7 @@ internal static partial class RtfReaderAdapter {
                 parseStream.Position = parseStartPosition;
             }
 
-            RtfReadResult readResult = RtfDocument.LoadResult(parseStream, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
+            RtfReadResult readResult = RtfDocument.Load(parseStream, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
             IReadOnlyList<ReaderChunk> chunks = ReadRtfResultCore(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken).ToArray();
             return CompleteChunkResult(chunks, effectiveRtfOptions.Report);
         } finally {
@@ -67,15 +53,8 @@ internal static partial class RtfReaderAdapter {
         }
     }
 
-    /// <summary>
-    /// Converts an already loaded RTF semantic model into normalized Reader chunks.
-    /// </summary>
-    public static IEnumerable<ReaderChunk> Read(RtfDocument document, string sourceName = "document.rtf", ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, CancellationToken cancellationToken = default) {
-        return ReadResult(document, sourceName, readerOptions, rtfOptions, cancellationToken).Value;
-    }
-
     /// <summary>Converts an RTF semantic model into normalized chunks with operation-scoped fidelity diagnostics.</summary>
-    public static RtfConversionResult<IReadOnlyList<ReaderChunk>> ReadResult(RtfDocument document, string sourceName = "document.rtf", ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, CancellationToken cancellationToken = default) {
+    public static RtfConversionResult<IReadOnlyList<ReaderChunk>> Read(RtfDocument document, string sourceName = "document.rtf", ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(sourceName);
 
