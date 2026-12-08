@@ -158,7 +158,7 @@ public sealed class AddOfficeExcelValidationCommand : PSCmdlet {
             }
         }
         if (PromptTitle != null || Prompt != null || ErrorTitle != null || ErrorMessage != null)
-            sheet.UpdateDataValidationMessages(target, options => {
+            sheet.UpdateDataValidations(target, options => {
                 options.PromptTitle = PromptTitle; options.Prompt = Prompt;
                 options.ErrorTitle = ErrorTitle; options.Error = ErrorMessage;
                 options.ShowInputMessage = PromptTitle != null || Prompt != null;
