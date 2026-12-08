@@ -1264,7 +1264,7 @@ internal static partial class PdfTextDiagnostics {
             display,
             isControlCharacter: false,
             code: "missing-embedded-font-glyph",
-            messageFactory: diagnosticIndex => "Text contains character " + codePoint + rendered + " at index " + diagnosticIndex.ToString(CultureInfo.InvariantCulture) + " whose glyph in embedded TrueType font '" + fontName + "' is a bitmap or SVG color image without an outline. PDF text paints glyph outlines only; use a font with outline or COLR glyphs, such as Segoe UI Emoji or Noto Emoji.");
+            messageFactory: diagnosticIndex => "Text contains character " + codePoint + rendered + " at index " + diagnosticIndex.ToString(CultureInfo.InvariantCulture) + " whose glyph in embedded TrueType font '" + fontName + "' is a bitmap or SVG color image without an outline. PDF text paints glyph outlines only; use a font with outline or COLR glyphs, such as Segoe UI Emoji or Noto Emoji.").AsUnpaintableColorGlyph();
     }
 
     private static PdfTextEncodingDiagnostic CreateEmbeddedCffFontDiagnostic(int index, int scalar, string source, string fontName) {

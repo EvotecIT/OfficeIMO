@@ -35,8 +35,8 @@ namespace OfficeIMO.Excel {
             int maximumPoints, Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisibleAmounts) =>
             OfficeOpenXmlChartErrorBars.Read(series, scheme, maximumPoints, selectVisibleAmounts);
 
-        // Data points where the series' schema has none (surface series) were unknown elements to the SDK, which its
-        // typed point reader never saw; the export keeps ignoring them.
+        // Data points where the series' schema has none (surface series) are not schema-placed, and the point reader
+        // never read them; the export keeps ignoring them.
         private static IReadOnlyList<OfficeXmlNode> ImageExportBoundedPoints(OfficeXmlNode series) {
             IReadOnlyList<OfficeXmlNode> points = OfficeOpenXmlChartPointStyles.GetBoundedPoints(series);
             return points.Count > 0 && !IsImageExportSchemaPlaced(points[0]) ? Array.Empty<OfficeXmlNode>() : points;
@@ -65,7 +65,7 @@ namespace OfficeIMO.Excel {
         private static OfficeStrokeDashStyle? ImageExportReadTrendlineDash(OfficeXmlNode outline, bool projecting) =>
             projecting ? OfficeOpenXmlChartTrendlines.ReadDashOrApproximate(outline) : OfficeOpenXmlChartTrendlines.ReadDash(outline);
 
-        // Both callers pass a data point's or its marker's c:spPr, which the SDK always read as ChartShapeProperties.
+        // Both callers pass a data point's or its marker's c:spPr, read as chart shape properties.
         private static bool ImageExportIsSupportedPointStyle(OfficeXmlNode properties, OfficeXmlNode scheme) =>
             OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme);
 

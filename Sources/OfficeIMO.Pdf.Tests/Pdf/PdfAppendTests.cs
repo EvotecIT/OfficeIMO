@@ -20,7 +20,10 @@ public sealed class PdfAppendTests {
         using PdfDocument merged = pair.RequireValue();
         Assert.Equal(3, merged.Pages.Count);
         string text = merged.Read().Text;
-        Assert.True(text.IndexOf("Marker page 1.", StringComparison.Ordinal) < text.IndexOf("Marker page 2.", StringComparison.Ordinal));
+        int firstMarker = text.IndexOf("Marker page 1.", StringComparison.Ordinal);
+        int secondFirstMarker = text.IndexOf("Marker page 1.", firstMarker + 1, StringComparison.Ordinal);
+        Assert.True(firstMarker >= 0 && secondFirstMarker > firstMarker);
+        Assert.True(text.IndexOf("Marker page 2.", StringComparison.Ordinal) > secondFirstMarker);
         Assert.Equal(4, many.Report.OutputPageCount);
         Assert.Equal(1, alone.Report.OutputPageCount);
         Assert.Equal(4, chained.Pages.Count);

@@ -27,7 +27,7 @@ namespace OfficeIMO.PowerPoint {
         internal bool HasMaterializedPackageShapes => _shapesFromPackage && _shapes.Count != 0;
 
         /// <summary>
-        /// The slide's shape tree when shapes can be added to it without the SDK: the slide works on the package, its
+        /// The slide's shape tree when shapes can be added to it in the package: the slide works on the package, its
         /// shapes were read from there, and the document can be edited that way.
         /// </summary>
         private bool TryGetEditablePackageShapeTree(out OfficeXmlTree slide, out int tree) {

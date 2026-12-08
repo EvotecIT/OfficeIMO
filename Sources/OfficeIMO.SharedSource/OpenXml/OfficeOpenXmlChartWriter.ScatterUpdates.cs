@@ -23,7 +23,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeXmlNode style = scatterChart.Child(NsC, "scatterStyle");
                 bool created = style.IsNone;
                 if (created) style = scatterChart.CreateElement(NsC, "scatterStyle");
-                // The SDK reads an unknown token as an error, as it did before.
+                // An unknown token is a format error, as it has always been.
                 string? current = created ? null : ReadScatterStyle(style.Val());
                 style.SetAttribute("val", current is "smooth" or "smoothMarker" ? "smoothMarker" : "lineMarker");
                 if (created) SetOrdered(scatterChart, style, CScatterChartView.Order);
@@ -34,7 +34,7 @@ namespace OfficeIMO.OpenXml.Internal {
             RemoveUnusedScatterAxes(plotArea);
         }
 
-        // c:scatterStyle tokens; any other value makes the SDK throw FormatException when it is read.
+        // c:scatterStyle tokens; any other value throws FormatException when it is read.
         private static string? ReadScatterStyle(string? token) {
             if (token == null) return null;
             return token is "none" or "line" or "lineMarker" or "marker" or "smooth" or "smoothMarker"

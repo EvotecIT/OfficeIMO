@@ -8514,6 +8514,12 @@
               "pipeline": "none"
             },
             {
+              "name": "NoMoves",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "OutputMode",
               "type": "WordComparisonOutputMode",
               "mandatory": false,

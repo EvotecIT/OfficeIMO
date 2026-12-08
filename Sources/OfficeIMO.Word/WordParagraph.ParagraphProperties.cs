@@ -4,7 +4,7 @@ using static OfficeIMO.Word.OpenXml.WordXmlEdits;
 
 namespace OfficeIMO.Word {
     // Provides accessors for paragraph formatting. Each reads and edits the paragraph properties through their element
-    // handle, so it works the same whether OfficeIMO's own package model or the Open XML SDK holds the document.
+    // handle.
     public partial class WordParagraph {
         /// <summary>
         /// Provides access to the borders applied to this paragraph.

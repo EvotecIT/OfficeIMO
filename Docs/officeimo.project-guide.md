@@ -30,7 +30,7 @@ project.Save("delivery.xml");
 
 Aliases identify native tasks and resources independently of their display names. Scalar edits take effect immediately. `End()` validates all pending aliases, duplicate relationships and membership before adding any pending relationship. A failed validation leaves the batch available for correction and retry. It returns the same document and never saves or calculates a schedule.
 
-Every settable property of tasks, resources, assignments, calendars, settings and the option types has a method of the same name that sets it and returns the same object, such as `task.Notes("Signed off")` or `resource.MaxUnits(ProjectUnits.Percent(50))`. `Dates(start, finish)` sets both stored dates, `Milestone()` also sets a zero duration, and `Material(label)` makes a resource a material resource with that label.
+Every settable property of tasks, resources, assignments, calendars, settings and the option types has a method that sets it and returns the same object, such as `task.Notes("Signed off")` or `resource.MaxUnits(ProjectUnits.Percent(50))`. The method has the property's name, without an `Is` prefix for flags (`task.Manual()` sets `IsManual`); `calendar.AsBaseCalendar()` sets `IsBaseCalendar`. `Dates(start, finish)` sets both stored dates, `Milestone()` also sets a zero duration, and `Material(label)` makes a resource a material resource with that label.
 
 ## Inspect and edit
 

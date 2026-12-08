@@ -90,12 +90,16 @@ public static partial class LegacyWordImporter {
         int columns = source.ColumnWidthsPoints.Count > 0 ? source.ColumnWidthsPoints.Count : source.Rows.Max(row => row.Cells.Count);
         WordTable table = section.AddTable(source.Rows.Count, columns, WordTableStyle.TableNormal);
         table.LayoutMode = WordTableLayoutMode.Fixed;
+        // Filling cells never adds or removes rows, so one row list serves the whole table.
+        IReadOnlyList<WordTableRow> tableRows = table.Rows;
         for (int row = 0; row < source.Rows.Count; row++) {
             cancellation.ThrowIfCancellationRequested();
-            table.Rows[row].RepeatHeaderRowAtTheTopOfEachPage = source.Rows[row].IsHeader;
+            WordTableRow tableRow = tableRows[row];
+            tableRow.RepeatHeaderRowAtTheTopOfEachPage = source.Rows[row].IsHeader;
+            IReadOnlyList<WordTableCell> cells = tableRow.Cells;
             for (int column = 0; column < source.Rows[row].Cells.Count; column++) {
                 LegacyWordTableCell sourceCell = source.Rows[row].Cells[column];
-                WordTableCell cell = table.Rows[row].Cells[column];
+                WordTableCell cell = cells[column];
                 if (column < source.ColumnWidthsPoints.Count) {
                     cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(source.ColumnWidthsPoints[column]));
                 }

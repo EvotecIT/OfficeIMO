@@ -147,7 +147,7 @@ namespace OfficeIMO.Excel {
             try {
                 return XlsxTabularWorkbook.ReadSheetNames(path, options);
             } catch (XlsxTabularFastPathNotSupportedException) {
-                // Unusual package metadata retains the complete SDK validation path without
+                // Unusual package metadata goes through the full package reader's validation without
                 // opening any worksheet data stream.
                 using ExcelDocumentReader owner = ExcelDocumentReader.Open(path, options);
                 IReadOnlyList<string> names = owner.GetValidatedWorksheetNames();

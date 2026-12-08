@@ -89,7 +89,7 @@ public sealed partial class ArchiveInspection {
         try {
             ThrowIfDisposed();
             var ordinals = new List<int>();
-            var paths = new ArchivePaths(_limits);
+            var paths = new ArchivePaths(_limits, _limits.Metadata);
             foreach (ArchiveEntry entry in Entries) {
                 if (entry.Kind != ArchiveEntryKind.File || include != null && !include(entry)) continue;
                 paths.Add(entry.Path);

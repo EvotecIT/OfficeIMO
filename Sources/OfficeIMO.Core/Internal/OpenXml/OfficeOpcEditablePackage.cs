@@ -251,6 +251,18 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     }
 
     /// <summary>
+    /// What the part's content is held as now (its tree, replacement bytes, writer or stored bytes), with the tree's
+    /// version. Both stay the same until the part is replaced, parsed or edited; null for a missing part.
+    /// </summary>
+    internal object? GetPartContentState(string partName, out int version) {
+        Part? part = Find(partName);
+        OfficeXmlTree? tree = part?.Tree;
+        version = tree?.Version ?? 0;
+        if (part == null) return null;
+        return (object?)tree ?? (object?)part.Content ?? (object?)part.Writer ?? (object?)part.StagedContent ?? part.Source;
+    }
+
+    /// <summary>
     /// A pull reader over a part the package has not parsed, edited or replaced, reading its stored bytes without building
     /// a tree; false for any other part, which <see cref="GetXml(string)"/> reads. The caller disposes <paramref name="content"/>.
     /// </summary>

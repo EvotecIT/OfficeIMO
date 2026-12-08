@@ -107,8 +107,8 @@ function Read-Item($Item) {
         }
         'IPM.Appointment' {
             $record.Location = [string]$Item.Location
-            $record.StartUtc = $Item.StartUTC.ToString('yyyy-MM-ddTHH:mm:ss') + 'Z'
-            $record.EndUtc = $Item.EndUTC.ToString('yyyy-MM-ddTHH:mm:ss') + 'Z'
+            $record.StartUtc = $Item.StartUTC.ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture) + 'Z'
+            $record.EndUtc = $Item.EndUTC.ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture) + 'Z'
             $record.MeetingStatus = [int]$Item.MeetingStatus
         }
         'IPM.Contact' {
@@ -120,7 +120,7 @@ function Read-Item($Item) {
         'IPM.Task' {
             $record.PercentComplete = [int]$Item.PercentComplete
             $record.Status = [int]$Item.Status
-            $record.Due = $Item.DueDate.ToString('yyyy-MM-dd')
+            $record.Due = $Item.DueDate.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
         }
     }
     [pscustomobject]$record

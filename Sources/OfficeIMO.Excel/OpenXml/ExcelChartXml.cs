@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.OpenXml {
     /// <summary>
     /// The element idioms chart, drawing and image code uses over <see cref="OfficeXmlNode"/>: the <c>val</c> child
     /// elements DrawingML charts store most settings in, building small subtrees, and the namespaces those parts use.
-    /// Values are written as the schema spells them, booleans as <c>1</c> and <c>0</c>, as the Open XML SDK writes them.
+    /// Values are written as the schema spells them, booleans as <c>1</c> and <c>0</c>.
     /// </summary>
     internal static class ExcelChartXml {
         internal const int C = OfficeXmlNamespaces.Chart;
@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel.OpenXml {
             return element;
         }
 
-        /// <summary>Appends detached elements in order and returns this element, as the SDK's child constructors do.</summary>
+        /// <summary>Appends detached elements in order and returns this element.</summary>
         internal static OfficeXmlNode With(this OfficeXmlNode element, params OfficeXmlNode[] children) {
             foreach (OfficeXmlNode child in children) {
                 if (!child.IsNone) element.Append(child);
@@ -113,15 +113,15 @@ namespace OfficeIMO.Excel.OpenXml {
         // ---- Editing --------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Puts <paramref name="child"/> where the schema orders it, replacing an existing child of the same name, as an
-        /// SDK typed property setter does (<c>chart.AutoTitleDeleted = new ...</c>). Returns the child as held.
+        /// Puts <paramref name="child"/> where the schema orders it, replacing an existing child of the same name, as a
+        /// typed chart property assignment did in 3.x (<c>chart.AutoTitleDeleted = new ...</c>). Returns the child as held.
         /// </summary>
         internal static OfficeXmlNode SetOrdered(this OfficeXmlNode parent, OfficeXmlNode child, OfficeXmlChildOrder order) =>
             OfficeChartXml.SetOrdered(parent, child, order);
 
         /// <summary>
-        /// Adds <paramref name="child"/> where the schema orders it, after existing children of the same name, as the
-        /// SDK's <c>AddChild(child, true)</c> does. Returns the child as held.
+        /// Adds <paramref name="child"/> where the schema orders it, after existing children of the same name. Returns the
+        /// child as held.
         /// </summary>
         internal static OfficeXmlNode AddOrdered(this OfficeXmlNode parent, OfficeXmlNode child, OfficeXmlChildOrder order) =>
             parent.InsertOrdered(child, order);
@@ -149,7 +149,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
 
 
-        /// <summary>The text of a child element as an invariant integer, as SDK marker elements read.</summary>
+        /// <summary>The text of a child element as an invariant integer, or null when missing or not an integer.</summary>
         internal static int? ChildInt32Text(this OfficeXmlNode parent, int namespaceId, string localName) {
             string? text = parent.ChildText(namespaceId, localName);
             return text != null && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : null;
@@ -161,8 +161,8 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>
         /// The element after <paramref name="node"/> in document order within <paramref name="root"/>'s subtree, never entering
-        /// an extension list. The SDK reads unknown extension content as unknown elements, so its typed lookups never matched
-        /// markup there. Unlike the shared chart walk it still enters mc:AlternateContent, whose choices the SDK reads as typed
+        /// an extension list. Extension content is read as unknown markup, so lookups for chart elements never match
+        /// there. Unlike the shared chart walk it still enters mc:AlternateContent, whose choices hold typed chart
         /// elements. Walks without recursion, so deeply nested markup can't exhaust the stack.
         /// </summary>
         internal static OfficeXmlNode NextOutsideExtensions(this OfficeXmlNode node, OfficeXmlNode root) {

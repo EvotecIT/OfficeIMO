@@ -157,6 +157,8 @@ namespace OfficeIMO.Excel {
 
             ct.ThrowIfCancellationRequested();
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
+                // Waiting for the lock can outlast a cancellation; a cancelled fit leaves the widths as they were.
+                ct.ThrowIfCancellationRequested();
                 var applyWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
                 SetColumnWidthsCore(columnsList, computed);
                 if (EffectiveExecution.SaveWorksheetAfterAutoFit) {

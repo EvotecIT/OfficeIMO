@@ -55,8 +55,8 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         /// <summary>
-        /// Returns the target text as the package stores it. A target that is not a valid URI reaches us as the Open XML
-        /// SDK's placeholder URI subclass, whose text form is the stored target.
+        /// Returns the target text as the package stores it. A target that is not a valid URI reaches us as the package's
+        /// placeholder URI subclass, whose text form is the stored target.
         /// </summary>
         private static string? ExternalTargetText(Uri? uri) =>
             uri == null ? null : uri.GetType() == typeof(Uri) ? uri.OriginalString : uri.ToString();

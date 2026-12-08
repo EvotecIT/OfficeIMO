@@ -289,6 +289,115 @@ public sealed class WordWithoutSdkTests {
     }
 
     [Fact]
+    public void CharacterStylesTheDocumentDefinesApplyAndMissingOnesComeFromTheLibrary() {
+        const string styles = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">"
+            + "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>"
+            + "<w:style w:type=\"character\" w:styleId=\"Heading1Char\"><w:name w:val=\"Heading 1 Char\"/></w:style>"
+            + "</w:styles>";
+        byte[] source = CreatePackage(BodyXml("<w:p><w:r><w:rPr><w:rStyle w:val=\"Heading1Char\"/></w:rPr><w:t>Styled</w:t></w:r></w:p>"),
+            extraParts: new Dictionary<string, string> { ["word/styles.xml"] = styles },
+            extraContentTypes: "<Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/>",
+            documentRelationships: "<Relationship Id=\"rStyles\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>");
+
+        byte[] saved = EditAndSave(source, document => {
+            Assert.Equal(WordCharacterStyles.Heading1Char, document.Paragraphs[0].CharacterStyle);
+            document.AddParagraph("More").CharacterStyleId = "Heading1Char";
+            document.Paragraphs[0].CharacterStyle = null;
+            document.AddParagraph("Heading").CharacterStyle = WordCharacterStyles.Heading2Char;
+        });
+
+        Assert.Equal(new[] { "Heading1Char", "Heading2Char" },
+            PackageEntries.ReadXml(saved, "word/document.xml").Descendants(Wn + "rStyle").Select(style => (string?)style.Attribute(Wn + "val")));
+        XElement[] defined = PackageEntries.ReadXml(saved, "word/styles.xml").Root!.Elements(Wn + "style").ToArray();
+        XElement own = Assert.Single(defined, style => (string?)style.Attribute(Wn + "styleId") == "Heading1Char");
+        Assert.Equal("Heading 1 Char", (string?)own.Element(Wn + "name")?.Attribute(Wn + "val"));
+        Assert.Single(defined, style => (string?)style.Attribute(Wn + "styleId") == "Heading2Char");
+    }
+
+    [Fact]
+    public void TextSetterKeepsPageBreaksAndWritesTabsAndLineBreaks() {
+        byte[] source = CreatePackage(BodyXml(
+            "<w:p><w:r><w:t>one</w:t><w:br w:type=\"page\"/><w:t>two</w:t><w:tab/><w:t>three</w:t></w:r></w:p>"));
+
+        byte[] saved = EditAndSave(source, document => {
+            WordParagraph paragraph = Assert.Single(document.Paragraphs);
+            Assert.Equal("one\u2028two\tthree", paragraph.Text);
+            paragraph.Text = "first\u2028second\tthird\nfourth";
+            paragraph.AddText("a\nb");
+        });
+
+        XElement written = Assert.Single(PackageEntries.ReadXml(saved, "word/document.xml").Descendants(Wn + "p"));
+        Assert.Equal(new[] { "t:first", "br:page", "t:second", "tab:", "t:third", "br:", "t:fourth", "t:a", "br:", "t:b" },
+            written.Elements(Wn + "r").SelectMany(run => run.Elements().Where(child => child.Name != Wn + "rPr"))
+                .Select(child => child.Name.LocalName + ":" + (child.Name == Wn + "br" ? (string?)child.Attribute(Wn + "type") : child.Name == Wn + "t" ? child.Value : "")));
+    }
+
+    [Fact]
+    public void FormattingSetOnADocumentReadsBackThroughTheSdkTypes() {
+        byte[] source = CreatePackage(BodyXml("<w:p><w:r><w:t>Text</w:t></w:r></w:p>"));
+        byte[] saved = EditAndSave(source, document => {
+            WordParagraph paragraph = document.Paragraphs[0];
+            paragraph.Bold = true;
+            paragraph.Hidden = true;
+            paragraph.KerningMinimumFontSize = OfficeLength.Points(12);
+            paragraph.CharacterScale = 150;
+            paragraph.BackgroundColor = OfficeColor.FromRgb(0x11, 0x22, 0x33);
+            paragraph.Highlight = WordHighlightColor.Yellow;
+            paragraph.CapsStyle = WordCapsStyle.SmallCaps;
+            paragraph.FontFamily = "Arial";
+            paragraph.Language = "pl-PL";
+            paragraph.KeepWithNext = true;
+            paragraph.ShadingPattern = WordShadingPattern.Percent10;
+            paragraph.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(14));
+        });
+
+        using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+        Paragraph sdkParagraph = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single();
+        RunProperties run = sdkParagraph.GetFirstChild<Run>()!.RunProperties!;
+        Assert.True(run.Bold!.Val is null || run.Bold.Val.Value);
+        Assert.True(run.Vanish!.Val is null || run.Vanish.Val.Value);
+        Assert.Equal(24U, run.Kern!.Val!.Value);
+        Assert.Equal(150, run.CharacterScale!.Val!.Value);
+        Assert.Equal("112233", run.Shading!.Fill!.Value);
+        Assert.Equal(ShadingPatternValues.Clear, run.Shading.Val!.Value);
+        Assert.Equal(HighlightColorValues.Yellow, run.Highlight!.Val!.Value);
+        Assert.NotNull(run.SmallCaps);
+        Assert.Equal("Arial", run.RunFonts!.Ascii!.Value);
+        Assert.Equal("pl-PL", run.Languages!.Val!.Value);
+        ParagraphProperties properties = sdkParagraph.ParagraphProperties!;
+        Assert.NotNull(properties.KeepNext);
+        Assert.Equal(ShadingPatternValues.Percent10, properties.Shading!.Val!.Value);
+        Assert.Equal(LineSpacingRuleValues.Exact, properties.SpacingBetweenLines!.LineRule!.Value);
+        Assert.Equal("280", properties.SpacingBetweenLines.Line!.Value);
+    }
+
+    [Fact]
+    public void EveryUnderlineHighlightAndTextDirectionValueSavesASchemaToken() {
+        WordUnderlineStyle[] underlines = Enum.GetValues(typeof(WordUnderlineStyle)).Cast<WordUnderlineStyle>().ToArray();
+        WordHighlightColor[] highlights = Enum.GetValues(typeof(WordHighlightColor)).Cast<WordHighlightColor>().ToArray();
+        WordTextDirection[] directions = Enum.GetValues(typeof(WordTextDirection)).Cast<WordTextDirection>().ToArray();
+        byte[] saved;
+        using (WordDocument document = WordDocument.Create()) {
+            foreach (WordUnderlineStyle underline in underlines) document.AddParagraph("u").Underline = underline;
+            foreach (WordHighlightColor highlight in highlights) document.AddParagraph("h").Highlight = highlight;
+            foreach (WordTextDirection direction in directions) document.AddParagraph("d").TextDirection = direction;
+            saved = document.ToBytes();
+        }
+
+        using (WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(saved), false)) {
+            Body body = package.MainDocumentPart!.Document!.Body!;
+            Assert.All(body.Descendants<Underline>(), underline => Assert.True(underline.Val!.HasValue, underline.OuterXml));
+            Assert.All(body.Descendants<Highlight>(), highlight => Assert.True(highlight.Val!.HasValue, highlight.OuterXml));
+            Assert.All(body.Descendants<TextDirection>(), direction => Assert.True(direction.Val!.HasValue, direction.OuterXml));
+        }
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        IReadOnlyList<WordParagraph> paragraphs = reopened.Paragraphs;
+        Assert.Equal(underlines, paragraphs.Where(paragraph => paragraph.Text == "u").Select(paragraph => paragraph.Underline!.Value));
+        Assert.Equal(highlights, paragraphs.Where(paragraph => paragraph.Text == "h").Select(paragraph => paragraph.Highlight!.Value));
+        Assert.Equal(directions, paragraphs.Where(paragraph => paragraph.Text == "d").Select(paragraph => paragraph.TextDirection!.Value));
+    }
+
+    [Fact]
     public void ParagraphsHandedOutFollowTheirElementsThroughLaterEdits() {
         byte[] source = CreatePackage(BodyXml(
             "<w:p><w:r><w:t>A</w:t></w:r></w:p><w:p><w:r><w:t>B</w:t></w:r></w:p><w:p><w:r><w:t>C</w:t></w:r></w:p>"));

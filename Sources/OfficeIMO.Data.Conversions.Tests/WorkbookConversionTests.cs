@@ -3,6 +3,7 @@ using System.Text;
 using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
+using OfficeIMO.Tests;
 using Xunit;
 
 namespace OfficeIMO.Data.Conversions.Tests;
@@ -95,6 +96,36 @@ public class WorkbookConversionTests {
     }
 
     [Fact]
+    public void WorkbookToWorkbookCopiesTheFirstRowAsValues() {
+        using var stream = new MemoryStream();
+        using (ExcelDocument document = ExcelDocument.Create(stream)) {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Value(1);
+            sheet.Cell(2, 1).Value("a");
+            sheet.Cell(2, 2).Value("b");
+            document.Save();
+        }
+
+        byte[] ods = Run(stream.ToArray(), DataFormat.Xlsx, DataFormat.Ods);
+        var noHeader = new DataConversionOptions { CsvSave = new CsvSaveOptions { IncludeHeader = false } };
+        Assert.Equal("1,1\r\na,b\r\n", Text(Run(ods, DataFormat.Ods, DataFormat.Csv, noHeader)));
+        Assert.Throws<OfficeConversionException>(() => Run(stream.ToArray(), DataFormat.Xlsx, DataFormat.Ods, new DataConversionOptions { FailOnLoss = true }));
+    }
+
+    [Fact]
+    public void TsvBecomesCsvWithItsHeaderFieldsUnchanged() {
+        Assert.Equal(",A,A\r\n1,2,3\r\n", Text(Run(Text("\tA\tA\n1\t2\t3\n"), DataFormat.Tsv, DataFormat.Csv)));
+
+        // A comment the caller asks to skip is skipped before the header, and a header equal to the null marker keeps its name.
+        var reader = OfficeIMO.Csv.CsvProfiles.CreateReaderOptions(OfficeIMO.Csv.CsvProfile.Tsv);
+        reader.NullValue = "NA";
+        reader.SkipCommentRowsBeforeHeader = true;
+        Assert.Equal("NA,B\r\n1,2\r\n", Text(Run(Text("#export\nNA\tB\n1\t2\n"), DataFormat.Tsv, DataFormat.Csv,
+            new DataConversionOptions { CsvReader = reader })));
+    }
+
+    [Fact]
     public void AWorkbookFormatWithoutAProviderNamesThePackageToAdd() {
         var excel = Assert.Throws<NotSupportedException>(() =>
             DataConversion.Convert(new MemoryStream(Text("a\r\n1\r\n")), DataFormat.Csv, new MemoryStream(), DataFormat.Xlsx));
@@ -152,6 +183,50 @@ public class WorkbookConversionTests {
             File.WriteAllText(csv, "Name\r\nAlpha\r\n");
             Assert.Throws<NotSupportedException>(() => DataConversion.Convert(csv, xlsm, WithProviders()));
             Assert.False(File.Exists(xlsm));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ATemplateConvertedToXlsxBecomesAPlainWorkbook() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-workbook-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string template = Path.Combine(directory, "in.xltx"), xlsx = Path.Combine(directory, "out.xlsx");
+            using (ExcelDocument document = ExcelDocument.Create(template)) {
+                document.AddSheet("Data").Cell(1, 1).Value("Alpha");
+                document.Save();
+            }
+
+            DataConversion.Convert(template, xlsx, WithProviders());
+            using var archive = new System.IO.Compression.ZipArchive(File.OpenRead(xlsx));
+            using var reader = new StreamReader(archive.GetEntry("[Content_Types].xml")!.Open());
+            string types = reader.ReadToEnd();
+            Assert.Contains("spreadsheetml.sheet.main+xml", types);
+            Assert.DoesNotContain("template", types);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AMacroWorkbookConvertedToXlsxDropsItsVbaAndReportsTheLoss() {
+        string source = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "inert-macro-control.xlsm");
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-workbook-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string xlsx = Path.Combine(directory, "out.xlsx");
+            OfficeConversionReport report = DataConversion.Convert(source, xlsx, WithProviders());
+
+            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "excel-vba-project-removed" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+            using (var archive = new System.IO.Compression.ZipArchive(File.OpenRead(xlsx))) {
+                Assert.DoesNotContain(archive.Entries, entry => entry.FullName.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase));
+                using var reader = new StreamReader(archive.GetEntry("[Content_Types].xml")!.Open());
+                Assert.Contains("spreadsheetml.sheet.main+xml", reader.ReadToEnd());
+            }
+            using ExcelDocument reopened = ExcelDocument.Load(xlsx);
+            Assert.False(reopened.HasMacros);
         } finally {
             Directory.Delete(directory, recursive: true);
         }

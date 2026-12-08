@@ -205,7 +205,7 @@ namespace OfficeIMO.Excel {
         /// <see cref="InvalidDataException"/> and makes that range reader unusable until closed.
         /// This is not a total memory limit: the framework XML parser can buffer an
         /// individual CDATA or attribute node before these characters are charged.
-        /// Indexed UTF-8 and SDK worksheet-chunk
+        /// Indexed UTF-8 and package worksheet-chunk
         /// caches retain their existing limits; objects created by a custom converter
         /// are not bounded by this option.
         /// </remarks>

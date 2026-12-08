@@ -9,13 +9,13 @@ internal static class CorpusCommandLine {
         "--max-per-format", "--max-total", "--max-file-bytes", "--max-traversal-entries",
         "--timeout-seconds", "--parallelism", "--include-source-names", "--formats",
         "--operation", "--include-difference-text", "--source-provenance", "--deadline-seconds",
-        "--worker-heap-limit-mb"
+        "--worker-heap-limit-mb", "--save-round-trip"
     };
     private static readonly HashSet<string> WorkerOptionNames = new(StringComparer.OrdinalIgnoreCase) {
-        "--stage", "--input", "--max-file-bytes", "--expected-sha256", "--operation", "--include-difference-text"
+        "--stage", "--input", "--max-file-bytes", "--expected-sha256", "--operation", "--include-difference-text", "--save-round-trip"
     };
     private static readonly HashSet<string> SwitchOptionNames = new(StringComparer.OrdinalIgnoreCase) {
-        "--include-source-names", "--include-difference-text"
+        "--include-source-names", "--include-difference-text", "--save-round-trip"
     };
     private static readonly ReaderInputKind[] OpenXmlFormats = {
         ReaderInputKind.Word,
@@ -51,6 +51,7 @@ internal static class CorpusCommandLine {
             Formats = ParseFormats(Optional(values, "--formats"), operation),
             Operation = operation,
             IncludeDifferenceText = values.ContainsKey("--include-difference-text"),
+            SaveRoundTrip = values.ContainsKey("--save-round-trip"),
             SourceProvenancePath = Optional(values, "--source-provenance") is { } provenance ? Path.GetFullPath(provenance) : null,
             DeadlineSeconds = values.ContainsKey("--deadline-seconds") ? PositiveInt(values, "--deadline-seconds", 0, 60, 86_400) : null,
             WorkerHeapLimitMegabytes = values.ContainsKey("--worker-heap-limit-mb") ? PositiveInt(values, "--worker-heap-limit-mb", 0, 256, 65_536) : null
@@ -63,6 +64,9 @@ internal static class CorpusCommandLine {
         }
         if (options.IncludeDifferenceText && operation != CorpusOperations.OpenXmlDifferential) {
             throw new ArgumentException("--include-difference-text applies only to --operation openxml-differential.");
+        }
+        if (options.SaveRoundTrip && operation != CorpusOperations.OpenXmlDifferential) {
+            throw new ArgumentException("--save-round-trip applies only to --operation openxml-differential.");
         }
 
         ResolveAndValidatePaths(options);
@@ -114,7 +118,8 @@ internal static class CorpusCommandLine {
             ExpectedSha256 = expectedSha256?.ToLowerInvariant(),
             Stage = stage,
             Operation = ParseOperation(Optional(values, "--operation")),
-            IncludeDifferenceText = values.ContainsKey("--include-difference-text")
+            IncludeDifferenceText = values.ContainsKey("--include-difference-text"),
+            SaveRoundTrip = values.ContainsKey("--save-round-trip")
         };
     }
 

@@ -251,7 +251,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode alternate = slide.CreateElement(TransitionCompatibilityNamespace, "AlternateContent");
             OfficeXmlNode choice = alternate.Append(alternate.CreateElement(TransitionCompatibilityNamespace, "Choice"));
             choice.SetAttribute("Requires", "p159");
-            // A detached compatibility branch has no slide type information in the SDK.
+            // Created from the slide: the detached compatibility branch has no slide context of its own.
             OfficeXmlNode transition = choice.Append(slide.CreateElement(TransitionPresentationNamespace, "transition"));
             transition.DeclareNamespace("p159", P159Namespace);
             transition.Append(CreateMorphEffect(transition));

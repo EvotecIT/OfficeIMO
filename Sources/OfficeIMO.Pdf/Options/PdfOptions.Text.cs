@@ -33,6 +33,13 @@ public sealed partial class PdfCreateOptions {
     /// <summary>Uses original font advances for imported document layout; PDF painting retains encoded widths.</summary>
     internal bool UseFontUnitTextLayout { get; set; }
 
+    /// <summary>
+    /// Draws text that no configured font or fallback covers as a covered compatibility form or a visible
+    /// missing-glyph mark, and reports it, instead of refusing the document. Imported documents use this, as
+    /// their source application draws such characters with a missing-glyph box.
+    /// </summary>
+    internal bool SubstituteUncoveredText { get; set; }
+
     /// <summary>Supplies source-document features for text without explicit run formatting.</summary>
     internal OfficeTextFeatureSettings DefaultTextFeatureSettings { get; set; } = OfficeTextFeatureSettings.Default;
 

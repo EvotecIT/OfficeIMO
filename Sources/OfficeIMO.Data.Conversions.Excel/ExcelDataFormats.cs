@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.IO.Compression;
 using OfficeIMO.Data;
 using OfficeIMO.Excel;
 
@@ -52,15 +53,68 @@ public static class ExcelDataFormats {
         }
 
         public override IReadOnlyList<OfficeDiagnostic>? Convert(Stream input, string source, Stream output, string target, CancellationToken cancellationToken) {
-            if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            bool sameFormat = string.Equals(source, target, StringComparison.OrdinalIgnoreCase);
+            // XLSM, XLTX, XLTM and XLAM read as XLSX, but a copy would keep their template or macro package type.
+            bool normalize = sameFormat && Parse(source) == ExcelFileFormat.Xlsx && IsMacroOrTemplatePackage(input);
+            if (sameFormat && !normalize) {
                 input.CopyTo(output, 81920);
                 return Array.Empty<OfficeDiagnostic>();
             }
 
             using ExcelDocument workbook = ExcelDocument.Load(input, new ExcelLoadOptions(), out OfficeConversionReport loaded);
             cancellationToken.ThrowIfCancellationRequested();
-            workbook.Save(output, new ExcelSaveOptions { Format = Parse(target) });
-            return loaded.Diagnostics;
+            if (!normalize) {
+                workbook.Save(output, new ExcelSaveOptions { Format = Parse(target) });
+                return loaded.Diagnostics;
+            }
+
+            if (!workbook.HasMacros) {
+                SaveAsWorkbook(workbook, output);
+                return loaded.Diagnostics;
+            }
+
+            // Like Excel's Save As .xlsx, the VBA project is dropped and reported rather than refusing the conversion.
+            workbook.RemoveMacros();
+            SaveAsWorkbook(workbook, output);
+            return new List<OfficeDiagnostic>(loaded.Diagnostics) {
+                new OfficeDiagnostic("excel-vba-project-removed", OfficeDiagnosticSeverity.Warning,
+                    "The source contains VBA, but .xlsx cannot carry a VBA project; the macros were removed.",
+                    location: "xl/vbaProject.bin", format: source + " to " + target, lossKind: OfficeConversionLossKind.Omission)
+            };
+        }
+
+        private static bool IsMacroOrTemplatePackage(Stream input) {
+            long start = input.Position;
+            try {
+                using var archive = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true);
+                ZipArchiveEntry? types = archive.Entries.FirstOrDefault(entry => string.Equals(entry.FullName, "[Content_Types].xml", StringComparison.OrdinalIgnoreCase));
+                if (types == null || types.Length > 1024 * 1024) return false;
+                using var reader = new StreamReader(types.Open());
+                string text = reader.ReadToEnd();
+                return text.IndexOf("spreadsheetml.template.main+xml", StringComparison.OrdinalIgnoreCase) >= 0
+                    || text.IndexOf("application/vnd.ms-excel.sheet.macroEnabled.main+xml", StringComparison.OrdinalIgnoreCase) >= 0
+                    || text.IndexOf("application/vnd.ms-excel.template.macroEnabled.main+xml", StringComparison.OrdinalIgnoreCase) >= 0
+                    || text.IndexOf("application/vnd.ms-excel.addin.macroEnabled.main+xml", StringComparison.OrdinalIgnoreCase) >= 0;
+            } catch (InvalidDataException) {
+                return false;
+            } finally {
+                input.Position = start;
+            }
+        }
+
+        // A save to an .xlsx path sets the plain workbook type, and refuses a workbook that still holds VBA.
+        private static void SaveAsWorkbook(ExcelDocument workbook, Stream output) {
+            string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try {
+                string path = Path.Combine(directory, "workbook.xlsx");
+                workbook.Save(path);
+                using var saved = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                saved.CopyTo(output, 81920);
+            } finally {
+                Directory.Delete(directory, recursive: true);
+            }
         }
 
         private static void WriteXlsx(Stream output, IEnumerable<OfficeTable> tables, CancellationToken cancellationToken) {

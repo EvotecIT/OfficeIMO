@@ -176,7 +176,7 @@ namespace OfficeIMO.Word {
         public string RevisionAuthor { get; set; } = "OfficeIMO";
 
         /// <summary>
-        /// Timestamp recorded on the tracked insertions and deletions in the output document. Null leaves it unset.
+        /// Timestamp recorded on the tracked insertions and deletions in the output document. Null uses the current date and time.
         /// </summary>
         public DateTime? RevisionDate { get; set; }
 
@@ -196,12 +196,14 @@ namespace OfficeIMO.Word {
         public bool TrackTextFindings { get; set; } = true;
 
         /// <summary>
-        /// Writes feature and metadata differences (fields, content controls, bookmarks, hyperlinks, lists and images) as tracked revisions.
+        /// Writes feature differences as tracked revisions: content controls, hyperlinks and images in place. Field,
+        /// bookmark and list differences have no revision of their own and are reported in the comparison result.
         /// </summary>
         public bool TrackFeatureFindings { get; set; } = true;
 
         /// <summary>
-        /// Writes comment and revision differences as tracked revisions.
+        /// Lists comment and revision differences in a report document. A tracked-changes document doesn't get added
+        /// text for them; they are reported in the comparison result.
         /// </summary>
         public bool TrackReviewFindings { get; set; } = true;
 
@@ -209,5 +211,11 @@ namespace OfficeIMO.Word {
         /// Writes formatting-only differences as tracked revisions.
         /// </summary>
         public bool TrackFormattingFindings { get; set; } = true;
+
+        /// <summary>
+        /// Writes a paragraph that was deleted in one place and inserted unchanged in another as a tracked move
+        /// (<c>w:moveFrom</c> and <c>w:moveTo</c>), as Word's Compare does, rather than as a deletion and an insertion.
+        /// </summary>
+        public bool DetectMoves { get; set; } = true;
     }
 }

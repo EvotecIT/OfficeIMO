@@ -4,7 +4,7 @@ namespace OfficeIMO.Reader.Word;
 
 /// <summary>
 /// The text projection's streamed read of a DOCX body: <see cref="global::OfficeIMO.Word.WordStreamedBodyText"/> reads
-/// the lines without the Word model or the Open XML SDK, and this turns them into text chunks. When that pass declines,
+/// the lines without building the Word model, and this turns them into text chunks. When that pass declines,
 /// the caller builds the model and the read scope reduces that result to the same text chunks.
 /// </summary>
 internal static class WordStreamingTextReader {

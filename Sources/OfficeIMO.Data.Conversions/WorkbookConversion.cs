@@ -45,23 +45,29 @@ internal static class WorkbookConversion {
         if (options?.Sheet != null || options?.Range != null)
             throw RequestInvalid("A sheet or range selects data for CSV, TSV and other data formats; a workbook-to-workbook conversion keeps every sheet.", sourceName, targetName);
 
+        long start = input.Position;
         if (ReferenceEquals(reader, writer) && reader.Convert(input, DataFormats.Id(source), output, DataFormats.Id(target), cancellationToken) is { } native)
             return new OfficeConversionReport(sourceName, targetName, diagnostics: native);
 
+        var valuesOnly = new OfficeDiagnostic("DATA_WORKBOOK_VALUES_ONLY", OfficeDiagnosticSeverity.Warning,
+            "Only cell values are copied between these workbook formats; formatting, formulas and other workbook features are not kept.",
+            format: sourceName + " to " + targetName, lossKind: OfficeConversionLossKind.Omission);
+        // This loss is known before anything is written, so FailOnLoss leaves the output untouched.
+        if (options?.FailOnLoss == true) new OfficeConversionReport(sourceName, targetName, diagnostics: new[] { valuesOnly }).ThrowIfLoss();
+
+        input.Position = start;
         IReadOnlyList<string> names = reader.ReadTableNames(input, DataFormats.Id(source), cancellationToken);
-        using DbDataReader rows = reader.OpenReader(input, DataFormats.Id(source), new OfficeTableReadRequest(), cancellationToken);
-        var diagnostics = new List<OfficeDiagnostic>(writer.Write(output, DataFormats.Id(target), Tables(rows, names), cancellationToken)) {
-            new("DATA_WORKBOOK_VALUES_ONLY", OfficeDiagnosticSeverity.Warning,
-                "Only cell values are copied between these workbook formats; formatting, formulas and other workbook features are not kept.",
-                format: sourceName + " to " + targetName, lossKind: OfficeConversionLossKind.Omission)
-        };
+        input.Position = start;
+        // Every row, the first included, is copied as cell values rather than read as column names.
+        using DbDataReader rows = reader.OpenReader(input, DataFormats.Id(source), new OfficeTableReadRequest { HasHeaderRow = false }, cancellationToken);
+        var diagnostics = new List<OfficeDiagnostic>(writer.Write(output, DataFormats.Id(target), Tables(rows, names), cancellationToken)) { valuesOnly };
         return new OfficeConversionReport(sourceName, targetName, itemsWritten: names.Count, diagnostics: diagnostics);
     }
 
     private static IEnumerable<OfficeTable> Tables(DbDataReader rows, IReadOnlyList<string> names) {
         int index = 0;
         do {
-            yield return new OfficeTable(index < names.Count ? names[index] : "Sheet" + (index + 1).ToString(CultureInfo.InvariantCulture), rows);
+            yield return new OfficeTable(index < names.Count ? names[index] : "Sheet" + (index + 1).ToString(CultureInfo.InvariantCulture), rows, includeHeader: false);
             index++;
         } while (rows.NextResult());
     }
@@ -93,8 +99,10 @@ internal static class WorkbookConversion {
         if (names.Count == 0) throw RequestInvalid("The workbook has no worksheets.", sourceName, targetName);
         CsvSaveOptions save = context.Options.CsvSave?.Clone()
             ?? (target == DataFormat.Tsv ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv) : new CsvSaveOptions());
+        if (context.Options.Culture != null) save.Culture = context.Options.Culture;
         using (DbDataReader rows = reader.OpenReader(input, id,
                    new OfficeTableReadRequest { Table = sheet ?? names[0], Range = context.Options.Range, HasHeaderRow = save.IncludeHeader }, cancellationToken)) {
+            DataConversionEngine.CheckColumns(rows.FieldCount, context);
             CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, cancellationToken);
         }
 

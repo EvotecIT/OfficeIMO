@@ -110,7 +110,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                     medial.Add(token);
                     continue;
                 }
-                if (scalar == 0x1036 && belowVowelStart >= 0) {
+                if (scalar is 0x1032 or 0x1036 && belowVowelStart >= 0) {
                     after.Insert(belowVowelStart, token);
                     belowVowelStart = -1;
                     continue;

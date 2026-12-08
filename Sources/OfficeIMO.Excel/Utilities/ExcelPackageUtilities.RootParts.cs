@@ -6,7 +6,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Excel.Utilities;
 
 internal static partial class ExcelPackageUtilities {
-    /// <summary>Resolves the actual workbook carrier instead of assuming the SDK retained its original part name.</summary>
+    /// <summary>Resolves the actual workbook carrier instead of assuming the original workbook part name.</summary>
     internal static string? GetWorkbookPartName(ZipArchive archive) => ReadRootParts(archive).Workbook;
 
     private static (string? Workbook, string? App, string? Core) ReadRootParts(ZipArchive archive, long maxCharactersInPart = 0) {

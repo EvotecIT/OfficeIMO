@@ -28,28 +28,37 @@ internal static class ArchiveVolumes {
     internal static long[] Rewind(IReadOnlyList<Stream> volumes) {
         foreach (Stream volume in volumes)
             if (volume == null || !volume.CanRead) throw new ArgumentException("Every volume must be readable.", nameof(volumes));
+        // Every position is read before any stream moves, so a stream listed twice keeps its original position.
         var positions = new long[volumes.Count];
-        for (int index = 0; index < volumes.Count; index++) {
-            Stream volume = volumes[index];
-            positions[index] = volume.CanSeek ? volume.Position : -1;
-            if (volume.CanSeek) volume.Position = 0;
+        for (int index = 0; index < volumes.Count; index++)
+            positions[index] = volumes[index].CanSeek ? volumes[index].Position : -1;
+        try {
+            foreach (Stream volume in volumes)
+                if (volume.CanSeek) volume.Position = 0;
+        } catch {
+            Restore(volumes, positions);
+            throw;
         }
         return positions;
     }
 
+    /// <summary>Puts seekable volumes back where <see cref="Rewind"/> found them. Restoring in reverse order leaves a
+    /// stream listed more than once at the position recorded for its first occurrence.</summary>
     internal static void Restore(IReadOnlyList<Stream> volumes, long[] positions) {
-        for (int index = 0; index < positions.Length; index++)
+        for (int index = positions.Length - 1; index >= 0; index--)
             if (positions[index] >= 0 && volumes[index].CanSeek) volumes[index].Position = positions[index];
     }
 
     /// <summary>Reads the leading bytes of volumes positioned by <see cref="Rewind"/>, leaving seekable volumes at their
     /// beginning. Nonseekable volumes that are read are replaced in the returned list by wrappers that return the
-    /// peeked bytes first.</summary>
+    /// peeked bytes first. The peeked bytes count toward <paramref name="maxInputBytes"/>, so a large prefix allowance
+    /// cannot make detection buffer more input than the operation may read.</summary>
     internal static ArchiveFormatKind Detect(ref IReadOnlyList<Stream> volumes, int sevenZipPrefix, int zipPrefix,
-        CancellationToken token) {
+        long maxInputBytes, CancellationToken token) {
         var scan = new SignatureScan(sevenZipPrefix, zipPrefix);
         var chunk = new byte[scan.ChunkLength];
         Stream[]? replaced = null;
+        long peekedTotal = 0;
         for (int index = 0; index < volumes.Count && !scan.Complete; index++) {
             Stream volume = volumes[index];
             if (volume.CanSeek) {
@@ -58,7 +67,7 @@ internal static class ArchiveVolumes {
                 continue;
             }
             var peeked = new MemoryStream();
-            Read(volume, scan, chunk, peeked, token);
+            Read(volume, scan, chunk, peeked, token, ref peekedTotal, maxInputBytes);
             replaced ??= volumes.ToArray();
             replaced[index] = new PrefixedReadStream(peeked.GetBuffer(), (int)peeked.Length, volume);
         }
@@ -67,11 +76,20 @@ internal static class ArchiveVolumes {
     }
 
     private static void Read(Stream source, SignatureScan scan, byte[] chunk, MemoryStream? peeked, CancellationToken token) {
+        long unused = 0;
+        Read(source, scan, chunk, peeked, token, ref unused, long.MaxValue);
+    }
+
+    private static void Read(Stream source, SignatureScan scan, byte[] chunk, MemoryStream? peeked, CancellationToken token,
+        ref long peekedTotal, long maxPeekedBytes) {
         while (!scan.Complete) {
             token.ThrowIfCancellationRequested();
             int read = source.Read(chunk, 0, scan.NextReadLength(chunk.Length));
             if (read == 0) return;
-            peeked?.Write(chunk, 0, read);
+            if (peeked != null) {
+                ArchiveLimits.Add(ref peekedTotal, read, maxPeekedBytes, "MaxInputBytes");
+                peeked.Write(chunk, 0, read);
+            }
             scan.Add(chunk, read);
         }
     }

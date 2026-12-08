@@ -467,7 +467,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>
         /// The relationship target as a URI. A target the runtime can't parse, such as <c>mailto:one@</c>, is held under
-        /// a placeholder that reads back as the stored text, as the SDK held it.
+        /// a placeholder that reads back as the stored text.
         /// </summary>
         internal static Uri ToUri(string target) =>
             Uri.TryCreate(target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : new UnparsedTargetUri(target);

@@ -89,6 +89,8 @@ internal sealed class ZstandardWriteStream : Stream {
                 cancellationToken.ThrowIfCancellationRequested();
                 ArraySegment<byte> target = Target();
                 int read = source.Read(target.Array!, target.Offset + _count, _blockSize - _count);
+                // A cancellation requested during the read stops before the block it filled is written.
+                cancellationToken.ThrowIfCancellationRequested();
                 if (read == 0) return;
                 _count += read;
                 if (_count == _blockSize) EmitBlock(final: false);

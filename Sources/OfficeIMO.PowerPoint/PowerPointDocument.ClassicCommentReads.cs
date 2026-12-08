@@ -24,7 +24,7 @@ namespace OfficeIMO.PowerPoint {
                 out string? partName, out OfficeXmlNode root)) return null;
             if (partName == null) return Array.Empty<PowerPointClassicComment>();
 #if NET8_0
-            // The .NET 8 SDK package reader omits relationships stored as OPC pieces. Keep that view until the
+            // The .NET 8 package reader omits relationships stored as OPC pieces. Keep that view until the
             // relationships or comments are edited. The assembled graph stays available for editing and saving.
             if (_assembledRelationshipParts is { } assembled && !package.HasPartXmlEdits(partName)) {
                 string relationships = OfficeOpcPartNames.GetRelationshipsPartName(slidePart);

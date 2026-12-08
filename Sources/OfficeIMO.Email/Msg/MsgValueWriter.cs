@@ -34,7 +34,8 @@ internal static class MsgValueWriter {
             case MapiPropertyType.Currency:
                 return EncodeInt64(decimal.ToInt64(OfficeDecimalConversion.FromObject(value, CultureInfo.InvariantCulture) * 10000m));
             case MapiPropertyType.FloatingTime:
-                return EncodeDouble(ConvertDateTime(value).ToOADate());
+                // FastTransfer and PST readers keep PT_APPTIME as its OLE automation date.
+                return EncodeDouble(value is double oleDate ? oleDate : ConvertDateTime(value).ToOADate());
             case MapiPropertyType.Boolean:
                 return EncodeInt16(Convert.ToBoolean(value, CultureInfo.InvariantCulture) ? (short)1 : (short)0);
             case MapiPropertyType.Integer64:

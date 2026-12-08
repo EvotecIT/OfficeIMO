@@ -20,7 +20,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return layers;
         }
 
-        // Only applied to children of a shared chart layer, where every c:ser is one of the SDK's shared series classes.
+        // Only applied to children of a shared chart layer, whose c:ser elements all share one series schema.
         private static List<OfficeXmlNode> SharedSeriesOf(OfficeXmlNode layer) => layer.Children(NsC, "ser").ToList();
 
         private static void PreserveSharedChartLayers(
@@ -144,7 +144,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeXmlNode generatedSeries =
                     generatedSeriesElements[position];
                 uint? seriesIndex = generatedSeries.Child(NsC, "idx").UIntVal();
-                // Both layers are the same kind, so their series are the same SDK series class.
+                // Both layers are the same kind, so their series follow the same series schema.
                 OfficeXmlNode sourceSeries = position < oldSeries.Count ? oldSeries[position] : default;
                 OfficeXmlNode updated = sourceSeries.IsNone
                     ? generatedSeries.Clone()

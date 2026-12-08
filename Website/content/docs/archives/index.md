@@ -120,7 +120,7 @@ Every operation is bounded: input size, entry count, per-member and aggregate ex
 
 ## Limits
 
-- PKWARE strong encryption, other compression methods and prepended self-extracting stubs are rejected unless you opt in to passive prefixes. Ambiguous ZIP layouts fail rather than being guessed.
+- PKWARE strong encryption and other compression methods are rejected. Prepended self-extracting stubs are rejected unless you allow a passive prefix with `MaxZipPrefixBytes` or `MaxSevenZipPrefixBytes`. Ambiguous ZIP layouts fail rather than being guessed.
 - Cabinet sets, continued records and Quantum compression are not supported.
 - Sparse and multi-volume TAR members are rejected.
 - Encrypted BCJ2 folders, other 7z filter graphs and 7z anti-items are unsupported. Brotli and RAR5 compression outside version-0 methods 1–5 are not supported. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md) lists the legacy RAR, encrypted RAR5, XZ and Zstandard profiles.

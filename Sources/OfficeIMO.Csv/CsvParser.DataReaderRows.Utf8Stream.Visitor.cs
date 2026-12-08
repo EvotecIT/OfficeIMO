@@ -652,7 +652,8 @@ internal static partial class CsvParser
             if (cache is null) return;
 #if NET8_0_OR_GREATER
             _lazyCache = null;
-            if (_indexedAscii && BitConverter.IsLittleEndian && Vector128.IsHardwareAccelerated)
+            // The lazy lookup skips quoted fields in a batch with escaped quotes, so such batches share eagerly.
+            if (_indexedAscii && !_mayHaveEscapedQuotes && BitConverter.IsLittleEndian && Vector128.IsHardwareAccelerated)
             {
                 _lazyCache = cache;
                 return;

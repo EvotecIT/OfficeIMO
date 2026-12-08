@@ -155,8 +155,7 @@ namespace OfficeIMO.Word {
 
                 if (!IsSupportedReferenceNumberFormat(levelDefinition.NumberFormat)) {
                     if (paragraph == targetParagraph) {
-                        // Keep the report text returned for known and missing formats.
-                        string reportFormat = levelDefinition.NumberFormat == null ? "unknown" : "NumberFormatValues { }";
+                        string reportFormat = levelDefinition.NumberFormat ?? "unknown";
                         diagnostic = $"REF paragraph-number switch does not support numbering format {reportFormat}.";
                         return false;
                     }

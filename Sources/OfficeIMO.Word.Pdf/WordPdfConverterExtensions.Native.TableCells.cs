@@ -202,7 +202,10 @@ namespace OfficeIMO.Word.Pdf {
             var paragraphs = new List<PdfCore.PdfTableCellParagraph>();
             List<PdfCore.IPdfBlock>? blocks = preserveNestedBlocks ? new() : null;
             double? pendingSpacingAfter = null;
+            OfficeXmlNode allowSameStyleSpacing = cell.Document.SettingsNode().WChild("compat").WChild("allowSpaceOfSameStyleInTable");
+            bool useContextualSpacing = !allowSameStyleSpacing.Exists || !allowSameStyleSpacing.IsOn();
             List<WordElement> cellElements = EnumerateNativeTableCellElements(cell).ToList();
+            bool hideEmptyCellMark = cellElements.Count == 1 && HasNativeHiddenCellMark(cell);
             List<PdfCore.PdfTextRun>?[]? paragraphRunsByElement = PrepareNativeCellParagraphRuns(
                 cellElements,
                 footnoteNumbersById,
@@ -245,7 +248,8 @@ namespace OfficeIMO.Word.Pdf {
                 int lastIndex = GetNativeJoinedCellParagraphEnd(cellElements, i, ref rejectedJoinUntil, getMarker, nativeDefaults, tableStyleDefaults, nativeFontMap, options);
                 WordParagraph finalParagraph = (WordParagraph)cellElements[lastIndex];
                 List<PdfCore.PdfTextRun> paragraphRuns = paragraphRunsByElement == null
-                    ? CreateNativeCellParagraphRuns(paragraph, footnoteNumbersById, tableStyleDefaults, nativeDefaults, nativeFontMap, inlineImages)
+                    ? CreateNativeCellParagraphRuns(paragraph, footnoteNumbersById, tableStyleDefaults, nativeDefaults,
+                        nativeFontMap, inlineImages, hideEmptyCellMark)
                     : paragraphRunsByElement[i]!;
                 if (lastIndex > i) {
                     paragraphRuns = new List<PdfCore.PdfTextRun>(paragraphRuns);
@@ -275,7 +279,7 @@ namespace OfficeIMO.Word.Pdf {
                     nativeDefaults,
                     tableStyleDefaults,
                     nativeFontMap);
-                if (ShouldSuppressNativeContextualSpacingBefore(paragraph)) spacingBefore = 0D;
+                if (useContextualSpacing && ShouldSuppressNativeContextualSpacingBefore(paragraph)) spacingBefore = 0D;
                 if (pendingSpacingAfter.HasValue) {
                     spacingBefore = Math.Max(0D, spacingBefore - pendingSpacingAfter.Value);
                 }
@@ -286,7 +290,8 @@ namespace OfficeIMO.Word.Pdf {
                     tableStyleDefaults,
                     nativeFontMap);
                 double declaredSpacingAfter = spacingAfter;
-                if (ShouldSuppressNativeContextualSpacingAfter(finalParagraph, GetNextNativeRenderableCellParagraph(cellElements, paragraphRunsByElement, lastIndex))) {
+                if (useContextualSpacing && ShouldSuppressNativeContextualSpacingAfter(finalParagraph,
+                    GetNextNativeRenderableCellParagraph(cellElements, paragraphRunsByElement, lastIndex))) {
                     spacingAfter = 0D;
                 }
 
@@ -531,7 +536,7 @@ namespace OfficeIMO.Word.Pdf {
             return CreateNativeCellParagraphRuns(paragraph, footnoteNumbersById, tableStyleDefaults, GetNativeDocumentDefaults(paragraph._document));
         }
 
-        private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null) {
+        private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool hideEmptyCellMark = false) {
             var result = new List<PdfCore.PdfTextRun>();
             var emittedNoteTokens = new HashSet<int>();
             List<WordParagraph> runs = nativeDefaults.RunningContentContext == null
@@ -628,6 +633,7 @@ namespace OfficeIMO.Word.Pdf {
             // its own resolved metrics instead of relying on the PDF table's
             // fallback leading for an empty or spacing-only rich-run list.
             // Keep authored zero cell margins and hidden paragraph marks intact.
+            if (hideEmptyCellMark && result.Count == 0) return result;
             bool hasOnlySpacing = result.All(run => run.InlineElement == null && IsNativeTrailingSpacingOnly(run.Text));
             if ((hasOnlySpacing && ShouldRenderNativeEmptyParagraphLineBox(paragraph)) ||
                 NeedsNativeParagraphMarkStrut(result, WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) {

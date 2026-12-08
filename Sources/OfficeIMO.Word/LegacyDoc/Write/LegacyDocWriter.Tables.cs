@@ -131,13 +131,6 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         }
 
         /// <summary>
-        /// The text the Open XML SDK interpolated for one of its enumeration values in a message: the value type's
-        /// record form, or nothing when the value was absent.
-        /// </summary>
-        private static string FormatSdkEnumValue(string? token, string sdkTypeName) =>
-            token == null ? string.Empty : sdkTypeName + " { }";
-
-        /// <summary>
         /// The first attribute whose local name matches ignoring case, in the order the SDK listed a typed element's
         /// attributes: the schema attribute in the <c>w</c> namespace first, then the others in document order.
         /// </summary>
@@ -179,7 +172,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocTableAlignment.Right;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support table alignment value '{FormatSdkEnumValue(value, "TableRowAlignmentValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support table alignment value '{value}'.");
         }
 
         private static int? ReadSupportedTableIndentationFromProperties(LegacyDocElement tableProperties) {
@@ -229,7 +222,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             }
 
             if (type != "dxa" && type != "pct") {
-                throw new NotSupportedException($"Native DOC saving does not support table width type '{FormatSdkEnumValue(type, "TableWidthUnitValues")}'.");
+                throw new NotSupportedException($"Native DOC saving does not support table width type '{type}'.");
             }
 
             if (!int.TryParse(widthText, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int width)
@@ -263,7 +256,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return false;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support table layout value '{FormatSdkEnumValue(value, "TableLayoutValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support table layout value '{value}'.");
         }
 
         private static LegacyDocTableCellMargins? ReadSupportedTableDefaultCellMarginsFromProperties(LegacyDocElement tableProperties) {
@@ -421,7 +414,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             }
 
             if (heightRule != null && heightRule != "exact" && heightRule != "atLeast") {
-                throw new NotSupportedException($"Native DOC saving does not support table row height rule '{FormatSdkEnumValue(heightRule, "HeightRuleValues")}'.");
+                throw new NotSupportedException($"Native DOC saving does not support table row height rule '{heightRule}'.");
             }
 
             rowHeightTwips = checked((int)rawValue.Value);

@@ -4,14 +4,13 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>
-/// Reads of <see cref="OfficeXmlNode"/> elements that give the results the SDK's members give: attributes without
-/// namespace declarations, text the way <c>InnerText</c> reads it, namespace lookup, and attributes in namespaces outside
-/// the fixed set. Both element backings answer the same way.
+/// Reads of <see cref="OfficeXmlNode"/> elements: attributes without namespace declarations, the text of leaf elements,
+/// namespace lookup, and attributes in namespaces outside the fixed set.
 /// </summary>
 internal static class WordXmlNodes {
     /// <summary>
-    /// The attributes of an element without its namespace declarations, as the SDK's <c>GetAttributes()</c> lists them:
-    /// markup-compatibility attributes such as <c>mc:Ignorable</c> are included.
+    /// The attributes of an element without its namespace declarations. Markup-compatibility attributes such as
+    /// <c>mc:Ignorable</c> are included.
     /// </summary>
     internal static List<WordXmlAttribute> Attributes(OfficeXmlNode element) {
         var attributes = new List<WordXmlAttribute>();
@@ -93,7 +92,7 @@ internal static class WordXmlNodes {
     }
 
     /// <summary>
-    /// The text of the element as the SDK's <c>InnerText</c> reads it: the text of its leaf elements, in document order.
+    /// The text of the element: the text of its leaf elements, in document order.
     /// Whitespace between child elements is not text.
     /// </summary>
     internal static string InnerText(OfficeXmlNode element) {

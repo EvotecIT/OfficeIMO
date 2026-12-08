@@ -8,11 +8,11 @@ namespace OfficeIMO.Excel {
         internal string? Reference { get; set; }
 
         /// <summary>The header row count as written; null when the attribute is absent (one header row).</summary>
-        /// <exception cref="FormatException">The attribute is not a number, as the SDK reports it.</exception>
+        /// <exception cref="FormatException">The attribute is not a number.</exception>
         internal uint? HeaderRowCount => Count(HeaderRowCountText);
 
         /// <summary>The totals row count as written; null when the attribute is absent.</summary>
-        /// <exception cref="FormatException">The attribute is not a number, as the SDK reports it.</exception>
+        /// <exception cref="FormatException">The attribute is not a number.</exception>
         internal uint? TotalsRowCount => Count(TotalsRowCountText);
 
         internal string? HeaderRowCountText { get; set; }
@@ -82,7 +82,7 @@ namespace OfficeIMO.Excel {
                 if (reader.Depth == 2) {
                     inColumns = inFilter = false;
                     if (reader.NamespaceId != OfficeXmlNamespaces.SpreadsheetML) continue;
-                    // The first element of each kind counts, as the SDK finds it.
+                    // The first element of each kind counts.
                     if (reader.LocalNameEquals("tableColumns") && !columnsSeen) {
                         inColumns = columnsSeen = true;
                         table.ColumnCountText = Attribute(reader, "count");
@@ -137,13 +137,13 @@ namespace OfficeIMO.Excel {
         private static string? Attribute(OfficeXmlPullReader reader, string name) =>
             reader.TryGetAttribute(OfficeXmlNamespaces.None, name, out string value) ? value : null;
 
-        // Parsed when read, as the SDK parses its attribute values, so an invalid count fails each read the same way.
+        // Parsed when read, so an invalid count fails each read the same way.
         private static uint? Count(string? text) => text == null ? null : System.Xml.XmlConvert.ToUInt32(text);
 
         private static bool IsTrue(OfficeXmlPullReader reader, string name) =>
             reader.TryGetAttribute(OfficeXmlNamespaces.None, name, out string value) && value.Trim(XmlWhitespace) is "1" or "true";
 
-        // XmlConvert, which the SDK parses boolean attributes with, ignores surrounding XML whitespace.
+        // Boolean attributes are read as XmlConvert reads xsd:boolean, ignoring surrounding XML whitespace.
         private static readonly char[] XmlWhitespace = { ' ', '\t', '\n', '\r' };
     }
 }

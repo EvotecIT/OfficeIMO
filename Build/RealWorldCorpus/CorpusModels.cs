@@ -53,6 +53,8 @@ internal sealed class CorpusRunOptions {
     public IReadOnlyList<ReaderInputKind> Formats { get; set; } = Array.Empty<ReaderInputKind>();
     public string Operation { get; set; } = CorpusOperations.ReaderRead;
     public bool IncludeDifferenceText { get; set; }
+    /// <summary>Also load each package into its editor, save it unchanged and compare the result with the input.</summary>
+    public bool SaveRoundTrip { get; set; }
     public string? SourceProvenancePath { get; set; }
     public IReadOnlyList<CorpusSourceProvenance>? Sources { get; set; }
     public int? DeadlineSeconds { get; set; }
@@ -66,6 +68,8 @@ internal sealed class CorpusWorkerOptions {
     public string Stage { get; set; } = string.Empty;
     public string Operation { get; set; } = CorpusOperations.ReaderRead;
     public bool IncludeDifferenceText { get; set; }
+    /// <summary>Also load each package into its editor, save it unchanged and compare the result with the input.</summary>
+    public bool SaveRoundTrip { get; set; }
 }
 
 internal sealed class CorpusWorkerResult {

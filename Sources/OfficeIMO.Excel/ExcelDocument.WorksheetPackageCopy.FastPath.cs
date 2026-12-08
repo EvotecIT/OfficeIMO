@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            // Owned edits can be pending even when there is no styles part or the SDK has not loaded its root.
+            // Owned edits can be pending even when there is no styles part or its root has not been loaded.
             // Publish them before deciding whether the source's raw index parts can be carried over together.
             CommitPendingStylesheet();
             if (ExcelPartRef.Workbook(this).WorkbookStyles.Exists) {

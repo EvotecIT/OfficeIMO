@@ -24,7 +24,7 @@ namespace OfficeIMO.PowerPoint {
         private const string VideoRelationshipType = RelationshipTypePrefix + "video";
 
         // Main-part content types of the other spreadsheet document kinds. Any other content type opens as a plain
-        // workbook, as the SDK's document type reads it.
+        // workbook.
         private static readonly HashSet<string> OtherSpreadsheetContentTypes = new(StringComparer.Ordinal) {
             "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml",
             "application/vnd.ms-excel.sheet.macroEnabled.main+xml",
@@ -229,7 +229,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Finds SpreadsheetML elements as the SDK reads them: Strict-namespace elements count only in a package whose
+        /// Finds SpreadsheetML elements: Strict-namespace elements count only in a package whose
         /// main relationship is Strict; elsewhere they are foreign markup.
         /// </summary>
         private readonly struct SpreadsheetMarkup {
@@ -489,7 +489,7 @@ namespace OfficeIMO.PowerPoint {
             element.SetInnerText(value);
         }
 
-        // Numbers are written as the SDK cell value writes a double: the invariant culture's default format.
+        // Numbers are written in the invariant culture's default double format.
         private static string FormatNumber(double value) => value.ToString(CultureInfo.InvariantCulture);
 
         private static bool IsSimpleChartDataTable(SpreadsheetMarkup markup, OfficeXmlNode table) {

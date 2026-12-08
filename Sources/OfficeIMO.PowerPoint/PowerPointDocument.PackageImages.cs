@@ -5,13 +5,12 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
-    /// Image parts added to the package without the SDK. As through the SDK, an image added again with the same content
-    /// shares the part it was stored in.
+    /// Image parts added to the package. An image added again with the same content shares the part it was stored in.
     /// </summary>
     public sealed partial class PowerPointDocument {
         private const string ImageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image";
 
-        // Image parts added without the SDK, by content, with the pixel size read from them.
+        // Image parts added to the package, by content, with the pixel size read from them.
         private Dictionary<string, (string Part, int Width, int Height)>? _packageImageParts;
 
         /// <summary>
@@ -31,7 +30,7 @@ namespace OfficeIMO.PowerPoint {
                 height = reused.Height;
             } else {
                 // The model numbers new media after the package-level parts in the folder, which never holds any, so it
-                // asks for image1 and the SDK numbers on from there when that name is taken.
+                // asks for image1 and numbers on from there when that name is taken.
                 string normalized = extension.StartsWith(".", StringComparison.Ordinal) ? extension : "." + extension;
                 partName = UniquePartName(package, contentType, "/ppt/media/image1" + normalized);
                 if (reuse && !PowerPointImageSize.TryRead(data, out width, out height)) width = height = 0;
@@ -86,7 +85,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private string LinkPackageImagePart(OfficeOpcEditablePackage package, string slidePart, string partName, bool rootedTarget) {
-            // The slide's relationship to the part when it has one; otherwise a new one with the SDK's kind of id.
+            // The slide's relationship to the part when it has one; otherwise a new one with a random id.
             string relationships = OfficeOpcPartNames.GetRelationshipsPartName(slidePart);
             if (package.PartExists(relationships)) {
                 OfficeXmlTree tree = package.GetXml(relationships);

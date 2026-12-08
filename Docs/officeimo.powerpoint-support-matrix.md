@@ -101,7 +101,7 @@ Columns:
 
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
-| Password to open | Yes | Yes | Yes | Partial | `PowerPointSaveOptions.Password` and `PowerPointLoadOptions.Password`. Whether a loaded encrypted presentation stays encrypted when saved without a password isn't covered by a test. |
+| Password to open | Yes | Yes | Yes | Yes | `PowerPointSaveOptions.Password` and `PowerPointLoadOptions.Password`. A presentation loaded with a password stays encrypted with it when `Password` is left unset on save; set it to `null` to remove encryption or to another value to change it. |
 | Password to modify | No | No | No | Yes | Kept unchanged; it can't be set, read or removed. |
 | Macros | Yes | Yes | Yes | Yes | `.pptm` round trips; `ReadVbaProject`, `SetVbaProject`, `RemoveVbaProject`, `SignVbaProject`. Macros are never executed. |
 | Document properties | Yes | Yes | Yes | Yes | Core and extended properties. Custom properties have no API. |

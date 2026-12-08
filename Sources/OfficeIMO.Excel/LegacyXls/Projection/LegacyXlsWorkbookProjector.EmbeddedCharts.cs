@@ -3,15 +3,16 @@ using OfficeIMO.Excel.LegacyXls.Model;
 namespace OfficeIMO.Excel.LegacyXls.Projection;
 
 internal static partial class LegacyXlsWorkbookProjector {
-    private static void ProjectWorksheetCharts(LegacyXlsWorkbook workbook, ExcelDocument document, CancellationToken token) {
+    private static void ProjectWorksheetCharts(LegacyXlsWorkbook workbook, IReadOnlyDictionary<LegacyXlsWorksheet, ExcelSheet> projectedSheets,
+        CancellationToken token) {
         foreach (var legacy in workbook.Worksheets) {
             if (legacy.EmbeddedCharts.Count == 0) continue;
-            ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == legacy.Name);
+            projectedSheets.TryGetValue(legacy, out ExcelSheet? sheet);
             var drawings = workbook.DrawingRecords.Where(drawing => drawing.SheetName == legacy.Name).ToArray();
             foreach (var source in legacy.EmbeddedCharts) {
                 token.ThrowIfCancellationRequested();
                 var shape = FindChartAnchor(drawings, source.Offset);
-                if (shape != null && LegacyXlsEditableChart.TryCreate(source, sheet, shape) is { } chart) {
+                if (sheet != null && shape != null && LegacyXlsEditableChart.TryCreate(source, sheet, shape) is { } chart) {
                     chart.Write(sheet);
                     continue;
                 }

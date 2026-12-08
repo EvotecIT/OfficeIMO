@@ -1658,3 +1658,13 @@ OfficeIMO.Security.OfficePackageSignatureValidationOptions.MaxTimestampBytes.set
 OfficeIMO.Security.OfficePackageSignaturePartValidationResult.CertificateValidation.get -> OfficeIMO.Security.CertificateValidationResult?
 OfficeIMO.Security.OfficePackageSignatureValidationOptions.MaxTimestampTokens.set -> void
 OfficeIMO.Security.OfficePackageSignaturePartValidationResult.TimestampStatus.get -> OfficeIMO.Security.OfficePackageSignatureValidationState
+const OfficeIMO.OfficeDiagnosticCodes.RedlineReportOnlyFindings = "redline-report-only-findings" -> string!
+*REMOVED*OfficeIMO.Drawing.OfficeJpegDecodeOptions
+*REMOVED*OfficeIMO.Drawing.OfficeJpegDecodeOptions.AllowTruncated.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeJpegDecodeOptions.HighQualityChroma.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeJpegDecodeOptions.IgnoreExifOrientation.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeJpegDecodeOptions.OfficeJpegDecodeOptions() -> void
+*REMOVED*OfficeIMO.Drawing.OfficeJpegDecodeOptions.OfficeJpegDecodeOptions(bool highQualityChroma = false, bool allowTruncated = false) -> void
+*REMOVED*OfficeIMO.Drawing.OfficeJpegDecodeOptions.OfficeJpegDecodeOptions(bool highQualityChroma, bool allowTruncated, bool ignoreExifOrientation) -> void
+OfficeIMO.Drawing.OfficeRasterDecodeOptions.JpegAllowTruncatedData.get -> bool
+OfficeIMO.Drawing.OfficeRasterDecodeOptions.JpegAllowTruncatedData.set -> void

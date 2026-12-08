@@ -49,7 +49,7 @@ namespace OfficeIMO.PowerPoint {
             ShapeList.FirstOrDefault(shape => shape.Id == id && shape.XmlElement.Parent.Is(OfficeXmlNamespaces.PresentationML, "spTree"));
 
         internal void RerouteConnectorsAttachedTo(PowerPointShape shape) {
-            // Read through the element handle, so a slide without glued connectors stays off the SDK.
+            // Read through the element handle, so a slide without glued connectors does no further work.
             if (shape is PowerPointConnectionShape || !shape.XmlElement.Parent.Is(OfficeXmlNamespaces.PresentationML, "spTree")) return;
             _hasGluedConnectors ??= HasGluedConnectors();
             if (_hasGluedConnectors != true || shape.Id is not uint id) return;

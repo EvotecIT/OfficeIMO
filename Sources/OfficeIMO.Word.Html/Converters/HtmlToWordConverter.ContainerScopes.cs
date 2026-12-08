@@ -18,6 +18,8 @@ namespace OfficeIMO.Word.Html {
         }
 
         private static bool IsReplaceableEmptyCellParagraph(WordParagraph paragraph) {
+            // A paragraph holding an XML comment or processing instruction isn't an empty placeholder.
+            if (WordConverterNodes.HasMarkupInside(paragraph.Node())) return false;
             foreach (OfficeXmlNode child in WordConverterNodes.ChildNodesIncludingMarkup(paragraph.Node())) {
                 if (IsMeaningfulCellParagraphChild(child)) return false;
             }

@@ -4,10 +4,15 @@ namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
         private const string OfficeRelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
+        /// <summary>
+        /// Tracks image findings. <paramref name="targetMoveSources"/> holds the target's own <c>w:moveFrom</c> elements,
+        /// read before paragraphs were rewritten: pictures in moved-from copies added since then aren't part of the target
+        /// the comparison numbered, so they're left out of its image indices.
+        /// </summary>
+        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetMoveSources) {
             List<RedlineImageContainer> targetContainers = GetRedlineImageContainers(targetDocument);
             List<RedlineImageEntry> sourceImages = GetRedlineImageEntries(sourceDocument);
-            List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument);
+            List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument, targetMoveSources);
             var rewrittenTargetImages = new HashSet<int>();
             var insertedSourceImages = new HashSet<int>();
             var insertedBeforeImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
@@ -64,10 +69,10 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static List<RedlineImageEntry> GetRedlineImageEntries(WordPackageView document) {
+        private static List<RedlineImageEntry> GetRedlineImageEntries(WordPackageView document, HashSet<OfficeXmlNode>? moveSources = null) {
             var entries = new List<RedlineImageEntry>();
             foreach (RedlineImageContainer container in GetRedlineImageContainers(document)) {
-                AddRedlineImageEntries(entries, container);
+                AddRedlineImageEntries(entries, container, moveSources);
             }
 
             return entries;
@@ -126,7 +131,16 @@ namespace OfficeIMO.Word {
             return containers;
         }
 
-        private static void AddRedlineImageEntries(List<RedlineImageEntry> entries, RedlineImageContainer container) {
+        /// <summary>The target's <c>w:moveFrom</c> elements, so later moved-from copies can be told apart from them.</summary>
+        private static HashSet<OfficeXmlNode> GetRedlineMoveSources(WordPackageView document) {
+            var moveSources = new HashSet<OfficeXmlNode>();
+            foreach (RedlineImageContainer container in GetRedlineImageContainers(document)) {
+                foreach (OfficeXmlNode moveFrom in container.Container.Descendants(W, "moveFrom")) moveSources.Add(moveFrom);
+            }
+            return moveSources;
+        }
+
+        private static void AddRedlineImageEntries(List<RedlineImageEntry> entries, RedlineImageContainer container, HashSet<OfficeXmlNode>? moveSources) {
             int containerImageIndex = 0;
             foreach (OrderedElement ordered in EnumerateDescendantsWithOrder(container.Container, container.OrderBase)) {
                 if (!IsRedlineImageElement(ordered.Element)) {
@@ -135,6 +149,10 @@ namespace OfficeIMO.Word {
 
                 OfficeXmlNode run = AncestorW(ordered.Element, "r");
                 if (run.IsNone) {
+                    continue;
+                }
+
+                if (moveSources != null && AncestorW(ordered.Element, "moveFrom") is { IsNone: false } moveFrom && !moveSources.Contains(moveFrom)) {
                     continue;
                 }
 
@@ -443,7 +461,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// A relationship attribute the image copy above already remapped. An image inside an extension list is not one:
-        /// the image copy finds images the way the SDK's typed lookups did, which skip extension content.
+        /// the image copy skips extension content when it looks for images.
         /// </summary>
         private static bool IsHandledImageRelationshipAttribute(OfficeXmlNode element, WordXmlAttribute attribute) {
             bool handled = element.Is(Dml, "blip") &&

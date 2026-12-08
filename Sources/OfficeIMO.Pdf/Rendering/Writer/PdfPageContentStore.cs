@@ -9,6 +9,10 @@ internal sealed class PdfPageContentStore : IDisposable {
     private long _memoryBytes;
     private long _peakMemoryBytes;
     private FileStream? _spillStream;
+    // Appends track the spill length themselves: moving the position flushes the stream's write buffer, so it moves
+    // back to the end only after a read moved it away.
+    private long _spillLength;
+    private bool _spillAtEnd = true;
     private string? _spillPath;
     private bool _disposed;
 
@@ -56,6 +60,7 @@ internal sealed class PdfPageContentStore : IDisposable {
         if (entry.Bytes != null) return entry.Bytes;
         var bytes = new byte[entry.Length];
         FileStream stream = _spillStream ?? throw new InvalidOperationException("Page-content spill storage is unavailable.");
+        _spillAtEnd = false;
         stream.Position = entry.Offset;
         ReadExactly(stream, bytes);
         return bytes;
@@ -68,6 +73,7 @@ internal sealed class PdfPageContentStore : IDisposable {
         if (entry.Bytes != null) return PdfEncoding.Latin1GetString(entry.Bytes);
         var bytes = new byte[entry.Length];
         FileStream stream = _spillStream ?? throw new InvalidOperationException("Page-content spill storage is unavailable.");
+        _spillAtEnd = false;
         stream.Position = entry.Offset;
         ReadExactly(stream, bytes);
         return PdfEncoding.Latin1GetString(bytes);
@@ -91,6 +97,8 @@ internal sealed class PdfPageContentStore : IDisposable {
         if (_spillStream != null) return;
         _spillStream = PdfTemporaryFile.Create(".pages", FileOptions.SequentialScan, out string path);
         _spillPath = path;
+        _spillLength = 0L;
+        _spillAtEnd = true;
         for (int i = 0; i < _entries.Count; i++) {
             Entry entry = _entries[i];
             if (entry.Bytes != null) _entries[i] = AppendToSpill(entry.Bytes);
@@ -100,9 +108,13 @@ internal sealed class PdfPageContentStore : IDisposable {
 
     private Entry AppendToSpill(byte[] bytes) {
         FileStream stream = _spillStream ?? throw new InvalidOperationException("Page-content spill storage is unavailable.");
-        stream.Position = stream.Length;
-        long offset = stream.Position;
+        if (!_spillAtEnd) {
+            stream.Position = _spillLength;
+            _spillAtEnd = true;
+        }
+        long offset = _spillLength;
         stream.Write(bytes, 0, bytes.Length);
+        _spillLength += bytes.Length;
         return Entry.Spilled(offset, bytes.Length);
     }
 

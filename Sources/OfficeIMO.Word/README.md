@@ -84,7 +84,7 @@ Conversions are methods on the document. `SaveAs*` methods return an `OfficeConv
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: the [Open XML SDK](https://github.com/dotnet/Open-XML-SDK) and `OfficeIMO.Core`. Add `OfficeIMO.Security` only to create or validate document and VBA signatures.
+- Dependencies: `OfficeIMO.Core`, plus `Microsoft.Bcl.AsyncInterfaces` on `netstandard2.0` and `net472`. Add `OfficeIMO.Security` only to create or validate document and VBA signatures.
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

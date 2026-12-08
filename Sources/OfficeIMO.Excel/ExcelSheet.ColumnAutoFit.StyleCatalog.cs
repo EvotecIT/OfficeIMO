@@ -27,6 +27,9 @@ namespace OfficeIMO.Excel {
 
             internal static AutoFitStyleCatalog Read(OfficeXmlNode root) => new(root);
 
+            /// <summary>Whether the catalog was read before the cell format at <paramref name="index"/> was added.</summary>
+            internal bool LacksFormat(uint index) => index >= _formats.Length;
+
             internal static AutoFitStyleCatalog Parse(string stylesheet) {
                 byte[] bytes = Encoding.UTF8.GetBytes(stylesheet);
                 var tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());

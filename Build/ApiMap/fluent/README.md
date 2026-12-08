@@ -5,53 +5,53 @@
 One row per exported member and overload of every authoring receiver, with its proposed 4.0 form under the [#3344](https://github.com/EvotecIT/OfficeIMO/issues/3344) maps. 
 Built from the Release assemblies for net10.0, netstandard2.0. Treatments and flags are described in [the ledger tool's README](../FluentLedger/README.md).
 
-- net10.0: 5067 public types, 1207 authoring receivers, 21035 members
-- netstandard2.0: 5056 public types, 1207 authoring receivers, 21024 members
+- net10.0: 5637 public types, 1295 authoring receivers, 28992 members
+- netstandard2.0: 5626 public types, 1295 authoring receivers, 28979 members
 
 ## Treatments by package
 
 | Package | rename | generate | generate-nested | generate-verb | keep-action | keep-copy | keep-add | keep-lifecycle | keep-conversion | keep-selector | keep-property | keep-fluent | keep | retire | decision | total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [OfficeIMO](OfficeIMO.json) |  | 122 |  | 2 | 1 |  |  | 17 | 3 | 1 | 38 | 1 | 42 |  | 21 | 248 |
-| [OfficeIMO.Access](OfficeIMO.Access.json) | 3 | 19 |  |  | 1 |  | 10 | 25 |  | 39 | 64 |  | 83 |  |  | 244 |
-| [OfficeIMO.Archives](OfficeIMO.Archives.json) |  | 111 |  | 2 | 3 | 1 | 9 | 24 |  | 3 |  | 1 | 5 |  |  | 159 |
+| [OfficeIMO.Access](OfficeIMO.Access.json) | 2 | 19 |  |  | 3 |  | 10 | 25 |  | 39 | 64 | 24 | 83 |  |  | 269 |
+| [OfficeIMO.Archives](OfficeIMO.Archives.json) |  | 82 |  | 2 | 3 | 1 | 7 | 31 |  | 3 |  | 1 | 43 |  |  | 173 |
 | [OfficeIMO.AsciiDoc](OfficeIMO.AsciiDoc.json) |  | 58 |  |  | 11 |  | 3 | 24 | 4 | 85 |  |  | 4 |  |  | 189 |
-| [OfficeIMO.CSV](OfficeIMO.CSV.json) |  | 114 |  | 2 | 24 |  | 3 | 24 | 4 | 16 |  | 11 | 24 |  | 8 | 230 |
 | [OfficeIMO.Confluence](OfficeIMO.Confluence.json) |  | 56 |  |  |  |  |  | 11 |  |  |  |  |  |  |  | 67 |
-| [OfficeIMO.Core](OfficeIMO.Core.json) | 1 | 661 | 18 | 9 | 73 | 69 | 66 | 251 | 14 | 669 |  | 23 | 200 |  | 2 | 2056 |
-| [OfficeIMO.Email](OfficeIMO.Email.json) | 7 | 389 | 17 |  | 37 |  | 17 | 99 | 11 | 134 |  | 6 | 21 |  | 17 | 755 |
-| [OfficeIMO.Epub](OfficeIMO.Epub.json) | 7 | 112 | 2 | 1 | 17 | 1 | 18 | 29 |  | 20 |  |  | 5 |  |  | 212 |
-| [OfficeIMO.Excel](OfficeIMO.Excel.json) |  | 705 | 14 | 7 | 409 | 1 | 102 | 186 | 59 | 353 |  | 873 | 102 | 7 | 25 | 2843 |
-| [OfficeIMO.Excel.Pdf](OfficeIMO.Excel.Pdf.json) |  | 35 |  | 1 |  |  |  | 2 | 7 |  |  |  |  |  | 2 | 47 |
-| [OfficeIMO.Html](OfficeIMO.Html.json) |  | 164 |  | 3 | 2 | 14 | 5 | 46 | 2 | 70 |  | 2 | 17 |  | 3 | 328 |
-| [OfficeIMO.Html.Pdf](OfficeIMO.Html.Pdf.json) |  | 40 |  |  | 1 |  |  | 7 | 45 | 4 |  |  | 3 |  |  | 100 |
-| [OfficeIMO.Html.Rtf](OfficeIMO.Html.Rtf.json) |  | 28 |  | 1 |  |  |  | 8 | 14 | 1 |  |  | 1 |  |  | 53 |
-| [OfficeIMO.IWork](OfficeIMO.IWork.json) | 8 | 71 |  |  | 13 | 1 | 15 | 44 | 5 | 66 |  | 4 | 3 |  |  | 230 |
+| [OfficeIMO.Core](OfficeIMO.Core.json) |  | 666 | 18 | 9 | 70 | 69 | 66 | 251 | 15 | 664 |  | 43 | 199 |  | 2 | 2072 |
+| [OfficeIMO.Csv](OfficeIMO.Csv.json) |  | 75 |  |  | 24 | 1 | 3 | 22 | 4 | 12 |  | 18 | 22 |  |  | 181 |
+| [OfficeIMO.Email](OfficeIMO.Email.json) |  | 389 | 17 |  | 64 |  | 18 | 101 | 14 | 137 |  | 446 | 21 |  | 19 | 1226 |
+| [OfficeIMO.Epub](OfficeIMO.Epub.json) | 2 | 112 | 2 | 1 | 18 | 1 | 18 | 29 |  | 20 |  | 114 | 5 |  |  | 322 |
+| [OfficeIMO.Excel](OfficeIMO.Excel.json) | 1 | 689 | 20 | 7 | 407 | 1 | 103 | 185 | 58 | 357 |  | 1064 | 101 | 7 | 24 | 3024 |
+| [OfficeIMO.Excel.Pdf](OfficeIMO.Excel.Pdf.json) |  | 35 |  | 1 |  |  |  | 2 | 7 |  |  | 26 |  |  | 15 | 86 |
+| [OfficeIMO.Html](OfficeIMO.Html.json) |  | 165 |  | 3 | 7 | 14 | 5 | 44 | 3 | 70 |  | 194 | 17 |  | 5 | 527 |
+| [OfficeIMO.Html.Pdf](OfficeIMO.Html.Pdf.json) |  | 40 |  |  | 7 |  |  | 7 | 49 | 8 |  | 64 | 3 |  | 1 | 179 |
+| [OfficeIMO.Html.Rtf](OfficeIMO.Html.Rtf.json) |  | 28 |  | 1 | 1 |  |  | 8 | 16 | 1 |  | 31 | 1 |  |  | 87 |
+| [OfficeIMO.IWork](OfficeIMO.IWork.json) | 4 | 71 |  |  | 14 | 1 | 15 | 44 | 5 | 66 |  | 78 | 3 |  |  | 301 |
 | [OfficeIMO.Latex](OfficeIMO.Latex.json) |  | 25 | 3 |  |  |  |  | 3 |  | 41 |  |  |  |  |  | 72 |
-| [OfficeIMO.Markdown](OfficeIMO.Markdown.json) |  | 301 |  | 5 | 18 | 3 | 20 | 91 | 12 | 135 |  | 81 | 36 |  | 8 | 710 |
-| [OfficeIMO.Markdown.Html](OfficeIMO.Markdown.Html.json) |  | 20 |  | 1 |  |  |  | 7 | 7 | 8 |  |  |  |  |  | 43 |
-| [OfficeIMO.Markdown.Pdf](OfficeIMO.Markdown.Pdf.json) |  | 76 |  | 1 | 2 |  | 1 | 9 | 7 |  |  |  | 2 |  | 1 | 99 |
-| [OfficeIMO.OneNote](OfficeIMO.OneNote.json) | 4 | 209 | 3 | 1 | 1 |  | 1 | 39 | 26 | 56 |  | 1 | 22 |  |  | 363 |
-| [OfficeIMO.OpenDocument](OfficeIMO.OpenDocument.json) | 18 | 376 | 11 |  | 41 | 4 | 105 | 30 | 18 | 190 |  | 10 | 17 |  | 2 | 822 |
-| [OfficeIMO.Pdf](OfficeIMO.Pdf.json) | 54 | 1155 | 11 | 8 | 225 | 21 | 81 | 263 | 17 | 302 | 64 | 347 | 77 |  | 65 | 2690 |
-| [OfficeIMO.Pdf.Excel](OfficeIMO.Pdf.Excel.json) |  | 21 |  |  |  |  |  | 2 | 7 |  |  |  |  |  |  | 30 |
-| [OfficeIMO.Pdf.PowerPoint](OfficeIMO.Pdf.PowerPoint.json) |  | 30 |  |  |  |  |  | 5 | 7 |  |  |  |  |  |  | 42 |
-| [OfficeIMO.Pdf.Word](OfficeIMO.Pdf.Word.json) |  | 34 |  |  |  |  |  | 4 | 7 | 1 |  |  |  |  |  | 46 |
-| [OfficeIMO.PowerPoint](OfficeIMO.PowerPoint.json) | 191 | 474 | 11 | 2 | 252 | 23 | 135 | 99 | 25 | 354 |  | 17 | 65 |  | 26 | 1674 |
-| [OfficeIMO.PowerPoint.Pdf](OfficeIMO.PowerPoint.Pdf.json) |  | 25 |  |  |  | 1 |  | 2 | 7 |  |  |  |  |  | 2 | 37 |
-| [OfficeIMO.Project](OfficeIMO.Project.json) | 18 | 286 | 6 | 1 | 21 | 1 | 12 | 31 | 3 | 70 |  | 5 | 19 |  | 2 | 475 |
-| [OfficeIMO.Publisher](OfficeIMO.Publisher.json) |  | 27 |  |  | 16 |  | 9 | 19 | 9 | 8 |  |  | 1 |  |  | 89 |
-| [OfficeIMO.Rtf](OfficeIMO.Rtf.json) | 138 | 501 | 41 |  | 61 |  | 75 | 77 | 15 | 91 |  | 1 | 14 |  | 2 | 1016 |
-| [OfficeIMO.Rtf.Pdf](OfficeIMO.Rtf.Pdf.json) |  | 22 |  | 1 |  |  |  | 4 | 20 |  |  |  | 1 |  |  | 48 |
-| [OfficeIMO.Visio](OfficeIMO.Visio.json) | 70 | 586 | 9 | 2 | 143 |  | 92 | 124 | 48 | 207 |  | 427 | 74 |  | 6 | 1788 |
-| [OfficeIMO.Visio.Pdf](OfficeIMO.Visio.Pdf.json) |  | 7 |  |  |  |  |  | 2 | 7 |  |  |  |  |  |  | 16 |
-| [OfficeIMO.Word](OfficeIMO.Word.json) |  | 741 | 65 |  | 244 |  | 228 | 114 | 25 | 490 |  | 822 | 70 | 2 | 11 | 2812 |
-| [OfficeIMO.Word.Html](OfficeIMO.Word.Html.json) |  | 88 | 1 | 1 |  |  | 12 | 9 | 14 | 13 |  |  | 1 |  |  | 139 |
+| [OfficeIMO.Markdown](OfficeIMO.Markdown.json) |  | 301 |  | 5 | 67 | 3 | 20 | 92 | 12 | 135 |  | 392 | 29 |  | 1 | 1057 |
+| [OfficeIMO.Markdown.Html](OfficeIMO.Markdown.Html.json) |  | 20 |  | 1 | 1 |  |  | 7 | 7 | 8 |  | 36 |  |  | 1 | 81 |
+| [OfficeIMO.Markdown.Pdf](OfficeIMO.Markdown.Pdf.json) |  | 76 |  | 1 | 5 |  | 1 | 9 | 7 |  |  | 93 | 2 |  | 3 | 197 |
+| [OfficeIMO.OneNote](OfficeIMO.OneNote.json) | 2 | 209 | 3 | 1 | 15 |  | 3 | 39 | 28 | 61 |  | 451 | 22 |  |  | 834 |
+| [OfficeIMO.OpenDocument](OfficeIMO.OpenDocument.json) |  | 376 | 11 |  | 99 | 4 | 105 | 30 | 19 | 190 |  | 671 | 17 |  | 2 | 1524 |
+| [OfficeIMO.Pdf](OfficeIMO.Pdf.json) | 1 | 1160 | 11 | 8 | 318 | 21 | 62 | 259 | 27 | 310 | 66 | 1733 | 77 |  | 29 | 4082 |
+| [OfficeIMO.Pdf.Excel](OfficeIMO.Pdf.Excel.json) |  | 21 |  |  | 4 |  |  | 2 | 11 |  |  | 15 |  |  | 1 | 54 |
+| [OfficeIMO.Pdf.PowerPoint](OfficeIMO.Pdf.PowerPoint.json) |  | 30 |  |  | 4 |  |  | 5 | 9 |  |  | 26 |  |  |  | 74 |
+| [OfficeIMO.Pdf.Word](OfficeIMO.Pdf.Word.json) |  | 34 |  |  | 5 |  |  | 4 | 14 | 1 |  | 24 |  |  | 1 | 83 |
+| [OfficeIMO.PowerPoint](OfficeIMO.PowerPoint.json) |  | 471 | 20 | 2 | 320 | 23 | 134 | 99 | 25 | 370 |  | 1491 | 65 |  | 26 | 3046 |
+| [OfficeIMO.PowerPoint.Pdf](OfficeIMO.PowerPoint.Pdf.json) |  | 25 |  |  |  | 1 |  | 2 | 7 |  |  | 30 |  |  |  | 65 |
+| [OfficeIMO.Project](OfficeIMO.Project.json) | 3 | 286 | 6 | 1 | 40 | 1 | 12 | 36 | 8 | 74 |  | 277 | 19 |  | 3 | 766 |
+| [OfficeIMO.Publisher](OfficeIMO.Publisher.json) |  | 27 |  |  | 17 |  | 9 | 19 | 9 | 8 |  | 30 | 1 |  |  | 120 |
+| [OfficeIMO.Rtf](OfficeIMO.Rtf.json) | 2 | 502 | 41 |  | 80 |  | 75 | 77 | 16 | 95 |  | 619 | 14 |  | 1 | 1522 |
+| [OfficeIMO.Rtf.Pdf](OfficeIMO.Rtf.Pdf.json) |  | 22 |  | 1 | 2 |  |  | 4 | 23 |  |  | 21 | 1 |  |  | 74 |
+| [OfficeIMO.Visio](OfficeIMO.Visio.json) |  | 586 | 10 | 2 | 218 |  | 96 | 124 | 64 | 230 |  | 1065 | 75 |  | 8 | 2478 |
+| [OfficeIMO.Visio.Pdf](OfficeIMO.Visio.Pdf.json) |  | 7 |  |  |  |  |  | 2 | 7 |  |  | 11 |  |  |  | 27 |
+| [OfficeIMO.Word](OfficeIMO.Word.json) |  | 761 | 90 |  | 272 |  | 228 | 117 | 25 | 497 |  | 1228 | 72 | 2 | 11 | 3303 |
+| [OfficeIMO.Word.Html](OfficeIMO.Word.Html.json) |  | 88 | 1 | 1 | 4 |  | 12 | 9 | 22 | 15 |  | 97 | 1 |  | 1 | 251 |
 | [OfficeIMO.Word.Markdown](OfficeIMO.Word.Markdown.json) |  | 73 | 1 | 5 |  |  |  | 8 | 14 | 3 |  |  | 1 |  |  | 105 |
-| [OfficeIMO.Word.Pdf](OfficeIMO.Word.Pdf.json) |  | 25 |  |  |  | 2 |  | 4 | 21 | 5 |  |  | 3 |  | 2 | 62 |
-| [OfficeIMO.Word.Rtf](OfficeIMO.Word.Rtf.json) |  | 5 |  |  | 2 |  |  | 4 | 14 | 2 |  |  | 1 |  |  | 28 |
+| [OfficeIMO.Word.Pdf](OfficeIMO.Word.Pdf.json) |  | 26 |  |  | 2 | 2 |  | 4 | 22 | 5 |  | 59 | 4 |  |  | 124 |
+| [OfficeIMO.Word.Rtf](OfficeIMO.Word.Rtf.json) |  | 5 |  |  | 2 |  |  | 4 | 14 | 2 |  | 6 | 1 |  |  | 34 |
 | [OfficeIMO.Xps](OfficeIMO.Xps.json) |  | 7 |  |  | 16 |  | 8 | 10 | 10 | 17 |  |  |  |  |  | 68 |
-| **All** | 519 | 7799 | 213 | 56 | 1634 | 142 | 1027 | 1757 | 508 | 3454 | 166 | 2632 | 914 | 9 | 205 | 21035 |
+| **All** | 17 | 7745 | 254 | 54 | 2121 | 143 | 1013 | 1766 | 578 | 3525 | 168 | 10479 | 945 | 9 | 175 | 28992 |
 
 ## Decisions by reason
 
@@ -59,15 +59,13 @@ Every `decision` row carries one of these codes in `flags`.
 
 | Code | Rows | Receivers | Examples |
 | --- | ---: | ---: | --- |
-| `use-prefix` | 55 | 22 | `OfficeImageExportOptions.UseQuality`, `OfficeImageExportOptions.UseRenderingProfile`, `ExcelExecutionPolicy.UseOpenXmlValidatorInDebug`, `ExcelImageExportOptions.UsePrintArea`, `ExcelReaderOptions.UseCachedFormulaResult`, `ExcelWriterOptions.UseCellValueNumberFormats` |
+| `use-prefix` | 56 | 32 | `OfficeImageExportOptions.UseQuality`, `OfficeImageExportOptions.UseRenderingProfile`, `OutlookVoteOption.UseUsReplyHeaders`, `ExcelExecutionPolicy.UseOpenXmlValidatorInDebug`, `ExcelImageExportOptions.UsePrintArea`, `ExcelReaderOptions.UseCachedFormulaResult` |
 | `returns-other` | 45 | 17 | `ContentLineComponent.SetProperty`, `ContentLineComponent.SetTemporalValue`, `ContentLineComponent.SetVCardText`, `MapiPropertyBag.SetNull`, `OutlookUserPropertyCollection.SetDuration`, `OutlookUserPropertyCollection.SetKeywords` |
-| `with-mutates` | 29 | 8 | `CsvColumnBuilder.WithDefault`, `CsvDocument.WithCulture`, `CsvDocument.WithDateTimeFormats`, `CsvDocument.WithDelimiter`, `CsvDocument.WithEncoding`, `CsvDocument.WithHeader` |
 | `conversion-request` | 21 | 1 | `OfficeConverter.Convert`, `OfficeConverter.ConvertAsync` |
-| `chart-entry-point` | 16 | 2 | `ExcelSheet.AddChart`, `WordDocument.AddChart` |
-| `bare-set` | 14 | 9 | `MapiPropertyBag.Set`, `MapiPropertyPatch.Set`, `OutlookUserPropertyCollection.Set`, `EmailStoreCategoryList.Set`, `EmailStoreConfigurationDictionary.Set`, `PdfPageSetupMargins.Set` |
-| `markdown-shorthand` | 8 | 2 | `MarkdownDocument.Ol`, `MarkdownDocument.P`, `MarkdownDocument.Ul`, `MarkdownQuoteBuilder.P` |
-| `pdf-run-factories` | 6 | 1 | `PdfTextRun.BoldItalic`, `PdfTextRun.BoldUnderlined`, `PdfTextRun.Bolded`, `PdfTextRun.Italicized`, `PdfTextRun.Strikethrough`, `PdfTextRun.Underlined` |
-| `name-collision` | 5 | 1 | `PdfTextRun.SetStrikethrough`, `PdfTextRun.SetSubscript`, `PdfTextRun.SetSuperscript`, `PdfTextRun.Strike` |
+| `with-mutates` | 19 | 6 | `ExcelPivotFilter.WithWholeDay`, `PdfParagraph.WithBaseDirection`, `PdfTextEncodingDiagnostic.WithFieldName`, `PdfTextRun.WithText`, `PdfTextRun.WithTextCase`, `PowerPointDesignBrief.WithCreativeDirectionPack` |
+| `chart-entry-point` | 14 | 2 | `ExcelSheet.AddChart`, `WordDocument.AddChart` |
+| `bare-set` | 12 | 7 | `MapiPropertyBag.Set`, `MapiPropertyPatch.Set`, `OutlookReminder.Set`, `OutlookUserPropertyCollection.Set`, `EmailStoreCategoryList.Set`, `EmailStoreConfigurationDictionary.Set` |
+| `pdf-run-factories` | 2 | 1 | `PdfTextRun.Strikethrough` |
 | `struct-property` | 2 | 1 | `VisioScaleSetting.Unit`, `VisioScaleSetting.Value` |
 | `generic-set` | 1 | 1 | `ExcelCell.SetValue` |
 | `set-returns-copy` | 1 | 1 | `ExcelTable.SetSchema` |
@@ -81,17 +79,15 @@ What PowerForge.Generators produces for each member once its receiver is marked 
 
 | Form | Rows | Receivers | Examples |
 | --- | ---: | ---: | --- |
-| `generated` | 7889 | 913 | `AccessCreateOptions.CreatedAt`, `AccessCreateOptions.DatabaseTitle`, `AccessCreateOptions.Format`, `AccessCreateOptions.Profile`, `AccessLoadOptions.DecodeApplicationObjects`, `AccessLoadOptions.DecodeCatalog` |
-| `[FluentMutator]` | 424 | 56 | `AccessApplicationObject.SetCodeBehind`, `AccessApplicationObject.SetEventBinding`, `AccessDocument.SetVbaProject`, `OfficeShape.SetStrokeDashArray`, `OutlookFollowUp.SetFlagged`, `EmailStoreItemPatch.SetCategories` |
-| `generated-collection` | 213 | 88 | `ObjectFlattenerOptions.ExpandProperties`, `OfficeInkStroke.RecognitionAlternatives`, `OfficeRemoteImageLoadOptions.AllowedHosts`, `ContentLineComponent.Components`, `ContentLineComponent.Properties`, `ContentLineParameter.Values` |
-| `generated-configure` | 195 | 92 | `OfficeDrawing.Fonts`, `OfficeDrawingShape.Shape`, `OfficeSvgDrawingReaderOptions.Fonts`, `EmailDocument.Body`, `EmailDocument.MessageMetadata`, `EmailMailboxEntry.Document` |
-| `PFF015` | 158 | 14 | `ExcelDocument.DocumentValidationErrors`, `HtmlRenderRequest.Options`, `PowerPointDocument.DocumentValidationErrors`, `WordComment.Replies`, `WordDocument.Bookmarks`, `WordDocument.Breaks` |
-| `configure` | 56 | 38 | `ArchiveExtractionOptions.IncludeFile`, `ArchiveReadOptions.IncludeFile`, `CsvLoadOptions.ProgressCallback`, `CsvReaderOptions.ProgressCallback`, `RowMappingColumnOptions.TypeConverter`, `OfficeChangeSetOptions.NewPageNumber` |
+| `generated` | 7743 | 910 | `AccessCreateOptions.CreatedAt`, `AccessCreateOptions.DatabaseTitle`, `AccessCreateOptions.Format`, `AccessCreateOptions.Profile`, `AccessLoadOptions.DecodeApplicationObjects`, `AccessLoadOptions.DecodeCatalog` |
+| `generated-configure` | 236 | 132 | `OfficeDrawing.Fonts`, `OfficeDrawingShape.Shape`, `OfficeSvgDrawingReaderOptions.Fonts`, `EmailDocument.Body`, `EmailDocument.MessageMetadata`, `EmailMailboxEntry.Document` |
+| `generated-collection` | 201 | 81 | `ObjectFlattenerOptions.ExpandProperties`, `OfficeInkStroke.RecognitionAlternatives`, `OfficeRemoteImageLoadOptions.AllowedHosts`, `ContentLineComponent.Components`, `ContentLineComponent.Properties`, `ContentLineParameter.Values` |
+| `configure` | 54 | 36 | `ArchiveExtractionOptions.IncludeFile`, `ArchiveTraversalOptions.IncludeFile`, `RowMappingColumnOptions.TypeConverter`, `OfficeChangeSetOptions.NewPageNumber`, `OfficeChangeSetOptions.OldPageNumber`, `OfficeFontFaceCollection.FontVariationResolver` |
 | `[Fluent]` | 17 | 7 | `OdgPage.Background`, `OdgPage.MasterBackground`, `PdfCreateOptions.PageSetup`, `PdfPageSetup.EvenPageFooter`, `PdfPageSetup.EvenPageHeader`, `PdfPageSetup.FirstPageFooter` |
-| `[FluentMutator("Name")]` | 4 | 1 | `PdfTextRun.SetStrikethrough`, `PdfTextRun.SetSubscript`, `PdfTextRun.SetSuperscript` |
+| `[FluentMutator]` | 16 | 9 | `AccessApplicationObject.SetEventBinding`, `AccessDocument.SetVbaProject`, `EpubPublication.SetContentXml`, `EpubPublication.SetMetadataProperty`, `ExcelImage.SetHyperlink`, `IWorkNativeEditSession.SetKeynoteTextBoxParagraphText` |
+| `PFF015` | 2 | 2 | `HtmlRenderRequest.Options`, `TableCell.ChildBlocks` |
 | `[Fluent("Name")]` | 2 | 2 | `PdfTextRunDefaults.StrikeStyle`, `PowerPointTextRun.StrikeStyle` |
 | `[Child("Name")]` | 1 | 1 | `TocBlock.Entries` |
-| `gap:generic-mutator` | 2 | 2 | `VisioConnector.SetShapeSheetSection`, `VisioShape.SetShapeSheetSection` |
 
 ## Rename families
 
@@ -99,360 +95,17 @@ Set-style configuration methods that become property-named extensions, by family
 
 | Current | 4.0 | Overloads | Receivers |
 | --- | --- | ---: | ---: |
-| `SetBold` | `Bold` | 8 | 8 |
-| `SetFontSize` | `FontSize` | 8 | 8 |
-| `SetItalic` | `Italic` | 8 | 8 |
-| `SetUnderline` | `Underline` | 8 | 6 |
-| `SetBackgroundColor` | `BackgroundColor` | 7 | 7 |
-| `SetHyperlink` | `Hyperlink` | 7 | 4 |
-| `SetAuthor` | `Author` | 5 | 5 |
-| `SetBaseline` | `Baseline` | 5 | 5 |
-| `SetColor` | `Color` | 5 | 5 |
-| `SetDirection` | `Direction` | 5 | 5 |
-| `SetFontFamily` | `FontFamily` | 5 | 5 |
-| `SetMargins` | `Margins` | 5 | 3 |
-| `SetOutputIntent` | `OutputIntent` | 5 | 1 |
-| `SetStrikethrough` | `Strikethrough` | 5 | 5 |
-| `SetAlignment` | `Alignment` | 4 | 4 |
-| `SetBackgroundImage` | `BackgroundImage` | 4 | 2 |
-| `SetLayout` | `Layout` | 4 | 1 |
-| `SetScatterXAxisDisplayUnits` | `ScatterXAxisDisplayUnits` | 4 | 1 |
-| `SetScatterYAxisDisplayUnits` | `ScatterYAxisDisplayUnits` | 4 | 1 |
-| `SetSize` | `Size` | 4 | 3 |
-| `SetText` | `Text` | 4 | 3 |
-| `SetValueAxisDisplayUnits` | `ValueAxisDisplayUnits` | 4 | 1 |
-| `SetVbaProject` | `VbaProject` | 4 | 2 |
-| `SetLanguage` | `Language` | 3 | 3 |
-| `SetNumbered` | `Numbered` | 3 | 1 |
-| `SetPosition` | `Position` | 3 | 3 |
-| `SetAlias` | `Alias` | 2 | 2 |
-| `SetBorder` | `Border` | 2 | 2 |
-| `SetCalendar` | `Calendar` | 2 | 2 |
-| `SetCapitalization` | `Capitalization` | 2 | 2 |
-| `SetCellAlignment` | `CellAlignment` | 2 | 1 |
-| `SetCellPadding` | `CellPadding` | 2 | 1 |
-| `SetCharacterSet` | `CharacterSet` | 2 | 2 |
-| `SetClassicAnimationSound` | `ClassicAnimationSound` | 2 | 1 |
-| `SetClickSound` | `ClickSound` | 2 | 2 |
-| `SetClickStopsSound` | `ClickStopsSound` | 2 | 2 |
-| `SetConnectorSpacing` | `ConnectorSpacing` | 2 | 1 |
 | `SetCustomFieldLookupValue` | `CustomFieldLookupValue` | 2 | 1 |
-| `SetDefaultFont` | `DefaultFont` | 2 | 2 |
-| `SetDefaultTabWidth` | `DefaultTabWidth` | 2 | 2 |
-| `SetDifferentFirstPageHeaderFooter` | `DifferentFirstPageHeaderFooter` | 2 | 2 |
-| `SetDrawingGrid` | `DrawingGrid` | 2 | 2 |
-| `SetDuration` | `Duration` | 2 | 2 |
-| `SetElectronicInvoiceMetadata` | `ElectronicInvoiceMetadata` | 2 | 1 |
-| `SetEncryption` | `Encryption` | 2 | 1 |
-| `SetFont` | `FontFamily` | 2 | 2 |
-| `SetFooter` | `Footer` | 2 | 1 |
-| `SetFrame` | `Frame` | 2 | 2 |
-| `SetHeader` | `Header` | 2 | 1 |
-| `SetHeaderFooterDistance` | `HeaderFooterDistance` | 2 | 2 |
-| `SetLabel` | `Label` | 2 | 1 |
-| `SetLandscape` | `Landscape` | 2 | 2 |
-| `SetLayoutGridSizing` | `LayoutGridSizing` | 2 | 1 |
-| `SetLegacyNumbering` | `LegacyNumbering` | 2 | 2 |
-| `SetLineJumps` | `LineJumps` | 2 | 2 |
-| `SetLineSpacing` | `LineSpacing` | 2 | 2 |
-| `SetListText` | `ListText` | 2 | 1 |
-| `SetMouseOverSound` | `MouseOverSound` | 2 | 2 |
-| `SetMouseOverStopsSound` | `MouseOverStopsSound` | 2 | 2 |
-| `SetName` | `Name` | 2 | 2 |
-| `SetPadding` | `Padding` | 2 | 2 |
-| `SetPageNumbering` | `PageNumbering` | 2 | 2 |
-| `SetPdfAIdentification` | `PdfAIdentification` | 2 | 1 |
-| `SetPdfUaIdentification` | `PdfUaIdentification` | 2 | 1 |
-| `SetPlacementFlip` | `PlacementFlip` | 2 | 2 |
-| `SetPlacementStyle` | `PlacementStyle` | 2 | 2 |
-| `SetPrinterPaper` | `PrinterPaper` | 2 | 2 |
 | `SetRawData` | `RawData` | 2 | 2 |
-| `SetRevisionRootSaveId` | `RevisionRootSaveId` | 2 | 2 |
-| `SetRevisionTracking` | `RevisionTracking` | 2 | 2 |
-| `SetShadow` | `Shadow` | 2 | 2 |
-| `SetShapeSheetSection` | `ShapeSheetSection` | 2 | 2 |
-| `SetShapeSplitting` | `ShapeSplitting` | 2 | 2 |
-| `SetStyle` | `Style` | 2 | 2 |
-| `SetSubscript` | `Subscript` | 2 | 2 |
-| `SetSuperscript` | `Superscript` | 2 | 2 |
-| `SetTabStops` | `TabStops` | 2 | 2 |
-| `SetTextAutoFit` | `TextAutoFit` | 2 | 2 |
-| `SetTextColor` | `TextColor` | 2 | 2 |
-| `SetTitle` | `Title` | 2 | 2 |
-| `SetTransitionSound` | `TransitionSound` | 2 | 1 |
-| `SetUnicodeSkipCount` | `UnicodeSkipCount` | 2 | 2 |
-| `SetAccessibility` | `Accessibility` | 1 | 1 |
-| `SetAccessibilityMetadata` | `AccessibilityMetadata` | 1 | 1 |
-| `SetAcroFormDefaultTextAlignment` | `AcroFormDefaultTextAlignment` | 1 | 1 |
-| `SetAdjustRightIndent` | `AdjustRightIndent` | 1 | 1 |
-| `SetAnchors` | `Anchors` | 1 | 1 |
-| `SetAnsiCodePage` | `AnsiCodePage` | 1 | 1 |
-| `SetArrowEnd` | `ArrowEnd` | 1 | 1 |
-| `SetArrowStart` | `ArrowStart` | 1 | 1 |
-| `SetAutoFit` | `AutoFit` | 1 | 1 |
-| `SetAutoResizeDrawing` | `AutoResizeDrawing` | 1 | 1 |
-| `SetBackgroundGradient` | `BackgroundGradient` | 1 | 1 |
-| `SetBackgroundNoFill` | `BackgroundNoFill` | 1 | 1 |
-| `SetBackgroundPage` | `BackgroundPage` | 1 | 1 |
-| `SetBitmap` | `Bitmap` | 1 | 1 |
-| `SetBlur` | `Blur` | 1 | 1 |
-| `SetBoolean` | `Boolean` | 1 | 1 |
-| `SetBorders` | `Borders` | 1 | 1 |
-| `SetBubbleSizing` | `BubbleSizing` | 1 | 1 |
-| `SetBullet` | `Bullet` | 1 | 1 |
-| `SetBulletFontFamily` | `BulletFontFamily` | 1 | 1 |
-| `SetBulletSize` | `BulletSize` | 1 | 1 |
-| `SetBulletSizePercent` | `BulletSizePercent` | 1 | 1 |
-| `SetCalculationOrder` | `CalculationOrder` | 1 | 1 |
-| `SetCapsStyle` | `CapsStyle` | 1 | 1 |
-| `SetCatalogPageLayout` | `CatalogPageLayout` | 1 | 1 |
-| `SetCatalogPageMode` | `CatalogPageMode` | 1 | 1 |
-| `SetCatalogUriBase` | `CatalogUriBase` | 1 | 1 |
-| `SetCatalogView` | `CatalogView` | 1 | 1 |
-| `SetCategories` | `Categories` | 1 | 1 |
-| `SetCategoryAxisCrossing` | `CategoryAxisCrossing` | 1 | 1 |
-| `SetCategoryAxisGridlines` | `CategoryAxisGridlines` | 1 | 1 |
-| `SetCategoryAxisLabelRotation` | `CategoryAxisLabelRotation` | 1 | 1 |
-| `SetCategoryAxisLabelTextStyle` | `CategoryAxisLabelTextStyle` | 1 | 1 |
-| `SetCategoryAxisNumberFormat` | `CategoryAxisNumberFormat` | 1 | 1 |
-| `SetCategoryAxisReverseOrder` | `CategoryAxisReverseOrder` | 1 | 1 |
-| `SetCategoryAxisTickLabelPosition` | `CategoryAxisTickLabelPosition` | 1 | 1 |
-| `SetCategoryAxisTitle` | `CategoryAxisTitle` | 1 | 1 |
-| `SetCategoryAxisTitleTextStyle` | `CategoryAxisTitleTextStyle` | 1 | 1 |
-| `SetCellBorders` | `CellBorders` | 1 | 1 |
-| `SetCellGap` | `CellGap` | 1 | 1 |
-| `SetCharacterBackgroundColor` | `CharacterBackgroundColor` | 1 | 1 |
-| `SetCharacterBorder` | `CharacterBorder` | 1 | 1 |
-| `SetCharacterOffsetHalfPoints` | `CharacterOffsetHalfPoints` | 1 | 1 |
-| `SetCharacterScale` | `CharacterScale` | 1 | 1 |
-| `SetCharacterSpacing` | `CharacterSpacing` | 1 | 1 |
-| `SetCharacterSpacingTwips` | `CharacterSpacingTwips` | 1 | 1 |
-| `SetChartAreaStyle` | `ChartAreaStyle` | 1 | 1 |
-| `SetClassicAnimationStopsSound` | `ClassicAnimationStopsSound` | 1 | 1 |
-| `SetCodeBehind` | `CodeBehind` | 1 | 1 |
-| `SetColumnWidths` | `ColumnWidths` | 1 | 1 |
-| `SetColumnWidthsByRatio` | `ColumnWidthsByRatio` | 1 | 1 |
-| `SetColumnWidthsEvenly` | `ColumnWidthsEvenly` | 1 | 1 |
-| `SetConnectorPermeability` | `ConnectorPermeability` | 1 | 1 |
-| `SetConnectorRoute` | `ConnectorRoute` | 1 | 1 |
-| `SetConnectorRouteAppearance` | `ConnectorRouteAppearance` | 1 | 1 |
-| `SetConnectorRouteStyle` | `ConnectorRouteStyle` | 1 | 1 |
 | `SetContentXml` | `ContentXml` | 1 | 1 |
-| `SetContextualSpacing` | `ContextualSpacing` | 1 | 1 |
-| `SetCoverImage` | `CoverImage` | 1 | 1 |
-| `SetCurrency` | `Currency` | 1 | 1 |
-| `SetDataLabelCallouts` | `DataLabelCallouts` | 1 | 1 |
-| `SetDataLabelLeaderLines` | `DataLabelLeaderLines` | 1 | 1 |
-| `SetDataLabelNumberFormat` | `DataLabelNumberFormat` | 1 | 1 |
-| `SetDataLabelPosition` | `DataLabelPosition` | 1 | 1 |
-| `SetDataLabelSeparator` | `DataLabelSeparator` | 1 | 1 |
-| `SetDataLabelShapeStyle` | `DataLabelShapeStyle` | 1 | 1 |
-| `SetDataLabelTemplate` | `DataLabelTemplate` | 1 | 1 |
-| `SetDataLabelTextStyle` | `DataLabelTextStyle` | 1 | 1 |
-| `SetDataLabels` | `DataLabels` | 1 | 1 |
-| `SetDate` | `Date` | 1 | 1 |
-| `SetDateTime` | `DateTime` | 1 | 1 |
-| `SetDates` | `Dates` | 1 | 1 |
-| `SetDecimal` | `Decimal` | 1 | 1 |
-| `SetDefaultAlternateLanguage` | `DefaultAlternateLanguage` | 1 | 1 |
-| `SetDefaultFarEastLanguage` | `DefaultFarEastLanguage` | 1 | 1 |
-| `SetDefaultLanguage` | `DefaultLanguage` | 1 | 1 |
-| `SetDisplayOptions` | `DisplayOptions` | 1 | 1 |
-| `SetDocumentDirection` | `DocumentDirection` | 1 | 1 |
-| `SetDocumentHyphenation` | `DocumentHyphenation` | 1 | 1 |
-| `SetDocumentLayoutOptions` | `DocumentLayoutOptions` | 1 | 1 |
-| `SetDocumentProtection` | `DocumentProtection` | 1 | 1 |
-| `SetDocumentView` | `DocumentView` | 1 | 1 |
-| `SetDoubleStrikethrough` | `DoubleStrikethrough` | 1 | 1 |
-| `SetDrawingSize` | `DrawingSize` | 1 | 1 |
-| `SetDropCap` | `DropCap` | 1 | 1 |
-| `SetEmboss` | `Emboss` | 1 | 1 |
-| `SetEnableLayoutGrid` | `EnableLayoutGrid` | 1 | 1 |
-| `SetEndnoteNumbering` | `EndnoteNumbering` | 1 | 1 |
-| `SetEndnotePlacement` | `EndnotePlacement` | 1 | 1 |
-| `SetErrorMessage` | `ErrorMessage` | 1 | 1 |
 | `SetEventBinding` | `EventBinding` | 1 | 1 |
-| `SetExpression` | `Expression` | 1 | 1 |
-| `SetField` | `Field` | 1 | 1 |
 | `SetFileReference` | `FileReference` | 1 | 1 |
-| `SetFileVersion` | `FileVersion` | 1 | 1 |
-| `SetFill` | `Fill` | 1 | 1 |
-| `SetFitText` | `FitText` | 1 | 1 |
-| `SetFlagged` | `Flagged` | 1 | 1 |
-| `SetFlattenVisualAnnotations` | `FlattenVisualAnnotations` | 1 | 1 |
-| `SetFollowUp` | `FollowUp` | 1 | 1 |
 | `SetFont` | `Font` | 1 | 1 |
-| `SetFootnoteNumbering` | `FootnoteNumbering` | 1 | 1 |
-| `SetFootnotePlacement` | `FootnotePlacement` | 1 | 1 |
-| `SetForegroundColor` | `ForegroundColor` | 1 | 1 |
-| `SetFormFieldData` | `FormFieldData` | 1 | 1 |
-| `SetGenerator` | `Generator` | 1 | 1 |
-| `SetGlow` | `Glow` | 1 | 1 |
-| `SetGridSpacing` | `GridSpacing` | 1 | 1 |
-| `SetGuides` | `Guides` | 1 | 1 |
-| `SetGutter` | `Gutter` | 1 | 1 |
-| `SetGutterWidth` | `GutterWidth` | 1 | 1 |
-| `SetHanging` | `Hanging` | 1 | 1 |
-| `SetHelpMessage` | `HelpMessage` | 1 | 1 |
-| `SetHidden` | `Hidden` | 1 | 1 |
-| `SetHideCellMark` | `HideCellMark` | 1 | 1 |
-| `SetHighlightColor` | `HighlightColor` | 1 | 1 |
-| `SetHorizontalTextScaling` | `HorizontalTextScaling` | 1 | 1 |
-| `SetHyphenation` | `Hyphenation` | 1 | 1 |
-| `SetImportance` | `Importance` | 1 | 1 |
-| `SetImprint` | `Imprint` | 1 | 1 |
-| `SetIndent` | `Indent` | 1 | 1 |
-| `SetIndentation` | `Indentation` | 1 | 1 |
-| `SetInfo` | `Info` | 1 | 1 |
-| `SetInfoNumber` | `InfoNumber` | 1 | 1 |
-| `SetInfoTimestamp` | `InfoTimestamp` | 1 | 1 |
-| `SetKerningHalfPoints` | `KerningHalfPoints` | 1 | 1 |
+| `SetHyperlink` | `Hyperlink` | 1 | 1 |
 | `SetKeynoteTextBoxParagraphText` | `KeynoteTextBoxParagraphText` | 1 | 1 |
-| `SetKind` | `Kind` | 1 | 1 |
-| `SetLeader` | `Leader` | 1 | 1 |
-| `SetLeftIndent` | `LeftIndent` | 1 | 1 |
-| `SetLeftMargin` | `LeftMargin` | 1 | 1 |
-| `SetLegendTextStyle` | `LegendTextStyle` | 1 | 1 |
-| `SetLevel` | `Level` | 1 | 1 |
-| `SetLineChartGrouping` | `LineChartGrouping` | 1 | 1 |
-| `SetLineColor` | `LineColor` | 1 | 1 |
-| `SetLineEnds` | `LineEnds` | 1 | 1 |
-| `SetLinePattern` | `LinePattern` | 1 | 1 |
-| `SetLineSpacingMultiplier` | `LineSpacingMultiplier` | 1 | 1 |
-| `SetLineWeight` | `LineWeight` | 1 | 1 |
-| `SetLockDuplicate` | `LockDuplicate` | 1 | 1 |
-| `SetLockReplace` | `LockReplace` | 1 | 1 |
-| `SetManual` | `Manual` | 1 | 1 |
-| `SetMaterial` | `Material` | 1 | 1 |
-| `SetMathExpression` | `MathExpression` | 1 | 1 |
-| `SetMaxUnits` | `MaxUnits` | 1 | 1 |
 | `SetMetadataProperty` | `MetadataProperty` | 1 | 1 |
-| `SetMilestone` | `Milestone` | 1 | 1 |
-| `SetMoveShapesAwayOnDrop` | `MoveShapesAwayOnDrop` | 1 | 1 |
-| `SetNavigation` | `Navigation` | 1 | 1 |
-| `SetNoWrap` | `NoWrap` | 1 | 1 |
-| `SetNote` | `Note` | 1 | 1 |
-| `SetNotes` | `Notes` | 1 | 1 |
-| `SetNumber` | `Number` | 1 | 1 |
 | `SetNumbersCellBoolean` | `NumbersCellBoolean` | 1 | 1 |
 | `SetNumbersCellNumber` | `NumbersCellNumber` | 1 | 1 |
-| `SetOpenAction` | `OpenAction` | 1 | 1 |
-| `SetOutline` | `Outline` | 1 | 1 |
 | `SetOutlineCodeValue` | `OutlineCodeValue` | 1 | 1 |
-| `SetOutlineLevel` | `OutlineLevel` | 1 | 1 |
-| `SetPageBorder` | `PageBorder` | 1 | 1 |
-| `SetPageBorderOptions` | `PageBorderOptions` | 1 | 1 |
-| `SetPageLabels` | `PageLabels` | 1 | 1 |
-| `SetPageSize` | `PageSize` | 1 | 1 |
 | `SetPagesBodyParagraphText` | `PagesBodyParagraphText` | 1 | 1 |
-| `SetPagination` | `Pagination` | 1 | 1 |
-| `SetPaperSize` | `PaperSize` | 1 | 1 |
-| `SetParagraphSpacing` | `ParagraphSpacing` | 1 | 1 |
-| `SetPathCommands` | `PathCommands` | 1 | 1 |
-| `SetPdfXIdentification` | `PdfXIdentification` | 1 | 1 |
-| `SetPdfXOutputIntent` | `PdfXOutputIntent` | 1 | 1 |
-| `SetPdfXProductionMetadata` | `PdfXProductionMetadata` | 1 | 1 |
-| `SetPercentage` | `Percentage` | 1 | 1 |
-| `SetPlacementDepth` | `PlacementDepth` | 1 | 1 |
-| `SetPlacementOnTop` | `PlacementOnTop` | 1 | 1 |
-| `SetPlaybackOptions` | `PlaybackOptions` | 1 | 1 |
-| `SetPlotAreaStyle` | `PlotAreaStyle` | 1 | 1 |
-| `SetPlow` | `Plow` | 1 | 1 |
-| `SetPoints` | `Points` | 1 | 1 |
-| `SetPortfolio` | `Portfolio` | 1 | 1 |
-| `SetPositionAnchors` | `PositionAnchors` | 1 | 1 |
-| `SetPreferredWidth` | `PreferredWidth` | 1 | 1 |
-| `SetPreset` | `Preset` | 1 | 1 |
-| `SetPrintOrientation` | `PrintOrientation` | 1 | 1 |
-| `SetProtection` | `Protection` | 1 | 1 |
-| `SetPublicationDetails` | `PublicationDetails` | 1 | 1 |
-| `SetRadialLayout` | `RadialLayout` | 1 | 1 |
-| `SetReadState` | `ReadState` | 1 | 1 |
-| `SetReflection` | `Reflection` | 1 | 1 |
-| `SetReminder` | `Reminder` | 1 | 1 |
-| `SetRenditionLayout` | `RenditionLayout` | 1 | 1 |
-| `SetRerouteBehavior` | `RerouteBehavior` | 1 | 1 |
-| `SetResizePageToFitLayout` | `ResizePageToFitLayout` | 1 | 1 |
-| `SetRevisionSaveId` | `RevisionSaveId` | 1 | 1 |
-| `SetRevisionSaveIds` | `RevisionSaveIds` | 1 | 1 |
-| `SetRouteAppearance` | `RouteAppearance` | 1 | 1 |
-| `SetRouteStyle` | `RouteStyle` | 1 | 1 |
-| `SetRowHeights` | `RowHeights` | 1 | 1 |
-| `SetRowHeightsByRatio` | `RowHeightsByRatio` | 1 | 1 |
-| `SetRowHeightsEvenly` | `RowHeightsEvenly` | 1 | 1 |
-| `SetRtlGutter` | `RtlGutter` | 1 | 1 |
-| `SetScatterXAxisCrossing` | `ScatterXAxisCrossing` | 1 | 1 |
-| `SetScatterXAxisGridlines` | `ScatterXAxisGridlines` | 1 | 1 |
-| `SetScatterXAxisLabelRotation` | `ScatterXAxisLabelRotation` | 1 | 1 |
-| `SetScatterXAxisLabelTextStyle` | `ScatterXAxisLabelTextStyle` | 1 | 1 |
-| `SetScatterXAxisNumberFormat` | `ScatterXAxisNumberFormat` | 1 | 1 |
-| `SetScatterXAxisScale` | `ScatterXAxisScale` | 1 | 1 |
-| `SetScatterXAxisTickLabelPosition` | `ScatterXAxisTickLabelPosition` | 1 | 1 |
-| `SetScatterXAxisTitle` | `ScatterXAxisTitle` | 1 | 1 |
-| `SetScatterXAxisTitleTextStyle` | `ScatterXAxisTitleTextStyle` | 1 | 1 |
-| `SetScatterYAxisCrossing` | `ScatterYAxisCrossing` | 1 | 1 |
-| `SetScatterYAxisGridlines` | `ScatterYAxisGridlines` | 1 | 1 |
-| `SetScatterYAxisLabelRotation` | `ScatterYAxisLabelRotation` | 1 | 1 |
-| `SetScatterYAxisLabelTextStyle` | `ScatterYAxisLabelTextStyle` | 1 | 1 |
-| `SetScatterYAxisNumberFormat` | `ScatterYAxisNumberFormat` | 1 | 1 |
-| `SetScatterYAxisScale` | `ScatterYAxisScale` | 1 | 1 |
-| `SetScatterYAxisTickLabelPosition` | `ScatterYAxisTickLabelPosition` | 1 | 1 |
-| `SetScatterYAxisTitle` | `ScatterYAxisTitle` | 1 | 1 |
-| `SetScatterYAxisTitleTextStyle` | `ScatterYAxisTitleTextStyle` | 1 | 1 |
-| `SetSecondaryValueAxis` | `SecondaryValueAxis` | 1 | 1 |
-| `SetSensitivity` | `Sensitivity` | 1 | 1 |
-| `SetSlides` | `Slides` | 1 | 1 |
-| `SetSmallCaps` | `SmallCaps` | 1 | 1 |
-| `SetSnapToLineGrid` | `SnapToLineGrid` | 1 | 1 |
-| `SetSoftEdges` | `SoftEdges` | 1 | 1 |
-| `SetSpaceAfter` | `SpaceAfter` | 1 | 1 |
-| `SetSpaceBefore` | `SpaceBefore` | 1 | 1 |
-| `SetSpacing` | `Spacing` | 1 | 1 |
-| `SetSrgbOutputIntent` | `SrgbOutputIntent` | 1 | 1 |
-| `SetStandardFont` | `StandardFont` | 1 | 1 |
-| `SetStandardRate` | `StandardRate` | 1 | 1 |
-| `SetString` | `String` | 1 | 1 |
-| `SetStroke` | `Stroke` | 1 | 1 |
-| `SetStrokeDashArray` | `StrokeDashArray` | 1 | 1 |
-| `SetStyledZones` | `StyledZones` | 1 | 1 |
-| `SetTaggedStructureMode` | `TaggedStructureMode` | 1 | 1 |
-| `SetTextAlignment` | `TextAlignment` | 1 | 1 |
-| `SetTextFlow` | `TextFlow` | 1 | 1 |
-| `SetTextHyphenation` | `TextHyphenation` | 1 | 1 |
-| `SetTextLineBreaks` | `TextLineBreaks` | 1 | 1 |
-| `SetTextMargins` | `TextMargins` | 1 | 1 |
-| `SetTextShapingMode` | `TextShapingMode` | 1 | 1 |
-| `SetTextShapingProvider` | `TextShapingProvider` | 1 | 1 |
-| `SetTextWrapDistances` | `TextWrapDistances` | 1 | 1 |
-| `SetThemeColor` | `ThemeColor` | 1 | 1 |
-| `SetThemeColorForAllMasters` | `ThemeColorForAllMasters` | 1 | 1 |
-| `SetThemeColors` | `ThemeColors` | 1 | 1 |
-| `SetThemeColorsForAllMasters` | `ThemeColorsForAllMasters` | 1 | 1 |
-| `SetThemeFonts` | `ThemeFonts` | 1 | 1 |
-| `SetThemeFontsForAllMasters` | `ThemeFontsForAllMasters` | 1 | 1 |
-| `SetThemeLatinFonts` | `ThemeLatinFonts` | 1 | 1 |
-| `SetThemeLatinFontsForAllMasters` | `ThemeLatinFontsForAllMasters` | 1 | 1 |
-| `SetThemeName` | `ThemeName` | 1 | 1 |
-| `SetThemeNameForAllMasters` | `ThemeNameForAllMasters` | 1 | 1 |
-| `SetTime` | `Time` | 1 | 1 |
-| `SetTitleTextStyle` | `TitleTextStyle` | 1 | 1 |
-| `SetTrappingStatus` | `TrappingStatus` | 1 | 1 |
-| `SetUiVisibility` | `UiVisibility` | 1 | 1 |
-| `SetUnderlineColor` | `UnderlineColor` | 1 | 1 |
-| `SetUserProperty` | `UserProperty` | 1 | 1 |
-| `SetValueAxisCrossBetween` | `ValueAxisCrossBetween` | 1 | 1 |
-| `SetValueAxisCrossing` | `ValueAxisCrossing` | 1 | 1 |
-| `SetValueAxisGridlines` | `ValueAxisGridlines` | 1 | 1 |
-| `SetValueAxisLabelRotation` | `ValueAxisLabelRotation` | 1 | 1 |
-| `SetValueAxisLabelTextStyle` | `ValueAxisLabelTextStyle` | 1 | 1 |
-| `SetValueAxisNumberFormat` | `ValueAxisNumberFormat` | 1 | 1 |
-| `SetValueAxisScale` | `ValueAxisScale` | 1 | 1 |
-| `SetValueAxisTickLabelPosition` | `ValueAxisTickLabelPosition` | 1 | 1 |
-| `SetValueAxisTitle` | `ValueAxisTitle` | 1 | 1 |
-| `SetValueAxisTitleTextStyle` | `ValueAxisTitleTextStyle` | 1 | 1 |
-| `SetVerticalAlignment` | `VerticalAlignment` | 1 | 1 |
-| `SetView` | `View` | 1 | 1 |
-| `SetViewerPreferences` | `ViewerPreferences` | 1 | 1 |
-| `SetWork` | `Work` | 1 | 1 |
-| `SetWrapping` | `Wrapping` | 1 | 1 |
-| `SetZones` | `Zones` | 1 | 1 |
+| `SetVbaProject` | `VbaProject` | 1 | 1 |

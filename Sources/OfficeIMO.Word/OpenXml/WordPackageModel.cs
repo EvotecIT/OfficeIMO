@@ -134,7 +134,7 @@ internal sealed class WordPackageModel : IDisposable {
     internal bool IsChanged => _isChanged || _document?.IsChanged == true || Package.HasChangedXml(_document);
     private bool _isChanged;
 
-    /// <summary>Whether the body has been brought to the state an SDK load leaves it in; see <see cref="WordOwnedEdits.PrepareBodyEdit"/>.</summary>
+    /// <summary>Whether the body has its final section properties for editing; see <see cref="WordOwnedEdits.PrepareBodyEdit"/>.</summary>
     internal bool BodyPrepared { get; set; }
 
     private WordOwnedStyles? _styles;
@@ -239,7 +239,7 @@ internal sealed class WordPackageModel : IDisposable {
             : default;
 
     private OfficeXmlTree? RelatedShellPart(string relationship, string name, bool create) {
-        string? part = WordOwnedSave.RelatedParts(this, relationship).FirstOrDefault();
+        string? part = FirstRelatedPart(relationship);
         if (part != null) return Package.GetXml(part);
         if (!create) return null;
         string partName = Package.FreePartName("/word/" + name, ".xml");
@@ -249,6 +249,59 @@ internal sealed class WordPackageModel : IDisposable {
         Package.AddRelationship(MainPartName, relationship, OfficeOpcPartNames.GetRelativeTarget(MainPartName, partName));
         MarkChanged();
         return tree;
+    }
+
+    private string? _mainRelationshipsPartName;
+    private readonly Dictionary<string, RelatedPartCandidates> _relatedPartCandidates = new(StringComparer.Ordinal);
+
+    /// <summary>The targets the main part's relationships of one type name, as read from one version of that tree.</summary>
+    private sealed class RelatedPartCandidates {
+        internal RelatedPartCandidates(OfficeXmlTree tree, string[] targets) {
+            Tree = tree;
+            Version = tree.Version;
+            Targets = targets;
+        }
+        internal OfficeXmlTree Tree { get; }
+        internal int Version { get; }
+        internal string[] Targets { get; }
+    }
+
+    /// <summary>
+    /// The first part <see cref="WordOwnedSave.RelatedParts(WordPackageModel, string[])"/> lists for one relationship type.
+    /// Readers ask for the styles and numbering parts per paragraph, so the targets are read once for each version of the
+    /// main part's relationships, and only whether each target exists is checked on every call.
+    /// </summary>
+    private string? FirstRelatedPart(string relationship) {
+        string relationshipsPart = _mainRelationshipsPartName ??= OfficeOpcPartNames.GetRelationshipsPartName(MainPartName);
+        // Asking the package for a relationships part it lacks would add an empty one.
+        if (!Package.PartExists(relationshipsPart)) return null;
+        OfficeXmlTree relationships = Package.GetRelationships(MainPartName);
+        RelatedPartCandidates? candidates;
+        lock (_relatedPartCandidates) {
+            if (!_relatedPartCandidates.TryGetValue(relationship, out candidates) ||
+                !ReferenceEquals(candidates.Tree, relationships) || candidates.Version != relationships.Version) {
+                candidates = new RelatedPartCandidates(relationships, RelatedPartTargets(relationships, relationship));
+                _relatedPartCandidates[relationship] = candidates;
+            }
+        }
+        foreach (string target in candidates.Targets) {
+            if (Package.PartExists(target)) return target;
+        }
+        return null;
+    }
+
+    private string[] RelatedPartTargets(OfficeXmlTree relationships, string relationship) {
+        List<string>? targets = null;
+        for (int child = relationships.FirstChildOf(relationships.Root); child != OfficeXmlTree.NoNode; child = relationships.NextSiblingOf(child)) {
+            if (relationships.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
+            string? type = relationships.GetAttribute(child, OfficeXmlNamespaces.None, "Type");
+            if (type == null || !string.Equals(OfficeXmlNamespaces.NormalizeRelationshipType(type), relationship, StringComparison.Ordinal)) continue;
+            if (string.Equals(relationships.GetAttribute(child, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.Ordinal)) continue;
+            string? id = relationships.GetAttribute(child, OfficeXmlNamespaces.None, "Id");
+            string? target = id == null ? null : Package.GetRelationshipTarget(MainPartName, id);
+            if (target != null) (targets ??= new List<string>()).Add(target);
+        }
+        return targets?.ToArray() ?? Array.Empty<string>();
     }
 
     /// <summary>Whether the settings part has a top-level element named <paramref name="localName"/>.</summary>
@@ -304,7 +357,7 @@ internal sealed class WordPackageModel : IDisposable {
         }
     }
 
-    /// <summary>The bytes of the last save without the SDK, and the state of every part they were written from.</summary>
+    /// <summary>The bytes of the last save, and the state of every part they were written from.</summary>
     internal byte[]? LastSavedBytes { get; private set; }
     private OfficeOpcEditablePackage.EditState? _lastSavedState;
 

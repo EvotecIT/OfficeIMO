@@ -1,0 +1,431 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Diff;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word {
+    // Word-level tracked changes inside a matched paragraph: only the words that changed are marked, each keeping the
+    // formatting of the run it came from, and formatting-only changes of unchanged words become run property changes.
+    public static partial class WordDocumentComparer {
+        private static readonly HashSet<string> WordDiffNeutralParagraphChildren = new(StringComparer.Ordinal) {
+            "pPr", "bookmarkStart", "bookmarkEnd", "proofErr", "commentRangeStart", "commentRangeEnd", "permStart", "permEnd"
+        };
+
+        // Run content that can't be split or moved on its own without changing what it means.
+        private static readonly HashSet<string> WordDiffUnsupportedRunChildren = new(StringComparer.Ordinal) {
+            "fldChar", "instrText", "delText", "delInstrText", "ruby"
+        };
+
+        /// <summary>
+        /// Rewrites <paramref name="targetParagraph"/> so accepting every change gives its current content and rejecting
+        /// every change gives <paramref name="sourceParagraph"/>'s, marking only the changed words. Returns false, leaving
+        /// the paragraph untouched, when either paragraph holds content the word diff doesn't split (fields, hyperlinks,
+        /// content controls, existing revisions).
+        /// </summary>
+        private static bool TryRewriteParagraphWithWordDiff(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
+            if (!TryReadWordDiffTokens(sourceParagraph, out List<OfficeXmlNode> sourceRuns, out List<WordDiffToken> sourceTokens) ||
+                !TryReadWordDiffTokens(targetParagraph, out List<OfficeXmlNode> targetRuns, out List<WordDiffToken> targetTokens)) {
+                return false;
+            }
+
+            OfficeDiffResult<string> diff = OfficeDiff.Compare(
+                sourceTokens.Select(token => token.Key).ToArray(),
+                targetTokens.Select(token => token.Key).ToArray(),
+                WordDiffKeyComparer.For(options));
+
+            // Each piece of output is anchored to the target run it replaces; deleted text goes before the next piece of
+            // target content, or after the last target run.
+            var pieces = new List<WordDiffPiece>();
+            foreach (OfficeDiffEdit edit in diff.Edits) {
+                switch (edit.Operation) {
+                    case OfficeDiffOperation.Delete:
+                        for (int index = 0; index < edit.OldLength; index++) {
+                            AddPiece(pieces, WordDiffPieceKind.Deleted, sourceTokens[edit.OldStart + index], sourceRun: sourceTokens[edit.OldStart + index].Run, targetRun: -1);
+                        }
+                        break;
+                    case OfficeDiffOperation.Insert:
+                        for (int index = 0; index < edit.NewLength; index++) {
+                            AddPiece(pieces, WordDiffPieceKind.Inserted, targetTokens[edit.NewStart + index], sourceRun: -1, targetRun: targetTokens[edit.NewStart + index].Run);
+                        }
+                        break;
+                    default:
+                        for (int index = 0; index < edit.OldLength; index++) {
+                            AddPiece(pieces, WordDiffPieceKind.Equal, targetTokens[edit.NewStart + index],
+                                sourceRun: sourceTokens[edit.OldStart + index].Run, targetRun: targetTokens[edit.NewStart + index].Run);
+                        }
+                        break;
+                }
+            }
+
+            int anchor = targetRuns.Count;
+            for (int index = pieces.Count - 1; index >= 0; index--) {
+                if (pieces[index].Kind == WordDiffPieceKind.Deleted) pieces[index].Anchor = anchor;
+                else anchor = pieces[index].Anchor = pieces[index].TargetRun;
+            }
+
+            var revisionDate = options.RevisionDate ?? DateTime.Now;
+            OfficeXmlNode trailingPlace = targetRuns.Count == 0 ? default : targetRuns[targetRuns.Count - 1].NextSibling;
+            OfficeXmlNode trailingParent = targetRuns.Count == 0 ? targetParagraph : targetRuns[targetRuns.Count - 1].Parent;
+            OfficeXmlNode wrapper = default;
+            WordDiffPieceKind wrapperKind = WordDiffPieceKind.Equal;
+            int wrapperAnchor = -1;
+            foreach (WordDiffPiece piece in pieces) {
+                // A deleted picture or reference isn't copied (it names the source part's image, note or comment). An
+                // inserted picture or comment reference stays outside the insertion; an inserted note reference is tracked.
+                bool anchored = IsAnchoredToken(piece.Tokens[0]);
+                if (anchored && piece.Kind == WordDiffPieceKind.Deleted) continue;
+                anchored = anchored && UntrackedInsertedRunContent.Contains(piece.Tokens[0].Element.LocalName);
+                bool replacesRun = piece.Anchor < targetRuns.Count;
+                OfficeXmlNode parent = replacesRun ? targetRuns[piece.Anchor].Parent : trailingParent;
+                OfficeXmlNode before = replacesRun ? targetRuns[piece.Anchor] : trailingPlace;
+                OfficeXmlNode run = piece.Kind == WordDiffPieceKind.Deleted
+                    ? CreateWordDiffRun(targetParagraph, sourceRuns[piece.SourceRun], piece.Tokens, deleted: true)
+                    : CreateWordDiffRun(targetParagraph, targetRuns[piece.TargetRun], piece.Tokens, deleted: false);
+
+                if (piece.Kind == WordDiffPieceKind.Equal || anchored) {
+                    wrapper = default;
+                    OfficeXmlNode placed = parent.InsertBefore(run, before);
+                    if (piece.Kind == WordDiffPieceKind.Equal && options.CompareRunFormatting && options.TrackFormattingFindings) MarkWordDiffFormattingChange(placed, sourceRuns[piece.SourceRun], options);
+                    continue;
+                }
+
+                if (wrapper.IsNone || wrapperKind != piece.Kind || wrapperAnchor != piece.Anchor) {
+                    wrapper = parent.InsertBefore(targetParagraph.CreateElement(W, piece.Kind == WordDiffPieceKind.Deleted ? "del" : "ins"), before);
+                    SetRevisionAttributes(wrapper, options.RevisionAuthor, revisionDate);
+                    wrapperKind = piece.Kind;
+                    wrapperAnchor = piece.Anchor;
+                }
+                InsertRedlineCopy(wrapper, run);
+            }
+
+            foreach (OfficeXmlNode run in targetRuns) {
+                run.RemoveKeepingLeadingMarkup();
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Tracks the change from <paramref name="source"/> to <paramref name="target"/>: changed
+        /// words when the word diff can split both, otherwise the whole content of each with its structure.
+        /// </summary>
+        private static void RewriteChangedParagraph(RedlineParagraphEntry source, RedlineParagraphEntry target, WordComparisonOptions options) {
+            if (!TryRewriteParagraphWithWordDiff(source.Paragraph, target.Paragraph, options)) {
+                RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options);
+            }
+        }
+
+        /// <summary>
+        /// Marks every run of an inserted target paragraph as inserted, keeping its formatting, and tracks the paragraph
+        /// mark too, so rejecting the change removes the paragraph instead of leaving it empty.
+        /// </summary>
+        private static void TrackInsertedParagraph(OfficeXmlNode paragraph, string? text, WordComparisonOptions options) {
+            if (!TryRewriteParagraphWithWordDiff(paragraph.CreateElement(W, "p"), paragraph, options)) {
+                RewriteParagraphWithTrackedContent(default, paragraph, options);
+            }
+            TrackParagraphMark(TrackedMarkParagraph(paragraph), "ins", options);
+        }
+
+        /// <summary>
+        /// A paragraph holding the runs of a deleted source paragraph as deleted text, with their formatting, and a
+        /// deleted paragraph mark, so accepting the change removes the paragraph instead of leaving it empty.
+        /// </summary>
+        private static OfficeXmlNode CreateDeletedParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph, string deletedText, WordComparisonOptions options) {
+            OfficeXmlNode paragraph = context.CreateElement(W, "p");
+            if (sourceParagraph.IsNone || !TryRewriteParagraphWithWordDiff(sourceParagraph, paragraph, options)) {
+                List<OfficeXmlNode> content = sourceParagraph.IsNone
+                    ? new List<OfficeXmlNode>()
+                    : CreateDeletedContent(sourceParagraph, paragraph, options, options.RevisionDate ?? DateTime.Now);
+                if (content.Count == 0) content.Add(CreateDeletedRun(paragraph, deletedText, options));
+                foreach (OfficeXmlNode child in content) paragraph.Append(child);
+            }
+            TrackParagraphMark(paragraph, "del", options);
+            return paragraph;
+        }
+
+        /// <summary>
+        /// Marks an inserted target paragraph as the destination of a move: its runs go in a <c>w:moveTo</c> inside a
+        /// named move range, and its mark is tracked as moved.
+        /// </summary>
+        private static void TrackMovedToParagraph(OfficeXmlNode paragraph, string moveName, WordComparisonOptions options) {
+            DateTime date = options.RevisionDate ?? DateTime.Now;
+            WrapTrackedContent(paragraph, "moveTo", options, date);
+            AddMoveRange(paragraph, "moveTo", moveName, options, date);
+            TrackParagraphMark(TrackedMarkParagraph(paragraph), "moveTo", options);
+        }
+
+        /// <summary>
+        /// A paragraph holding a moved source paragraph's content in a <c>w:moveFrom</c> inside a named move range, with
+        /// its mark tracked as moved, so accepting the move removes it and rejecting it keeps it.
+        /// </summary>
+        private static OfficeXmlNode CreateMovedFromParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph, string moveName, WordComparisonOptions options) {
+            DateTime date = options.RevisionDate ?? DateTime.Now;
+            OfficeXmlNode paragraph = context.CreateElement(W, "p");
+            foreach (OfficeXmlNode child in CreateDeletedContent(sourceParagraph, paragraph, options, date, "moveFrom")) paragraph.Append(child);
+            AddMoveRange(paragraph, "moveFrom", moveName, options, date);
+            TrackParagraphMark(paragraph, "moveFrom", options);
+            return paragraph;
+        }
+
+        private static void AddMoveRange(OfficeXmlNode paragraph, string kind, string moveName, WordComparisonOptions options, DateTime date) {
+            OfficeXmlNode start = paragraph.CreateElement(W, kind + "RangeStart");
+            SetRevisionAttributes(start, options.RevisionAuthor, date);
+            start.SetAttribute(W, "name", moveName);
+            OfficeXmlNode end = paragraph.CreateElement(W, kind + "RangeEnd");
+            end.SetAttribute(W, "id", start.Attribute(W, "id"));
+            OfficeXmlNode first = paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+            paragraph.InsertBefore(start, first);
+            paragraph.Append(end);
+        }
+
+        /// <summary>
+        /// The paragraph whose mark records a whole inserted or deleted paragraph. That is its own mark, except for the
+        /// last paragraph of a story or cell, whose mark can't go: Word then tracks the mark of the nearest paragraph
+        /// before it that isn't tracked already, so the added or removed paragraph break is the one before it.
+        /// </summary>
+        private static OfficeXmlNode TrackedMarkParagraph(OfficeXmlNode paragraph) {
+            if (paragraph.Parent.IsNone || HasFollowingParagraph(paragraph)) return paragraph;
+            for (OfficeXmlNode previous = paragraph.PreviousSibling; previous.Exists; previous = previous.PreviousSibling) {
+                if (previous.Is(W, "p")) {
+                    OfficeXmlNode mark = previous.Child(W, "pPr").Child(W, "rPr");
+                    if (HasParagraphMarkRevision(mark)) continue;
+                    return previous;
+                }
+                if (!IsParagraphNeighbor(previous)) break;
+            }
+            return paragraph;
+        }
+
+        private static bool HasFollowingParagraph(OfficeXmlNode paragraph) {
+            for (OfficeXmlNode next = paragraph.NextSibling; next.Exists; next = next.NextSibling) {
+                if (next.Is(W, "p")) return true;
+                if (!IsParagraphNeighbor(next)) return false;
+            }
+            return false;
+        }
+
+        private static bool IsParagraphNeighbor(OfficeXmlNode node) =>
+            node.NamespaceId == W && node.LocalName is "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd" or
+                "permStart" or "permEnd" or "proofErr";
+
+        /// <summary>Moves a deleted paragraph's mark revision to <see cref="TrackedMarkParagraph"/> once the paragraph has its place.</summary>
+        private static void PlaceDeletedParagraphMark(OfficeXmlNode paragraph, WordComparisonOptions options) {
+            OfficeXmlNode markParagraph = TrackedMarkParagraph(paragraph);
+            if (markParagraph == paragraph) return;
+            OfficeXmlNode mark = paragraph.Child(W, "pPr").Child(W, "rPr");
+            string revisionName = mark.Child(W, "moveFrom").Exists ? "moveFrom" : "del";
+            mark.Child(W, revisionName).RemoveKeepingLeadingMarkup();
+            TrackParagraphMark(markParagraph, revisionName, options);
+        }
+
+        private static bool HasParagraphMarkRevision(OfficeXmlNode markProperties) =>
+            markProperties.Child(W, "ins").Exists || markProperties.Child(W, "del").Exists ||
+            markProperties.Child(W, "moveFrom").Exists || markProperties.Child(W, "moveTo").Exists;
+
+        private static void TrackParagraphMark(OfficeXmlNode paragraph, string revisionName, WordComparisonOptions options) {
+            OfficeXmlNode properties = paragraph.Child(W, "pPr");
+            if (properties.IsNone) properties = paragraph.InsertOrdered(paragraph.CreateElement(W, "pPr"), WPView.Order);
+            OfficeXmlNode markProperties = properties.Child(W, "rPr");
+            if (markProperties.IsNone) markProperties = properties.InsertOrdered(properties.CreateElement(W, "rPr"), WPPrView.Order);
+            if (HasParagraphMarkRevision(markProperties)) return;
+            OfficeXmlNode revision = markProperties.CreateElement(W, revisionName);
+            SetRevisionAttributes(revision, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            markProperties.InsertBefore(revision, markProperties.FirstChild);
+        }
+
+        /// <summary>
+        /// How alike two paragraphs' words are: twice the shared words over all words, from 0 to 1. Whitespace is left
+        /// out, so two paragraphs don't look alike just for their spaces.
+        /// </summary>
+        private static double GetWordSimilarity(string? source, string? target) {
+            string[] sourceWords = OfficeTextTokenizer.Words(source).Where(token => token.Kind != OfficeTextTokenKind.Whitespace).Select(token => token.Text).ToArray();
+            string[] targetWords = OfficeTextTokenizer.Words(target).Where(token => token.Kind != OfficeTextTokenKind.Whitespace).Select(token => token.Text).ToArray();
+            if (sourceWords.Length + targetWords.Length == 0) return 0;
+            OfficeDiffResult<string> diff = OfficeDiff.Compare(sourceWords, targetWords, StringComparer.Ordinal);
+            return 2.0 * diff.EqualCount / (sourceWords.Length + targetWords.Length);
+        }
+
+        private static void AddPiece(List<WordDiffPiece> pieces, WordDiffPieceKind kind, WordDiffToken token, int sourceRun, int targetRun) {
+            WordDiffPiece? last = pieces.Count == 0 ? null : pieces[pieces.Count - 1];
+            // Pictures and note or comment references stand alone, so they are never copied along with changed words.
+            if (last != null && last.Kind == kind && last.SourceRun == sourceRun && last.TargetRun == targetRun &&
+                !IsAnchoredToken(token) && !IsAnchoredToken(last.Tokens[0])) {
+                last.Tokens.Add(token);
+                return;
+            }
+
+            var piece = new WordDiffPiece(kind, sourceRun, targetRun);
+            piece.Tokens.Add(token);
+            pieces.Add(piece);
+        }
+
+        private static bool IsAnchoredToken(WordDiffToken token) =>
+            token.Text == null && AnchoredRunContent.Contains(token.Element.LocalName);
+
+        /// <summary>
+        /// Splits a paragraph's runs into words, whitespace, punctuation and single non-text items (tabs, breaks,
+        /// pictures), each remembering its run. Paragraphs with other content are not split. A note reference is keyed by
+        /// its kind alone: the note's own changes are tracked in the notes part, so a renumbered note or one whose text
+        /// changed keeps its reference in place.
+        /// </summary>
+        private static bool TryReadWordDiffTokens(OfficeXmlNode paragraph, out List<OfficeXmlNode> runs, out List<WordDiffToken> tokens) {
+            runs = new List<OfficeXmlNode>();
+            tokens = new List<WordDiffToken>();
+            foreach (OfficeXmlNode child in paragraph.Children()) {
+                if (child.NamespaceId == W && WordDiffNeutralParagraphChildren.Contains(child.LocalName)) continue;
+                if (!child.Is(W, "r")) return false;
+                int runIndex = runs.Count;
+                runs.Add(child);
+                foreach (OfficeXmlNode content in child.Children()) {
+                    if (content.Is(W, "rPr")) continue;
+                    if (content.NamespaceId != W || WordDiffUnsupportedRunChildren.Contains(content.LocalName)) return false;
+                    if (content.Is(W, "t")) {
+                        foreach (OfficeTextToken word in OfficeTextTokenizer.Words(content.InnerText)) {
+                            tokens.Add(new WordDiffToken("t\u001f" + word.Text, word.Text, default, runIndex));
+                        }
+                    } else if (content.LocalName is "footnoteReference" or "endnoteReference") {
+                        tokens.Add(new WordDiffToken(content.LocalName, null, content, runIndex));
+                    } else {
+                        tokens.Add(new WordDiffToken(content.LocalName + "\u001f" + GetElementSignature(content), null, content, runIndex));
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>A run with the properties and attributes of <paramref name="model"/> holding the tokens, made for the target paragraph.</summary>
+        private static OfficeXmlNode CreateWordDiffRun(OfficeXmlNode context, OfficeXmlNode model, List<WordDiffToken> tokens, bool deleted) {
+            OfficeXmlNode run = context.CreateElement(W, "r");
+            CopyWordDiffAttributes(model, run);
+            OfficeXmlNode properties = model.Child(W, "rPr");
+            if (!properties.IsNone) {
+                OfficeXmlNode copy = run.Append(ImportWordDiffElement(run, properties));
+                copy.RemoveChildren(W, "rPrChange");
+            }
+
+            var text = new System.Text.StringBuilder();
+            foreach (WordDiffToken token in tokens) {
+                if (token.Text != null) {
+                    text.Append(token.Text);
+                    continue;
+                }
+                FlushText();
+                run.Append(ImportWordDiffElement(run, token.Element));
+            }
+            FlushText();
+            return run;
+
+            void FlushText() {
+                if (text.Length == 0) return;
+                run.Append(CreateTextElement(run, deleted ? "delText" : "t", text.ToString()));
+                text.Clear();
+            }
+        }
+
+        /// <summary>A detached copy of <paramref name="element"/> in <paramref name="context"/>'s tree, written with that tree's prefixes.</summary>
+        private static OfficeXmlNode ImportWordDiffElement(OfficeXmlNode context, OfficeXmlNode element) {
+            OfficeXmlTree tree = context.Tree!;
+            return new OfficeXmlNode(tree, tree.ImportElement(element.Tree!, element.Node));
+        }
+
+        private static void CopyWordDiffAttributes(OfficeXmlNode model, OfficeXmlNode run) {
+            foreach (string name in new[] { "rsidR", "rsidRPr", "rsidDel" }) {
+                if (model.Attribute(W, name) is { } value) run.SetAttribute(W, name, value);
+            }
+        }
+
+        /// <summary>Records the source run's properties as the previous ones when unchanged words changed formatting.</summary>
+        private static void MarkWordDiffFormattingChange(OfficeXmlNode run, OfficeXmlNode sourceRun, WordComparisonOptions options) {
+            OfficeXmlNode properties = run.Child(W, "rPr");
+            OfficeXmlNode sourceProperties = sourceRun.Child(W, "rPr");
+            RunFormatSignatureRules rules = options.CompareRunStyleIds ? RunFormatSignatureRules.WithStyle : RunFormatSignatureRules.WithoutStyle;
+            string targetSignature = properties.IsNone ? string.Empty : GetElementSignature(properties, rules);
+            string sourceSignature = sourceProperties.IsNone ? string.Empty : GetElementSignature(sourceProperties, rules);
+            if (string.Equals(targetSignature, sourceSignature, StringComparison.Ordinal)) return;
+
+            if (properties.IsNone) {
+                properties = run.InsertOrdered(run.CreateElement(W, "rPr"), WRView.Order);
+            }
+            OfficeXmlNode change = CreatePropertiesChange(properties, "rPrChange", default, options);
+            if (!sourceProperties.IsNone) {
+                OfficeXmlNode previous = change.Child(W, "rPr");
+                foreach (OfficeXmlNode child in sourceProperties.Children().ToList()) {
+                    if (child.Is(W, "rPrChange")) continue;
+                    previous.Append(ImportWordDiffElement(previous, child));
+                }
+            }
+            SetPropertyChild(properties, change, order: null);
+        }
+
+        /// <summary>Token equality under the comparison's case and whitespace options, so the redline marks what the comparison found.</summary>
+        private sealed class WordDiffKeyComparer : IEqualityComparer<string> {
+            private static readonly WordDiffKeyComparer[] Instances = {
+                new(false, false), new(true, false), new(false, true), new(true, true)
+            };
+            private readonly bool _ignoreCase;
+            private readonly bool _ignoreWhitespace;
+
+            private WordDiffKeyComparer(bool ignoreCase, bool ignoreWhitespace) {
+                _ignoreCase = ignoreCase;
+                _ignoreWhitespace = ignoreWhitespace;
+            }
+
+            internal static WordDiffKeyComparer For(WordComparisonOptions options) =>
+                Instances[(options.IgnoreCase ? 1 : 0) + (options.IgnoreWhitespace ? 2 : 0)];
+
+            public bool Equals(string? x, string? y) {
+                if (string.Equals(x, y, StringComparison.Ordinal)) return true;
+                if (x == null || y == null) return false;
+                if (_ignoreWhitespace && IsWhitespace(x) && IsWhitespace(y)) return true;
+                return _ignoreCase && string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
+            }
+
+            public int GetHashCode(string obj) {
+                if (_ignoreWhitespace && IsWhitespace(obj)) return 0;
+                return _ignoreCase ? StringComparer.OrdinalIgnoreCase.GetHashCode(obj) : StringComparer.Ordinal.GetHashCode(obj);
+            }
+
+            private static bool IsWhitespace(string key) {
+                if (!key.StartsWith("t\u001f", StringComparison.Ordinal) || key.Length == 2) return false;
+                for (int index = 2; index < key.Length; index++) {
+                    if (!char.IsWhiteSpace(key[index])) return false;
+                }
+                return true;
+            }
+        }
+
+        private enum WordDiffPieceKind {
+            Equal,
+            Deleted,
+            Inserted
+        }
+
+        private sealed class WordDiffPiece {
+            internal WordDiffPiece(WordDiffPieceKind kind, int sourceRun, int targetRun) {
+                Kind = kind;
+                SourceRun = sourceRun;
+                TargetRun = targetRun;
+            }
+
+            internal WordDiffPieceKind Kind { get; }
+            internal int SourceRun { get; }
+            internal int TargetRun { get; }
+            internal int Anchor { get; set; }
+            internal List<WordDiffToken> Tokens { get; } = new();
+        }
+
+        private readonly struct WordDiffToken {
+            internal WordDiffToken(string key, string? text, OfficeXmlNode element, int run) {
+                Key = key;
+                Text = text;
+                Element = element;
+                Run = run;
+            }
+
+            internal string Key { get; }
+            internal string? Text { get; }
+            internal OfficeXmlNode Element { get; }
+            internal int Run { get; }
+        }
+    }
+}

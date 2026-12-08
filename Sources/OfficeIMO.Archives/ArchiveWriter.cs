@@ -41,12 +41,21 @@ internal sealed class ArchiveWriteBuffer {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly Action<Stream, IReadOnlyList<ArchiveWriteEntry>> _write;
+    private readonly Action<long, long>? _checkSizes;
+    private long _copiedBytes;
     private bool _finished, _faulted, _disposed;
 
-    internal ArchiveWriteBuffer(Stream destination, bool leaveOpen, Action<Stream, IReadOnlyList<ArchiveWriteEntry>> write) {
+    /// <param name="destination">The archive destination.</param>
+    /// <param name="leaveOpen">Whether disposal leaves the destination open.</param>
+    /// <param name="write">Writes the collected entries at Finish.</param>
+    /// <param name="checkSizes">Receives the entry's copied length and the total copied so far after each block, and
+    /// throws when the format cannot hold them, so an oversized source stops copying instead of filling temporary
+    /// storage before Finish rejects it.</param>
+    internal ArchiveWriteBuffer(Stream destination, bool leaveOpen, Action<Stream, IReadOnlyList<ArchiveWriteEntry>> write,
+        Action<long, long>? checkSizes = null) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
-        _destination = destination; _leaveOpen = leaveOpen; _write = write;
+        _destination = destination; _leaveOpen = leaveOpen; _write = write; _checkSizes = checkSizes;
     }
 
     /// <summary>Accepts an entry, copying file content now so the source can be released before Finish. A failed or
@@ -87,8 +96,12 @@ internal sealed class ArchiveWriteBuffer {
         _copies.Add(copy);
         var buffer = new byte[81920];
         int read;
+        long length = 0;
         while ((read = content.Read(buffer, 0, buffer.Length)) > 0) {
             token.ThrowIfCancellationRequested();
+            length += read;
+            _copiedBytes += read;
+            _checkSizes?.Invoke(length, _copiedBytes);
             copy.Write(buffer, 0, read);
         }
         token.ThrowIfCancellationRequested();

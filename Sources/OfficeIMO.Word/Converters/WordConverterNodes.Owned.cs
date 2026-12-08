@@ -2,10 +2,9 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
-// The converter reads over OfficeIMO's own package, used while a document holds one, so a conversion never opens the SDK
-// package part way through and every node it keys on stays the node the model hands out.
+// The converter reads over the document's own package, so every node it keys on stays the node the model hands out.
 internal static partial class WordConverterNodes {
-    /// <summary>The owned package of <paramref name="document"/>, or null once the SDK package holds it.</summary>
+    /// <summary>The owned package of <paramref name="document"/>, or null once the document is disposed.</summary>
     private static WordPackageModel? OwnedModelOf(WordDocument? document) => document?._ownedModel;
 
     /// <summary>The root of the main part's first related part of <paramref name="relationshipType"/> in the owned package.</summary>
@@ -50,7 +49,7 @@ internal static partial class WordConverterNodes {
         return copy.ToArray();
     }
 
-    /// <summary>The parts the HTML export inspects, read from the owned package, in the order the SDK path reads them.</summary>
+    /// <summary>The parts the HTML export inspects, read from the owned package, in the order the HTML export has always read them.</summary>
     private static IEnumerable<(OfficeXmlNode Root, string PartUri, long StreamedElements)> OwnedHtmlExportRoots(
         WordDocument document, WordPackageModel model, bool includeCustomProperties) {
         WordPartView? main = WordPackageView.For(document).Main;
@@ -141,7 +140,7 @@ internal static partial class WordConverterNodes {
         return null;
     }
 
-    /// <summary>Whether an owned element is one the SDK reads as a leaf text element, whose text is its content.</summary>
+    /// <summary>Whether an owned element is a leaf text element (text, field code, position or chart value), whose text is its content.</summary>
     private static bool IsOwnedLeafText(OfficeXmlNode element) {
         int ns = element.NamespaceId;
         string name = element.LocalName;
