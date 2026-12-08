@@ -342,7 +342,10 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     // deterministic, so ordinary runs need no ActualText for extraction.
     internal IPdfGlyphTextPinner TextPinner => _textPins;
 
-    internal PdfTextShowCommand ToTextShowCommand(PdfGlyphRun run) => run.ToTextShowCommand().WithPinner(_textPins);
+    // A caller passing shared treats the command as read-only, so a repeated run reuses its command.
+    internal PdfTextShowCommand ToTextShowCommand(PdfGlyphRun run, bool shared = false) => shared
+        ? run.GetSharedTextShowCommand(this) ?? run.ShareTextShowCommand(this, run.ToTextShowCommand().WithPinner(_textPins))
+        : run.ToTextShowCommand().WithPinner(_textPins);
 
     internal void MergeTextPinsFrom(PdfOpenTypeCffFontProgram source) {
         if (ReferenceEquals(this, source)) return;

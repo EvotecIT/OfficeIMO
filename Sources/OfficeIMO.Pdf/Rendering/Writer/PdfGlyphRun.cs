@@ -31,6 +31,28 @@ internal sealed class PdfGlyphRun {
     public bool HasCompleteVerticalAdvances { get; }
     internal OfficeTextShapingResult? SourceShapingResult { get; }
     public bool HasMissingGlyphs => Diagnostics.Count > 0;
+
+    // A cached run is painted wherever its text repeats. The program that shaped it keeps the show command it
+    // built from it here, so a repeat reuses that command instead of copying the glyphs into a new one.
+    private SharedTextShowCommand? _sharedTextShowCommand;
+
+    internal PdfTextShowCommand? GetSharedTextShowCommand(object owner) =>
+        Volatile.Read(ref _sharedTextShowCommand) is { } shared && ReferenceEquals(shared.Owner, owner) ? shared.Command : null;
+
+    internal PdfTextShowCommand ShareTextShowCommand(object owner, PdfTextShowCommand command) {
+        Volatile.Write(ref _sharedTextShowCommand, new SharedTextShowCommand(owner, command));
+        return command;
+    }
+
+    private sealed class SharedTextShowCommand {
+        internal SharedTextShowCommand(object owner, PdfTextShowCommand command) {
+            Owner = owner;
+            Command = command;
+        }
+
+        internal object Owner { get; }
+        internal PdfTextShowCommand Command { get; }
+    }
     public int TotalAdvanceWidth1000 {
         get {
             int total = 0;
