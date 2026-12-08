@@ -4219,7 +4219,8 @@ Describe 'Excel DSL surface' {
                     Set-OfficeExcelChartAxis -CategoryTitle 'Month' -ValueTitle 'Revenue' -ValueNumberFormat '$#,##0' -SourceLinked:$false -ValueMinimum 0 -ValueMajorUnit 100 -ShowValueMajorGridlines -ShowValueMinorGridlines -ValueGridlineColor '#D9EAD3' -GridlineWidth 0.75 -PassThru |
                     Set-OfficeExcelChartSeries -Index 1 -LineColor '#1F4E79' -LineWidth 1.5 -MarkerStyle Circle -MarkerSize 6 -MarkerFillColor '#4472C4' -PassThru |
                     Set-OfficeExcelChartSeries -Name 'Revenue' -Point 2 -FillColor '#70AD47' -LineColor '#7030A0' -LineWidth 1.25 -PassThru |
-                    Set-OfficeExcelChartTrendline -Index 1 -Type Linear -DisplayEquation -DisplayRSquared -LineColor '#C00000' -LineWidth 1.25 -PassThru
+                    Set-OfficeExcelChartTrendline -Index 1 -Type Linear -DisplayEquation -DisplayRSquared -LineColor '#C00000' -LineWidth 1.25 -PassThru |
+                    Set-OfficeExcelChartErrorBar -Name 'Revenue' -ValueType Percentage -Value 5 -Type Plus -NoEndCap -LineColor '#7F7F7F' -PassThru
 
                 $formattedChart | Should -Not -BeNullOrEmpty
             }
@@ -4254,6 +4255,13 @@ Describe 'Excel DSL surface' {
         $chartOuterXml | Should -Match 'C00000'
         $widthOnlyPoint = $chartXml.SelectSingleNode("//*[local-name()='dPt'][*[local-name()='idx'][@val='2']]/*[local-name()='spPr']/*[local-name()='ln']")
         $widthOnlyPoint.GetAttribute('w') | Should -Be '19050'
+
+        $errorBars = $chartXml.SelectSingleNode("//*[local-name()='ser']/*[local-name()='errBars']")
+        $errorBars.SelectSingleNode("*[local-name()='errBarType']").GetAttribute('val') | Should -Be 'plus'
+        $errorBars.SelectSingleNode("*[local-name()='errValType']").GetAttribute('val') | Should -Be 'percentage'
+        $errorBars.SelectSingleNode("*[local-name()='noEndCap']").GetAttribute('val') | Should -Be '1'
+        $errorBars.SelectSingleNode("*[local-name()='val']").GetAttribute('val') | Should -Be '5'
+        $errorBars.PreviousSibling.LocalName | Should -Be 'trendline'
     }
 
     It 'exports readable collection values and handles failing script properties' {

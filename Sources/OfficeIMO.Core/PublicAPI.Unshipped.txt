@@ -1678,3 +1678,29 @@ OfficeIMO.OfficeColorSyntax
 OfficeIMO.OfficeColorSyntax.Css = 1 -> OfficeIMO.OfficeColorSyntax
 OfficeIMO.OfficeColorSyntax.Hex = 2 -> OfficeIMO.OfficeColorSyntax
 OfficeIMO.OfficeColorSyntax.Office = 0 -> OfficeIMO.OfficeColorSyntax
+OfficeIMO.Drawing.OfficeChartErrorBarDirection
+OfficeIMO.Drawing.OfficeChartErrorBarDirection.X = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarDirection
+OfficeIMO.Drawing.OfficeChartErrorBarDirection.Y = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarDirection
+OfficeIMO.Drawing.OfficeChartErrorBars
+OfficeIMO.Drawing.OfficeChartErrorBars.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Drawing.OfficeChartErrorBars.DashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle?
+OfficeIMO.Drawing.OfficeChartErrorBars.Direction.get -> OfficeIMO.Drawing.OfficeChartErrorBarDirection
+OfficeIMO.Drawing.OfficeChartErrorBars.EndCap.get -> bool
+OfficeIMO.Drawing.OfficeChartErrorBars.MinusReference.get -> string?
+OfficeIMO.Drawing.OfficeChartErrorBars.MinusValues.get -> System.Collections.Generic.IReadOnlyList<double>?
+OfficeIMO.Drawing.OfficeChartErrorBars.PlusReference.get -> string?
+OfficeIMO.Drawing.OfficeChartErrorBars.PlusValues.get -> System.Collections.Generic.IReadOnlyList<double>?
+OfficeIMO.Drawing.OfficeChartErrorBars.Type.get -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBars.Value.get -> double
+OfficeIMO.Drawing.OfficeChartErrorBars.ValueType.get -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBars.Width.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarType.Both = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarType.Minus = 2 -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarType.Plus = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.Custom = 4 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.Fixed = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.Percentage = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.StandardDeviation = 2 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.StandardError = 3 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType

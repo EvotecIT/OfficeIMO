@@ -7,16 +7,18 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// Represents a chart on a worksheet.
+    /// Represents a chart on a worksheet or a chart sheet.
     /// </summary>
     public sealed partial class ExcelChart {
-        private readonly ExcelDrawingHandle _drawingHandle;
-        /// <summary>The chart's <c>xdr:graphicFrame</c> in the worksheet drawing.</summary>
-        private OfficeXmlNode FrameNode => _drawingHandle.Element;
-        /// <summary>The worksheet drawing part that holds the frame.</summary>
-        private ExcelPartRef DrawingsPartRef => _drawingHandle.Part;
+        // A worksheet chart tracks its frame through a drawing handle; a chart sheet chart resolves its sheet's only frame.
+        private readonly ExcelDrawingHandle? _drawingHandle;
+        private readonly ExcelChartSheet? _chartSheet;
+        /// <summary>The chart's <c>xdr:graphicFrame</c> in the worksheet or chart sheet drawing.</summary>
+        private OfficeXmlNode FrameNode => _chartSheet != null ? _chartSheet.Frame : _drawingHandle!.Element;
+        /// <summary>The worksheet or chart sheet drawing part that holds the frame.</summary>
+        private ExcelPartRef DrawingsPartRef => _chartSheet != null ? _chartSheet.DrawingPart : _drawingHandle!.Part;
         private readonly ExcelDocument _document;
-        private string _sheetName => _drawingHandle.Sheet.Name;
+        private string _sheetName => _chartSheet != null ? _chartSheet.Name : _drawingHandle!.Sheet.Name;
         private string _lastKnownSheetName;
         private ExcelChartDataRange? _dataRange;
         private bool _dataRangeNeedsRefresh;
@@ -27,6 +29,34 @@ namespace OfficeIMO.Excel {
             _lastKnownSheetName = sheet.Name;
             _dataRange = dataRange;
             _drawingHandle = new ExcelDrawingHandle(frame, drawingsPart, sheet, RefreshDataRangeAfterReload);
+        }
+
+        internal ExcelChart(ExcelChartSheet chartSheet) {
+            _chartSheet = chartSheet;
+            _document = chartSheet.Document;
+            _lastKnownSheetName = chartSheet.Name;
+        }
+
+        /// <summary>
+        /// Gets the chart sheet this chart fills, or null for a chart on a worksheet.
+        /// </summary>
+        public ExcelChartSheet? ChartSheet => _chartSheet;
+
+        /// <summary>The worksheet a worksheet chart is drawn on; null for a chart sheet chart.</summary>
+        internal ExcelSheet? HostWorksheet => _drawingHandle?.Sheet;
+
+        /// <summary>The chart part, for moving the chart to a chart sheet.</summary>
+        internal ExcelPartRef ChartPart => ChartPartRef();
+
+        /// <summary>The frame and drawing part, for moving the chart to a chart sheet.</summary>
+        internal (OfficeXmlNode Frame, ExcelPartRef Drawing) DrawingLocation => (FrameNode, DrawingsPartRef);
+
+        // The worksheet unqualified chart references resolve on: the data's sheet, the chart's worksheet, or for a chart
+        // sheet without a known data range the first worksheet.
+        private ExcelSheet DataContextSheet(ExcelChartDataRange? range) {
+            if (range != null) return _document[range.SheetName];
+            if (_drawingHandle != null) return _document[_drawingHandle.Sheet.Name];
+            return _document.Sheets.Count > 0 ? _document.Sheets[0] : throw new InvalidOperationException("The workbook has no worksheet.");
         }
 
         /// <summary>
@@ -128,7 +158,7 @@ namespace OfficeIMO.Excel {
             try {
                 ExcelPartRef chartPart = ChartPartRef();
                 ExcelChartDataRange? range = _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
-                ExcelSheet sheet = range == null ? _document[_sheetName] : _document[range.SheetName];
+                ExcelSheet sheet = DataContextSheet(range);
                 ExcelChartData? chartData = range == null
                     ? ExcelChartUtils.TryReadChartData(chartPart, sheet)
                     : ExcelChartUtils.TryReadChartData(sheet, range, keepBlankCells: true);

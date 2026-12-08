@@ -50,6 +50,23 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>
+        /// Resolves a single-row or single-column range, unqualified on <paramref name="owner"/>, to its sheet-qualified
+        /// formula and the numbers its cells hold now.
+        /// </summary>
+        internal static (string Formula, IReadOnlyList<double> Values) ResolveNumbers(ExcelSheet owner, string rangeA1, string parameterName) {
+            Vector vector;
+            try {
+                vector = Vector.Parse(owner, rangeA1);
+            } catch (ArgumentException exception) {
+                throw new ArgumentException(exception.Message, parameterName, exception);
+            }
+            string?[] texts = ReadTexts(vector);
+            var values = new double[texts.Length];
+            for (int i = 0; i < values.Length; i++) values[i] = ExcelDocument.ParseChartNumber(texts[i]);
+            return (vector.Formula, values);
+        }
+
         /// <summary>Reads the snapshot cache from the referenced cells, the same way linked range charts do.</summary>
         internal ExcelChartData ReadCache() {
             string?[] categoryTexts = ReadTexts(_categories);

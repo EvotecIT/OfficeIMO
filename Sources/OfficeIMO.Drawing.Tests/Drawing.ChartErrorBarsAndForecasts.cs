@@ -14,7 +14,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     public void StatisticalErrorBarsReadTheSeriesOnceForAllPoints(bool standardError) {
         OfficeChartErrorBarValueType kind = standardError ? OfficeChartErrorBarValueType.StandardError : OfficeChartErrorBarValueType.StandardDeviation;
         var values = new CountingList(Enumerable.Range(1, 2_000).Select(value => (double)value).ToArray());
-        var bars = new OfficeChartErrorBars(kind, 1D, OfficeChartErrorBarDirection.Both, endCaps: true, alongCategoryAxis: false);
+        var bars = new OfficeChartErrorBars(kind, 1D, OfficeChartErrorBarType.Both, endCaps: true, alongCategoryAxis: false);
 
         for (int index = 0; index < values.Count; index++)
             Assert.True(bars.TryGetSpan(values, index, values[index], out _, out _, out _));
@@ -25,7 +25,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
 
     [Fact]
     public void StatisticsFollowADifferentValueList() {
-        var bars = new OfficeChartErrorBars(OfficeChartErrorBarValueType.StandardError, 1D, OfficeChartErrorBarDirection.Both, true, false);
+        var bars = new OfficeChartErrorBars(OfficeChartErrorBarValueType.StandardError, 1D, OfficeChartErrorBarType.Both, true, false);
 
         Assert.True(bars.TryGetSpan(new double[] { 1, 3 }, 0, 1, out _, out double firstLow, out double firstHigh));
         Assert.True(bars.TryGetSpan(new double[] { 1, 5 }, 0, 1, out _, out double secondLow, out double secondHigh));
@@ -184,7 +184,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [Fact]
     public void ErrorBarsOnALogarithmicValueAxisAreMeasuredInSourceUnits() {
         OfficeSeries series = new OfficeSeries("Sales", new[] { 10D, 100D }, new[] { 1D, 2D }, Ink, null, showMarkers: true)
-            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 5D, OfficeChartErrorBarDirection.Both, endCaps: false) });
+            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 5D, OfficeChartErrorBarType.Both, endCaps: false) });
 
         OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(null, 10D),
             new[] { "1", "2" }, series);
@@ -199,7 +199,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [Fact]
     public void ErrorBarReachWidensALogarithmicValueAxis() {
         OfficeSeries series = new OfficeSeries("Sales", new[] { 10D, 100D }, new[] { 1D, 2D }, Ink, null, showMarkers: true)
-            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 900D, OfficeChartErrorBarDirection.Plus, endCaps: true) });
+            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 900D, OfficeChartErrorBarType.Plus, endCaps: true) });
 
         OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(null, 10D),
             new[] { "1", "2" }, series);
@@ -211,7 +211,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [Fact]
     public void ScatterOnALogarithmicXAxisKeepsItsYErrorBars() {
         OfficeSeries series = new OfficeSeries("Sales", new[] { 1D, 2D }, new[] { 1D, 10D }, Ink, null, showMarkers: true)
-            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 0.5D, OfficeChartErrorBarDirection.Both, endCaps: false) });
+            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 0.5D, OfficeChartErrorBarType.Both, endCaps: false) });
 
         OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(10D, null),
             new[] { "1", "2" }, series);
@@ -224,7 +224,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [InlineData(true)]
     public void PlusErrorBarsPointTowardLargerValuesOnAReversedAxis(bool reversed) {
         OfficeSeries series = new OfficeSeries("Sales", new[] { 10D, 20D, 30D }, null, Ink, null, showMarkers: true)
-            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 5D, OfficeChartErrorBarDirection.Plus, endCaps: true) });
+            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 5D, OfficeChartErrorBarType.Plus, endCaps: true) });
         OfficeChartLayout layout = new OfficeChartLayout(showLegend: false);
         if (reversed) layout = layout.WithReversedValueAxes(false, true);
 
@@ -247,7 +247,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     public void StackedBarErrorBarsAreDrawnOverTheBarsStackedAboveThem() {
         OfficeColor upper = OfficeColor.Parse("#FF7F0E");
         OfficeSeries lower = new OfficeSeries("Lower", new[] { 10D }, null, Ink, null, showMarkers: false)
-            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 2D, OfficeChartErrorBarDirection.Both, endCaps: true) });
+            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 2D, OfficeChartErrorBarType.Both, endCaps: true) });
         OfficeSeries top = new OfficeSeries("Upper", new[] { 10D }, null, upper, null, showMarkers: false);
 
         OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked, new OfficeChartLayout(showLegend: false), new[] { "A" }, lower, top);
@@ -290,7 +290,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [Fact]
     public void BubbleErrorBarsAreDrawn() {
         OfficeSeries series = OfficeSeries.CreateBubble("Values", new[] { 1D, 2D }, new[] { 3D, 4D }, new[] { 5D, 6D })
-            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 1D, OfficeChartErrorBarDirection.Both, endCaps: false) });
+            .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 1D, OfficeChartErrorBarType.Both, endCaps: false) });
 
         OfficeDrawing drawing = Render(OfficeChartType.Bubble, new OfficeChartLayout(showLegend: false), new[] { "1", "2" }, series);
 
@@ -299,7 +299,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
 
     private static readonly OfficeColor ErrorBarInk = OfficeColor.FromRgb(0x59, 0x59, 0x59);
 
-    private static OfficeChartErrorBars Bars(OfficeChartErrorBarValueType kind, double amount, OfficeChartErrorBarDirection direction, bool endCaps) =>
+    private static OfficeChartErrorBars Bars(OfficeChartErrorBarValueType kind, double amount, OfficeChartErrorBarType direction, bool endCaps) =>
         new OfficeChartErrorBars(kind, amount, direction, endCaps, alongCategoryAxis: false);
 
     private static IEnumerable<(OfficePoint From, OfficePoint To)> ErrorLines(OfficeDrawing drawing) =>

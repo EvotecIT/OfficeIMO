@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
                 data.Series.Select(series => series.ShowInLegend).ToList(), data.Series);
             chart.ApplySharedPointStyles(data.Series);
             chart.ApplySharedPointExplosions(data.Series);
-            return chart;
+            return PlaceChart(chart, options);
         }
 
         private ExcelChartData ToExcelChartData(OfficeChartData data, OfficeChartType defaultKind) {
