@@ -75,7 +75,8 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 var canvas = new PdfCore.PdfPageCanvas();
-                if (native) canvas.Drawing(scene, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y), global::OfficeIMO.OfficeLength.Points(scene.Width), global::OfficeIMO.OfficeLength.Points(scene.Height));
+                // The group may start above or left of the page; the translated child canvas accepts that signed origin.
+                if (native) canvas.Effect(OfficeTransform.Translate(x, y), 1D, target => target.Drawing(scene, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(scene.Width), global::OfficeIMO.OfficeLength.Points(scene.Height)));
                 else {
                     OfficeXmlNode choice = drawing.Ancestor(Mc, "Choice");
                     OfficeXmlNode fallbackBranch = choice.IsNone ? default : choice.Parent.Child(Mc, "Fallback");
@@ -87,11 +88,19 @@ namespace OfficeIMO.Word.Pdf {
                     CountNativeVmlGroupImages(fallback, options, ref imageCount);
                     (double cw, double ch) = GetNativeVmlCoordSize(fallback, scene.Width, scene.Height);
                     (double cx, double cy) = GetNativeVmlCoordOrigin(fallback);
-                    var frame = new NativeVmlFrame(0D, 0D, scene.Width, scene.Height, cw, ch, cx, cy);
                     bool rendered = false;
-                    canvas.Effect(OfficeTransform.Translate(x, y), 1D, target =>
-                        rendered = RenderNativeVmlCoverChildren(target, paragraph._document, fallback.Elements(),
-                            frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default));
+                    if (paragraphRelative) {
+                        // The paragraph's page position is known only after pagination, so the group keeps its own frame.
+                        var frame = new NativeVmlFrame(0D, 0D, scene.Width, scene.Height, cw, ch, cx, cy);
+                        canvas.Effect(OfficeTransform.Translate(x, y), 1D, target =>
+                            rendered = RenderNativeVmlCoverChildren(target, paragraph._document, fallback.Elements(),
+                                frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default));
+                    } else {
+                        // Children are placed at their page position, so visibility and clipping use the page bounds.
+                        var frame = new NativeVmlFrame(x, y, scene.Width, scene.Height, cw, ch, cx, cy);
+                        rendered = RenderNativeVmlCoverChildren(canvas, paragraph._document, fallback.Elements(),
+                            frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default);
+                    }
                     if (!rendered) {
                         WarnNativeGroup(options, "native-shape-group-unsupported", "The shape group's VML fallback produced no visible content.");
                         continue;
