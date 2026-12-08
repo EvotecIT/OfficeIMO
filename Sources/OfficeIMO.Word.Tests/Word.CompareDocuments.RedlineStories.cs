@@ -897,23 +897,30 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
-        [Fact]
-        public void CompareRedlineLeavesAPictureUntrackedInAHeaderAddedForAnInheritedTargetHeaderWhenImagesAreNotCompared() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareRedlineLeavesAPictureUntrackedInAHeaderAddedForAnInheritedTargetHeaderWhenImagesAreNotCompared(bool withHyperlink) {
+            // The picture shares a run with the text; a hyperlink keeps the word diff from splitting the paragraph.
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_picture_untracked_source.docx");
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_inherited_picture_untracked_source_{withHyperlink}.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("First section body");
-                document.PageSetup.Header!.AddParagraph("Header A").AddImage(imagePath);
+                WordParagraph headerA = document.PageSetup.Header!.AddParagraph("Header A");
+                headerA.AddImage(imagePath);
+                if (withHyperlink) headerA.AddHyperLink(" portal", new Uri("https://example.com/portal"));
                 WordSection second = document.AddSection();
                 second.AddParagraph("Second section body");
                 second.PageSetup.Header!.AddParagraph("Header B");
                 document.Save();
             }
 
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_picture_untracked_target.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_inherited_picture_untracked_target_{withHyperlink}.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("First section body");
-                document.PageSetup.Header!.AddParagraph("Header A").AddImage(imagePath);
+                WordParagraph headerA = document.PageSetup.Header!.AddParagraph("Header A");
+                headerA.AddImage(imagePath);
+                if (withHyperlink) headerA.AddHyperLink(" portal", new Uri("https://example.com/portal"));
                 document.AddSection().AddParagraph("Second section body");
                 document.Save();
             }
@@ -924,7 +931,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_picture_untracked_output.docx");
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_inherited_picture_untracked_output_{withHyperlink}.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
                 OutputMode = WordComparisonOutputMode.TrackedChanges,
                 RevisionAuthor = "OfficeIMO Tests",

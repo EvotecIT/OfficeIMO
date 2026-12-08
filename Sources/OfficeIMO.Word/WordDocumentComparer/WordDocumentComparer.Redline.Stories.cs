@@ -648,12 +648,15 @@ namespace OfficeIMO.Word {
                     } else if (child.Is(W, "p")) {
                         OfficeXmlNode paragraph = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
                         CopyStoryRelationships(paragraph, originalPart, part);
+                        // A picture the caller doesn't track stays out of the revision even when its run holds text too.
+                        if (!_tracksImages) SplitPictureRuns(paragraph);
                         TrackInsertedParagraphContent(paragraph, _options);
                         WrapUntrackedRuns(paragraph, "ins", _options, _options.RevisionDate ?? DateTime.Now, TracksRun);
                         TrackParagraphMark(paragraph, "ins", _options);
                     } else if (child.Is(W, "tbl")) {
                         OfficeXmlNode table = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
                         CopyStoryRelationships(table, originalPart, part);
+                        if (!_tracksImages) SplitPictureRuns(table);
                         // The table's own markup stays: its paragraphs' content and marks are tracked as inserted where they are.
                         foreach (OfficeXmlNode paragraph in table.DescendantElements(W, "p").ToList()) {
                             WrapTrackedContent(paragraph, "ins", _options, _options.RevisionDate ?? DateTime.Now);
