@@ -103,12 +103,17 @@ internal static class OfficeSaveComRoundTrip {
             root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "OfficeIMO-OfficeSaveCom");
         }
 
+        // Only the files a run writes are replaced (see FreshPath); other files in the folder are left alone.
         string directory = System.IO.Path.Combine(System.IO.Path.GetFullPath(root!), application, TargetFrameworkLabel);
-        if (Directory.Exists(directory)) {
-            foreach (string file in Directory.GetFiles(directory)) File.Delete(file);
-        }
         Directory.CreateDirectory(directory);
         return directory;
+    }
+
+    /// <summary>Returns the path of a document this run writes, removing an earlier run's copy of that file only.</summary>
+    internal static string FreshPath(string directory, string fileName) {
+        string path = System.IO.Path.Combine(directory, fileName);
+        if (File.Exists(path)) File.Delete(path);
+        return path;
     }
 
     internal static string TargetFrameworkLabel =>

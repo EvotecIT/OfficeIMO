@@ -21,13 +21,13 @@ public sealed class PowerPointOfficeSaveComValidationTests {
     public void OfficeImoPresentations_OpenWithoutRepairAndSaveInDesktopPowerPoint() {
         string directory = OfficeSaveComRoundTrip.ResolveOutputDirectory("PowerPoint");
         var cases = new List<OfficeSaveComCase> {
-            Case("layouts-text", CreateLayoutsAndText(Path.Combine(directory, "layouts-text.pptx"))),
-            Case("tables", CreateTables(Path.Combine(directory, "tables.pptx"))),
-            Case("shapes-images", CreateShapesAndImages(Path.Combine(directory, "shapes-images.pptx"))),
-            Case("charts", CreateCharts(Path.Combine(directory, "charts.pptx"))),
-            Case("notes-sections-transitions", CreateNotesSectionsTransitions(Path.Combine(directory, "notes-sections-transitions.pptx"))),
-            Case("theme-backgrounds-links", CreateThemeBackgroundsAndLinks(Path.Combine(directory, "theme-backgrounds-links.pptx"))),
-            Case("composed-deck", CreateComposedDeck(Path.Combine(directory, "composed-deck.pptx"))),
+            Case("layouts-text", CreateLayoutsAndText(OfficeSaveComRoundTrip.FreshPath(directory, "layouts-text.pptx"))),
+            Case("tables", CreateTables(OfficeSaveComRoundTrip.FreshPath(directory, "tables.pptx"))),
+            Case("shapes-images", CreateShapesAndImages(OfficeSaveComRoundTrip.FreshPath(directory, "shapes-images.pptx"))),
+            Case("charts", CreateCharts(OfficeSaveComRoundTrip.FreshPath(directory, "charts.pptx"))),
+            Case("notes-sections-transitions", CreateNotesSectionsTransitions(OfficeSaveComRoundTrip.FreshPath(directory, "notes-sections-transitions.pptx"))),
+            Case("theme-backgrounds-links", CreateThemeBackgroundsAndLinks(OfficeSaveComRoundTrip.FreshPath(directory, "theme-backgrounds-links.pptx"))),
+            Case("composed-deck", CreateComposedDeck(OfficeSaveComRoundTrip.FreshPath(directory, "composed-deck.pptx"))),
             Case("load-edit-save", CreateLoadEditSave(directory)),
             CreateDamagedCalibration(directory)
         };
@@ -299,8 +299,8 @@ public sealed class PowerPointOfficeSaveComValidationTests {
     }
 
     private static string CreateLoadEditSave(string directory) {
-        string edited = Path.Combine(directory, "load-edit-save.pptx");
-        string original = CreateLayoutsAndText(Path.Combine(directory, "load-edit-source.pptx"));
+        string edited = OfficeSaveComRoundTrip.FreshPath(directory, "load-edit-save.pptx");
+        string original = CreateLayoutsAndText(OfficeSaveComRoundTrip.FreshPath(directory, "load-edit-source.pptx"));
         File.Copy(original, edited, overwrite: true);
         File.Delete(original);
         using (PowerPointDocument presentation = PowerPointDocument.Load(edited)) {
@@ -328,7 +328,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
     /// invalid attribute value is used: PowerPoint refuses the file rather than opening it.
     /// </summary>
     private static OfficeSaveComCase CreateDamagedCalibration(string directory) {
-        string path = Path.Combine(directory, "calibration-damaged.pptx");
+        string path = OfficeSaveComRoundTrip.FreshPath(directory, "calibration-damaged.pptx");
         using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
             presentation.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Calibration");
             presentation.Save();

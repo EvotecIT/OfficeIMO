@@ -82,8 +82,10 @@ namespace OfficeIMO.Tests {
             WriteOfficeSaveSummary(outputDirectory, results, control);
             RemovePassingOfficeSaveFiles(results, control);
 
-            Assert.True(control.Status != OfficeSavePass,
-                "The deliberately broken control document was classified as pass, so repair detection is not working: " + control.Detail);
+            // Only a repair proves the detection works; a failure may come from activation, configuration or a timeout
+            // before Word ever looked at the file.
+            Assert.True(control.Status == OfficeSaveRepair,
+                "The deliberately broken control document was classified as " + control.Status + " instead of repair, so repair detection was not calibrated: " + control.Detail);
             List<OfficeSaveComResult> failures = results.Where(result => result.Status != OfficeSavePass).ToList();
             Assert.True(failures.Count == 0,
                 "Desktop Word did not accept every OfficeIMO document. Summary: " + Path.Combine(outputDirectory, "office-save-com-summary.md") + Environment.NewLine +
@@ -96,12 +98,9 @@ namespace OfficeIMO.Tests {
                 ? Path.Combine(Path.GetTempPath(), "OfficeIMO-OfficeSaveCom")
                 : configured!;
             // Word reports the opened document's absolute path, which the repair check compares with the fixture path.
+            // Only the files this run writes are replaced; other documents in the folder are left alone.
             string directory = Path.GetFullPath(Path.Combine(root, "word", GetCurrentTargetFrameworkLabel()));
             Directory.CreateDirectory(directory);
-            foreach (string stale in Directory.GetFiles(directory, "*.docx")) {
-                File.Delete(stale);
-            }
-
             return directory;
         }
 
@@ -109,6 +108,7 @@ namespace OfficeIMO.Tests {
             var corpus = new List<(string Name, string Area, string Path, string Expected)>();
             string Add(string name, string area, string expected = "") {
                 string path = Path.Combine(directory, name + ".docx");
+                File.Delete(path);
                 corpus.Add((name, area, path, expected));
                 return path;
             }
@@ -472,13 +472,23 @@ namespace OfficeIMO.Tests {
                 object? document = null;
                 try {
                     // Word starts a new instance for each automation client, so the returned application is always
-                    // this validation's own. It is recorded before it is configured so cleanup reaches it even when
-                    // configuration fails.
+                    // this validation's own and is quit through COM. It is assigned before it is configured so cleanup
+                    // reaches it even when configuration fails. Its process may be stopped only once the returned
+                    // application is proved to run in it: a new WINWORD process alone could be one a user started.
                     HashSet<int> before = GetDesktopWordProcessIds();
                     word = ActivateWordComApplication();
+                    string caption = "OfficeIMO save validation " + Guid.NewGuid().ToString("N");
+                    bool captioned = false;
+                    try {
+                        SetComProperty(word, "Caption", caption);
+                        captioned = true;
+                    } catch (Exception ex) when (IsWordComFailure(ex)) {
+                        // Without the caption the process cannot be proved, so it is only ever quit through COM.
+                    }
                     int[] started = GetDesktopWordProcessIds().Where(id => !before.Contains(id)).ToArray();
-                    if (started.Length == 1) {
-                        Volatile.Write(ref ownedProcessId, started[0]);
+                    int[] verified = captioned ? started.Where(id => ProcessHasWindowTitled(id, caption)).ToArray() : Array.Empty<int>();
+                    if (verified.Length == 1) {
+                        Volatile.Write(ref ownedProcessId, verified[0]);
                     }
 
                     ConfigureWordComApplication(word);
@@ -539,8 +549,10 @@ namespace OfficeIMO.Tests {
                     Detail = "Word did not finish within " + OfficeSaveComFileTimeout.TotalSeconds +
                         " seconds; a modal repair or error prompt is the usual cause."
                 };
-                StopOwnedWordProcess(Volatile.Read(ref ownedProcessId));
-                // The process ID is still unknown when activation itself hangs, so the worker may outlive the stop.
+                string? stopFailure = StopOwnedWordProcess(Volatile.Read(ref ownedProcessId));
+                if (stopFailure != null) outcome.Detail += " " + stopFailure;
+                // Without a verified process ID (for example when activation itself hangs) nothing is stopped, so the
+                // worker may outlive the timeout.
                 if (!worker.Join(OfficeSaveComWorkerExitTimeout)) {
                     outcome.WorkerStillRunning = true;
                     outcome.Detail += " The Word automation thread was still running " + OfficeSaveComWorkerExitTimeout.TotalSeconds +
@@ -548,7 +560,11 @@ namespace OfficeIMO.Tests {
                     return outcome;
                 }
             } else {
-                StopOwnedWordProcess(Volatile.Read(ref ownedProcessId));
+                string? stopFailure = StopOwnedWordProcess(Volatile.Read(ref ownedProcessId));
+                if (stopFailure != null) {
+                    outcome.Status = OfficeSaveFail;
+                    outcome.Detail = (outcome.Detail + " " + stopFailure).Trim();
+                }
             }
 
             if (outcome.Status == OfficeSavePass) {
@@ -675,12 +691,12 @@ namespace OfficeIMO.Tests {
             ex is COMException or InvalidOperationException or MissingMethodException or TargetInvocationException or InvalidCastException;
 
         /// <summary>
-        /// Waits for the Word process this validation started to exit and stops it when it hangs. Other Word
-        /// processes are never touched.
+        /// Waits for the Word process this validation proved it started to exit and stops it when it hangs. Other
+        /// Word processes are never touched. Returns why the process could not be stopped, or null.
         /// </summary>
-        private static void StopOwnedWordProcess(int processId) {
+        private static string? StopOwnedWordProcess(int processId) {
             if (processId == 0) {
-                return;
+                return null;
             }
 
             try {
@@ -689,12 +705,43 @@ namespace OfficeIMO.Tests {
                     process.Kill();
                     process.WaitForExit(30000);
                 }
+                return null;
             } catch (ArgumentException) {
-                // Already exited.
+                return null; // Already exited.
             } catch (InvalidOperationException) {
-                // Already exited.
+                return null; // Already exited.
+            } catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or NotSupportedException) {
+                return "Word process " + processId + " could not be stopped: " + exception.Message;
             }
         }
+
+        /// <summary>Whether the process owns a top-level window, hidden or not, whose title contains the text.</summary>
+        private static bool ProcessHasWindowTitled(int processId, string text) {
+            bool found = false;
+            EnumWindows((window, _) => {
+                if (GetWindowThreadProcessId(window, out uint windowProcessId) == 0 || windowProcessId != (uint)processId) return true;
+                var title = new StringBuilder(512);
+                GetWindowText(window, title, title.Capacity);
+                if (title.ToString().IndexOf(text, StringComparison.Ordinal) >= 0) {
+                    found = true;
+                    return false;
+                }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        private delegate bool EnumWindowsCallback(IntPtr window, IntPtr parameter);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr parameter);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowText(IntPtr window, StringBuilder text, int maxCount);
 
         private static void WriteOfficeSaveSummary(string directory, IReadOnlyList<OfficeSaveComResult> results, OfficeSaveComResult control) {
             var markdown = new StringBuilder();
@@ -767,7 +814,9 @@ namespace OfficeIMO.Tests {
         private static void RemovePassingOfficeSaveFiles(IEnumerable<OfficeSaveComResult> results, OfficeSaveComResult control) {
             foreach (OfficeSaveComResult result in results.Concat(new[] { control })) {
                 string saved = Path.Combine(Path.GetDirectoryName(result.Path)!, Path.GetFileNameWithoutExtension(result.Path) + "-word-saved.docx");
-                if (result.Status == OfficeSavePass || ReferenceEquals(result, control)) {
+                // A control whose worker is still running may yet open its file, so its files stay.
+                bool completedControl = ReferenceEquals(result, control) && !control.WorkerStillRunning;
+                if (result.Status == OfficeSavePass || completedControl) {
                     File.Delete(result.Path);
                     File.Delete(saved);
                 }

@@ -18,12 +18,12 @@ public sealed class ExcelOfficeSaveComValidationTests {
     public void OfficeImoWorkbooks_OpenWithoutRepairAndSaveInDesktopExcel() {
         string directory = OfficeSaveComRoundTrip.ResolveOutputDirectory("Excel");
         var cases = new List<OfficeSaveComCase> {
-            Case("values-styles", CreateValuesAndStyles(Path.Combine(directory, "values-styles.xlsx"))),
-            Case("data-features", CreateDataFeatures(Path.Combine(directory, "data-features.xlsx"))),
-            Case("annotations-media", CreateAnnotationsAndMedia(Path.Combine(directory, "annotations-media.xlsx"))),
-            Case("charts", CreateCharts(Path.Combine(directory, "charts.xlsx"))),
-            Case("print-protection", CreatePrintAndProtection(Path.Combine(directory, "print-protection.xlsx"))),
-            Case("outline-sparklines-pivot", CreateOutlineSparklinesAndPivot(Path.Combine(directory, "outline-sparklines-pivot.xlsx"))),
+            Case("values-styles", CreateValuesAndStyles(OfficeSaveComRoundTrip.FreshPath(directory, "values-styles.xlsx"))),
+            Case("data-features", CreateDataFeatures(OfficeSaveComRoundTrip.FreshPath(directory, "data-features.xlsx"))),
+            Case("annotations-media", CreateAnnotationsAndMedia(OfficeSaveComRoundTrip.FreshPath(directory, "annotations-media.xlsx"))),
+            Case("charts", CreateCharts(OfficeSaveComRoundTrip.FreshPath(directory, "charts.xlsx"))),
+            Case("print-protection", CreatePrintAndProtection(OfficeSaveComRoundTrip.FreshPath(directory, "print-protection.xlsx"))),
+            Case("outline-sparklines-pivot", CreateOutlineSparklinesAndPivot(OfficeSaveComRoundTrip.FreshPath(directory, "outline-sparklines-pivot.xlsx"))),
             Case("load-edit-save", CreateLoadEditSave(directory)),
             CreateDamagedCalibration(directory)
         };
@@ -277,8 +277,8 @@ public sealed class ExcelOfficeSaveComValidationTests {
     }
 
     private static string CreateLoadEditSave(string directory) {
-        string original = CreateValuesAndStyles(Path.Combine(directory, "load-edit-source.xlsx"));
-        string edited = Path.Combine(directory, "load-edit-save.xlsx");
+        string original = CreateValuesAndStyles(OfficeSaveComRoundTrip.FreshPath(directory, "load-edit-source.xlsx"));
+        string edited = OfficeSaveComRoundTrip.FreshPath(directory, "load-edit-save.xlsx");
         File.Copy(original, edited, overwrite: true);
         File.Delete(original);
         using (ExcelDocument document = ExcelDocument.Load(edited)) {
@@ -307,7 +307,7 @@ public sealed class ExcelOfficeSaveComValidationTests {
     /// so a duplicate cell is used: Excel needs to repair it, and with alerts off it refuses to open the file.
     /// </summary>
     private static OfficeSaveComCase CreateDamagedCalibration(string directory) {
-        string path = Path.Combine(directory, "calibration-damaged.xlsx");
+        string path = OfficeSaveComRoundTrip.FreshPath(directory, "calibration-damaged.xlsx");
         using (ExcelDocument document = ExcelDocument.Create(path)) {
             ExcelSheet sheet = document.AddSheet("Damaged");
             sheet.Cell(1, 1).Value("Calibration");
