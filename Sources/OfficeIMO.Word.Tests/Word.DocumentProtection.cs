@@ -14,6 +14,35 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ProtectionPasswordVerifiesIsoAttributesHashedFromThePasswordItself() {
+            // An ISO verifier as ISO/IEC 29500 describes it: the salt, then the UTF-16LE password, iterated with a
+            // little-endian counter.
+            byte[] salt = Enumerable.Range(1, 16).Select(value => (byte)value).ToArray();
+            byte[] hash;
+            using (var sha = System.Security.Cryptography.SHA512.Create()) {
+                hash = sha.ComputeHash(salt.Concat(System.Text.Encoding.Unicode.GetBytes("Zażółć123")).ToArray());
+                for (int iteration = 0; iteration < 1000; iteration++) hash = sha.ComputeHash(hash.Concat(BitConverter.GetBytes(iteration)).ToArray());
+            }
+            using var stream = new MemoryStream();
+            using (WordDocument created = WordDocument.Create(stream)) {
+                created.AddParagraph("Protected");
+                created.Save();
+            }
+            using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+                Settings settings = package.MainDocumentPart!.DocumentSettingsPart!.Settings!;
+                settings.PrependChild(new DocumentProtection {
+                    Edit = DocumentProtectionValues.ReadOnly, Enforcement = true, AlgorithmName = "SHA-512",
+                    HashValue = Convert.ToBase64String(hash), SaltValue = Convert.ToBase64String(salt), SpinCount = 1000
+                });
+            }
+            stream.Position = 0;
+
+            using WordDocument document = WordDocument.Load(stream);
+            Assert.True(document.Settings.VerifyProtectionPassword("Zażółć123"));
+            Assert.False(document.Settings.VerifyProtectionPassword("Zazolc123"));
+        }
+
+        [Fact]
         public void ProtectionKeepsItsTypeWhenThePasswordChangesAndStoresSha512Hash() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Protected");
@@ -25,12 +54,13 @@ namespace OfficeIMO.Tests {
             DocumentProtection protection = Assert.IsType<DocumentProtection>(ReadSavedProtection(bytes));
             Assert.Equal(DocumentProtectionValues.Comments, protection.Edit!.Value);
             Assert.True(protection.Enforcement!.Value);
-            Assert.Equal("SHA-512", protection.AlgorithmName!.Value);
-            Assert.Equal(100000, protection.SpinCount!.Value);
-            Assert.Equal(64, Convert.FromBase64String(protection.HashValue!.Value!).Length);
-            Assert.Equal(16, Convert.FromBase64String(protection.SaltValue!.Value!).Length);
-            Assert.Null(protection.Hash);
-            Assert.Null(protection.CryptographicAlgorithmSid);
+            // The form Word writes: SHA-512 (algorithm 14) over Word's legacy key.
+            Assert.Equal(14, protection.CryptographicAlgorithmSid!.Value);
+            Assert.Equal(100000U, protection.CryptographicSpinCount!.Value);
+            Assert.Equal(64, Convert.FromBase64String(protection.Hash!.Value!).Length);
+            Assert.Equal(16, Convert.FromBase64String(protection.Salt!.Value!).Length);
+            Assert.Null(protection.HashValue);
+            Assert.Null(protection.AlgorithmName);
 
             using (WordDocument reloaded = WordDocument.Load(new MemoryStream(bytes))) {
                 Assert.Equal(WordDocumentProtectionType.Comments, reloaded.Settings.ProtectionType);
@@ -45,7 +75,7 @@ namespace OfficeIMO.Tests {
             }
             protection = Assert.IsType<DocumentProtection>(ReadSavedProtection(bytes));
             Assert.Equal(DocumentProtectionValues.Comments, protection.Edit!.Value);
-            Assert.Null(protection.HashValue);
+            Assert.Null(protection.Hash);
             using (WordDocument reloaded = WordDocument.Load(new MemoryStream(bytes))) {
                 Assert.Equal(WordDocumentProtectionType.Comments, reloaded.Settings.ProtectionType);
                 Assert.False(reloaded.Settings.HasProtectionPassword);
@@ -90,9 +120,9 @@ namespace OfficeIMO.Tests {
             document.Settings.ProtectionPassword = "Replaced";
             DocumentProtection protection = Assert.IsType<DocumentProtection>(ReadSavedProtection(document.ToBytes()));
             Assert.Equal(DocumentProtectionValues.Forms, protection.Edit!.Value);
-            Assert.Equal("SHA-512", protection.AlgorithmName!.Value);
-            Assert.Null(protection.Hash);
-            Assert.Null(protection.CryptographicSpinCount);
+            Assert.Equal(14, protection.CryptographicAlgorithmSid!.Value);
+            Assert.Equal(100000U, protection.CryptographicSpinCount!.Value);
+            Assert.NotEqual("dEJSiQdgAf3CyLjFqvMrpk4q4rA=", protection.Hash!.Value);
             Assert.True(document.Settings.VerifyProtectionPassword("Replaced"));
         }
 

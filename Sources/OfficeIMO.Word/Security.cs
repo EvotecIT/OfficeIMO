@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
 
@@ -32,7 +33,6 @@ namespace OfficeIMO.Word {
 
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private const int MaxPasswordLength = 15;
-        internal const string DefaultAlgorithmName = "SHA-512";
         internal const int DefaultSpinCount = 100000;
 
         private static readonly string[] PasswordAttributes = {
@@ -41,16 +41,22 @@ namespace OfficeIMO.Word {
             "cryptProvider", "algIdExt", "algIdExtSource", "cryptProviderTypeExt", "cryptProviderTypeExtSource", "hash", "salt"
         };
 
-        /// <summary>Writes a SHA-512 password hash with a new random salt and replaces any earlier hash.</summary>
+        /// <summary>
+        /// Writes a SHA-512 password hash with a new random salt and replaces any earlier hash. It uses the
+        /// <c>cryptAlgorithmSid</c>, <c>hash</c> and <c>salt</c> form that Word itself writes, hashed from Word's legacy key.
+        /// </summary>
         internal static void SetPassword(OfficeXmlNode protection, string password) {
             byte[] salt = new byte[16];
             using (var random = RandomNumberGenerator.Create()) random.GetBytes(salt);
-            byte[] hash = ComputeHash(password, salt, HashAlgorithmName.SHA512, DefaultSpinCount);
+            byte[] hash = ComputeHash(LegacyKeyInput(password), salt, HashAlgorithmName.SHA512, DefaultSpinCount);
             ClearPassword(protection);
-            protection.SetAttribute(W, "algorithmName", DefaultAlgorithmName);
-            protection.SetAttribute(W, "hashValue", Convert.ToBase64String(hash));
-            protection.SetAttribute(W, "saltValue", Convert.ToBase64String(salt));
-            protection.SetAttribute(W, "spinCount", DefaultSpinCount.ToString(CultureInfo.InvariantCulture));
+            protection.SetAttribute(W, "cryptProviderType", "rsaAES");
+            protection.SetAttribute(W, "cryptAlgorithmClass", "hash");
+            protection.SetAttribute(W, "cryptAlgorithmType", "typeAny");
+            protection.SetAttribute(W, "cryptAlgorithmSid", "14");
+            protection.SetAttribute(W, "cryptSpinCount", DefaultSpinCount.ToString(CultureInfo.InvariantCulture));
+            protection.SetAttribute(W, "hash", Convert.ToBase64String(hash));
+            protection.SetAttribute(W, "salt", Convert.ToBase64String(salt));
         }
 
         /// <summary>Removes every password attribute, modern and legacy.</summary>
@@ -82,7 +88,9 @@ namespace OfficeIMO.Word {
                 return false;
             }
             int spinCount = int.TryParse(spinText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int spin) && spin >= 0 ? spin : 0;
-            byte[] actual = ComputeHash(password ?? string.Empty, salt, algorithm, spinCount);
+            // The ISO attributes hash the password itself; the older attributes hash Word's legacy key.
+            byte[] input = modern ? Encoding.Unicode.GetBytes(password ?? string.Empty) : LegacyKeyInput(password ?? string.Empty);
+            byte[] actual = ComputeHash(input, salt, algorithm, spinCount);
             if (actual.Length != expected.Length) return false;
             int difference = 0;
             for (int index = 0; index < actual.Length; index++) difference |= actual[index] ^ expected[index];
@@ -116,12 +124,17 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Hashes a password the way Word does for document protection: the password is first reduced to the legacy
-        /// 32-bit key, written as an upper-case hex string in UTF-16, then hashed with the salt in front and iterated
-        /// with a little-endian iteration counter appended to each round (ECMA-376 Part 1, 17.15.1.29).
+        /// Word's legacy hash input: the password reduced to the legacy 32-bit key, written as an upper-case hex string
+        /// in UTF-16 (ECMA-376 Part 4, 14.8.1).
         /// </summary>
-        internal static byte[] ComputeHash(string password, byte[] salt, HashAlgorithmName algorithmName, int spinCount) {
-            byte[] key = Encoding.Unicode.GetBytes(LegacyKey(password).ToString("X8", CultureInfo.InvariantCulture));
+        private static byte[] LegacyKeyInput(string password) =>
+            Encoding.Unicode.GetBytes(LegacyKey(password).ToString("X8", CultureInfo.InvariantCulture));
+
+        /// <summary>
+        /// Hashes the password input with the salt in front, then iterates with a little-endian iteration counter
+        /// appended to each round (ECMA-376 Part 1, 17.15.1.29).
+        /// </summary>
+        internal static byte[] ComputeHash(byte[] key, byte[] salt, HashAlgorithmName algorithmName, int spinCount) {
             using HashAlgorithm algorithm = CreateAlgorithm(algorithmName);
             byte[] buffer = new byte[salt.Length + key.Length];
             Buffer.BlockCopy(salt, 0, buffer, 0, salt.Length);
