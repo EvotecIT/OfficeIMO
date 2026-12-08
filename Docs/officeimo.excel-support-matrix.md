@@ -103,7 +103,7 @@ Columns:
 | Notes (legacy comments) | Yes | Yes | Yes | Yes | `SetComment`, `SetCommentRichText`, `GetComments`, `FindComments`, `UpdateComments`, `ClearComment`. |
 | Threaded comments | Yes | Yes | Yes | Yes | Add, reply, resolve, update and remove. Mentions aren't authored. |
 | Hyperlinks | Yes | Yes | Yes | Yes | External URLs, internal cell links and picture links with tooltips. `mailto:` links use the same external path and aren't covered by an XLSX test. |
-| External workbook links | No | Partial | Partial | Yes | Links are preserved, remapped when sheets are copied, and their cached values can be removed. Targets aren't exposed, and links can't be updated or broken. |
+| External workbook links | No | Yes | Yes | Yes | `ExcelDocument.ExternalLinks` lists each link's target, sheet names and cached values. `UpdateCachedValues` refreshes them from a supplied workbook, and `Break()` turns the formulas that use the link into their values and removes the link. Formulas that are a single linked cell get the new value; others are recalculated when Excel opens the file. A link still used by conditional formatting, data validation, a chart or a table formula can't be broken. Links are remapped when sheets are copied. New links can't be created from formulas. |
 
 ## Security, macros and workbook settings
 
@@ -120,7 +120,13 @@ Columns:
 | Document properties | Yes | Yes | Yes | Yes | Core, extended and custom properties. |
 | Themes | Yes | Yes | Yes | Yes | Create with a theme, read it, apply, rename and reset. |
 | Templates | Yes | Yes | Yes | Yes | Saving to `.xltx` or `.xltm` changes the package type; marker templates are filled through `ApplyTemplate`. |
-| Strict Open XML | n/a | Partial | Partial | Partial | Strict namespaces are recognized when loading and kept when saving styles, pivots and comments. The evidence uses converted test packages rather than workbooks saved by Excel in Strict mode. |
+| Strict Open XML | Yes | Yes | Yes | Yes | Workbooks saved by Excel in Strict mode load, and stay Strict when edited and saved. `ExcelSaveOptions.StrictOpenXml` saves any `.xlsx`-family workbook in Strict form; the default save stays Transitional. XLS and XLSB have no Strict form. |
+
+## Package
+
+| Capability | Create | Read | Edit | Preserve | API and limits |
+| --- | --- | --- | --- | --- | --- |
+| Raw package parts | Yes | Yes | Yes | Yes | `ExcelDocument.Parts` lists parts and their relationships, reads a part as XML or bytes, adds a part with its content type and a relationship from the package, workbook or a worksheet, and replaces or removes parts. Parts the workbook model owns (workbook, sheets, styles, shared strings, tables, charts, comments) are read with any pending edits but can't be replaced or removed this way. |
 
 ## Large files and data exchange
 
