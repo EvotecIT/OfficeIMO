@@ -418,8 +418,11 @@ namespace OfficeIMO.Word {
             WordPackageModel? model = ResolveNodes();
             OfficeXmlNode simple = _simpleField;
             if (!simple.Exists) return _runs;
-            List<OfficeXmlNode> results = simple.Children(W, "r").ToList();
-            OfficeXmlNode properties = results.Select(run => run.Child(W, "rPr")).FirstOrDefault(child => child.Exists);
+            // The result keeps its structure (hyperlinks, bookmarks and other containers); the field's runs are the
+            // runs within it.
+            List<OfficeXmlNode> results = simple.Children().ToList();
+            List<OfficeXmlNode> resultRuns = WordRevisionRecorder.LiveRuns(simple);
+            OfficeXmlNode properties = resultRuns.Select(run => run.Child(W, "rPr")).FirstOrDefault(child => child.Exists);
             var runs = new List<OfficeXmlNode>();
             OfficeXmlNode begin = FieldCharacterRun("begin");
             foreach (string flag in new[] { "fldLock", "dirty" }) {
@@ -431,16 +434,17 @@ namespace OfficeIMO.Word {
             instructionText.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
             instructionText.SetInnerText(simple.Attribute(W, "instr") ?? string.Empty);
             runs.Add(instruction);
-            if (results.Count > 0) {
-                runs.Add(FieldCharacterRun("separate"));
-                foreach (OfficeXmlNode result in results) {
-                    result.Remove();
-                    runs.Add(result);
-                }
-            }
-            runs.Add(FieldCharacterRun("end"));
+            if (results.Count > 0) runs.Add(FieldCharacterRun("separate"));
+            OfficeXmlNode end = FieldCharacterRun("end");
             foreach (OfficeXmlNode run in runs) simple.Parent.InsertBefore(run, simple);
+            foreach (OfficeXmlNode result in results) {
+                result.Remove();
+                simple.Parent.InsertBefore(result, simple);
+            }
+            simple.Parent.InsertBefore(end, simple);
             simple.Remove();
+            runs.AddRange(resultRuns);
+            runs.Add(end);
             _simpleField = default;
             _runs.Clear();
             _runs.AddRange(runs);

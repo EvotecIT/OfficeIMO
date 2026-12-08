@@ -110,8 +110,41 @@ namespace OfficeIMO.Word {
             (OfficeXmlNode simple, List<OfficeXmlNode> fieldRuns) = field.CurrentNodes();
             var content = new HashSet<OfficeXmlNode>(simple.Exists ? WordRevisionRecorder.LiveRuns(simple) : fieldRuns);
             if (runs.All(content.Contains)) return false;
-            foreach (OfficeXmlNode fieldRun in field.ExpandSimpleFieldToRuns().ToArray()) WordRevisionRecorder.MarkDeleted(_document, fieldRun);
+            List<OfficeXmlNode> expanded = field.ExpandSimpleFieldToRuns();
+            SplitFieldBoundaryRuns(expanded);
+            foreach (OfficeXmlNode fieldRun in expanded.ToArray()) WordRevisionRecorder.MarkDeleted(_document, fieldRun);
             return true;
+        }
+
+        /// <summary>
+        /// Moves content that shares a run with the field's first or last marker, such as text after the end marker,
+        /// into a run of its own, so deleting the field's runs leaves that content as it is.
+        /// </summary>
+        private static void SplitFieldBoundaryRuns(List<OfficeXmlNode> runs) {
+            if (runs.Count == 0) return;
+            OfficeXmlNode first = runs[0];
+            OfficeXmlNode begin = first.Children(W, "fldChar").ToList().FirstOrDefault(marker => marker.Attribute(W, "fldCharType") == "begin");
+            if (begin.Exists) {
+                List<OfficeXmlNode> before = first.Children().ToList().TakeWhile(child => child != begin).Where(child => !child.Is(W, "rPr")).ToList();
+                if (before.Count > 0) first.Parent.InsertBefore(RunWith(first, before), first);
+            }
+            OfficeXmlNode last = runs[runs.Count - 1];
+            OfficeXmlNode end = last.Children(W, "fldChar").ToList().LastOrDefault(marker => marker.Attribute(W, "fldCharType") == "end");
+            if (end.Exists) {
+                List<OfficeXmlNode> after = last.Children().ToList().SkipWhile(child => child != end).Skip(1).ToList();
+                if (after.Count > 0) last.Parent.InsertBefore(RunWith(last, after), last.NextSibling);
+            }
+
+            static OfficeXmlNode RunWith(OfficeXmlNode source, List<OfficeXmlNode> children) {
+                OfficeXmlNode run = source.CreateElement(W, "r");
+                OfficeXmlNode properties = source.Child(W, "rPr");
+                if (properties.Exists) run.Append(properties.Clone());
+                foreach (OfficeXmlNode child in children) {
+                    child.Remove();
+                    run.Append(child);
+                }
+                return run;
+            }
         }
 
         /// <summary>

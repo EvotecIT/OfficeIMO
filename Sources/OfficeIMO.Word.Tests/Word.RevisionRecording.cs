@@ -205,6 +205,37 @@ public class WordRevisionRecording {
             document.Descendants(W + "instrText").Any(text => text.Value.Contains("NUMPAGES"));
     }
 
+    [Theory]
+    [InlineData("shared-end")]
+    [InlineData("hyperlink")]
+    public void RemovingAFieldKeepsContentOutsideTheFieldAndRestoresItsStructure(string shape) {
+        string field = shape == "shared-end"
+            ? "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> NUMPAGES </w:instrText></w:r>" +
+              "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>3</w:t></w:r>" +
+              "<w:r><w:fldChar w:fldCharType=\"end\"/><w:t xml:space=\"preserve\"> after</w:t></w:r>"
+            : "<w:fldSimple w:instr=\" NUMPAGES \"><w:hyperlink w:anchor=\"Top\"><w:r><w:t>3</w:t></w:r></w:hyperlink></w:fldSimple>" +
+              "<w:r><w:t xml:space=\"preserve\"> after</w:t></w:r>";
+        byte[] source = RewriteDocumentXml(CreateDocument(document => document.AddParagraph("Before ")),
+            xml => xml.Replace("<w:t xml:space=\"preserve\">Before </w:t></w:r>", "<w:t xml:space=\"preserve\">Before </w:t></w:r>" + field));
+        Assert.Equal(new[] { "Before 3 after" }, ParagraphTexts(source));
+
+        byte[] tracked = Edit(source, document => {
+            document.TrackChanges = true;
+            document.RevisionAuthor = Author;
+            document.Paragraphs.Single(item => item.Field != null).Remove();
+        });
+        using (var package = WordprocessingDocument.Open(new MemoryStream(tracked), false)) {
+            Assert.Empty(new OpenXmlValidator().Validate(package));
+        }
+
+        Assert.Equal(new[] { "Before  after" }, ParagraphTexts(Edit(tracked, document => document.AcceptRevisions())));
+        byte[] rejected = Edit(tracked, document => document.RejectRevisions());
+        Assert.Equal(new[] { "Before 3 after" }, ParagraphTexts(rejected));
+        if (shape == "hyperlink") {
+            Assert.Equal("3", Assert.Single(ReadDocumentXml(rejected).Descendants(W + "hyperlink")).Value);
+        }
+    }
+
     private static byte[] RewriteDocumentXml(byte[] source, Func<string, string> rewrite) {
         var output = new MemoryStream();
         output.Write(source, 0, source.Length);
