@@ -69,10 +69,15 @@ namespace OfficeIMO.Verification.PowerPoint {
             int expectedSlideCount;
             bool[] slidesWithVisibleContent;
             try {
+                // The inspection only reads the slide model, so embedded payloads such as OLE
+                // objects are inventoried rather than rejected. Desktop PowerPoint opens the
+                // file itself with macros disabled.
+                OfficePackageSecurityOptions inspection = OfficePackageSecurityOptions.UntrustedDefaults;
+                inspection.EmbeddedPayloads = OfficePackageContentPolicy.Allow;
                 using PowerPointDocument source = PowerPointDocument.Load(
                     fullPath, new PowerPointLoadOptions {
                         AccessMode = DocumentAccessMode.ReadOnly,
-                        PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults
+                        PackageSecurity = inspection
                     });
                 expectedSlideCount = source.Slides.Count;
                 slidesWithVisibleContent = source.Slides
@@ -86,12 +91,45 @@ namespace OfficeIMO.Verification.PowerPoint {
                     "PowerPoint Desktop reference rendering could not inspect the source package: "
                     + GetRootMessage(ex));
             }
+            // PowerPoint is single-instance, so overlapping renders share one application. One render at a
+            // time owns the interval from reading its macro setting to restoring it or quitting.
+            lock (PowerPointSession) {
+                return ExportWithPowerPoint(powerPointType, fullPath, fullOutput, expectedSlideCount, slidesWithVisibleContent);
+            }
+        }
+
+        private static readonly object PowerPointSession = new object();
+
+        private static PowerPointReferenceRenderResult ExportWithPowerPoint(Type powerPointType, string fullPath,
+            string fullOutput, int expectedSlideCount, bool[] slidesWithVisibleContent) {
+            string? restoreFailure = null;
+            PowerPointReferenceRenderResult result = ExportThroughPowerPoint(powerPointType, fullPath, fullOutput,
+                expectedSlideCount, slidesWithVisibleContent, ref restoreFailure);
+            if (restoreFailure == null) return result;
+
+            // A user's PowerPoint left with macros force-disabled is a failure even when the export worked; an
+            // export error stays first in the message.
+            string restoreMessage = "PowerPoint Desktop could not restore the macro setting of the instance that was already open: "
+                + restoreFailure;
+            return result.IsSuccessful
+                ? new PowerPointReferenceRenderResult(PowerPointReferenceRenderStatus.Failed, restoreMessage, result.ImagePaths)
+                : new PowerPointReferenceRenderResult(result.Status, result.Message + " " + restoreMessage, result.ImagePaths);
+        }
+
+        private static PowerPointReferenceRenderResult ExportThroughPowerPoint(Type powerPointType, string fullPath,
+            string fullOutput, int expectedSlideCount, bool[] slidesWithVisibleContent, ref string? restoreFailure) {
             object? application = null;
             object? presentations = null;
             object? presentation = null;
+            // Never quit an instance the user already had open, and give such an instance its own macro setting back.
+            bool ownsApplication = System.Diagnostics.Process.GetProcessesByName("POWERPNT").Length == 0;
+            bool presentationClosed = false;
+            bool applicationQuit = false;
+            object? previousSecurity = null;
             try {
                 application = Activator.CreateInstance(powerPointType);
                 if (application == null) throw new InvalidOperationException("PowerPoint application could not be created.");
+                if (!ownsApplication) previousSecurity = GetProperty(application, "AutomationSecurity");
                 if (!TryConfigureApplicationSecurity(application,
                         out string securityMessage)) {
                     return new PowerPointReferenceRenderResult(
@@ -102,7 +140,11 @@ namespace OfficeIMO.Verification.PowerPoint {
                 presentation = InvokeMethod(presentations, "Open", fullPath, -1, 0, 0);
                 InvokeMethod(presentation, "Export", fullOutput, "PNG", 0, 0);
                 InvokeMethod(presentation, "Close");
-                InvokeMethod(application, "Quit");
+                presentationClosed = true;
+                if (ownsApplication) {
+                    InvokeMethod(application, "Quit");
+                    applicationQuit = true;
+                }
                 string[] images = GetSlideImagesInOrder(fullOutput);
                 return !ValidateSlideImages(images, expectedSlideCount,
                         slidesWithVisibleContent,
@@ -115,8 +157,9 @@ namespace OfficeIMO.Verification.PowerPoint {
                 return new PowerPointReferenceRenderResult(PowerPointReferenceRenderStatus.Failed,
                     "PowerPoint Desktop reference rendering failed: " + GetRootMessage(ex));
             } finally {
-                TryCloseDocument(presentation);
-                TryQuitApplication(application);
+                if (!presentationClosed) TryCloseDocument(presentation);
+                if (ownsApplication && !applicationQuit) TryQuitApplication(application);
+                if (!ownsApplication && previousSecurity != null) restoreFailure = TryRestoreApplicationSecurity(application, previousSecurity);
                 ReleaseComObject(presentation);
                 ReleaseComObject(presentations);
                 ReleaseComObject(application);
@@ -299,6 +342,17 @@ namespace OfficeIMO.Verification.PowerPoint {
         private static void TryQuitApplication(object? application) {
             if (application == null) return;
             try { InvokeMethod(application, "Quit"); } catch { }
+        }
+
+        /// <summary>Restores the macro setting and returns why that failed, or null when it was restored.</summary>
+        private static string? TryRestoreApplicationSecurity(object? application, object previousSecurity) {
+            if (application == null) return null;
+            try {
+                SetRequiredProperty(application, "AutomationSecurity", previousSecurity);
+                return null;
+            } catch (Exception exception) {
+                return GetRootMessage(exception);
+            }
         }
 
         internal static void SetRequiredProperty(object target, string name,

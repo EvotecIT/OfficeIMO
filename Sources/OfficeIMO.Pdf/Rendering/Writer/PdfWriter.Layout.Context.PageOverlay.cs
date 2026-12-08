@@ -58,7 +58,7 @@ internal static partial class PdfWriter {
             if (overlay.Items.Count == 0) return;
             int start = sb.Length;
             RenderCanvasBlock(new PdfCanvasBlock(overlay.Items));
-            page.OverlayContent = sb.ToString(start, sb.Length - start);
+            page.OverlayContent = pageContents.Store(sb.ToString(start, sb.Length - start));
             sb.Length = start;
             // Overlay text is not anchored, but a host may pass anchored runs; they are never links.
             page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);

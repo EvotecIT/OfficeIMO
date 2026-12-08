@@ -38,7 +38,7 @@ using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("scan.pdf");
 PdfPageSelector order = PdfPageSelector.Parse("3,1,2,4-last");
-PdfDocument reordered = source.Pages.Reorder(order);
+PdfDocument reordered = source.Pages.Reorder(order).ToDocument();
 
 File.WriteAllBytes("scan.reordered.pdf", reordered.ToBytes());
 ```

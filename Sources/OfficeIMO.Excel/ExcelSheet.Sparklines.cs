@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Adds sparklines to the worksheet.
         /// </summary>
-        /// <param name="dataRange">A1 range containing the data (e.g., "B2:M2").</param>
+        /// <param name="dataRange">A1 range containing the data (e.g., "B2:M2"); a range without a sheet name refers to this worksheet.</param>
         /// <param name="locationRange">A1 range where sparklines will be placed (e.g., "N2:N2").</param>
         /// <param name="type">Sparkline type.</param>
         /// <param name="displayMarkers">Show markers for each data point.</param>
@@ -47,7 +47,7 @@ namespace OfficeIMO.Excel {
             ArgumentException.ThrowIfNullOrWhiteSpace(locationRange);
 
             string typeName = SparklineTypeName(type);
-            IReadOnlyList<SparklineReference> references = BuildSparklineReferences(dataRange, locationRange);
+            IReadOnlyList<SparklineReference> references = BuildSparklineReferences(QualifySparklineDataRange(dataRange), locationRange);
             ExcelSparklineGroup? created = null;
             EditSparklineGroups((worksheet, handles) => {
                 OfficeXmlNode groups = GetOrCreateSparklineGroups(worksheet);
@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Adds line sparklines to the worksheet.
         /// </summary>
-        /// <param name="dataRange">A1 range containing the data (e.g., "B2:M2").</param>
+        /// <param name="dataRange">A1 range containing the data (e.g., "B2:M2"); a range without a sheet name refers to this worksheet.</param>
         /// <param name="locationRange">A1 range where sparklines will be placed (e.g., "N2:N2").</param>
         /// <param name="displayMarkers">Show markers for each data point.</param>
         /// <param name="displayHighLow">Show high/low markers.</param>
@@ -143,6 +143,15 @@ namespace OfficeIMO.Excel {
 
         private static void ApplySparklineColor(OfficeXmlNode group, string name, OfficeColor? color) {
             if (color.HasValue) AppendSparklineElement(group, name).SetAttribute("rgb", color.Value.Resolve(OfficeTheme.Default).ToArgbHex());
+        }
+
+        // Excel refuses to open a workbook whose sparkline data formula does not name a worksheet, so a range on
+        // this sheet is written with its sheet name. The location (sqref) always refers to this sheet and stays bare.
+        // The stored formula has no leading '=', so one given in formula style is dropped first.
+        private string QualifySparklineDataRange(string dataRange) {
+            string range = dataRange.Trim();
+            if (range.StartsWith("=", StringComparison.Ordinal)) range = range.Substring(1).TrimStart();
+            return ExcelChartUtils.EnsureSheetQualifiedRange(Name, range);
         }
 
         private static IReadOnlyList<SparklineReference> BuildSparklineReferences(string dataRange, string locationRange) {

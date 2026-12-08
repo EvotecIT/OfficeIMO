@@ -3,12 +3,16 @@ namespace OfficeIMO.Pdf;
 // Composite (Type0) fonts select CIDs. When ToUnicode is absent or does not cover a code, the CID's text comes from
 // the descendant's Adobe character collection and then from the embedded font program, the way PDF viewers recover it.
 internal static partial class ResourceResolver {
-    private static PdfCidTextFallback? CreateCidTextFallback(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects,
-        byte[]? trueTypeProgram) {
+    private static void SetCompositeTextSources(PdfFontResource resource, PdfDictionary font, Dictionary<int, PdfIndirectObject> objects,
+        WeakReference<Dictionary<int, PdfIndirectObject>> graph, PdfEmbeddedTrueTypeProgramSource? trueTypeProgram) {
+        bool identityToUnicode = HasIdentityToUnicode(font, objects);
         if (!string.Equals(font.Get<PdfName>("Subtype")?.Name, "Type0", StringComparison.Ordinal) ||
             !font.Items.TryGetValue("DescendantFonts", out PdfObject? descendantsObject) ||
             ResolveArray(descendantsObject, objects) is not { Items.Count: > 0 } descendants ||
-            ResolveDict(descendants.Items[0], objects) is not PdfDictionary descendant) return null;
+            ResolveDict(descendants.Items[0], objects) is not PdfDictionary descendant) {
+            resource.SetCompositeTextSources((PdfCidTextFallback?)null, identityToUnicode);
+            return;
+        }
         string? collection = null;
         if (descendant.Items.TryGetValue("CIDSystemInfo", out PdfObject? infoObject) && ResolveDict(infoObject, objects) is PdfDictionary info) {
             string registry = ReadInfoString(info, "Registry");
@@ -17,19 +21,22 @@ internal static partial class ResourceResolver {
         }
 
         Func<Func<int, string?>?>? program = null;
-        byte[]? programBytes = null;
         string? descendantSubtype = descendant.Get<PdfName>("Subtype")?.Name;
         if (string.Equals(descendantSubtype, "CIDFontType2", StringComparison.Ordinal) && trueTypeProgram != null) {
-            byte[]? cidToGlyph = TryReadCidToGlyphMap(font, objects);
-            if (cidToGlyph != null) {
-                program = CreateTrueTypeCidTextFactory(trueTypeProgram, cidToGlyph);
-                programBytes = trueTypeProgram;
+            // The program's text, and without a collection whether there is a fallback at all, is known only once
+            // the program and its CIDToGIDMap are decoded. Both wait until a code needs them.
+            if (collection == null) {
+                resource.SetCompositeTextSources(CreateDeferredTrueTypeCidTextFallback(font, graph, trueTypeProgram), identityToUnicode);
+                return;
             }
+            program = CreateDeferredTrueTypeCidTextFactory(font, graph, trueTypeProgram);
         } else if (string.Equals(descendantSubtype, "CIDFontType0", StringComparison.Ordinal) &&
             ResolveEmbeddedCffStream(font, objects, out _) != null) {
             program = CreateCffCidTextFactory(font, objects);
         }
-        return collection == null && program == null ? null : new PdfCidTextFallback(collection, program, programBytes);
+        resource.SetCompositeTextSources(
+            collection == null && program == null ? null : new PdfCidTextFallback(collection, program),
+            identityToUnicode);
 
         string ReadInfoString(PdfDictionary dictionary, string key) =>
             dictionary.Items.TryGetValue(key, out PdfObject? value) && ResolveObject(value, objects) is PdfStringObj text
@@ -38,10 +45,31 @@ internal static partial class ResourceResolver {
     }
 
     // The fallback lives as long as its font, and a text span kept by a caller keeps the font. The factories are
-    // built outside CreateCidTextFallback so they capture only what they read, and the CFF one holds the
+    // built outside SetCompositeTextSources so they capture only what they read, and the CFF one holds the
     // document's objects weakly.
     private static Func<Func<int, string?>?> CreateTrueTypeCidTextFactory(byte[] program, byte[] cidToGlyph) =>
         () => CreateTrueTypeCidText(program, cidToGlyph);
+
+    private static Func<Func<int, string?>?> CreateDeferredTrueTypeCidTextFactory(PdfDictionary font,
+        WeakReference<Dictionary<int, PdfIndirectObject>> graph, PdfEmbeddedTrueTypeProgramSource trueTypeProgram) =>
+        () => TryReadTrueTypeCidTextSources(font, graph, trueTypeProgram, out byte[]? program, out byte[]? cidToGlyph)
+            ? CreateTrueTypeCidText(program!, cidToGlyph!)
+            : null;
+
+    private static Func<PdfCidTextFallback?> CreateDeferredTrueTypeCidTextFallback(PdfDictionary font,
+        WeakReference<Dictionary<int, PdfIndirectObject>> graph, PdfEmbeddedTrueTypeProgramSource trueTypeProgram) =>
+        () => TryReadTrueTypeCidTextSources(font, graph, trueTypeProgram, out byte[]? program, out byte[]? cidToGlyph)
+            ? new PdfCidTextFallback(null, CreateTrueTypeCidTextFactory(program!, cidToGlyph!), program)
+            : null;
+
+    private static bool TryReadTrueTypeCidTextSources(PdfDictionary font, WeakReference<Dictionary<int, PdfIndirectObject>> graph,
+        PdfEmbeddedTrueTypeProgramSource trueTypeProgram, out byte[]? program, out byte[]? cidToGlyph) {
+        cidToGlyph = null;
+        program = trueTypeProgram.Program;
+        if (program == null || !graph.TryGetTarget(out Dictionary<int, PdfIndirectObject>? objects)) return false;
+        cidToGlyph = TryReadCidToGlyphMap(font, objects);
+        return cidToGlyph != null;
+    }
 
     private static Func<Func<int, string?>?> CreateCffCidTextFactory(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects) {
         var graph = new WeakReference<Dictionary<int, PdfIndirectObject>>(objects);
@@ -95,9 +123,10 @@ internal static partial class ResourceResolver {
         };
     }
 
+    // The fallback is read last: finding out whether there is one can decode the embedded program.
     private static bool HasCompositeTextSources(PdfFontResource font) =>
         string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) &&
-        (font.CidTextFallback != null || font.HasIdentityToUnicode || IsIdentityComposite(font));
+        (font.HasIdentityToUnicode || IsIdentityComposite(font) || font.CidTextFallback != null);
 
     private static bool IsIdentityComposite(PdfFontResource font) => font.Encoding is "Identity-H" or "Identity-V";
 
@@ -191,7 +220,7 @@ internal static partial class ResourceResolver {
         if (toUnicode != null) {
             // Without another source the run keeps the ToUnicode map's own count of raw bytes.
             int unmappedToUnicodeBytes = toUnicode.CountUnmappedCodeBytes(bytes, cancellationCheck);
-            if (unmappedToUnicodeBytes == 0 || font.CidTextFallback == null && !font.HasIdentityToUnicode) {
+            if (unmappedToUnicodeBytes == 0 || !font.HasIdentityToUnicode && font.CidTextFallback == null) {
                 unmappedBytes = unmappedToUnicodeBytes;
                 return PdfTextDecodingSource.ToUnicode;
             }

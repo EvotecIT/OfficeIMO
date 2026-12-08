@@ -28,7 +28,6 @@ public class PdfPageWorkflowCancellationTests {
             () => document.Pages.CropAndTranslate(20, 20, 400, 700, selection, token),
             () => document.Pages.DestructiveCrop(20, 20, 400, 700, new PdfDestructiveCropOptions(), selection, token),
             () => document.Pages.ApplyAttributes(new[] { PdfPageAttributeEdit.RotateBy(90, selection) }, token),
-            () => document.Pages.ReorderWithMapping(PdfPageSelection.From(2, 1), token),
             () => document.Pages.BookmarkPageRanges(Array.Empty<string>(), token),
             () => document.Pages.SplitByBookmarks(Array.Empty<string>(), token),
             () => document.Bookmarks.Validate(token),

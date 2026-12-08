@@ -60,6 +60,48 @@ public sealed class PdfCompositeCidTextTests {
         Assert.Contains(expected, PdfDocument.Load(pdf).Read().Text, StringComparison.Ordinal);
     }
 
+    // Text that ToUnicode covers never needs the embedded program, which is decoded only when something reads it.
+    // The span still names the program's drawing family, also once its document is gone, and a code the map omits
+    // still reads through the program.
+    [Fact]
+    public void EmbeddedTrueTypeProgramIsReadWhenFirstNeeded() {
+        byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "OfficeIMOBaselineSans-Regular.ttf"));
+        PdfTrueTypeFontProgram program = PdfTrueTypeFontProgram.Parse(font);
+        const string expected = "Zürich";
+        int[] glyphs = expected.Select(character => {
+            Assert.True(program.TryGetGlyphId(character, out int glyph));
+            return glyph;
+        }).ToArray();
+        string Code(int glyph) => glyph.ToString("X4", CultureInfo.InvariantCulture);
+        string codes = string.Concat(glyphs.Select(Code));
+        // ToUnicode maps every glyph but the last one.
+        string toUnicode = (glyphs.Length - 1).ToString(CultureInfo.InvariantCulture) + " beginbfchar " +
+            string.Concat(Enumerable.Range(0, glyphs.Length - 1).Select(index =>
+                "<" + Code(glyphs[index]) + "> <" + ((int)expected[index]).ToString("X4", CultureInfo.InvariantCulture) + "> ")) +
+            "endbfchar";
+        string mapped = codes.Substring(0, codes.Length - 4);
+
+        byte[] covered = BuildCompositePdf("Identity-H", "Identity", mapped, toUnicode: toUnicode,
+            descendantSubtype: "CIDFontType2", fontProgram: font);
+        PdfTextSpan coveredSpan = ReadSingleSpan(covered);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.Equal(expected.Substring(0, expected.Length - 1), coveredSpan.Text);
+        Assert.Equal(PdfTextDecodingSource.ToUnicode, coveredSpan.DecodingEvidence.Source);
+        Assert.StartsWith("TestCid-", coveredSpan.DrawingFontFamily, StringComparison.Ordinal);
+
+        byte[] partial = BuildCompositePdf("Identity-H", "Identity", codes, toUnicode: toUnicode,
+            descendantSubtype: "CIDFontType2", fontProgram: font);
+        PdfTextSpan partialSpan = Assert.Single(PdfReadDocument.Open(partial).Pages[0].GetTextSpans());
+        Assert.Equal(expected, partialSpan.Text);
+        Assert.Equal(0, partialSpan.DecodingEvidence.UnmappedCodeBytes);
+        Assert.StartsWith("TestCid-", partialSpan.DrawingFontFamily, StringComparison.Ordinal);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static PdfTextSpan ReadSingleSpan(byte[] pdf) => Assert.Single(PdfReadDocument.Open(pdf).Pages[0].GetTextSpans());
+
     // Identity codes are Japan1 CIDs (H, B, C, D); UniJIS-UCS2-H codes are UTF-16. ToUnicode maps only the first code.
     [Theory]
     [InlineData("Identity-H", "0029002300240025")]

@@ -34,6 +34,27 @@ public sealed class PdfTextSpanLifetimeTests {
         GC.KeepAlive(document);
     }
 
+    [Fact]
+    public void ReturnedSpanListIsNotChangedByLaterReads() {
+        byte[] bytes = PdfDocument.Create()
+            .Paragraph(paragraph => paragraph.AddText("First page"))
+            .PageBreak()
+            .Paragraph(paragraph => paragraph.AddText("Second page"))
+            .ToBytes();
+
+        PdfReadDocument document = PdfReadDocument.Open(bytes);
+        IReadOnlyList<PdfTextSpan> first = document.Pages[0].GetTextSpans();
+        string firstText = string.Concat(first.Select(static span => span.Text));
+        IReadOnlyList<PdfTextSpan> second = document.Pages[1].GetTextSpans();
+        IReadOnlyList<PdfTextSpan> firstAgain = document.Pages[0].GetTextSpans();
+
+        Assert.Equal("First page", firstText.Trim());
+        Assert.Equal(firstText, string.Concat(first.Select(static span => span.Text)));
+        Assert.Equal("Second page", string.Concat(second.Select(static span => span.Text)).Trim());
+        Assert.NotSame(first, firstAgain);
+        Assert.Equal(firstText, string.Concat(firstAgain.Select(static span => span.Text)));
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static (PdfTextSpan Span, WeakReference Objects) ReadSpanFromEmbeddedFont() {
         string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();

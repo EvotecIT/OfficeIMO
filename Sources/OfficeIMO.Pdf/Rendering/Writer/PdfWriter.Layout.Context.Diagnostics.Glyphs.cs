@@ -9,10 +9,26 @@ internal static partial class PdfWriter {
         private IEnumerable<(List<List<OfficePoint>> Contours, bool NominalBounds)> DiagnosticGlyphContours(RichSeg segment, string text, double x, double baseline,
             Func<DiagnosticPaintBounds, bool>? contained = null, PdfTextShowCommand? paintCommand = null) {
             if (string.IsNullOrWhiteSpace(text)) return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
+            // A word's ink extents relative to its origin repeat wherever the same word is painted the same way.
+            // The remembered extents, widened by a margin far above rounding, prove containment only where the exact
+            // extents would; anything else takes the exact route below.
+            SegmentInkKey? inkKey = null;
+            if (contained != null && paintCommand == null && !(text == segment.Text && segment.KerningCommand != null)) {
+                SegmentInkKey key = new(text, segment);
+                if (TryGetSegmentInk(key, out SegmentInk ink)) {
+                    if (!ink.Inked || contained(new DiagnosticPaintBounds(x + ink.Left - SegmentInkMargin, baseline + ink.Top - SegmentInkMargin,
+                            x + ink.Right + SegmentInkMargin, baseline + ink.Bottom + SegmentInkMargin)))
+                        return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
+                } else inkKey = key;
+            }
             PdfCreateOptions encodingOptions = DiagnosticTextOptions;
             PdfTextShowCommand command = paintCommand ?? DiagnosticTextCommand(segment, text);
-            if (contained != null && SegmentGlyphInkContained(segment, text, x, baseline, command, contained))
-                return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
+            if (contained != null && TryMeasureSegmentGlyphInk(segment, text, x, baseline, command, out bool inked, out DiagnosticPaintBounds inkBounds)) {
+                if (inkKey.HasValue) RememberSegmentInk(inkKey.Value, inked
+                    ? new SegmentInk(true, inkBounds.Left - x, inkBounds.Top - baseline, inkBounds.Right - x, inkBounds.Bottom - baseline)
+                    : default);
+                if (!inked || contained(inkBounds)) return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
+            }
             return WalkDiagnosticGlyphContours(segment, text, x, baseline, encodingOptions, command, contained);
         }
 
@@ -30,14 +46,15 @@ internal static partial class PdfWriter {
         private Action DiagnosticGlyphCacheCleared => _diagnosticGlyphCacheCleared ??= ClearDiagnosticGlyphCache;
 
         /// <summary>
-        /// Proves for a whole segment what <see cref="DiagnosticGlyphOutline"/> proves glyph by glyph: that every
-        /// inked glyph's placed outline extrema lie inside the paint clips. It places each glyph exactly as the
-        /// glyph walk does and asks <paramref name="contained"/> once about the union of those boxes. The clip test
-        /// maps both axes with positive scales, so the union passes exactly when every glyph would pass. Any glyph
-        /// the per-glyph route would not settle by its extrema fails the proof, and the caller walks the glyphs.
+        /// Measures for a whole segment what <see cref="DiagnosticGlyphOutline"/> checks glyph by glyph: the union of
+        /// every inked glyph's placed outline extrema, placing each glyph exactly as the glyph walk does. The clip
+        /// test maps both axes with positive scales, so the union passes exactly when every glyph would pass. Returns
+        /// false when a glyph the per-glyph route would not settle by its extrema leaves the caller to walk the glyphs.
         /// </summary>
-        private bool SegmentGlyphInkContained(RichSeg segment, string text, double x, double baseline,
-            PdfTextShowCommand command, Func<DiagnosticPaintBounds, bool> contained) {
+        private bool TryMeasureSegmentGlyphInk(RichSeg segment, string text, double x, double baseline,
+            PdfTextShowCommand command, out bool inked, out DiagnosticPaintBounds inkBounds) {
+            inked = false;
+            inkBounds = default;
             text = WithoutOptionalBreaks(text);
             IOfficeBoundedFontProgram? outline = GetGlyphPaintFont(segment, currentOpts, _diagnosticFonts, DiagnosticGlyphCacheCleared);
             if (outline is not OfficeTrueTypeFont) return false;
@@ -52,7 +69,6 @@ internal static partial class PdfWriter {
             double widen = 0D, cursor = 0D;
             double left = double.PositiveInfinity, top = double.PositiveInfinity;
             double right = double.NegativeInfinity, bottom = double.NegativeInfinity;
-            bool inked = false;
             for (int index = 0; index < count; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 int glyphId = glyphs != null ? glyphs[index].GlyphId : GetGlyphPaintId(hex, index * 4);
@@ -83,7 +99,8 @@ internal static partial class PdfWriter {
                 }
                 cursor += advances.Get(index);
             }
-            return !inked || contained(new DiagnosticPaintBounds(left, top, right, bottom));
+            if (inked) inkBounds = new DiagnosticPaintBounds(left, top, right, bottom);
+            return true;
         }
 
         /// <summary>
@@ -123,6 +140,91 @@ internal static partial class PdfWriter {
                 }
                 cursor += advances.Get(index);
             }
+        }
+
+        // Wider than the rounding of adding an origin to remembered offsets by many orders of magnitude, and far
+        // below anything visible, so remembered extents never pass a clip test the exact extents would fail.
+        private const double SegmentInkMargin = 1E-6D;
+        private const int SegmentInkLimit = 8192;
+        private readonly Dictionary<SegmentInkKey, SegmentInk> _segmentInk = new();
+        private PdfCreateOptions? _segmentInkOptions;
+
+        /// <summary>A segment's inked extents relative to its origin and baseline; not inked when it paints no outline.</summary>
+        private readonly struct SegmentInk {
+            internal SegmentInk(bool inked, double left, double top, double right, double bottom) {
+                Inked = inked;
+                Left = left;
+                Top = top;
+                Right = right;
+                Bottom = bottom;
+            }
+
+            internal bool Inked { get; }
+            internal double Left { get; }
+            internal double Top { get; }
+            internal double Right { get; }
+            internal double Bottom { get; }
+        }
+
+        /// <summary>Everything besides the origin that decides a segment's inspected command, glyph outlines and advances.</summary>
+        private readonly struct SegmentInkKey : IEquatable<SegmentInkKey> {
+            private readonly string _text;
+            private readonly PdfStandardFont _font;
+            private readonly PdfNamedFontFace? _namedFont;
+            private readonly OfficeTextFeatureSettings _features;
+            private readonly OfficeTextDirection _direction;
+            private readonly double _metricScale;
+            private readonly bool _preservesPaintedGlyphs;
+            private readonly double _fontSize;
+            private readonly PdfTextBaseline _baseline;
+            private readonly double _horizontalScaling;
+            private readonly double _characterSpacing;
+
+            internal SegmentInkKey(string text, RichSeg segment) {
+                _text = text;
+                _font = segment.Font;
+                _namedFont = segment.NamedFont;
+                _features = segment.FeatureSettings;
+                _direction = segment.TextDirection;
+                _metricScale = segment.FontMetricScale;
+                _preservesPaintedGlyphs = segment.PreservesPaintedGlyphs;
+                _fontSize = segment.FontSize;
+                _baseline = segment.Baseline;
+                _horizontalScaling = segment.HorizontalTextScaling;
+                _characterSpacing = segment.CharacterSpacing;
+            }
+
+            public bool Equals(SegmentInkKey other) =>
+                _font == other._font && _direction == other._direction && _baseline == other._baseline &&
+                _preservesPaintedGlyphs == other._preservesPaintedGlyphs && _fontSize.Equals(other._fontSize) &&
+                _metricScale.Equals(other._metricScale) && _horizontalScaling.Equals(other._horizontalScaling) &&
+                _characterSpacing.Equals(other._characterSpacing) && Nullable.Equals(_namedFont, other._namedFont) &&
+                string.Equals(_text, other._text, StringComparison.Ordinal) && Equals(_features, other._features);
+
+            public override bool Equals(object? obj) => obj is SegmentInkKey other && Equals(other);
+
+            public override int GetHashCode() {
+                unchecked {
+                    int hash = StringComparer.Ordinal.GetHashCode(_text);
+                    hash = hash * 31 + (int)_font;
+                    hash = hash * 31 + _fontSize.GetHashCode();
+                    return hash * 31 + (_namedFont?.GetHashCode() ?? 0);
+                }
+            }
+        }
+
+        private bool TryGetSegmentInk(in SegmentInkKey key, out SegmentInk ink) {
+            // Like the inspected commands, the extents hold while the fonts and shaping settings encode text alike.
+            if (_segmentInkOptions == null || !EncodesTextAlike(_segmentInkOptions, currentOpts)) {
+                _segmentInk.Clear();
+                _segmentInkOptions = currentOpts;
+            }
+            return _segmentInk.TryGetValue(key, out ink);
+        }
+
+        private void RememberSegmentInk(in SegmentInkKey key, SegmentInk ink) {
+            if (_segmentInk.Count >= SegmentInkLimit) _segmentInk.Clear();
+            _segmentInk[key] = ink;
         }
 
         private const int DiagnosticTextCommandLimit = 4096;

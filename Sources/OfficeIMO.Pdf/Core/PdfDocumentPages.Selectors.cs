@@ -30,7 +30,7 @@ public sealed partial class PdfDocumentPages {
     }
 
     /// <summary>Creates a new PDF with pages copied in the order resolved by a document-relative selector.</summary>
-    public PdfDocument Reorder(OfficePageSelector selector) {
+    public PdfPageRewriteResult Reorder(OfficePageSelector selector) {
         return Reorder(ResolveSelector(selector, _document.ReadOptions));
     }
 
@@ -42,7 +42,7 @@ public sealed partial class PdfDocumentPages {
             "Reorder pages",
             PdfPreflightCapability.ManipulatePages,
             PdfMutationOperation.OrganizePages,
-            () => Reorder(ResolveSelector(selector, effectiveOptions), effectiveOptions),
+            () => Reorder(ResolveSelector(selector, effectiveOptions), effectiveOptions).ToDocument(),
             options);
     }
 

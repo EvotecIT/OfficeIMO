@@ -413,6 +413,12 @@ namespace OfficeIMO.Word {
             if (!sourceProperties.IsNone) {
                 OfficeXmlNode clonedProperties = sourceProperties.Clone();
                 clonedProperties.RemoveChildren(W, changeName);
+                if (changeName == "pPrChange") {
+                    // The previous paragraph properties hold no mark formatting or section: rejecting the change keeps the
+                    // paragraph's own, and a copied section would name the source document's headers and footers.
+                    clonedProperties.RemoveChildren(W, "rPr");
+                    clonedProperties.RemoveChildren(W, "sectPr");
+                }
                 foreach (OfficeXmlNode child in clonedProperties.Children().ToList()) {
                     previousProperties.Append(child.Clone());
                 }

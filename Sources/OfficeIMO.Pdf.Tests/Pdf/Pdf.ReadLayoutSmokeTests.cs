@@ -6,6 +6,12 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class PdfReadLayoutSmokeTests {
     [Fact]
+    public void ColumnAwareExtractionStopsWhenCancelled() {
+        var document = PdfReadDocument.Open(PdfDocument.Create().Paragraph(p => p.AddText("Cancelled before layout.")).ToBytes());
+        Assert.ThrowsAny<OperationCanceledException>(() => document.ExtractTextWithColumns(new PdfTextLayoutOptions(), new CancellationToken(true)));
+    }
+
+    [Fact]
     public void PdfReadDocument_ColumnAndStructuredApis_DoNotThrow() {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pdf");
         try {

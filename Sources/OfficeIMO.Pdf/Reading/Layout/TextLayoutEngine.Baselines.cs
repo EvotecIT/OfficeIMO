@@ -25,27 +25,28 @@ internal static partial class TextLayoutEngine {
             var coordinates = new PdfTextBaselineCoordinates(orientation[0].RotationDegrees, useLogicalLayoutBaseline: true);
             IReadOnlyList<PdfTextSpan> ordered = OrderByBaselineThenAlong(orientation, coordinates);
             var groups = new List<BaselineSpanGroup>();
-            var current = new List<PdfTextSpan>();
+            // A baseline is the run of ordered spans from groupStart; each is copied out once it ends, at its size.
+            int groupStart = 0;
             double currentNormal = coordinates.Normal(ordered[0]);
             double currentFont = ordered[0].FontSize;
             for (int index = 0; index < ordered.Count; index++) {
                 cancellationCheck?.Invoke();
                 PdfTextSpan span = ordered[index];
                 double normal = coordinates.Normal(span);
-                if (current.Count == 0) { current.Add(span); currentNormal = normal; continue; }
+                if (index == groupStart) { currentNormal = normal; continue; }
                 double tolerance = Math.Max(0.5D, Math.Min(options.LineMergeMaxPoints,
                     Math.Min(currentFont, span.FontSize) * options.LineMergeToleranceEm));
                 if (Math.Abs(normal - currentNormal) <= tolerance) {
-                    current.Add(span);
-                    currentFont = (currentFont * (current.Count - 1) + span.FontSize) / current.Count;
+                    int count = index - groupStart + 1;
+                    currentFont = (currentFont * (count - 1) + span.FontSize) / count;
                 } else {
-                    groups.Add(new BaselineSpanGroup(currentNormal, current));
-                    current = new List<PdfTextSpan> { span };
+                    groups.Add(new BaselineSpanGroup(currentNormal, CopyRange(ordered, groupStart, index)));
+                    groupStart = index;
                     currentNormal = normal;
                     currentFont = span.FontSize;
                 }
             }
-            if (current.Count > 0) groups.Add(new BaselineSpanGroup(currentNormal, current));
+            groups.Add(new BaselineSpanGroup(currentNormal, CopyRange(ordered, groupStart, ordered.Count)));
             AttachInlineScriptRuns(groups, coordinates, options, consumeWork, cancellationCheck);
             foreach (BaselineSpanGroup group in groups) {
                 cancellationCheck?.Invoke();
@@ -53,6 +54,12 @@ internal static partial class TextLayoutEngine {
             }
         }
         return lines;
+    }
+
+    private static List<PdfTextSpan> CopyRange(IReadOnlyList<PdfTextSpan> spans, int start, int end) {
+        var range = new List<PdfTextSpan>(end - start);
+        for (int index = start; index < end; index++) range.Add(spans[index]);
+        return range;
     }
 
     // Same groups, in the same order, as GroupBy(RotationKey). Pages are almost always one orientation,

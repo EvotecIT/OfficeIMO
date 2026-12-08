@@ -92,7 +92,7 @@ public sealed class PdfIndependentCorpusTests {
             }
 
             try {
-                string text = document.ExtractText(cancellationToken);
+                string text = document.ExtractText(cancellationToken: cancellationToken);
                 foreach (string expected in entry.ExpectedText) {
                     if (text.IndexOf(expected, StringComparison.Ordinal) < 0) {
                         failures.Add(new StageFailure(Stage.ExpectedText, "missing '" + expected + "'"));

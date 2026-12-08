@@ -91,7 +91,7 @@ Convert-OfficeDocument -Path .\contract.docx -OutputPath .\contract.pdf -FailOnL
 
 ## Comments and tracked changes in the PDF
 
-A document with comments exports like Word's own PDF export: each page sits beside a markup pane with a balloon for every comment, connected to the commented text, and change bars mark revised lines. Pick another view with `Markup`: `Inline` keeps revisions in the text without the pane, and `Final` applies the revisions and leaves comments out.
+A document with comments exports like Word's own PDF export: each page sits beside a markup pane with a balloon for each comment on body text, connected to the commented text, and change bars mark revised lines. Comments in headers, footers and notes are left out of the pane, and the export reports them. Pick another view with `Markup`: `Inline` keeps revisions in the text without the pane, and `Final` applies the revisions and leaves comments out.
 
 ### C#
 

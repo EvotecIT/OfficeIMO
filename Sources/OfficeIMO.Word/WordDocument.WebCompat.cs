@@ -7,13 +7,15 @@ namespace OfficeIMO.Word;
 public partial class WordDocument {
     /// <summary>Normalizes table grid widths in the document body, headers, and footers for online viewers.</summary>
     /// <remarks>
-    /// Saving applies the same normalization only to a changed document whose tables were created or edited through
-    /// this instance. A loaded document saved without changes keeps its tables, nested ones included, as stored.
+    /// Saving applies the same normalization, to every eligible table in the document, only when the document changed
+    /// and this instance created, merged or handed out a table for editing (reading <see cref="Tables"/> counts), or a
+    /// table reached through an element view such as a text box was edited. A loaded document saved without changes
+    /// keeps its tables, nested ones included, as stored.
     /// </remarks>
     public void NormalizeTablesForOnline() => NormalizeTablesForOnline(knownTables: null, force: true);
 
     private void NormalizeTablesForOnline(Dictionary<OfficeXmlNode, List<OfficeXmlNode>>? knownTables, bool force = false) {
-        if (!force && !_tableNormalizationRequired) return;
+        if (!force && !TableNormalizationRequired) return;
         try {
             if (WordPackageView.For(this).Main is not { } main) return;
             Normalize(main.Root, main.Root.WChild("body"));
@@ -38,7 +40,27 @@ public partial class WordDocument {
         }
     }
 
-    internal bool TableNormalizationRequired => _tableNormalizationRequired;
+    /// <summary>
+    /// Whether saving normalizes the tables: this instance created, merged or handed out tables for editing, or a table
+    /// reached through an element view, such as a text box, was edited since it was loaded.
+    /// </summary>
+    internal bool TableNormalizationRequired {
+        get {
+            if (!_tableNormalizationRequired && _projectedTables != null &&
+                _projectedTables.Select(ReadRetainedNode).Any(table => table.Tree is { } tree && tree.IsSubtreeChanged(table.Node))) {
+                _tableNormalizationRequired = true;
+            }
+            return _tableNormalizationRequired;
+        }
+    }
+
+    // Tables handed out through read-only views; reading them doesn't require normalization, editing them does. Each is
+    // read through ReadRetainedNode, so an edit to a table that moved with its paragraph to another part still counts.
+    private HashSet<OfficeXmlNode>? _projectedTables;
+
+    internal void RememberProjectedTable(OfficeXmlNode table) {
+        if (!_tableNormalizationRequired && table.Tree != null) (_projectedTables ??= new HashSet<OfficeXmlNode>()).Add(table);
+    }
 
     internal void MarkTableNormalizationRequired() => _tableNormalizationRequired = true;
 
