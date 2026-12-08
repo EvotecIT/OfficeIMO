@@ -53,6 +53,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Body stays stable.");
                 WordTable table = document.PageSetup.Header!.AddTable(1, 2);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Logo";
+                table.Rows[0].Cells[0].Paragraphs[0].Bold = true;
                 table.Rows[0].Cells[1].Paragraphs[0].AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
                 document.Save();
             }
@@ -72,7 +73,10 @@ namespace OfficeIMO.Tests {
                 HeaderPart header = (HeaderPart)main.GetPartById(reference.Id!.Value!);
                 DocumentFormat.OpenXml.Drawing.Blip blip = Assert.Single(header.Header!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
                 Assert.IsAssignableFrom<ImagePart>(header.GetPartById(blip.Embed!.Value!));
-                Assert.Contains("Logo", header.Header.InnerText);
+                Run logo = Assert.Single(header.Header.Descendants<Run>(), run => run.InnerText == "Logo");
+                Assert.NotNull(logo.RunProperties?.Bold);
+                // The picture comes back with its header only, not as a second copy in the body.
+                Assert.Empty(main.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
             }
 
             AssertValidRedline(outputPath);
@@ -365,6 +369,51 @@ namespace OfficeIMO.Tests {
             using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
                 Assert.Equal(new[] { "Header A" }, SectionStoryText<HeaderReference>(accepted, 1, HeaderFooterValues.Default));
                 Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsTheFormattingOfATableInAHeaderAddedForAnInheritedTargetHeader() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                WordTable table = document.PageSetup.Header!.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Header A";
+                table.Rows[0].Cells[0].Paragraphs[0].Bold = true;
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Header B");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                WordTable table = document.PageSetup.Header!.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Header A";
+                table.Rows[0].Cells[0].Paragraphs[0].Bold = true;
+                document.AddSection().AddParagraph("Second section body");
+                document.Save();
+            }
+
+            using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
+                foreach (SectionProperties section in target.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().Skip(1)) {
+                    foreach (HeaderReference reference in section.Elements<HeaderReference>().ToList()) reference.Remove();
+                }
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal(new[] { "Header B" }, SectionStoryText<HeaderReference>(rejected, 1, HeaderFooterValues.Default));
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Run run = Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<Run>(), item => item.InnerText == "Header A");
+                Assert.NotNull(run.RunProperties?.Bold);
             }
 
             AssertValidRedline(outputPath);

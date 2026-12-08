@@ -63,6 +63,8 @@ namespace OfficeIMO.Word {
                 if (deletedSourceIndex >= 0 &&
                     deletedSourceIndex < sourceImages.Count &&
                     !insertedSourceImages.Contains(deletedSourceIndex) &&
+                    // A source header, footer or note the target lacks is written whole, its pictures with it.
+                    RedlineStories.Active?.WritesSourceStory(sourceImages[deletedSourceIndex].PartKey) != true &&
                     InsertDeletedImageRun(sourceImages, sourceImages[deletedSourceIndex], targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors)) {
                     insertedSourceImages.Add(deletedSourceIndex);
                 }
