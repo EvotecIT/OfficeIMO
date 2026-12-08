@@ -2277,12 +2277,19 @@ string xml = document.Parts.ReadXml(settings.Uri);
 
 ### External workbook links
 
-`ExternalLinks` lists the links formulas such as `[1]Prices!B2` use: the target file, the linked sheet names and the
-values Excel cached. `UpdateCachedValues(source)` refreshes the cache from a workbook you load, and `Break()` replaces
-the formulas that use the link with their results and removes the link, its defined names and its part; later links
-are renumbered.
+A formula or defined name that names another workbook, such as `[Prices.xlsx]Sheet1!B2`,
+`SUM('[Prices.xlsx]Q1 Data'!B2:B5)` or `'C:\Data\[Prices.xlsx]Sheet1'!B2`, creates the link Excel stores for it: one
+link per workbook file and folder, numbered in order, with the sheets and cells the formulas read. The file keeps
+Excel's `[1]Sheet1!B2` form, and `GetFormulaText` and `GetAllNamedRanges` show the workbook name and folder again.
+When a save finds a link that no formula, defined name, conditional format, data validation, table or chart uses any
+more, it removes the link and renumbers the later ones, as Excel does.
+
+`ExternalLinks` lists the links: the target file, the linked sheet names and the values Excel cached.
+`UpdateCachedValues(source)` refreshes the cache from a workbook you load, and `Break()` replaces the formulas that use
+the link with their results and removes the link, its defined names and its part; later links are renumbered.
 
 ```csharp
+report["Summary"].Cell(1, 1).Formula("=SUM([Prices.xlsx]Sheet1!B2:B5)");
 using var prices = ExcelDocument.Load("Prices.xlsx");
 foreach (ExcelExternalLink link in report.ExternalLinks) {
     Console.WriteLine($"[{link.Index}] {link.Target}: {link.CachedValues.Count} cached cells");

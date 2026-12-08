@@ -47,7 +47,7 @@ namespace OfficeIMO.Excel {
 
         private byte[] PrepareSaveCopyBytes(string filePath, ExcelFileFormat format, ExcelSaveOptions? options) {
             if (SavesStrict(options, filePath, format)) {
-                EnsureWritableForSave();
+                BeginSave();
                 ExcelDocumentType strictOriginalType = ReadOpenDocumentType();
                 try {
                     AlignSpreadsheetDocumentTypeWithFilePath(filePath);
@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
                 return ToBytes(format, options);
             }
 
-            EnsureWritableForSave();
+            BeginSave();
             ExcelSaveOptions? copyOptions = options?.Clone();
             if (copyOptions != null) {
                 copyOptions.Format = format;

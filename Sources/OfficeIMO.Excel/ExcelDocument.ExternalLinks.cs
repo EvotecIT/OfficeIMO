@@ -146,66 +146,73 @@ namespace OfficeIMO.Excel {
         }
 
         internal void BreakExternalLink(ExcelExternalLink link) {
-            const int ns = OfficeXmlNamespaces.SpreadsheetML;
             Locking.ExecuteWrite(EnsureLock(), () => {
                 OpenDeferredPackage("External link break");
                 (int index, ExcelPartRef part) = FindExternalLink(link);
-                int count = ExternalLinkParts().Count;
-                var renumber = new Dictionary<int, int>();
-                for (int later = index + 1; later <= count; later++) renumber[later] = later - 1;
-
-                IReadOnlyList<ExcelSheet> sheets = GetSheetsForLockedOperation();
-                foreach (ExcelSheet sheet in sheets) {
-                    if (LayoutFormulasReferenceExternalLink(sheet, index)) {
-                        throw new InvalidOperationException("A conditional format, data validation, table or chart formula on sheet '"
-                            + sheet.Name + "' uses external link [" + index.ToString(CultureInfo.InvariantCulture)
-                            + "]. Remove that formula before breaking the link.");
-                    }
-                }
-
-                bool convertedFormulas = false;
-                foreach (ExcelSheet sheet in sheets) {
-                    convertedFormulas |= sheet.ConvertExternalLinkFormulasToValues(index, renumber);
-                    if (renumber.Count > 0) RenumberLayoutExternalReferences(sheet, renumber);
-                }
-
-                using (BeginDefinedNameEdit()) {
-                    ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
-                    OfficeXmlNode workbook = workbookPart.Root;
-                    OfficeXmlNode names = workbook.Child(ns, "definedNames");
-                    bool namesChanged = false;
-                    foreach (OfficeXmlNode name in names.Children(ns, "definedName").ToList()) {
-                        string text = name.InnerText;
-                        if (FormulaReferencesExternalLink(text, index)) {
-                            name.Remove();
-                            namesChanged = true;
-                        } else if (renumber.Count > 0) {
-                            string rewritten = RewriteExternalWorkbookReferenceIndexes(text, renumber);
-                            if (!string.Equals(rewritten, text, StringComparison.Ordinal)) {
-                                name.SetInnerText(rewritten);
-                                namesChanged = true;
-                            }
-                        }
-                    }
-                    if (names.Exists && names.Child(ns, "definedName").IsNone) names.Remove();
-
-                    OfficeXmlNode references = workbook.Child(ns, "externalReferences");
-                    references.Children(ns, "externalReference").ToList()[index - 1].Remove();
-                    if (references.Child(ns, "externalReference").IsNone) references.Remove();
-                    workbookPart.DeletePart(part);
-
-                    if (convertedFormulas) {
-                        foreach ((string _, ExcelPartRef related) in workbookPart.Parts
-                            .Where(item => item.Part.RelationshipType == CalculationChainRelationshipType).ToArray()) {
-                            workbookPart.DeletePart(related);
-                        }
-                    }
-                    if (namesChanged) InvalidateDefinedNameInputs();
-                    MarkPackageDirty();
-                    SaveWorkbookScopedChange(true);
-                }
-                MarkMetadataPartChanged();
+                RemoveExternalLink(index, part, ExternalLinkParts().Count);
             });
+        }
+
+        /// <summary>
+        /// Removes link <paramref name="index"/> of <paramref name="count"/>: formulas that use it become their cached
+        /// results, defined names that use it are removed, and later links are renumbered.
+        /// </summary>
+        private void RemoveExternalLink(int index, ExcelPartRef part, int count) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            var renumber = new Dictionary<int, int>();
+            for (int later = index + 1; later <= count; later++) renumber[later] = later - 1;
+
+            IReadOnlyList<ExcelSheet> sheets = GetSheetsForLockedOperation();
+            foreach (ExcelSheet sheet in sheets) {
+                if (LayoutFormulasReferenceExternalLink(sheet, index)) {
+                    throw new InvalidOperationException("A conditional format, data validation, table or chart formula on sheet '"
+                        + sheet.Name + "' uses external link [" + index.ToString(CultureInfo.InvariantCulture)
+                        + "]. Remove that formula before breaking the link.");
+                }
+            }
+
+            bool convertedFormulas = false;
+            foreach (ExcelSheet sheet in sheets) {
+                convertedFormulas |= sheet.ConvertExternalLinkFormulasToValues(index, renumber);
+                if (renumber.Count > 0) RenumberLayoutExternalReferences(sheet, renumber);
+            }
+
+            using (BeginDefinedNameEdit()) {
+                ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
+                OfficeXmlNode workbook = workbookPart.Root;
+                OfficeXmlNode names = workbook.Child(ns, "definedNames");
+                bool namesChanged = false;
+                foreach (OfficeXmlNode name in names.Children(ns, "definedName").ToList()) {
+                    string text = name.InnerText;
+                    if (FormulaReferencesExternalLink(text, index)) {
+                        name.Remove();
+                        namesChanged = true;
+                    } else if (renumber.Count > 0) {
+                        string rewritten = RewriteExternalWorkbookReferenceIndexes(text, renumber);
+                        if (!string.Equals(rewritten, text, StringComparison.Ordinal)) {
+                            name.SetInnerText(rewritten);
+                            namesChanged = true;
+                        }
+                    }
+                }
+                if (names.Exists && names.Child(ns, "definedName").IsNone) names.Remove();
+
+                OfficeXmlNode references = workbook.Child(ns, "externalReferences");
+                references.Children(ns, "externalReference").ToList()[index - 1].Remove();
+                if (references.Child(ns, "externalReference").IsNone) references.Remove();
+                workbookPart.DeletePart(part);
+
+                if (convertedFormulas) {
+                    foreach ((string _, ExcelPartRef related) in workbookPart.Parts
+                        .Where(item => item.Part.RelationshipType == CalculationChainRelationshipType).ToArray()) {
+                        workbookPart.DeletePart(related);
+                    }
+                }
+                if (namesChanged) InvalidateDefinedNameInputs();
+                MarkPackageDirty();
+                SaveWorkbookScopedChange(true);
+            }
+            MarkMetadataPartChanged();
         }
 
         private static bool LayoutFormulasReferenceExternalLink(ExcelSheet sheet, int index) {

@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void SaveStrictToFile(string? filePath, ExcelSaveOptions options) {
-            EnsureWritableForSave();
+            BeginSave();
             string path = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This workbook is not associated with a file path. Provide a file path or call Save(Stream).");
             EnsureDestinationFileWritable(path);

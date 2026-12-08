@@ -25,6 +25,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     document.AddSheet("Sheet1");
                 }
 
+                // Links come first, so formulas that name a linked workbook use its link.
+                ProjectExternalReferences(workbook, document, cancellationToken);
                 // AddSheet can change an invalid source name, so charts find their worksheet through this map.
                 var projectedSheets = new Dictionary<LegacyXlsWorksheet, ExcelSheet>();
                 foreach (LegacyXlsSheetProjectionEntry sheetEntry in EnumerateSheetsInWorkbookOrder(workbook, cancellationToken)) {
@@ -57,6 +59,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                 ProjectWorkbookRevisionProtection(workbook, document);
                 cancellationToken.ThrowIfCancellationRequested();
+                // Imported formulas keep the links the source declared, used or not.
+                document.KeepUnusedExternalLinks();
                 return document;
             } catch {
                 document.Dispose();
@@ -72,8 +76,6 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             ProjectDefinedNames(workbook, document, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             ProjectAutoFilters(workbook, document, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            ProjectExternalReferences(workbook, document, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             ProjectExternalQueryConnections(workbook, document, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();

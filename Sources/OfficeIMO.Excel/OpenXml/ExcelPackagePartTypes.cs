@@ -77,7 +77,7 @@ namespace OfficeIMO.Excel.OpenXml {
             new(ExcelPartKind.ThreadedComments, "../threadedcomments", "threadedcomment", false, ".xml", "application/vnd.ms-excel.threadedcomments+xml", "http://schemas.microsoft.com/office/2017/10/relationships/threadedComment"),
             new(ExcelPartKind.WorkbookPeople, "persons", "person", false, ".xml", "application/vnd.ms-excel.person+xml", "http://schemas.microsoft.com/office/2017/10/relationships/person"),
             new(ExcelPartKind.VmlDrawing, "../drawings", "vmldrawing", false, ".vml", "application/vnd.openxmlformats-officedocument.vmlDrawing", Officedocument + "vmlDrawing"),
-            new(ExcelPartKind.ExternalWorkbook, "externalReferences", "externalReference", true, ".xml", SpreadsheetMl + "externalLink+xml", Officedocument + "externalLink"),
+            new(ExcelPartKind.ExternalWorkbook, "externalLinks", "externalLink", true, ".xml", SpreadsheetMl + "externalLink+xml", Officedocument + "externalLink"),
             new(ExcelPartKind.Connections, ".", "connections", false, ".xml", SpreadsheetMl + "connections+xml", Officedocument + "connections"),
             new(ExcelPartKind.CustomXml, "../customXml", "item", false, ".xml", "application/xml", Officedocument + "customXml"),
             new(ExcelPartKind.CustomXmlMappings, ".", "xmlMaps", false, ".xml", "application/xml", Officedocument + "xmlMaps"),
