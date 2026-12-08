@@ -89,6 +89,7 @@ namespace OfficeIMO.Word {
             if (!OfficeOpenXmlChartExWriter.IsChartExKind(kind))
                 throw new NotSupportedException("A ChartEx chart can only take data for another ChartEx chart type.");
             ValidateChartExData(kind, data);
+            string? title = ChartExTitle(part);
             byte[] workbook = OfficeOpenXmlChartWriter.BuildWorkbook(data, kind);
             string? workbookId = part.Relationships.Where(relationship =>
                 relationship.Type == OfficeOpcRelationshipTypes.Package).Select(relationship => relationship.Id).FirstOrDefault();
@@ -101,7 +102,7 @@ namespace OfficeIMO.Word {
                 package.CreateBinaryPart(workbookName, OfficeOpenXmlChartWriter.SharedWorkbookContentType, workbook);
                 workbookId = package.AddRelationship(part.PartName, OfficeOpcRelationshipTypes.Package, workbookName);
             }
-            part.ReplaceContent(ChartExMarkup(_document, kind, data, ChartExTitle(part), workbookId));
+            part.ReplaceContent(ChartExMarkup(_document, kind, data, title, workbookId));
             _document._ownedModel?.MarkChanged();
             return true;
         }
@@ -114,7 +115,9 @@ namespace OfficeIMO.Word {
             OfficeXmlNode data = text.Child(OfficeOpenXmlChartExWriter.Namespace, "txData");
             if (data.Exists) {
                 OfficeXmlNode value = data.Child(OfficeOpenXmlChartExWriter.Namespace, "v");
-                return value.Exists ? value.InnerText : null;
+                if (value.IsNone)
+                    throw new NotSupportedException("Replacing a chart workbook requires a cached value for a formula-linked title; the existing chart and workbook are preserved.");
+                return value.InnerText;
             }
             OfficeXmlNode rich = text.Child(OfficeOpenXmlChartExWriter.Namespace, "rich");
             if (rich.IsNone) return null;

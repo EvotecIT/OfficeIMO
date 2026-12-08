@@ -186,6 +186,44 @@ public sealed class WordChartFamilyTests {
     }
 
     [Fact]
+    public void ChartExChart_RejectsNewDataWhenAFormulaTitleHasNoCachedText() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Funnel, Data(new[] { "Sales" }, 0), new WordChartOptions { Title = "Sales" });
+        byte[] created = document.ToBytes();
+        var stream = new MemoryStream();
+        stream.Write(created, 0, created.Length);
+        string linked;
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            ExtendedChartPart part = package.MainDocumentPart!.ExtendedChartParts.Single();
+            string xml;
+            using (var reader = new StreamReader(part.GetStream())) xml = reader.ReadToEnd();
+            linked = xml.Replace("<cx:v>Sales</cx:v></cx:txData></cx:tx></cx:title>", "<cx:f>Sheet1!$B$1</cx:f></cx:txData></cx:tx></cx:title>");
+            Assert.NotEqual(xml, linked);
+            using var writer = new StreamWriter(part.GetStream(FileMode.Create));
+            writer.Write(linked);
+        }
+        stream.Position = 0;
+
+        using WordDocument loaded = WordDocument.Load(stream);
+        byte[] before = loaded.ToBytes();
+        Assert.Throws<NotSupportedException>(() => loaded.Charts.Single().Data(OfficeChartType.Funnel, Data(new[] { "Sales" }, 20)));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(loaded);
+        using var original = WordprocessingDocument.Open(new MemoryStream(before), false);
+        ExtendedChartPart chart = saved.MainDocumentPart!.ExtendedChartParts.Single();
+        ExtendedChartPart originalChart = original.MainDocumentPart!.ExtendedChartParts.Single();
+        Assert.Equal(originalChart.ChartSpace!.OuterXml, chart.ChartSpace!.OuterXml);
+        Assert.Equal(PartBytes(originalChart.EmbeddedPackagePart!), PartBytes(chart.EmbeddedPackagePart!));
+    }
+
+    private static byte[] PartBytes(OpenXmlPart part) {
+        using Stream source = part.GetStream();
+        using var copy = new MemoryStream();
+        source.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    [Fact]
     public void ChartExChart_RejectsCombinationsBeforeChangingTheDocument() {
         using WordDocument document = WordDocument.Create();
         var data = new OfficeChartData(Categories, new[] {
