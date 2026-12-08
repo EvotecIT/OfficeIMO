@@ -176,20 +176,30 @@ function Invoke-DocxTest([string] $Mode, [object[]] $Items) {
     $columns = $env:COLUMNS
     $env:COLUMNS = '10000'
     try {
-        $renderOutput = @(& uv run bench render $docx $render --backend $Renderer --jobs $Jobs 2>&1 | ForEach-Object { "$_" })
+        if ($usesWord) {
+            # Word's references show every revision in line. The revisions view belongs to Word, not to the document,
+            # and another client of the same Word can leave it on balloons, which adds a markup pane to every page.
+            # The benchmark's Word export sets each document to in line revisions right before saving it as PDF.
+            $renderOutput = @(& uv run scripts/word_pdf.py --src $docx --out (Join-Path $render 'pdf') --revisions-view inline --no-check-preset --quiet --timeout $TimeoutSeconds 2>&1 | ForEach-Object { "$_" })
+        } else {
+            $renderOutput = @(& uv run bench render $docx $render --backend $Renderer --jobs $Jobs 2>&1 | ForEach-Object { "$_" })
+        }
         $renderExit = $LASTEXITCODE
     } finally {
         $env:COLUMNS = $columns
         Pop-Location
     }
     $renderOutput | Write-Host
+    # word_pdf.py exits 2 only for setup and option errors, before any document; a document that failed on its own
+    # exits 1 and still scores 0. The harness reports such a setup failure as every document failing, each naming that
+    # exit, and exits 1 for a renderer it cannot start, without its summary line.
+    if ($usesWord -and $renderExit -eq 2) {
+        throw "Word failed its setup before rendering (exit code 2); check that it runs before scoring."
+    }
     $summary = @($renderOutput | Where-Object { $_ -match '^rendered (\d+) ok, (\d+) failed' }) | Select-Object -Last 1
-    if ($renderExit -ne 0 -and -not $summary) {
+    if (-not $usesWord -and $renderExit -ne 0 -and -not $summary) {
         throw "The renderer could not run (exit code $renderExit)."
     }
-    # The harness also reports a Word batch that failed its own setup (Word not responding, for one) as every document
-    # failing. word_pdf.py exits 2 only for setup and option errors, before any document, and each document's failure
-    # then names that exit; a document that failed on its own exits 1 and still scores 0.
     $setupFailure = @($renderOutput | Where-Object { $_ -match '^\s*FAIL .*: no PDF from word_pdf\.py \(exit 2\)\s*$' })
     if ($setupFailure.Count -gt 0) {
         throw "The $Renderer renderer failed its setup before rendering ($($setupFailure.Count) documents); check that it runs before scoring."
