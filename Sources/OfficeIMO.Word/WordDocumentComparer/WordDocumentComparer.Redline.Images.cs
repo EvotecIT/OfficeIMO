@@ -551,6 +551,12 @@ namespace OfficeIMO.Word {
                     nextId++;
                 } while (usedIds.Contains(candidate));
 
+                // An embedded object names its placeholder shape by id, so it follows the new one.
+                if (shape.Attribute("id") is { Length: > 0 } oldId) {
+                    foreach (OfficeXmlNode ole in DescendantsOf(clonedRun, OfficeXmlNamespaces.VmlOffice, "OLEObject")) {
+                        if (ole.Attribute("ShapeID") == oldId) ole.SetAttribute("ShapeID", candidate);
+                    }
+                }
                 shape.SetAttribute("id", candidate);
                 usedIds.Add(candidate);
             }

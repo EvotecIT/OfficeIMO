@@ -122,6 +122,12 @@ namespace OfficeIMO.Word {
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
             FinishCarryingComments(target);
             RemoveUnpairedCarriedBookmarks(target.Main, TargetForSourceParagraph);
+            // Note paragraphs aren't paired here, so a note's carried bookmark keeps only what was carried whole.
+            if (target.Main != null) {
+                foreach (string type in new[] { WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType }) {
+                    RemoveUnpairedCarriedBookmarks(target.Main.FirstPart(type), static _ => default);
+                }
+            }
             FinishCarryingNumbering(target);
 
             document.Save(outputPath,
@@ -557,6 +563,12 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> objectRuns = cell.Descendants(W, "r")
                 .Where(static run => run.Child(W, "drawing").Exists || run.Child(W, "pict").Exists || run.Child(W, "object").Exists)
                 .Select(static run => CloneObjectRun(run)).ToList();
+            // The target's own comment and bookmark markers stay with the cell: starts at the start of its text, ends after
+            // it. A deleted cell is a source copy, whose markers name the source's comments and bookmarks.
+            List<OfficeXmlNode> markers = targetText == null ? new List<OfficeXmlNode>() : cell.DescendantElements(excludeUnknownContent: false)
+                .Where(static element => element.NamespaceId == W && element.LocalName is "commentRangeStart" or "commentRangeEnd" or "bookmarkStart" or "bookmarkEnd" ||
+                                         IsCommentReferenceRun(element))
+                .Select(static element => element.Clone(preserveMarkup: true)).ToList();
             RemoveAllChildren(cell);
             if (!properties.IsNone) {
                 cell.Append(properties);
@@ -576,6 +588,15 @@ namespace OfficeIMO.Word {
                 cell.Append(objectParagraph);
             }
             EnsureCellHasParagraph(cell);
+            List<OfficeXmlNode> paragraphs = cell.Children(W, "p").ToList();
+            foreach (OfficeXmlNode marker in markers) {
+                if (marker.LocalName is "commentRangeStart" or "bookmarkStart") {
+                    OfficeXmlNode first = paragraphs[0];
+                    first.InsertBefore(marker, first.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr")));
+                } else {
+                    paragraphs[paragraphs.Count - 1].Append(marker);
+                }
+            }
             RemoveEmptyWordColorAttributes(cell);
         }
 

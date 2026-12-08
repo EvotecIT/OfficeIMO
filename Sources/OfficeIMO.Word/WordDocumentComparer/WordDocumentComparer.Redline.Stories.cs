@@ -721,7 +721,7 @@ namespace OfficeIMO.Word {
             }
 
             /// <summary>Whether the caller compares and tracks images, so pictures a story pass copies get revisions.</summary>
-            private static bool TracksImages(WordComparisonOptions options) =>
+            internal static bool TracksImages(WordComparisonOptions options) =>
                 options.CompareImages && options.TrackFeatureFindings && IncludesScope(options, WordComparisonScope.Image);
 
             /// <summary>Whether the caller's scope filters keep findings of <paramref name="scope"/>.</summary>

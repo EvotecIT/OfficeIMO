@@ -148,7 +148,8 @@ namespace OfficeIMO.Word {
         private static OfficeXmlNode CreateDeletedParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph, string deletedText, WordComparisonOptions options) {
             OfficeXmlNode paragraph = context.CreateElement(W, "p");
             // The word diff leaves pictures out; a whole deleted paragraph keeps them, as Word's compare does.
-            bool hasPictures = HasPictures(sourceParagraph);
+            // Only when the caller tracks images: otherwise deleted pictures are left out, as the image pass would leave them.
+            bool hasPictures = RedlineStories.TracksImages(options) && HasPictures(sourceParagraph);
             if (sourceParagraph.IsNone || hasPictures || !TryRewriteParagraphWithWordDiff(sourceParagraph, paragraph, options)) {
                 List<OfficeXmlNode> content = sourceParagraph.IsNone
                     ? new List<OfficeXmlNode>()
@@ -211,6 +212,9 @@ namespace OfficeIMO.Word {
                 if (previous.Is(W, "p")) {
                     OfficeXmlNode mark = previous.Child(W, "pPr").Child(W, "rPr");
                     if (HasParagraphMarkRevision(mark)) continue;
+                    // A mark that ends a section stays: resolving the revision there would remove a section break
+                    // neither document removed.
+                    if (previous.Child(W, "pPr").Child(W, "sectPr").Exists) break;
                     return previous;
                 }
                 if (!IsParagraphNeighbor(previous)) break;

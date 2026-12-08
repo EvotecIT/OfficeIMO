@@ -20,7 +20,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode targetComments = target.Main.FirstPart(WordPackageView.CommentsRelationshipType)?.RootNamed(W, "comments") ?? default;
             CarriedCommentState.Remove(tree);
             CarriedCommentState.Add(tree, new CarriedComments(sourceComments, targetComments, () => WordComment.GetCommentRoot(document, extended: false, create: true),
-                WordPackageView.OwnedPartContaining(sourceComments)));
+                WordPackageView.OwnedPartContaining(sourceComments), document));
         }
 
         private static CarriedComments? CommentStateFor(WordPartView? targetPart) =>
@@ -96,29 +96,69 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            // Cell paragraphs aren't in the paragraph lists. Pair them by text, the n-th cell paragraph of a text in the
-            // source with the n-th of that text in the target.
-            List<OfficeXmlNode> sourceCells = CellParagraphs(source.Main);
-            if (!sourceCells.Any(HasCommentMarkers)) return;
-            var targetCells = new Dictionary<string, Queue<OfficeXmlNode>>(StringComparer.Ordinal);
-            foreach (OfficeXmlNode paragraph in CellParagraphs(target.Main)) {
-                string text = paragraph.InnerText;
-                if (!targetCells.TryGetValue(text, out Queue<OfficeXmlNode>? queue)) targetCells[text] = queue = new Queue<OfficeXmlNode>();
-                queue.Enqueue(paragraph);
+            // Cell paragraphs aren't in the paragraph lists. Pair them through their rows: a row with the same text first,
+            // the n-th of that text in the source with the n-th in the target; then a row left over with the row left
+            // over at the same place in the same table. Cells pair by position, and a paragraph only with one of the same
+            // text. A row the target removed has no partner, so its comments aren't put on another row.
+            List<(int Table, int Row, OfficeXmlNode Node)> sourceRows = TableRows(source.Main);
+            if (!sourceRows.Any(row => row.Node.DescendantElements(excludeUnknownContent: false).Any(element => element.Is(W, "p") && HasCommentMarkers(element)))) return;
+            List<(int Table, int Row, OfficeXmlNode Node)> targetRows = TableRows(target.Main);
+            var byText = new Dictionary<string, Queue<OfficeXmlNode>>(StringComparer.Ordinal);
+            foreach ((int _, int _, OfficeXmlNode row) in targetRows) {
+                string text = RowText(row);
+                if (!byText.TryGetValue(text, out Queue<OfficeXmlNode>? queue)) byText[text] = queue = new Queue<OfficeXmlNode>();
+                queue.Enqueue(row);
             }
-            foreach (OfficeXmlNode paragraph in sourceCells) {
-                if (!targetCells.TryGetValue(paragraph.InnerText, out Queue<OfficeXmlNode>? queue) || queue.Count == 0) continue;
-                OfficeXmlNode targetParagraph = queue.Dequeue();
-                if (HasCommentMarkers(paragraph)) CarryParagraphComments(paragraph, targetParagraph);
+            var pairs = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+            var taken = new HashSet<OfficeXmlNode>();
+            foreach ((int _, int _, OfficeXmlNode row) in sourceRows) {
+                if (byText.TryGetValue(RowText(row), out Queue<OfficeXmlNode>? queue) && queue.Count > 0) {
+                    OfficeXmlNode match = queue.Dequeue();
+                    pairs[row] = match;
+                    taken.Add(match);
+                }
+            }
+            var byPlace = targetRows.GroupBy(row => (row.Table, row.Row)).ToDictionary(group => group.Key, group => group.First().Node);
+            foreach ((int table, int index, OfficeXmlNode row) in sourceRows) {
+                if (pairs.ContainsKey(row) || !byPlace.TryGetValue((table, index), out OfficeXmlNode match) || taken.Contains(match)) continue;
+                pairs[row] = match;
+                taken.Add(match);
+            }
+
+            foreach (KeyValuePair<OfficeXmlNode, OfficeXmlNode> pair in pairs) {
+                List<OfficeXmlNode> sourceCells = pair.Key.Children(W, "tc").ToList();
+                List<OfficeXmlNode> targetCells = pair.Value.Children(W, "tc").ToList();
+                for (int cell = 0; cell < sourceCells.Count && cell < targetCells.Count; cell++) {
+                    List<OfficeXmlNode> sourceParagraphsOfCell = sourceCells[cell].Children(W, "p").ToList();
+                    List<OfficeXmlNode> targetParagraphsOfCell = targetCells[cell].Children(W, "p").ToList();
+                    for (int index = 0; index < sourceParagraphsOfCell.Count && index < targetParagraphsOfCell.Count; index++) {
+                        OfficeXmlNode paragraph = sourceParagraphsOfCell[index];
+                        if (HasCommentMarkers(paragraph) && string.Equals(paragraph.InnerText, targetParagraphsOfCell[index].InnerText, StringComparison.Ordinal)) {
+                            CarryParagraphComments(paragraph, targetParagraphsOfCell[index]);
+                        }
+                    }
+                }
             }
         }
 
+        /// <summary>The rows of the part's tables, with the table's place among them and the row's place in its table.</summary>
+        private static List<(int Table, int Row, OfficeXmlNode Node)> TableRows(WordPartView? part) {
+            var rows = new List<(int, int, OfficeXmlNode)>();
+            if (part == null || part.Root.IsNone) return rows;
+            int table = 0;
+            foreach (OfficeXmlNode element in part.Root.DescendantElements(excludeUnknownContent: false).Where(element => element.Is(W, "tbl")).ToList()) {
+                int row = 0;
+                foreach (OfficeXmlNode node in element.Children(W, "tr").ToList()) rows.Add((table, row++, node));
+                table++;
+            }
+            return rows;
+        }
+
+        private static string RowText(OfficeXmlNode row) =>
+            string.Join("\u001e", row.Children(W, "tc").ToList().Select(static cell => cell.InnerText));
+
         private static bool HasCommentMarkers(OfficeXmlNode paragraph) =>
             paragraph.Children().ToList().Any(child => IsCommentMarker(child) || IsCommentReferenceRun(child));
-
-        private static List<OfficeXmlNode> CellParagraphs(WordPartView? part) =>
-            part == null || part.Root.IsNone ? new List<OfficeXmlNode>()
-                : part.Root.DescendantElements(excludeUnknownContent: false).Where(element => element.Is(W, "p") && element.Parent.Is(W, "tc")).ToList();
 
         /// <summary>
         /// Drops what can't stand of the carried comments once every story is written: a carried comment no reference
@@ -140,14 +180,16 @@ namespace OfficeIMO.Word {
             private readonly Dictionary<string, int> _targetSignatures = new(StringComparer.Ordinal);
             private readonly Func<OfficeXmlNode> _targetRoot;
             private readonly WordPartView? _sourcePart;
+            private readonly WordDocument _document;
             private readonly Dictionary<string, string?> _ids = new(StringComparer.Ordinal);
             private readonly Dictionary<string, OfficeXmlNode> _copies = new(StringComparer.Ordinal);
             private readonly HashSet<string> _placed = new(StringComparer.Ordinal);
             private int _nextId;
 
-            internal CarriedComments(OfficeXmlNode sourceComments, OfficeXmlNode targetComments, Func<OfficeXmlNode> targetRoot, WordPartView? sourcePart) {
+            internal CarriedComments(OfficeXmlNode sourceComments, OfficeXmlNode targetComments, Func<OfficeXmlNode> targetRoot, WordPartView? sourcePart, WordDocument document) {
                 _targetRoot = targetRoot;
                 _sourcePart = sourcePart;
+                _document = document;
                 foreach (OfficeXmlNode comment in sourceComments.Children(W, "comment")) {
                     if (comment.Attribute(W, "id") is { } id && !_sourceComments.ContainsKey(id)) _sourceComments.Add(id, comment);
                 }
@@ -188,6 +230,9 @@ namespace OfficeIMO.Word {
                                 }
                             }
                         }
+                        // Drawings in the comment get ids the target doesn't use.
+                        WordDrawingIdAllocator.Reassign(_document, copy);
+                        if (targetPart != null) RefreshClonedVmlIds(targetPart.Package, copy);
                         _copies.Add(id, copy);
                     }
                 }

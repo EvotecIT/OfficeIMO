@@ -237,6 +237,89 @@ namespace OfficeIMO.Tests {
             rejected.RejectRevisions();
             Assert.Contains(rejected.Paragraphs, paragraph => paragraph.Text.StartsWith("Logo:", StringComparison.Ordinal));
             Assert.Single(WordPartXml.Body(rejected).Descendants<A.Blip>());
+
+            // A caller that doesn't compare images gets no picture in the deleted paragraph.
+            string withoutImages = Path.Combine(_directoryWithFiles, "compare_redline_deleted_picture_no_images.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, withoutImages, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests", CompareImages = false });
+            using WordDocument filtered = WordDocument.Load(withoutImages, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Assert.Empty(WordPartXml.Body(filtered).Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsSectionBreakBeforeDeletedLastParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_last_paragraph_section_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Heading");
+                document.AddSection();
+                document.AddParagraph("Tail");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_last_paragraph_section_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Heading");
+                document.AddSection();
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_last_paragraph_section_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The removed last paragraph can't take its own mark; the mark before it ends a section both documents keep,
+            // so accepting gives the target's two sections.
+            using WordDocument accepted = WordDocument.Load(outputPath);
+            accepted.AcceptRevisions();
+            Assert.Equal(2, accepted.Sections.Count);
+            Assert.DoesNotContain(accepted.Paragraphs, paragraph => paragraph.Text.Contains("Tail", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsCellCommentsWithTheirRows() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_cell_comments_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordTable products = document.AddTable(2, 2);
+                products.Rows[0].Cells[0].Paragraphs[0].Text = "Product A";
+                products.Rows[0].Cells[1].Paragraphs[0].Text = "100";
+                products.Rows[0].Cells[1].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Price of A.");
+                products.Rows[1].Cells[0].Paragraphs[0].Text = "Product B";
+                products.Rows[1].Cells[1].Paragraphs[0].Text = "100";
+                document.AddParagraph("Between");
+                WordTable amounts = document.AddTable(1, 1);
+                amounts.Rows[0].Cells[0].Paragraphs[0].Text = "Anchor";
+                amounts.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Anchor note.");
+                amounts.Rows[0].Cells[0].AddParagraph("Amount 100");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_cell_comments_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                WordTable products = document.AddTable(1, 2);
+                products.Rows[0].Cells[0].Paragraphs[0].Text = "Product B";
+                products.Rows[0].Cells[1].Paragraphs[0].Text = "100";
+                document.AddParagraph("Between");
+                WordTable amounts = document.AddTable(1, 1);
+                amounts.Rows[0].Cells[0].Paragraphs[0].Text = "Anchor";
+                amounts.Rows[0].Cells[0].AddParagraph("Amount 101");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_cell_comments_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Body body = WordPartXml.Body(redline);
+            List<WordComment> comments = WordComment.GetAllComments(redline).ToList();
+            // The removed row's comment isn't put on the row that is left.
+            TableRow productB = body.Descendants<TableRow>().First(row => row.InnerText.Contains("Product B", StringComparison.Ordinal));
+            Assert.DoesNotContain(productB.Descendants<CommentReference>(), reference =>
+                comments.Any(comment => comment.Text == "Price of A." && comment.Id == reference.Id?.Value));
+            // A comment in a cell whose text changed stays with that cell.
+            WordComment anchor = Assert.Single(comments, comment => comment.Text == "Anchor note.");
+            TableCell anchorCell = body.Descendants<TableCell>().First(cell => cell.InnerText.Contains("Anchor", StringComparison.Ordinal));
+            Assert.Contains(anchorCell.Descendants<CommentReference>(), reference => reference.Id?.Value == anchor.Id);
+
+            var errors = redline.ValidateDocument();
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
