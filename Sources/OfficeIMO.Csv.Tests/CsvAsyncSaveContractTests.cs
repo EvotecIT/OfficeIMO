@@ -10,8 +10,8 @@ public class CsvAsyncSaveContractTests
     [InlineData(CsvCompressionType.None)]
     [InlineData(CsvCompressionType.GZip)]
     [InlineData(CsvCompressionType.Deflate)]
-#if NET6_0_OR_GREATER
     [InlineData(CsvCompressionType.Brotli)]
+#if NET6_0_OR_GREATER
     [InlineData(CsvCompressionType.ZLib)]
 #endif
     public async Task SaveAsync_Replaces_Seekable_Stream_And_Rewinds(CsvCompressionType compression)
@@ -55,6 +55,7 @@ public class CsvAsyncSaveContractTests
     [InlineData(CsvCompressionType.None)]
     [InlineData(CsvCompressionType.GZip)]
     [InlineData(CsvCompressionType.Deflate)]
+    [InlineData(CsvCompressionType.Brotli)]
     public async Task SaveAsync_Uses_Async_Output_And_Leaves_Caller_Stream_Open(CsvCompressionType compression)
     {
         var document = CsvDocument.Parse("Name,Notes\nAlpha,\"line1\nline2\"\nBeta,\"a,b\"\n");
@@ -88,6 +89,93 @@ public class CsvAsyncSaveContractTests
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.SaveAsync(output, cancellationToken: cancellation.Token));
             Assert.True(output.CanWrite);
             Assert.True(output.Length > 0);
+    }
+
+    [Fact]
+    public async Task BrotliDecoderReadsShortAsyncOnlySourceThroughCsvBounds()
+    {
+        const string text = "Name,Value\nŁódź,7\n";
+        byte[] bytes = CsvDocument.Parse(text).ToBytes(new CsvSaveOptions
+        {
+            CompressionType = CsvCompressionType.Brotli, NewLine = "\n"
+        });
+        using var input = new AsyncOnlyInput(bytes);
+        using (var decoded = CsvFile.OpenReadStream(input, new CsvParsingSettings
+        {
+            CompressionType = CsvCompressionType.Brotli
+        }, leaveOpen: true))
+        using (var reader = new StreamReader(decoded))
+        {
+            Assert.Equal(text, await reader.ReadToEndAsync());
+        }
+        Assert.True(input.CanRead);
+    }
+
+    [Fact]
+    public async Task BrotliDecoderCancelsPendingSourceRefill()
+    {
+        using var cancellation = new CancellationTokenSource();
+        using var input = new AsyncOnlyInput(Array.Empty<byte>(), block: true);
+        using var decoded = CsvFile.OpenReadStream(input, new CsvParsingSettings
+        {
+            CompressionType = CsvCompressionType.Brotli, CancellationToken = cancellation.Token
+        }, leaveOpen: true);
+#if NET8_0_OR_GREATER
+        CancellationToken readToken = cancellation.Token;
+#else
+        // Legacy StreamReader does not pass a token to the decoder.
+        CancellationToken readToken = default;
+#endif
+        Task<int> pending = decoded.ReadAsync(new byte[64], 0, 64, readToken);
+        Assert.Same(input.Blocked.Task, await Task.WhenAny(input.Blocked.Task, Task.Delay(5000)));
+        cancellation.Cancel();
+        Assert.Same(pending, await Task.WhenAny(pending, Task.Delay(5000)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.True(input.CanRead);
+    }
+
+    private sealed class AsyncOnlyInput : Stream
+    {
+        private readonly MemoryStream _source;
+        private readonly TaskCompletionSource<int>? _waiting;
+        internal TaskCompletionSource<bool> Blocked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal AsyncOnlyInput(byte[] bytes, bool block = false)
+        {
+            _source = new MemoryStream(bytes, writable: false);
+            if (block) _waiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+        public override bool CanRead => _source.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) => throw new InvalidOperationException("Synchronous input is forbidden.");
+        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken token)
+        {
+            await Task.Yield();
+            if (_waiting is { } waiting)
+            {
+                using (token.Register(() => waiting.TrySetCanceled()))
+                {
+                    Blocked.TrySetResult(true);
+                    return await waiting.Task.ConfigureAwait(false);
+                }
+            }
+            return await _source.ReadAsync(buffer, offset, Math.Min(3, count), token).ConfigureAwait(false);
+        }
+        public override void Flush() => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _waiting?.TrySetCanceled();
+                _source.Dispose();
+            }
+            base.Dispose(disposing);
+        }
     }
 
     private sealed class AsyncOnlyOutput : Stream
