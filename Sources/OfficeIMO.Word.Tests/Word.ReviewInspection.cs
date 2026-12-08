@@ -31,10 +31,6 @@ namespace OfficeIMO.Tests {
                 WordprocessingCommentsIdsPart commentsIdsPart = mainPart.AddNewPart<WordprocessingCommentsIdsPart>();
                 commentsIdsPart.CommentsIds = new W16Cid.CommentsIds();
                 commentsIdsPart.CommentsIds.Save();
-
-                WordprocessingPeoplePart peoplePart = mainPart.AddNewPart<WordprocessingPeoplePart>();
-                peoplePart.People = new W15.People();
-                peoplePart.People.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
@@ -623,10 +619,6 @@ namespace OfficeIMO.Tests {
                 WordprocessingCommentsIdsPart commentsIdsPart = mainPart.AddNewPart<WordprocessingCommentsIdsPart>();
                 commentsIdsPart.CommentsIds = new W16Cid.CommentsIds();
                 commentsIdsPart.CommentsIds.Save();
-
-                WordprocessingPeoplePart peoplePart = mainPart.AddNewPart<WordprocessingPeoplePart>();
-                peoplePart.People = new W15.People();
-                peoplePart.People.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
