@@ -262,7 +262,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
                 var search = PdfRedactionCommandOptions.Create(Text, Pattern, CaseSensitive.IsPresent);
                 var plan = document.Redactions.Search(search);
                 if (!plan.HasMatches) throw new PSInvalidOperationException("No PDF text matched. The output was not written.");
-                result = document.Redactions.Apply(plan, options).ToDocument();
+                result = document.Redactions.Apply(plan, options).ThrowIfUnverified().ToDocument();
             } else result = document.Redactions.Apply(Area ?? new[] { new PdfRedactionArea(Page!.Value, X!.Value.ToPoints(), Y!.Value.ToPoints(), Width!.Value.ToPoints(), Height!.Value.ToPoints(), Label) }, options);
             PdfCommandUtilities.EnsureDirectory(pair.Output);
             bool transferred = false;

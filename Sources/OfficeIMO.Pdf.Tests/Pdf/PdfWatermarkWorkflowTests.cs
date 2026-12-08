@@ -27,7 +27,7 @@ public sealed class PdfWatermarkWorkflowTests {
             .Margin(global::OfficeIMO.OfficeLength.Points(10))
             .Content(content => content.Paragraph("Label")))).ToBytes();
         var settings = new PdfWatermarkOptions {
-            Text = "REVIEW", FontSize = global::OfficeIMO.OfficeLength.Points(24),
+            Text = "CONFIDENTIAL", FontSize = global::OfficeIMO.OfficeLength.Points(42), RotationDegrees = 0,
             ImageBytes = image ? PdfPngTestImages.CreateRgbPng(240, 20, 20) : null
         };
 
@@ -38,6 +38,8 @@ public sealed class PdfWatermarkWorkflowTests {
         double left = regions.Min(item => item.Quad.Left), right = regions.Max(item => item.Quad.Right);
         Assert.InRange((left + right) / 2D, 95D, 105D);
         Assert.Equal(settings.Width, Assert.Single(PdfDocument.Load(stamped).Stamp.ReadWatermarks()).Width);
+        // Text shrinks with its box instead of wrapping and being clipped.
+        if (!image) Assert.Contains("CONFIDENTIAL", PdfDocument.Load(stamped).ExtractText());
     }
 
     [Fact]

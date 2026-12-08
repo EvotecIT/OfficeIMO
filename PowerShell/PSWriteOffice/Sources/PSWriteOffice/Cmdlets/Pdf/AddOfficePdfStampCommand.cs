@@ -96,7 +96,7 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
     }
     private PdfDocument Watermark(PdfDocument document, string mode, PdfLoadOptions? read) {
         var pages = document.GetPageLayouts(read, _stop.Token);
-        var watermark = new PdfWatermarkOptions { BehindContent = true, RotationDegrees = Rotation, Opacity = Opacity,
+        var watermark = new PdfWatermarkOptions { BehindContent = true, RotationDegrees = -Rotation, Opacity = Opacity,
             TargetPages = Page, Color = Color ?? OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D) };
         if (mode == "Text") {
             watermark.Text = Text!;
@@ -109,9 +109,11 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             using (FileStream source = File.OpenRead(path))
                 image = OfficeStreamReader.ReadAllBytes(source, new PdfImageStampOptions().MaximumEncodedImageBytes);
             OfficeImageInfo info = OfficeImageReader.Identify(image);
+            // EXIF orientations 5-8 swap the displayed width and height.
+            bool swapped = OfficeImageMetadataInspector.Inspect(image, info.Format, 0L, _stop.Token).Orientation >= OfficeImageOrientation.Transpose;
             watermark.ImageBytes = image;
-            watermark.Width = Width ?? OfficeLength.Points(info.Width);
-            watermark.Height = Height ?? OfficeLength.Points(info.Height);
+            watermark.Width = Width ?? OfficeLength.Points(swapped ? info.Height : info.Width);
+            watermark.Height = Height ?? OfficeLength.Points(swapped ? info.Width : info.Height);
         }
         return document.Stamp.Watermark(watermark, read, _stop.Token);
     }

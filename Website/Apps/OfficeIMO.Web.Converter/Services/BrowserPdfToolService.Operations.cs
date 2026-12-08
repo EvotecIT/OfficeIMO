@@ -249,7 +249,7 @@ internal sealed partial class BrowserPdfToolService {
         if (!plan.HasMatches) {
             throw new InvalidOperationException("No matching text was found; no PDF was produced.");
         }
-        PdfDocument redacted = source.Redactions.Apply(plan).ToDocument();
+        PdfDocument redacted = source.Redactions.Apply(plan).ThrowIfUnverified().ToDocument();
         var verificationOptions = new PdfRedactionVerificationOptions { MatchCase = false };
         verificationOptions.RequireRemovedText(FindConcreteRedactionMarkers(plan, request.RedactionText));
         PdfRedactionVerificationReport verification = redacted.Redactions.Verify(verificationOptions);
