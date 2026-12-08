@@ -2865,3 +2865,16 @@ OfficeIMO.PowerPoint.PowerPointDocument.HasModifyPassword.get -> bool
 OfficeIMO.PowerPoint.PowerPointDocument.SetModifyPassword(string? password) -> void
 OfficeIMO.PowerPoint.PowerPointDocument.VerifyModifyPassword(string! password) -> bool
 static OfficeIMO.PowerPoint.PowerPointAutoShapeFluent.CustomGeometry(this OfficeIMO.PowerPoint.PowerPointAutoShape! powerPointAutoShape, System.Action<OfficeIMO.Drawing.OfficeShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointAutoShape!
+OfficeIMO.PowerPoint.PowerPointDocument.EmbedFont(byte[]! fontData) -> OfficeIMO.PowerPoint.PowerPointEmbeddedFont!
+OfficeIMO.PowerPoint.PowerPointDocument.EmbeddedFonts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointEmbeddedFont!>!
+OfficeIMO.PowerPoint.PowerPointDocument.RemoveEmbeddedFont(string! typeface) -> bool
+OfficeIMO.PowerPoint.PowerPointEmbeddedFont
+OfficeIMO.PowerPoint.PowerPointEmbeddedFont.GetFontData() -> byte[]?
+OfficeIMO.PowerPoint.PowerPointEmbeddedFont.Style.get -> OfficeIMO.PowerPoint.PowerPointFontStyle
+OfficeIMO.PowerPoint.PowerPointEmbeddedFont.Typeface.get -> string!
+OfficeIMO.PowerPoint.PowerPointFontStyle
+OfficeIMO.PowerPoint.PowerPointFontStyle.Bold = 1 -> OfficeIMO.PowerPoint.PowerPointFontStyle
+OfficeIMO.PowerPoint.PowerPointFontStyle.BoldItalic = 3 -> OfficeIMO.PowerPoint.PowerPointFontStyle
+OfficeIMO.PowerPoint.PowerPointFontStyle.Italic = 2 -> OfficeIMO.PowerPoint.PowerPointFontStyle
+OfficeIMO.PowerPoint.PowerPointFontStyle.Regular = 0 -> OfficeIMO.PowerPoint.PowerPointFontStyle
+override OfficeIMO.PowerPoint.PowerPointEmbeddedFont.ToString() -> string!

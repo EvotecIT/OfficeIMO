@@ -355,7 +355,7 @@ internal sealed class OfficeOpenTypeReader {
 
     private int ValidateMappedGlyph(int glyph) => glyph > 0 && glyph < GlyphCount ? glyph : 0;
 
-    private string? ReadFirstName(ushort requestedNameId) {
+    internal string? ReadFirstName(ushort requestedNameId) {
         if (!_name.HasValue) return null;
         TableRecord name = _name.Value;
         if (name.Length < 6) return null;
