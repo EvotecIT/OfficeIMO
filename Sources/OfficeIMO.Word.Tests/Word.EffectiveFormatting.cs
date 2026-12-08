@@ -65,6 +65,32 @@ namespace OfficeIMO.Tests {
             Assert.True(term.EffectiveFormatting.Bold);
         }
 
+        [Fact]
+        public void EffectiveBoldTakesTheDocumentDefaultForStyleLevelsThatDontSetIt() {
+            using var stream = new MemoryStream();
+            using (WordDocument created = WordDocument.Create(stream)) {
+                WordStyle body = created.Styles.AddParagraphStyle("BoldBody", "Bold Body");
+                body.Bold = true;
+                WordStyle term = created.Styles.AddCharacterStyle("BoldTerm", "Bold Term");
+                term.Bold = true;
+                created.AddParagraph("Both").Style(body).AddText(" styles").CharacterStyle(term);
+                created.AddParagraph("Plain");
+                created.Save();
+            }
+            using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+                Sdk.Styles styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Sdk.DocDefaults defaults = styles.DocDefaults ??= new Sdk.DocDefaults();
+                Sdk.RunPropertiesDefault runDefaults = defaults.RunPropertiesDefault ??= new Sdk.RunPropertiesDefault();
+                Sdk.RunPropertiesBaseStyle properties = runDefaults.RunPropertiesBaseStyle ??= new Sdk.RunPropertiesBaseStyle();
+                properties.Bold = new Sdk.Bold();
+            }
+            stream.Position = 0;
+
+            using WordDocument document = WordDocument.Load(stream);
+            Assert.True(document.Paragraphs.Single(paragraph => paragraph.Text == " styles").EffectiveFormatting.Bold);
+            Assert.True(document.Paragraphs.Single(paragraph => paragraph.Text == "Plain").EffectiveFormatting.Bold);
+        }
+
         [Theory]
         [InlineData("start", "left", 72, 36)]
         [InlineData("left", "start", 72, 36)]

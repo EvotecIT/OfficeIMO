@@ -150,8 +150,8 @@ namespace OfficeIMO.Word {
         private static bool Toggle(List<OfficeXmlNode> sources, string name) => First(sources, name).OnOff() == true;
 
         // Toggle run properties (bold, italic, caps and the like) follow their own cascade: direct formatting is absolute,
-        // the character, paragraph and table styles each flip the value (each style's own based-on chain resolves to one
-        // value first), and the document defaults apply only when no style sets the property.
+        // and the character, paragraph and table style levels are combined as toggles (each style's own based-on chain
+        // resolves to one value first), with a level that doesn't set the property taking the document default.
         private static List<List<OfficeXmlNode>> ToggleSources(WordParagraph paragraph) {
             OfficeXmlNode styles = WordRunFormatting.GetStylesRoot(paragraph._document);
             OfficeXmlNode direct = WordRunFormatting.GetDirectRunProperties(paragraph);
@@ -169,14 +169,11 @@ namespace OfficeIMO.Word {
 
         private static bool StyleToggle(List<List<OfficeXmlNode>> sources, string name) {
             if (First(sources[0], name).OnOff() is bool direct) return direct;
-            bool value = false, styled = false;
-            for (int index = 1; index <= 3; index++) {
-                if (First(sources[index], name).OnOff() is bool style) {
-                    styled = true;
-                    value ^= style;
-                }
-            }
-            return styled ? value : First(sources[4], name).OnOff() == true;
+            bool defaults = First(sources[4], name).OnOff() == true;
+            bool value = false;
+            // A level that doesn't set the property takes the document default.
+            for (int index = 1; index <= 3; index++) value ^= First(sources[index], name).OnOff() ?? defaults;
+            return value;
         }
 
         // Equivalent attributes (left and start, right and end) are resolved within each source before the next
