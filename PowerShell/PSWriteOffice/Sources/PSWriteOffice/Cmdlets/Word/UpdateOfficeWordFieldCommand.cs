@@ -6,7 +6,7 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Updates fields in a Word document.</summary>
-/// <para>Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Locked fields keep their stored results. Tables of contents are regenerated only with -TableOfContents; otherwise they are left as they are. A table of contents added with Add-OfficeWordTableOfContents asks Word to rebuild it on open until it is regenerated with -TableOfContents, which clears that request; one in an opened document may not ask at all.</para>
+/// <para>Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Locked fields and PAGE fields in headers and footers keep their stored results. Tables of contents are regenerated only with -TableOfContents; otherwise they are left as they are. A table of contents added with Add-OfficeWordTableOfContents asks Word to rebuild it on open until it is regenerated with -TableOfContents, which clears that request; one in an opened document may not ask at all.</para>
 /// <example>
 ///   <summary>Update fields before saving a generated report.</summary>
 ///   <prefix>PS&gt; </prefix>

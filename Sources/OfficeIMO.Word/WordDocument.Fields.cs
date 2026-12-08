@@ -14,7 +14,8 @@ namespace OfficeIMO.Word {
         /// <param name="options">Options controlling which fields are refreshed and how. Omit to refresh every supported field
         /// with the current local date and time.</param>
         /// <returns>A report describing updated, skipped, unsupported and malformed fields.</returns>
-        /// <remarks>Locked fields and fields inside a locked table of contents keep their results. A table of contents is
+        /// <remarks>Locked fields, fields inside a locked table of contents and <c>PAGE</c> fields outside the body, such as
+        /// header and footer page numbers, keep their results. A table of contents is
         /// regenerated only when <see cref="WordFieldUpdateOptions.UpdateTablesOfContents"/> or
         /// <see cref="WordFieldUpdateOptions.TablesOfContentsOnly"/> is set. Otherwise it is reported as skipped and left as it is,
         /// together with <c>Settings.UpdateFieldsOnOpen</c>: a table of contents added with OfficeIMO asks Word to rebuild it on open
