@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("3Stars", iconSet.GetAttribute("iconSet", string.Empty).Value);
             Assert.All(iconSet.Elements<X14.ConditionalFormattingIcon>(), icon =>
                 Assert.Equal("3Symbols", icon.GetAttribute("iconSet", string.Empty).Value));
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -280,7 +280,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((uint)5, savedExtensionScale[1].Theme!.Value);
                 Assert.Equal(-0.25D, savedExtensionScale[1].Tint!.Value);
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

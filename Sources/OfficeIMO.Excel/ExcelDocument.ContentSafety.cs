@@ -654,7 +654,7 @@ public partial class ExcelDocument {
         internal static bool TryParseExcelColor(string? value, OfficeColor fallback, out OfficeColor color) {
             if (string.IsNullOrWhiteSpace(value)) { color = fallback; return true; }
             string rgb = value!.Length == 8 ? value.Substring(2) : value;
-            if (rgb.Length == 6 && OfficeColor.TryParseHex(rgb, out color)) return true;
+            if (rgb.Length == 6 && OfficeColor.TryParse(rgb, OfficeColorSyntax.Hex, out color)) return true;
             color = default;
             return false;
         }

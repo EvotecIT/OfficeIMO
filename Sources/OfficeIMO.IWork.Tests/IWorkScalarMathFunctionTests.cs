@@ -41,7 +41,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(42d, sheet.Cell(1, 1).GetValue<double>());
         Assert.Equal(1, reopened.Calculate());
         Assert.Equal(expected, sheet.Cell(1, 1).GetValue<double>());
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Theory]
@@ -70,7 +70,7 @@ public sealed partial class IWorkBoundaryTests {
         using var reopened = ExcelDocument.Load(saved);
         Assert.Equal(expression, reopened.Sheets[0].GetFormulaText(1, 1));
         Assert.Equal(error, Assert.Single(reopened.InspectFormulas().Formulas).CachedValue);
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Theory]
@@ -120,7 +120,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(42d, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
         Assert.Equal(1, reopened.Calculate());
         Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]

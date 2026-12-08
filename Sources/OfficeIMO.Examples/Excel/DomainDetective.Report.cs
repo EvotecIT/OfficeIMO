@@ -218,7 +218,7 @@ namespace OfficeIMO.Examples.Excel
                 // TOC for easy navigation (first sheet)
                 doc.AddTableOfContents(placeFirst: true, includeNamedRanges: false);
                 // Validate OpenXML and print any issues (helps catch Excel repair causes)
-                var issues = doc.ValidateOpenXml();
+                var issues = doc.ValidateDocument();
                 if (issues.Count > 0)
                 {
                     Console.WriteLine($"[!] OpenXML validation issues: {issues.Count}");

@@ -129,7 +129,7 @@ public sealed partial class ExportOfficeExcelCommand {
             style: style,
             includeAutoFilter: !NoAutoFilter.IsPresent,
             createTable: !NoTable.IsPresent,
-            autoFit: false);
+            autoFit: false).Range;
 
         if (!string.IsNullOrWhiteSpace(range))
         {

@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Rollback image", restored.AltText);
             Assert.Equal(TinyPng, restored.Bytes);
             AssertRichImageGraphCounts(document, expected: 1);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
 
             sheet.SetInCellImage(1, 2, TinyPng, altText: "Second image");
             using var renumberCancellation = new CancellationTokenSource();

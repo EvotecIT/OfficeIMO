@@ -494,9 +494,9 @@ OfficeIMO.Excel.ExcelChart.IsDecorative.get -> bool
 OfficeIMO.Excel.ExcelImage.IsDecorative.get -> bool
 OfficeIMO.Excel.ExcelLoadOptions.AllowPrivateNetworkAddresses.get -> bool
 OfficeIMO.Excel.ExcelLoadOptions.AllowPrivateNetworkAddresses.set -> void
-OfficeIMO.Excel.ExcelChart.SaveAsImage(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeChartImageExportOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Excel.ExcelChart.SaveAsImage(string! path, OfficeIMO.Drawing.OfficeChartImageExportOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Excel.ExcelChart.ToImage(OfficeIMO.Drawing.OfficeChartImageExportOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
+OfficeIMO.Excel.ExcelChart.SaveAsImage(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Excel.ExcelChart.SaveAsImage(string! path, OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Excel.ExcelChart.ToImage(OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 OfficeIMO.Excel.ExcelChart.TryGetOfficeSnapshot(out OfficeIMO.Drawing.OfficeChartSnapshot! snapshot) -> bool
 OfficeIMO.Excel.ExcelDataColumns<T>
 OfficeIMO.Excel.ExcelDataColumns<T>.Add(string! header, System.Func<T, System.DateTime>! selector) -> OfficeIMO.Excel.ExcelDataColumns<T>!
@@ -1288,7 +1288,7 @@ static OfficeIMO.Excel.ExcelSaveOptionsFluent.Password(this OfficeIMO.Excel.Exce
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.SafePreflight(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.SafeRepairDefinedNames(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.SignatureMutationPolicy(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, OfficeIMO.OfficeSignatureMutationPolicy value) -> OfficeIMO.Excel.ExcelSaveOptions!
-static OfficeIMO.Excel.ExcelSaveOptionsFluent.ValidateOpenXml(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.Validate(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.XlsbUseSharedStrings(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool? value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSheetPageSetupFluent.AlignHeaderFooterWithMargins(this OfficeIMO.Excel.ExcelSheetPageSetup! excelSheetPageSetup, bool value = true) -> OfficeIMO.Excel.ExcelSheetPageSetup!
 static OfficeIMO.Excel.ExcelSheetPageSetupFluent.DifferentFirstPage(this OfficeIMO.Excel.ExcelSheetPageSetup! excelSheetPageSetup, bool value = true) -> OfficeIMO.Excel.ExcelSheetPageSetup!
@@ -1447,7 +1447,7 @@ static OfficeIMO.Excel.ExcelWorkbookDoctorOptionsFluent.CheckDrawings(this Offic
 static OfficeIMO.Excel.ExcelWorkbookDoctorOptionsFluent.CheckFormulas(this OfficeIMO.Excel.ExcelWorkbookDoctorOptions! excelWorkbookDoctorOptions, bool value = true) -> OfficeIMO.Excel.ExcelWorkbookDoctorOptions!
 static OfficeIMO.Excel.ExcelWorkbookDoctorOptionsFluent.CheckTables(this OfficeIMO.Excel.ExcelWorkbookDoctorOptions! excelWorkbookDoctorOptions, bool value = true) -> OfficeIMO.Excel.ExcelWorkbookDoctorOptions!
 static OfficeIMO.Excel.ExcelWorkbookDoctorOptionsFluent.RepairDefinedNames(this OfficeIMO.Excel.ExcelWorkbookDoctorOptions! excelWorkbookDoctorOptions, bool value = true) -> OfficeIMO.Excel.ExcelWorkbookDoctorOptions!
-static OfficeIMO.Excel.ExcelWorkbookDoctorOptionsFluent.ValidateOpenXml(this OfficeIMO.Excel.ExcelWorkbookDoctorOptions! excelWorkbookDoctorOptions, bool value = true) -> OfficeIMO.Excel.ExcelWorkbookDoctorOptions!
+static OfficeIMO.Excel.ExcelWorkbookDoctorOptionsFluent.CheckStructure(this OfficeIMO.Excel.ExcelWorkbookDoctorOptions! excelWorkbookDoctorOptions, bool value = true) -> OfficeIMO.Excel.ExcelWorkbookDoctorOptions!
 static OfficeIMO.Excel.ExcelWorkbookMergeOptionsFluent.CopyExternalWorkbookReferences(this OfficeIMO.Excel.ExcelWorkbookMergeOptions! excelWorkbookMergeOptions, bool value = true) -> OfficeIMO.Excel.ExcelWorkbookMergeOptions!
 static OfficeIMO.Excel.ExcelWorkbookMergeOptionsFluent.CopyMode(this OfficeIMO.Excel.ExcelWorkbookMergeOptions! excelWorkbookMergeOptions, OfficeIMO.Excel.ExcelWorksheetCopyMode value) -> OfficeIMO.Excel.ExcelWorkbookMergeOptions!
 static OfficeIMO.Excel.ExcelWorkbookMergeOptionsFluent.MaxDefinedNameCharacters(this OfficeIMO.Excel.ExcelWorkbookMergeOptions! excelWorkbookMergeOptions, int value) -> OfficeIMO.Excel.ExcelWorkbookMergeOptions!
@@ -1890,7 +1890,6 @@ OfficeIMO.Excel.ExcelColumnSizingOptions.NumericHeaders.get -> System.Collection
 OfficeIMO.Excel.ExcelColumnSizingOptions.ShortHeaders.get -> System.Collections.Generic.ISet<string!>!
 OfficeIMO.Excel.ExcelColumnSizingOptions.WidthByHeader.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Excel.ExcelColumnWidth>!
 OfficeIMO.Excel.ExcelColumnSizingOptions.WrapHeaders.get -> System.Collections.Generic.ISet<string!>!
-OfficeIMO.Excel.ExcelDocument.DocumentValidationErrors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeOpenXmlValidationError!>!
 OfficeIMO.Excel.ExcelDocument.InsertDataSet(System.Data.DataSet! dataSet, bool createTables = true, OfficeIMO.Excel.ExcelTableStyle tableStyle = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeHeaders = true, bool includeAutoFilter = true, bool autoFit = false, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelDataSetImportResult!>!
 OfficeIMO.Excel.ExcelDocument.SheetNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Excel.ExcelDocument.ValidateDocument(OfficeIMO.OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeIMO.OfficeOpenXmlFileFormatVersion.Microsoft365) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeOpenXmlValidationError!>!
@@ -1901,8 +1900,7 @@ OfficeIMO.Excel.ExcelSheet.AutoFitColumnsExcept(System.Collections.Generic.IEnum
 OfficeIMO.Excel.ExcelSheet.AutoFitColumnsFor(System.Collections.Generic.IEnumerable<int>! columnIndexes, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Excel.ExcelSheet.AutoFitRows(OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Excel.ExcelSheet.GetHeaderMap(OfficeIMO.Excel.ExcelReaderOptions? options = null) -> System.Collections.Generic.IReadOnlyDictionary<string!, int>!
-OfficeIMO.Excel.ExcelSheet.InsertDataReader(System.Data.IDataReader! reader, int startRow = 1, int startColumn = 1, bool includeHeaders = true, string? tableName = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, bool createTable = true, bool autoFit = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
-OfficeIMO.Excel.ExcelSheet.InsertDataReaderWithResult(System.Data.IDataReader! reader, int startRow = 1, int startColumn = 1, bool includeHeaders = true, string? tableName = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, bool createTable = true, bool autoFit = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDataReaderInsertResult!
+OfficeIMO.Excel.ExcelSheet.InsertDataReader(System.Data.IDataReader! reader, int startRow = 1, int startColumn = 1, bool includeHeaders = true, string? tableName = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, bool createTable = true, bool autoFit = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDataReaderInsertResult!
 OfficeIMO.Excel.ExcelSheet.SetValues(System.Collections.Generic.IEnumerable<(int Row, int Column, object! Value)>! cells, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Excel.ExcelSheet.TableToDataTable(string! tableName, bool? headersInFirstRow = null, OfficeIMO.Excel.ExcelReaderOptions? options = null, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Data.DataTable!
 OfficeIMO.Excel.ExcelSheet.ToDataTable(bool headersInFirstRow = true, OfficeIMO.Excel.ExcelReaderOptions? options = null, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Data.DataTable!
@@ -2016,3 +2014,21 @@ static OfficeIMO.Excel.ExcelSheetFluent.VeryHidden(this OfficeIMO.Excel.ExcelShe
 static OfficeIMO.Excel.ExcelSheetFluent.View(this OfficeIMO.Excel.ExcelSheet! excelSheet, System.Action<OfficeIMO.Excel.ExcelSheetView!>! configure) -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelChartScope.Legend(OfficeIMO.Drawing.OfficeChartLegendPosition? position = null, bool? overlay = null) -> OfficeIMO.Excel.ExcelChartScope!
 static OfficeIMO.Excel.ExcelChartFluent.Legend(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.Drawing.OfficeChartLegendPosition? position = null, bool? overlay = null) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SaveAsImage(System.IO.Stream! stream, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SaveAsImage(string! path, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SaveAsImageAsync(System.IO.Stream! stream, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SaveAsImageAsync(string! path, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*OfficeIMO.Excel.ExcelChart.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*OfficeIMO.Excel.ExcelChart.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*OfficeIMO.Excel.ExcelChart.ToImageAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.DocumentIsValid.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelDocument.ValidateOpenXml() -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Excel.ExcelSaveOptions.ValidateOpenXml.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelSaveOptions.ValidateOpenXml.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelWorkbookDoctorOptions.ValidateOpenXml.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelWorkbookDoctorOptions.ValidateOpenXml.set -> void
+OfficeIMO.Excel.ExcelSaveOptions.Validate.get -> bool
+OfficeIMO.Excel.ExcelSaveOptions.Validate.set -> void
+OfficeIMO.Excel.ExcelWorkbookDoctorOptions.CheckStructure.get -> bool
+OfficeIMO.Excel.ExcelWorkbookDoctorOptions.CheckStructure.set -> void

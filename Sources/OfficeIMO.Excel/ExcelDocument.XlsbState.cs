@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
 
         private static bool HasXlsbTransformSaveWork(ExcelSaveOptions? options) {
             return options?.SafeRepairDefinedNames == true
-                || options?.ValidateOpenXml == true
+                || options?.Validate == true
                 || options?.SafePreflight == true;
         }
 

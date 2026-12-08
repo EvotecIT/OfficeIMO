@@ -43,7 +43,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal("18", final.Sheets[0].Cell(4, 2).GetValue<string>());
         Assert.Equal(18d, final.Sheets[1].Cell(4, 3).GetValue<double>());
         Assert.Equal(18d, final.Sheets[1].Cell(7, 2).GetValue<double>());
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
 
         void Verify(string field, bool sourceToo) {
             foreach (JsonElement expected in evidence.GetProperty(field).EnumerateArray()) {

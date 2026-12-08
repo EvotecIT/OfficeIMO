@@ -54,7 +54,7 @@ namespace OfficeIMO.PowerPoint {
                               ?? container.Child(OfficeXmlNamespaces.DrawingML, "sysClr").Attribute("lastClr");
                 if (string.IsNullOrWhiteSpace(hex) || hex!.Length != 6) return null;
                 try {
-                    return OfficeColor.ParseHex(hex);
+                    return OfficeColor.Parse(hex, OfficeColorSyntax.Hex);
                 } catch (FormatException) {
                     return null;
                 }

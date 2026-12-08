@@ -170,11 +170,11 @@ public partial class Word {
 
     private static OfficeTheme ThemeForWordProof() => OfficeTheme.Modern
         .WithFonts(new OfficeThemeFonts(new OfficeThemeFont("Georgia", Array.Empty<string>()), new OfficeThemeFont("Arial", Array.Empty<string>())))
-        .WithPalette(OfficeTheme.Modern.Palette.With(text: OfficeColor.ParseHex("223344")))
+        .WithPalette(OfficeTheme.Modern.Palette.With(text: OfficeColor.Parse("223344")))
         .WithTypeScale(OfficeTheme.Modern.TypeScale.With(title: OfficeLength.Points(27), heading3: OfficeLength.Points(18), body: OfficeLength.Points(11)))
-        .WithTextStyle(OfficeTheme.Modern.TextStyle.With(headingBold: true, linkColor: OfficeColor.ParseHex("2468AC"),
+        .WithTextStyle(OfficeTheme.Modern.TextStyle.With(headingBold: true, linkColor: OfficeColor.Parse("2468AC"),
             heading3Spacing: new OfficeThemeParagraphSpacing(OfficeLength.Points(29), OfficeLength.Points(7))))
-        .WithTableStyle(OfficeTheme.Modern.TableStyle.With(headerFill: OfficeColor.ParseHex("375A74"), headerText: OfficeColor.White, cellPadding: OfficeLength.Points(4)));
+        .WithTableStyle(OfficeTheme.Modern.TableStyle.With(headerFill: OfficeColor.Parse("375A74"), headerText: OfficeColor.White, cellPadding: OfficeLength.Points(4)));
 
     private static Run ThemeRun(OpenXmlElement root, string text) => root.Descendants<Run>().Single(run => run.Elements<Text>().Any(item => item.Text == text));
 

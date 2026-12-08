@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(7U, pageBreak.Id!.Value);
             Assert.Equal(1U, rowBreaks.Count!.Value);
             Assert.Equal(1U, rowBreaks.ManualBreakCount!.Value);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
                     sheet.InsertRows(5, 2);
                 }
 
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
                 document.Save(output);
             }
 

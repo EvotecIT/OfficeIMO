@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(90d, reopened.GetSheet("Source").GetPivotData("PivotDateGrouped", "Metric", new Dictionary<string, object?> { ["OrderDate Years"] = "2026" }).Value);
         }
 

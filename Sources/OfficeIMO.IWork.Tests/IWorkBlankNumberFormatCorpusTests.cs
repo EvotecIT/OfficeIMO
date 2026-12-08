@@ -91,7 +91,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Null(sheet.Cell(row, 1).GetValue<string>());
             Assert.False(sheet.TryGetCellValueSnapshot(row, 1, out _));
         }
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Theory]
@@ -134,6 +134,6 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Null(sheet.Cell(cell.Row, cell.Column).GetValue<string>());
             Assert.False(sheet.TryGetCellValueSnapshot(cell.Row, cell.Column, out _));
         }
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 }

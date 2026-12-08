@@ -55,7 +55,7 @@ public partial class ExcelDocument {
 
 
     private static bool RequiresStreamingSavePass(ExcelSaveOptions options) =>
-        options.Format != ExcelFileFormat.Xlsx || options.ResolvePassword(null) != null || options.ValidateOpenXml
+        options.Format != ExcelFileFormat.Xlsx || options.ResolvePassword(null) != null || options.Validate
         || options.SafePreflight || options.SafeRepairDefinedNames || options.DisableFastPackageWriter
         || options.EvaluateFormulasBeforeSave || options.ClearCachedFormulaResultsBeforeSave
         || options.MarkFormulasDirtyBeforeSave || options.ForceFullCalculationOnOpen;

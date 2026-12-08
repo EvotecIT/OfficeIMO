@@ -81,7 +81,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (options?.ValidateOpenXml == true) {
+            if (options?.Validate == true) {
                 skipReason = "Open XML validation requires the standard package finalization path.";
                 return false;
             }

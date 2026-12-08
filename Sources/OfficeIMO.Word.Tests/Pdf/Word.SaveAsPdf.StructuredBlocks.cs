@@ -1397,7 +1397,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Bar Labels",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2" }.ToList());
-            chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After bar labels");
 
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1439,7 +1439,7 @@ public partial class Word {
 
         using WordDocument document = WordDocument.Create(docPath);
         WordChart chart = document.AddChart("Word PDF Scatter Axis Metadata",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
-        chart.AddScatter("Points", new List<double> { 1, 2 }, new List<double> { 10, 20 }, OfficeColor.ParseHex("#4472c4"));
+        chart.AddScatter("Points", new List<double> { 1, 2 }, new List<double> { 10, 20 }, OfficeColor.Parse("#4472c4"));
 
         WordChartXml.Edit(document, chart, chartSpace => {
             ScatterChart scatter = chartSpace.Descendants<ScatterChart>().First();
@@ -1471,8 +1471,8 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(docPath);
         WordChart chart = document.AddChart("Word PDF Hidden Axes Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
         chart.AddCategories(new[] { "Q1", "Q2" }.ToList());
-        chart.AddBar("HiddenLegend", new[] { 10, 20 }, OfficeColor.ParseHex("#4472c4"));
-        chart.AddBar("VisibleLegend", new[] { 12, 24 }, OfficeColor.ParseHex("#70ad47"));
+        chart.AddBar("HiddenLegend", new[] { 10, 20 }, OfficeColor.Parse("#4472c4"));
+        chart.AddBar("VisibleLegend", new[] { 12, 24 }, OfficeColor.Parse("#70ad47"));
         chart.AddLegend(OfficeChartLegendPosition.Right);
 
         WordChartXml.Edit(document, chart, chartSpace => {
@@ -1523,7 +1523,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Mixed Chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2" }.ToList());
-            chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After mixed chart");
 
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1567,7 +1567,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Axis Titles",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2" }.ToList());
-            chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.Parse("#4472c4"));
             chart.XAxisTitle("Quarter Axis");
             chart.YAxisTitle("Score Axis");
             document.AddParagraph("After axis titles");
@@ -1600,7 +1600,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Line No Markers",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
-            chart.AddLine("Trend", new List<int> { 10, 15, 20 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddLine("Trend", new List<int> { 10, 15, 20 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After line no markers");
 
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1639,8 +1639,8 @@ public partial class Word {
             document.AddParagraph("After bar colors");
 
             List<OfficeColor> palette = GetNativeWordChartPalette(CreateNativeWordChartSnapshot(chart));
-            Assert.Equal(OfficeColor.ParseHex("#0072B2"), palette[0]);
-            Assert.Equal(OfficeColor.ParseHex("#E69F00"), palette[1]);
+            Assert.Equal(OfficeColor.Parse("#0072B2"), palette[0]);
+            Assert.Equal(OfficeColor.Parse("#E69F00"), palette[1]);
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
@@ -1667,7 +1667,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Chart Area Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
-            chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After chart area colors");
 
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1678,10 +1678,10 @@ public partial class Word {
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
-            Assert.Equal(OfficeColor.ParseHex("#fff2cc"), style.GetType().GetProperty("BackgroundColor")!.GetValue(style));
-            Assert.Equal(OfficeColor.ParseHex("#7f6000"), style.GetType().GetProperty("BorderColor")!.GetValue(style));
-            Assert.Equal(OfficeColor.ParseHex("#d9eaf7"), style.GetType().GetProperty("PlotAreaBackgroundColor")!.GetValue(style));
-            Assert.Equal(OfficeColor.ParseHex("#1f4e79"), style.GetType().GetProperty("PlotAreaBorderColor")!.GetValue(style));
+            Assert.Equal(OfficeColor.Parse("#fff2cc"), style.GetType().GetProperty("BackgroundColor")!.GetValue(style));
+            Assert.Equal(OfficeColor.Parse("#7f6000"), style.GetType().GetProperty("BorderColor")!.GetValue(style));
+            Assert.Equal(OfficeColor.Parse("#d9eaf7"), style.GetType().GetProperty("PlotAreaBackgroundColor")!.GetValue(style));
+            Assert.Equal(OfficeColor.Parse("#1f4e79"), style.GetType().GetProperty("PlotAreaBorderColor")!.GetValue(style));
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
@@ -1710,7 +1710,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Axis Grid Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
-            chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After axis grid colors");
 
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1728,8 +1728,8 @@ public partial class Word {
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
-            Assert.Equal(OfficeColor.ParseHex("#ff0000"), style.GetType().GetProperty("AxisColor")!.GetValue(style));
-            Assert.Equal(OfficeColor.ParseHex("#00ff00"), style.GetType().GetProperty("GridLineColor")!.GetValue(style));
+            Assert.Equal(OfficeColor.Parse("#ff0000"), style.GetType().GetProperty("AxisColor")!.GetValue(style));
+            Assert.Equal(OfficeColor.Parse("#00ff00"), style.GetType().GetProperty("GridLineColor")!.GetValue(style));
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
@@ -1751,7 +1751,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(docPath);
         WordChart chart = document.AddChart("Word PDF No Gridlines",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
         chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
-        chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
+        chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
 
         WordChartXml.Edit(document, chart, chartSpace => {
             ValueAxis valueAxis = chartSpace.Descendants<ValueAxis>().First();
@@ -1776,7 +1776,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Styled Title",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
-            chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After chart title color");
 
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1791,7 +1791,7 @@ public partial class Word {
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
-            Assert.Equal(OfficeColor.ParseHex("#cc0066"), style.GetType().GetProperty("TitleColor")!.GetValue(style));
+            Assert.Equal(OfficeColor.Parse("#cc0066"), style.GetType().GetProperty("TitleColor")!.GetValue(style));
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
@@ -1817,7 +1817,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Label Skip",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(Enumerable.Range(1, 12).Select(index => "Q" + index.ToString()).ToList());
-            chart.AddBar("Volume", Enumerable.Range(1, 12).Select(index => index * 2).ToArray(), OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("Volume", Enumerable.Range(1, 12).Select(index => index * 2).ToArray(), OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After label skip chart");
 
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1850,7 +1850,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF No Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
-            chart.AddBar("NoLegendSeries", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("NoLegendSeries", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After no legend chart");
 
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1884,7 +1884,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Bottom Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
-            chart.AddBar("BottomLegendSeries", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("BottomLegendSeries", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             WordChartXml.Edit(document, chart, chartSpace => {
                 chartSpace.Descendants<Legend>().ToList().ForEach(legend => legend.Remove());
             });
@@ -1918,7 +1918,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordChart chart = document.AddChart("Word PDF Left Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
-            chart.AddBar("LeftLegendSeries", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
+            chart.AddBar("LeftLegendSeries", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             WordChartXml.Edit(document, chart, chartSpace => {
                 chartSpace.Descendants<Legend>().ToList().ForEach(legend => legend.Remove());
             });
@@ -1969,7 +1969,7 @@ public partial class Word {
             });
 
             List<OfficeColor> palette = GetNativeWordChartPalette(CreateNativeWordChartSnapshot(chart));
-            Assert.Equal(OfficeColor.ParseHex("#203864"), palette[0]);
+            Assert.Equal(OfficeColor.Parse("#203864"), palette[0]);
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
@@ -2001,9 +2001,9 @@ public partial class Word {
             document.AddParagraph("After pie colors");
 
             List<OfficeColor> palette = GetNativeWordChartPalette(CreateNativeWordChartSnapshot(chart));
-            Assert.Equal(OfficeColor.ParseHex("#2fb344"), palette[0]);
-            Assert.Equal(OfficeColor.ParseHex("#f76707"), palette[1]);
-            Assert.Equal(OfficeColor.ParseHex("#868e96"), palette[2]);
+            Assert.Equal(OfficeColor.Parse("#2fb344"), palette[0]);
+            Assert.Equal(OfficeColor.Parse("#f76707"), palette[1]);
+            Assert.Equal(OfficeColor.Parse("#868e96"), palette[2]);
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;

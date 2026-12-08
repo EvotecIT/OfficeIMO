@@ -50,6 +50,6 @@ public sealed partial class IWorkBoundaryTests {
         using var calculated = new MemoryStream(); reopened.Save(calculated); calculated.Position = 0;
         using var final = ExcelDocument.Load(calculated);
         Assert.Equal(-2d, final.Sheets[0].Cell(10, 2).GetValue<double>());
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
     }
 }

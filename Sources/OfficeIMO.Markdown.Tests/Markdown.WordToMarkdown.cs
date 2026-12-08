@@ -1124,9 +1124,9 @@ namespace OfficeIMO.Tests {
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
 
-            Assert.Equal(OfficeColor.ParseHex("#0072B2"), snapshot.Data.Series[0].Color);
-            Assert.Equal(OfficeColor.ParseHex("#E69F00"), snapshot.Data.Series[1].Color);
-            Assert.Equal(OfficeColor.ParseHex("#009E73"), snapshot.Data.Series[2].Color);
+            Assert.Equal(OfficeColor.Parse("#0072B2"), snapshot.Data.Series[0].Color);
+            Assert.Equal(OfficeColor.Parse("#E69F00"), snapshot.Data.Series[1].Color);
+            Assert.Equal(OfficeColor.Parse("#009E73"), snapshot.Data.Series[2].Color);
         }
 
         [Fact]
@@ -1205,7 +1205,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_VisualFallbackMode_Resolves_Theme_Series_Colors() {
             using var source = WordDocument.Create(new WordCreateOptions {
                 Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
-                    accent1: OfficeColor.ParseHex("4472C4"), textMuted: OfficeColor.ParseHex("44546A")))
+                    accent1: OfficeColor.Parse("4472C4"), textMuted: OfficeColor.Parse("44546A")))
             });
             var created = source.AddChart("Theme Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
             created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
@@ -1256,7 +1256,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_VisualFallbackMode_Resolves_Theme_Alias_Series_Colors() {
             using var source = WordDocument.Create(new WordCreateOptions {
                 Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
-                    accent1: OfficeColor.ParseHex("4472C4"), textMuted: OfficeColor.ParseHex("44546A")))
+                    accent1: OfficeColor.Parse("4472C4"), textMuted: OfficeColor.Parse("44546A")))
             });
             var created = source.AddChart("Theme Alias Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
             created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
@@ -1280,7 +1280,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             var series = Assert.Single(snapshot.Data.Series);
-            Assert.Equal(OfficeColor.ParseHex("#44546A"), series.Color);
+            Assert.Equal(OfficeColor.Parse("#44546A"), series.Color);
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
                 VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri
@@ -1323,7 +1323,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             var series = Assert.Single(snapshot.Data.Series);
-            Assert.Equal(OfficeColor.ParseHex("#CC3366"), series.Color);
+            Assert.Equal(OfficeColor.Parse("#CC3366"), series.Color);
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
                 VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri
@@ -1352,9 +1352,9 @@ namespace OfficeIMO.Tests {
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             var series = Assert.Single(snapshot.Data.Series);
             Assert.NotNull(series.PointColors);
-            Assert.Equal(OfficeColor.ParseHex("#2fb344"), series.PointColors![0]);
-            Assert.Equal(OfficeColor.ParseHex("#f76707"), series.PointColors[1]);
-            Assert.Equal(OfficeColor.ParseHex("#868e96"), series.PointColors[2]);
+            Assert.Equal(OfficeColor.Parse("#2fb344"), series.PointColors![0]);
+            Assert.Equal(OfficeColor.Parse("#f76707"), series.PointColors[1]);
+            Assert.Equal(OfficeColor.Parse("#868e96"), series.PointColors[2]);
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
                 VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri

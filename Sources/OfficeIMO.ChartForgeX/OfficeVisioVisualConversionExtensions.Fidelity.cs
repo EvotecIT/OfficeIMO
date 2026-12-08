@@ -27,7 +27,7 @@ static partial class OfficeVisioVisualConversionExtensions {
         string entityId,
         OfficeVisioVisualConversionReport report, OfficeVisioVisualEntityKind? diagnosticKind = null) {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        if (Color.TryParseCss(value, out Color color)) {
+        if (Color.TryParse(value, OfficeColorSyntax.Css, out Color color)) {
             if (color.A == byte.MaxValue) return color;
             report.Warn(
                 OfficeVisioVisualDiagnosticCode.ColorNotProjected,

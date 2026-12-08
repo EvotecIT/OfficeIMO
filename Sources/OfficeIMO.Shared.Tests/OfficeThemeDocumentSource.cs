@@ -15,14 +15,14 @@ public sealed class OfficeThemeDocumentSource {
             WriteSource(path, main);
             OfficeTheme theme = OfficeTheme.FromDocument(path);
             Assert.Equal("Corporate", theme.Name);
-            Assert.Equal(OfficeColor.ParseHex("123456"), theme.Palette.Accent1);
-            Assert.Equal(OfficeColor.ParseHex("101112"), theme.Palette.Text);
+            Assert.Equal(OfficeColor.Parse("123456"), theme.Palette.Accent1);
+            Assert.Equal(OfficeColor.Parse("101112"), theme.Palette.Text);
             Assert.Equal("Georgia", theme.Fonts.Heading.Family);
             Assert.Equal("Verdana", theme.Fonts.Body.Family);
             Assert.Equal("Verdana", theme.ChartStyle.AxisFont.Family);
             Assert.Equal(OfficeTheme.Modern.Page.MarginLeft, theme.Page.MarginLeft);
             Assert.Equal(OfficeTheme.Modern.TypeScale.Body, theme.TypeScale.Body);
-            Assert.Equal(OfficeColor.ParseHex("3F64D7"), OfficeTheme.Modern.Palette.Accent1);
+            Assert.Equal(OfficeColor.Parse("3F64D7"), OfficeTheme.Modern.Palette.Accent1);
         } finally { File.Delete(path); }
     }
 

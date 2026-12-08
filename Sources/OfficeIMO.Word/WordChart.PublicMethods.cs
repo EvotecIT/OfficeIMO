@@ -298,10 +298,10 @@ namespace OfficeIMO.Word {
         private static readonly string[] ColorableGroups = { "barChart", "bar3DChart", "lineChart", "line3DChart", "areaChart", "area3DChart", "radarChart", "scatterChart", "bubbleChart" };
 
         private static readonly Dictionary<string, OfficeIMO.OfficeColor> DefaultOutcomeColors = new(System.StringComparer.OrdinalIgnoreCase) {
-            ["Passed"]  = OfficeIMO.OfficeColor.ParseHex("#2fb344"),
-            ["Failed"]  = OfficeIMO.OfficeColor.ParseHex("#f76707"),
-            ["Error"]   = OfficeIMO.OfficeColor.ParseHex("#d63939"),
-            ["Skipped"] = OfficeIMO.OfficeColor.ParseHex("#868e96"),
+            ["Passed"]  = OfficeIMO.OfficeColor.Parse("#2fb344"),
+            ["Failed"]  = OfficeIMO.OfficeColor.Parse("#f76707"),
+            ["Error"]   = OfficeIMO.OfficeColor.Parse("#d63939"),
+            ["Skipped"] = OfficeIMO.OfficeColor.Parse("#868e96"),
         };
 
         /// <summary>The series of every chart group the native series colors apply to, in group-kind order.</summary>
@@ -376,43 +376,43 @@ namespace OfficeIMO.Word {
             switch (palette) {
                 case WordChartPalette.ColorBlindSafe:
                     return new[] {
-                        OfficeIMO.OfficeColor.ParseHex("#0072B2"),
-                        OfficeIMO.OfficeColor.ParseHex("#E69F00"),
-                        OfficeIMO.OfficeColor.ParseHex("#009E73"),
-                        OfficeIMO.OfficeColor.ParseHex("#D55E00"),
-                        OfficeIMO.OfficeColor.ParseHex("#CC79A7"),
-                        OfficeIMO.OfficeColor.ParseHex("#F0E442"),
-                        OfficeIMO.OfficeColor.ParseHex("#56B4E9"),
-                        OfficeIMO.OfficeColor.ParseHex("#000000"),
+                        OfficeIMO.OfficeColor.Parse("#0072B2"),
+                        OfficeIMO.OfficeColor.Parse("#E69F00"),
+                        OfficeIMO.OfficeColor.Parse("#009E73"),
+                        OfficeIMO.OfficeColor.Parse("#D55E00"),
+                        OfficeIMO.OfficeColor.Parse("#CC79A7"),
+                        OfficeIMO.OfficeColor.Parse("#F0E442"),
+                        OfficeIMO.OfficeColor.Parse("#56B4E9"),
+                        OfficeIMO.OfficeColor.Parse("#000000"),
                     };
                 case WordChartPalette.MonochromeGray:
                     return new[] {
-                        OfficeIMO.OfficeColor.ParseHex("#212529"),
-                        OfficeIMO.OfficeColor.ParseHex("#495057"),
-                        OfficeIMO.OfficeColor.ParseHex("#868e96"),
-                        OfficeIMO.OfficeColor.ParseHex("#adb5bd"),
-                        OfficeIMO.OfficeColor.ParseHex("#ced4da"),
+                        OfficeIMO.OfficeColor.Parse("#212529"),
+                        OfficeIMO.OfficeColor.Parse("#495057"),
+                        OfficeIMO.OfficeColor.Parse("#868e96"),
+                        OfficeIMO.OfficeColor.Parse("#adb5bd"),
+                        OfficeIMO.OfficeColor.Parse("#ced4da"),
                     };
                 case WordChartPalette.Soft:
                     return new[] {
-                        OfficeIMO.OfficeColor.ParseHex("#74c0fc"),
-                        OfficeIMO.OfficeColor.ParseHex("#8ce99a"),
-                        OfficeIMO.OfficeColor.ParseHex("#ffd8a8"),
-                        OfficeIMO.OfficeColor.ParseHex("#e599f7"),
-                        OfficeIMO.OfficeColor.ParseHex("#63e6be"),
-                        OfficeIMO.OfficeColor.ParseHex("#ffa94d"),
-                        OfficeIMO.OfficeColor.ParseHex("#dee2e6"),
+                        OfficeIMO.OfficeColor.Parse("#74c0fc"),
+                        OfficeIMO.OfficeColor.Parse("#8ce99a"),
+                        OfficeIMO.OfficeColor.Parse("#ffd8a8"),
+                        OfficeIMO.OfficeColor.Parse("#e599f7"),
+                        OfficeIMO.OfficeColor.Parse("#63e6be"),
+                        OfficeIMO.OfficeColor.Parse("#ffa94d"),
+                        OfficeIMO.OfficeColor.Parse("#dee2e6"),
                     };
                 case WordChartPalette.Professional:
                 default:
                     return new[] {
-                        OfficeIMO.OfficeColor.ParseHex("#206bc4"),
-                        OfficeIMO.OfficeColor.ParseHex("#2fb344"),
-                        OfficeIMO.OfficeColor.ParseHex("#f76707"),
-                        OfficeIMO.OfficeColor.ParseHex("#ae3ec9"),
-                        OfficeIMO.OfficeColor.ParseHex("#12b886"),
-                        OfficeIMO.OfficeColor.ParseHex("#e8590c"),
-                        OfficeIMO.OfficeColor.ParseHex("#868e96"),
+                        OfficeIMO.OfficeColor.Parse("#206bc4"),
+                        OfficeIMO.OfficeColor.Parse("#2fb344"),
+                        OfficeIMO.OfficeColor.Parse("#f76707"),
+                        OfficeIMO.OfficeColor.Parse("#ae3ec9"),
+                        OfficeIMO.OfficeColor.Parse("#12b886"),
+                        OfficeIMO.OfficeColor.Parse("#e8590c"),
+                        OfficeIMO.OfficeColor.Parse("#868e96"),
                     };
             }
         }

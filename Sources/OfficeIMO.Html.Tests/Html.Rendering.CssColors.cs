@@ -30,7 +30,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("color-mix(in srgb, red -10%, blue)")]
     [InlineData("color-mix(in srgb, red 110%, blue)")]
     public void HtmlCssColors_RejectOutOfRangeColorMixPercentages(string value) {
-        Assert.False(OfficeColor.TryParseCss(value, out _));
+        Assert.False(OfficeColor.TryParse(value, OfficeColorSyntax.Css, out _));
     }
 
     [Fact]
@@ -134,8 +134,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("oklab(.5 .8 0)", "oklab(.5 .4 0)")]
     [InlineData("oklch(.5 .8 300)", "oklch(.5 .4 300)")]
     public void HtmlCssColors_NumericLabAxesAndPositiveChromaAreNotClampedToPercentageRanges(string extended, string percentageBoundary) {
-        Assert.True(OfficeColor.TryParseCss(extended, out OfficeColor extendedColor));
-        Assert.True(OfficeColor.TryParseCss(percentageBoundary, out OfficeColor boundaryColor));
+        Assert.True(OfficeColor.TryParse(extended, OfficeColorSyntax.Css, out OfficeColor extendedColor));
+        Assert.True(OfficeColor.TryParse(percentageBoundary, OfficeColorSyntax.Css, out OfficeColor boundaryColor));
 
         Assert.NotEqual(boundaryColor, extendedColor);
     }

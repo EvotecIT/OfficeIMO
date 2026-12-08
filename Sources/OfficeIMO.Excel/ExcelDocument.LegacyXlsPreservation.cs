@@ -48,7 +48,7 @@ public partial class ExcelDocument {
         SourceFormat == ExcelFileFormat.Xls && !HasLegacyPreservationTransforms(options) && GetLegacyXlsPreservationSnapshot()?.TryCreatePlan(this, out _) == true;
 
     private bool HasLegacyPreservationTransforms(ExcelSaveOptions? options) =>
-        options?.SafeRepairDefinedNames == true || options?.SafePreflight == true || options?.ValidateOpenXml == true;
+        options?.SafeRepairDefinedNames == true || options?.SafePreflight == true || options?.Validate == true;
 
     /// <summary>Prepares native XLS bytes, or writes an eligible fresh direct workbook to the supplied destination.</summary>
     private byte[] BuildNativeLegacyXls(ExcelSaveOptions? options, CancellationToken cancellationToken, out bool direct, out bool preserved, Stream? directDestination = null) {

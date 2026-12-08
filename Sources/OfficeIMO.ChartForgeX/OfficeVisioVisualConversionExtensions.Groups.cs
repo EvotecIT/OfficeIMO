@@ -105,7 +105,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
     private static (OfficeColor Color, int Pattern) NativeGroupPaint(string? authored, OfficeColor fallback, int pattern,
         string feature, string groupId, OfficeVisioVisualConversionReport report) {
         if (authored != null && (string.Equals(authored, "none", StringComparison.OrdinalIgnoreCase) ||
-            OfficeColor.TryParseCss(authored, out OfficeColor color) && color.A == 0)) {
+            OfficeColor.TryParse(authored, OfficeColorSyntax.Css, out OfficeColor color) && color.A == 0)) {
             return (OfficeColor.Transparent, 0);
         }
         return (MapNativeColor(authored, "Group " + feature, groupId, report) ?? fallback, pattern);

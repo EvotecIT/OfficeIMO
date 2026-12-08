@@ -38,7 +38,7 @@ internal static class NativeNumbersBlankReferenceSmoke {
             using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;
             using var final = ExcelDocument.Load(finalBytes);
             Require(final.Sheets[1].Cell(3, 4).GetValue<double>() == 18
-                && final.Sheets[1].Cell(4, 4).GetValue<double>() == 90 && !final.ValidateOpenXml().Any()
+                && final.Sheets[1].Cell(4, 4).GetValue<double>() == 90 && !final.ValidateDocument().Any()
                 && Hash(path) == hashes[state], "Saved blank edits, OpenXML validation or source immutability failed.");
 
             void Verify(double?[] expected, bool sourceToo) {

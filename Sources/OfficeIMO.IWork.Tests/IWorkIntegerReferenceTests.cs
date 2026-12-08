@@ -42,7 +42,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal("LCM($B$2,$C$2:$D$2,1)", final.Sheets[0].GetFormulaText(2, 8));
         Assert.Equal(12d, final.Sheets[0].Cell(2, 7).GetValue<double>());
         Assert.Equal(360d, final.Sheets[0].Cell(2, 8).GetValue<double>());
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
     }
 
     [Fact]

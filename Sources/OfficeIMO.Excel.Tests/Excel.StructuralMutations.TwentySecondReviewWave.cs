@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
                 .Single(style => style.Name?.Value == "Normal").FormatId!.Value);
             Assert.Equal(normalFormatXml, stylesheet.CellStyleFormats!.Elements<CellFormat>()
                 .ElementAt((int)normalFormatId).OuterXml);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                 .PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Table)).Root;
             Assert.Equal("A1:B2", table.Attribute("ref"));
             Assert.Equal("A1:B1", table.Child(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "autoFilter").Attribute("ref"));
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

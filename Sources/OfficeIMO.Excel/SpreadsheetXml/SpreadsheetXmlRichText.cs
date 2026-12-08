@@ -41,7 +41,7 @@ internal static class SpreadsheetXmlRichText {
                             case "Color":
                                 string color = attribute.Value;
                                 if (color.Length != 7 || color[0] != '#' || !uint.TryParse(color.Substring(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _)) throw new InvalidDataException("Invalid rich-text font color.");
-                                run.Color = OfficeColor.ParseHex(color.Substring(1)); break;
+                                run.Color = OfficeColor.Parse(color.Substring(1), OfficeColorSyntax.Hex); break;
                             default: context.Omitted("rich-text font attribute " + attribute.Name); break;
                         }
                     }

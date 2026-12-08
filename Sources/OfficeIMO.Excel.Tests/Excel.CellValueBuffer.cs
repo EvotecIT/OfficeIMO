@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument reopened = ExcelDocument.Load(direct);
             using ExcelDocument expected = ExcelDocument.Load(dom);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.True(ReadCells(expected).Count > 0, shape);
             Assert.Equal(ReadCells(expected), ReadCells(reopened));
         }
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument reopened = ExcelDocument.Load(direct);
             using ExcelDocument expected = ExcelDocument.Load(dom);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(new[] { "Summary", "Data", "Empty" }, reopened.Sheets.Select(sheet => sheet.Name));
             Assert.Equal(ReadCells(expected), ReadCells(reopened));
         }
@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reopened = ExcelDocument.Load(output);
             var stylesheet = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             Assert.Contains(stylesheet.Fonts!.Elements<Font>(), font => font.Bold != null);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Fact]
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
             }, options: null);
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             ExcelSheet saved = reopened.Sheets[0];
             Assert.Single(saved.GetMergedRanges());
             Assert.Single(saved.GetComments());
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
                 ExcelSavePackageWriter.ExtendedPackage);
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             ExcelGridCell text = reopened.Sheets[0].TryGetExistingCell(101, 1)!;
             CellFormat format = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!
                 .Elements<CellFormat>().ElementAt((int)text.StyleIndex!.Value);
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
             }, options: null);
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             var styles = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             Assert.NotNull(styles.Fonts!.Elements<Font>().ElementAt((int)FormatOf(reopened, "A1").FontId!.Value).Bold);
             Assert.NotNull(styles.Fonts!.Elements<Font>().ElementAt((int)FormatOf(reopened, "A160").FontId!.Value).Bold);
@@ -348,7 +348,7 @@ namespace OfficeIMO.Tests {
             }, options: null);
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal("Sales report", reopened.Properties.Title);
             var part = reopened.SdkSnapshot().WorkbookPart!.WorksheetParts.Single();
             Assert.Equal("Sales", part.TableDefinitionParts.Single().Table!.Name!.Value);
@@ -553,7 +553,7 @@ namespace OfficeIMO.Tests {
 
             output.Position = 0;
             using ExcelDocument reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             for (int sheetIndex = 0; sheetIndex < 2; sheetIndex++) {
                 ExcelSheet sheet = reopened.Sheets[sheetIndex];
                 var cells = sheet.EnumerateCells().ToDictionary(cell => (cell.Row, cell.Column), cell => cell.Value);

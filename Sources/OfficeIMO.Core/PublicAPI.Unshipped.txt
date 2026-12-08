@@ -1658,3 +1658,13 @@ const OfficeIMO.OfficeDiagnosticCodes.RedlineReportOnlyFindings = "redline-repor
 *REMOVED*OfficeIMO.Drawing.OfficeJpegDecodeOptions.OfficeJpegDecodeOptions(bool highQualityChroma, bool allowTruncated, bool ignoreExifOrientation) -> void
 OfficeIMO.Drawing.OfficeRasterDecodeOptions.JpegAllowTruncatedData.get -> bool
 OfficeIMO.Drawing.OfficeRasterDecodeOptions.JpegAllowTruncatedData.set -> void
+*REMOVED*static OfficeIMO.OfficeColor.ParseCss(string! value) -> OfficeIMO.OfficeColor
+*REMOVED*static OfficeIMO.OfficeColor.ParseHex(string! value) -> OfficeIMO.OfficeColor
+*REMOVED*static OfficeIMO.OfficeColor.TryParseCss(string? value, out OfficeIMO.OfficeColor color) -> bool
+*REMOVED*static OfficeIMO.OfficeColor.TryParseHex(string? value, out OfficeIMO.OfficeColor color) -> bool
+static OfficeIMO.OfficeColor.Parse(string! value, OfficeIMO.OfficeColorSyntax syntax) -> OfficeIMO.OfficeColor
+static OfficeIMO.OfficeColor.TryParse(string? value, OfficeIMO.OfficeColorSyntax syntax, out OfficeIMO.OfficeColor color) -> bool
+OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeColorSyntax.Css = 1 -> OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeColorSyntax.Hex = 2 -> OfficeIMO.OfficeColorSyntax
+OfficeIMO.OfficeColorSyntax.Office = 0 -> OfficeIMO.OfficeColorSyntax

@@ -50,7 +50,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         }
 
         internal OfficeColor? ResolveOfficeArtColor(byte index) =>
-            TryGetColor(index, out string? color) && OfficeColor.TryParseHex(color, out OfficeColor parsed)
+            TryGetColor(index, out string? color) && OfficeColor.TryParse(color, OfficeColorSyntax.Hex, out OfficeColor parsed)
                 ? parsed
                 : null;
     }

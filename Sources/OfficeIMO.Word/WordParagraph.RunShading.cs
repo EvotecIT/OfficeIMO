@@ -42,7 +42,7 @@ namespace OfficeIMO.Word {
             get {
                 string fill = RunShadingFillValue;
                 return fill.Length == 6 &&
-                       OfficeIMO.OfficeColor.TryParseHex(fill, out OfficeIMO.OfficeColor color)
+                       OfficeIMO.OfficeColor.TryParse(fill, OfficeColorSyntax.Hex, out OfficeIMO.OfficeColor color)
                     ? color
                     : null;
             }

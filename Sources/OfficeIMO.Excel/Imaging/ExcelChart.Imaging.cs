@@ -1,36 +1,16 @@
-#pragma warning disable RS0026 // The shared chart options overloads take a required options argument, so existing calls keep binding to the Excel options forms.
+#pragma warning disable RS0026 // The required path or stream selects the SaveAsImage destination.
 using System.Text;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
     public sealed partial class ExcelChart {
-        /// <summary>
-        /// Exports this chart through the shared dependency-free chart renderer.
-        /// </summary>
-        /// <param name="format">Target image format.</param>
-        /// <param name="options">Shared Excel image-export settings.</param>
-        /// <param name="cancellationToken">Token used to cancel rendering.</param>
-        /// <returns>The encoded chart image and any fidelity diagnostics.</returns>
-        /// <exception cref="NotSupportedException">The chart cannot be drawn by the shared chart renderer.</exception>
-        public OfficeImageExportResult ToImage(
-            OfficeImageExportFormat format,
-            ExcelImageExportOptions? options = null,
-            CancellationToken cancellationToken = default) {
-            ExcelImageExportOptions resolved = NormalizeImageConversionOptions(options);
-            return OfficeImageExportExecutionScope.Run(
-                resolved,
-                cancellationToken,
-                token => ExportImageCore(format, resolved, token));
-        }
-
         /// <summary>Renders this chart on its own, without the worksheet around it.</summary>
         /// <remarks>Scheme colors and series without explicit colors resolve against the workbook theme.</remarks>
         /// <param name="options">Image format, size and rendering settings; a null <see cref="OfficeChartImageExportOptions.Width"/> or <see cref="OfficeChartImageExportOptions.Height"/> uses the chart's anchor size.</param>
         /// <param name="cancellationToken">Token used to cancel rendering.</param>
         /// <returns>The encoded image, its size and the rendering diagnostics.</returns>
         /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
-        public OfficeImageExportResult ToImage(OfficeChartImageExportOptions options, CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(options);
+        public OfficeImageExportResult ToImage(OfficeChartImageExportOptions? options = null, CancellationToken cancellationToken = default) {
             return OfficeChartImageExporter.ToImage(CreateImageSource(), options, cancellationToken);
         }
 
@@ -40,9 +20,8 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Token used to cancel rendering.</param>
         /// <returns>The conversion report with the rendering diagnostics.</returns>
         /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
-        public OfficeConversionReport SaveAsImage(string path, OfficeChartImageExportOptions options,
+        public OfficeConversionReport SaveAsImage(string path, OfficeChartImageExportOptions? options = null,
             CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(options);
             return OfficeChartImageExporter.SaveAsImage(CreateImageSource(), path, options, cancellationToken);
         }
 
@@ -52,9 +31,8 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Token used to cancel rendering.</param>
         /// <returns>The conversion report with the rendering diagnostics.</returns>
         /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
-        public OfficeConversionReport SaveAsImage(Stream stream, OfficeChartImageExportOptions options,
+        public OfficeConversionReport SaveAsImage(Stream stream, OfficeChartImageExportOptions? options = null,
             CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(options);
             return OfficeChartImageExporter.SaveAsImage(CreateImageSource(), stream, options, cancellationToken);
         }
 
@@ -106,15 +84,5 @@ namespace OfficeIMO.Excel {
             return officeSnapshot;
         }
 
-        private OfficeImageExportResult ExportImageCore(
-            OfficeImageExportFormat format,
-            ExcelImageExportOptions options,
-            CancellationToken cancellationToken) {
-            cancellationToken.ThrowIfCancellationRequested();
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
-            OfficeChartSnapshot officeSnapshot = CreateRenderSnapshot(null, null, options.ChartRendering.Fidelity, diagnostics, out ExcelChartInfo info);
-            return OfficeChartImageExporter.Export(officeSnapshot, format, options, diagnostics, info.Name,
-                _sheetName + "!" + info.Name, cancellationToken);
-        }
     }
 }

@@ -1338,7 +1338,7 @@ public static partial class OfficeSvgDrawingReader {
                 break;
             case "color":
                 if (normalized.Equals("currentcolor", StringComparison.OrdinalIgnoreCase)) break;
-                if (!OfficeColor.TryParseCss(normalized, out OfficeColor currentColor)) unsupported++;
+                if (!OfficeColor.TryParse(normalized, OfficeColorSyntax.Css, out OfficeColor currentColor)) unsupported++;
                 else style.Color = currentColor;
                 break;
             case "fill":

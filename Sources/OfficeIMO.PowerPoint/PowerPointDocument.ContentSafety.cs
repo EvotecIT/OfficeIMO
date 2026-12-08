@@ -303,7 +303,7 @@ public sealed partial class PowerPointDocument {
         OfficeColor? resolved = OfficeOpenXmlThemeColorResolver.ResolveColor(ownerFill, scheme);
         if (resolved.HasValue) { color = resolved.Value; return true; }
         PowerPointSlideBackground background = slide.GetBackground();
-        if (background.Kind == PowerPointSlideBackgroundKind.SolidColor && OfficeColor.TryParseHex(background.Color ?? string.Empty, out color)) return true;
+        if (background.Kind == PowerPointSlideBackgroundKind.SolidColor && OfficeColor.TryParse(background.Color ?? string.Empty, OfficeColorSyntax.Hex, out color)) return true;
         color = default;
         return false;
     }

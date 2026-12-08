@@ -31,9 +31,9 @@ namespace OfficeIMO.Tests {
                 var dpts = series.Elements<DataPoint>().OrderBy(d => d.Index!.Val!.Value).ToList();
 
                 // Expected semantic colors (hex)
-                var passed = Color.ParseHex("#2fb344").ToRgbHex();
-                var failed = Color.ParseHex("#f76707").ToRgbHex();
-                var skipped = Color.ParseHex("#868e96").ToRgbHex();
+                var passed = Color.Parse("#2fb344").ToRgbHex();
+                var failed = Color.Parse("#f76707").ToRgbHex();
+                var skipped = Color.Parse("#868e96").ToRgbHex();
 
                 string ColorOf(DataPoint dpt)
                     => dpt.GetFirstChild<ChartShapeProperties>()!
@@ -81,9 +81,9 @@ namespace OfficeIMO.Tests {
 
                 // First three Okabe–Ito colors, normalized to hex without '#'
                 var expected = new[] {
-                    Color.ParseHex("#0072B2").ToRgbHex(),
-                    Color.ParseHex("#E69F00").ToRgbHex(),
-                    Color.ParseHex("#009E73").ToRgbHex()
+                    Color.Parse("#0072B2").ToRgbHex(),
+                    Color.Parse("#E69F00").ToRgbHex(),
+                    Color.Parse("#009E73").ToRgbHex()
                 };
                 Assert.Equal(expected[0], ColorOf(series[0]));
                 Assert.Equal(expected[1], ColorOf(series[1]));
@@ -138,7 +138,7 @@ namespace OfficeIMO.Tests {
                 line.AddLine("Throughput", new[] { 1, 2, 3 }.ToList(), Color.Black);
                 line.AddLine("Latency", new[] { 3, 2, 1 }.ToList(), Color.Black);
                 line.ApplyPalette(WordChart.WordChartPalette.MonochromeGray)
-                    .SetSeriesColor(1, Color.ParseHex("#d63939"));
+                    .SetSeriesColor(1, Color.Parse("#d63939"));
                 doc.Save();
             }
 
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
                     .GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!
                     .GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()!
                     .GetFirstChild<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>()!.Val!;
-                Assert.Equal(Color.ParseHex("#d63939").ToRgbHex(), hex);
+                Assert.Equal(Color.Parse("#d63939").ToRgbHex(), hex);
                 Assert.Empty(doc.ValidateDocument());
             }
         }

@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expected, Assert.Single(reopened.GetTables()).Columns[1].Name);
             Assert.Equal("[@" + expected + "]*2", Assert.Single(reopened["Data"].GetFormulaCells()).Formula);
             Assert.Equal("SUM(Sales[" + expected + "])", Assert.Single(reopened["Summary"].GetFormulaCells()).Formula);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Theory]

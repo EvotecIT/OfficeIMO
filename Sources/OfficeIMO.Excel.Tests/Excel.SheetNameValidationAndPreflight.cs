@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -280,7 +280,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -318,7 +318,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -372,7 +372,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -408,7 +408,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -473,7 +473,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -505,7 +505,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -538,7 +538,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -582,7 +582,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -628,7 +628,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -665,7 +665,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -719,7 +719,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -761,7 +761,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -801,7 +801,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -853,7 +853,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -891,7 +891,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -954,7 +954,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -997,7 +997,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1032,7 +1032,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1066,7 +1066,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1107,7 +1107,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1153,7 +1153,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1187,7 +1187,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1247,7 +1247,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1289,7 +1289,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1330,7 +1330,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1370,7 +1370,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1452,7 +1452,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1499,7 +1499,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1554,7 +1554,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1621,7 +1621,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1756,7 +1756,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1794,7 +1794,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             File.Delete(path);
@@ -1827,7 +1827,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             using (var reopenedForRead = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {

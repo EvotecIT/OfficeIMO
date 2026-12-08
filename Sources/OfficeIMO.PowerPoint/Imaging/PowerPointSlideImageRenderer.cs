@@ -499,7 +499,7 @@ namespace OfficeIMO.PowerPoint {
                 normalized = normalized.Substring(1);
             }
 
-            return OfficeColor.TryParseHex(normalized, out color);
+            return OfficeColor.TryParse(normalized, OfficeColorSyntax.Hex, out color);
         }
 
         private static string DescribeShape(PowerPointShape shape) =>

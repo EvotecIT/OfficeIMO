@@ -116,7 +116,7 @@ public sealed class IWorkCorpusTests {
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved);
             Assert.NotEmpty(reopened.Sheets);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         } else {
             using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ToPowerPointResult(options);
             Assert.False(result.IsVisualFallback);

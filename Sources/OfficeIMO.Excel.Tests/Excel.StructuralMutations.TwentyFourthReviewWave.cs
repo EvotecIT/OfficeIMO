@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("SUBTOTAL(109,[Amount])", sheet.GetFormulaText(4, 2));
             Assert.Equal("Total", columns[0].TotalsRowLabel!.Value);
             Assert.Equal("SUBTOTAL(109,[Amount])", columns[1].TotalsRowFormula!.Text);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                 chart.Remove();
                 Assert.DoesNotContain(ExcelWorksheetScan.Cells(dataSheet.GetOrCreateSheetData()), cell =>
                     cell.CellFormula != null || cell.ValueText != null || cell.InlineString.Exists);
-                Assert.Empty(loaded.ValidateOpenXml());
+                Assert.Empty(loaded.ValidateDocument());
             }
         }
 

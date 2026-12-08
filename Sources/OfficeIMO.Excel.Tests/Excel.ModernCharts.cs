@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
                 dashboard.InsertRows(2, 2);
                 Assert.Equal("5", Assert.Single(dashboard.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!
                     .Elements<Xdr.OneCellAnchor>()).FromMarker!.RowId!.Text);
-                var errors = document.ValidateOpenXml().ToArray();
+                var errors = document.StructuralFindings().ToArray();
                 Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
                 document.Save();
             }
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
                 chart.Remove();
                 Assert.Empty(dashboard.ModernCharts);
                 Assert.Null(dashboard.SdkWorksheetPart().DrawingsPart);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.StructuralFindings());
             }
         }
 
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(chartType, chart.ChartType);
             Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
             Assert.Empty(sheet.SdkWorksheetPart().DrawingsPart.ChartParts);
-            var errors = document.ValidateOpenXml().ToArray();
+            var errors = document.StructuralFindings().ToArray();
             Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
         }
 
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
                     new[] { new ExcelChartSeries("Value", new[] { 3d }) }));
                 Assert.Equal("user data", document["OfficeIMO_ChartData"].Cell(1, 1).GetValue<string>());
                 Assert.False(document["OfficeIMO_ChartData"].Hidden);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.StructuralFindings());
             }
         }
     }

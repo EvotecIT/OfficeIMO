@@ -77,11 +77,11 @@ public partial class WordTableStyleDetails {
         string color = value?.Trim() ?? string.Empty;
         if (color.Length == 0 || string.Equals(color, "auto", StringComparison.OrdinalIgnoreCase)) return color.ToLowerInvariant();
         if (color.StartsWith("#", StringComparison.Ordinal)) color = color.Substring(1);
-        if (color.Length != 6 || !Color.TryParseHex(color, out _))
+        if (color.Length != 6 || !Color.TryParse(color, OfficeColorSyntax.Hex, out _))
             throw new ArgumentException("Table shading color must be six-digit RGB hex or auto.", parameter);
         return color.ToUpperInvariant();
     }
 
     private static Color? ParseTableShadingColor(string value) =>
-        value.Length == 6 && Color.TryParseHex(value, out Color color) ? color : null;
+        value.Length == 6 && Color.TryParse(value, OfficeColorSyntax.Hex, out Color color) ? color : null;
 }

@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
             using var reader = table.CreateDataReader();
 
             OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
-                sheet.InsertDataReaderWithResult(reader, createTable: false, autoFit: false, cancellationToken: cancellation.Token));
+                sheet.InsertDataReader(reader, createTable: false, autoFit: false, cancellationToken: cancellation.Token));
 
             Assert.Equal(cancellation.Token, error.CancellationToken);
             Assert.True(string.IsNullOrEmpty(sheet.Cell(2, 2).GetValue<string>()));

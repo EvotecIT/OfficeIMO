@@ -1017,7 +1017,7 @@ namespace OfficeIMO.Excel {
                 value = value.Substring(2, 6) + value.Substring(0, 2);
             }
 
-            return OfficeColor.TryParseHex(value, out color);
+            return OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out color);
         }
 
         private static bool HasNoFill(OfficeXmlNode properties) =>

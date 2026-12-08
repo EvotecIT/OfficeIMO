@@ -47,7 +47,7 @@ namespace OfficeIMO.Excel {
         /// When true, checks the output package's relationships, worksheets and cell references before publication
         /// and throws if the structure is invalid.
         /// </summary>
-        public bool ValidateOpenXml { get; set; }
+        public bool Validate { get; set; }
 
         /// <summary>
         /// When true, performs a safety preflight on all worksheets before saving, removing empty containers
@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel {
                 MaxInMemoryPackageBytes = MaxInMemoryPackageBytes,
                 MaxTemporaryPackageBytes = MaxTemporaryPackageBytes,
                 SafeRepairDefinedNames = SafeRepairDefinedNames,
-                ValidateOpenXml = ValidateOpenXml,
+                Validate = Validate,
                 SafePreflight = SafePreflight,
                 DisableFastPackageWriter = DisableFastPackageWriter,
                 XlsbUseSharedStrings = XlsbUseSharedStrings,

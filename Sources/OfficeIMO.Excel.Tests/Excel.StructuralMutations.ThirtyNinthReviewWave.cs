@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             ExcelQueryBackedTableInfo query = Assert.Single(document.GetQueryBackedTables());
             Assert.StartsWith("Results", query.TableName, StringComparison.Ordinal);
             Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
             await batch;
             await write;
             Assert.Equal("Serialized", sheet.Cell(1, 1).GetValue<string>());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

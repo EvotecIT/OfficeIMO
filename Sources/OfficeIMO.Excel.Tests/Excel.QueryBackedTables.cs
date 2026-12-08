@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
                 ExcelFeatureFinding queryFeature = Assert.Single(document.InspectFeatures().FindFeatures("Query-backed tables"));
                 Assert.Equal(OfficeFeatureSupportLevel.PartiallyEditable, queryFeature.SupportLevel);
                 Assert.Empty(document.InspectFeatures().FindFeatures("Connections and query tables"));
-                var authoredErrors = document.ValidateOpenXml().ToArray();
+                var authoredErrors = document.ValidateDocument().ToArray();
                 Assert.True(authoredErrors.Length == 0, string.Join(Environment.NewLine, authoredErrors));
 
                 var host = new StubQueryHost(new ExcelQueryExecutionResult(
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
                     refreshedFields.Elements<QueryTableField>().Select(field => field.Id!.Value),
                     refreshedTablePart.Table!.TableColumns!.Elements<TableColumn>()
                         .Select(column => column.QueryTableFieldId!.Value));
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
 
                 var oversized = new StubQueryHost(new ExcelQueryExecutionResult(
                     new[] { "Only" },
@@ -99,13 +99,13 @@ namespace OfficeIMO.Tests {
                     new ExcelQueryExecutionPolicy { AllowExecution = true, AllowImportedCommands = true });
                 Assert.Equal("B3:B4", refreshed.Range);
                 Assert.Equal("North", imported["Data"].Cell(4, 2).GetValue<string>());
-                var importedErrors = imported.ValidateOpenXml().ToArray();
+                var importedErrors = imported.ValidateDocument().ToArray();
                 Assert.True(importedErrors.Length == 0, string.Join(Environment.NewLine, importedErrors));
                 Assert.True(imported.RemoveQueryBackedTable(source.ConnectionName, preserveTable: false));
                 Assert.Empty(imported.GetQueryBackedTables());
                 Assert.Null(imported["Data"].GetTableRange(source.TableName));
                 Assert.Equal("North", imported["Data"].Cell(4, 2).GetValue<string>());
-                var removedErrors = imported.ValidateOpenXml().ToArray();
+                var removedErrors = imported.ValidateDocument().ToArray();
                 Assert.True(removedErrors.Length == 0, string.Join(Environment.NewLine, removedErrors));
             }
         }
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
             using (var snapshot = SdkPackageSnapshot.Open(document)) {
                 Assert.Equal("A3:B3", QueryTableOf(snapshot.Document, "Data").QueryTableRefresh!.SortState!.Reference!.Value);
             }
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         /// <summary>The query table behind the single table on <paramref name="sheetName"/> in an SDK package.</summary>
@@ -270,7 +270,7 @@ namespace OfficeIMO.Tests {
                     connection.Id?.Value == first.ConnectionId);
                 Assert.Equal(first.ConnectionId, snapshot.Worksheet("Mapped").TableDefinitionParts.Single().Table!.ConnectionId!.Value);
             }
-            Assert.Empty(mapped.ValidateOpenXml());
+            Assert.Empty(mapped.ValidateDocument());
         }
 
         [Fact]

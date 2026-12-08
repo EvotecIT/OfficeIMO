@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Total", sheet.Cell(3, 1).GetValue<string>());
             Assert.Equal("SUBTOTAL(109,Sales[Amount])", sheet.GetFormulaText(3, 2));
             Assert.True(sheet.Cell(6, 1).GetValue().IsBlank);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Preserved total", image.AltText);
             Assert.Equal(TinyPng, image.Bytes);
             Assert.Equal("Region", sheet.Cell(1, 1).GetValue<string>());
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

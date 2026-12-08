@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests
                     Assert.All(workbookPart.SlicerCacheParts.SelectMany(part => part.SlicerCacheDefinition!.SlicerCachePivotTables!.Elements<X14.SlicerCachePivotTable>()), target => Assert.Equal(stableSalesSheetId, target.TabId!.Value));
                     Assert.Single(workbookPart.TimeLineCacheParts);
                 }
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
                 Assert.Equal(OfficeFeatureSupportLevel.PartiallyEditable, Assert.Single(document.InspectFeatures().FindFeatures("Slicers")).SupportLevel);
                 OfficeIMO.Excel.OpenXml.ExcelPartRef workbookRoot = document.WorkbookPartRoot;
                 OfficeIMO.Excel.OpenXml.ExcelPartRef originalCache = workbookRoot.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.SlicerCache).First();
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests
                 Assert.DoesNotContain(slicerPivotCache.PivotCacheDefinitionExtensionList?.Elements<PivotCacheDefinitionExtension>() ?? Enumerable.Empty<PivotCacheDefinitionExtension>(), extension => extension.Uri?.Value == "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}");
                 Assert.Single(document.GetPivotInteractions());
                 Assert.Equal(timeline.Name, document.GetPivotInteractions()[0].Name);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
                 document.Save(filePath);
             }
 
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests
                 Assert.Empty(document.GetPivotInteractions());
                 Assert.Empty(document.SdkSnapshot().WorkbookPart!.TimeLineCacheParts);
                 Assert.Null(document["Dashboard"].SdkWorksheetPart().DrawingsPart);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 1).Value("East");
             sheet.Cell(2, 2).Value(10d);
             sheet.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
-            var beforeErrors = document.ValidateOpenXml().ToArray();
+            var beforeErrors = document.ValidateDocument().ToArray();
             Assert.True(beforeErrors.Length == 0, string.Join(Environment.NewLine, beforeErrors) + Environment.NewLine + sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!.OuterXml);
             Assert.Throws<ArgumentException>(() => document.AddPivotSlicer("Missing", "Region", "Sales"));
             Assert.Throws<ArgumentException>(() => document.AddPivotTimeline("SalesPivot", "Region", "Sales"));
@@ -151,13 +151,13 @@ namespace OfficeIMO.Tests
             anchor = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>(), item => item.Descendants<Slicer>().Any());
             Assert.Equal("7", anchor.FromMarker!.ColumnId!.Text);
             Assert.Equal("4", anchor.FromMarker.RowId!.Text);
-            var errors = document.ValidateOpenXml().ToArray();
+            var errors = document.ValidateDocument().ToArray();
             Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
             document.AddSheet("Keep");
             document.RemoveWorksheet("Sales");
             Assert.Empty(document.GetPivotInteractions());
             Assert.Empty(document.SdkSnapshot().WorkbookPart!.SlicerCacheParts);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
     }
 }

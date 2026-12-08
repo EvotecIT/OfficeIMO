@@ -44,7 +44,7 @@ internal static class NativeNumbersWriterSmoke {
             && reopened.Sheets[0].Cell(2, 3).GetValue<bool>() && !reopened.Sheets[0].Cell(3, 3).GetValue<bool>()
             && reopened.Sheets[0].Cell(3, 4).GetValue<string>() == "=literal"
             && string.IsNullOrEmpty(reopened.Sheets[0].GetFormulaText(3, 4))
-            && !reopened.ValidateOpenXml().Any(), "Saved Numbers XLSX loses typed scalar values or literal text.");
+            && !reopened.ValidateDocument().Any(), "Saved Numbers XLSX loses typed scalar values or literal text.");
         byte[] before = destination.ToArray();
         try {
             document.Save(destination, new() { MaxTableCells = 25 });

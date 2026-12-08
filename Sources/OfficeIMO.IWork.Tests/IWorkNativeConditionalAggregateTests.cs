@@ -38,7 +38,7 @@ public sealed partial class IWorkBoundaryTests {
         using var final = ExcelDocument.Load(finalBytes);
         Verify(final.Sheets[0], edited: true, sourceToo: false);
         Assert.Equal(40d, final.Sheets[0].Cell(2, 3).GetValue<double>());
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
 
         void Verify(ExcelSheet destination, bool edited, bool sourceToo) {
             foreach (JsonElement expected in evidence.GetProperty("cells").EnumerateArray()) {

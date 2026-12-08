@@ -51,7 +51,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Null(final.Sheets[1].GetFormulaText(6, 4));
             Assert.Equal("#ERROR", final.Sheets[1].Cell(6, 4).GetValue<string>());
         }
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
         VerifyInputs();
 
         void VerifyCells(JsonElement expectedCase, bool sourceToo, bool afterOperandEdit) {

@@ -288,7 +288,7 @@ namespace OfficeIMO.Excel {
                 && !HasCalculationSaveWork(options)
                 && options?.SafePreflight != true
                 && options?.SafeRepairDefinedNames != true
-                && options?.ValidateOpenXml != true;
+                && options?.Validate != true;
         }
 
         private void MarkPackageClean(byte[]? packageBytes, bool simplePackageContentKnown = false) {
@@ -595,7 +595,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void ThrowIfOpenXmlValidationFails(byte[] finalizedBytes, ExcelSaveOptions? options) {
-            if (options?.ValidateOpenXml != true) {
+            if (options?.Validate != true) {
                 return;
             }
 
@@ -607,7 +607,7 @@ namespace OfficeIMO.Excel {
             string packagePath,
             ExcelSaveOptions? options,
             CancellationToken cancellationToken = default) {
-            if (options?.ValidateOpenXml != true) return;
+            if (options?.Validate != true) return;
             using var stream = File.OpenRead(packagePath);
             ThrowIfOpenXmlValidationFails(stream, options, cancellationToken);
         }
@@ -616,7 +616,7 @@ namespace OfficeIMO.Excel {
             Stream packageStream,
             ExcelSaveOptions? options,
             CancellationToken cancellationToken = default) {
-            if (options?.ValidateOpenXml != true) return;
+            if (options?.Validate != true) return;
             IReadOnlyList<ExcelPackageStructureIssue> issues = ExcelPackageStructureValidator.Validate(packageStream,
                 maximumErrors: 100, cancellationToken: cancellationToken);
             if (issues.Count > 0) {

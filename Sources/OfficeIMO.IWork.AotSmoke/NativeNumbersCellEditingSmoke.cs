@@ -44,7 +44,7 @@ internal static class NativeNumbersCellEditingSmoke {
         Require(conversion.Report.Diagnostics.Any(item => item.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"), "XLSX padding approximation was not reported.");
         using var output = new MemoryStream(); conversion.Value.Save(output); output.Position = 0;
         using var saved = ExcelDocument.Load(output);
-        Require(saved.Sheets.Count == 3 && !saved.ValidateOpenXml().Any() && saved.Sheets[0].Cell(2, 2).GetValue<double>() == number
+        Require(saved.Sheets.Count == 3 && !saved.ValidateDocument().Any() && saved.Sheets[0].Cell(2, 2).GetValue<double>() == number
             && !saved.Sheets[0].Cell(2, 3).GetValue<bool>() && saved.Sheets[1].Cell(2, 1).GetValue<bool>(), "Saved edited XLSX lost typed content.");
     }
 

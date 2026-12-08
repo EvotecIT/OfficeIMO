@@ -26,6 +26,6 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(formula ? ExcelCellValueKind.Formula : ExcelCellValueKind.Text, value!.Kind);
         Assert.Equal(string.Empty, sheet.Cell(1, 1).GetValue<string>());
         if (formula) Assert.Equal("\"\"", sheet.GetFormulaText(1, 1));
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 }

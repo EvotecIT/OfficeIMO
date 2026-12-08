@@ -294,7 +294,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         }
         if (TryGetTargetCss(css, "color", out string color)) {
             string normalized = NormalizeSemanticColor(color);
-            if (global::OfficeIMO.OfficeColor.TryParseHex(normalized, out global::OfficeIMO.OfficeColor parsedColor)) target.Color = parsedColor;
+            if (global::OfficeIMO.OfficeColor.TryParse(normalized, OfficeColorSyntax.Hex, out global::OfficeIMO.OfficeColor parsedColor)) target.Color = parsedColor;
         }
         string language = source.GetAttribute("data-officeimo-powerpoint-language") ?? string.Empty;
         if (!string.IsNullOrWhiteSpace(language)) target.Language = language;
@@ -457,7 +457,7 @@ public static partial class HtmlPowerPointConverterExtensions {
             }
         }
         string color = NormalizeSemanticColor(source.Style?.GetValue("color"));
-        if (global::OfficeIMO.OfficeColor.TryParseHex(color, out global::OfficeIMO.OfficeColor parsedColor)) target.Color = parsedColor;
+        if (global::OfficeIMO.OfficeColor.TryParse(color, OfficeColorSyntax.Hex, out global::OfficeIMO.OfficeColor parsedColor)) target.Color = parsedColor;
         string fontName = NormalizeSemanticFontName(source.Style?.GetValue("font-family"));
         if (fontName.Length > 0) target.FontFamily = fontName;
         if (TryParseSemanticPixels(source.Style?.GetValue("font-size"), out double pixels)) {

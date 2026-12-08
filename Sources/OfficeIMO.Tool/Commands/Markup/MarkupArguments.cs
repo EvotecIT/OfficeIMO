@@ -16,7 +16,7 @@ internal sealed class MarkupArguments {
     internal string? MermaidRendererPath { get; private set; }
     internal bool RenderMermaidDiagrams { get; private set; } = true;
     internal bool WorkbookSafePreflight { get; private set; } = true;
-    internal bool WorkbookValidateOpenXml { get; private set; } = true;
+    internal bool WorkbookValidate { get; private set; } = true;
     internal bool WorkbookRepairDefinedNames { get; private set; } = true;
     internal long MaxInputBytes { get; private set; } = DefaultMaxInputBytes;
     internal static MarkupArguments Parse(string[] args) {
@@ -55,7 +55,7 @@ internal sealed class MarkupArguments {
                     options.WorkbookSafePreflight = false;
                     break;
                 case "--no-openxml-validation":
-                    options.WorkbookValidateOpenXml = false;
+                    options.WorkbookValidate = false;
                     break;
                 case "--no-defined-name-repair":
                     options.WorkbookRepairDefinedNames = false;

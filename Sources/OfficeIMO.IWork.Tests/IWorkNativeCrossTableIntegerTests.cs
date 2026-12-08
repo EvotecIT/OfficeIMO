@@ -40,7 +40,7 @@ public sealed class IWorkNativeCrossTableIntegerTests {
         Assert.Equal(12d, final.Sheets[2].Cell(1, 1).GetValue<double>());
         Assert.Equal(360d, final.Sheets[2].Cell(1, 2).GetValue<double>());
         Assert.Equal(792d, final.Sheets[2].Cell(2, 1).GetValue<double>());
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
 
         void Verify(string field, bool sourceToo) {
             foreach (var expected in root.GetProperty(field).EnumerateArray()) {

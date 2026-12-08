@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
 
                 AssertCopiedRelatedFeatures(targetDocument, "Copy1");
                 AssertCopiedRelatedFeatures(targetDocument, "Copy2");
-                Assert.Empty(targetDocument.ValidateOpenXml());
+                Assert.Empty(targetDocument.ValidateDocument());
                 targetDocument.Save();
             }
 
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             using (var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                 AssertCopiedRelatedFeatures(reopened, "Copy1");
                 AssertCopiedRelatedFeatures(reopened, "Copy2");
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
                 if (targetHasCommentedSheet) {
                     Assert.Equal("Existing note", Assert.Single(reopened["Existing"].GetComments()).Text);
                     Assert.Equal("Target Author", Assert.Single(reopened["Existing"].GetThreadedComments()).Author);
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(firstMention.MentionpersonId!.Value, secondMention.MentionpersonId!.Value);
             var ids = reopened.Sheets.SelectMany(x => x.GetThreadedComments()).Select(x => x.Id).ToArray();
             Assert.Equal(ids.Length, ids.Distinct().Count());
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Fact]
@@ -203,7 +203,7 @@ namespace OfficeIMO.Tests {
                 AssertCopiedRelatedFeatures(document, "Report");
                 AssertCopiedRelatedFeatures(document, "Copy1");
                 AssertCopiedRelatedFeatures(document, "Copy2");
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
                 document.Save();
             }
 
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
             AssertCopiedRelatedFeatures(reopened, "Report");
             AssertCopiedRelatedFeatures(reopened, "Copy1");
             AssertCopiedRelatedFeatures(reopened, "Copy2");
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             List<string> threadedIds = reopened.Sheets
                 .SelectMany(_ => _.GetThreadedComments())
                 .Select(_ => _.Id!)
@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
             targetStream.Position = 0;
             using (var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                 AssertCopiedRelatedFeatures(reopened, "Copy");
-                Assert.Empty(reopened.ValidateOpenXml());
+                Assert.Empty(reopened.ValidateDocument());
             }
 
             targetStream.Position = 0;

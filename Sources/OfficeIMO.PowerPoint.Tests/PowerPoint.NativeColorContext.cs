@@ -157,14 +157,14 @@ public sealed class PowerPointNativeColorContextTests {
     [Fact]
     public void TypedDesignPaletteKeepsPresetsAndResolvesRolesInThePresentation() {
         var design = PowerPointDesignTheme.FromBrand("#7A3E9D");
-        Assert.Equal(OfficeColor.ParseHex("7A3E9D"), design.AccentColor);
-        Assert.Equal(OfficeColor.ParseHex("FFFFFF"), design.BackgroundColor);
-        design.PanelColor = OfficeColor.ParseHex("12345680");
+        Assert.Equal(OfficeColor.Parse("7A3E9D"), design.AccentColor);
+        Assert.Equal(OfficeColor.Parse("FFFFFF"), design.BackgroundColor);
+        design.PanelColor = OfficeColor.Parse("12345680");
         design.AccentColor = OfficeColor.Accent4;
         var clone = design.Clone();
         Assert.Equal(OfficeColor.Accent4, clone.AccentColor);
-        Assert.Equal(OfficeColor.ParseHex("12345680"), clone.PanelColor);
-        var theme = OfficeTheme.Default.WithPalette(OfficeTheme.Default.Palette.With(accent4: OfficeColor.ParseHex("003366")));
+        Assert.Equal(OfficeColor.Parse("12345680"), clone.PanelColor);
+        var theme = OfficeTheme.Default.WithPalette(OfficeTheme.Default.Palette.With(accent4: OfficeColor.Parse("003366")));
         using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = theme });
         document.ApplyDesignerTheme(clone);
         document.AddSlide().AddTextBox("Panel").FillColor = clone.PanelColor;

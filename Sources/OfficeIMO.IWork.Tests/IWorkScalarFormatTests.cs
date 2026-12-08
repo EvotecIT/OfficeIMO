@@ -52,7 +52,7 @@ public sealed partial class IWorkBoundaryTests {
         using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
         if (bit == 17) Assert.Equal("value", reopened.Sheets[0].Cell(1, 1).GetValue<string>());
         else Assert.True(reopened.Sheets[0].Cell(1, 1).GetValue<bool>());
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Theory]
@@ -180,7 +180,7 @@ public sealed partial class IWorkBoundaryTests {
             else if (cell.Value is string) Assert.Equal(cell.Value, reopened.Sheets[0].Cell(1, 1).GetValue<string>());
             else Assert.Equal(cell.Kind == IWorkCellKind.Duration ? (double)cell.Value! / 86_400d : cell.Value,
                 reopened.Sheets[0].Cell(1, 1).GetValue<double>());
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         } else {
             using var automatic = source.ToPowerPointResult(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(automatic.IsVisualFallback);
             using var partial = source.ToPowerPointResult(options); partial.Value.Save(saved); saved.Position = 0;

@@ -31,7 +31,7 @@ internal static class NativeNumbersIntegerFunctionSmoke {
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;
         using var final = ExcelDocument.Load(finalBytes);
         Require(final.Sheets[0].Cell(2, 5).GetValue<double>() == 6
-            && final.Sheets[0].Cell(2, 6).GetValue<double>() == 180 && !final.ValidateOpenXml().Any(),
+            && final.Sheets[0].Cell(2, 6).GetValue<double>() == 180 && !final.ValidateDocument().Any(),
             "Saved integer edit or OpenXML validation failed.");
         using var native = ExcelDocument.Load(nativeXlsx);
         Require(native.Calculate() == 68 && native.Sheets[0].Cell(10, 6).GetValue<double>() == 360

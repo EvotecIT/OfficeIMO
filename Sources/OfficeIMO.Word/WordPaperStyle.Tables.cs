@@ -20,7 +20,7 @@ public sealed partial class WordPaperStyle {
         table.StyleDetails!.SetCustomBorders(topStyle: WordBorderStyle.Nil, bottomStyle: WordBorderStyle.Nil,
             leftStyle: WordBorderStyle.Nil, rightStyle: WordBorderStyle.Nil,
             insideHStyle: WordBorderStyle.Single, insideHSize: RuleSize,
-            insideHColor: OfficeIMO.OfficeColor.ParseHex(Border), insideVStyle: WordBorderStyle.Nil);
+            insideHColor: OfficeIMO.OfficeColor.Parse(Border, OfficeColorSyntax.Hex), insideVStyle: WordBorderStyle.Nil);
         table.StyleDetails.MarginDefaultTop = TableCellVerticalPadding;
         table.StyleDetails.MarginDefaultBottom = TableCellVerticalPadding;
         table.StyleDetails.MarginDefaultLeft = TableCellHorizontalPadding;

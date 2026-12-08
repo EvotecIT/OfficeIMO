@@ -21,46 +21,8 @@ namespace OfficeIMO.Excel {
         /// <param name="createTable">Create an Excel table over the imported range.</param>
         /// <param name="autoFit">Auto-fit imported columns after rows are written.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>A1 range occupied by the imported reader data.</returns>
-        public string InsertDataReader(
-            IDataReader reader,
-            int startRow = 1,
-            int startColumn = 1,
-            bool includeHeaders = true,
-            string? tableName = null,
-            ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2,
-            bool includeAutoFilter = true,
-            bool createTable = true,
-            bool autoFit = false,
-            CancellationToken cancellationToken = default) =>
-            InsertDataReaderWithResult(
-                reader,
-                startRow,
-                startColumn,
-                includeHeaders,
-                tableName,
-                style,
-                includeAutoFilter,
-                createTable,
-                autoFit,
-                cancellationToken).Range;
-
-        /// <summary>
-        /// Streams rows from an <see cref="IDataReader"/> into the worksheet and returns the occupied range,
-        /// actual table name, and imported dimensions.
-        /// </summary>
-        /// <param name="reader">Open data reader positioned before the first row.</param>
-        /// <param name="startRow">1-based start row.</param>
-        /// <param name="startColumn">1-based start column.</param>
-        /// <param name="includeHeaders">Write field names as the first row.</param>
-        /// <param name="tableName">Optional Excel table name.</param>
-        /// <param name="style">Excel table style to use when <paramref name="createTable"/> is true.</param>
-        /// <param name="includeAutoFilter">Include table AutoFilter dropdowns when creating a table.</param>
-        /// <param name="createTable">Create an Excel table over the imported range.</param>
-        /// <param name="autoFit">Auto-fit imported columns after rows are written.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>Details of the imported rows and the actual table created by OfficeIMO.</returns>
-        public ExcelDataReaderInsertResult InsertDataReaderWithResult(
+        /// <returns>The A1 range occupied by the imported data, the actual table name, and the imported dimensions.</returns>
+        public ExcelDataReaderInsertResult InsertDataReader(
             IDataReader reader,
             int startRow = 1,
             int startColumn = 1,

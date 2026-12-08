@@ -22,7 +22,7 @@ public sealed class ExcelDataReaderAutoFitCancellationTests {
         using var reader = table.CreateDataReader();
 
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
-            sheet.InsertDataReaderWithResult(reader, autoFit: true, cancellationToken: cancellation.Token));
+            sheet.InsertDataReader(reader, autoFit: true, cancellationToken: cancellation.Token));
 
         Assert.True(measuredDate);
         Assert.Equal(cancellation.Token, error.CancellationToken);
@@ -31,7 +31,7 @@ public sealed class ExcelDataReaderAutoFitCancellationTests {
 
         document.DateTimeOffsetWriteStrategy = value => value.UtcDateTime;
         using var retryReader = table.CreateDataReader();
-        ExcelDataReaderInsertResult result = sheet.InsertDataReaderWithResult(retryReader, autoFit: true);
+        ExcelDataReaderInsertResult result = sheet.InsertDataReader(retryReader, autoFit: true);
         Assert.Equal(hasLaterRow ? "A1:A3" : "A1:A2", result.Range);
         using var saved = new MemoryStream();
         document.Save(saved);
@@ -55,7 +55,7 @@ public sealed class ExcelDataReaderAutoFitCancellationTests {
         cancellation.Cancel();
 
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
-            sheet.InsertDataReaderWithResult(reader, includeHeaders: false, autoFit: true, cancellationToken: cancellation.Token));
+            sheet.InsertDataReader(reader, includeHeaders: false, autoFit: true, cancellationToken: cancellation.Token));
 
         Assert.Equal(cancellation.Token, error.CancellationToken);
         AssertEmptySavedSheet(document);
@@ -76,7 +76,7 @@ public sealed class ExcelDataReaderAutoFitCancellationTests {
         };
 
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
-            sheet.InsertDataReaderWithResult(reader, startRow: 2, autoFit: true, cancellationToken: cancellation.Token));
+            sheet.InsertDataReader(reader, startRow: 2, autoFit: true, cancellationToken: cancellation.Token));
 
         Assert.Equal(cancellation.Token, error.CancellationToken);
         Assert.Equal(widths, sheet.GetColumnDefinitions().Select(column => (column.Width?.CharacterCount)));

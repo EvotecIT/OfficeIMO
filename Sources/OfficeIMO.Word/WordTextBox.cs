@@ -324,7 +324,7 @@ public sealed partial class WordTextBox : WordElement {
     public OfficeColor? FillColor {
         get {
             string? value = ShapePropertiesNode.Child(WordXml.A, "solidFill").Child(WordXml.A, "srgbClr").Attribute("val");
-            return value != null && OfficeColor.TryParseHex(value, out OfficeColor color) ? color : null;
+            return value != null && OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out OfficeColor color) ? color : null;
         }
         set {
             OfficeXmlNode properties = ShapePropertiesNode;

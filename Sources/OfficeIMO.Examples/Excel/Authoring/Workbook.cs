@@ -97,7 +97,7 @@ namespace OfficeIMO.Examples.Excel
                 } // Don't open Excel yet
 
                 // Validate the document
-                var errors = document.DocumentValidationErrors;
+                var errors = document.ValidateDocument();
                 if (errors.Count > 0)
                 {
                     Console.WriteLine($"[!] Document has {errors.Count} validation errors:");

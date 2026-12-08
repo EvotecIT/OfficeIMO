@@ -72,7 +72,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(300000000d, final.Sheets[0].Cell(2, 4).GetValue<double>());
         Assert.Equal(100000000d, final.Sheets[0].Cell(2, 5).GetValue<double>());
         Assert.Equal(9999999900000000d, final.Sheets[0].Cell(5, 4).GetValue<double>());
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
     }
 
     private static string VerifyNativeLcmFixture(string extension, string sha256) {

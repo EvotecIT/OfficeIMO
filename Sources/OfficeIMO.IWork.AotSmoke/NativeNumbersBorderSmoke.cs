@@ -48,7 +48,7 @@ internal static class NativeNumbersBorderSmoke {
                 edges++;
             }
         }
-        Require(edges == 64 && !reopened.ValidateOpenXml().Any(), "Saved border workbook failed validation.");
+        Require(edges == 64 && !reopened.ValidateDocument().Any(), "Saved border workbook failed validation.");
         Require(Hash(source) == expected.RootElement.GetProperty("sourceSha256").GetString(), "Conversion modified native borders.");
         Require(Hash(reference) == expected.RootElement.GetProperty("nativeXlsxSha256").GetString(), "Readback modified native border XLSX.");
         Console.WriteLine("PASS | native Numbers table borders | 64 independently decoded edges, hidden edge, later edit, saved/native indexed-palette XLSX and reported native padding approximation");

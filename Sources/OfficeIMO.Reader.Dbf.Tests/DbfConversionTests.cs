@@ -45,7 +45,7 @@ namespace OfficeIMO.Reader.Dbf.Tests {
             if (buffered) {
                 using var document = ExcelDocument.Create();
                 rowCount = document.AddSheet("Data")
-                    .InsertDataReaderWithResult(reader, createTable: false).RowCount;
+                    .InsertDataReader(reader, createTable: false).RowCount;
                 document.Save(output);
             } else {
                 using var writer = ExcelDocument.CreateWriter(output, leaveOpen: true);
