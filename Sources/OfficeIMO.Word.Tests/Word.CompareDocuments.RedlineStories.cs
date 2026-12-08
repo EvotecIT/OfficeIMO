@@ -822,6 +822,41 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineLeavesPicturesOutOfADeletedHeaderWhenImagesAreNotCompared() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_header_images_excluded_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                WordHeader header = document.PageSetup.Header!;
+                header.AddParagraph("Confidential");
+                header.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_header_images_excluded_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_header_images_excluded_output.docx");
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                RevisionAuthor = "OfficeIMO Tests",
+                RevisionDate = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc),
+                ExcludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Image }
+            });
+
+            Assert.DoesNotContain(result.Findings, finding => finding.Scope == WordComparisonScope.Image);
+            using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
+                Header header = SectionHeaderPart(output, 0).Header!;
+                Assert.Contains(header.Descendants<DeletedText>(), text => text.Text == "Confidential");
+                Assert.Empty(header.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();

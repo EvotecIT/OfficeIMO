@@ -77,6 +77,7 @@ namespace OfficeIMO.Word {
             private readonly HashSet<string> _trackedInsertedParts;
             private readonly HashSet<string> _pictureOnlyDeletedParts;
             private readonly HashSet<string> _pictureOnlyInsertedParts;
+            private readonly HashSet<OfficeXmlNode> _trackedDeletedPictures = new();
             private readonly HashSet<string> _targetStoryKeys;
             private readonly HashSet<OfficeXmlNode> _copiedSources = new();
             private readonly HashSet<OfficeXmlNode> _rewrittenTargets = new();
@@ -89,6 +90,13 @@ namespace OfficeIMO.Word {
                 _options = options;
                 _trackedDeletedParts = GetTrackedParts(source, result, options, WordComparisonChangeKind.Deleted, out _pictureOnlyDeletedParts);
                 _trackedInsertedParts = GetTrackedParts(target, result, options, WordComparisonChangeKind.Inserted, out _pictureOnlyInsertedParts);
+                List<RedlineImageEntry>? sourceImages = null;
+                foreach (WordComparisonFinding finding in result.Findings) {
+                    if (finding.Scope != WordComparisonScope.Image || finding.ChangeKind != WordComparisonChangeKind.Deleted || !ShouldTrackFinding(finding, options)) continue;
+                    sourceImages ??= GetRedlineImageEntries(source);
+                    int imageIndex = GetSourceImageIndex(finding);
+                    if (imageIndex >= 0 && imageIndex < sourceImages.Count) _trackedDeletedPictures.Add(sourceImages[imageIndex].Run);
+                }
                 _targetStoryKeys = new HashSet<string>(GetRedlineParagraphEntries(target).Select(entry => entry.PartKey)
                     .Concat(GetRedlineTableEntries(target).Select(entry => entry.PartKey)), StringComparer.Ordinal);
                 foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) {
@@ -430,11 +438,13 @@ namespace OfficeIMO.Word {
             /// <summary>
             /// Appends <paramref name="sourceRoot"/>'s content as deleted, with its formatting and pictures.
             /// </summary>
-            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot) {
+            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, bool? keepPictures = null) {
                 _copiedSources.Add(sourceRoot);
+                // Pictures go in only when the caller kept and tracks their deletion; otherwise the copy leaves them out.
+                bool pictures = keepPictures ?? _trackedDeletedPictures.Any(picture => IsWithin(picture, sourceRoot));
                 foreach (OfficeXmlNode child in sourceRoot.Children().ToList()) {
                     if (child.Is(W, "p")) {
-                        container.Append(CreateDeletedStoryParagraph(container, child));
+                        container.Append(CreateDeletedStoryParagraph(container, child, pictures));
                     } else if (child.Is(W, "tbl")) {
                         // The table keeps its structure and each paragraph becomes a deleted copy with its formatting,
                         // so rejecting the deletion gives back the source table; the copier moves their relationships.
@@ -444,7 +454,7 @@ namespace OfficeIMO.Word {
                         List<OfficeXmlNode> sourceParagraphs = child.DescendantElements(W, "p").ToList();
                         List<OfficeXmlNode> copiedParagraphs = copied.DescendantElements(W, "p").ToList();
                         for (int index = 0; index < Math.Min(sourceParagraphs.Count, copiedParagraphs.Count); index++) {
-                            copiedParagraphs[index].Parent.InsertBefore(CreateDeletedStoryParagraph(container, sourceParagraphs[index]), copiedParagraphs[index]);
+                            copiedParagraphs[index].Parent.InsertBefore(CreateDeletedStoryParagraph(container, sourceParagraphs[index], pictures), copiedParagraphs[index]);
                             copiedParagraphs[index].Remove();
                         }
 
@@ -452,7 +462,7 @@ namespace OfficeIMO.Word {
                         RemoveEmptyWordColorAttributes(copied);
                     } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
                         OfficeXmlNode content = AppendStoryWrapper(container, child, deleted: true);
-                        AppendDeletedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child);
+                        AppendDeletedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child, pictures);
                     }
                 }
             }
@@ -465,7 +475,7 @@ namespace OfficeIMO.Word {
                 _copiedSources.Add(sourceRoot);
                 foreach (OfficeXmlNode sourceParagraph in sourceRoot.DescendantElements(W, "p").ToList()) {
                     if (sourceParagraph.Parent.AncestorOrSelf(W, "p").Exists || !HasPicture(sourceParagraph)) continue;
-                    OfficeXmlNode paragraph = CreateDeletedStoryParagraph(container, sourceParagraph);
+                    OfficeXmlNode paragraph = CreateDeletedStoryParagraph(container, sourceParagraph, keepPictures: true);
                     foreach (OfficeXmlNode child in paragraph.Children().ToList()) {
                         if (!child.Is(W, "pPr") && !HasPicture(child)) child.Remove();
                     }
@@ -507,12 +517,12 @@ namespace OfficeIMO.Word {
             }
 
             /// <summary>
-            /// A deleted copy of a source story paragraph for <paramref name="context"/>'s part, pictures included: no
-            /// other pass places the pictures of a story only this one writes.
+            /// A deleted copy of a source story paragraph for <paramref name="context"/>'s part, with its pictures when
+            /// <paramref name="keepPictures"/> is set: no other pass places the pictures of a story only this one writes.
             /// </summary>
-            private OfficeXmlNode CreateDeletedStoryParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph) {
+            private OfficeXmlNode CreateDeletedStoryParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph, bool keepPictures) {
                 OfficeXmlNode paragraph = context.CreateElement(W, "p");
-                List<OfficeXmlNode> content = CreateDeletedContent(sourceParagraph, context, _options, _options.RevisionDate ?? DateTime.Now, keepPictures: true);
+                List<OfficeXmlNode> content = CreateDeletedContent(sourceParagraph, context, _options, _options.RevisionDate ?? DateTime.Now, keepPictures: keepPictures);
                 string text = GetParagraphText(sourceParagraph);
                 if (content.Count == 0 && text.Length > 0) content.Add(CreateDeletedRun(paragraph, text, _options));
                 foreach (OfficeXmlNode child in content) paragraph.Append(child);
@@ -584,6 +594,13 @@ namespace OfficeIMO.Word {
             internal bool CopiedSource(OfficeXmlNode sourceNode) {
                 for (OfficeXmlNode node = sourceNode; node.Exists; node = node.Parent) {
                     if (_copiedSources.Contains(node)) return true;
+                }
+                return false;
+            }
+
+            private static bool IsWithin(OfficeXmlNode node, OfficeXmlNode ancestor) {
+                for (; node.Exists; node = node.Parent) {
+                    if (node == ancestor) return true;
                 }
                 return false;
             }
