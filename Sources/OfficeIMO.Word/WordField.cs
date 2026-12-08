@@ -410,6 +410,56 @@ namespace OfficeIMO.Word {
 
         internal void SetAuthoringParagraph(WordParagraph paragraph) => _authoringParagraph = paragraph;
 
+        /// <summary>
+        /// Writes a simple field as field characters, instruction and result runs in its place, and returns the field's
+        /// runs. A field already stored as runs is returned as it is.
+        /// </summary>
+        internal List<OfficeXmlNode> ExpandSimpleFieldToRuns() {
+            WordPackageModel? model = ResolveNodes();
+            OfficeXmlNode simple = _simpleField;
+            if (!simple.Exists) return _runs;
+            List<OfficeXmlNode> results = simple.Children(W, "r").ToList();
+            OfficeXmlNode properties = results.Select(run => run.Child(W, "rPr")).FirstOrDefault(child => child.Exists);
+            var runs = new List<OfficeXmlNode>();
+            OfficeXmlNode begin = FieldCharacterRun("begin");
+            foreach (string flag in new[] { "fldLock", "dirty" }) {
+                if (simple.Attribute(W, flag) is { } value) begin.Child(W, "fldChar").SetAttribute(W, flag, value);
+            }
+            runs.Add(begin);
+            OfficeXmlNode instruction = NewRun();
+            OfficeXmlNode instructionText = instruction.Append(instruction.CreateElement(W, "instrText"));
+            instructionText.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            instructionText.SetInnerText(simple.Attribute(W, "instr") ?? string.Empty);
+            runs.Add(instruction);
+            if (results.Count > 0) {
+                runs.Add(FieldCharacterRun("separate"));
+                foreach (OfficeXmlNode result in results) {
+                    result.Remove();
+                    runs.Add(result);
+                }
+            }
+            runs.Add(FieldCharacterRun("end"));
+            foreach (OfficeXmlNode run in runs) simple.Parent.InsertBefore(run, simple);
+            simple.Remove();
+            _simpleField = default;
+            _runs.Clear();
+            _runs.AddRange(runs);
+            model?.MarkChanged();
+            return _runs;
+
+            OfficeXmlNode NewRun() {
+                OfficeXmlNode run = simple.CreateElement(W, "r");
+                if (properties.Exists) run.Append(properties.Clone());
+                return run;
+            }
+
+            OfficeXmlNode FieldCharacterRun(string type) {
+                OfficeXmlNode run = NewRun();
+                run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", type);
+                return run;
+            }
+        }
+
         internal (OfficeXmlNode SimpleField, List<OfficeXmlNode> Runs) CurrentNodes() {
             ResolveNodes();
             return (_simpleField, _runs);

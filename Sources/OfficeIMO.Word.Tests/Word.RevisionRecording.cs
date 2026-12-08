@@ -134,11 +134,17 @@ public class WordRevisionRecording {
         }
     }
 
-    [Fact]
-    public void RejectingATextEditKeepsContentTheEditDidNotChange() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RejectingATextEditKeepsContentTheEditDidNotChangeInItsOriginalOrder(bool symbolFirst) {
+        const string Symbol = "<w:sym w:font=\"Wingdings\" w:char=\"F04A\"/>";
         byte[] created = CreateDocument(document => document.AddParagraph("Smile"));
-        byte[] source = RewriteDocumentXml(created, xml => xml.Replace(">Smile</w:t>",
-            ">Smile</w:t><w:sym w:font=\"Wingdings\" w:char=\"F04A\"/>"));
+        byte[] source = RewriteDocumentXml(created, xml => symbolFirst
+            ? xml.Replace("<w:t", Symbol + "<w:t")
+            : xml.Replace(">Smile</w:t>", ">Smile</w:t>" + Symbol));
+        string[] original = ContentOrder(ReadDocumentXml(source).Descendants(W + "p").First());
+        Assert.Equal(symbolFirst ? new[] { "sym", "Smile" } : new[] { "Smile", "sym" }, original);
 
         byte[] tracked = Edit(source, document => {
             document.TrackChanges = true;
@@ -150,8 +156,53 @@ public class WordRevisionRecording {
         Assert.Equal("Grin", Assert.Single(paragraph.Elements(W + "ins")).Value);
         Assert.Empty(paragraph.Elements(W + "ins").Descendants(W + "sym"));
         XElement rejected = ReadDocumentXml(Edit(tracked, document => document.RejectRevisions())).Descendants(W + "p").First();
-        Assert.Single(rejected.Descendants(W + "sym"));
-        Assert.Equal("Smile", string.Concat(rejected.Descendants(W + "t").Select(t => t.Value)));
+        Assert.Equal(original, ContentOrder(rejected));
+        XElement accepted = ReadDocumentXml(Edit(tracked, document => document.AcceptRevisions())).Descendants(W + "p").First();
+        Assert.Equal(symbolFirst ? new[] { "sym", "Grin" } : new[] { "Grin", "sym" }, ContentOrder(accepted));
+
+        static string[] ContentOrder(XElement paragraph) => paragraph.Descendants()
+            .Where(element => element.Name == W + "sym" || element.Name == W + "t" && element.Value.Length > 0)
+            .Select(element => element.Name == W + "sym" ? "sym" : element.Value).ToArray();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RemovingAFieldRecordsTheDeletionOfOnlyTheField(bool advanced) {
+        byte[] source = CreateDocument(document => {
+            WordParagraph paragraph = document.AddParagraph("Before ");
+            paragraph.AddField(WordFieldType.NumPages, advanced: advanced);
+            document.Paragraphs[0].AddText(" after");
+        });
+        string original = Assert.Single(ParagraphTexts(source));
+        Assert.StartsWith("Before ", original);
+        Assert.EndsWith(" after", original);
+        Assert.True(HasField(ReadDocumentXml(source)));
+
+        byte[] tracked = Edit(source, document => {
+            document.TrackChanges = true;
+            document.RevisionAuthor = Author;
+            document.Paragraphs.Single(item => item.Field != null).Remove();
+        });
+
+        XElement paragraph = Assert.Single(ReadDocumentXml(tracked).Descendants(W + "p"));
+        Assert.Null(paragraph.Element(W + "pPr")?.Element(W + "rPr")?.Element(W + "del"));
+        Assert.DoesNotContain(paragraph.Descendants(W + "delText"), text => text.Value.Contains("Before") || text.Value.Contains("after"));
+        Assert.NotEmpty(paragraph.Elements(W + "del").Descendants(W + "delInstrText"));
+        using (var package = WordprocessingDocument.Open(new MemoryStream(tracked), false)) {
+            Assert.Empty(new OpenXmlValidator().Validate(package));
+        }
+
+        byte[] accepted = Edit(tracked, document => document.AcceptRevisions());
+        Assert.Equal(new[] { "Before  after" }, ParagraphTexts(accepted));
+        Assert.False(HasField(ReadDocumentXml(accepted)));
+        byte[] rejected = Edit(tracked, document => document.RejectRevisions());
+        Assert.Equal(new[] { original }, ParagraphTexts(rejected));
+        Assert.True(HasField(ReadDocumentXml(rejected)));
+
+        static bool HasField(XDocument document) =>
+            document.Descendants(W + "fldSimple").Any(field => ((string?)field.Attribute(W + "instr"))?.Contains("NUMPAGES") == true) ||
+            document.Descendants(W + "instrText").Any(text => text.Value.Contains("NUMPAGES"));
     }
 
     private static byte[] RewriteDocumentXml(byte[] source, Func<string, string> rewrite) {

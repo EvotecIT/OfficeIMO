@@ -86,6 +86,10 @@ namespace OfficeIMO.Word {
             OfficeXmlNode paragraph = ParagraphNode;
             if (paragraph.IsNone || paragraph.Parent.IsNone || !InlineControl.IsNone || !InlineEquationNode.IsNone) return false;
             List<OfficeXmlNode> runs = WordRevisionRecorder.LiveRuns(paragraph);
+            if (_ownedFieldProjection && Field is { } field && TryRecordFieldRemoval(field, runs)) {
+                MarkInlineEdit(paragraph);
+                return true;
+            }
             OfficeXmlNode run = InlineRunNode;
             if (!run.IsNone && (runs.Count > 1 || !run.Ancestor(W, "hyperlink").IsNone)) {
                 WordRevisionRecorder.MarkDeleted(_document, run);
@@ -94,6 +98,19 @@ namespace OfficeIMO.Word {
             }
             if (!WordRevisionRecorder.RecordRemovedParagraph(_document, paragraph)) return false;
             MarkInlineEdit(paragraph);
+            return true;
+        }
+
+        /// <summary>
+        /// Records the removal of the field this paragraph projects, leaving the paragraph's other content as it is. A
+        /// simple field is first written as field characters, since a deletion can only hold runs. Returns false when
+        /// the field is all the paragraph holds, so the paragraph itself is removed.
+        /// </summary>
+        private bool TryRecordFieldRemoval(WordField field, List<OfficeXmlNode> runs) {
+            (OfficeXmlNode simple, List<OfficeXmlNode> fieldRuns) = field.CurrentNodes();
+            var content = new HashSet<OfficeXmlNode>(simple.Exists ? WordRevisionRecorder.LiveRuns(simple) : fieldRuns);
+            if (runs.All(content.Contains)) return false;
+            foreach (OfficeXmlNode fieldRun in field.ExpandSimpleFieldToRuns().ToArray()) WordRevisionRecorder.MarkDeleted(_document, fieldRun);
             return true;
         }
 
