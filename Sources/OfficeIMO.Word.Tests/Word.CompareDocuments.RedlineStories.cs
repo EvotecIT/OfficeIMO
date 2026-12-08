@@ -209,6 +209,95 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineGivesALaterSectionItsPairedHeaderBackAfterAnEarlierSectionGetsItsOwn() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_returning_header_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Header A");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Header B");
+                WordSection third = document.AddSection();
+                third.AddParagraph("Third section body");
+                third.PageSetup.Header!.AddParagraph("Header A");
+                document.Save();
+            }
+
+            // Every target section shows the first section's header.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_returning_header_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Header A2");
+                document.AddSection().AddParagraph("Second section body");
+                document.AddSection().AddParagraph("Third section body");
+                document.Save();
+            }
+
+            using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
+                foreach (SectionProperties section in target.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().Skip(1)) {
+                    foreach (HeaderReference reference in section.Elements<HeaderReference>().ToList()) reference.Remove();
+                }
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_returning_header_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal(new[] { "Header A" }, SectionStoryText<HeaderReference>(rejected, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Header B" }, SectionStoryText<HeaderReference>(rejected, 1, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "Header A" }, SectionStoryText<HeaderReference>(rejected, 2, HeaderFooterValues.Default));
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                for (int section = 0; section < 3; section++) {
+                    Assert.Equal(new[] { "Header A2" }, SectionStoryText<HeaderReference>(accepted, section, HeaderFooterValues.Default));
+                }
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareRedlineWritesCustomXmlWrappedContentOfASourceHeaderTheTargetLacks() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_custom_xml_header_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                document.PageSetup.Header!.AddParagraph("Wrapped header");
+                document.Save();
+            }
+
+            using (WordprocessingDocument source = WordprocessingDocument.Open(sourcePath, true)) {
+                Header header = source.MainDocumentPart!.HeaderParts.Single().Header!;
+                List<Paragraph> paragraphs = header.Elements<Paragraph>().ToList();
+                var wrapper = new CustomXmlBlock { Uri = "urn:officeimo:tests", Element = "classification" };
+                header.InsertBefore(wrapper, paragraphs[0]);
+                foreach (Paragraph paragraph in paragraphs) {
+                    paragraph.Remove();
+                    wrapper.Append(paragraph);
+                }
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_custom_xml_header_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_custom_xml_header_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal(new[] { "Wrapped header" }, SectionStoryText<HeaderReference>(rejected, 0, HeaderFooterValues.Default));
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Empty(SectionStoryText<HeaderReference>(accepted, 0, HeaderFooterValues.Default));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static void CreateSectionHeaderDocument(string path, string headerText) {
             using WordDocument document = WordDocument.Create(path);
             document.AddParagraph("First section body");

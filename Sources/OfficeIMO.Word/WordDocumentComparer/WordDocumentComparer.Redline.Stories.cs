@@ -170,45 +170,74 @@ namespace OfficeIMO.Word {
                 foreach (string type in HeaderFooterTypes) {
                     WordPartView? sourceShown = null;
                     WordPartView? targetShown = null;
+                    string? targetShownId = null;
                     (WordPartView? Source, WordPartView? Target)? written = null;
                     for (int index = 0; index < Math.Min(sourceSections.Count, targetSections.Count); index++) {
-                        sourceShown = OwnPart(sourceMain, sourceSections[index], kind, type) ?? sourceShown;
-                        WordPartView? targetOwn = OwnPart(targetMain, targetSections[index], kind, type);
-                        targetShown = targetOwn ?? targetShown;
-                        if (targetOwn != null) written = null;
-
-                        WordPartView? source = IsHeaderFooterTypeVisible(sourceMain, type, sourceSections[index]) ? sourceShown : null;
-                        bool targetVisible = IsHeaderFooterTypeVisible(targetMain, type, targetSections[index]);
-                        WordPartView? target = targetVisible ? targetShown : null;
-                        string? sourceKey = source != null && sourceKeys.KeyOf.TryGetValue(source, out string? foundSourceKey) ? foundSourceKey : null;
-                        if (source != null && sourceKey == null) continue;
-
-                        if (target == null) {
-                            if (source == null || !targetVisible || targetOwn != null || IsWritten(written, source, null)) continue;
-                            if (!_trackedDeletedParts.Contains(sourceKey!)) continue;
-                            AddRunningStory(kind, targetSections[index], type, source, null);
-                            written = (source, null);
-                            continue;
+                        sourceShown = OwnPart(sourceMain, sourceSections[index], kind, type, out _) ?? sourceShown;
+                        WordPartView? targetOwn = OwnPart(targetMain, targetSections[index], kind, type, out string? targetOwnId);
+                        if (targetOwn != null) {
+                            targetShown = targetOwn;
+                            targetShownId = targetOwnId;
+                            written = null;
                         }
 
-                        if (!targetKeys.KeyOf.TryGetValue(target, out string? targetKey)) continue;
-                        bool paired = source == null ? !sourceKeySet.Contains(targetKey) : string.Equals(sourceKey, targetKey, StringComparison.Ordinal);
-                        if (paired) {
-                            // The comparison read the part this one repeats: give it the same revisions.
-                            if (targetKeys.Twins.TryGetValue(target, out WordPartView? keyedPart) && copiedTwins.Add(target)) {
-                                CopyRunningStory(kind, keyedPart, target);
-                            }
-                            continue;
+                        bool keepsWritten = WriteRunningStory(kind, type, sourceKeys, targetKeys, sourceKeySet, copiedTwins,
+                            sourceMain, targetMain, sourceSections[index], targetSections[index], sourceShown, targetShown, targetOwn, ref written);
+                        if (keepsWritten || written == null) continue;
+
+                        // An earlier section's story was written for other content: this section goes back to showing the target's own.
+                        if (targetShownId != null) {
+                            AddStoryReference(kind, targetSections[index], type, targetShownId);
+                        } else {
+                            AddRunningStory(kind, targetSections[index], type, null, null);
                         }
 
-                        // The section shows an earlier section's part, whose revisions are for another source story.
-                        if (targetOwn != null || IsWritten(written, source, target)) continue;
-                        // A story is added only for the deletion or insertion findings the caller kept and tracks.
-                        if (sourceKey != null ? !_trackedDeletedParts.Contains(sourceKey) : !_trackedInsertedParts.Contains(targetKey)) continue;
-                        AddRunningStory(kind, targetSections[index], type, source, target);
-                        written = (source, target);
+                        written = null;
                     }
                 }
+            }
+
+            /// <summary>
+            /// Writes what one target section needs for one header or footer type. True when the section shows the story
+            /// <paramref name="written"/> names, either just added or one an earlier section has.
+            /// </summary>
+            private bool WriteRunningStory(RunningStoryKind kind, string type, RunningStoryKeys sourceKeys, RunningStoryKeys targetKeys,
+                HashSet<string> sourceKeySet, HashSet<WordPartView> copiedTwins, WordPartView sourceMain, WordPartView targetMain,
+                OfficeXmlNode sourceSection, OfficeXmlNode targetSection, WordPartView? sourceShown, WordPartView? targetShown, WordPartView? targetOwn,
+                ref (WordPartView? Source, WordPartView? Target)? written) {
+                WordPartView? source = IsHeaderFooterTypeVisible(sourceMain, type, sourceSection) ? sourceShown : null;
+                bool targetVisible = IsHeaderFooterTypeVisible(targetMain, type, targetSection);
+                WordPartView? target = targetVisible ? targetShown : null;
+                string? sourceKey = source != null && sourceKeys.KeyOf.TryGetValue(source, out string? foundSourceKey) ? foundSourceKey : null;
+                if (source != null && sourceKey == null) return false;
+
+                if (target == null) {
+                    if (source == null || !targetVisible || targetOwn != null) return false;
+                    if (IsWritten(written, source, null)) return true;
+                    if (!_trackedDeletedParts.Contains(sourceKey!)) return false;
+                    AddRunningStory(kind, targetSection, type, source, null);
+                    written = (source, null);
+                    return true;
+                }
+
+                if (!targetKeys.KeyOf.TryGetValue(target, out string? targetKey)) return false;
+                bool paired = source == null ? !sourceKeySet.Contains(targetKey) : string.Equals(sourceKey, targetKey, StringComparison.Ordinal);
+                if (paired) {
+                    // The comparison read the part this one repeats: give it the same revisions.
+                    if (targetKeys.Twins.TryGetValue(target, out WordPartView? keyedPart) && copiedTwins.Add(target)) {
+                        CopyRunningStory(kind, keyedPart, target);
+                    }
+                    return false;
+                }
+
+                // The section shows an earlier section's part, whose revisions are for another source story.
+                if (targetOwn != null) return false;
+                if (IsWritten(written, source, target)) return true;
+                // A story is added only for the deletion or insertion findings the caller kept and tracks.
+                if (sourceKey != null ? !_trackedDeletedParts.Contains(sourceKey) : !_trackedInsertedParts.Contains(targetKey)) return false;
+                AddRunningStory(kind, targetSection, type, source, target);
+                written = (source, target);
+                return true;
             }
 
             /// <summary>
@@ -229,6 +258,11 @@ namespace OfficeIMO.Word {
                 if (target != null && _targetOriginals.TryGetValue(target, out OfficeXmlNode original)) AppendInsertedStoryContent(root, original, target, part);
                 EndStory(root);
 
+                AddStoryReference(kind, section, type, id);
+            }
+
+            /// <summary>Makes a section reference the header or footer part with relationship <paramref name="id"/> for one type.</summary>
+            private static void AddStoryReference(RunningStoryKind kind, OfficeXmlNode section, string type, string id) {
                 OfficeXmlNode reference = section.CreateElement(W, kind.ReferenceName);
                 reference.SetAttribute(W, "type", type);
                 reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
@@ -269,6 +303,8 @@ namespace OfficeIMO.Word {
                         if (sourcePart != null) CopyStoryRelationships(copied, sourcePart, part, reuseMatchingTargets: false);
                     } else if (child.Is(W, "sdt")) {
                         AppendDeletedStoryContent(container, child.Child(W, "sdtContent"), sourcePart, part);
+                    } else if (child.Is(W, "customXml")) {
+                        AppendDeletedStoryContent(container, child, sourcePart, part);
                     }
                 }
             }
@@ -287,16 +323,19 @@ namespace OfficeIMO.Word {
                         RemoveEmptyWordColorAttributes(table);
                     } else if (child.Is(W, "sdt")) {
                         AppendInsertedStoryContent(container, child.Child(W, "sdtContent"), originalPart, part);
+                    } else if (child.Is(W, "customXml")) {
+                        AppendInsertedStoryContent(container, child, originalPart, part);
                     }
                 }
             }
 
             /// <summary>
-            /// A story's last paragraph mark stays: resolving the revisions leaves its paragraph, and a story that ends
-            /// with a table gets an empty paragraph after it.
+            /// A story's last paragraph mark stays: resolving the revisions leaves its paragraph, and a story that is
+            /// empty or ends with a table gets an empty paragraph after it.
             /// </summary>
             private static void EndStory(OfficeXmlNode root) {
-                OfficeXmlNode last = root.Children().Last();
+                OfficeXmlNode last = default;
+                foreach (OfficeXmlNode child in root.Children()) last = child;
                 if (!last.Is(W, "p")) {
                     root.Append(root.CreateElement(W, "p"));
                     return;
@@ -411,7 +450,8 @@ namespace OfficeIMO.Word {
                 .ToList();
 
         /// <summary>The header or footer part of a type that a section references itself, or null when it shows an earlier section's.</summary>
-        private static WordPartView? OwnPart(WordPartView mainPart, OfficeXmlNode section, RunningStoryKind kind, string type) {
+        private static WordPartView? OwnPart(WordPartView mainPart, OfficeXmlNode section, RunningStoryKind kind, string type, out string? relationshipId) {
+            relationshipId = null;
             foreach (OfficeXmlNode reference in section.Children(W, kind.ReferenceName).ToList()) {
                 if (GetHeaderFooterReferenceTypeKey(GetHeaderFooterReferenceType(reference)) != type ||
                     reference.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string id ||
@@ -419,6 +459,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
+                relationshipId = id;
                 return mainPart.GetPartById(id);
             }
 
