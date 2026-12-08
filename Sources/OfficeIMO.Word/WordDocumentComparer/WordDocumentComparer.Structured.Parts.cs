@@ -21,11 +21,25 @@ namespace OfficeIMO.Word {
             string referenceName,
             string relationshipType,
             string rootName,
-            string keyPrefix) {
+            string keyPrefix) =>
+            CreateOrderedHeaderFooterPartKeys(mainPart, referenceName, relationshipType, rootName, keyPrefix, twins: null);
+
+        /// <summary>
+        /// The comparison key of each shown header or footer part, in reference order. A part with the same type and
+        /// content as one already keyed is compared once, through that part; <paramref name="twins"/>, when given, maps
+        /// each such part to the keyed part it repeats.
+        /// </summary>
+        private static List<KeyValuePair<WordPartView, string>> CreateOrderedHeaderFooterPartKeys(
+            WordPartView mainPart,
+            string referenceName,
+            string relationshipType,
+            string rootName,
+            string keyPrefix,
+            Dictionary<WordPartView, WordPartView>? twins) {
             var orderedKeys = new List<KeyValuePair<WordPartView, string>>();
             var keys = new Dictionary<WordPartView, string>();
             var typeOrdinals = new Dictionary<string, int>(StringComparer.Ordinal);
-            var seenEffectiveParts = new HashSet<string>(StringComparer.Ordinal);
+            var effectiveParts = new Dictionary<string, WordPartView>(StringComparer.Ordinal);
             foreach (OfficeXmlNode reference in DescendantsW(DocumentRoot(mainPart), referenceName)) {
                 if (reference.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "id") is not string relationshipId) {
                     continue;
@@ -40,15 +54,18 @@ namespace OfficeIMO.Word {
                 WordPartView part = mainPart.GetPartById(relationshipId) ??
                     throw new ArgumentOutOfRangeException("id");
                 if (!string.Equals(mainPart.PartRelationshipType(relationshipId), relationshipType, StringComparison.Ordinal) ||
-                    keys.ContainsKey(part)) {
+                    keys.ContainsKey(part) || twins?.ContainsKey(part) == true) {
                     continue;
                 }
 
                 string typeKey = GetHeaderFooterReferenceTypeKey(type);
-                if (!seenEffectiveParts.Add(typeKey + ":" + GetHeaderFooterPartSignature(part, part.RootNamed(W, rootName)))) {
+                string signature = typeKey + ":" + GetHeaderFooterPartSignature(part, part.RootNamed(W, rootName));
+                if (effectiveParts.TryGetValue(signature, out WordPartView? keyedPart)) {
+                    if (twins != null) twins[part] = keyedPart;
                     continue;
                 }
 
+                effectiveParts.Add(signature, part);
                 int ordinal = GetAndIncrementOrdinal(typeOrdinals, typeKey);
                 string key = keyPrefix + typeKey + ":" + ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 keys[part] = key;
@@ -167,9 +184,12 @@ namespace OfficeIMO.Word {
         private static bool IsImagePartRelationship(WordPartView part, string relationshipId) =>
             string.Equals(part.PartRelationshipType(relationshipId), WordPackageView.ImageRelationshipType, StringComparison.Ordinal);
 
-        private static bool IsHeaderFooterReferenceVisible(WordPartView mainPart, string? type, OfficeXmlNode reference) {
+        private static bool IsHeaderFooterReferenceVisible(WordPartView mainPart, string? type, OfficeXmlNode reference) =>
+            IsHeaderFooterTypeVisible(mainPart, type, AncestorW(reference, "sectPr"));
+
+        /// <summary>Whether a section shows its headers and footers of a type: first-page ones need a title page, even-page ones odd and even pages.</summary>
+        private static bool IsHeaderFooterTypeVisible(WordPartView mainPart, string? type, OfficeXmlNode sectionProperties) {
             if (type == "first") {
-                OfficeXmlNode sectionProperties = AncestorW(reference, "sectPr");
                 OfficeXmlNode titlePage = sectionProperties.IsNone ? default : sectionProperties.Child(W, "titlePg");
                 return !titlePage.IsNone && IsOnOffEnabled(titlePage);
             }

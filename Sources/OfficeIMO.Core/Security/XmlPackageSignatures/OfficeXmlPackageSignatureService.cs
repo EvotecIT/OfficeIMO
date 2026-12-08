@@ -34,8 +34,10 @@ internal static class OfficeXmlPackageSignatureService {
         if (!signingCertificate.HasPrivateKey) {
             throw new ArgumentException("The signing certificate does not have a private key.", nameof(signingCertificate));
         }
-        if (!File.Exists(fullPath)) throw new FileNotFoundException("The package file does not exist.", fullPath);
-        if (new FileInfo(fullPath).Length > options.MaxPackageBytes) return Failed(fullPath, "The package exceeds the configured byte limit.");
+        if (!OfficeSigningSourceProbe.TryGetLength(fullPath, out long packageLength, out string sourceFailure)) {
+            return Failed(fullPath, sourceFailure);
+        }
+        if (packageLength > options.MaxPackageBytes) return Failed(fullPath, "The package exceeds the configured byte limit.");
 
         string stagingPath = string.Empty;
         try {
@@ -92,7 +94,8 @@ internal static class OfficeXmlPackageSignatureService {
             findings.Add("The XML package signature was validated and atomically committed.");
             return new OfficeXmlPackageSigningResult(fullPath, true, validation.Signatures.Count, validation, findings);
         } catch (Exception exception) when (exception is IOException or InvalidDataException or XmlException or
-            CryptographicException or UnauthorizedAccessException or ArgumentException or NotSupportedException) {
+            CryptographicException or UnauthorizedAccessException or ArgumentException or NotSupportedException or
+            InvalidOperationException or FormatException or OverflowException) {
             return Failed(fullPath, "XML package signing failed before atomic commit. " + exception.Message);
         } finally {
             if (!string.IsNullOrWhiteSpace(stagingPath)) OfficeFileCommit.DeleteIfExists(stagingPath);

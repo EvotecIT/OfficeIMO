@@ -12,7 +12,13 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        internal static string? PartName(Exception exception) => exception.Data[DataKey] as string;
+        /// <summary>The part recorded on the exception or, when a wrapper recorded none, on its inner exceptions.</summary>
+        internal static string? PartName(Exception exception) {
+            for (Exception? current = exception; current != null; current = current.InnerException) {
+                if (current.Data[DataKey] is string partName) return partName;
+            }
+            return null;
+        }
 
         internal static IOException CreateLoadException(string context, Exception exception) {
             string? partName = PartName(exception);

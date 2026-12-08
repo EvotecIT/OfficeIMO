@@ -104,7 +104,7 @@ public partial class Excel {
         using var reopened = ExcelDocument.Load(saved);
         ExcelSparklineInfo result = Assert.Single(reopened["Data"].GetSparklines());
         Assert.Equal("C1", result.LocationRange);
-        Assert.Equal("A1:B1", result.DataRange);
+        Assert.Equal("'Data'!A1:B1", result.DataRange);
         Assert.Equal(ExcelSparklineType.Column, result.Type);
     }
 

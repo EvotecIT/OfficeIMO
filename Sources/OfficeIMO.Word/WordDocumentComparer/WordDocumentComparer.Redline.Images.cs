@@ -60,10 +60,13 @@ namespace OfficeIMO.Word {
                 .Where(finding => finding.ChangeKind == WordComparisonChangeKind.Deleted)
                 .OrderBy(finding => GetSourceImageIndex(finding))) {
                 int deletedSourceIndex = GetSourceImageIndex(finding);
-                if (deletedSourceIndex >= 0 &&
-                    deletedSourceIndex < sourceImages.Count &&
-                    !insertedSourceImages.Contains(deletedSourceIndex) &&
-                    InsertDeletedImageRun(sourceImages, sourceImages[deletedSourceIndex], targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors)) {
+                if (deletedSourceIndex < 0 || deletedSourceIndex >= sourceImages.Count || insertedSourceImages.Contains(deletedSourceIndex)) continue;
+                RedlineImageEntry deletedImage = sourceImages[deletedSourceIndex];
+                bool InsertDeleted() => InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
+                // A source header, footer or note the target lacks is written whole, its pictures with it.
+                if (RedlineStories.Active is { } stories && stories.WritesSourceStory(deletedImage.PartKey)) {
+                    stories.DeferDeletedImage(deletedImage.Run, () => InsertDeleted());
+                } else if (InsertDeleted()) {
                     insertedSourceImages.Add(deletedSourceIndex);
                 }
             }
@@ -246,7 +249,7 @@ namespace OfficeIMO.Word {
                 .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex >= targetImageIndex)
                 .OrderBy(image => image.ContainerImageIndex)
                 .FirstOrDefault();
-            if (nextImage != null && !nextImage.Run.Parent.IsNone) {
+            if (nextImage != null && nextImage.Run.IsAttached) {
                 InsertBeforeImageAnchor(nextImage.Run, deleted, insertedBeforeImageAnchors);
                 return true;
             }
@@ -255,7 +258,7 @@ namespace OfficeIMO.Word {
                 .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex < targetImageIndex)
                 .OrderByDescending(image => image.ContainerImageIndex)
                 .FirstOrDefault();
-            if (previousImage != null && !previousImage.Run.Parent.IsNone) {
+            if (previousImage != null && previousImage.Run.IsAttached) {
                 InsertAfterImageAnchor(previousImage.Run, deleted, insertedAfterImageAnchors);
                 return true;
             }

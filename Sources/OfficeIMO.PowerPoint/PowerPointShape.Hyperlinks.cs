@@ -5,11 +5,14 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
     public abstract partial class PowerPointShape {
         /// <summary>Sets an external or internal-slide click hyperlink on this shape.</summary>
-        /// <param name="uri">Absolute hyperlink target or a valid <c>#slide-N</c> fragment.</param>
+        /// <param name="uri">Absolute hyperlink target or a valid <c>#slide-N</c> fragment; <see langword="null"/> removes the hyperlink.</param>
         /// <param name="tooltip">Optional screen tip.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetHyperlink(Uri uri, string? tooltip = null) {
-            ArgumentNullException.ThrowIfNull(uri);
+        internal void SetHyperlink(Uri? uri, string? tooltip = null) {
+            if (uri == null) {
+                ClearHyperlink();
+                return;
+            }
             if (!uri.IsAbsoluteUri && OwnerSlide?.OwnerDocument is { } document
                 && PowerPointHyperlinkResolver.ResolveSlideFragment(document, uri) is { IsNone: false } target) {
                 SetInternalHyperlink(target, tooltip);

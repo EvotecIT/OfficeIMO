@@ -368,6 +368,55 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void BinaryImport_KeepsMainMasterHeaderAsPlainShape() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
+            static P.Shape MasterShape(uint id, string name, P.PlaceholderValues type, uint index, int top, string text) =>
+                new P.Shape(
+                    new P.NonVisualShapeProperties(
+                        new P.NonVisualDrawingProperties { Id = id, Name = name },
+                        new P.NonVisualShapeDrawingProperties(),
+                        new P.ApplicationNonVisualDrawingProperties(
+                            new P.PlaceholderShape { Type = type, Index = index })),
+                    new P.ShapeProperties(
+                        new A.Transform2D(
+                            new A.Offset { X = 650000, Y = top },
+                            new A.Extents { Cx = 7600000, Cy = 600000 }),
+                        new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle }),
+                    new P.TextBody(
+                        new A.BodyProperties(),
+                        new A.ListStyle(),
+                        new A.Paragraph(new A.Run(new A.Text(text)), new A.EndParagraphRunProperties())));
+            using var fixture = PowerPointPackageFixture.LoadEdited(presentation, package => {
+                P.ShapeTree tree = package.PresentationPart!.SlideMasterParts.First()
+                    .SlideMaster!.CommonSlideData!.ShapeTree!;
+                tree.RemoveAllChildren<P.Shape>();
+                tree.Append(
+                    MasterShape(2U, "Master title", P.PlaceholderValues.Title, 0U, 1200000, "Master title"),
+                    MasterShape(3U, "Master header", P.PlaceholderValues.Header, 1U, 200000, "Master header"));
+            });
+
+            LegacyPptWritePreflightReport preflight = fixture.AnalyzeLegacyPptWrite();
+            Assert.True(preflight.CanWrite, string.Join(Environment.NewLine, preflight.Findings));
+            byte[] bytes = fixture.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            Assert.Contains(Assert.Single(LegacyPptDocument.Load(bytes).Masters).Shapes,
+                shape => shape.Placeholder?.Kind == LegacyPptPlaceholderKind.MasterHeader);
+
+            // PowerPoint refuses a slide master with a header placeholder, so the header text stays as a plain shape.
+            using var stream = new MemoryStream(bytes);
+            using PowerPointDocument reopened = PowerPointDocument.Load(stream);
+            using var persisted = PowerPointPackageFixture.Open(reopened);
+            P.Shape[] masterShapes = persisted.PresentationPart!.SlideMasterParts.Single().SlideMaster!
+                .CommonSlideData!.ShapeTree!.Elements<P.Shape>().ToArray();
+            Assert.DoesNotContain(masterShapes, shape => shape.NonVisualShapeProperties?
+                .ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value == P.PlaceholderValues.Header);
+            P.Shape header = Assert.Single(masterShapes, shape => shape.TextBody?.InnerText == "Master header");
+            Assert.Null(header.NonVisualShapeProperties!.ApplicationNonVisualDrawingProperties!.PlaceholderShape);
+            Assert.Contains(masterShapes, shape => shape.NonVisualShapeProperties?
+                .ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value == P.PlaceholderValues.Title);
+        }
+
+        [Fact]
         public void BinaryImport_ProjectsMasterFieldsAndLanguageAsRichText() {
             byte[] bytes;
             using (PowerPointDocument source =
