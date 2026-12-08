@@ -52,6 +52,8 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
         }
     }
     private PdfDocument Stamp(PdfDocument document, string mode, PdfLoadOptions? read) {
+        // Behind content without a position is a watermark centered on each page.
+        if (Behind.IsPresent && X is null && Y is null && mode is "Text" or "Image") return Watermark(document, mode, read);
         if (mode == "Text") {
             var options = new PdfTextStampOptions { X = X, Y = Y, RotationDegrees = Rotation,
                 BehindContent = Behind.IsPresent, Opacity = Opacity };
@@ -90,6 +92,24 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
         string path = ResolveOne(OverlayPath!);
         return Behind.IsPresent ? document.Stamp.UnderlayPage(path, overlay, read, _stop.Token)
             : document.Stamp.OverlayPage(path, overlay, read, _stop.Token);
+    }
+    private PdfDocument Watermark(PdfDocument document, string mode, PdfLoadOptions? read) {
+        var pages = document.GetPageLayouts(read, _stop.Token);
+        var watermark = new PdfWatermarkOptions { BehindContent = true, RotationDegrees = Rotation, Opacity = Opacity,
+            TargetPages = Page, Color = Color ?? OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D) };
+        if (mode == "Text") {
+            watermark.Text = Text!;
+            watermark.FontSize = Size ?? OfficeLength.Points(24D);
+            watermark.Width = OfficeLength.Points(pages.Max(page => page.VisualWidth));
+            watermark.Height = OfficeLength.Points(pages.Max(page => page.VisualHeight));
+        } else {
+            byte[] image = File.ReadAllBytes(ResolveOne(ImagePath!));
+            OfficeImageInfo info = OfficeImageReader.Identify(image);
+            watermark.ImageBytes = image;
+            watermark.Width = Width ?? OfficeLength.Points(info.Width);
+            watermark.Height = Height ?? OfficeLength.Points(info.Height);
+        }
+        return document.Stamp.Watermark(watermark, read, _stop.Token);
     }
     private string ResolveOne(string value) => OfficePath.ResolveInput(SessionState, value, literal: true)[0];
     private PdfLoadOptions? ReadPolicy(PdfLoadOptions? options, SecureString? password, string ignoreName) {

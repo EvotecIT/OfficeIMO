@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>
-/// Options used when adding an image stamp or image watermark to parsed PDF pages.
+/// Options used when adding an image stamp to parsed PDF pages.
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfImageStampOptions : IPdfOperationCancellation {
@@ -18,7 +18,7 @@ public sealed class PdfImageStampOptions : IPdfOperationCancellation {
     private double _rotationDegrees;
     private double _opacity = 1D;
 
-    /// <summary>Maximum encoded image bytes accepted for a stamp or watermark. Defaults to 128 MiB.</summary>
+    /// <summary>Maximum encoded image bytes accepted for a stamp. Defaults to 128 MiB.</summary>
     public long MaximumEncodedImageBytes { get; set; } = PdfImageInput.DefaultMaximumEncodedBytes;
 
     /// <summary>
@@ -62,13 +62,13 @@ public sealed class PdfImageStampOptions : IPdfOperationCancellation {
 
     /// <summary>
     /// Physical X coordinate of the image origin from the unrotated PDF origin.
-    /// When null, stamps sit 36 points from the lower-left corner of the displayed page and watermarks center in it.
+    /// When null, stamps sit 36 points from the lower-left corner of the displayed page. Use <see cref="PdfDocumentStamper.Watermark"/> for a watermark centered on the page.
     /// </summary>
     public global::OfficeIMO.OfficeLength? X { get; set; }
 
     /// <summary>
     /// Physical Y coordinate of the image origin from the unrotated PDF origin.
-    /// When null, stamps sit 36 points from the lower-left corner of the displayed page and watermarks center in it.
+    /// When null, stamps sit 36 points from the lower-left corner of the displayed page. Use <see cref="PdfDocumentStamper.Watermark"/> for a watermark centered on the page.
     /// </summary>
     public global::OfficeIMO.OfficeLength? Y { get; set; }
 
