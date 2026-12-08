@@ -30,9 +30,16 @@ namespace OfficeIMO.Word.Html {
                 return true;
             }
 
-            // Word anchors a reply beside its parent; the reply is listed under the parent, not as a comment of its own.
-            if (!string.IsNullOrEmpty(comment.ParentParaId) && commentsById.Values.Any(candidate => candidate.ParaId == comment.ParentParaId)) {
-                return true;
+            // Word anchors a reply beside its parent; the thread is listed once, under its root comment. A reply
+            // met before its root (for example when the root's reference was removed) anchors the whole thread.
+            WordComment root = ResolveCommentThreadRoot(comment, commentsById);
+            if (!ReferenceEquals(root, comment)) {
+                if (string.IsNullOrEmpty(root.Id) || commentMap.ContainsKey(root.Id!)) {
+                    return true;
+                }
+
+                comment = root;
+                commentId = root.Id;
             }
 
             if (!commentMap.TryGetValue(commentId!, out var number)) {
@@ -54,6 +61,20 @@ namespace OfficeIMO.Word.Html {
             sup.AppendChild(anchor);
             nodes.Add(sup);
             return true;
+        }
+
+        private static WordComment ResolveCommentThreadRoot(WordComment comment, Dictionary<string, WordComment> commentsById) {
+            var visited = new HashSet<WordComment>();
+            WordComment current = comment;
+            while (visited.Add(current) && !string.IsNullOrEmpty(current.ParentParaId)) {
+                string parentParaId = current.ParentParaId!;
+                WordComment? parent = commentsById.Values.FirstOrDefault(candidate =>
+                    string.Equals(candidate.ParaId, parentParaId, StringComparison.Ordinal));
+                if (parent == null || visited.Contains(parent)) break;
+                current = parent;
+            }
+
+            return current;
         }
 
         private static void AppendComments(
