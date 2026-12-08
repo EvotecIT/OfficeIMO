@@ -79,11 +79,14 @@ Adds a titled, styled table to the report.
 ### [Add-OfficeExcelReportTitle](Add-OfficeExcelReportTitle.md)
 Adds the report title and subtitle.
 
+### [Add-OfficeExcelShape](Add-OfficeExcelShape.md)
+Draws a native preset shape or text box at a worksheet cell or over a range.
+
 ### [Add-OfficeExcelSheet](Add-OfficeExcelSheet.md)
 Adds or reuses a worksheet within the current Excel DSL scope.
 
 ### [Add-OfficeExcelSlicer](Add-OfficeExcelSlicer.md)
-Adds slicer or timeline binding metadata for a pivot table or table.
+Adds slicer or timeline binding metadata for a pivot table, or a slicer that filters an Excel table.
 
 ### [Add-OfficeExcelSparkline](Add-OfficeExcelSparkline.md)
 Adds sparklines to a worksheet.
@@ -1388,7 +1391,7 @@ Updates the primary title, language or creator through the package model.
 Adds an AutoFilter to a range and applies filter conditions.
 
 ### [Set-OfficeExcelCell](Set-OfficeExcelCell.md)
-Sets a cell value, formula, rich text, number format or fill.
+Sets a cell value, formula, rich text, number format, fill, indent or protection.
 
 ### [Set-OfficeExcelChart](Set-OfficeExcelChart.md)
 Applies a built-in style and color preset to a chart.
@@ -1398,6 +1401,9 @@ Configures common Excel chart axis titles, formats, scale, and gridlines.
 
 ### [Set-OfficeExcelChartDataLabel](Set-OfficeExcelChartDataLabel.md)
 Shows and styles chart data labels.
+
+### [Set-OfficeExcelChartErrorBar](Set-OfficeExcelChartErrorBar.md)
+Adds, replaces or removes series error bars.
 
 ### [Set-OfficeExcelChartLegend](Set-OfficeExcelChartLegend.md)
 Shows, hides, positions and styles the chart legend.
@@ -1448,13 +1454,13 @@ Groups rows into a collapsible outline, or clears grouping.
 Sets worksheet visibility, tab color and the active worksheet.
 
 ### [Set-OfficeExcelSheetView](Set-OfficeExcelSheetView.md)
-Sets frozen panes, gridlines, direction, zoom and view mode for a worksheet.
+Sets frozen or split panes, gridlines, direction, zoom and view mode for a worksheet.
 
 ### [Set-OfficeExcelTheme](Set-OfficeExcelTheme.md)
 Applies an OfficeTheme or theme XML to a workbook.
 
 ### [Set-OfficeExcelValidation](Set-OfficeExcelValidation.md)
-Sets prompt and error messages on existing validation rules.
+Changes existing validation rules: their criteria, prompt and error messages.
 
 ### [Set-OfficeNotebookCell](Set-OfficeNotebookCell.md)
 Updates cell text or a saved code-cell execution count without running code.
