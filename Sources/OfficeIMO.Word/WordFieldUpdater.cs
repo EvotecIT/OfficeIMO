@@ -311,6 +311,8 @@ namespace OfficeIMO.Word {
                     return TryEvaluatePageRef(document, parsed, state.Layout, out value, out status, out message, out usedLayout);
                 case WordFieldType.Formula:
                     return TryEvaluateFormula(candidate, parsed, out value, out status, out message);
+                case WordFieldType.StyleRef:
+                    return TryEvaluateStyleReference(document, candidate, parsed, state, out value, out status, out message);
                 case WordFieldType.Seq:
                     return TryEvaluateSequence(document, candidate, parsed, state, out value, out status, out message);
                 case WordFieldType.ListNum:

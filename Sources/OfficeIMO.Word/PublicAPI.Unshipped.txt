@@ -3207,3 +3207,28 @@ OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 10 -> Office
 OfficeIMO.Word.WordMailMergeExecutionReport.RecordSkipped.get -> bool
 OfficeIMO.Word.WordMailMergeBatchItemResult.RecordCount.get -> int
 OfficeIMO.Word.WordMailMergeBatchResult.SkippedRecordIndexes.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Word.WordCaptionPosition
+OfficeIMO.Word.WordCaptionPosition.Above = 0 -> OfficeIMO.Word.WordCaptionPosition
+OfficeIMO.Word.WordCaptionPosition.Below = 1 -> OfficeIMO.Word.WordCaptionPosition
+OfficeIMO.Word.WordCaptionOptions
+OfficeIMO.Word.WordCaptionOptions.WordCaptionOptions() -> void
+OfficeIMO.Word.WordCaptionOptions.Label.get -> string?
+OfficeIMO.Word.WordCaptionOptions.Label.set -> void
+OfficeIMO.Word.WordCaptionOptions.Text.get -> string?
+OfficeIMO.Word.WordCaptionOptions.Text.set -> void
+OfficeIMO.Word.WordCaptionOptions.TextSeparator.get -> string!
+OfficeIMO.Word.WordCaptionOptions.TextSeparator.set -> void
+OfficeIMO.Word.WordCaptionOptions.Position.get -> OfficeIMO.Word.WordCaptionPosition?
+OfficeIMO.Word.WordCaptionOptions.Position.set -> void
+OfficeIMO.Word.WordCaptionOptions.ChapterHeadingLevel.get -> int?
+OfficeIMO.Word.WordCaptionOptions.ChapterHeadingLevel.set -> void
+OfficeIMO.Word.WordCaptionOptions.ChapterSeparator.get -> string!
+OfficeIMO.Word.WordCaptionOptions.ChapterSeparator.set -> void
+OfficeIMO.Word.WordDocument.AddCaption(OfficeIMO.Word.WordElement! target, OfficeIMO.Word.WordCaptionOptions? options = null) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordCaptionOptionsFluent
+static OfficeIMO.Word.WordCaptionOptionsFluent.Label(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string? value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.Text(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string? value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.TextSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.Position(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, OfficeIMO.Word.WordCaptionPosition? value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.ChapterHeadingLevel(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, int? value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.ChapterSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
