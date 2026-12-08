@@ -207,7 +207,12 @@ internal static class IppPdfPrinter {
         bool grayscale = sheets.ColorMode == PdfPrintColorMode.Grayscale;
         bool acceptsPdf = Accepts(printer, PdfFormat);
         RasterFormat[] rasterFormats = RasterFormats(printer).ToArray();
-        RasterFormat? raster = rasterFormats.FirstOrDefault();
+        double largest = sheets.Sheets.Max(sheet => sheet.PaperSize.Width.ToPoints() / 72D * (sheet.PaperSize.Height.ToPoints() / 72D));
+        double budget = Math.Floor(Math.Sqrt(maximumPixels / largest));
+        // The preferred raster format that keeps the job's colors and fits the pixel budget; a printer that also takes PDF gets raster PDF
+        // rather than a format that would drop color or cannot be rendered within the budget.
+        RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && format.Resolutions[0] <= budget)
+            ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(format => format.Resolutions[0] <= budget) ?? rasterFormats.FirstOrDefault());
 
         int maximumCopies = Math.Max(1, printer.MaxCopies);
         // A printer that converts PDF to monochrome itself, and can make the requested copies, is sent the vector PDF;
@@ -297,8 +302,6 @@ internal static class IppPdfPrinter {
         if (plan.IsRaster) {
             RasterFormat format = raster!;
             int[] rasterResolutions = format.Resolutions;
-            double largest = sheets.Sheets.Max(sheet => sheet.PaperSize.Width.ToPoints() / 72D * (sheet.PaperSize.Height.ToPoints() / 72D));
-            double budget = Math.Floor(Math.Sqrt(maximumPixels / largest));
             int[] withinLimit = rasterResolutions.Where(dpi => dpi <= options.MaximumRasterDpi && dpi <= budget).ToArray();
             plan.RasterDpi = withinLimit.Length > 0 ? withinLimit[withinLimit.Length - 1]
                 : rasterResolutions[0] <= budget ? rasterResolutions[0]
@@ -314,6 +317,8 @@ internal static class IppPdfPrinter {
             plan.ColorSpace = (grayscale && format.Gray) || !format.Rgb ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8;
             plan.SheetBack = format.SheetBack;
             plan.StripHeight = format.StripHeight;
+            // A sheet cut from a roll wider than its length is fed long edge first, so its pixels are laid out landscape.
+            plan.LandscapeFeed = job.MediaCol is { } media && media.Width > media.Height;
         } else {
             // Sheets are composed at their paper size and orientation; the printer must not scale or rotate them again.
             if (printer.PrintScaling.Contains("none")) job.PrintScaling = "none";
@@ -434,6 +439,8 @@ internal sealed class IppDeliveryPlan {
     public RasterColorSpace ColorSpace { get; set; }
     /// <summary>How back sides must be oriented: pwg-raster-document-sheet-back, the urf-supported DM mode or pclm-raster-back-side.</summary>
     public string? SheetBack { get; set; }
+    /// <summary>True when the requested media is fed long edge first, so sheets are sent landscape rather than turned to portrait.</summary>
+    public bool LandscapeFeed { get; set; }
     /// <summary>Rows per PCLm image strip.</summary>
     public int StripHeight { get; set; } = 16;
     /// <summary>media-type keyword written to raster page headers.</summary>

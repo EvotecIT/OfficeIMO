@@ -127,7 +127,7 @@ internal sealed class RasterJobStream : Stream {
         int sheet = _pages[index]!.Value;
         (bool mirrorRows, bool reverseRows) = Transform(index);
         OfficeRasterImage raster = _job.RenderRaster(sheet + 1, (double)_plan.RasterDpi / _plan.RasterScale, _job.MaximumPixelsPerImage, token).Raster;
-        byte[] pixels = DevicePixels(raster, BytesPerPixel, mirrorRows, reverseRows, _plan.RasterScale, out int width, out int height, token);
+        byte[] pixels = DevicePixels(raster, BytesPerPixel, mirrorRows, reverseRows, _plan.RasterScale, out int width, out int height, token, _plan.LandscapeFeed);
         return Encode(index, pixels, width, height, _plan.MediaNames.Count > sheet ? _plan.MediaNames[sheet] : null);
     }
 
@@ -151,12 +151,13 @@ internal sealed class RasterJobStream : Stream {
     /// <summary>
     /// Converts rendered RGBA pixels to device rows: composited on white, landscape sheets turned to the portrait feed direction
     /// (content top along the left edge, as orientation-requested landscape prints it), then the back-side mirroring applied, and
-    /// each pixel repeated <paramref name="scale"/> times along both edges.
+    /// each pixel repeated <paramref name="scale"/> times along both edges. With <paramref name="landscapeFeed"/> the media is fed long edge
+    /// first, so portrait sheets are turned to landscape instead.
     /// </summary>
     internal static byte[] DevicePixels(OfficeRasterImage raster, int bytesPerPixel, bool mirrorRows, bool reverseRows, int scale,
-        out int width, out int height, CancellationToken token) {
+        out int width, out int height, CancellationToken token, bool landscapeFeed = false) {
         int sourceWidth = raster.Width, sourceHeight = raster.Height;
-        bool rotate = sourceWidth > sourceHeight;
+        bool rotate = landscapeFeed ? sourceWidth < sourceHeight : sourceWidth > sourceHeight;
         width = rotate ? sourceHeight : sourceWidth;
         height = rotate ? sourceWidth : sourceHeight;
         byte[] source = raster.PixelBuffer;

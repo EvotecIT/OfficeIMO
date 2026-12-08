@@ -136,6 +136,30 @@ public sealed class IppPrinterDeliveryTests {
         };
         IppDeliveryPlan cut = Plan(Sheets(OfficeLength.Points(612), OfficeLength.Points(288), 1), PdfPrintContentKind.Vector, options, fixedWidth);
         Assert.Equal(new IppMedia(21590, 10160), cut.JobOptions.MediaCol);
+
+        // Rendered as raster, the same cut is sent landscape so the pixels match the requested media.
+        var rasterRoll = new IppPrinterCapabilities {
+            DocumentFormats = ["image/pwg-raster"], Media = fixedWidth.Media, MediaSizes = fixedWidth.MediaSizes, MediaRanges = fixedWidth.MediaRanges,
+            PwgRasterResolutions = PdfAndRaster.PwgRasterResolutions, PwgRasterTypes = PdfAndRaster.PwgRasterTypes
+        };
+        Assert.True(Plan(Sheets(OfficeLength.Points(612), OfficeLength.Points(288), 1), PdfPrintContentKind.Raster, options, rasterRoll).LandscapeFeed);
+        Assert.False(Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PdfPrintContentKind.Raster, options, rasterRoll).LandscapeFeed);
+    }
+
+    [Fact]
+    public void ColorAndOversizedJobsFallBackToRasterPdfInsteadOfAGrayOrTooDenseFormat() {
+        var grayUrf = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS300"], MaxCopies = 99 };
+        var options = new PdfPrintDeliveryOptions { PrinterName = "p" };
+        Assert.Equal(IppDocumentKind.RasterPdf, Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PdfPrintContentKind.Raster, options, grayUrf).Kind);
+        Assert.Equal(IppDocumentKind.UrfRaster,
+            Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Raster, options, grayUrf).Kind);
+
+        // 600 dpi A3 needs about 70 million pixels, past the 36 million budget; A4 fits.
+        var dense = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS600"], MaxCopies = 99 };
+        var a3 = new PdfPageSize(OfficeLength.Points(842), OfficeLength.Points(1191));
+        Assert.Equal(IppDocumentKind.RasterPdf, Plan(Sheets(a3.Width, a3.Height, 1, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Raster, options, dense).Kind);
+        Assert.Equal(IppDocumentKind.UrfRaster,
+            Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Raster, options, dense).Kind);
     }
 
     [Fact]
@@ -261,6 +285,13 @@ public sealed class IppPrinterDeliveryTests {
         Assert.Equal((4, 6), (doubledWidth, doubledHeight));
         foreach ((int x, int y) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) }) Assert.Equal(new byte[] { 0, 0, 255 }, doubled.Skip((y * doubledWidth + x) * 3).Take(3));
         Assert.Equal(new byte[] { 255, 0, 0 }, doubled.Skip((5 * doubledWidth + 1) * 3).Take(3));
+
+        // Media fed long edge first keeps landscape sheets as they are and turns portrait ones.
+        RasterJobStream.DevicePixels(raster, 3, false, false, 1, out width, out height, default, landscapeFeed: true);
+        Assert.Equal((3, 2), (width, height));
+        var portrait = new OfficeRasterImage(2, 3);
+        RasterJobStream.DevicePixels(portrait, 3, false, false, 1, out width, out height, default, landscapeFeed: true);
+        Assert.Equal((3, 2), (width, height));
     }
 
     [Theory]

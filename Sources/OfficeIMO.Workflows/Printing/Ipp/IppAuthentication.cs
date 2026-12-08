@@ -106,9 +106,12 @@ internal sealed class IppAuthenticator {
                 if (!CanAnswer(challenge, requestUri, privateChannel, out NetworkCredential? credential)) continue;
                 bool stale = challenge.Is("Digest") && string.Equals(challenge["stale"], "true", StringComparison.OrdinalIgnoreCase);
                 if (previous is not null && previous.Scheme.Equals(challenge.Scheme, StringComparison.OrdinalIgnoreCase) && !stale) continue;
+                // The nonce count runs per server nonce (RFC 7616 section 3.4): a request that missed an answer already in use keeps counting.
+                bool sameNonce = _answered is not null && _answered.Is(challenge.Scheme) && challenge["nonce"] is { } nonce
+                    && string.Equals(_answered["nonce"], nonce, StringComparison.Ordinal) && string.Equals(_answered["realm"], challenge["realm"], StringComparison.Ordinal);
                 _answered = challenge;
                 _credential = credential;
-                _nonceCount = 0;
+                if (!sameNonce) _nonceCount = 0;
                 refusal = string.Empty;
                 return true;
             }

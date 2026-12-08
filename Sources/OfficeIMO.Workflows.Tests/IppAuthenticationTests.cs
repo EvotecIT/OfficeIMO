@@ -86,12 +86,15 @@ public sealed class IppAuthenticationTests {
     public void JudgesEachRefusalByTheAnswerItsRequestSent() {
         var authenticator = new IppAuthenticator(Mufasa, localScheduler: false);
         var uri = new Uri("http://printer.test/ipp/print");
-        string[] challenge = ["Digest realm=\"printer\", nonce=\"abc\""];
+        string[] challenge = ["Digest realm=\"printer\", nonce=\"abc\", qop=\"auth\""];
         // Two requests leave before any challenge was answered and both receive a 401.
         Assert.Null(authenticator.Authorization(uri, out IppChallenge? first));
         Assert.Null(authenticator.Authorization(uri, out IppChallenge? second));
         Assert.True(authenticator.Accept(challenge, uri, first, out _));
+        Assert.Contains("nc=00000001", authenticator.Authorization(uri, out _));
+        // The late 401 carries the same nonce, so its answer continues the count instead of replaying nc=00000001.
         Assert.True(authenticator.Accept(challenge, uri, second, out _));
+        Assert.Contains("nc=00000002", authenticator.Authorization(uri, out _));
 
         // A request that sent the Digest answer and is challenged again was refused.
         Assert.NotNull(authenticator.Authorization(uri, out IppChallenge? answered));
