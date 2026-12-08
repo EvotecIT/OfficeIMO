@@ -206,9 +206,6 @@ namespace OfficeIMO.Word {
             WordPartView? durableIds = mainPart.FirstPart(WordPackageView.CommentsIdsRelationshipType);
             if (durableIds != null)
                 details.Add($"{durableIds.PartName}: durable comment ids are preserved but not yet mapped to comment readback.");
-            WordPartView? people = mainPart.FirstPart(WordPackageView.PeopleRelationshipType);
-            if (people != null)
-                details.Add($"{people.PartName}: people metadata is preserved but not yet mapped to authors.");
 
             var relatedParts = mainPart.Relationships.Select(relationship => mainPart.GetPartById(relationship.Id))
                 .OfType<WordPartView>().Where(IsModernReviewMetadataPart);
@@ -222,7 +219,7 @@ namespace OfficeIMO.Word {
         }
 
         private static bool IsModernReviewMetadataPart(WordPartView part) =>
-            IsCommentsExtensibleMetadataPart(part) || MatchesPartNameOrType(part, "commentsIds") || MatchesPartNameOrType(part, "people");
+            IsCommentsExtensibleMetadataPart(part) || MatchesPartNameOrType(part, "commentsIds");
 
         private static bool IsCommentsExtensibleMetadataPart(WordPartView part) => MatchesPartNameOrType(part, "commentsExtensible");
 
