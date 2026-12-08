@@ -1,8 +1,10 @@
 using System.IO.Compression;
 using System.Text;
 using OfficeIMO;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -136,6 +138,42 @@ public partial class Word {
         var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
         Assert.Contains("cross a table boundary", omitted.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("AllMarkup", omitted.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SaveAsPdf_CountsOnlyOmittedCommentsAsCrossingATable() {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph reviewed = document.AddParagraph("Reviewed");
+        WordComment parent = reviewed.AddComment("Anna Smith", "AS", "Spans the table.");
+        document.AddTable(1, 1);
+        WordParagraph after = document.AddParagraph("After");
+        // The comment's range and mark now end after the table, so Word draws no balloon for it.
+        OfficeXmlNode end = reviewed.ParagraphNode.Child(WordXml.W, "commentRangeEnd");
+        OfficeXmlNode reference = end.NextSibling;
+        end.Remove();
+        reference.Remove();
+        after.ParagraphNode.Append(end);
+        after.ParagraphNode.Append(reference);
+        // A reply with its own range on plain text is still drawn.
+        WordComment reply = parent.AddReply("Bob Jones", "BJ", "Answered here.");
+        WordParagraph answered = document.AddParagraph("Answered");
+        OfficeXmlNode answeredNode = answered.ParagraphNode;
+        OfficeXmlNode start = answeredNode.CreateElement(WordXml.W, "commentRangeStart");
+        start.SetAttribute(WordXml.W, "id", reply.Id);
+        answeredNode.InsertBefore(start, answeredNode.Child(WordXml.W, "r"));
+        OfficeXmlNode replyEnd = answeredNode.Append(answeredNode.CreateElement(WordXml.W, "commentRangeEnd"));
+        replyEnd.SetAttribute(WordXml.W, "id", reply.Id);
+        OfficeXmlNode referenceRun = answeredNode.Append(answeredNode.CreateElement(WordXml.W, "r"));
+        referenceRun.Append(referenceRun.CreateElement(WordXml.W, "commentReference")).SetAttribute(WordXml.W, "id", reply.Id);
+        document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Left out.");
+
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup }, out OfficeConversionReport report);
+
+        // The parent and the header comment are left out; only the parent crosses the table.
+        var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
+        Assert.StartsWith("2 comment(s)", omitted.Message, StringComparison.Ordinal);
+        Assert.Contains(" 1 of them cross a table boundary", omitted.Message, StringComparison.Ordinal);
+        Assert.Contains("comments in headers, footers and notes are left out", omitted.Message, StringComparison.Ordinal);
     }
 
     [Fact]
