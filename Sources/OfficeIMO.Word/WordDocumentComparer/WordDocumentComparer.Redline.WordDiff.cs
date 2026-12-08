@@ -29,7 +29,13 @@ namespace OfficeIMO.Word {
 
             string[] sourceKeys = sourceTokens.Select(token => token.Key).ToArray();
             string[] targetKeys = targetTokens.Select(token => token.Key).ToArray();
-            PairNoteReferenceKeys(sourceKeys, targetKeys);
+            // A deleted reference whose note the target references elsewhere in the paragraph keeps the target's id for it.
+            var pairedNoteIds = new Dictionary<OfficeXmlNode, string>();
+            foreach (KeyValuePair<int, int> pair in PairNoteReferenceKeys(sourceKeys, targetKeys)) {
+                if (GetNoteId(targetTokens[pair.Value].Element) is long targetId) {
+                    pairedNoteIds[sourceTokens[pair.Key].Element] = targetId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+            }
             OfficeDiffResult<string> diff = OfficeDiff.Compare(sourceKeys, targetKeys, WordDiffKeyComparer.For(options));
 
             // Each piece of output is anchored to the target run it replaces; deleted text goes before the next piece of
@@ -75,6 +81,7 @@ namespace OfficeIMO.Word {
                 bool anchored = IsAnchoredToken(piece.Tokens[0]);
                 string? keptNoteId = null;
                 if (anchored && piece.Kind == WordDiffPieceKind.Deleted &&
+                    !pairedNoteIds.TryGetValue(piece.Tokens[0].Element, out keptNoteId) &&
                     (keptNoteId = RedlineStories.Active?.KeepDeletedNoteReference(piece.Tokens[0].Element, WordPackageView.OwnedPartContaining(sourceParagraph))) == null) {
                     continue;
                 }
@@ -302,12 +309,12 @@ namespace OfficeIMO.Word {
         /// text (a renumbered note). Each pair gets one key and every other reference a key of its own, so only a
         /// reference to another note altogether is a replacement, and the keys compare consistently across references.
         /// </summary>
-        private static void PairNoteReferenceKeys(string[] source, string[] target) {
+        private static Dictionary<int, int> PairNoteReferenceKeys(string[] source, string[] target) {
             List<int> sourceNotes = Enumerable.Range(0, source.Length).Where(index => TrySplitNoteKey(source[index], out _, out _, out _)).ToList();
             List<int> targetNotes = Enumerable.Range(0, target.Length).Where(index => TrySplitNoteKey(target[index], out _, out _, out _)).ToList();
-            if (sourceNotes.Count == 0 && targetNotes.Count == 0) return;
-
             var paired = new Dictionary<int, int>();
+            if (sourceNotes.Count == 0 && targetNotes.Count == 0) return paired;
+
             var pairedTargets = new HashSet<int>();
             for (int pass = 0; pass < 3; pass++) {
                 foreach (int sourceIndex in sourceNotes) {
@@ -341,6 +348,7 @@ namespace OfficeIMO.Word {
             foreach (int targetIndex in targetNotes) {
                 if (!pairedTargets.Contains(targetIndex)) target[targetIndex] = KindOf(target[targetIndex]) + NoteKeySeparator + "target " + targetIndex;
             }
+            return paired;
         }
 
         private static bool TrySplitNoteKey(string key, out string kind, out string id, out string text) {

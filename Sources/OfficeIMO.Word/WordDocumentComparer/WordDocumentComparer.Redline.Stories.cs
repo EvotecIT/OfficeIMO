@@ -79,6 +79,7 @@ namespace OfficeIMO.Word {
             private readonly HashSet<string> _pictureOnlyInsertedParts;
             private readonly bool _tracksImages;
             private readonly bool _tracksRunFormatting;
+            private bool _reservesNotes = true;
             private readonly HashSet<string> _targetStoryKeys;
             private readonly HashSet<OfficeXmlNode> _copiedSources = new();
             private readonly HashSet<OfficeXmlNode> _rewrittenTargets = new();
@@ -165,7 +166,7 @@ namespace OfficeIMO.Word {
             /// reference is left out, because the target has the note or the reference was copied already.
             /// </summary>
             internal string? KeepDeletedNoteReference(OfficeXmlNode reference, WordPartView? sourcePart) {
-                if (sourcePart == null || !ReferenceEquals(sourcePart.Package.OwnedPackage, _source.OwnedPackage) ||
+                if (!_reservesNotes || sourcePart == null || !ReferenceEquals(sourcePart.Package.OwnedPackage, _source.OwnedPackage) ||
                     !_notes.TryGetValue(reference.LocalName, out NoteStories? notes)) {
                     return null;
                 }
@@ -274,7 +275,7 @@ namespace OfficeIMO.Word {
                         } else if (revised || source != null && (!sameSource || !HaveSameOriginal(keyedPart, target)) &&
                             _tracksRunFormatting &&
                             _targetOriginals.TryGetValue(target, out OfficeXmlNode twinOriginal) &&
-                            !HaveSameContent(source.RootNamed(W, kind.RootName), twinOriginal)) {
+                            !HaveSameContent(source.RootNamed(W, kind.RootName), twinOriginal, runsOnly: true)) {
                             // Same text, other formatting on either side: the twin keeps its own markup, with its own source story
                             // deleted before it. That holds even when the pair the comparison read had nothing to revise.
                             RewriteRunningStory(kind, target, source);
@@ -289,7 +290,7 @@ namespace OfficeIMO.Word {
                         if (IsWritten(written, source, target)) return true;
                         bool shownRevised = !HaveSameMarkup(target.RootNamed(W, kind.RootName), shownOriginal);
                         if (shownRevised || _tracksRunFormatting &&
-                            !HaveSameContent(source.RootNamed(W, kind.RootName), shownOriginal)) {
+                            !HaveSameContent(source.RootNamed(W, kind.RootName), shownOriginal, runsOnly: true)) {
                             AddRunningStory(kind, targetSection, type, source, target);
                             written = (source, target);
                             return true;
@@ -371,17 +372,21 @@ namespace OfficeIMO.Word {
                 _targetOriginals.TryGetValue(second, out OfficeXmlNode secondOriginal) &&
                 HaveSameMarkup(firstOriginal, secondOriginal);
 
-            /// <summary>Whether two stories hold the same content and formatting, leaving out save ids and paragraph ids.</summary>
-            private static bool HaveSameContent(OfficeXmlNode first, OfficeXmlNode second) {
+            /// <summary>
+            /// Whether two stories hold the same content and formatting, leaving out save ids and paragraph ids, and with
+            /// <paramref name="runsOnly"/> paragraph properties too, for a check of run formatting alone.
+            /// </summary>
+            private static bool HaveSameContent(OfficeXmlNode first, OfficeXmlNode second, bool runsOnly = false) {
                 if (!first.Exists || !second.Exists) return false;
                 var firstSignature = new System.Text.StringBuilder();
                 var secondSignature = new System.Text.StringBuilder();
-                AppendContentSignature(first, firstSignature);
-                AppendContentSignature(second, secondSignature);
+                AppendContentSignature(first, firstSignature, runsOnly);
+                AppendContentSignature(second, secondSignature, runsOnly);
                 return string.Equals(firstSignature.ToString(), secondSignature.ToString(), StringComparison.Ordinal);
             }
 
-            private static void AppendContentSignature(OfficeXmlNode node, System.Text.StringBuilder signature) {
+            private static void AppendContentSignature(OfficeXmlNode node, System.Text.StringBuilder signature, bool runsOnly) {
+                if (runsOnly && node.Is(W, "pPr")) return;
                 signature.Append('<').Append(node.NamespaceUri).Append(' ').Append(node.LocalName);
                 foreach (OfficeXmlAttribute attribute in node.Attributes().Where(IsContentAttribute)
                     .OrderBy(attribute => attribute.NamespaceUri, StringComparer.Ordinal).ThenBy(attribute => attribute.LocalName, StringComparer.Ordinal)) {
@@ -391,7 +396,7 @@ namespace OfficeIMO.Word {
                 bool hasChildren = false;
                 foreach (OfficeXmlNode child in node.Children()) {
                     hasChildren = true;
-                    AppendContentSignature(child, signature);
+                    AppendContentSignature(child, signature, runsOnly);
                 }
                 if (!hasChildren) signature.Append(node.InnerText);
                 signature.Append("</>");
@@ -487,6 +492,16 @@ namespace OfficeIMO.Word {
             /// paragraph's text, for a story whose text findings the caller left out.
             /// </summary>
             private void AppendDeletedStoryPictures(OfficeXmlNode container, OfficeXmlNode sourceRoot) {
+                // Only pictures survive this copy, so it reserves no notes: their references are dropped with the text.
+                _reservesNotes = false;
+                try {
+                    AppendDeletedPictureParagraphs(container, sourceRoot);
+                } finally {
+                    _reservesNotes = true;
+                }
+            }
+
+            private void AppendDeletedPictureParagraphs(OfficeXmlNode container, OfficeXmlNode sourceRoot) {
                 foreach (OfficeXmlNode sourceParagraph in sourceRoot.DescendantElements(W, "p").ToList()) {
                     if (sourceParagraph.Parent.AncestorOrSelf(W, "p").Exists || !HasPicture(sourceParagraph)) continue;
                     // Only the pictures are copied: the paragraph's text and links stay unwritten.

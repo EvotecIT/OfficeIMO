@@ -1090,6 +1090,46 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareRedlineKeepsBothFootnoteReferencesWhenTheirOrderSwaps() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_swapped_footnotes_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = document.AddParagraph("First claim");
+                paragraph.AddFootNote("Note A");
+                paragraph.AddText(" and second claim").AddFootNote("Note B");
+                document.Save();
+            }
+
+            // Same notes, references in the other order, and a changed word so the paragraph is rewritten.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_swapped_footnotes_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                WordParagraph paragraph = document.AddParagraph("First claims");
+                paragraph.AddFootNote("Note A");
+                paragraph.AddText(" and second claim").AddFootNote("Note B");
+                document.Save();
+            }
+            using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
+                List<FootnoteReference> references = target.MainDocumentPart!.Document!.Body!.Descendants<FootnoteReference>().ToList();
+                long first = references[0].Id!.Value;
+                references[0].Id = references[1].Id!.Value;
+                references[1].Id = first;
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_swapped_footnotes_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            foreach ((bool accept, string[] notes) in new[] { (false, new[] { "Note A", "Note B" }), (true, new[] { "Note B", "Note A" }) }) {
+                using WordprocessingDocument resolved = OpenResolved(outputPath, accept);
+                Footnotes footnotes = resolved.MainDocumentPart!.FootnotesPart!.Footnotes!;
+                string[] shown = resolved.MainDocumentPart.Document!.Body!.Descendants<FootnoteReference>()
+                    .Select(reference => footnotes.Elements<Footnote>().Single(note => note.Id?.Value == reference.Id?.Value).InnerText.Trim())
+                    .ToArray();
+                Assert.Equal(notes, shown);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();
