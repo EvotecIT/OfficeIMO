@@ -12157,6 +12157,30 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>GradientAngle</maml:name>
+          <maml:description>
+            <maml:para>Gradient direction in degrees, clockwise from left to right; 90 runs top to bottom.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>GradientColor</maml:name>
+          <maml:description>
+            <maml:para>Two or more colors for an evenly spaced linear gradient fill; replaces FillColor.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeColor[]</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeColor[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Height</maml:name>
           <maml:description>
             <maml:para>Height for a cell address; numbers mean points.</maml:para>
@@ -12569,6 +12593,30 @@
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>GradientAngle</maml:name>
+        <maml:description>
+          <maml:para>Gradient direction in degrees, clockwise from left to right; 90 runs top to bottom.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+        <dev:type>
+          <maml:name>Double</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>GradientColor</maml:name>
+        <maml:description>
+          <maml:para>Two or more colors for an evenly spaced linear gradient fill; replaces FillColor.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeColor[]</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeColor[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Height</maml:name>
         <maml:description>
           <maml:para>Height for a cell address; numbers mean points.</maml:para>
@@ -12960,6 +13008,13 @@
       <command:example>
         <maml:title>Add a note box over a range.</maml:title>
         <dev:code>ExcelShape -Document $book -Sheet Summary -Address E2:H6 -TextBox -Text 'Revenue grew 12%' -FillColor White -OutlineColor Navy</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Add a banner with a top-to-bottom gradient.</maml:title>
+        <dev:code>ExcelShape -Address B8:F10 -Text 'Q3' -GradientColor White, SteelBlue -GradientAngle 90</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

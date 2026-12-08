@@ -11,7 +11,7 @@ Draws a native preset shape or text box at a worksheet cell or over a range.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelShape [[-Text] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Type <OfficePresetShapeType>] [-TextBox] [-Name <string>] [-AltText <string>] [-FillColor <OfficeColor>] [-OutlineColor <OfficeColor>] [-OutlineWidth <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextAlignment <OfficeTextAlignment>] [-TextVerticalAlignment <OfficeTextVerticalAlignment>] [-Placement <ExcelImagePlacement>] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelShape [[-Text] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Type <OfficePresetShapeType>] [-TextBox] [-Name <string>] [-AltText <string>] [-FillColor <OfficeColor>] [-GradientColor <OfficeColor[]>] [-GradientAngle <double>] [-OutlineColor <OfficeColor>] [-OutlineWidth <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextAlignment <OfficeTextAlignment>] [-TextVerticalAlignment <OfficeTextVerticalAlignment>] [-Placement <ExcelImagePlacement>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,6 +28,12 @@ ExcelSheet 'Summary' { ExcelShape -Address B2 -Type RoundRectangle -Text 'On tra
 ### EXAMPLE 2
 ```powershell
 ExcelShape -Document $book -Sheet Summary -Address E2:H6 -TextBox -Text 'Revenue grew 12%' -FillColor White -OutlineColor Navy
+```
+
+
+### EXAMPLE 3
+```powershell
+ExcelShape -Address B8:F10 -Text 'Q3' -GradientColor White, SteelBlue -GradientAngle 90
 ```
 
 
@@ -86,6 +92,38 @@ Solid fill color or theme role.
 
 ```yaml
 Type: OfficeColor
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -GradientAngle
+Gradient direction in degrees, clockwise from left to right; 90 runs top to bottom.
+
+```yaml
+Type: Double
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -GradientColor
+Two or more colors for an evenly spaced linear gradient fill; replaces FillColor.
+
+```yaml
+Type: OfficeColor[]
 Parameter Sets: Default
 Aliases: None
 Possible values:
