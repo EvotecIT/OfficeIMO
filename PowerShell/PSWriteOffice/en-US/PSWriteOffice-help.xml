@@ -37548,7 +37548,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Rotation</maml:name>
           <maml:description>
-            <maml:para>Watermark rotation angle.</maml:para>
+            <maml:para>Watermark rotation angle in degrees, counterclockwise. Defaults to -35.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -37611,7 +37611,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Rotation</maml:name>
         <maml:description>
-          <maml:para>Watermark rotation angle.</maml:para>
+          <maml:para>Watermark rotation angle in degrees, counterclockwise. Defaults to -35.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -108835,7 +108835,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:verb>Get</command:verb>
       <command:noun>OfficePrinter</command:noun>
       <maml:description>
-        <maml:para>Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.</maml:para>
+        <maml:para>Lists system printer queues, or the paper sources or current state of a named queue. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -108859,6 +108859,18 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="PaperSource">
         <maml:name>Get-OfficePrinter</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
@@ -108883,9 +108895,108 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Status">
+        <maml:name>Get-OfficePrinter</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PollSeconds</maml:name>
+          <maml:description>
+            <maml:para>With Watch, seconds between queries.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Status</maml:name>
+          <maml:description>
+            <maml:para>Return the printer's state (idle, processing or stopped), its reasons such as media-empty, and whether it accepts jobs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Watch</maml:name>
+          <maml:description>
+            <maml:para>With Status, keep writing the state each time it changes until the command is stopped.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Credential</maml:name>
+        <maml:description>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+        <dev:type>
+          <maml:name>PSCredential</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
@@ -108904,6 +109015,54 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
           <maml:para>List paper sources of the single printer selected by Name.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PollSeconds</maml:name>
+        <maml:description>
+          <maml:para>With Watch, seconds between queries.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Status</maml:name>
+        <maml:description>
+          <maml:para>Return the printer's state (idle, processing or stopped), its reasons such as media-empty, and whether it accepts jobs.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TrustedCertificateFingerprint</maml:name>
+        <maml:description>
+          <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Watch</maml:name>
+        <maml:description>
+          <maml:para>With Status, keep writing the state each time it changes until the command is stopped.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
           <maml:uri />
@@ -108929,6 +109088,11 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
           <maml:name>OfficeIMO.Workflows.PdfPaperSourceInfo</maml:name>
         </dev:type>
       </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Workflows.PdfPrinterStatus</maml:name>
+        </dev:type>
+      </command:returnValue>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
@@ -108943,6 +109107,17 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         </maml:introduction>
         <dev:code>Get-OfficePrinter
             Get-OfficePrinter -Name 'Office printer' -PaperSource</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Show why a printer stopped, then follow its state until Ctrl+C.</maml:title>
+        <maml:introduction>
+          <maml:para>PS&gt; </maml:para>
+        </maml:introduction>
+        <dev:code>Get-OfficePrinter -Name 'Office printer' -Status
+            Get-OfficePrinter -Name 'ipp://printer.local/ipp/print' -Status -Watch</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -108965,6 +109140,18 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>Get-OfficePrinterCapability</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
@@ -108977,9 +109164,33 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Credential</maml:name>
+        <maml:description>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+        <dev:type>
+          <maml:name>PSCredential</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
@@ -108988,6 +109199,18 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TrustedCertificateFingerprint</maml:name>
+        <maml:description>
+          <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -109042,6 +109265,18 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>Get-OfficePrintJob</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
           <maml:name>JobId</maml:name>
           <maml:description>
@@ -109078,6 +109313,18 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Wait</maml:name>
           <maml:description>
@@ -109093,6 +109340,18 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Credential</maml:name>
+        <maml:description>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+        <dev:type>
+          <maml:name>PSCredential</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
         <maml:name>JobId</maml:name>
         <maml:description>
@@ -109125,6 +109384,18 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
           <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TrustedCertificateFingerprint</maml:name>
+        <maml:description>
+          <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -129296,6 +129567,182 @@ and require an explicit save. The result reports the actual copied rows and colu
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Move-OfficePowerPointSection</command:name>
+      <command:verb>Move</command:verb>
+      <command:noun>OfficePowerPointSection</command:noun>
+      <maml:description>
+        <maml:para>Moves the first section matching the supplied name, with its slides, to a new position.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Moves the first section matching the supplied name, with its slides, to a new position.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Document">
+        <maml:name>Move-OfficePowerPointSection</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CaseSensitive</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether name matching is case-sensitive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the live document; omission uses its enclosing content block.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PowerPointDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>PowerPointDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Index</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the zero-based position the section moves to.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the section name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether the moved section is returned.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CaseSensitive</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether name matching is case-sensitive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the live document; omission uses its enclosing content block.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PowerPointDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>PowerPointDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Index</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the zero-based position the section moves to.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the section name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether the moved section is returned.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.PowerPoint.PowerPointDocument</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.PowerPoint.PowerPointSectionInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Make a section the first one.</maml:title>
+        <dev:code>Move-OfficePowerPointSection -Document $deck -Name Summary -Index 0</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Return the moved section.</maml:title>
+        <dev:code>$section = Move-OfficePowerPointSection -Document $deck -Name Appendix -Index 3 -PassThru</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>New-OfficeAccess</command:name>
       <command:verb>New</command:verb>
       <command:noun>OfficeAccess</command:noun>
@@ -134119,7 +134566,7 @@ and require an explicit save. The result reports the actual copied rows and colu
                      Revenue = ($_.Group | Measure-Object Amount -Sum).Sum
                  }
              }
-            
+
              $properties = @{ Title = 'Q3 sales'; Company = 'Northwind Traders' }
              New-OfficeExcel -Path .\Reports\Q3-Sales.xlsx -Theme Boardroom -DocumentProperty $properties -Force -Show {
                  ExcelSheet 'Summary' {
@@ -181887,6 +182334,174 @@ are always refused.</maml:para>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Remove-OfficePowerPointSection</command:name>
+      <command:verb>Remove</command:verb>
+      <command:noun>OfficePowerPointSection</command:noun>
+      <maml:description>
+        <maml:para>Removes the first section matching the supplied name.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The section's slides join the section before it, or the one after it when it's the first. Use -RemoveSlides to delete them with the section.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Document">
+        <maml:name>Remove-OfficePowerPointSection</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CaseSensitive</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether name matching is case-sensitive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the live document; omission uses its enclosing content block.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PowerPointDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>PowerPointDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the section name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoveSlides</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether the section's slides are deleted with it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CaseSensitive</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether name matching is case-sensitive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the live document; omission uses its enclosing content block.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PowerPointDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>PowerPointDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the section name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RemoveSlides</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether the section's slides are deleted with it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.PowerPoint.PowerPointDocument</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues />
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Remove a section and keep its slides.</maml:title>
+        <dev:code>Remove-OfficePowerPointSection -Document $deck -Name Appendix</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Remove a section with its slides.</maml:title>
+        <dev:code>Remove-OfficePowerPointSection -Document $deck -Name Drafts -RemoveSlides</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Remove-OfficePowerPointSlide</command:name>
       <command:verb>Remove</command:verb>
       <command:noun>OfficePowerPointSlide</command:noun>
@@ -188482,6 +189097,18 @@ document through the writer.</maml:para>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Send-OfficePrinter</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Borderless</maml:name>
+          <maml:description>
+            <maml:para>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Copies</maml:name>
           <maml:description>
             <maml:para>Copies submitted to the queue.</maml:para>
@@ -188489,6 +189116,18 @@ document through the writer.</maml:para>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -188523,6 +189162,47 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Finishing</maml:name>
+          <maml:description>
+            <maml:para>Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Staple</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Punch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SaddleStitch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fold</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleTopLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleBottomLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleTopRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleBottomRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldHalf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldLetter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldZ</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Grayscale</maml:name>
           <maml:description>
@@ -188543,6 +189223,18 @@ document through the writer.</maml:para>
           <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
             <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MediaTypeId</maml:name>
+          <maml:description>
+            <maml:para>Media type identifier from Get-OfficePrinterCapability, such as photographic-glossy on IPP printers or a driver media code on Windows.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -188684,6 +189376,24 @@ document through the writer.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Quality</maml:name>
+          <maml:description>
+            <maml:para>Print quality the printer should use.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PrinterDefault</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Draft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RasterizeGrayscale</maml:name>
           <maml:description>
             <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
@@ -188708,6 +189418,30 @@ document through the writer.</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UsePrintQueue</maml:name>
+          <maml:description>
+            <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -188738,6 +189472,18 @@ document through the writer.</maml:para>
       <command:syntaxItem parameterSetName="LiteralPath">
         <maml:name>Send-OfficePrinter</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Borderless</maml:name>
+          <maml:description>
+            <maml:para>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Copies</maml:name>
           <maml:description>
             <maml:para>Copies submitted to the queue.</maml:para>
@@ -188745,6 +189491,18 @@ document through the writer.</maml:para>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -188775,6 +189533,47 @@ document through the writer.</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Finishing</maml:name>
+          <maml:description>
+            <maml:para>Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Staple</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Punch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SaddleStitch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fold</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleTopLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleBottomLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleTopRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleBottomRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldHalf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldLetter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldZ</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -188811,6 +189610,18 @@ document through the writer.</maml:para>
           <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
             <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MediaTypeId</maml:name>
+          <maml:description>
+            <maml:para>Media type identifier from Get-OfficePrinterCapability, such as photographic-glossy on IPP printers or a driver media code on Windows.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -188940,6 +189751,24 @@ document through the writer.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Quality</maml:name>
+          <maml:description>
+            <maml:para>Print quality the printer should use.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PrinterDefault</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Draft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RasterizeGrayscale</maml:name>
           <maml:description>
             <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
@@ -188964,6 +189793,30 @@ document through the writer.</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UsePrintQueue</maml:name>
+          <maml:description>
+            <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -188994,6 +189847,18 @@ document through the writer.</maml:para>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Borderless</maml:name>
+        <maml:description>
+          <maml:para>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Copies</maml:name>
         <maml:description>
           <maml:para>Copies submitted to the queue.</maml:para>
@@ -189001,6 +189866,18 @@ document through the writer.</maml:para>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
           <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Credential</maml:name>
+        <maml:description>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+        <dev:type>
+          <maml:name>PSCredential</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -189031,6 +189908,47 @@ document through the writer.</maml:para>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Finishing</maml:name>
+        <maml:description>
+          <maml:para>Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Staple</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Punch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SaddleStitch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fold</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleTopLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleBottomLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleTopRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleBottomRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleDualLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleDualTop</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleDualRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleDualBottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchDualLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchDualTop</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchDualRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchDualBottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchTripleLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchTripleTop</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchTripleRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchTripleBottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchQuadLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchQuadTop</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchQuadRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchQuadBottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FoldHalf</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FoldLetter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FoldZ</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -189067,6 +189985,18 @@ document through the writer.</maml:para>
         <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
         <dev:type>
           <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MediaTypeId</maml:name>
+        <maml:description>
+          <maml:para>Media type identifier from Get-OfficePrinterCapability, such as photographic-glossy on IPP printers or a driver media code on Windows.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -189208,6 +190138,24 @@ document through the writer.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Quality</maml:name>
+        <maml:description>
+          <maml:para>Print quality the printer should use.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">PrinterDefault</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Draft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RasterizeGrayscale</maml:name>
         <maml:description>
           <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
@@ -189232,6 +190180,30 @@ document through the writer.</maml:para>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TrustedCertificateFingerprint</maml:name>
+        <maml:description>
+          <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>UsePrintQueue</maml:name>
+        <maml:description>
+          <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -189273,6 +190245,16 @@ document through the writer.</maml:para>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
         <dev:code>Send-OfficePrinter -Path .\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' | Get-OfficePrintJob -Wait</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Staple a report at the top left in high quality on a printer that asks for a password.</maml:title>
+        <maml:introduction>
+          <maml:para>PS&gt; </maml:para>
+        </maml:introduction>
+        <dev:code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'ipps://printer.local/ipp/print' -Finishing StapleTopLeft -Quality High -Credential (Get-Credential)</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -219962,6 +220944,18 @@ signature and preservation policies. Only the selected files are written; other 
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>Stop-OfficePrintJob</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
           <maml:name>JobId</maml:name>
           <maml:description>
@@ -219982,6 +220976,18 @@ signature and preservation policies. Only the selected files are written; other 
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -220011,6 +221017,18 @@ signature and preservation policies. Only the selected files are written; other 
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Credential</maml:name>
+        <maml:description>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+        <dev:type>
+          <maml:name>PSCredential</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
         <maml:name>JobId</maml:name>
         <maml:description>
@@ -220031,6 +221049,18 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TrustedCertificateFingerprint</maml:name>
+        <maml:description>
+          <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
