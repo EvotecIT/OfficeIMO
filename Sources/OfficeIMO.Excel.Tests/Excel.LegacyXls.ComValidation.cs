@@ -208,6 +208,7 @@ namespace OfficeIMO.Tests {
             object? workbooks = null;
             object? workbook = null;
             object? worksheet = null;
+            Exception? generationFailure = null;
 
             try {
                 var excelType = Type.GetTypeFromProgID("Excel.Application")
@@ -277,16 +278,22 @@ namespace OfficeIMO.Tests {
                 }
 
                 InvokeCom(workbook!, "SaveAs", path, XlExcel8FileFormat);
+            } catch (Exception ex) {
+                generationFailure = ex;
+                throw;
             } finally {
+                // A cleanup failure after a failed generation is recorded on the generation error, which stays the one reported.
                 try {
                     workbook?.GetType().InvokeMember("Close", BindingFlags.InvokeMethod, null, workbook, new object[] { false });
                 } catch (Exception ex) when (ex is COMException or MissingMethodException or TargetInvocationException) {
-                    throw new InvalidOperationException("Failed to close generated legacy XLS workbook.", ex);
+                    if (generationFailure == null) throw new InvalidOperationException("Failed to close generated legacy XLS workbook.", ex);
+                    RecordCleanupFailure(generationFailure, "Close", ex);
                 } finally {
                     try {
                         excel?.GetType().InvokeMember("Quit", BindingFlags.InvokeMethod, null, excel, null);
                     } catch (Exception ex) when (ex is COMException or MissingMethodException or TargetInvocationException) {
-                        throw new InvalidOperationException("Failed to quit Excel after legacy XLS generation.", ex);
+                        if (generationFailure == null) throw new InvalidOperationException("Failed to quit Excel after legacy XLS generation.", ex);
+                        RecordCleanupFailure(generationFailure, "Quit", ex);
                     }
 
                     ReleaseComObject(worksheet);
@@ -295,6 +302,10 @@ namespace OfficeIMO.Tests {
                     ReleaseComObject(excel);
                 }
             }
+        }
+
+        private static void RecordCleanupFailure(Exception generationFailure, string step, Exception cleanupFailure) {
+            generationFailure.Data["Excel COM " + step + " failure"] = DescribeExcelComFailure(cleanupFailure);
         }
 
         private static void AddLegacyComShape(object worksheet) {
