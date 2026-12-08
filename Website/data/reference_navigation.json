@@ -478,7 +478,7 @@
             "Convert-OfficeDocument"
           ],
           "dotnet": [
-            "OfficeIMO.OfficeBatch"
+            "OfficeIMO.OfficeConverter.ConvertAsync"
           ]
         },
         {
@@ -1495,7 +1495,7 @@
       "entryTypes": [
         "OfficeIMO.OfficeConverter",
         "OfficeIMO.OfficeDocument",
-        "OfficeIMO.OfficeBatch"
+        "OfficeIMO.OfficeBatchOptions"
       ]
     }
   ]

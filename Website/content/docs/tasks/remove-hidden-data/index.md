@@ -32,8 +32,8 @@ Find and remove comments, revisions, personal metadata and other hidden content 
 
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
-| Report what is hidden | [`Get-OfficeHiddenData`](/api/powershell/get-officehiddendata/) | `OfficeDocument.InspectHiddenData` |
-| Remove it | [`Remove-OfficeHiddenData`](/api/powershell/remove-officehiddendata/) | `OfficeDocument.RemoveHiddenData` |
+| Report what is hidden | [`Get-OfficeHiddenData`](/api/powershell/get-officehiddendata/) | [`OfficeDocument.InspectHiddenData`](/api/officeimo/officeimo-officedocument/#method-inspecthiddendata-byte-string) |
+| Remove it | [`Remove-OfficeHiddenData`](/api/powershell/remove-officehiddendata/) | [`OfficeDocument.RemoveHiddenData`](/api/officeimo/officeimo-officedocument/#method-removehiddendata-byte-string-officeimo-officehiddendataoptions-officeimo-officesignaturemutationpolicy) |
 | Choose what to remove | [`New-OfficeHiddenDataOptions`](/api/powershell/new-officehiddendataoptions/) | [`OfficeHiddenDataOptions`](/api/core/officeimo-officehiddendataoptions/) |
 
 ## Example

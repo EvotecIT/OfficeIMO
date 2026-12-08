@@ -19,7 +19,7 @@ search_terms:
   - "OfficeIMO.Jupyter"
   - "OfficeConverter"
   - "OfficeDocument"
-  - "OfficeBatch"
+  - "OfficeBatchOptions"
   - "AZW3"
   - "Book project"
   - "Comic book 7z"
@@ -97,7 +97,7 @@ Convert, merge, split, compare, protect, clean and publish documents in any supp
 | `OfficeIMO.Confluence` | [Reference](/api/confluence/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Confluence, HTML, Markdown |
 | `OfficeIMO.Jupyter` | [Reference](/api/jupyter/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 
-Start with these types: `OfficeIMO.OfficeConverter`, `OfficeIMO.OfficeDocument`, `OfficeIMO.OfficeBatch`.
+Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconverter/), [`OfficeDocument`](/api/officeimo/officeimo-officedocument/), [`OfficeBatchOptions`](/api/officeimo/officeimo-officebatchoptions/).
 
 ## PowerShell cmdlets
 

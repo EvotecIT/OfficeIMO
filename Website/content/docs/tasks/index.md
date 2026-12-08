@@ -25,7 +25,7 @@ Each task page puts the PSWriteOffice cmdlets and the .NET entry points for one 
 
 | Task | PowerShell | .NET |
 | --- | --- | --- |
-| [Convert documents to PDF](/docs/tasks/convert-to-pdf/) | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | `OfficeConverter.Convert` |
+| [Convert documents to PDF](/docs/tasks/convert-to-pdf/) | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.Convert`](/api/officeimo/officeimo-officeconverter/#method-convert-io-stream-officeimo-officedocumentformat-io-stream-officeimo-officedocumentformat-officeimo-officeconversionoptions) |
 | [Merge, split and reorder PDF pages](/docs/tasks/merge-split-pdf/) | [`Merge-OfficeDocument`](/api/powershell/merge-officedocument/) | [`PdfDocument.Append`](/api/pdf/officeimo-pdf-pdfdocument/#method-append-officeimo-pdf-pdfdocument-officeimo-pdf-pdfmergeoptions-threading-cancellationtoken) |
 
 ## Read and compare
@@ -42,5 +42,5 @@ Each task page puts the PSWriteOffice cmdlets and the .NET entry points for one 
 | Task | PowerShell | .NET |
 | --- | --- | --- |
 | [Protect a PDF](/docs/tasks/protect-pdf/) | [`Protect-OfficeDocument`](/api/powershell/protect-officedocument/) | [`PdfDocument.Security`](/api/pdf/officeimo-pdf-pdfdocument/#property-security) |
-| [Remove hidden data before sharing](/docs/tasks/remove-hidden-data/) | [`Get-OfficeHiddenData`](/api/powershell/get-officehiddendata/) | `OfficeDocument.InspectHiddenData` |
+| [Remove hidden data before sharing](/docs/tasks/remove-hidden-data/) | [`Get-OfficeHiddenData`](/api/powershell/get-officehiddendata/) | [`OfficeDocument.InspectHiddenData`](/api/officeimo/officeimo-officedocument/#method-inspecthiddendata-byte-string) |
 | [Print documents](/docs/tasks/print-documents/) | [`Get-OfficePrinter`](/api/powershell/get-officeprinter/) | [`PdfPrinterService.GetPrintersAsync`](/api/workflows/officeimo-workflows-pdfprinterservice/#method-getprintersasync-threading-cancellationtoken) |

@@ -50,9 +50,7 @@ Get-OfficePrinter
 
 New-OfficePdf -Path .\Report.pdf { Add-OfficePdfHeading -Text 'Quarterly report' }
 
-# Preview the sheets without printing, then send the same job to a printer.
-Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -PagesPerSheet 2 -OutputPath .\Report-preview.pdf
-Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -PagesPerSheet 2 -Duplex LongEdge
+Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3' -PagesPerSheet 2 -Duplex LongEdge
 ```
 
 Source: [PowerShell/PSWriteOffice/Examples/Tasks/Print-Documents.ps1](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Tasks/Print-Documents.ps1)

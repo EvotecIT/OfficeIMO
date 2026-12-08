@@ -17,7 +17,7 @@ search_terms:
   - "Convert-OfficeDocument"
   - "Get-OfficeDocumentCapability"
   - "OfficeConverter.Convert"
-  - "OfficeIMO.OfficeBatch"
+  - "OfficeConverter.ConvertAsync"
   - "OfficeIMO.OfficeConversionCapabilityCatalog"
 ---
 
@@ -29,8 +29,8 @@ Turn Word, Excel, PowerPoint, Markdown, HTML and other documents into PDF, one f
 
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
-| Convert one file | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | `OfficeConverter.Convert` |
-| Convert a folder | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | `OfficeIMO.OfficeBatch` |
+| Convert one file | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.Convert`](/api/officeimo/officeimo-officeconverter/#method-convert-io-stream-officeimo-officedocumentformat-io-stream-officeimo-officedocumentformat-officeimo-officeconversionoptions) |
+| Convert a folder | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.ConvertAsync`](/api/officeimo/officeimo-officeconverter/#method-convertasync-officeimo-officebatchoptions) |
 | Check which routes exist | [`Get-OfficeDocumentCapability`](/api/powershell/get-officedocumentcapability/) | [`OfficeConversionCapabilityCatalog`](/api/core/officeimo-officeconversioncapabilitycatalog/) |
 
 ## Example
@@ -42,8 +42,8 @@ New-OfficeWord -Path .\Offer.docx { Add-OfficeWordParagraph -Text 'Offer for Nor
 
 Convert-OfficeDocument -Path .\Offer.docx -OutputPath .\Offer.pdf
 
-# Convert every Word and Excel file in a folder.
-Convert-OfficeDocument -Path .\*.docx, .\*.xlsx -OutputDirectory .\Pdf -To Pdf
+# Convert every Word document in the folder.
+Convert-OfficeDocument -Path .\*.docx -OutputDirectory .\Pdf -To Pdf
 ```
 
 Source: [PowerShell/PSWriteOffice/Examples/Tasks/Convert-ToPdf.ps1](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Tasks/Convert-ToPdf.ps1)
