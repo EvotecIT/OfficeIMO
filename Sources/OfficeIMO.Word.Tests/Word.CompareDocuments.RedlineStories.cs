@@ -160,6 +160,41 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsADeletedFootnoteWhoseNumberTheTargetGaveAnotherNote() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_reused_footnote_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Anchor paragraph").AddFootNote("Source note");
+                document.AddParagraph("Second paragraph");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_reused_footnote_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Anchor paragraph");
+                document.AddParagraph("Second paragraph").AddFootNote("Target note");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_reused_footnote_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Paragraph anchor = rejected.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().First(paragraph => paragraph.InnerText.StartsWith("Anchor", StringComparison.Ordinal));
+                FootnoteReference reference = Assert.Single(anchor.Descendants<FootnoteReference>());
+                Footnote note = rejected.MainDocumentPart.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(item => item.Id?.Value == reference.Id?.Value);
+                Assert.Equal("Source note", note.InnerText.Trim());
+            }
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                FootnoteReference reference = Assert.Single(accepted.MainDocumentPart!.Document!.Body!.Descendants<FootnoteReference>());
+                Footnote note = accepted.MainDocumentPart.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(item => item.Id?.Value == reference.Id?.Value);
+                Assert.Equal("Target note", note.InnerText.Trim());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareRedlineTracksIdenticalHeadersInEverySection() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_section_headers_source.docx");
             CreateSectionHeaderDocument(sourcePath, "Classification: Draft");
