@@ -7,11 +7,10 @@ namespace OfficeIMO.Archives;
 internal sealed partial class Iso9660ArchiveDirectory {
     private readonly PackageArchiveIndex _index;
     private readonly CancellationToken _token;
-    private readonly SortedSet<Allocation> _allocations = new(Comparer<Allocation>.Create((a, b) => a.Start.CompareTo(b.Start)));
-    private readonly Dictionary<long, IReadOnlyList<(long Offset, long Length)>> _fileGeometries = new();
+    private readonly SortedSet<Allocation> _allocations = new(Comparer<Allocation>.Create(Allocation.Compare));
+    private readonly Dictionary<long, Allocation> _fileSections = new();
     private long _volumeLength;
     private int _blockSize;
-    private int _view;
 
     private Iso9660ArchiveDirectory(PackageArchiveIndex index, CancellationToken token) {
         _index = index; _token = token;
@@ -25,7 +24,6 @@ internal sealed partial class Iso9660ArchiveDirectory {
         var primary = ReadTree(descriptors[0]);
         Tree? joliet = null;
         foreach (var descriptor in descriptors.Skip(1)) {
-            _view++;
             joliet = ReadTree(descriptor);
         }
         Publish(primary, joliet);
@@ -113,81 +111,36 @@ internal sealed partial class Iso9660ArchiveDirectory {
         return (bytes, start);
     }
 
+    // ECMA-119 lets files share sections and lets one file list a section more than once. Each member keeps its own
+    // ordered section list for reads; the physical sections are registered once and may only be shared exactly.
     private void RegisterFileExtents(Member member, long offset) {
-        if (member.Extents.Count == 0) return;
-        long start = member.Extents[0].Offset;
-        if (_fileGeometries.TryGetValue(start, out var geometry)) {
-            // Compare a shared file's ordered section lists once, before registering its individual allocations.
-            if (!geometry.SequenceEqual(member.Extents))
-                throw Corrupt(offset, "identical section lists for files sharing an extent start");
-        } else {
-            geometry = member.Extents;
-            _fileGeometries.Add(start, geometry);
-        }
-        var identity = new FileIdentity(geometry, member.Attributes);
-        var starts = new HashSet<long>();
-        foreach (var extent in geometry) {
+        foreach (var extent in member.Extents) {
             _token.ThrowIfCancellationRequested();
-            if (!starts.Add(extent.Offset)) throw Corrupt(offset, "distinct sections within one multi-extent file");
-            Allocate(extent.Offset, RoundUp(extent.Length, _blockSize), offset, identity);
+            Allocate(extent.Offset, RoundUp(extent.Length, _blockSize), offset, file: true);
         }
     }
 
-    private void Allocate(long start, long length, long source, FileIdentity? file = null) {
+    private void Allocate(long start, long length, long source, bool file = false) {
         if (start > _volumeLength || length > _volumeLength - start)
             throw Corrupt(source, "an extent wholly within the declared image");
         if (length == 0) return;
-        var item = new Allocation(start, start + length);
-        Allocation? prior = _allocations.GetViewBetween(Allocation.Minimum, item).Max;
-        if (prior != null && prior.End > start) {
-            if (file != null && prior.HasFile && prior.Start == start && prior.End == item.End && prior.AcceptAlias(file, _view)) return;
-            throw Corrupt(source, "a non-overlapping extent without a directory or SUSP continuation loop");
+        var item = new Allocation(start, start + length, file);
+        // The set holds disjoint ranges and treats overlapping ranges as equal, so Add finds any overlap in logarithmic time.
+        if (_allocations.Add(item)) {
+            if (file) _fileSections.Add(start, item);
+            return;
         }
-        Allocation? next = _allocations.GetViewBetween(item, Allocation.Maximum).Min;
-        if (next != null && next.Start < item.End) throw Corrupt(source, "a non-overlapping extent");
-        if (file != null) item.AcceptAlias(file, _view);
-        _allocations.Add(item);
+        if (file && _fileSections.TryGetValue(start, out Allocation? prior) && prior.End == item.End) return;
+        throw Corrupt(source, "a non-overlapping extent without a directory or SUSP continuation loop");
     }
 
     private sealed class Allocation {
-        internal static readonly Allocation Minimum = new(0, 0);
-        internal static readonly Allocation Maximum = new(long.MaxValue, long.MaxValue);
-        private Dictionary<int, (FileIdentity Identity, int References)>? _files;
-        internal Allocation(long start, long end) { Start = start; End = end; }
+        internal Allocation(long start, long end, bool file) { Start = start; End = end; File = file; }
         internal long Start { get; }
         internal long End { get; }
+        internal bool File { get; }
 
-        internal bool AcceptAlias(FileIdentity file, int view) {
-            if (_files == null) {
-                // A new file allocation has no owner yet. Metadata never calls this method.
-                _files = new Dictionary<int, (FileIdentity, int)> { [view] = (file, 1) };
-                return true;
-            }
-            var original = _files.Values.First();
-            if (_files.TryGetValue(view, out var own)) {
-                if (!own.Identity.IsHardLink(file) &&
-                    (view == 0 || own.References >= original.References || !ReferenceEquals(own.Identity.Extents, file.Extents)))
-                    return false;
-                _files[view] = (own.Identity, own.References + 1);
-            } else {
-                if (!ReferenceEquals(original.Identity.Extents, file.Extents)) return false;
-                _files.Add(view, (file, 1));
-            }
-            return true;
-        }
-
-        internal bool HasFile => _files != null;
-    }
-
-    private sealed class FileIdentity {
-        internal FileIdentity(IReadOnlyList<(long Offset, long Length)> extents, Iso9660RockRidge? rr) {
-            Extents = extents; RockRidge = rr;
-        }
-
-        internal IReadOnlyList<(long Offset, long Length)> Extents { get; }
-        private Iso9660RockRidge? RockRidge { get; }
-
-        internal bool IsHardLink(FileIdentity other) => RockRidge?.Links > 1 && other.RockRidge?.Links == RockRidge.Links &&
-            RockRidge.Serial == other.RockRidge.Serial && ReferenceEquals(Extents, other.Extents);
+        internal static int Compare(Allocation left, Allocation right) =>
+            left.End <= right.Start ? -1 : right.End <= left.Start ? 1 : 0;
     }
 }

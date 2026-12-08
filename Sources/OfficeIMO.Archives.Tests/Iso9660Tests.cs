@@ -172,6 +172,46 @@ public sealed class Iso9660Tests {
     }
 
     [Fact]
+    public void FilesShareSectionsAndRepeatSectionsWithoutRockRidge() {
+        byte[] shared = { 1, 2, 3 };
+        byte[] image = Write(new[] {
+            ArchiveWriteEntry.File("A.BIN", shared),
+            ArchiveWriteEntry.File("B.BIN", new byte[] { 9 }),
+            ArchiveWriteEntry.File("C.BIN", new byte[] { 7, 7 })
+        }, new() { Joliet = false, RockRidge = false });
+        int root = checked((int)Little32(image, 16 * Sector + 158)) * Sector;
+        int a = FindRecord(image, root, "A.BIN;1");
+        int b = FindRecord(image, root, "B.BIN;1");
+        int c = FindRecord(image, root, "C.BIN;1");
+        // A lists its section twice; C is a separate file whose single section is A's section.
+        image[a + 25] |= 128;
+        image[b + 33] = (byte)'A';
+        foreach (int record in new[] { b, c }) {
+            Both32(image, record + 2, Little32(image, a + 2));
+            Both32(image, record + 10, Little32(image, a + 10));
+        }
+
+        using var output = new ArchiveFixtures();
+        ArchiveExtractor.Extract(new MemoryStream(image), output.Destination);
+        Assert.Equal(shared.Concat(shared).ToArray(), File.ReadAllBytes(Path.Combine(output.Destination, "A.BIN")));
+        Assert.Equal(shared, File.ReadAllBytes(Path.Combine(output.Destination, "C.BIN")));
+    }
+
+    [Fact]
+    public void JolietAliasesStayDistinctWhenTheyDifferOnlyByCase() {
+        byte[] image = Write(new[] {
+            ArchiveWriteEntry.File("a;b.txt", new byte[] { 1 }),
+            ArchiveWriteEntry.File("A_b.txt", new byte[] { 2 })
+        }, new() { RockRidge = false });
+
+        using var output = new ArchiveFixtures();
+        var result = ArchiveExtractor.Extract(new MemoryStream(image), output.Destination);
+        Assert.Equal(2, result.Files.Select(file => file.RelativePath).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(new byte[] { 1, 2 }, result.Files
+            .SelectMany(file => File.ReadAllBytes(Path.Combine(output.Destination, file.RelativePath))).OrderBy(value => value));
+    }
+
+    [Fact]
     public void AssociatedFileSharesAnIdentifierWithoutClaimingTheOutputPath() {
         byte[] image = Write(new[] {
             ArchiveWriteEntry.File("A.BIN", new byte[] { 1 }),
@@ -203,7 +243,7 @@ public sealed class Iso9660Tests {
         Assert.Equal("98c7f68961ab9c30be3684f2a5cf136e226f04b2b47d870b6083b37a364443f9", Hash(bytes));
         using var output = new MemoryStream();
         using (var writer = new Iso9660ArchiveWriter(output, settings, leaveOpen: true))
-            foreach (ArchiveWriteEntry entry in entries.Reverse()) writer.Add(entry);
+            foreach (ArchiveWriteEntry entry in Enumerable.Reverse(entries)) writer.Add(entry);
         Assert.Equal(bytes, output.ToArray());
 
         using var archive = ArchiveInspector.Open(new MemoryStream(bytes));

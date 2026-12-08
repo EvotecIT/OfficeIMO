@@ -35,8 +35,15 @@ internal sealed partial class Iso9660ArchiveDirectory {
                 var record = member.Record;
                 var rr = member.Attributes;
                 if (rr?.Relocated == true) {
-                    if (tree.Directories[record.Block].DotDot.RockRidge?.Parent == null)
-                        throw Corrupt(record.Offset, "a relocated directory with a PL parent");
+                    Directory hidden = tree.Directories[record.Block];
+                    if (hidden.DotDot.RockRidge?.Parent == null) {
+                        // libisofs hides its relocation container with RE but no PL. It holds only relocated
+                        // directories, which stay reachable through their CL placeholders.
+                        if (hidden.Members.Any(item => item.Attributes?.Relocated != true))
+                            throw Corrupt(record.Offset, "a relocated directory with a PL parent");
+                        if (!visited.Add(hidden.Reference.Block))
+                            throw Corrupt(record.Offset, "a directory hierarchy without repeated or cyclic extents");
+                    }
                     continue;
                 }
                 ArchiveLimits.Check(depth + 1L, _index.PathDepth, nameof(ArchiveInspectionOptions.MaxPathDepth));

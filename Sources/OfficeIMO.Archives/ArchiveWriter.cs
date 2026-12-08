@@ -33,11 +33,12 @@ public abstract class ArchiveWriter : IDisposable {
 }
 
 /// <summary>Collects entries for writers that need the whole member list before writing, then writes them at Finish.
-/// File content is copied when it is added, to memory and then a private temporary file above 8 MiB. An entry that
+/// File content is copied when it is added into one shared staging store, kept in memory up to 8 MiB in total and then
+/// moved to a single private temporary file, so many added files never hold more than that in memory. An entry that
 /// fails or is cancelled while it is added faults the writer, and disposal then releases resources without writing.</summary>
 internal sealed class ArchiveWriteBuffer {
     private readonly List<ArchiveWriteEntry> _entries = new();
-    private readonly List<Stream> _copies = new();
+    private readonly ArchiveSpillStream _store = new();
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly Action<Stream, IReadOnlyList<ArchiveWriteEntry>> _write;
@@ -97,8 +98,7 @@ internal sealed class ArchiveWriteBuffer {
             if (remaining < 0) throw new IOException("An archive member starts beyond the end of its stream: " + path);
             _checkSizes(remaining, checked(_copiedBytes + remaining));
         }
-        var copy = new ArchiveSpillStream();
-        _copies.Add(copy);
+        long start = _store.Seek(0, SeekOrigin.End);
         var buffer = new byte[81920];
         int read;
         long length = 0;
@@ -107,13 +107,10 @@ internal sealed class ArchiveWriteBuffer {
             length += read;
             _copiedBytes += read;
             _checkSizes?.Invoke(length, _copiedBytes);
-            copy.Write(buffer, 0, read);
+            _store.Write(buffer, 0, read);
         }
         token.ThrowIfCancellationRequested();
-        return ArchiveWriteEntry.File(path, () => {
-            copy.Position = 0;
-            return new NonClosingReadStream(copy);
-        }, lastWriteTime, unixExecuteBits);
+        return ArchiveWriteEntry.File(path, () => new StagedReadStream(_store, start, length), lastWriteTime, unixExecuteBits);
     }
 
     internal void Finish() {
@@ -135,7 +132,7 @@ internal sealed class ArchiveWriteBuffer {
             if (!_faulted) Finish();
         } finally {
             _disposed = true;
-            foreach (Stream copy in _copies) copy.Dispose();
+            _store.Dispose();
             if (!_leaveOpen) _destination.Dispose();
         }
     }
@@ -146,16 +143,35 @@ internal sealed class ArchiveWriteBuffer {
         if (_faulted) throw new InvalidOperationException("The archive cannot continue after a failed write.");
     }
 
-    private sealed class NonClosingReadStream : Stream {
-        private readonly Stream _inner;
-        internal NonClosingReadStream(Stream inner) => _inner = inner;
+    /// <summary>Reads one entry's range of the shared store, positioning the store before every read so entries can be
+    /// read in any order.</summary>
+    private sealed class StagedReadStream : Stream {
+        private readonly Stream _store;
+        private readonly long _start;
+        private readonly long _length;
+        private long _position;
+        internal StagedReadStream(Stream store, long start, long length) { _store = store; _start = start; _length = length; }
         public override bool CanRead => true;
-        public override bool CanSeek => _inner.CanSeek;
+        public override bool CanSeek => true;
         public override bool CanWrite => false;
-        public override long Length => _inner.Length;
-        public override long Position { get => _inner.Position; set => _inner.Position = value; }
-        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
-        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override long Length => _length;
+        public override long Position {
+            get => _position;
+            set => _position = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
+        }
+        public override int Read(byte[] buffer, int offset, int count) {
+            long remaining = _length - _position;
+            if (remaining <= 0 || count == 0) return 0;
+            _store.Position = _start + _position;
+            int read = _store.Read(buffer, offset, (int)Math.Min(count, remaining));
+            _position += read;
+            return read;
+        }
+        public override long Seek(long offset, SeekOrigin origin) => Position = origin switch {
+            SeekOrigin.Begin => offset,
+            SeekOrigin.Current => _position + offset,
+            _ => _length + offset
+        };
         public override void Flush() { }
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();

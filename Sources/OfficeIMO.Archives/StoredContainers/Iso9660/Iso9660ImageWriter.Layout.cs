@@ -12,10 +12,10 @@ internal sealed partial class Iso9660ImageWriter {
         for (int i = 0; i < layout.Directories.Count; i++) {
             _token.ThrowIfCancellationRequested();
             View directory = layout.Directories[i];
-            var used = new HashSet<string>(StringComparer.Ordinal);
+            var aliases = new Aliases();
             var children = new List<View>();
             foreach (Node child in directory.Node.Children.Values) {
-                var identifier = AssignName(child, joliet, used);
+                var identifier = AssignName(child, joliet, aliases);
                 var view = new View(child, directory, identifier.Name, identifier.Extension, ++serial, joliet);
                 if (directory.PathBytes + view.Identifier.Length > 240)
                     throw new NotSupportedException("The ISO 9660 encoded path exceeds its 240-byte interchange limit: " + child.Entry?.Path);
@@ -43,7 +43,7 @@ internal sealed partial class Iso9660ImageWriter {
         return compared != 0 ? compared : string.CompareOrdinal(left.Extension, right.Extension);
     }
 
-    private (string Name, string Extension) AssignName(Node node, bool joliet, HashSet<string> used) {
+    private (string Name, string Extension) AssignName(Node node, bool joliet, Aliases aliases) {
         string original = node.Name;
         int dot = node.Directory && !joliet ? -1 : original.LastIndexOf('.');
         string name = dot <= 0 ? original : original.Substring(0, dot);
@@ -64,20 +64,42 @@ internal sealed partial class Iso9660ImageWriter {
         int nameLimit = joliet || _options.Level == Iso9660InterchangeLevel.Level2
             ? max - extension.Length - (joliet && extension.Length > 0 ? 1 : 0) : 8;
         name = Truncate(name, nameLimit);
-        string candidate = name;
         string trailing = extension.Length == 0 ? string.Empty : "." + extension;
-        for (int duplicate = 1; !used.Add(candidate + trailing); duplicate++) {
-            string suffix = duplicate.ToString("X", CultureInfo.InvariantCulture);
-            if (suffix.Length > nameLimit) {
-                // Very long extensions can leave room for only one or two stem characters.
-                if (extension.Length == 0) throw new NotSupportedException("ISO 9660 filename aliases are exhausted.");
-                extension = extension.Substring(0, extension.Length - 1);
-                trailing = extension.Length == 0 ? string.Empty : "." + extension;
-                nameLimit++;
-            }
-            candidate = Truncate(name, nameLimit - suffix.Length) + suffix;
+        if (aliases.TryAdd(name + trailing)) return (name, extension);
+        // Members of one collision family probe the same suffix sequence, and every suffix below the last one chosen
+        // is already taken, so each family resumes where its previous member stopped.
+        string family = name + "\0" + extension + "\0" + nameLimit.ToString(CultureInfo.InvariantCulture);
+        if (!aliases.Families.TryGetValue(family, out Suffix? state)) {
+            state = new Suffix(extension, nameLimit);
+            aliases.Families.Add(family, state);
         }
-        return (candidate, extension);
+        for (;; state.Duplicate++) {
+            _token.ThrowIfCancellationRequested();
+            string suffix = state.Duplicate.ToString("X", CultureInfo.InvariantCulture);
+            if (suffix.Length > state.NameLimit) {
+                // Very long extensions can leave room for only one or two stem characters.
+                if (state.Extension.Length == 0) throw new NotSupportedException("ISO 9660 filename aliases are exhausted.");
+                state.Extension = state.Extension.Substring(0, state.Extension.Length - 1);
+                state.NameLimit++;
+            }
+            string candidate = Truncate(name, state.NameLimit - suffix.Length) + suffix;
+            if (aliases.TryAdd(candidate + (state.Extension.Length == 0 ? string.Empty : "." + state.Extension)))
+                return (candidate, state.Extension);
+        }
+    }
+
+    // Extraction compares member paths by their NFC form, ignoring case, so aliases are reserved under the same key.
+    private sealed class Aliases {
+        private readonly HashSet<string> _used = new(StringComparer.OrdinalIgnoreCase);
+        internal Dictionary<string, Suffix> Families { get; } = new(StringComparer.OrdinalIgnoreCase);
+        internal bool TryAdd(string alias) => _used.Add(alias.Normalize(NormalizationForm.FormC));
+    }
+
+    private sealed class Suffix {
+        internal Suffix(string extension, int nameLimit) { Extension = extension; NameLimit = nameLimit; }
+        internal int Duplicate = 1;
+        internal string Extension;
+        internal int NameLimit;
     }
 
     private static string ToPrimary(string value) {
