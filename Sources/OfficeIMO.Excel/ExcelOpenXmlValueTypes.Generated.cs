@@ -47,6 +47,60 @@ public enum ExcelBorderStyle {
 }
 
 /// <summary>Defines values used in Open XML spreadsheet markup.</summary>
+public enum ExcelPatternType {
+    /// <summary>Represents the Open XML value <c>none</c>.</summary>
+    None,
+    /// <summary>Represents the Open XML value <c>solid</c>.</summary>
+    Solid,
+    /// <summary>Represents the Open XML value <c>mediumGray</c>.</summary>
+    MediumGray,
+    /// <summary>Represents the Open XML value <c>darkGray</c>.</summary>
+    DarkGray,
+    /// <summary>Represents the Open XML value <c>lightGray</c>.</summary>
+    LightGray,
+    /// <summary>Represents the Open XML value <c>darkHorizontal</c>.</summary>
+    DarkHorizontal,
+    /// <summary>Represents the Open XML value <c>darkVertical</c>.</summary>
+    DarkVertical,
+    /// <summary>Represents the Open XML value <c>darkDown</c>.</summary>
+    DarkDown,
+    /// <summary>Represents the Open XML value <c>darkUp</c>.</summary>
+    DarkUp,
+    /// <summary>Represents the Open XML value <c>darkGrid</c>.</summary>
+    DarkGrid,
+    /// <summary>Represents the Open XML value <c>darkTrellis</c>.</summary>
+    DarkTrellis,
+    /// <summary>Represents the Open XML value <c>lightHorizontal</c>.</summary>
+    LightHorizontal,
+    /// <summary>Represents the Open XML value <c>lightVertical</c>.</summary>
+    LightVertical,
+    /// <summary>Represents the Open XML value <c>lightDown</c>.</summary>
+    LightDown,
+    /// <summary>Represents the Open XML value <c>lightUp</c>.</summary>
+    LightUp,
+    /// <summary>Represents the Open XML value <c>lightGrid</c>.</summary>
+    LightGrid,
+    /// <summary>Represents the Open XML value <c>lightTrellis</c>.</summary>
+    LightTrellis,
+    /// <summary>Represents the Open XML value <c>gray125</c>.</summary>
+    Gray125,
+    /// <summary>Represents the Open XML value <c>gray0625</c>.</summary>
+    Gray0625,
+}
+
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
+public enum ExcelPane {
+    /// <summary>Represents the Open XML value <c>bottomRight</c>.</summary>
+    BottomRight,
+    /// <summary>Represents the Open XML value <c>topRight</c>.</summary>
+    TopRight,
+    /// <summary>Represents the Open XML value <c>bottomLeft</c>.</summary>
+    BottomLeft,
+    /// <summary>Represents the Open XML value <c>topLeft</c>.</summary>
+    TopLeft,
+}
+
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelCellValueType {
     /// <summary>Represents the Open XML value <c>b</c>.</summary>
     Boolean,
@@ -573,6 +627,53 @@ internal static class ExcelOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this ExcelBorderStyle value) =>
         (uint)(int)value < (uint)ExcelBorderStyleTokens.Length ? ExcelBorderStyleTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] ExcelPatternTypeTokens = {
+        "none",
+        "solid",
+        "mediumGray",
+        "darkGray",
+        "lightGray",
+        "darkHorizontal",
+        "darkVertical",
+        "darkDown",
+        "darkUp",
+        "darkGrid",
+        "darkTrellis",
+        "lightHorizontal",
+        "lightVertical",
+        "lightDown",
+        "lightUp",
+        "lightGrid",
+        "lightTrellis",
+        "gray125",
+        "gray0625",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out ExcelPatternType value) {
+        int index = Array.IndexOf(ExcelPatternTypeTokens, token);
+        value = index < 0 ? default : (ExcelPatternType)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this ExcelPatternType value) =>
+        (uint)(int)value < (uint)ExcelPatternTypeTokens.Length ? ExcelPatternTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] ExcelPaneTokens = {
+        "bottomRight",
+        "topRight",
+        "bottomLeft",
+        "topLeft",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out ExcelPane value) {
+        int index = Array.IndexOf(ExcelPaneTokens, token);
+        value = index < 0 ? default : (ExcelPane)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this ExcelPane value) =>
+        (uint)(int)value < (uint)ExcelPaneTokens.Length ? ExcelPaneTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelCellValueTypeTokens = {
         "b",

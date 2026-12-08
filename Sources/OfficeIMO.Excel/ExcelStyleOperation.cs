@@ -85,6 +85,8 @@ namespace OfficeIMO.Excel {
 
         internal static ExcelStyleOperation TextRotation(int rotation) => Get(ExcelStyleOperationKind.TextRotation, number: rotation);
 
+        internal static ExcelStyleOperation Indent(int indent) => Get(ExcelStyleOperationKind.Indent, number: indent);
+
         /// <summary>Applies the change through the model, as the style method it came from would have.</summary>
         internal void Replay(ExcelSheet sheet, int row, int column) {
             switch (Kind) {
@@ -115,6 +117,9 @@ namespace OfficeIMO.Excel {
                 case ExcelStyleOperationKind.HorizontalAlignment: sheet.CellAlign(row, column, (ExcelHorizontalAlignment)Source!); break;
                 case ExcelStyleOperationKind.VerticalAlignment: sheet.CellVerticalAlign(row, column, (ExcelVerticalAlignment)Source!); break;
                 case ExcelStyleOperationKind.TextRotation: sheet.CellTextRotation(row, column, (int)Number); break;
+                case ExcelStyleOperationKind.Indent: sheet.CellIndent(row, column, (int)Number); break;
+                case ExcelStyleOperationKind.Locked: sheet.CellLocked(row, column, Flag); break;
+                case ExcelStyleOperationKind.FormulaHidden: sheet.CellFormulaHidden(row, column, Flag); break;
                 default: throw new InvalidOperationException("A recorded style change has no model method.");
             }
         }

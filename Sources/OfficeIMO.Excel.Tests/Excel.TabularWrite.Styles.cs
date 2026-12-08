@@ -30,13 +30,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void DeclaredStylesShareFontAndFillWhileKeepingTheirOwnNumberFormats() {
+        public void DeclaredStylesShareFontFillAndBorderWhileKeepingTheirOwnNumberFormats() {
             using var output = new MemoryStream();
+            var border = new ExcelBorderLine(ExcelBorderStyle.Thin, OfficeColor.Blue);
             var options = new ExcelWriterOptions {
                 RequireStreaming = true,
                 Styles = new Dictionary<string, ExcelStyleDefinition> {
-                    ["Short"] = new() { Bold = true, Underline = ExcelUnderlineStyle.None, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.0" },
-                    ["Long"] = new() { Bold = true, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.000" }
+                    ["Short"] = new() { Bold = true, Underline = ExcelUnderlineStyle.None, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.0",
+                        BottomBorder = border, Indent = 2, Locked = false },
+                    ["Long"] = new() { Bold = true, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.000", BottomBorder = border }
                 }
             };
             using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
@@ -62,6 +64,13 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FFFFFF00", longStyle.FillColorArgb);
             Assert.Equal(3U, styles.Fills!.Count!.Value);
             Assert.Equal(Format(styles, shortStyle.StyleIndex).FillId!.Value, Format(styles, longStyle.StyleIndex).FillId!.Value);
+            Assert.Equal("FF0000FF", shortStyle.Border!.Bottom!.ColorArgb);
+            Assert.Equal(Format(styles, shortStyle.StyleIndex).BorderId!.Value, Format(styles, longStyle.StyleIndex).BorderId!.Value);
+            Assert.Equal(2U, styles.Borders!.Count!.Value);
+            Assert.Equal(2U, shortStyle.TextIndent);
+            Assert.False(shortStyle.Locked);
+            Assert.True(longStyle.Locked);
+            Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(styles));
         }
 
         [Theory]

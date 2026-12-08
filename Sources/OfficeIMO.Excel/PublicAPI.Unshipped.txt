@@ -734,7 +734,6 @@ static OfficeIMO.Excel.ExcelCellFluent.Border(this OfficeIMO.Excel.ExcelCell exc
 static OfficeIMO.Excel.ExcelCellFluent.Color(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.DiagonalBorder(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Error(this OfficeIMO.Excel.ExcelCell excelCell, string! errorText) -> OfficeIMO.Excel.ExcelCell
-static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.FontFamily(this OfficeIMO.Excel.ExcelCell excelCell, string! fontFamily) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.FontSize(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeLength fontSize) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Formula(this OfficeIMO.Excel.ExcelCell excelCell, string! formula) -> OfficeIMO.Excel.ExcelCell
@@ -1181,7 +1180,6 @@ static OfficeIMO.Excel.ExcelRangeFluent.Border(this OfficeIMO.Excel.ExcelRange! 
 static OfficeIMO.Excel.ExcelRangeFluent.Border(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.Excel.ExcelCellBorders borders, OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.Excel.ExcelRange!
 static OfficeIMO.Excel.ExcelRangeFluent.Color(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRange!
 static OfficeIMO.Excel.ExcelRangeFluent.DiagonalBorder(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) -> OfficeIMO.Excel.ExcelRange!
-static OfficeIMO.Excel.ExcelRangeFluent.FillColor(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRange!
 static OfficeIMO.Excel.ExcelRangeFluent.FontFamily(this OfficeIMO.Excel.ExcelRange! excelRange, string! fontFamily) -> OfficeIMO.Excel.ExcelRange!
 static OfficeIMO.Excel.ExcelRangeFluent.FontSize(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.OfficeLength fontSize) -> OfficeIMO.Excel.ExcelRange!
 static OfficeIMO.Excel.ExcelRangeFluent.GradientFill(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.OfficeColor fromColor, OfficeIMO.OfficeColor toColor, double degree = 0) -> OfficeIMO.Excel.ExcelRange!
@@ -1579,7 +1577,6 @@ OfficeIMO.Excel.ExcelCellScope.Border(OfficeIMO.Excel.ExcelCellBorders borders, 
 OfficeIMO.Excel.ExcelCellScope.Color(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.DiagonalBorder(OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.Error(string! errorText) -> OfficeIMO.Excel.ExcelCellScope!
-OfficeIMO.Excel.ExcelCellScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.FontFamily(string! fontFamily) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.FontSize(OfficeIMO.OfficeLength fontSize) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.Formula(string! formula) -> OfficeIMO.Excel.ExcelCellScope!
@@ -1717,7 +1714,6 @@ OfficeIMO.Excel.ExcelRangeScope.Border(OfficeIMO.Excel.ExcelCellBorders borders,
 OfficeIMO.Excel.ExcelRangeScope.Cell(int rowOffset, int columnOffset, System.Action<OfficeIMO.Excel.ExcelCellScope!>? configure = null) -> OfficeIMO.Excel.ExcelRangeScope!
 OfficeIMO.Excel.ExcelRangeScope.Color(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRangeScope!
 OfficeIMO.Excel.ExcelRangeScope.DiagonalBorder(OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) -> OfficeIMO.Excel.ExcelRangeScope!
-OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRangeScope!
 OfficeIMO.Excel.ExcelRangeScope.FontFamily(string! fontFamily) -> OfficeIMO.Excel.ExcelRangeScope!
 OfficeIMO.Excel.ExcelRangeScope.FontSize(OfficeIMO.OfficeLength fontSize) -> OfficeIMO.Excel.ExcelRangeScope!
 OfficeIMO.Excel.ExcelRangeScope.GradientFill(OfficeIMO.OfficeColor fromColor, OfficeIMO.OfficeColor toColor, double degree = 0) -> OfficeIMO.Excel.ExcelRangeScope!
@@ -2032,3 +2028,93 @@ OfficeIMO.Excel.ExcelSaveOptions.Validate.set -> void
 OfficeIMO.Excel.ExcelWorkbookDoctorOptions.CheckStructure.get -> bool
 OfficeIMO.Excel.ExcelWorkbookDoctorOptions.CheckStructure.set -> void
 *REMOVED*static OfficeIMO.Excel.ExcelDocument.TrySignVbaProject(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficeVbaSigningOptions? options = null, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>? certificateChain = null) -> OfficeIMO.Security.OfficeVbaSigningResult!
+OfficeIMO.Excel.ExcelBorderLine
+OfficeIMO.Excel.ExcelBorderLine.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Excel.ExcelBorderLine.Equals(OfficeIMO.Excel.ExcelBorderLine other) -> bool
+OfficeIMO.Excel.ExcelBorderLine.ExcelBorderLine() -> void
+OfficeIMO.Excel.ExcelBorderLine.ExcelBorderLine(OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null) -> void
+OfficeIMO.Excel.ExcelBorderLine.Style.get -> OfficeIMO.Excel.ExcelBorderStyle
+OfficeIMO.Excel.ExcelCellScope.FillColor(OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.FormulaHidden(bool hidden = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Indent(int indent) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Locked(bool locked = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellStyleInfo.FormulaHidden.get -> bool
+OfficeIMO.Excel.ExcelCellStyleInfo.Locked.get -> bool
+OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPane.BottomLeft = 2 -> OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPane.BottomRight = 0 -> OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPane.TopLeft = 3 -> OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPane.TopRight = 1 -> OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkDown = 7 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkGray = 3 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkGrid = 9 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkHorizontal = 5 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkTrellis = 10 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkUp = 8 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkVertical = 6 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.Gray0625 = 18 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.Gray125 = 17 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightDown = 13 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightGray = 4 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightGrid = 15 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightHorizontal = 11 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightTrellis = 16 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightUp = 14 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightVertical = 12 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.MediumGray = 2 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.None = 0 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.Solid = 1 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.FormulaHidden(bool hidden = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Indent(int indent) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Locked(bool locked = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelSheetView.Split(OfficeIMO.OfficeLength leftPaneWidth = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength topPaneHeight = default(OfficeIMO.OfficeLength), string? topLeftCell = null, OfficeIMO.Excel.ExcelPane? activePane = null) -> OfficeIMO.Excel.ExcelSheetView!
+OfficeIMO.Excel.ExcelStyleDefinition.BottomBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.BottomBorder.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalBorder.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalDown.get -> bool
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalDown.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalUp.get -> bool
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalUp.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.FillPattern.get -> OfficeIMO.Excel.ExcelPatternType?
+OfficeIMO.Excel.ExcelStyleDefinition.FillPattern.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.FormulaHidden.get -> bool
+OfficeIMO.Excel.ExcelStyleDefinition.FormulaHidden.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.Indent.get -> int
+OfficeIMO.Excel.ExcelStyleDefinition.Indent.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.LeftBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.LeftBorder.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.Locked.get -> bool
+OfficeIMO.Excel.ExcelStyleDefinition.Locked.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.PatternColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Excel.ExcelStyleDefinition.PatternColor.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.RightBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.RightBorder.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.TopBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.TopBorder.set -> void
+override OfficeIMO.Excel.ExcelBorderLine.Equals(object? obj) -> bool
+override OfficeIMO.Excel.ExcelBorderLine.GetHashCode() -> int
+static OfficeIMO.Excel.ExcelBorderLine.operator !=(OfficeIMO.Excel.ExcelBorderLine left, OfficeIMO.Excel.ExcelBorderLine right) -> bool
+static OfficeIMO.Excel.ExcelBorderLine.operator ==(OfficeIMO.Excel.ExcelBorderLine left, OfficeIMO.Excel.ExcelBorderLine right) -> bool
+static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelCellFluent.FormulaHidden(this OfficeIMO.Excel.ExcelCell excelCell, bool hidden = true) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelCellFluent.Indent(this OfficeIMO.Excel.ExcelCell excelCell, int indent) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelCellFluent.Locked(this OfficeIMO.Excel.ExcelCell excelCell, bool locked = true) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelRangeFluent.FillColor(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelRangeFluent.FormulaHidden(this OfficeIMO.Excel.ExcelRange! excelRange, bool hidden = true) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelRangeFluent.Indent(this OfficeIMO.Excel.ExcelRange! excelRange, int indent) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelRangeFluent.Locked(this OfficeIMO.Excel.ExcelRange! excelRange, bool locked = true) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.BottomBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.DiagonalBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.DiagonalDown(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.DiagonalUp(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.FillPattern(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelPatternType? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.FormulaHidden(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.Indent(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, int value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.LeftBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.Locked(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.PatternColor(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.RightBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.TopBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!

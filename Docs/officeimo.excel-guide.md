@@ -41,6 +41,27 @@ one lock and saves the stylesheet once. `sheet.UsedRange` returns the range in u
 Cells created in a formatted row or column start with that row's or column's style, so values written into a
 template keep its number formats and fonts. A date written into a cell that already has a date format keeps it.
 
+Cells are locked by default, and locking only matters once the sheet is protected. Unlock the input cells and
+hide the formulas you don't want shown before protecting the sheet:
+
+```csharp
+sheet.Range("B2:B3").Locked(false).FillColor(OfficeColor.White, ExcelPatternType.LightGray, OfficeColor.Gray);
+sheet.Cell("B4").FormulaHidden();
+sheet.Cell("A3").Indent(1);
+sheet.Protect();
+
+book.DefineNamedStyle("Input", new ExcelStyleDefinition {
+    Locked = false,
+    BackgroundColor = OfficeColor.Parse("FFF2CC"),
+    BottomBorder = new ExcelBorderLine(ExcelBorderStyle.Thin, OfficeColor.Gray),
+});
+```
+
+`GetStyle()` reports `Locked`, `FormulaHidden`, `TextIndent` and the fill pattern. `sheet.View.Split(...)` splits
+the window into panes that scroll independently, for example
+`sheet.View.Split(OfficeLength.Points(150), OfficeLength.Points(60), "D5")`. Excel measures the split from the
+window's edges, row and column headings included; `Split()` with no sizes removes it.
+
 Native roles such as `OfficeColor.Accent1` stay linked to the workbook theme.
 `Success`, `Warning` and `Danger` use the shared palette selected at creation
 or through `book.ApplyTheme(theme)`. Loading a file or replacing raw theme XML

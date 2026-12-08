@@ -5,6 +5,8 @@ param(
 $types = @(
     'ExcelSparklineType'
     'ExcelBorderStyle'
+    'ExcelPatternType'
+    'ExcelPane'
     'ExcelCellValueType'
     'ExcelConditionalFormatType'
     'ExcelConditionalFormattingOperator'

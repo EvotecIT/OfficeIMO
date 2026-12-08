@@ -1,0 +1,13 @@
+{
+  "producer": {
+    "application": "Microsoft Excel for Mac",
+    "version": "16.115.2",
+    "build": "16.115.26112215",
+    "uiLanguage": "en-US",
+    "method": "OfficeIMO wrote a workbook with an unlocked cell (Protect!B1), a hidden formula (Protect!B2), an indent (Protect!A3), a darkGrid pattern fill (Protect!A4), a protected Protect sheet and a 120 pt by 60 pt split with top-left cell D8 on the Split sheet. Excel opened it through AppleScript without repair, reported B1 locked=false, A1 locked=true, B2 formula hidden=true, A3 indent level=2, A4 pattern checker, Split window split=true, freeze panes=false, split row=3, split column=1, then wrote B1=8 and A1=changed through AppleScript (which bypasses sheet protection, as it does on a sheet Excel protects itself) and saved it with Save As (workbook normal file format).",
+    "utc": "2026-12-08T15:30:00Z"
+  },
+  "file": "excel-protection-split.xlsx",
+  "sha256": "4bed49b8c00ce05f18f8ba80e611f37d9e64d5c453f87a86bd8cdb4001cb68a9",
+  "coverage": "Excel-written cellXfs protection (locked=0, hidden=1 with applyProtection), alignment indent with left alignment, a darkGrid pattern fill with foreground and background colours, sheetProtection, and a split pane (xSplit=2400, ySplit=1200, topLeftCell=D8, activePane=bottomRight) with its pane selections. Excel measures xSplit and ySplit in twips from the window edge, including the row and column headings: a native 2-column, 3-row split with 65 pt columns, 16 pt rows, a 23 pt row heading and a 22 pt column heading stored xSplit=3060 and ySplit=1400."
+}

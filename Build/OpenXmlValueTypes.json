@@ -15,6 +15,33 @@
     "MediumDashDotDot": "mediumDashDotDot",
     "SlantDashDot": "slantDashDot"
   },
+  "ExcelPatternType": {
+    "None": "none",
+    "Solid": "solid",
+    "MediumGray": "mediumGray",
+    "DarkGray": "darkGray",
+    "LightGray": "lightGray",
+    "DarkHorizontal": "darkHorizontal",
+    "DarkVertical": "darkVertical",
+    "DarkDown": "darkDown",
+    "DarkUp": "darkUp",
+    "DarkGrid": "darkGrid",
+    "DarkTrellis": "darkTrellis",
+    "LightHorizontal": "lightHorizontal",
+    "LightVertical": "lightVertical",
+    "LightDown": "lightDown",
+    "LightUp": "lightUp",
+    "LightGrid": "lightGrid",
+    "LightTrellis": "lightTrellis",
+    "Gray125": "gray125",
+    "Gray0625": "gray0625"
+  },
+  "ExcelPane": {
+    "BottomRight": "bottomRight",
+    "TopRight": "topRight",
+    "BottomLeft": "bottomLeft",
+    "TopLeft": "topLeft"
+  },
   "ExcelCellValueType": {
     "Boolean": "b",
     "Number": "n",

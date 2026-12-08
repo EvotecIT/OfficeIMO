@@ -315,10 +315,41 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
-        /// <summary>Sets the solid fill color. Theme colors stay linked to the workbook theme.</summary>
+        /// <summary>
+        /// Sets the cell fill. A solid fill uses <paramref name="color"/>; another pattern draws
+        /// <paramref name="patternColor"/> (automatic when null) over the <paramref name="color"/> background.
+        /// Theme colors stay linked to the workbook theme.
+        /// </summary>
+        /// <param name="color">Solid fill colour, or the background colour behind a pattern.</param>
+        /// <param name="pattern">Fill pattern; <see cref="ExcelPatternType.None"/> is not accepted.</param>
+        /// <param name="patternColor">Colour of the pattern lines and dots; ignored for a solid fill.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetFillColor(OfficeColor color) {
-            Sheet.CellBackground(Row, Column, color);
+        internal ExcelCell SetFillColor(OfficeColor color, ExcelPatternType pattern = ExcelPatternType.Solid, OfficeColor? patternColor = null) {
+            Sheet.CellFill(Row, Column, color, pattern, patternColor);
+            return this;
+        }
+
+        /// <summary>Sets the indent level (0-250). A positive indent on general-aligned text also aligns it left, as Excel does.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetIndent(int indent) {
+            Sheet.CellIndent(Row, Column, indent);
+            return this;
+        }
+
+        /// <summary>
+        /// Locks or unlocks the cell. Cells are locked by default; locking only takes effect while the worksheet is
+        /// protected, so unlock the input cells of a protected sheet.
+        /// </summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetLocked(bool locked = true) {
+            Sheet.CellLocked(Row, Column, locked);
+            return this;
+        }
+
+        /// <summary>Hides the cell formula from the formula bar while the worksheet is protected.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetFormulaHidden(bool hidden = true) {
+            Sheet.CellFormulaHidden(Row, Column, hidden);
             return this;
         }
 
@@ -561,10 +592,41 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
-        /// <summary>Applies a solid fill color to every cell in the range. Theme colors stay linked to the workbook theme.</summary>
+        /// <summary>
+        /// Sets the fill of every cell in the range. A solid fill uses <paramref name="color"/>; another pattern draws
+        /// <paramref name="patternColor"/> (automatic when null) over the <paramref name="color"/> background.
+        /// Theme colors stay linked to the workbook theme.
+        /// </summary>
+        /// <param name="color">Solid fill colour, or the background colour behind a pattern.</param>
+        /// <param name="pattern">Fill pattern; <see cref="ExcelPatternType.None"/> is not accepted.</param>
+        /// <param name="patternColor">Colour of the pattern lines and dots; ignored for a solid fill.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelRange SetFillColor(OfficeColor color) {
-            Sheet.StyleCells(this, Sheet.FillStyle(color));
+        internal ExcelRange SetFillColor(OfficeColor color, ExcelPatternType pattern = ExcelPatternType.Solid, OfficeColor? patternColor = null) {
+            Sheet.FillCells(this, color, pattern, patternColor);
+            return this;
+        }
+
+        /// <summary>Sets the indent level (0-250) of every cell in the range. A positive indent on general-aligned text also aligns it left.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetIndent(int indent) {
+            Sheet.StyleCells(this, ExcelSheet.IndentStyle(indent));
+            return this;
+        }
+
+        /// <summary>
+        /// Locks or unlocks every cell in the range. Cells are locked by default; locking only takes effect while the
+        /// worksheet is protected, so unlock the input cells of a protected sheet.
+        /// </summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetLocked(bool locked = true) {
+            Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Locked, locked));
+            return this;
+        }
+
+        /// <summary>Hides the formulas of every cell in the range from the formula bar while the worksheet is protected.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetFormulaHidden(bool hidden = true) {
+            Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.FormulaHidden, hidden));
             return this;
         }
 
