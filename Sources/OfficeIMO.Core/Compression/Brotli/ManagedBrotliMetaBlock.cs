@@ -82,7 +82,6 @@ internal sealed class ManagedBrotliMetaBlock {
 
     private static byte[]? ReadMap(ManagedBrotliBitReader input, int trees, int size, Action<long>? chargeWork) {
         if (trees == 1) return null;
-        if (trees > size) throw input.Invalid("a context map large enough for its prefix trees");
         chargeWork?.Invoke(size);
         var map = new byte[size];
         int runBits = input.Read(1) == 0 ? 0 : input.Read(4) + 1;
@@ -116,9 +115,6 @@ internal sealed class ManagedBrotliMetaBlock {
             }
         }
 
-        var referenced = new bool[trees];
-        foreach (byte tree in map) referenced[tree] = true;
-        if (Array.IndexOf(referenced, false) >= 0) throw input.Invalid("a context map referencing every declared prefix tree");
         return map;
     }
 
@@ -139,10 +135,8 @@ internal sealed class ManagedBrotliMetaBlock {
         internal int Next(ManagedBrotliBitReader input) {
             if (_types == null) return 0;
             if (_remaining == 0) {
-                long offset = input.Offset;
                 int code = _types.Decode(input);
                 int type = code == 0 ? _previous : code == 1 ? (_current + 1) % Count : code - 2;
-                if (type == _current) throw new ManagedBrotliFormatException(offset, "a different type for the next block");
                 _previous = _current;
                 _current = type;
                 _remaining = ReadLength(input);

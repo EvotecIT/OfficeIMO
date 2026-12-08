@@ -48,13 +48,23 @@ public sealed class BrotliArchiveTests {
     }
 
     [Theory]
+    [InlineData("220020C20000001114900400")] // two consecutive literal blocks of the same type
+    [InlineData("220000002110412114900400")] // a declared literal prefix tree the context map never uses
+    public void ValidStreamsThatReferenceBlockTypesAndTreesLooselyDecode(string hex) {
+        byte[] bytes = Enumerable.Range(0, hex.Length / 2)
+            .Select(i => byte.Parse(hex.Substring(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToArray();
+        using var output = new MemoryStream();
+        BrotliArchive.Decompress(new MemoryStream(bytes), output);
+        Assert.Equal("AA", System.Text.Encoding.ASCII.GetString(output.ToArray()));
+    }
+
+    [Theory]
     [InlineData("", 0, "more compressed input")]
     [InlineData("86", 0, "zero alignment bits")]
     [InlineData("0600", 1, "end of stream")]
     [InlineData("1C", 0, "a zero metadata reserved bit")]
     [InlineData("040000", 2, "a minimal meta-block length")]
     [InlineData("02000000545010", 5, "a distinct prefix symbol inside its alphabet")]
-    [InlineData("22024054060000859717A0042801810000", 14, "a different type for the next block")]
     public void FormatErrorsIdentifyTheInputByte(string hex, long offset, string expected) {
         byte[] bytes = Enumerable.Range(0, hex.Length / 2)
             .Select(i => byte.Parse(hex.Substring(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToArray();
