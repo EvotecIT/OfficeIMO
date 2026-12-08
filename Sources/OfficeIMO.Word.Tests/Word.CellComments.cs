@@ -126,7 +126,7 @@ public sealed class WordCellCommentTests {
             new WordCellComment(textCell, " Reviewer ", "R", text, date),
             new WordCellComment(emptyCell, string.Empty, string.Empty, string.Empty, date)
         });
-        roots[0].AddReply("Other", "O", "Reply");
+        WordComment reply = roots[0].AddReply("Other", "O", "Reply");
         roots[0].MarkResolved();
         document.AddCellComments(new[] { new WordCellComment(second.Rows[0].Cells[0], "Other", "O", "Second table") });
 
@@ -147,7 +147,7 @@ public sealed class WordCellCommentTests {
         using var package = WordprocessingDocument.Open(saved, false);
         Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(package));
         TableCell[] cells = package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().ToArray();
-        CheckAnchor(cells[1], roots[0].Id!);
+        CheckAnchor(cells[1], roots[0].Id!, reply.Id!);
         Assert.Equal(2, cells[1].Elements<Paragraph>().Count());
         Assert.Equal(new[] { "First", "Last" }, cells[1].Elements<Paragraph>().Select(p => string.Concat(p.Descendants<Text>().Select(t => t.Text))));
         CheckAnchor(cells[2], roots[1].Id!);
@@ -224,9 +224,9 @@ public sealed class WordCellCommentTests {
         Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(package));
     }
 
-    private static void CheckAnchor(TableCell cell, string identifier) {
-        Assert.Equal(identifier, Assert.Single(cell.Descendants<CommentRangeStart>()).Id?.Value);
-        Assert.Equal(identifier, Assert.Single(cell.Descendants<CommentRangeEnd>()).Id?.Value);
-        Assert.Equal(identifier, Assert.Single(cell.Descendants<CommentReference>()).Id?.Value);
+    private static void CheckAnchor(TableCell cell, params string[] identifiers) {
+        Assert.Equal(identifiers, cell.Descendants<CommentRangeStart>().Select(marker => marker.Id?.Value));
+        Assert.Equal(identifiers, cell.Descendants<CommentRangeEnd>().Select(marker => marker.Id?.Value));
+        Assert.Equal(identifiers, cell.Descendants<CommentReference>().Select(marker => marker.Id?.Value));
     }
 }

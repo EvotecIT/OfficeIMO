@@ -11,13 +11,14 @@ internal static class PdfReadDocumentExtensions {
     /// </summary>
     /// <param name="doc">Source document.</param>
     /// <param name="options">Optional layout options controlling column detection, margins and trimming.</param>
+    /// <param name="cancellationToken">Cancels extraction between pages.</param>
     /// <returns>Concatenated plain text for all pages with inferred reading order.</returns>
-    internal static string ExtractTextWithColumns(this PdfReadDocument doc, PdfTextLayoutOptions? options = null) {
+    internal static string ExtractTextWithColumns(this PdfReadDocument doc, PdfTextLayoutOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         string[] pageTexts = PdfPageParallelReader.Read(
             doc.Pages,
             PdfPageParallelReader.ResolveDegree(doc.ReadOptions.MaxDegreeOfParallelism, doc.Pages.Count),
             (page, _) => page.ExtractTextWithColumns(options),
-            System.Threading.CancellationToken.None);
+            cancellationToken);
         var sb = new StringBuilder();
         for (int i = 0; i < pageTexts.Length; i++) {
             if (i > 0) sb.AppendLine();

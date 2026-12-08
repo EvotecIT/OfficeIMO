@@ -17,7 +17,6 @@ OfficeIMO.Toml.TomlArray.Insert(int index, object! value) -> OfficeIMO.Toml.Toml
 OfficeIMO.Toml.TomlArray.RemoveAt(int index) -> void
 OfficeIMO.Toml.TomlArray.Set(int index, object! value) -> OfficeIMO.Toml.TomlNode!
 OfficeIMO.Toml.TomlArray.this[int index].get -> OfficeIMO.Toml.TomlNode!
-OfficeIMO.Toml.TomlArrayFluent
 OfficeIMO.Toml.TomlConverter
 OfficeIMO.Toml.TomlConverter<T>
 OfficeIMO.Toml.TomlConverter<T>.TomlConverter() -> void
@@ -271,8 +270,6 @@ OfficeIMO.Toml.TomlTableArray.Enumerator.Reset() -> void
 OfficeIMO.Toml.TomlTableArray.GetEnumerator() -> OfficeIMO.Toml.TomlTableArray.Enumerator
 OfficeIMO.Toml.TomlTableArray.RemoveAt(int index) -> void
 OfficeIMO.Toml.TomlTableArray.this[int index].get -> OfficeIMO.Toml.TomlTable!
-OfficeIMO.Toml.TomlTableArrayFluent
-OfficeIMO.Toml.TomlTableFluent
 OfficeIMO.Toml.TomlTableKind
 OfficeIMO.Toml.TomlTableKind.ArrayItem = 5 -> OfficeIMO.Toml.TomlTableKind
 OfficeIMO.Toml.TomlTableKind.Dotted = 3 -> OfficeIMO.Toml.TomlTableKind
@@ -366,7 +363,6 @@ override OfficeIMO.Toml.TomlTable.Kind.get -> OfficeIMO.Toml.TomlNodeKind
 override OfficeIMO.Toml.TomlTableArray.Kind.get -> OfficeIMO.Toml.TomlNodeKind
 override OfficeIMO.Toml.TomlValue.Kind.get -> OfficeIMO.Toml.TomlNodeKind
 override sealed OfficeIMO.Toml.TomlConverter<T>.Type.get -> System.Type!
-static OfficeIMO.Toml.TomlArrayFluent.TrailingComment(this OfficeIMO.Toml.TomlArray! tomlArray, string? comment) -> OfficeIMO.Toml.TomlArray!
 static OfficeIMO.Toml.TomlDateTime.FromDate(int year, int month, int day) -> OfficeIMO.Toml.TomlDateTime
 static OfficeIMO.Toml.TomlDateTime.FromDateTime(System.DateTime value) -> OfficeIMO.Toml.TomlDateTime
 static OfficeIMO.Toml.TomlDateTime.FromDateTimeOffset(System.DateTimeOffset value) -> OfficeIMO.Toml.TomlDateTime
@@ -422,7 +418,4 @@ static OfficeIMO.Toml.TomlSerializer.SerializeToUtf8Bytes(object! value, System.
 static OfficeIMO.Toml.TomlSerializer.SerializeToUtf8Bytes<T>(T value, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> byte[]!
 static OfficeIMO.Toml.TomlSerializer.SerializeToUtf8Bytes<T>(T value, OfficeIMO.Toml.TomlTypeInfo<T>! typeInfo) -> byte[]!
 static OfficeIMO.Toml.TomlSerializerOptions.Default.get -> OfficeIMO.Toml.TomlSerializerOptions!
-static OfficeIMO.Toml.TomlTableArrayFluent.TrailingComment(this OfficeIMO.Toml.TomlTableArray! tomlTableArray, string? comment) -> OfficeIMO.Toml.TomlTableArray!
-static OfficeIMO.Toml.TomlTableFluent.TrailingComment(this OfficeIMO.Toml.TomlTable! tomlTable, string? comment) -> OfficeIMO.Toml.TomlTable!
-static OfficeIMO.Toml.TomlValueFluent.TrailingComment(this OfficeIMO.Toml.TomlValue! tomlValue, string? comment) -> OfficeIMO.Toml.TomlValue!
 static OfficeIMO.Toml.TomlValueFluent.Value(this OfficeIMO.Toml.TomlValue! tomlValue, object! value) -> OfficeIMO.Toml.TomlValue!

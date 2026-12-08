@@ -65,8 +65,43 @@ namespace OfficeIMO.Word {
             SetMetadata(extension, "paraId", paragraphId);
             if (parentId != null) SetMetadata(extension, "paraIdParent", parentId);
             identities.Added(comment);
+            if (parent != null) AnchorReplyBesideParent(document, parent, id);
             document._ownedModel?.MarkChanged();
             return new WordComment(document, comment, extension);
+        }
+
+        /// <summary>
+        /// Word keeps only comments anchored in a story and drops an unanchored reply when the file opens. A reply
+        /// shares its parent's range: its range start and end sit right after the parent's, and its reference run
+        /// follows the parent's reference so the thread keeps its order.
+        /// </summary>
+        private static void AnchorReplyBesideParent(WordDocument document, WordComment parent, string replyId) {
+            string? parentId = parent.Id;
+            if (string.IsNullOrEmpty(parentId)) return;
+            foreach (var story in WordFieldInventory.EnumerateStories(document)) {
+                OfficeXmlNode start = default, end = default, reference = default;
+                foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(story.Root)) {
+                    if (node.NamespaceId != W || node.WAttr("id") != parentId) continue;
+                    if (node.LocalName == "commentRangeStart" && start.IsNone) start = node;
+                    else if (node.LocalName == "commentRangeEnd" && end.IsNone) end = node;
+                    else if (node.LocalName == "commentReference" && reference.IsNone) reference = node;
+                }
+                if (end.IsNone && reference.IsNone) continue;
+
+                if (!start.IsNone) {
+                    start.InsertAfterSelf(start.CreateElement(W, "commentRangeStart")).SetAttribute(W, "id", replyId);
+                }
+                OfficeXmlNode replyEnd = default;
+                if (!end.IsNone) {
+                    replyEnd = end.InsertAfterSelf(end.CreateElement(W, "commentRangeEnd"));
+                    replyEnd.SetAttribute(W, "id", replyId);
+                }
+                OfficeXmlNode after = reference.IsNone ? replyEnd : reference.Parent.Is(W, "r") ? reference.Parent : reference;
+                OfficeXmlNode run = after.CreateElement(W, "r");
+                run.Append(run.CreateElement(W, "commentReference")).SetAttribute(W, "id", replyId);
+                after.InsertAfterSelf(run);
+                return;
+            }
         }
 
         /// <summary>

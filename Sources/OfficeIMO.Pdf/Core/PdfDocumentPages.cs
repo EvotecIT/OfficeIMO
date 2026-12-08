@@ -187,43 +187,54 @@ public sealed partial class PdfDocumentPages {
     }
 
     /// <summary>
-    /// Creates a new PDF with every page copied in the specified one-based order.
+    /// Creates a new PDF with every page copied in the specified one-based order. The result holds the
+    /// rewritten document and the object numbers needed to retain annotation or object selections.
     /// </summary>
-    public PdfDocument Reorder(params int[] pageNumbers) {
-        return _document.ApplyMutation(input => PdfPageEditor.ReorderPagesWithReadOptions(input, _document.ReadOptions, pageNumbers));
+    public PdfPageRewriteResult Reorder(params int[] pageNumbers) {
+        Guard.NotNull(pageNumbers, nameof(pageNumbers));
+        return Reorder(_ => pageNumbers, _document.ReadOptions, CancellationToken.None);
     }
 
     /// <summary>
     /// Creates a new PDF with every page copied in parsed page-range order.
     /// </summary>
-    public PdfDocument Reorder(string pageRanges) {
+    public PdfPageRewriteResult Reorder(string pageRanges) {
         return Reorder(PdfPageSelection.Parse(pageRanges));
     }
 
     /// <summary>
     /// Creates a new PDF with every page copied in the selected one-based order.
     /// </summary>
-    public PdfDocument Reorder(PdfPageSelection selection) {
+    public PdfPageRewriteResult Reorder(PdfPageSelection selection) {
         Guard.NotNull(selection, nameof(selection));
         return Reorder(selection, _document.ReadOptions);
     }
 
-    private PdfDocument Reorder(PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
-        _document.ApplyMutation(input => PdfPageEditor.ReorderPagesWithReadOptions(input, readOptions, cancellationToken, selection.ToPageNumbers(GetSelectionPageCount(readOptions, cancellationToken), nameof(selection))), readOptions, cancellationToken: cancellationToken);
+    private PdfPageRewriteResult Reorder(PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
+        Reorder(options => selection.ToPageNumbers(GetSelectionPageCount(options, cancellationToken), nameof(selection)), readOptions, cancellationToken);
+
+    private PdfPageRewriteResult Reorder(Func<PdfLoadOptions?, int[]> resolvePageNumbers, PdfLoadOptions? readOptions, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] input = _document.GetBytesForOperation(cancellationToken);
+        var result = PdfPageEditor.ReorderPagesWithMapping(input, readOptions, resolvePageNumbers(readOptions), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        PdfDocument rewritten = _document.WithBytes(input, result.Bytes, readOptions, nameof(Reorder), cancellationToken: cancellationToken);
+        return new PdfPageRewriteResult(rewritten, result.Map);
+    }
 
     /// <summary>
     /// Attempts to create a new PDF with every page copied in the selected one-based order, returning diagnostics when blocked or failed.
     /// </summary>
     internal PdfOperationResult<PdfDocument> ReorderResult(PdfPageSelection selection, PdfLoadOptions? options = null) {
         Guard.NotNull(selection, nameof(selection));
-        return _document.TryMutationOperation("Reorder pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Reorder(selection, options ?? _document.ReadOptions), options);
+        return _document.TryMutationOperation("Reorder pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Reorder(selection, options ?? _document.ReadOptions).ToDocument(), options);
     }
 
     /// <summary>
     /// Attempts to create a new PDF with pages copied in parsed page-range order, returning diagnostics when blocked or failed.
     /// </summary>
     internal PdfOperationResult<PdfDocument> ReorderResult(string pageRanges, PdfLoadOptions? options = null) {
-        return _document.TryMutationOperation("Reorder pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Reorder(PdfPageSelection.Parse(pageRanges), options ?? _document.ReadOptions), options);
+        return _document.TryMutationOperation("Reorder pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Reorder(PdfPageSelection.Parse(pageRanges), options ?? _document.ReadOptions).ToDocument(), options);
     }
 
     /// <summary>

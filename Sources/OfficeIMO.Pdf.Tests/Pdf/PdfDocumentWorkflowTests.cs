@@ -553,8 +553,8 @@ public class PdfDocumentWorkflowTests {
             PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete(PdfPageSelection.From(2)).ToBytes());
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder("2,3,1").ToBytes(),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(PdfPageSelection.Parse("2,3,1")).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder("2,3,1").Bytes,
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(PdfPageSelection.Parse("2,3,1")).Bytes);
 
         Assert.Equal(
             PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Duplicate("2").ToBytes(),
@@ -1050,7 +1050,7 @@ public class PdfDocumentWorkflowTests {
 
         Assert.Equal(
             PdfPageEditor.ReorderPageRanges(source, PdfPageRange.ParseMany("2,3,1")),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder("2,3,1").ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder("2,3,1").Bytes);
 
         Assert.Equal(
             PdfPageEditor.RotatePageRanges(source, 90, PdfPageRange.ParseMany("2")),

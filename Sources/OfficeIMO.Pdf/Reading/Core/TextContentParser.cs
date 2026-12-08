@@ -480,7 +480,8 @@ internal static partial class TextContentParser {
         bool retainEditingEvidence = true,
         FormInvocationCollector? formInvocations = null,
         int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
-        Action<string>? operatorVisitor = null) {
+        Action<string>? operatorVisitor = null,
+        List<PdfTextSpan>? output = null) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxActualTextCharacters);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDecodedTextCharacters);
 
@@ -508,7 +509,9 @@ internal static partial class TextContentParser {
         Dictionary<string, Dictionary<int, GlyphMemo>>? glyphMemos = null;
         string? glyphMemoFont = null;
         Dictionary<int, GlyphMemo>? glyphMemo = null;
-        var spans = new List<PdfTextSpan>();
+        // A caller may collect into its own list. Span indexes below are absolute in that list, so earlier spans
+        // are left alone.
+        List<PdfTextSpan> spans = output ?? new List<PdfTextSpan>();
         PdfTextStateSnapshot startingTextState = initialTextState ?? PdfTextStateSnapshot.Default;
         // Text state
         bool inText = false;

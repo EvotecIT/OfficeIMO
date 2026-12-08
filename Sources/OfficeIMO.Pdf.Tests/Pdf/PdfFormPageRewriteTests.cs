@@ -20,7 +20,7 @@ public sealed class PdfFormPageRewriteTests {
         PdfDocument result = operation switch {
             "insert" => PdfDocument.Create(compose => { compose.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400))); compose.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400))); }).Pages.Insert(2, source),
             "extract" => source.Pages.Extract(1),
-            "reorder" => source.Pages.Reorder(2, 1),
+            "reorder" => source.Pages.Reorder(2, 1).ToDocument(),
             _ => source.Pages.Move(3, 1)
         };
         using PdfPigDocument independent = PdfPigDocument.Open(result.ToBytes());

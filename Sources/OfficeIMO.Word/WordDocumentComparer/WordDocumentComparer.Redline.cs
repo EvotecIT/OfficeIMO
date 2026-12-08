@@ -68,9 +68,12 @@ namespace OfficeIMO.Word {
             }
             WordPackageView source = WordPackageView.For(sourceDocument);
             WordPackageView target = WordPackageView.For(document);
+            // Read before any rewrite: which stories the comparison paired, and what the target's headers and footers held.
+            using RedlineStories stories = RedlineStories.Begin(source, target, result, options);
             // Read before any rewrite, so hyperlinks are numbered as the comparison numbered them.
             List<OfficeXmlNode> sourceHyperlinks = GetRedlineHyperlinks(source);
             List<OfficeXmlNode> targetHyperlinks = GetRedlineHyperlinks(target);
+            List<OfficeXmlNode> targetHyperlinkRoots = targetHyperlinks.Select(RootElement).ToList();
             HashSet<OfficeXmlNode> targetMoveSources = GetRedlineMoveSources(target);
             HashSet<OfficeXmlNode> targetOwnControls = new(GetRedlineContentControlEntries(target).Select(entry => entry.ContentControl));
             HashSet<int> rewrittenParagraphs = ApplyParagraphFindings(
@@ -88,6 +91,8 @@ namespace OfficeIMO.Word {
             ApplyTableRowFindings(source, target, result, options);
             ApplyTableFindings(source, target, result, options);
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
+            stories.Write();
+            AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
 
             document.Save(outputPath,

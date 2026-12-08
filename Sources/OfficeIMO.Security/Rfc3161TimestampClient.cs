@@ -103,9 +103,15 @@ public sealed class Rfc3161TimestampClient {
         cancellationToken.ThrowIfCancellationRequested();
         if (responseBytes is null) throw new CryptographicException("The timestamp transport returned no response.");
         SecurityLimits.EnsureBufferWithinLimit(responseBytes, _maximumResponseBytes, nameof(responseBytes));
-        var response = new TimeStampResponse(responseBytes);
-        response.Validate(request);
-        TimeStampToken token = response.TimeStampToken ?? throw new CryptographicException("The TSA did not grant a timestamp.");
+        TimeStampToken token;
+        try {
+            var response = new TimeStampResponse(responseBytes);
+            response.Validate(request);
+            token = response.TimeStampToken ?? throw new CryptographicException("The TSA did not grant a timestamp.");
+        } catch (TspException exception) {
+            // A malformed or rejected response is a timestamp failure, reported as signing reports other CMS failures.
+            throw new CryptographicException("The TSA response is not valid: " + exception.Message, exception);
+        }
         byte[] encoded = token.GetEncoded();
         Rfc3161TimestampVerificationResult result = Rfc3161TimestampVerifier.Verify(encoded, timestampedData, _validation,
             _maximumResponseBytes);
