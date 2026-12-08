@@ -699,6 +699,45 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineLeavesTheTextOfADeletedHeaderOutOfAnImageOnlyComparison() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_image_only_header_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                WordHeader header = document.PageSetup.Header!;
+                header.AddParagraph("Confidential");
+                header.AddParagraph("Logo").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_image_only_header_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_image_only_header_output.docx");
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                RevisionAuthor = "OfficeIMO Tests",
+                RevisionDate = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc),
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Image }
+            });
+
+            Assert.All(result.Findings, finding => Assert.Equal(WordComparisonScope.Image, finding.Scope));
+            using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
+                HeaderPart header = SectionHeaderPart(output, 0);
+                Assert.Empty(header.Header!.Descendants<DeletedText>());
+                Assert.DoesNotContain("Confidential", header.Header.InnerText, StringComparison.Ordinal);
+                DeletedRun picture = Assert.Single(header.Header.Descendants<DeletedRun>(),
+                    run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                DocumentFormat.OpenXml.Drawing.Blip blip = Assert.Single(picture.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.IsAssignableFrom<ImagePart>(header.GetPartById(blip.Embed!.Value!));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();

@@ -233,9 +233,9 @@ namespace OfficeIMO.Word {
         /// Puts every run of <paramref name="content"/> not yet in a revision, pictures included, in a
         /// <paramref name="revisionName"/>: for content no image pass sees, such as a story the redline writes itself.
         /// </summary>
-        private static void WrapUntrackedRuns(OfficeXmlNode content, string revisionName, WordComparisonOptions options, DateTime date) {
+        private static void WrapUntrackedRuns(OfficeXmlNode content, string revisionName, WordComparisonOptions options, DateTime date, Func<OfficeXmlNode, bool>? include = null) {
             foreach (OfficeXmlNode run in content.DescendantElements(W, "r").ToList()) {
-                if (IsInRevision(run, content)) continue;
+                if (IsInRevision(run, content) || include != null && !include(run)) continue;
                 OfficeXmlNode wrapper = run.Parent.InsertBefore(run.CreateElement(W, revisionName), run);
                 SetRevisionAttributes(wrapper, options.RevisionAuthor, date);
                 run.Tree!.MoveWithLeadingMarkup(run.Node, wrapper.Node, OfficeXmlTree.NoNode);
