@@ -90,7 +90,7 @@ public sealed partial class ArchiveInspection : IDisposable {
             } else if (format == ArchiveFormatKind.RarLegacy) {
                 _rarLegacy = RarLegacyArchive.Open(new[] { snapshot }, limits, token, validatePaths: false);
                 Entries = ReadRarLegacyInventory(_rarLegacy, token);
-            } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio) {
+            } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio or ArchiveFormatKind.Iso9660) {
                 _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredTarMembers, token);
                 Entries = _package.Entries;
             } else {

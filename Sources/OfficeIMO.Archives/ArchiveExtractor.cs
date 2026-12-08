@@ -77,7 +77,8 @@ public static partial class ArchiveExtractor {
                     staging, limits, files, cancellationToken); break;
                 case ArchiveFormatKind.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken, zipVolumeStarts); break;
                 case ArchiveFormatKind.Ar:
-                case ArchiveFormatKind.Cpio: ExtractPackage(source, format, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormatKind.Cpio:
+                case ArchiveFormatKind.Iso9660: ExtractPackage(source, format, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.Tar: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.TarGZip:
                 case ArchiveFormatKind.TarZstandard:
@@ -177,10 +178,16 @@ public static partial class ArchiveExtractor {
             }
             if (sevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, sevenZipPrefix, token, out _)) return ArchiveFormatKind.SevenZip;
             if (zipPrefix > 0 && OfficeArchiveSafety.HasTerminalZipEndRecord(source, token)) return ArchiveFormatKind.Zip;
+            if (source.Length >= Iso9660Wire.FirstDescriptor + 6) {
+                source.Position = Iso9660Wire.FirstDescriptor + 1;
+                var identifier = new byte[5];
+                if (Fill(source, identifier, identifier.Length, token) == 5 && Iso9660Wire.HasIdentifier(identifier))
+                    return ArchiveFormatKind.Iso9660;
+            }
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormatKind.Rar5;
             if (cpio) return ArchiveFormatKind.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormatKind.Tar;
-            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, TAR, ar, cpio, gzip, Zstandard, xz, lzip or LZ4 container.");
+            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, TAR, ar, cpio, ISO 9660, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {
             source.Position = originalPosition;
         }

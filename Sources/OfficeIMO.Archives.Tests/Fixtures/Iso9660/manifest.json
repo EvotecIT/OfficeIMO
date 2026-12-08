@@ -1,0 +1,85 @@
+{
+  "bsdtar.iso": {
+    "producer": "bsdtar 3.5.3 / libarchive 3.7.4",
+    "sha256": "93d6628f9ba4b19655b45a246d93c0628ec41650b106dcfb74d0654a7b95c931",
+    "members": {
+      "a/": {
+        "kind": "Directory"
+      },
+      "a/b/": {
+        "kind": "Directory"
+      },
+      "a/b/c/": {
+        "kind": "Directory"
+      },
+      "a/b/c/d/": {
+        "kind": "Directory"
+      },
+      "a/b/c/d/e/": {
+        "kind": "Directory"
+      },
+      "a/b/c/d/e/f/": {
+        "kind": "Directory"
+      },
+      "a/b/c/d/e/f/g/": {
+        "kind": "Directory"
+      },
+      "a/b/c/d/e/f/g/h/": {
+        "kind": "Directory"
+      },
+      "a/b/c/d/e/f/g/h/i/": {
+        "kind": "Directory"
+      },
+      "a/b/c/d/e/f/g/h/i/leaf.txt": {
+        "kind": "File",
+        "sha256": "3b72a90f12342f1d9f208930523303f95433df2ac480f241b42d205da9bc8c2b"
+      },
+      "café.txt": {
+        "kind": "File",
+        "sha256": "1e788e15ff61c137469a27c036f22d29acf1adbcf75db99c3fb4e8cf76b33701"
+      },
+      "copy-of-runner.sh": {
+        "kind": "File",
+        "sha256": "306c6ca7407560340797866e077e053627ad409277d1b9da58106fce4cf717cb"
+      },
+      "docs/": {
+        "kind": "Directory"
+      },
+      "docs/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn-café.txt": {
+        "kind": "File",
+        "sha256": "6d3f9750551e0dba66e165d68bb4a8734c36d09034f85dad56be3eae291b923f"
+      },
+      "empty/": {
+        "kind": "Directory"
+      },
+      "fixture-device": {
+        "kind": "Special"
+      },
+      "runner.sh": {
+        "kind": "HardLink",
+        "target": "copy-of-runner.sh"
+      },
+      "symlink": {
+        "kind": "SymbolicLink",
+        "target": "/./docs/../café.txt"
+      }
+    }
+  },
+  "hdiutil.iso": {
+    "producer": "hdiutil / macOS 27.2.1 (26B131)",
+    "sha256": "0de63c77143f71d7da1b5be8b6183a569b4f83c4f5279353942dbf24572e820b",
+    "members": {
+      "Notes Archive/": {
+        "kind": "Directory"
+      },
+      "Notes Archive/Résumé.txt": {
+        "kind": "File",
+        "sha256": "c89a3e086ce8421ff077a8afd7d2bab0e7c1e2891a99184558d6253083787edb"
+      },
+      "READ.ME": {
+        "kind": "File",
+        "sha256": "5ddecce9a81db07cf48b692571a684b750855e577e20d60743ddf4a773fc0fd4"
+      }
+    }
+  }
+}

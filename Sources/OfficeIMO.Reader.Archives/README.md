@@ -3,7 +3,7 @@
 [![nuget version](https://img.shields.io/nuget/v/OfficeIMO.Reader.Archives)](https://www.nuget.org/packages/OfficeIMO.Reader.Archives)
 [![nuget downloads](https://img.shields.io/nuget/dt/OfficeIMO.Reader.Archives?label=nuget%20downloads)](https://www.nuget.org/packages/OfficeIMO.Reader.Archives)
 
-`OfficeIMO.Reader.Archives` reads documents inside archives for `OfficeIMO.Reader.Core`: ZIP, 7z, RAR5, stored legacy RAR, Microsoft Cabinet, ar including Debian package containers, ASCII cpio, plain or compressed TAR, single compressed files and, on request, Windows Installer packages. Archives nested inside archives are read through the same path and limits. It replaces `OfficeIMO.Reader.Zip`.
+`OfficeIMO.Reader.Archives` reads documents inside archives for `OfficeIMO.Reader.Core`: ZIP, 7z, RAR5, stored legacy RAR, Microsoft Cabinet, ar including Debian package containers, cpio, ISO 9660, plain or compressed TAR, single compressed files and, on request, Windows Installer packages. Archives nested inside archives are read through the same path and limits. It replaces `OfficeIMO.Reader.Zip`.
 
 ## Install
 

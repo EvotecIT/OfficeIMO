@@ -244,6 +244,36 @@ public sealed class ArchiveToolInteropTests {
         Assert.Equal(Encoding.UTF8.GetString(expected), Run("tar", "-xOf", tar, "member.txt"));
     }
 
+    [IsoToolInteropFact]
+    public void BsdtarAndAppleDiskImagesReadTheWrittenIsoViews() {
+        using var fixture = new ArchiveFixtures();
+        string image = Path.Combine(fixture.Root, "officeimo.iso");
+        Iso9660ArchiveWriter.Create(image, Iso9660Tests.WriterEntries());
+        string rr = Run("bsdtar", "-tf", image).Normalize(NormalizationForm.FormC);
+        Assert.Contains(new string('n', 248) + "é.txt", rr);
+        Assert.Equal("ISO interop\n", Run("bsdtar", "-xOf", image, "docs/Résumé.txt"));
+        string joliet = Run("bsdtar", "--options", "iso9660:!rockridge", "-tf", image).Normalize(NormalizationForm.FormC);
+        Assert.Contains("docs/Résumé.txt", joliet);
+
+        if (!OperatingSystem.IsMacOS()) return;
+        string mount = Path.Combine(fixture.Root, "mounted");
+        Directory.CreateDirectory(mount);
+        Run("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-noverify", "-mountpoint", mount, image);
+        try {
+            Assert.Equal("ISO interop\n", File.ReadAllText(Path.Combine(mount, "docs", "Résumé.txt")));
+            Assert.True(Directory.Exists(Path.Combine(mount, "empty")));
+        } finally {
+            Run("/usr/bin/hdiutil", "detach", mount);
+        }
+    }
+
+    private sealed class IsoToolInteropFactAttribute : FactAttribute {
+        public IsoToolInteropFactAttribute() {
+            if (Environment.GetEnvironmentVariable("OFFICEIMO_RUN_ISO_TOOL_INTEROP") != "1")
+                Skip = "Set OFFICEIMO_RUN_ISO_TOOL_INTEROP=1 to check the written image with bsdtar and, on macOS, hdiutil.";
+        }
+    }
+
     private static string Run(string tool, params string[] arguments) {
         var start = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
             StandardOutputEncoding = Encoding.UTF8 };
