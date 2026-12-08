@@ -173,8 +173,9 @@ namespace OfficeIMO.Word {
 
             /// <summary>Writes the stories the target needs once the comparison's revisions are in.</summary>
             internal void Write() {
-                foreach (NoteStories notes in _notes.Values) notes.Write(this);
+                // Headers and footers go first: a note reference they copy reserves its note for the note pass.
                 foreach (RunningStoryKind kind in new[] { RunningStoryKind.Header, RunningStoryKind.Footer }) WriteRunningStories(kind);
+                foreach (NoteStories notes in _notes.Values) notes.Write(this);
                 // A source story no target section lines up with isn't written: its deleted pictures go in the body instead.
                 foreach ((OfficeXmlNode source, Action insert) in _deferredImages) {
                     if (!CopiedSource(source)) insert();
@@ -268,9 +269,10 @@ namespace OfficeIMO.Word {
                             !HaveSameMarkup(keyedPart.RootNamed(W, kind.RootName), keyedOriginal);
                         if (revised && sameSource && HaveSameOriginal(keyedPart, target)) {
                             CopyRunningStory(kind, keyedPart, target);
-                        } else if (revised || !sameSource && _options.TrackFormattingFindings && _options.CompareRunFormatting &&
+                        } else if (revised || source != null && (!sameSource || !HaveSameOriginal(keyedPart, target)) &&
+                            _options.TrackFormattingFindings && _options.CompareRunFormatting &&
                             _targetOriginals.TryGetValue(target, out OfficeXmlNode twinOriginal) &&
-                            !HaveSameContent(source!.RootNamed(W, kind.RootName), twinOriginal)) {
+                            !HaveSameContent(source.RootNamed(W, kind.RootName), twinOriginal)) {
                             // Same text, other formatting on either side: the twin keeps its own markup, with its own source story
                             // deleted before it. That holds even when the pair the comparison read had nothing to revise.
                             RewriteRunningStory(kind, target, source);
@@ -299,7 +301,8 @@ namespace OfficeIMO.Word {
                     // revisions for that story, this section gets a story of its own, so rejecting gives its own source.
                     bool revised = _targetOriginals.TryGetValue(target, out OfficeXmlNode ownOriginal) &&
                         !HaveSameMarkup(target.RootNamed(W, kind.RootName), ownOriginal);
-                    if (!revised) return false;
+                    // A deletion the caller tracks for this section's own source story needs the story too.
+                    if (!revised && (sourceKey == null || !_trackedDeletedParts.Contains(sourceKey))) return false;
                     AddRunningStory(kind, targetSection, type, source, target);
                     written = (source, target);
                     return true;
@@ -448,13 +451,14 @@ namespace OfficeIMO.Word {
             /// Appends <paramref name="sourceRoot"/>'s content as deleted, with its formatting and pictures.
             /// </summary>
             private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, bool? keepPictures = null) {
-                _copiedSources.Add(sourceRoot);
                 // Pictures go in only when the caller compares and tracks images; otherwise the copy leaves them out.
                 bool pictures = keepPictures ?? _tracksImages;
                 foreach (OfficeXmlNode child in sourceRoot.Children().ToList()) {
                     if (child.Is(W, "p")) {
+                        _copiedSources.Add(child);
                         container.Append(CreateDeletedStoryParagraph(container, child, pictures));
                     } else if (child.Is(W, "tbl")) {
+                        _copiedSources.Add(child);
                         // The table keeps its structure and each paragraph becomes a deleted copy with its formatting,
                         // so rejecting the deletion gives back the source table; the copier moves their relationships.
                         OfficeXmlNode table = child.Clone(preserveMarkup: true);
@@ -481,9 +485,12 @@ namespace OfficeIMO.Word {
             /// paragraph's text, for a story whose text findings the caller left out.
             /// </summary>
             private void AppendDeletedStoryPictures(OfficeXmlNode container, OfficeXmlNode sourceRoot) {
-                _copiedSources.Add(sourceRoot);
                 foreach (OfficeXmlNode sourceParagraph in sourceRoot.DescendantElements(W, "p").ToList()) {
                     if (sourceParagraph.Parent.AncestorOrSelf(W, "p").Exists || !HasPicture(sourceParagraph)) continue;
+                    // Only the pictures are copied: the paragraph's text and links stay unwritten.
+                    foreach (OfficeXmlNode run in sourceParagraph.DescendantElements(W, "r")) {
+                        if (HasPicture(run)) _copiedSources.Add(run);
+                    }
                     OfficeXmlNode paragraph = CreateDeletedStoryParagraph(container, sourceParagraph, keepPictures: true);
                     foreach (OfficeXmlNode child in paragraph.Children().ToList()) {
                         if (!child.Is(W, "pPr") && !HasPicture(child)) child.Remove();

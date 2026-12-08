@@ -222,6 +222,11 @@ namespace OfficeIMO.Word {
                 if (child.NamespaceId == W && TrackedContentContainers.Contains(child.LocalName) ||
                     child.Is(Mc, "AlternateContent") || child.Is(Mc, "Choice") || child.Is(Mc, "Fallback")) {
                     KeepOnlyTrackedContent(child, revisionName);
+                    // Compatibility markup whose choice went keeps none of it: its fallback wasn't what the source showed.
+                    if (child.Is(Mc, "AlternateContent") && child.Child(Mc, "Choice").IsNone) {
+                        child.Remove();
+                        continue;
+                    }
                     if (child.DescendantElements(W, revisionName).Any()) continue;
                 }
                 if (child.NamespaceId == W && child.LocalName.EndsWith("Pr", StringComparison.Ordinal)) continue;

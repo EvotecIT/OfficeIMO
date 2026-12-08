@@ -942,6 +942,117 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareRedlineReportsAHyperlinkOfAHeaderCopiedOnlyForItsPictures() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_picture_copy_hyperlink_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Body stays stable.");
+                WordHeader header = document.PageSetup.Header!;
+                header.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                header.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/portal"));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_copy_hyperlink_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body stays stable.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_copy_hyperlink_output.docx");
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                RevisionAuthor = "OfficeIMO Tests",
+                RevisionDate = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc),
+                TrackFeatureFindings = true,
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Image, WordComparisonScope.Hyperlink }
+            });
+
+            using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
+                Assert.Empty(SectionHeaderPart(output, 0).Header!.Descendants<Hyperlink>());
+            }
+            Assert.Contains(result.Limitations, limitation => limitation.Code == "redline-report-only-findings");
+        }
+
+        [Fact]
+        public void CompareRedlineGivesAMatchingHeaderItsOwnSourceWhenOnlyItsTargetFormattingDiffers() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_twin_target_formatting_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Same header");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Same header");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_twin_target_formatting_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Same header");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Same header").Bold = true;
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_twin_target_formatting_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Null(Assert.Single(SectionHeaderPart(rejected, 1).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold);
+            }
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.NotNull(Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<Run>(), item => item.InnerText == "Same header").RunProperties?.Bold);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareRedlineGivesASectionNamingAnUnchangedSharedHeaderItsDeletedSourceHeader() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_explicit_unchanged_shared_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Alpha header");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Beta header");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_explicit_unchanged_shared_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Alpha header");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Unused header");
+                document.Save();
+            }
+            using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {
+                MainDocumentPart main = target.MainDocumentPart!;
+                List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();
+                HeaderReference second = sections[1].Elements<HeaderReference>().Single();
+                HeaderPart unused = (HeaderPart)main.GetPartById(second.Id!.Value!);
+                second.Id = sections[0].Elements<HeaderReference>().Single().Id!.Value;
+                main.DeletePart(unused);
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_explicit_unchanged_shared_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                Assert.Equal("Alpha header", SectionHeaderPart(rejected, 0).Header!.InnerText);
+                Assert.Equal("Beta header", SectionHeaderPart(rejected, 1).Header!.InnerText);
+            }
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Equal("Alpha header", SectionHeaderPart(accepted, 1).Header!.InnerText);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static HeaderPart SectionHeaderPart(WordprocessingDocument document, int sectionIndex) {
             MainDocumentPart main = document.MainDocumentPart!;
             List<SectionProperties> sections = main.Document!.Body!.Descendants<SectionProperties>().ToList();

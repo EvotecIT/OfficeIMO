@@ -249,7 +249,7 @@ namespace OfficeIMO.Word {
                 .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex >= targetImageIndex)
                 .OrderBy(image => image.ContainerImageIndex)
                 .FirstOrDefault();
-            if (nextImage != null && !nextImage.Run.Parent.IsNone) {
+            if (nextImage != null && nextImage.Run.IsAttached) {
                 InsertBeforeImageAnchor(nextImage.Run, deleted, insertedBeforeImageAnchors);
                 return true;
             }
@@ -258,7 +258,7 @@ namespace OfficeIMO.Word {
                 .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex < targetImageIndex)
                 .OrderByDescending(image => image.ContainerImageIndex)
                 .FirstOrDefault();
-            if (previousImage != null && !previousImage.Run.Parent.IsNone) {
+            if (previousImage != null && previousImage.Run.IsAttached) {
                 InsertAfterImageAnchor(previousImage.Run, deleted, insertedAfterImageAnchors);
                 return true;
             }

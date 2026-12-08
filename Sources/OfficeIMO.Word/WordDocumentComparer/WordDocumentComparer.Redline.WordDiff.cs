@@ -27,10 +27,10 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            OfficeDiffResult<string> diff = OfficeDiff.Compare(
-                sourceTokens.Select(token => token.Key).ToArray(),
-                targetTokens.Select(token => token.Key).ToArray(),
-                WordDiffKeyComparer.For(options));
+            string[] sourceKeys = sourceTokens.Select(token => token.Key).ToArray();
+            string[] targetKeys = targetTokens.Select(token => token.Key).ToArray();
+            PairNoteReferenceKeys(sourceKeys, targetKeys);
+            OfficeDiffResult<string> diff = OfficeDiff.Compare(sourceKeys, targetKeys, WordDiffKeyComparer.For(options));
 
             // Each piece of output is anchored to the target run it replaces; deleted text goes before the next piece of
             // target content, or after the last target run.
@@ -279,9 +279,8 @@ namespace OfficeIMO.Word {
         /// changed keeps its reference in place.
         /// </summary>
         /// <summary>
-        /// A note reference's diff key: the kind, the note id and the note's text. <see cref="WordDiffKeyComparer"/> takes
-        /// two references of a kind as the same when their notes share the id (a note whose text changed) or the text (a
-        /// renumbered note), so only a reference to another note altogether is a replacement.
+        /// A note reference's key as read: the kind, the note id and the note's text. <see cref="PairNoteReferenceKeys"/>
+        /// turns it into the key the diff compares.
         /// </summary>
         private static string NoteReferenceKey(OfficeXmlNode reference) {
             WordPartView? main = WordPackageView.OwnedPartContaining(reference)?.Package.Main;
@@ -295,6 +294,65 @@ namespace OfficeIMO.Word {
             }
             string text = note.Exists ? string.Join("\n", note.DescendantElements(W, "p").Select(GetParagraphText)) : string.Empty;
             return reference.LocalName + NoteKeySeparator + idText + NoteKeySeparator + text;
+        }
+
+        /// <summary>
+        /// Pairs the note references of two paragraphs before the diff: a source reference goes with the first unpaired
+        /// target reference of its kind to the same note, by id and text, then by id (a note whose text changed), then by
+        /// text (a renumbered note). Each pair gets one key and every other reference a key of its own, so only a
+        /// reference to another note altogether is a replacement, and the keys compare consistently across references.
+        /// </summary>
+        private static void PairNoteReferenceKeys(string[] source, string[] target) {
+            List<int> sourceNotes = Enumerable.Range(0, source.Length).Where(index => TrySplitNoteKey(source[index], out _, out _, out _)).ToList();
+            List<int> targetNotes = Enumerable.Range(0, target.Length).Where(index => TrySplitNoteKey(target[index], out _, out _, out _)).ToList();
+            if (sourceNotes.Count == 0 && targetNotes.Count == 0) return;
+
+            var paired = new Dictionary<int, int>();
+            var pairedTargets = new HashSet<int>();
+            for (int pass = 0; pass < 3; pass++) {
+                foreach (int sourceIndex in sourceNotes) {
+                    if (paired.ContainsKey(sourceIndex)) continue;
+                    TrySplitNoteKey(source[sourceIndex], out string kind, out string id, out string text);
+                    foreach (int targetIndex in targetNotes) {
+                        if (pairedTargets.Contains(targetIndex)) continue;
+                        TrySplitNoteKey(target[targetIndex], out string targetKind, out string targetId, out string targetText);
+                        bool sameId = id == targetId;
+                        bool sameText = string.Equals(text, targetText, StringComparison.Ordinal);
+                        if (kind != targetKind || !(pass == 0 ? sameId && sameText : pass == 1 ? sameId : sameText)) continue;
+                        paired[sourceIndex] = targetIndex;
+                        pairedTargets.Add(targetIndex);
+                        break;
+                    }
+                }
+            }
+
+            string KindOf(string key) => key.Substring(0, key.IndexOf(NoteKeySeparator, StringComparison.Ordinal));
+            int pair = 0;
+            foreach (int sourceIndex in sourceNotes) {
+                string kind = KindOf(source[sourceIndex]);
+                if (paired.TryGetValue(sourceIndex, out int targetIndex)) {
+                    string key = kind + NoteKeySeparator + "pair " + pair++;
+                    source[sourceIndex] = key;
+                    target[targetIndex] = key;
+                } else {
+                    source[sourceIndex] = kind + NoteKeySeparator + "source " + sourceIndex;
+                }
+            }
+            foreach (int targetIndex in targetNotes) {
+                if (!pairedTargets.Contains(targetIndex)) target[targetIndex] = KindOf(target[targetIndex]) + NoteKeySeparator + "target " + targetIndex;
+            }
+        }
+
+        private static bool TrySplitNoteKey(string key, out string kind, out string id, out string text) {
+            kind = id = text = string.Empty;
+            int first = key.IndexOf(NoteKeySeparator, StringComparison.Ordinal);
+            if (first < 0) return false;
+            int second = key.IndexOf(NoteKeySeparator, first + 1, StringComparison.Ordinal);
+            if (second < 0) return false;
+            kind = key.Substring(0, first);
+            id = key.Substring(first + 1, second - first - 1);
+            text = key.Substring(second + 1);
+            return true;
         }
 
         private static bool TryReadWordDiffTokens(OfficeXmlNode paragraph, out List<OfficeXmlNode> runs, out List<WordDiffToken> tokens) {
@@ -408,31 +466,13 @@ namespace OfficeIMO.Word {
             public bool Equals(string? x, string? y) {
                 if (string.Equals(x, y, StringComparison.Ordinal)) return true;
                 if (x == null || y == null) return false;
-                if (TrySplitNoteKey(x, out string xKind, out string xId, out string xText) &&
-                    TrySplitNoteKey(y, out string yKind, out string yId, out string yText)) {
-                    return xKind == yKind && (xId == yId || string.Equals(xText, yText, StringComparison.Ordinal));
-                }
                 if (_ignoreWhitespace && IsWhitespace(x) && IsWhitespace(y)) return true;
                 return _ignoreCase && string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
             }
 
             public int GetHashCode(string obj) {
-                // Note references that match by id or by text have to hash alike: only the kind counts.
-                if (TrySplitNoteKey(obj, out string kind, out _, out _)) return StringComparer.Ordinal.GetHashCode(kind);
                 if (_ignoreWhitespace && IsWhitespace(obj)) return 0;
                 return _ignoreCase ? StringComparer.OrdinalIgnoreCase.GetHashCode(obj) : StringComparer.Ordinal.GetHashCode(obj);
-            }
-
-            private static bool TrySplitNoteKey(string key, out string kind, out string id, out string text) {
-                kind = id = text = string.Empty;
-                int first = key.IndexOf(NoteKeySeparator, StringComparison.Ordinal);
-                if (first < 0) return false;
-                int second = key.IndexOf(NoteKeySeparator, first + 1, StringComparison.Ordinal);
-                if (second < 0) return false;
-                kind = key.Substring(0, first);
-                id = key.Substring(first + 1, second - first - 1);
-                text = key.Substring(second + 1);
-                return true;
             }
 
             private static bool IsWhitespace(string key) {
