@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(sheet, "sparklines");
             }
 
-            if (HasChildWithChildren(worksheet, "extLst", "ext")) {
+            if (HasWorksheetExtensionsOtherThanDataValidations(worksheet)) {
                 ThrowUnsupported(sheet, "worksheet extension metadata");
             }
 
@@ -617,6 +617,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool HasRelatedPart(ExcelPartRef container, string relationshipTypeFragment) {
             return container.Parts.Any(pair =>
                 (pair.Part.RelationshipType ?? string.Empty).IndexOf(relationshipTypeFragment, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        /// <summary>The Office 2010 data validation extension is written as ordinary validation records.</summary>
+        private static bool HasWorksheetExtensionsOtherThanDataValidations(OfficeXmlNode worksheet) {
+            foreach (OfficeXmlNode list in worksheet.Children(Main, "extLst")) {
+                foreach (OfficeXmlNode extension in list.Children(Main, "ext")) {
+                    if (!ExcelSheet.IsDataValidationOnlyExtension(extension)) return true;
+                }
+            }
+            return false;
         }
 
         private static bool HasChildWithChildren(OfficeXmlNode parent, string localName, string childLocalName) {

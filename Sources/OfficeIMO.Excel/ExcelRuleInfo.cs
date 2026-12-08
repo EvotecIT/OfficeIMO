@@ -170,7 +170,8 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>
-    /// Read-only snapshot of a data validation rule.
+    /// A data validation rule as stored on the worksheet. <see cref="ExcelSheet.GetDataValidations"/> returns snapshots;
+    /// <see cref="ExcelSheet.UpdateDataValidations"/> passes one to its callback to change the rule in place.
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelDataValidationInfo {

@@ -934,6 +934,31 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
+        /// <summary>
+        /// Makes a column a calculated column: the formula is entered once for the whole column, as Excel does when a
+        /// formula is typed into a table column. Every data row gets it, and rows added later through
+        /// <see cref="AppendDataTable"/> or <see cref="Resize"/> get it in the cells they leave empty.
+        /// </summary>
+        /// <param name="headerName">Header name of the column.</param>
+        /// <param name="formula">
+        /// The formula for one row, for example <c>=[@Qty]*[@Price]</c>. This-row references (<c>[@Qty]</c>) and
+        /// unqualified column references (<c>[Qty]</c>) are stored as Excel stores them, qualified with the table name.
+        /// </param>
+        public ExcelTable CalculatedColumn(string headerName, string formula) {
+            Sheet.SetTableCalculatedColumn(NameOrRange, headerName, formula);
+            return this;
+        }
+
+        /// <summary>
+        /// Stops a column being a calculated column and clears the cells that still hold its formula. Values written
+        /// over the column are kept.
+        /// </summary>
+        /// <param name="headerName">Header name of the column.</param>
+        public ExcelTable ClearCalculatedColumn(string headerName) {
+            Sheet.ClearTableCalculatedColumn(NameOrRange, headerName);
+            return this;
+        }
+
         /// <summary>Renames this table and its workbook references.</summary>
         public ExcelTable Rename(string newName, ExcelTableNameValidationMode validationMode = ExcelTableNameValidationMode.Strict) {
             return new ExcelTable(Sheet, Sheet.RenameTable(NameOrRange, newName, validationMode));

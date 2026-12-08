@@ -16,13 +16,34 @@ namespace OfficeIMO.Excel {
         private const string Excel2010PivotInteractionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
         private const string Excel2013PivotInteractionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
 
-        /// <summary>Adds a native Excel slicer view bound to a PivotTable field.</summary>
-        public ExcelPivotInteractionInfo AddPivotSlicer(
-            string pivotTableName,
+        /// <summary>Adds a native Excel slicer view that filters a PivotTable field or an Excel table column.</summary>
+        /// <param name="source">
+        /// Name of the PivotTable or of the Excel table (name or display name) the slicer filters. A name used by both a
+        /// PivotTable and a table is refused as ambiguous.
+        /// </param>
+        /// <param name="sourceField">PivotTable field or table column the slicer lists.</param>
+        /// <param name="worksheetName">Worksheet that displays the slicer.</param>
+        /// <param name="options">Placement, caption, style and cache options.</param>
+        /// <remarks>
+        /// A table slicer starts with every item selected; Excel builds its item list from the table when the workbook
+        /// opens. <see cref="ExcelSlicerViewOptions.CacheName"/> reuses an existing cache bound to the same source.
+        /// </remarks>
+        public ExcelPivotInteractionInfo AddSlicer(
+            string source,
             string sourceField,
             string worksheetName,
             ExcelSlicerViewOptions? options = null) {
             options ??= new ExcelSlicerViewOptions();
+            if (string.IsNullOrWhiteSpace(source)) throw new ArgumentNullException(nameof(source));
+            if (string.IsNullOrWhiteSpace(sourceField)) throw new ArgumentNullException(nameof(sourceField));
+            if (TryFindSlicerTable(source, out SlicerTableSource table)) {
+                if (GetPivotTables().Any(pivotTable => string.Equals(pivotTable.Name, source.Trim(), StringComparison.OrdinalIgnoreCase))) {
+                    throw new InvalidOperationException($"'{source}' names both a PivotTable and an Excel table; rename one of them to add a slicer.");
+                }
+                return AddTableSlicer(table, sourceField.Trim(), worksheetName, options);
+            }
+
+            string pivotTableName = source;
             ExcelPivotTableInfo pivot = ValidatePivotInteractionBinding(pivotTableName, sourceField);
             ExcelSheet targetSheet = ResolvePivotInteractionWorksheet(worksheetName);
             ValidatePivotInteractionPlacement(options.Row, options.Column, options.Width, options.Height);
@@ -46,7 +67,7 @@ namespace OfficeIMO.Excel {
                     ?? throw new InvalidDataException("Native slicer cache has no name.");
 
                 ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(targetSheet);
-                ExcelPartRef slicersPart = worksheetPart.FirstPartOfKind(ExcelPartKind.Slicers);
+                ExcelPartRef slicersPart = FindSlicerViewPart(worksheetPart, tableSlicers: false);
                 if (slicersPart.IsNone) slicersPart = worksheetPart.AddNewPart(ExcelPartKind.Slicers);
                 var views = slicersPart.ReadPivotXml<PivotXml.Slicers>() ?? new PivotXml.Slicers();
                 views.Append(new PivotXml.Slicer {
@@ -182,21 +203,26 @@ namespace OfficeIMO.Excel {
                     .GroupBy(part => part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()!.Name ?? string.Empty, StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
+                Dictionary<uint, string> tableNames = ReadTableNamesById();
                 foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
                     foreach (ExcelPartRef part in ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Slicers)) {
                         foreach (PivotXml.Slicer view in part.ReadPivotXml<PivotXml.Slicers>()?.Elements<PivotXml.Slicer>() ?? Enumerable.Empty<PivotXml.Slicer>()) {
                             string cacheName = view.Cache ?? string.Empty;
                             slicerCaches.TryGetValue(cacheName, out ExcelPartRef cache);
-                            PivotXml.SlicerCachePivotTable? pivot = cache.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?
+                            PivotXml.SlicerCacheDefinition? definition = cache.ReadPivotXml<PivotXml.SlicerCacheDefinition>();
+                            PivotXml.SlicerCachePivotTable? pivot = definition?
                                 .SlicerCachePivotTables?.Elements<PivotXml.SlicerCachePivotTable>().FirstOrDefault();
+                            string? tableName = ReadTableSlicerBinding(definition) is { } binding
+                                && tableNames.TryGetValue(binding.TableId, out string? boundTable) ? boundTable : null;
                             interactions.Add(new ExcelPivotInteractionInfo(
                                 ExcelPivotInteractionCacheKind.Slicer,
                                 view.Name ?? string.Empty,
                                 cacheName,
-                                cache.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.SourceName ?? string.Empty,
+                                definition?.SourceName ?? string.Empty,
                                 pivot?.Name,
                                 sheet.Name,
-                                RequireRelationshipId(ExcelPartRef.Worksheet(sheet), part)));
+                                RequireRelationshipId(ExcelPartRef.Worksheet(sheet), part),
+                                tableName));
                         }
                     }
                     foreach (ExcelPartRef part in ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Timeline)) {
@@ -538,12 +564,13 @@ namespace OfficeIMO.Excel {
             EnsureWorkbookPartReference(part, TimelineCachesExtensionUri, Excel2013PivotInteractionNamespace, "timelineCacheRefs", "timelineCacheRef", "x15");
 
         private void EnsureWorkbookPartReference(ExcelPartRef part, string extensionUri, string namespaceUri, string listName,
-            string referenceName, string prefix) {
+            string referenceName, string prefix, string? referenceNamespaceUri = null, string? referencePrefix = null) {
             ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
             OfficeXmlNode workbook = workbookPart.Root;
             if (!workbook.Is(OfficeXmlNamespaces.SpreadsheetML, "workbook")) throw new InvalidDataException("Workbook root is missing.");
             OfficeXmlNode references = GetOrAppendExtensionChild(workbook, extensionUri, namespaceUri, listName, prefix);
-            AppendRelationshipReferenceIfMissing(references, namespaceUri, referenceName, prefix, RequireRelationshipId(workbookPart, part));
+            AppendRelationshipReferenceIfMissing(references, referenceNamespaceUri ?? namespaceUri, referenceName, referencePrefix ?? prefix,
+                RequireRelationshipId(workbookPart, part));
             workbookPart.SaveRoot();
         }
 
@@ -554,11 +581,13 @@ namespace OfficeIMO.Excel {
             EnsureWorksheetPartReference(worksheetPart, part, TimelineListExtensionUri, Excel2013PivotInteractionNamespace, "timelineRefs", "timelineRef", "x15");
 
         private static void EnsureWorksheetPartReference(ExcelPartRef worksheetPart, ExcelPartRef part, string extensionUri,
-            string namespaceUri, string listName, string referenceName, string prefix) {
+            string namespaceUri, string listName, string referenceName, string prefix, string? referenceNamespaceUri = null,
+            string? referencePrefix = null) {
             OfficeXmlNode worksheet = worksheetPart.Root;
             if (!worksheet.Is(OfficeXmlNamespaces.SpreadsheetML, "worksheet")) throw new InvalidDataException("Worksheet root is missing.");
             OfficeXmlNode references = GetOrAppendExtensionChild(worksheet, extensionUri, namespaceUri, listName, prefix);
-            AppendRelationshipReferenceIfMissing(references, namespaceUri, referenceName, prefix, RequireRelationshipId(worksheetPart, part));
+            AppendRelationshipReferenceIfMissing(references, referenceNamespaceUri ?? namespaceUri, referenceName, referencePrefix ?? prefix,
+                RequireRelationshipId(worksheetPart, part));
         }
 
         /// <summary>The list element inside the <c>extLst/ext</c> with this uri, each level appended when it is missing.</summary>

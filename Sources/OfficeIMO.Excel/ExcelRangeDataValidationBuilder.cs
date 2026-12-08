@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel {
     /// <remarks>
     /// Existing rules are listed, edited and removed through the worksheet
     /// (<see cref="ExcelSheet.GetDataValidations"/>, <see cref="ExcelSheet.SetDataValidationMessages"/>,
-    /// <see cref="ExcelSheet.UpdateDataValidationMessages"/>, <see cref="ExcelSheet.RemoveDataValidations"/>).
+    /// <see cref="ExcelSheet.UpdateDataValidations"/>, <see cref="ExcelSheet.RemoveDataValidations"/>).
     /// </remarks>
     public sealed class ExcelRangeDataValidationBuilder {
         private readonly ExcelRange _range;

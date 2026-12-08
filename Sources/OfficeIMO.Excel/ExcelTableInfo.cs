@@ -7,10 +7,12 @@ namespace OfficeIMO.Excel {
         /// <param name="index">1-based column index inside the table.</param>
         /// <param name="name">Column name.</param>
         /// <param name="totalsRowFunction">Totals row function name, when one is assigned.</param>
-        public ExcelTableColumnInfo(int index, string name, string? totalsRowFunction = null) {
+        /// <param name="calculatedColumnFormula">Formula of a calculated column, when the column is one.</param>
+        public ExcelTableColumnInfo(int index, string name, string? totalsRowFunction = null, string? calculatedColumnFormula = null) {
             Index = index;
             Name = name ?? string.Empty;
             TotalsRowFunction = totalsRowFunction;
+            CalculatedColumnFormula = calculatedColumnFormula;
         }
 
         /// <summary>1-based column index inside the table.</summary>
@@ -21,6 +23,12 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Totals row function name, when one is assigned.</summary>
         public string? TotalsRowFunction { get; }
+
+        /// <summary>
+        /// Formula Excel fills down a calculated column, in stored form (for example
+        /// <c>Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]</c>), or null when the column is not calculated.
+        /// </summary>
+        public string? CalculatedColumnFormula { get; }
     }
 
     /// <summary>

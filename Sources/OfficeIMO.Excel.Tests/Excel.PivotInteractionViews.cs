@@ -50,10 +50,10 @@ namespace OfficeIMO.Tests
                 ExcelSheet data = document.Sheets.Single(sheet => sheet.Name == "Sales");
                 ExcelSheet dashboard = document.AddSheet("Dashboard");
                 document.RemoveWorksheet("Dummy");
-                ExcelPivotInteractionInfo slicer = document.AddPivotSlicer("SalesPivot", "Region", dashboard.Name, new ExcelSlicerViewOptions { Name = "RegionFilter", Row = 2, Column = 2 });
-                ExcelPivotInteractionInfo secondSlicer = document.AddPivotSlicer("SalesPivot2", "Region", dashboard.Name, new ExcelSlicerViewOptions { Name = "RegionFilter2", CacheName = slicer.CacheName, Row = 2, Column = 5 });
+                ExcelPivotInteractionInfo slicer = document.AddSlicer("SalesPivot", "Region", dashboard.Name, new ExcelSlicerViewOptions { Name = "RegionFilter", Row = 2, Column = 2 });
+                ExcelPivotInteractionInfo secondSlicer = document.AddSlicer("SalesPivot2", "Region", dashboard.Name, new ExcelSlicerViewOptions { Name = "RegionFilter2", CacheName = slicer.CacheName, Row = 2, Column = 5 });
                 ExcelPivotInteractionInfo timeline = document.AddPivotTimeline("SalesPivot", "OrderDate", dashboard.Name, new ExcelTimelineViewOptions { Name = "OrderTimeline", Row = 16, Column = 2 });
-                ExcelPivotInteractionInfo salesSlicer = document.AddPivotSlicer("SalesPivot2", "Sales", dashboard.Name, new ExcelSlicerViewOptions { Name = "SalesFilter", Row = 9, Column = 5 });
+                ExcelPivotInteractionInfo salesSlicer = document.AddSlicer("SalesPivot2", "Sales", dashboard.Name, new ExcelSlicerViewOptions { Name = "SalesFilter", Row = 9, Column = 5 });
                 Assert.Equal(slicer.CacheName, secondSlicer.CacheName);
                 Assert.NotEqual(slicer.CacheName, salesSlicer.CacheName);
                 Assert.Equal(4, document.GetPivotInteractions().Count);
@@ -134,16 +134,16 @@ namespace OfficeIMO.Tests
             sheet.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             var beforeErrors = document.ValidateDocument().ToArray();
             Assert.True(beforeErrors.Length == 0, string.Join(Environment.NewLine, beforeErrors.Select(error => $"{error.Description} at {error.Path ?? error.PartUri}")) + Environment.NewLine + sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!.OuterXml);
-            Assert.Throws<ArgumentException>(() => document.AddPivotSlicer("Missing", "Region", "Sales"));
+            Assert.Throws<ArgumentException>(() => document.AddSlicer("Missing", "Region", "Sales"));
             Assert.Throws<ArgumentException>(() => document.AddPivotTimeline("SalesPivot", "Region", "Sales"));
-            Assert.Throws<ArgumentException>(() => document.AddPivotSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Style = "Unsupported" }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => document.AddPivotSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Column = 16385 }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => document.AddPivotSlicer("SalesPivot", "Region", "Sales",
+            Assert.Throws<ArgumentException>(() => document.AddSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Style = "Unsupported" }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => document.AddSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Column = 16385 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => document.AddSlicer("SalesPivot", "Region", "Sales",
                 new ExcelSlicerViewOptions { Width = OfficeIMO.OfficeLength.Emus(9524) }));
             Assert.Throws<ArgumentOutOfRangeException>(() => document.AddPivotTimeline("SalesPivot", "Region", "Sales",
                 new ExcelTimelineViewOptions { Height = OfficeIMO.OfficeLength.Zero }));
             Assert.Empty(document.GetPivotInteractions());
-            document.AddPivotSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Name = "RegionFilter", Row = 5, Column = 6 });
+            document.AddSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Name = "RegionFilter", Row = 5, Column = 6 });
             Xdr.OneCellAnchor anchor = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>(), item => item.Descendants<Slicer>().Any());
             Assert.Equal("5", anchor.FromMarker!.ColumnId!.Text);
             Assert.Equal("4", anchor.FromMarker.RowId!.Text);
