@@ -70,6 +70,47 @@ public class PowerPointFillAndHeaderFooterTests {
     }
 
     [Fact]
+    public void Solid_and_no_fill_replace_a_picture_fill_and_its_image() {
+        byte[] png = PdfPngTestImages.CreateRgbPng(255, 0, 0);
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide slide = presentation.AddSlide();
+            PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle);
+            shape.Fill = new PowerPointPictureFill(png, OfficeImageFormat.Png);
+            PowerPointTable table = slide.AddTable(1, 2);
+            table.GetCell(0, 0).Fill = new PowerPointPictureFill(PdfPngTestImages.CreateRgbPng(0, 255, 0), OfficeImageFormat.Png);
+            table.GetCell(0, 1).Fill = new PowerPointPictureFill(PdfPngTestImages.CreateRgbPng(0, 0, 255), OfficeImageFormat.Png);
+
+            shape.FillColor = OfficeColor.Parse("336699");
+            table.GetCell(0, 0).FillColor = OfficeColor.Parse("FFFFFF");
+            table.GetCell(0, 1).NoFill = true;
+            Assert.Equal("336699", Assert.IsType<PowerPointSolidFill>(shape.Fill).Color.ToRgbHex());
+            Assert.True(table.GetCell(0, 1).NoFill);
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        Assert.Empty(oracle.PresentationPart!.SlideParts.Single().ImageParts);
+    }
+
+    [Fact]
+    public void A_pattern_with_a_transformed_theme_colour_reads_as_unknown_rather_than_black_and_white() {
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        shape.Fill = new PowerPointPatternFill(PowerPointPatternType.DarkDownwardDiagonal, OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+        string xml = part.ReadXml();
+        string themed = System.Text.RegularExpressions.Regex.Replace(xml, "<a:fgClr>.*?</a:fgClr>",
+            "<a:fgClr><a:schemeClr val=\"accent1\"><a:alpha val=\"50000\"/></a:schemeClr></a:fgClr>");
+        Assert.NotEqual(xml, themed);
+        part.ReplaceXml(themed);
+
+        Assert.Null(presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().Fill);
+    }
+
+    [Fact]
     public void Slide_header_footer_settings_add_read_and_remove_placeholders() {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
@@ -79,6 +120,9 @@ public class PowerPointFillAndHeaderFooterTests {
                 ShowFooter = true, FooterText = "Quarterly review", ShowDate = true, DateText = "December 2026", ShowSlideNumber = true
             });
             presentation.Slides[1].HeaderFooter = new PowerPointHeaderFooter { ShowSlideNumber = true };
+            // Setting it again rewrites the placeholders added the first time.
+            presentation.Slides[0].HeaderFooter = presentation.Slides[0].HeaderFooter;
+            presentation.AddSlide();
             Assert.Empty(presentation.ValidateWithSchema());
             presentation.Save();
         }
@@ -95,6 +139,12 @@ public class PowerPointFillAndHeaderFooterTests {
             Assert.False(second.ShowFooter);
             Assert.False(second.ShowDate);
             Assert.True(second.ShowSlideNumber);
+            // A slide added afterwards takes the presentation's settings, as in PowerPoint.
+            PowerPointHeaderFooter added = reopened.Slides[2].HeaderFooter;
+            Assert.True(added.ShowFooter);
+            Assert.Equal("Quarterly review", added.FooterText);
+            Assert.Equal("December 2026", added.DateText);
+            Assert.True(added.ShowSlideNumber);
         }
 
         stream.Position = 0;

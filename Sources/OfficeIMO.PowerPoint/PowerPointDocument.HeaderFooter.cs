@@ -23,17 +23,32 @@ namespace OfficeIMO.PowerPoint {
                 bool title = skipTitleSlides && slide.Layout?.LayoutType == PowerPointSlideLayoutType.Title;
                 slide.HeaderFooter = title ? hidden : settings;
             }
+            // The masters and layouts keep the settings and text too, so slides added later get the same footer.
             foreach (PowerPointPartRef master in MasterPartRefs()) {
                 PowerPointHeaderFooterXml.SetFlags(master.Root, settings, header: false);
+                PowerPointHeaderFooterXml.SetInheritedText(master.Root, settings);
                 master.MarkEdited();
                 foreach (PowerPointPartRef layout in master.RelatedParts(PowerPointPartRef.SlideLayoutRelationshipType)) {
                     OfficeXmlNode root = layout.Root;
                     bool titleLayout = skipTitleSlides && root.Attribute("type") == "title";
-                    if (root.Child(OfficeXmlNamespaces.PresentationML, "hf").IsNone && !titleLayout) continue;
                     PowerPointHeaderFooterXml.SetFlags(root, titleLayout ? hidden : settings, header: false);
+                    PowerPointHeaderFooterXml.SetInheritedText(root, settings);
                     layout.MarkEdited();
                 }
             }
+        }
+
+        // A new slide shows the footer, date and number its layout declares, as PowerPoint adds them, with the layout's
+        // text. A master's settings alone add nothing: PowerPoint's own masters show the slide number by default, yet its
+        // new slides have none.
+        private bool _projectingSlides;
+
+        private void ApplyInheritedHeaderFooter(PowerPointSlide slide) {
+            PowerPointSlideLayout? layout = slide.Layout;
+            if (layout == null) return;
+            PowerPointHeaderFooter? settings = PowerPointHeaderFooterXml.ReadInherited(layout.PartRef.Root);
+            if (settings is { ShowFooter: false, ShowDate: false, ShowSlideNumber: false } or null) return;
+            slide.HeaderFooter = settings;
         }
 
         /// <summary>
@@ -229,6 +244,27 @@ namespace OfficeIMO.PowerPoint {
             };
         }
 
+        /// <summary>The settings a new slide inherits, or null when the layout declares none.</summary>
+        internal static PowerPointHeaderFooter? ReadInherited(OfficeXmlNode layoutRoot) {
+            OfficeXmlNode flags = layoutRoot.Child(P, "hf");
+            if (flags.IsNone) return null;
+            OfficeXmlNode footer = FindPlaceholder(layoutRoot, "ftr"), date = FindPlaceholder(layoutRoot, "dt");
+            bool Shown(string attribute, OfficeXmlNode placeholder) => !placeholder.IsNone && flags.BooleanAttribute(attribute) != false;
+            return new PowerPointHeaderFooter {
+                ShowFooter = Shown("ftr", footer),
+                FooterText = footer.IsNone ? null : NullIfEmpty(TextOf(footer)),
+                ShowDate = Shown("dt", date),
+                DateText = date.IsNone || IsAutomaticDate(date) ? null : NullIfEmpty(TextOf(date)),
+                ShowSlideNumber = Shown("sldNum", FindPlaceholder(layoutRoot, "sldNum"))
+            };
+        }
+
+        /// <summary>Puts the footer and fixed date text in a master's or layout's placeholders, for slides that inherit them.</summary>
+        internal static void SetInheritedText(OfficeXmlNode root, PowerPointHeaderFooter settings) {
+            if (settings.FooterText != null) SetText(FindPlaceholder(root, "ftr"), settings.FooterText);
+            if (settings.DateText != null) SetText(FindPlaceholder(root, "dt"), settings.DateText);
+        }
+
         /// <summary>Writes the settings to a notes or handout master: its <c>p:hf</c> flags and the placeholder text.</summary>
         internal static void ApplyMaster(OfficeXmlNode root, PowerPointHeaderFooter settings, (long Width, long Height) page) {
             SetFlags(root, settings, header: true);
@@ -364,6 +400,8 @@ namespace OfficeIMO.PowerPoint {
             }
             OfficeXmlNode first = body.Child(D, "p");
             OfficeXmlNode paragraphProperties = first.Child(D, "pPr");
+            // Detached first, so the kept properties can move to the new paragraph.
+            if (!paragraphProperties.IsNone) paragraphProperties.Remove();
             body.RemoveChildren(D, "p");
             OfficeXmlNode paragraph = body.InsertBefore(shape.CreateElement(D, "p"), body.Child(D, "extLst"));
             if (!paragraphProperties.IsNone) paragraph.Append(paragraphProperties);

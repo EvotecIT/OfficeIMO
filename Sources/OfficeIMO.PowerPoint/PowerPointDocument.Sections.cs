@@ -107,7 +107,8 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         ///     Removes the first section matching <paramref name="name"/>. Its slides join the section before it, or the
-        ///     section after it when it's the first; with <paramref name="removeSlides"/> they're deleted instead.
+        ///     section after it when it's the first; with <paramref name="removeSlides"/> they're deleted instead. Removing
+        ///     the only section keeps its slides, which then belong to no section.
         /// </summary>
         /// <returns>Whether the presentation had the section.</returns>
         public bool RemoveSection(string name, bool removeSlides = false, bool ignoreCase = true) {
@@ -119,6 +120,7 @@ namespace OfficeIMO.PowerPoint {
             List<OfficeXmlNode> sections = SectionChildren(sectionList, "section").ToList();
             int position = FindSectionIndex(sections, name, ignoreCase);
             if (position < 0) return false;
+            EnsureWritableForSave();
             OfficeXmlNode section = sections[position];
             if (removeSlides) {
                 string? sectionId = section.Attribute("id");

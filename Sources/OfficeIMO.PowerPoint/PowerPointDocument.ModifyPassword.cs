@@ -7,6 +7,8 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         private const int ModifyPasswordSpinCount = 100000;
+        // A document could ask for billions of iterations; PowerPoint writes 100,000.
+        private const int MaximumModifyPasswordSpinCount = 10000000;
 
         /// <summary>
         /// Whether the presentation asks for a password to modify it (File &gt; Info &gt; Protect Presentation). PowerPoint
@@ -23,12 +25,12 @@ namespace OfficeIMO.PowerPoint {
         /// <remarks>The password is stored as a salted SHA-512 hash, as PowerPoint 2013 and later write it.</remarks>
         public void SetModifyPassword(string? password) {
             ThrowIfDisposed();
+            if (password != null && password.Length == 0) throw new ArgumentException("The password can't be empty; pass null to remove it.", nameof(password));
             RequireEditablePackage();
             PowerPointPartRef part = PresentationPartRef;
             OfficeXmlNode root = part.Root;
             root.RemoveChildren(OfficeXmlNamespaces.PresentationML, "modifyVerifier");
             if (password != null) {
-                if (password.Length == 0) throw new ArgumentException("The password can't be empty; pass null to remove it.", nameof(password));
                 byte[] salt = new byte[16];
                 using (var random = RandomNumberGenerator.Create()) random.GetBytes(salt);
                 OfficeXmlNode verifier = root.CreateElement(OfficeXmlNamespaces.PresentationML, "modifyVerifier");
@@ -42,7 +44,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Whether <paramref name="password"/> is the presentation's password to modify.</summary>
-        /// <exception cref="NotSupportedException">The password is stored with a hash other than SHA-1, SHA-256, SHA-384 or SHA-512.</exception>
+        /// <exception cref="NotSupportedException">The password is stored with a hash other than SHA-1, SHA-256, SHA-384 or SHA-512,
+        /// or asks for more than 10,000,000 hash iterations.</exception>
         public bool VerifyModifyPassword(string password) {
             ArgumentNullException.ThrowIfNull(password);
             ThrowIfDisposed();
@@ -52,8 +55,13 @@ namespace OfficeIMO.PowerPoint {
             if (hash == null || salt == null) {
                 throw new NotSupportedException("The password to modify uses the legacy hash, which can't be verified.");
             }
+            int spinCount = verifier.Int32Attribute("spinValue") ?? 0;
+            if (spinCount < 0 || spinCount > MaximumModifyPasswordSpinCount) {
+                throw new NotSupportedException("The password to modify asks for " + spinCount + " hash iterations, more than the "
+                    + MaximumModifyPasswordSpinCount + " this reader runs.");
+            }
             byte[] expected = System.Convert.FromBase64String(hash);
-            byte[] actual = HashModifyPassword(password, System.Convert.FromBase64String(salt), verifier.Int32Attribute("spinValue") ?? 0,
+            byte[] actual = HashModifyPassword(password, System.Convert.FromBase64String(salt), spinCount,
                 verifier.Attribute("algorithmName") ?? "SHA-512");
             return expected.Length == actual.Length && expected.Zip(actual, (left, right) => left == right).All(same => same);
         }
@@ -67,6 +75,9 @@ namespace OfficeIMO.PowerPoint {
                 "SHA-1" => SHA1.Create(),
                 _ => throw new NotSupportedException("The password to modify uses the unsupported hash " + algorithm + ".")
             };
+            // The verifier hashes at most 255 characters, without a leading byte order mark.
+            if (password.Length > 0 && password[0] == '\uFEFF') password = password.Substring(1);
+            if (password.Length > 255) password = password.Substring(0, 255);
             byte[] passwordBytes = Encoding.Unicode.GetBytes(password);
             byte[] hash = hasher.ComputeHash(salt.Concat(passwordBytes).ToArray());
             byte[] buffer = new byte[hash.Length + 4];

@@ -125,6 +125,7 @@ namespace OfficeIMO.PowerPoint {
             InvalidatePackageRelationships();
             PackageSlidesChanged();
             _packageSlides = null;
+            _packageImageParts = null;
         }
 
         private static PowerPointDocument GetOwner(PowerPointPackagePart part) => part.Owner;

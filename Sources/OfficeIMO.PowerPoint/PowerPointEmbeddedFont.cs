@@ -101,7 +101,7 @@ namespace OfficeIMO.PowerPoint {
 
             string partName = NextPartName(package, FontContentType, "/ppt/fonts/font", ".fntdata");
             package.CreateBinaryPart(partName, FontContentType, PowerPointFontData.WriteEmbeddedOpenType(font, fontData));
-            string id = package.AddRelationship(presentation.Name, FontRelationshipType, partName.Substring("/ppt/".Length));
+            string id = package.AddRelationship(presentation.Name, FontRelationshipType, OfficeOpcPartNames.GetRelativeTarget(presentation.Name, partName));
             OfficeXmlNode faceElement = entry.CreateElement(OfficeXmlNamespaces.PresentationML, FontStyleElements[(int)style]);
             faceElement.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
             OfficeXmlNode before = default;
@@ -112,7 +112,7 @@ namespace OfficeIMO.PowerPoint {
             root.SetBooleanAttribute("embedTrueTypeFonts", true);
             presentation.MarkEdited();
             PackagePartReplaced();
-            return EmbeddedFonts.Last(embedded => embedded.Typeface == typeface && embedded.Style == style);
+            return EmbeddedFonts.Last(embedded => string.Equals(embedded.Typeface, typeface, StringComparison.OrdinalIgnoreCase) && embedded.Style == style);
         }
 
         /// <summary>Removes every embedded face of a font family.</summary>
@@ -147,7 +147,8 @@ namespace OfficeIMO.PowerPoint {
             if (existing.IsNone) return;
             string? id = existing.Attribute(OfficeXmlNamespaces.Relationships, "id");
             existing.Remove();
-            if (id != null) presentation.RemoveRelationshipIfUnused(id, default);
+            // The font part goes too, unless something else still uses it.
+            if (id != null) presentation.RemoveRelationshipIfUnused(id, default, deleteDetachedGraph: true);
         }
     }
 

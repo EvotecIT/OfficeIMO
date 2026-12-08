@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint {
         public string ReadXml() {
             if (!IsXml) throw new InvalidOperationException("The part '" + Name + "' doesn't hold XML.");
             byte[] bytes = ReadBytes();
-            using var reader = new StreamReader(new MemoryStream(bytes, writable: false), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            using var reader = new StreamReader(new MemoryStream(bytes, writable: false), DeclaredEncoding(bytes), detectEncodingFromByteOrderMarks: true);
             return reader.ReadToEnd();
         }
 
@@ -56,8 +56,9 @@ namespace OfficeIMO.PowerPoint {
         /// <exception cref="ArgumentException">The part holds XML and <paramref name="content"/> isn't well-formed XML.</exception>
         public void ReplaceBytes(byte[] content) {
             ArgumentNullException.ThrowIfNull(content);
-            if (IsXml) EnsureWellFormed(content, nameof(content));
-            Replace(content);
+            byte[] copy = (byte[])content.Clone();
+            if (IsXml) EnsureWellFormed(copy, nameof(content));
+            Replace(copy);
         }
 
         /// <summary>Replaces the part's XML, written as UTF-8.</summary>
@@ -91,6 +92,17 @@ namespace OfficeIMO.PowerPoint {
         internal static bool IsXmlContentType(string? contentType) =>
             contentType != null && (contentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase)
                 || contentType.EndsWith("/xml", StringComparison.OrdinalIgnoreCase));
+
+        // The encoding a byte order mark or the XML declaration names; UTF-8 when neither does.
+        private static Encoding DeclaredEncoding(byte[] bytes) {
+            try {
+                using var reader = new XmlTextReader(new MemoryStream(bytes, writable: false)) { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+                reader.MoveToContent();
+                return reader.Encoding ?? Encoding.UTF8;
+            } catch (XmlException) {
+                return Encoding.UTF8;
+            }
+        }
 
         internal static void EnsureWellFormed(byte[] content, string parameterName) {
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };

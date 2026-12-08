@@ -46,7 +46,8 @@ public class PowerPointEffectAnimationTests {
         P.ParallelTimeNode clickGroup = Assert.Single(sequence.ChildTimeNodeList!.Elements<P.ParallelTimeNode>());
         P.ParallelTimeNode[] afterGroups = clickGroup.CommonTimeNode!.ChildTimeNodeList!.Elements<P.ParallelTimeNode>().ToArray();
         Assert.Equal(2, afterGroups.Length);
-        Assert.Equal("750", afterGroups[1].CommonTimeNode!.StartConditionList!.Elements<P.Condition>().Single().Delay!.Value);
+        Assert.Equal("500", Delay(afterGroups[1]));
+        Assert.Equal("250", Delay(Owners(afterGroups[1]).Single()));
         // Untriggered effects form the main sequence: the spin waits for a click and the fade follows it in the same click.
         P.CommonTimeNode main = Assert.Single(slidePart.Descendants<P.CommonTimeNode>(), node => node.NodeType?.Value == P.TimeNodeValues.MainSequence);
         P.ParallelTimeNode mainClick = Assert.Single(main.ChildTimeNodeList!.Elements<P.ParallelTimeNode>());
@@ -55,4 +56,44 @@ public class PowerPointEffectAnimationTests {
         Assert.Equal(new[] { "0", "2000" }, mainSteps.Select(step => step.CommonTimeNode!.StartConditionList!.Elements<P.Condition>().Single().Delay!.Value));
         Assert.Contains(slidePart.Descendants<P.SetBehavior>(), set => set.Descendants<P.AttributeName>().Any(name => name.Text == "style.visibility"));
     }
+
+    // A 500 ms spin, then a fade with a 300 ms delay: the delay sits on the fade alone, in the main and in a trigger sequence.
+    [Theory]
+    [InlineData(PowerPointTimelineStart.OnClick, false, 2, "0")]
+    [InlineData(PowerPointTimelineStart.WithPrevious, false, 1, "0")]
+    [InlineData(PowerPointTimelineStart.AfterPrevious, false, 1, "500")]
+    [InlineData(PowerPointTimelineStart.OnClick, true, 2, "0")]
+    [InlineData(PowerPointTimelineStart.WithPrevious, true, 1, "0")]
+    [InlineData(PowerPointTimelineStart.AfterPrevious, true, 1, "500")]
+    public void An_effect_delay_applies_once_whatever_starts_the_effect(PowerPointTimelineStart start, bool triggered, int clickGroups, string groupDelay) {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide slide = presentation.AddSlide();
+            PowerPointAutoShape target = slide.AddShape(OfficePresetShapeType.Rectangle);
+            PowerPointAutoShape? button = triggered ? slide.AddShape(OfficePresetShapeType.Ellipse) : null;
+            slide.AddEmphasisAnimation(target, PowerPointEmphasisEffect.Spin, new PowerPointTimelineOptions { DurationMilliseconds = 500, Trigger = button });
+            slide.AddExitAnimation(target, PowerPointExitEffect.Fade, new PowerPointTimelineOptions { Start = start, DelayMilliseconds = 300, Trigger = button });
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        P.Slide slidePart = oracle.PresentationPart!.SlideParts.First().Slide;
+        P.TimeNodeValues type = triggered ? P.TimeNodeValues.InteractiveSequence : P.TimeNodeValues.MainSequence;
+        P.CommonTimeNode sequence = Assert.Single(slidePart.Descendants<P.CommonTimeNode>(), node => node.NodeType?.Value == type);
+        P.ParallelTimeNode[] clicks = sequence.ChildTimeNodeList!.Elements<P.ParallelTimeNode>().ToArray();
+        Assert.Equal(clickGroups, clicks.Length);
+        P.ParallelTimeNode fadeGroup = clicks.SelectMany(click => click.CommonTimeNode!.ChildTimeNodeList!.Elements<P.ParallelTimeNode>())
+            .Single(group => Owners(group).Any(owner => owner.CommonTimeNode!.PresetClass?.Value == P.TimeNodePresetClassValues.Exit));
+        Assert.Equal(groupDelay, Delay(fadeGroup));
+        P.ParallelTimeNode fade = Owners(fadeGroup).Single(owner => owner.CommonTimeNode!.PresetClass?.Value == P.TimeNodePresetClassValues.Exit);
+        Assert.Equal("300", Delay(fade));
+        Assert.Equal("0", Delay(Owners(clicks[0].CommonTimeNode!.ChildTimeNodeList!.Elements<P.ParallelTimeNode>().First()).First()));
+    }
+
+    private static IEnumerable<P.ParallelTimeNode> Owners(P.ParallelTimeNode group) =>
+        group.CommonTimeNode!.ChildTimeNodeList!.Elements<P.ParallelTimeNode>();
+
+    private static string Delay(P.ParallelTimeNode node) =>
+        node.CommonTimeNode!.StartConditionList!.Elements<P.Condition>().Single().Delay!.Value!;
 }

@@ -19,15 +19,13 @@ namespace OfficeIMO.PowerPoint {
         public OfficeColor? FillColor {
             get => PowerPointDrawingColor.Read(ShapePropertiesElement(create: false).Child(D, "solidFill"));
             set {
-                OfficeTheme? theme = PowerPointDrawingColor.NeedsTheme(value) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, OwnerSlide) : null;
-                OfficeXmlNode properties = ShapePropertiesElement(create: value != null);
-                if (properties.IsNone) return;
-                if (value == null) {
-                    properties.RemoveChildren(D, "solidFill");
-                } else {
-                    RemoveFillChoiceChildren(properties);
-                    properties.InsertOrdered(PowerPointDrawingColor.CreateFill(properties, value.Value, theme), AShapePropertiesView.Order);
+                if (value != null) {
+                    if (!ShapePropertiesElement(create: true).IsNone) Fill = new PowerPointSolidFill(value.Value);
+                    return;
                 }
+                OfficeXmlNode properties = ShapePropertiesElement(create: false);
+                if (properties.IsNone) return;
+                properties.RemoveChildren(D, "solidFill");
                 OwnerPartRef.MarkEdited();
             }
         }

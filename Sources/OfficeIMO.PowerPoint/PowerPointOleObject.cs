@@ -101,7 +101,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode fill = picture.Child(p, "blipFill");
             if (fill.IsNone) fill = picture.InsertBefore(picture.CreateElement(p, "blipFill"), picture.Child(p, "spPr"));
             string? previous = fill.Child(a, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed");
-            if (!document.TryAddPackageImagePart(part.Name, image, PowerPointImageContentTypes.For(format), PowerPointImageContentTypes.GetExtension(format),
+            if (!document.TryAddPackageImagePart(part.Name, (byte[])image.Clone(), PowerPointImageContentTypes.For(format), PowerPointImageContentTypes.GetExtension(format),
                     out string id, out _, out _, reuse: true, rootedTarget: false)) {
                 throw new InvalidOperationException("The preview image could not be added.");
             }

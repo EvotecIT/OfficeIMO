@@ -425,7 +425,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointTemplate.CreateDocument(sourcePath,
                            outputPath, options)) {
                     Assert.All(presentation.Slides, slide => Assert.True(slide.Hidden));
-                    string[] texts = presentation.Slides.Select(slide => Assert.Single(slide.TextBoxes).Text).ToArray();
+                    // The layout's footer placeholder is on each slide too; the slide's own text box tells them apart.
+                    string[] texts = presentation.Slides.Select(slide => Assert.Single(slide.TextBoxes, box => !box.IsPlaceholder).Text).ToArray();
                     Assert.Equal(retention == PowerPointTemplateSlideRetention.Selected
                         ? new[] { "Source slide 1", "Source slide 3" }
                         : new[] { "Source slide 1", "Source slide 2", "Source slide 3" }, texts);

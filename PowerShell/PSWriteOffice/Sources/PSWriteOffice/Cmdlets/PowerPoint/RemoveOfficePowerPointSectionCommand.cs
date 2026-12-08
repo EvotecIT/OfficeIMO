@@ -5,7 +5,7 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Removes the first section matching the supplied name.</summary>
-/// <para>The section's slides join the section before it, or the one after it when it's the first. Use -RemoveSlides to delete them with the section.</para>
+/// <para>The section's slides join the section before it, or the one after it when it's the first. Removing the only section keeps its slides without a section. Use -RemoveSlides to delete them with the section.</para>
 /// <example><summary>Remove a section and keep its slides.</summary>
 /// <code>Remove-OfficePowerPointSection -Document $deck -Name Appendix</code></example>
 /// <example><summary>Remove a section with its slides.</summary>

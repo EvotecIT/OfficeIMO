@@ -66,16 +66,23 @@ namespace OfficeIMO.PowerPoint {
             if (link.IsNone) return null;
             string? action = link.Attribute("action");
             string? target = null;
+            PowerPointSlide? targetSlide = null;
             if (string.Equals(action, PowerPointHyperlinkResolver.SlideJumpAction, StringComparison.OrdinalIgnoreCase)
                 || string.IsNullOrEmpty(action) || action!.StartsWith(PowerPointAction.ProgramAction, StringComparison.OrdinalIgnoreCase)
                 || action.StartsWith("ppaction://hlink", StringComparison.OrdinalIgnoreCase)) {
-                target = PowerPointHyperlinkResolver.Resolve(HyperlinkOwnerPart, OwnerSlide.PartRef, link)?.OriginalString;
+                Uri? resolved = PowerPointHyperlinkResolver.Resolve(HyperlinkOwnerPart, OwnerSlide.PartRef, link);
+                target = resolved == null ? null : PowerPointHyperlinkResolver.TargetText(resolved);
+                // A slide jump keeps the slide itself, so the action still goes there after slides move.
+                if (resolved != null && !resolved.IsAbsoluteUri && OwnerSlide.OwnerDocument is { } document) {
+                    PowerPointPartRef slidePart = PowerPointHyperlinkResolver.ResolveSlideFragment(document, resolved);
+                    if (!slidePart.IsNone) targetSlide = document.Slides.FirstOrDefault(slide => slide.PartRef.Equals(slidePart));
+                }
                 if (target == null && link.Attribute(OfficeXmlNamespaces.Relationships, "id") is { Length: > 0 } id
                     && HyperlinkOwnerPart.TryGetRelationship(id, out PowerPointRelationship relationship) && relationship.IsExternal) {
                     target = relationship.Target;
                 }
             }
-            return PowerPointAction.Read(action, target, link.Attribute("tooltip"), link.BooleanAttribute("endSnd"));
+            return PowerPointAction.Read(action, target, link.Attribute("tooltip"), link.BooleanAttribute("endSnd"), targetSlide);
         }
 
         private void WriteAction(string element, PowerPointAction? action) {
@@ -94,9 +101,12 @@ namespace OfficeIMO.PowerPoint {
                     if (target.IsNone) throw new ArgumentException("The slide the action goes to isn't in this presentation.", nameof(action));
                     relationshipId = SlideRelationship(target);
                     break;
+                case PowerPointActionKind.Hyperlink when action.Target == null:
+                    // An interaction that only plays a sound has no address to link to.
+                    break;
                 case PowerPointActionKind.Hyperlink:
                 case PowerPointActionKind.RunProgram:
-                    relationshipId = HyperlinkOwnerPart.AddExternalHyperlink(new Uri(action.Target!, UriKind.RelativeOrAbsolute));
+                    relationshipId = HyperlinkOwnerPart.AddExternalHyperlink(PowerPointHyperlinkResolver.FromTargetText(action.Target!));
                     break;
                 case PowerPointActionKind.CustomShow:
                 case PowerPointActionKind.Other:

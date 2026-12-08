@@ -20,7 +20,10 @@ public class PowerPointOleObjectRoundTripTests {
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             PowerPointOleObject ole = presentation.AddSlide().AddOleObject(new MemoryStream(first), "Package");
             Assert.Null(ole.PreviewImage);
-            ole.SetPreviewImage(red, OfficeImageFormat.Png);
+            byte[] preview = (byte[])red.Clone();
+            ole.SetPreviewImage(preview, OfficeImageFormat.Png);
+            // The presentation keeps its own copy of the picture.
+            preview[^1] ^= 0xFF;
             Assert.Empty(presentation.ValidateWithSchema());
             presentation.Save();
         }

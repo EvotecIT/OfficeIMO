@@ -125,6 +125,7 @@ namespace OfficeIMO.PowerPoint {
                     MarkPackageEdited();
                 }
             }
+            if (!_projectingSlides) foreach (PowerPointSlide slide in added) ApplyInheritedHeaderFooter(slide);
             return added;
         }
 

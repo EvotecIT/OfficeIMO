@@ -28,7 +28,7 @@ namespace OfficeIMO.PowerPoint {
             if (string.IsNullOrWhiteSpace(relationshipId) || !owner.TryGetRelationship(relationshipId!, out PowerPointRelationship relationship)) return null;
             bool hyperlinkRelationship = OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type) == PowerPointPartRef.HyperlinkRelationshipType;
             if (hyperlinkRelationship && relationship.IsExternal) {
-                return Uri.TryCreate(relationship.Target, UriKind.RelativeOrAbsolute, out Uri? external) ? external : new UnparsedTargetUri(relationship.Target);
+                return FromTargetText(relationship.Target);
             }
             if (!string.Equals(action, SlideJumpAction, StringComparison.OrdinalIgnoreCase) || relationship.IsExternal) return null;
             int slideNumber = SlideNumberOf(owner.Document, relationship.TargetPart);
@@ -70,6 +70,10 @@ namespace OfficeIMO.PowerPoint {
 
             public override string ToString() => Target;
         }
+
+        /// <summary>A URI for a relationship target, holding the text unchanged when the runtime can't parse it.</summary>
+        internal static Uri FromTargetText(string target) =>
+            Uri.TryCreate(target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : new UnparsedTargetUri(target);
 
         /// <summary>The text to write as a relationship target for <paramref name="uri"/>.</summary>
         internal static string TargetText(Uri uri) => uri is UnparsedTargetUri unparsed ? unparsed.Target : uri.OriginalString;

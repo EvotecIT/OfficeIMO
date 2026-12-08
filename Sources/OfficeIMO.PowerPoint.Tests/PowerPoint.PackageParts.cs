@@ -1,6 +1,7 @@
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.Tests.Pdf;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -83,5 +84,38 @@ public class PowerPointPackagePartTests {
         stream.Position = 0;
         using PresentationDocument oracle = PresentationDocument.Open(stream, false);
         Assert.Single(oracle.PresentationPart!.Parts, pair => pair.OpenXmlPart.Uri.OriginalString == "/customXml/item9.xml");
+    }
+
+    [Fact]
+    public void Replaced_bytes_are_copied_and_xml_reads_in_its_declared_encoding() {
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        presentation.AddSlide();
+        PowerPointPackagePart part = presentation.AddPackagePart("/customXml/item9.xml", "application/xml",
+            Encoding.UTF8.GetBytes("<data/>"), CustomXmlRelationship, presentation.GetPackagePart("/ppt/presentation.xml"));
+
+        byte[] content = Encoding.UTF8.GetBytes("<data>one</data>");
+        part.ReplaceBytes(content);
+        content[6] = (byte)'<';
+        Assert.Equal("<data>one</data>", part.ReadXml());
+
+        // UTF-16 without a byte order mark, named only by the declaration.
+        part.ReplaceBytes(new UnicodeEncoding(bigEndian: false, byteOrderMark: false).GetBytes("<?xml version=\"1.0\" encoding=\"utf-16\"?><data>é</data>"));
+        Assert.EndsWith("<data>é</data>", part.ReadXml());
+    }
+
+    [Fact]
+    public void An_image_added_after_its_part_was_replaced_gets_its_own_content() {
+        byte[] red = PdfPngTestImages.CreateRgbPng(255, 0, 0), blue = PdfPngTestImages.CreateRgbPng(0, 0, 255);
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        PowerPointSlide slide = presentation.AddSlide();
+        slide.AddShape(OfficePresetShapeType.Rectangle).Fill = new PowerPointPictureFill(red, OfficeImageFormat.Png);
+        PowerPointPackagePart image = Assert.Single(presentation.PackageParts, part => part.ContentType == "image/png");
+        image.ReplaceBytes(blue);
+
+        PowerPointAutoShape second = presentation.Slides[0].AddShape(OfficePresetShapeType.Ellipse);
+        second.Fill = new PowerPointPictureFill(red, OfficeImageFormat.Png);
+        Assert.Equal(red, Assert.IsType<PowerPointPictureFill>(second.Fill).ImageBytes);
     }
 }

@@ -56,7 +56,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The stored <c>ppaction://</c> value, or null for a plain hyperlink.</summary>
         public string? ActionUri { get; }
 
-        /// <summary>The slide for an action created with <see cref="GoToSlide"/>.</summary>
+        /// <summary>The slide a <see cref="PowerPointActionKind.Slide"/> action goes to.</summary>
         internal PowerPointSlide? TargetSlide { get; }
 
         /// <summary>Optional screen tip shown when pointing at the shape.</summary>
@@ -108,7 +108,7 @@ namespace OfficeIMO.PowerPoint {
             return new PowerPointAction(PowerPointActionKind.Slide, null, PowerPointHyperlinkResolver.SlideJumpAction, slide);
         }
 
-        internal static PowerPointAction Read(string? action, string? target, string? tooltip, bool? stopSound) {
+        internal static PowerPointAction Read(string? action, string? target, string? tooltip, bool? stopSound, PowerPointSlide? targetSlide = null) {
             PowerPointActionKind kind;
             string? value = target;
             if (string.IsNullOrEmpty(action)) {
@@ -139,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
                     || action.StartsWith("ppaction://hlinkpres", StringComparison.OrdinalIgnoreCase)
                     ? PowerPointActionKind.Hyperlink : PowerPointActionKind.Other;
             }
-            return new PowerPointAction(kind, value, action) { Tooltip = tooltip, StopPreviousSound = stopSound };
+            return new PowerPointAction(kind, value, action, kind == PowerPointActionKind.Slide ? targetSlide : null) { Tooltip = tooltip, StopPreviousSound = stopSound };
         }
 
         private static PowerPointAction Jump(PowerPointActionKind kind, string jump) => new(kind, null, ShowJumpPrefix + jump);

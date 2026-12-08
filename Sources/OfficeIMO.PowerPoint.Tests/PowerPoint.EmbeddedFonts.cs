@@ -44,6 +44,7 @@ public class PowerPointEmbeddedFontTests {
             // Re-embedding the bold face replaced it rather than leaving a second part behind.
             Assert.Equal(2, oracle.PresentationPart.FontParts.Count());
         }
+        Assert.Equal(2, FontEntries(stream));
 
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
@@ -53,9 +54,16 @@ public class PowerPointEmbeddedFontTests {
             reopened.Save();
         }
 
+        // The font parts go with their relationships.
+        Assert.Equal(0, FontEntries(stream));
         stream.Position = 0;
         using PresentationDocument cleaned = PresentationDocument.Open(stream, false);
         Assert.Empty(cleaned.PresentationPart!.FontParts);
         Assert.Null(cleaned.PresentationPart.Presentation.EmbeddedFontList);
+    }
+
+    private static int FontEntries(MemoryStream stream) {
+        using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(stream.ToArray()), System.IO.Compression.ZipArchiveMode.Read);
+        return archive.Entries.Count(entry => entry.FullName.EndsWith(".fntdata", StringComparison.OrdinalIgnoreCase));
     }
 }

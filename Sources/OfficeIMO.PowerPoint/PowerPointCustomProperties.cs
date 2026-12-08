@@ -98,8 +98,8 @@ namespace OfficeIMO.PowerPoint {
             double number when !double.IsNaN(number) && !double.IsInfinity(number) => ("r8", number.ToString("R", CultureInfo.InvariantCulture)),
             float number when !float.IsNaN(number) && !float.IsInfinity(number) => ("r8", ((double)number).ToString("R", CultureInfo.InvariantCulture)),
             decimal number => ("r8", ((double)number).ToString("R", CultureInfo.InvariantCulture)),
-            DateTime date => ("filetime", (date.Kind == DateTimeKind.Local ? date.ToUniversalTime() : date).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)),
-            DateTimeOffset date => ("filetime", date.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)),
+            DateTime date => ("filetime", (date.Kind == DateTimeKind.Local ? date.ToUniversalTime() : date).ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture)),
+            DateTimeOffset date => ("filetime", date.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture)),
             _ => throw new ArgumentException("A custom property holds text, a number, a yes/no value or a date, not " + value.GetType().Name + ".", nameof(value))
         };
 
@@ -142,13 +142,15 @@ namespace OfficeIMO.PowerPoint {
             string? part = package.GetRelatedPartName(null, RelationshipType);
             if (part == null || !package.PartExists(part)) {
                 if (!create) return default;
-                part = PartName;
-                if (package.PartExists(part)) throw new InvalidDataException("The package has '" + part + "' without a custom-properties relationship.");
+                // A relationship to a missing part gets that part, so the package keeps one custom-properties relationship.
+                bool related = part != null;
+                part ??= PartName;
+                if (!related && package.PartExists(part)) throw new InvalidDataException("The package has '" + part + "' without a custom-properties relationship.");
                 package.CreateBinaryPart(part, ContentType, System.Text.Encoding.UTF8.GetBytes(
                     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
                     + "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/custom-properties\" "
                     + "xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\"/>"));
-                package.AddRelationship(null, RelationshipType, part.Substring(1));
+                if (!related) package.AddRelationship(null, RelationshipType, part.Substring(1));
                 _document.PackagePartReplaced();
             }
             OfficeXmlNode root = PowerPointPartRef.Package(_document, part).Root;

@@ -136,7 +136,10 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
             if (commands.Count == 0) throw new NotSupportedException("The custom geometry has no path commands.");
-            return OfficeShape.Path(width, height, commands);
+            // DrawingML fills every path with the nonzero winding rule.
+            OfficeShape shape = OfficeShape.Path(width, height, commands);
+            shape.FillRule = OfficeFillRule.NonZero;
+            return shape;
         }
 
         private static double Coordinate(string? value) =>
@@ -145,10 +148,26 @@ namespace OfficeIMO.PowerPoint {
                 : throw new NotSupportedException("The custom geometry uses the guide '" + value + "'; only plain coordinates can be read.");
 
         // A DrawingML arc starts at the current point, on an ellipse with radii wR and hR, at the start angle, and
-        // sweeps by the sweep angle (degrees, clockwise with y down). It's written as cubic segments of at most 90°.
+        // sweeps by the sweep angle (degrees, clockwise with y down). Both angles are the direction from the centre, so
+        // they become the ellipse's parametric angles first. It's written as cubic segments of at most 90°.
         private static OfficePoint AppendArc(List<OfficePathCommand> commands, OfficePoint current, double radiusX, double radiusY,
             double startDegrees, double sweepDegrees) {
-            double start = startDegrees * Math.PI / 180D, sweep = sweepDegrees * Math.PI / 180D;
+            double visualStart = startDegrees * Math.PI / 180D, visualSweep = sweepDegrees * Math.PI / 180D;
+            double start = Parametric(visualStart), sweep = 0D;
+            if (visualSweep != 0D) {
+                const double turn = 2D * Math.PI;
+                sweep = Parametric(visualStart + visualSweep) - start;
+                if (visualSweep > 0D) {
+                    while (sweep <= 0D) sweep += turn;
+                    while (sweep > turn) sweep -= turn;
+                } else {
+                    while (sweep >= 0D) sweep -= turn;
+                    while (sweep < -turn) sweep += turn;
+                }
+                double fullTurns = Math.Floor(Math.Abs(visualSweep) / turn);
+                if (fullTurns > 0D && Math.Abs(Math.Abs(sweep) - turn) < 1e-9) fullTurns--;
+                sweep += Math.Sign(visualSweep) * fullTurns * turn;
+            }
             double centerX = current.X - radiusX * Math.Cos(start), centerY = current.Y - radiusY * Math.Sin(start);
             int segments = Math.Max(1, (int)Math.Ceiling(Math.Abs(sweep) / (Math.PI / 2D)));
             double step = sweep / segments, k = 4D / 3D * Math.Tan(step / 4D);
@@ -162,6 +181,8 @@ namespace OfficeIMO.PowerPoint {
                 angle = next;
             }
             return current;
+
+            double Parametric(double angle) => Math.Atan2(radiusX * Math.Sin(angle), radiusY * Math.Cos(angle));
         }
     }
 }

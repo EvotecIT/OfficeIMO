@@ -8,6 +8,18 @@ using P = DocumentFormat.OpenXml.Presentation;
 namespace OfficeIMO.Tests;
 
 public class PowerPointActionsPropertiesSectionsTests {
+    private static void EditEntry(MemoryStream stream, string name, Func<string, string> edit) {
+        using var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true);
+        System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry(name)!;
+        string xml;
+        using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+        string edited = edit(xml);
+        Assert.NotEqual(xml, edited);
+        entry.Delete();
+        using var writer = new StreamWriter(archive.CreateEntry(name).Open());
+        writer.Write(edited);
+    }
+
     [Fact]
     public void Click_and_hover_actions_round_trip_and_clean_up_relationships() {
         using var stream = new MemoryStream();
@@ -61,8 +73,65 @@ public class PowerPointActionsPropertiesSectionsTests {
     }
 
     [Fact]
+    public void Actions_read_back_can_be_assigned_again_unchanged() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide first = presentation.AddSlide();
+            presentation.AddSlide();
+            PowerPointSlide third = presentation.AddSlide();
+            PowerPointAutoShape jump = first.AddShape(OfficePresetShapeType.Rectangle);
+            jump.ClickAction = PowerPointAction.GoToSlide(third);
+            PowerPointAutoShape mail = first.AddShape(OfficePresetShapeType.Rectangle);
+            mail.HoverAction = PowerPointAction.OpenHyperlink(new Uri("https://example.com/"));
+            PowerPointAutoShape chime = first.AddShape(OfficePresetShapeType.Rectangle).ClickStopsSound();
+            presentation.Save();
+        }
+
+        // A target the runtime can't parse, and an interaction that only stops sounds.
+        EditEntry(stream, "ppt/slides/_rels/slide1.xml.rels", xml => xml.Replace("Target=\"https://example.com/\"", "Target=\"mailto:one@\""));
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            PowerPointSlide first = reopened.Slides[0];
+            PowerPointShape[] shapes = first.Shapes.ToArray();
+            PowerPointAction jump = shapes[0].ClickAction!;
+            reopened.MoveSlide(2, 1);
+            jump.Tooltip = "Third";
+            shapes[0].ClickAction = jump;
+            Assert.Equal("#slide-2", shapes[0].ClickAction!.Target);
+
+            PowerPointAction mail = shapes[1].HoverAction!;
+            Assert.Equal("mailto:one@", mail.Target);
+            shapes[1].HoverAction = mail;
+            Assert.Equal("mailto:one@", shapes[1].HoverAction!.Target);
+
+            PowerPointAction chime = shapes[2].ClickAction!;
+            Assert.Null(chime.Target);
+            chime.Tooltip = "Quiet";
+            shapes[2].ClickAction = chime;
+            Assert.Equal(true, shapes[2].ClickAction!.StopPreviousSound);
+            reopened.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument saved = PowerPointDocument.Load(stream)) {
+            PowerPointShape[] shapes = saved.Slides[0].Shapes.ToArray();
+            Assert.Equal("#slide-2", shapes[0].ClickAction!.Target);
+            Assert.Equal("Third", shapes[0].ClickAction!.Tooltip);
+            Assert.Equal("Quiet", shapes[2].ClickAction!.Tooltip);
+        }
+        Assert.Contains("Target=\"mailto:one@\"", ReadEntry(stream, "ppt/slides/_rels/slide1.xml.rels"));
+    }
+
+    private static string ReadEntry(MemoryStream stream, string name) {
+        using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(stream.ToArray()), System.IO.Compression.ZipArchiveMode.Read);
+        using var reader = new StreamReader(archive.GetEntry(name)!.Open());
+        return reader.ReadToEnd();
+    }
+
+    [Fact]
     public void Custom_properties_keep_their_types_and_can_be_removed() {
-        var stamp = new DateTime(2026, 12, 8, 10, 30, 0, DateTimeKind.Utc);
+        var stamp = new DateTime(2026, 12, 8, 10, 30, 0, 123, DateTimeKind.Utc);
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             presentation.AddSlide();
@@ -98,6 +167,31 @@ public class PowerPointActionsPropertiesSectionsTests {
         CustomDocumentProperty revision = custom.Elements<CustomDocumentProperty>().Single(property => property.Name == "Revision");
         Assert.Equal("4", revision.VTInt32!.Text);
         Assert.Equal(custom.Elements<CustomDocumentProperty>().Count(), custom.Elements<CustomDocumentProperty>().Select(p => p.PropertyId!.Value).Distinct().Count());
+    }
+
+    [Fact]
+    public void A_custom_properties_relationship_to_a_missing_part_gets_that_part() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.AddSlide();
+            presentation.Save();
+        }
+        EditEntry(stream, "_rels/.rels", xml => xml.Replace("</Relationships>",
+            "<Relationship Id=\"rMissing\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties\" Target=\"docProps/missing.xml\"/></Relationships>"));
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            Assert.Equal(0, reopened.CustomProperties.Count);
+            reopened.CustomProperties["Client"] = "Contoso";
+            reopened.CustomProperties["Revision"] = 2;
+            Assert.Equal(2, reopened.CustomProperties.Count);
+            reopened.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            Assert.Equal("Contoso", reopened.CustomProperties["Client"]);
+        }
     }
 
     [Fact]

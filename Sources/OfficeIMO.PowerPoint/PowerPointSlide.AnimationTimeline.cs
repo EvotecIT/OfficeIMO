@@ -103,7 +103,8 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         /// Removes exactly one typed action by common timing id. Unrelated siblings and
-        /// unmodeled producer sequences are retained.
+        /// unmodeled producer sequences are retained. An id of any action inside an exit or emphasis
+        /// effect removes the whole effect, with the sequence groups it leaves empty.
         /// </summary>
         public bool RemoveAnimation(uint timingId) {
             PowerPointPartRef part = PartRef;
@@ -252,8 +253,8 @@ namespace OfficeIMO.PowerPoint {
                 condition.SetAttribute("evt", "onClick");
                 AppendTimingChild(AppendTimingChild(condition, "tgtEl"), "sldTgt");
             }
-            condition.SetUInt32Attribute("delay",
-                !sequenced || resolved.Start == PowerPointTimelineStart.WithPrevious ? resolved.DelayMilliseconds : 0U);
+            // In a sequence the groups only place the effect; its own delay stays on the effect.
+            condition.SetUInt32Attribute("delay", resolved.DelayMilliseconds);
             OfficeXmlNode actions = AppendTimingChild(owner, "childTnLst");
             return actions;
         }
@@ -315,7 +316,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode afterGroups = clickGroup.Child(TimingNamespace, "cTn").Child(TimingNamespace, "childTnLst");
             if (resolved.Start == PowerPointTimelineStart.OnClick || afterGroups.IsNone) {
                 if (triggerId.HasValue) {
-                    afterGroups = AppendTimingGroup(clickGroups, resolved.DelayMilliseconds, ref nextId);
+                    afterGroups = AppendTimingGroup(clickGroups, 0U, ref nextId);
                 } else {
                     // A main sequence click group waits for the click; one that starts the sequence without a click
                     // also begins with the sequence itself.
@@ -334,7 +335,7 @@ namespace OfficeIMO.PowerPoint {
                 return afterGroup.Child(TimingNamespace, "cTn").Child(TimingNamespace, "childTnLst");
             }
             uint delay = resolved.Start == PowerPointTimelineStart.AfterPrevious && afterGroup.Exists
-                ? checked(GroupStart(afterGroup) + GroupLength(afterGroup) + resolved.DelayMilliseconds)
+                ? checked(GroupStart(afterGroup) + GroupLength(afterGroup))
                 : 0U;
             return AppendTimingGroup(afterGroups, delay, ref nextId);
         }

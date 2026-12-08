@@ -151,9 +151,21 @@ namespace OfficeIMO.PowerPoint {
         private static PowerPointFill? ReadPattern(OfficeXmlNode element) {
             string token = element.Attribute("prst") ?? "pct5";
             if (!PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointPatternType pattern)) return null;
-            OfficeColor foreground = PowerPointDrawingColor.Read(element.Child(D, "fgClr")) ?? OfficeColor.Black;
-            OfficeColor background = PowerPointDrawingColor.Read(element.Child(D, "bgClr")) ?? OfficeColor.White;
+            // A missing colour takes the DrawingML default; one this model can't hold, such as a transformed theme colour,
+            // makes the fill unreadable, as for gradients, so writing it back can't change its colours.
+            if (!TryReadPatternColor(element.Child(D, "fgClr"), OfficeColor.Black, out OfficeColor foreground)
+                || !TryReadPatternColor(element.Child(D, "bgClr"), OfficeColor.White, out OfficeColor background)) {
+                return null;
+            }
             return new PowerPointPatternFill(pattern, foreground, background);
+        }
+
+        private static bool TryReadPatternColor(OfficeXmlNode element, OfficeColor fallback, out OfficeColor color) {
+            color = fallback;
+            if (element.IsNone || element.FirstChild.IsNone) return true;
+            if (PowerPointDrawingColor.Read(element) is not { } read) return false;
+            color = read;
+            return true;
         }
 
         private static PowerPointFill? ReadPicture(OfficeXmlNode element, PowerPointPartRef part) {

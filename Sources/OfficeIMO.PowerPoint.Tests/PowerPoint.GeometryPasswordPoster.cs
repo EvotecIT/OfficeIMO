@@ -68,6 +68,27 @@ public class PowerPointGeometryPasswordPosterTests {
         OfficePoint end = geometry.PathCommands.Last().Point;
         Assert.Equal(100000D, end.X, 3);
         Assert.Equal(50000D, end.Y, 3);
+        Assert.Equal(OfficeFillRule.NonZero, geometry.FillRule);
+    }
+
+    // On an ellipse the arc angles are directions from the centre, not the ellipse's parametric angles.
+    [Theory]
+    [InlineData(-2700000, 27639.32, 72360.68, 1)]
+    [InlineData(21600000, 0D, 50000D, 4)]
+    public void Elliptical_arcs_end_in_the_direction_their_angles_give(int sweep, double x, double y, int segments) {
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        shape.SetCustomGeometry(OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(0, 50), OfficePathCommand.LineTo(100, 50)));
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+        part.ReplaceXml(System.Text.RegularExpressions.Regex.Replace(part.ReadXml(), "<a:lnTo>.*?</a:lnTo>",
+            "<a:arcTo wR=\"50000\" hR=\"25000\" stAng=\"10800000\" swAng=\"" + sweep + "\"/>"));
+
+        OfficeShape geometry = presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().CustomGeometry!;
+        Assert.Equal(segments, geometry.PathCommands.Count - 1);
+        OfficePoint end = geometry.PathCommands.Last().Point;
+        Assert.Equal(x, end.X, 1);
+        Assert.Equal(y, end.Y, 1);
     }
 
     [Fact]
@@ -97,10 +118,28 @@ public class PowerPointGeometryPasswordPosterTests {
 
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            Assert.Throws<ArgumentException>(() => reopened.SetModifyPassword(""));
+            Assert.True(reopened.VerifyModifyPassword("Secret#1"));
             reopened.SetModifyPassword(null);
             Assert.False(reopened.HasModifyPassword);
             Assert.False(reopened.VerifyModifyPassword("Secret#1"));
         }
+    }
+
+    [Fact]
+    public void Password_to_modify_hashes_at_most_255_characters_without_a_byte_order_mark() {
+        string longPassword = new string('x', 255);
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        presentation.AddSlide();
+        presentation.SetModifyPassword("\uFEFF" + longPassword + "tail");
+        Assert.True(presentation.VerifyModifyPassword(longPassword));
+        Assert.False(presentation.VerifyModifyPassword(new string('x', 254)));
+
+        // A document asking for billions of iterations is refused instead of hashed.
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/presentation.xml")!;
+        part.ReplaceXml(System.Text.RegularExpressions.Regex.Replace(part.ReadXml(), "spinValue=\"\\d+\"", "spinValue=\"2147483647\""));
+        Assert.Throws<NotSupportedException>(() => presentation.VerifyModifyPassword(longPassword));
     }
 
     [Fact]
