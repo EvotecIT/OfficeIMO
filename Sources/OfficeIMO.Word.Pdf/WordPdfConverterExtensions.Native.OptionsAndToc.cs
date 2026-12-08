@@ -311,6 +311,7 @@ namespace OfficeIMO.Word.Pdf {
         private static HashSet<PdfCore.PdfStandardFont> RegisterNativeDocumentFonts(WordDocument document, PdfCore.PdfCreateOptions pdfOptions, bool preserveConfiguredFontSlots, bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {
             var registeredFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             HashSet<PdfCore.PdfStandardFont> registeredFontSlots = pdfOptions.CreateRegisteredFontFamilySlots(preserveConfiguredFontSlots);
+            if (allowSystemFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions);
             if (!nativeFontMap.UsePdfDefaultForDocumentDefaultFont) {
                 NativeDocumentDefaults defaults = GetNativeDocumentDefaults(document);
                 RegisterNativeFontCandidates(EnumerateNativeFontFamilies(defaults.FontFamily, defaults.FontFamilies),
