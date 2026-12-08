@@ -42,9 +42,16 @@ namespace OfficeIMO.Tests {
                 Assert.Single(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.CommentReference>(), marker => marker.Id!.Value == id);
             }
 
-            List<string> paragraphStarts = body.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>().First()
+            var paragraph = body.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>().First();
+            List<string> paragraphStarts = paragraph
                 .Elements<DocumentFormat.OpenXml.Wordprocessing.CommentRangeStart>().Select(marker => marker.Id!.Value!).ToList();
             Assert.Equal(new[] { comments["Root"], comments["Reply"], comments["Nested reply"] }, paragraphStarts);
+
+            // A reply ends exactly where its parent ends, so it never covers content outside the parent's range.
+            var rootEnd = paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.CommentRangeEnd>().Single(marker => marker.Id!.Value == comments["Root"]);
+            var replyEnd = Assert.IsType<DocumentFormat.OpenXml.Wordprocessing.CommentRangeEnd>(rootEnd.NextSibling());
+            Assert.Equal(comments["Reply"], replyEnd.Id!.Value);
+            Assert.Equal(comments["Nested reply"], Assert.IsType<DocumentFormat.OpenXml.Wordprocessing.CommentRangeEnd>(replyEnd.NextSibling()).Id!.Value);
         }
 
         [Fact]

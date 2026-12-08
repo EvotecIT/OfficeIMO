@@ -72,7 +72,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Word keeps only comments anchored in a story and drops an unanchored reply when the file opens. A reply
-        /// shares its parent's range, so its markers go right after the parent's, as Word writes them.
+        /// shares its parent's range: its range start and end sit right after the parent's, and its reference run
+        /// follows the parent's reference so the thread keeps its order.
         /// </summary>
         private static void AnchorReplyBesideParent(WordDocument document, WordComment parent, string replyId) {
             string? parentId = parent.Id;
@@ -90,11 +91,12 @@ namespace OfficeIMO.Word {
                 if (!start.IsNone) {
                     start.InsertAfterSelf(start.CreateElement(W, "commentRangeStart")).SetAttribute(W, "id", replyId);
                 }
-                OfficeXmlNode after = reference.IsNone ? end : reference.Parent.Is(W, "r") ? reference.Parent : reference;
+                OfficeXmlNode replyEnd = default;
                 if (!end.IsNone) {
-                    after = after.InsertAfterSelf(after.CreateElement(W, "commentRangeEnd"));
-                    after.SetAttribute(W, "id", replyId);
+                    replyEnd = end.InsertAfterSelf(end.CreateElement(W, "commentRangeEnd"));
+                    replyEnd.SetAttribute(W, "id", replyId);
                 }
+                OfficeXmlNode after = reference.IsNone ? replyEnd : reference.Parent.Is(W, "r") ? reference.Parent : reference;
                 OfficeXmlNode run = after.CreateElement(W, "r");
                 run.Append(run.CreateElement(W, "commentReference")).SetAttribute(W, "id", replyId);
                 after.InsertAfterSelf(run);
