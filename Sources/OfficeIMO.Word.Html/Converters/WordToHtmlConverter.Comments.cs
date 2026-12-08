@@ -30,23 +30,23 @@ namespace OfficeIMO.Word.Html {
                 return true;
             }
 
-            // Word anchors a reply beside its parent; the thread is listed once, under its root comment. A reply
-            // met before its root (for example when the root's reference was removed) anchors the whole thread.
+            // Word anchors a reply beside its parent; the thread is listed once, under its root comment. The first
+            // thread member whose reference is met anchors the thread, whether it is the root (the usual case) or a
+            // reply (when the root's reference was removed or comes later). Further references to that member
+            // repeat the anchor; references to the thread's other members are skipped.
             WordComment root = ResolveCommentThreadRoot(comment, commentsById);
-            if (!ReferenceEquals(root, comment)) {
-                if (string.IsNullOrEmpty(root.Id) || commentMap.ContainsKey(root.Id!)) {
+            if (!commentMap.TryGetValue(commentId!, out int number)) {
+                if (comments.Any(entry => ReferenceEquals(entry.Comment, root))) {
                     return true;
                 }
 
-                comment = root;
-                commentId = root.Id;
-            }
-
-            if (!commentMap.TryGetValue(commentId!, out var number)) {
                 number = comments.Count + 1;
                 commentMap[commentId!] = number;
-                comments.Add((number, comment));
+                comments.Add((number, root));
             }
+
+            comment = root;
+            commentId = root.Id ?? commentId;
 
             var sup = CreateOutputElement(htmlDoc, "sup");
             var anchor = CreateOutputElement(htmlDoc, "a");
