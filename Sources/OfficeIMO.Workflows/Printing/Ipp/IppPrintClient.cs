@@ -255,14 +255,15 @@ internal sealed class IppPrintClient : IDisposable {
             request.RequestId = (Interlocked.Increment(ref _requestId) & int.MaxValue) | 1;
             bool replayable = document is null || document.CanReplay;
             IppMessage response;
+            IppChallenge? answered = null;
             try {
                 response = await _transport.SendAsync(request, document?.Stream, bodyStarted, _options.Timeout, _options.MaxResponseBytes, cancellationToken,
-                    authenticator?.Authorization(_transport.HttpUri)).ConfigureAwait(false);
+                    authenticator?.Authorization(_transport.HttpUri, out answered)).ConfigureAwait(false);
             } catch (IppException error) when (error.AuthenticationRequired) {
                 // A 401 refuses the request before it is applied, so nothing streamed so far can print.
                 if (state is not null) state.BodyStarted = false;
                 string refusal = " Supply credentials through PdfPrinterServiceOptions.Credentials.";
-                if (authenticator is not null && replayable && authenticationAttempts < 3 && authenticator.Accept(error.Challenges, _transport.HttpUri, out refusal)) {
+                if (authenticator is not null && replayable && authenticationAttempts < 3 && authenticator.Accept(error.Challenges, _transport.HttpUri, answered, out refusal)) {
                     authenticationAttempts++;
                     document?.Rewind();
                     continue;

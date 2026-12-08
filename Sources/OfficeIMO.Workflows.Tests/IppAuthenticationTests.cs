@@ -83,6 +83,23 @@ public sealed class IppAuthenticationTests {
     }
 
     [Fact]
+    public void JudgesEachRefusalByTheAnswerItsRequestSent() {
+        var authenticator = new IppAuthenticator(Mufasa, localScheduler: false);
+        var uri = new Uri("http://printer.test/ipp/print");
+        string[] challenge = ["Digest realm=\"printer\", nonce=\"abc\""];
+        // Two requests leave before any challenge was answered and both receive a 401.
+        Assert.Null(authenticator.Authorization(uri, out IppChallenge? first));
+        Assert.Null(authenticator.Authorization(uri, out IppChallenge? second));
+        Assert.True(authenticator.Accept(challenge, uri, first, out _));
+        Assert.True(authenticator.Accept(challenge, uri, second, out _));
+
+        // A request that sent the Digest answer and is challenged again was refused.
+        Assert.NotNull(authenticator.Authorization(uri, out IppChallenge? answered));
+        Assert.False(authenticator.Accept(challenge, uri, answered, out string refusal));
+        Assert.Contains("did not accept the supplied credentials", refusal);
+    }
+
+    [Fact]
     public async Task AsksForCredentialsWhenNoneWereSupplied() {
         using var client = new IppPrintClient(new Uri("ipp://printer.test/ipp/print"),
             new ChallengingHandler(new List<string?>(), _ => false, "Digest realm=\"printer\", nonce=\"abc\""),

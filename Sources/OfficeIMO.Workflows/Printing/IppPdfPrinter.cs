@@ -252,6 +252,9 @@ internal static class IppPdfPrinter {
             foreach (PdfPrintFinishing finishing in options.Finishings)
                 if (!mapped.Finishings.Contains(finishing))
                     throw new NotSupportedException($"The printer does not offer the {finishing} finishing." + Offered(mapped.Finishings.Select(item => item.ToString())));
+            // Copies repeated in the raster stream reach the printer as one set, which it would staple, punch or fold as a single stack.
+            if (plan.SoftwareCopies > 1)
+                throw new NotSupportedException($"The printer cannot make {options.Copies} finished copies of this document itself. Send one copy per job to finish each copy separately.");
             job.Finishings = options.Finishings.Select(finishing => (int)finishing).ToArray();
         }
         if (options.Quality != PdfPrintQuality.PrinterDefault) {
@@ -280,14 +283,14 @@ internal static class IppPdfPrinter {
                 throw new ArgumentException($"The printer does not offer the media type '{options.MediaTypeId}'." + Offered(printer.MediaTypes), nameof(options));
             if (options.Borderless && mapped.SupportsBorderless != true) throw new NotSupportedException("The printer does not report borderless (zero-margin) printing.");
             if (!uniform) throw new NotSupportedException("A paper source, media type or borderless printing can be selected only for jobs that use one paper size.");
-            job.MediaCol = MediaCol(first, matches[0]) with { Source = options.PaperSourceId, Type = options.MediaTypeId };
+            job.MediaCol = MediaCol(first, matches[0], mapped.CustomMediaRanges) with { Source = options.PaperSourceId, Type = options.MediaTypeId };
             if (options.Borderless) job.MediaCol = job.MediaCol with { LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0 };
             plan.MediaType = options.MediaTypeId;
         } else if (uniform) {
             // A size the printer does not list can be requested by dimensions only from printers that describe media as collections.
             bool acceptsMediaCol = printer.MediaSizes.Count > 0 || printer.MediaColDefault is not null || printer.MediaSources.Count > 0;
             if (plan.MediaNames[0] is { } keyword) job.Media = keyword;
-            else if (acceptsMediaCol) job.MediaCol = MediaCol(first, null);
+            else if (acceptsMediaCol) job.MediaCol = MediaCol(first, null, mapped.CustomMediaRanges);
             else plan.Ignored.Add("media");
         }
 
@@ -370,10 +373,13 @@ internal static class IppPdfPrinter {
         paper.Width.ToPoints() / 72D * 25.4D, paper.Height.ToPoints() / 72D * 25.4D);
 
     /// <summary>A media-col for the paper, using the printer's own dimensions for a matched size so they compare equal to its media database.</summary>
-    private static IppMedia MediaCol(PdfPageSize paper, PdfPrinterMedia? match) {
+    private static IppMedia MediaCol(PdfPageSize paper, PdfPrinterMedia? match, IReadOnlyList<PdfPrinterCustomMediaRange> ranges) {
         if (match?.Size is { } size) paper = size;
         string? sizeName = match?.Id;
         double shortSide = Math.Min(paper.Width.ToPoints(), paper.Height.ToPoints()), longSide = Math.Max(paper.Width.ToPoints(), paper.Height.ToPoints());
+        // Sizes are described short side across the feed, unless only the other orientation fits a range, such as a short cut from a wide roll.
+        if (match is null && ranges.Count > 0 && !ranges.Any(range => range.Fits(shortSide, longSide)) && ranges.Any(range => range.Fits(longSide, shortSide)))
+            return new IppMedia(Hundredths(longSide), Hundredths(shortSide));
         return new IppMedia(Hundredths(shortSide), Hundredths(longSide)) { SizeName = sizeName };
     }
 

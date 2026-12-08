@@ -81,17 +81,19 @@ public sealed record PdfPrinterMediaType(string Id, string Name) {
 }
 
 /// <summary>A range of paper sizes the printer accepts besides its listed sizes, such as custom cut sheets or roll media.</summary>
-/// <param name="Minimum">Smallest width (short side) and length (long side).</param>
+/// <param name="Minimum">Smallest width and length, on the axes the printer reports: width across the feed, length along it.</param>
 /// <param name="Maximum">Largest width and length. Roll media report the longest sheet they cut.</param>
 /// <param name="IsRoll">True for roll media, which the printer cuts to each sheet's length.</param>
 public sealed record PdfPrinterCustomMediaRange(PdfPageSize Minimum, PdfPageSize Maximum, bool IsRoll) {
     /// <summary>Whether a sheet of this size, in either orientation, fits the range.</summary>
-    public bool Contains(PdfPageSize paper) {
-        double shortSide = Math.Min(paper.Width.ToPoints(), paper.Height.ToPoints()), longSide = Math.Max(paper.Width.ToPoints(), paper.Height.ToPoints());
+    public bool Contains(PdfPageSize paper) => Fits(paper.Width.ToPoints(), paper.Height.ToPoints()) || Fits(paper.Height.ToPoints(), paper.Width.ToPoints());
+
+    /// <summary>Whether a sheet fits with <paramref name="width"/> across the feed and <paramref name="length"/> along it, in points.</summary>
+    internal bool Fits(double width, double length) {
         // Half a point absorbs the rounding of sizes given in hundredths of a millimetre or tenths of an inch.
         const double Tolerance = 0.5;
-        return shortSide >= Minimum.Width.ToPoints() - Tolerance && shortSide <= Maximum.Width.ToPoints() + Tolerance
-            && longSide >= Minimum.Height.ToPoints() - Tolerance && longSide <= Maximum.Height.ToPoints() + Tolerance;
+        return width >= Minimum.Width.ToPoints() - Tolerance && width <= Maximum.Width.ToPoints() + Tolerance
+            && length >= Minimum.Height.ToPoints() - Tolerance && length <= Maximum.Height.ToPoints() + Tolerance;
     }
 }
 

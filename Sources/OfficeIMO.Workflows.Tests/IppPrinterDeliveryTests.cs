@@ -128,6 +128,28 @@ public sealed class IppPrinterDeliveryTests {
         // A 4 x 40 inch banner fits the roll; a 10 inch wide sheet does not.
         Assert.Empty(Plan(Sheets(OfficeLength.Points(288), OfficeLength.Points(2880), 1), PdfPrintContentKind.Vector, options, roll).Ignored);
         Assert.Throws<NotSupportedException>(() => Plan(Sheets(OfficeLength.Points(720), OfficeLength.Points(720), 1), PdfPrintContentKind.Vector, options, roll));
+
+        // A fixed 8.5 inch roll cuts a 4 inch sheet only with 8.5 inches across the feed, so that orientation is requested.
+        var fixedWidth = new IppPrinterCapabilities {
+            DocumentFormats = ["application/pdf"], Media = ["iso_a4_210x297mm"], MediaSizes = roll.MediaSizes,
+            MediaRanges = [new IppMediaRange(21590, 21590, 7620, 2540000, IsRoll: true)]
+        };
+        IppDeliveryPlan cut = Plan(Sheets(OfficeLength.Points(612), OfficeLength.Points(288), 1), PdfPrintContentKind.Vector, options, fixedWidth);
+        Assert.Equal(new IppMedia(21590, 10160), cut.JobOptions.MediaCol);
+    }
+
+    [Fact]
+    public void FinishingsAreRefusedWhenCopiesAreRepeatedInTheDocument() {
+        var stapler = new IppPrinterCapabilities {
+            DocumentFormats = PdfAndRaster.DocumentFormats, Media = PdfAndRaster.Media, MediaSizes = PdfAndRaster.MediaSizes, MaxCopies = 99,
+            PwgRasterResolutions = PdfAndRaster.PwgRasterResolutions, PwgRasterTypes = PdfAndRaster.PwgRasterTypes, Finishings = [(int)PdfPrintFinishing.Staple]
+        };
+        var options = new PdfPrintDeliveryOptions { PrinterName = "p", Finishings = { PdfPrintFinishing.Staple } };
+        Assert.Equal([(int)PdfPrintFinishing.Staple], Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3), PdfPrintContentKind.Raster, options, stapler).JobOptions.Finishings);
+
+        // Two copies of a three-sheet raster job travel as one six-sheet set, which the printer would staple together.
+        options.Copies = 2;
+        Assert.Throws<NotSupportedException>(() => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3), PdfPrintContentKind.Raster, options, stapler));
     }
 
     [Fact]

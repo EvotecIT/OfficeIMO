@@ -82,22 +82,26 @@ internal sealed class IppAuthenticator {
     /// <summary>Paths tried for the CUPS local certificate; tests replace them.</summary>
     internal IReadOnlyList<string> CertificatePaths { get; set; } = LocalCertificatePaths;
 
-    /// <summary>The Authorization header for the next request, or null before any challenge was answered.</summary>
-    internal string? Authorization(Uri requestUri) {
-        lock (_gate) return _answered is null ? null : Answer(_answered, requestUri);
+    /// <summary>The Authorization header for the next request, or null before any challenge was answered, with the challenge it answers.</summary>
+    internal string? Authorization(Uri requestUri, out IppChallenge? answered) {
+        lock (_gate) {
+            answered = _answered;
+            return answered is null ? null : Answer(answered, requestUri);
+        }
     }
 
     /// <summary>
     /// Chooses a challenge to answer from 401 response headers. Returns false with the reason when none can be answered, or when the
-    /// same challenge was already answered and refused, so a wrong password is reported instead of retried.
+    /// same challenge was already answered and refused, so a wrong password is reported instead of retried. <paramref name="attempted"/> is
+    /// the challenge the refused request answered, from <see cref="Authorization"/>, so concurrent requests judge only their own answer.
     /// </summary>
-    internal bool Accept(IEnumerable<string> headers, Uri requestUri, out string refusal) {
+    internal bool Accept(IEnumerable<string> headers, Uri requestUri, IppChallenge? attempted, out string refusal) {
         IReadOnlyList<IppChallenge> challenges = IppChallenge.Parse(headers);
         bool secure = requestUri.Scheme == Uri.UriSchemeHttps;
         bool privateChannel = secure || _localScheduler;
         lock (_gate) {
             // A challenge that arrives although the request carried an answer means that answer was refused, unless a Digest nonce went stale.
-            IppChallenge? previous = _answered;
+            IppChallenge? previous = attempted;
             foreach (IppChallenge challenge in Rank(challenges)) {
                 if (!CanAnswer(challenge, requestUri, privateChannel, out NetworkCredential? credential)) continue;
                 bool stale = challenge.Is("Digest") && string.Equals(challenge["stale"], "true", StringComparison.OrdinalIgnoreCase);
@@ -108,7 +112,8 @@ internal sealed class IppAuthenticator {
                 refusal = string.Empty;
                 return true;
             }
-            _answered = null;
+            // Another request may have answered a newer challenge meanwhile; keep that answer.
+            if (ReferenceEquals(_answered, attempted)) _answered = null;
             refusal = Refusal(challenges, previous, privateChannel);
             return false;
         }
