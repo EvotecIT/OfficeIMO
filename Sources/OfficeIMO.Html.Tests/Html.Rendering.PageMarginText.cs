@@ -14,7 +14,7 @@ public sealed partial class HtmlRenderingTests {
             + "@bottom-left { content:'" + footer + "'; font:8pt/1.2 Calibri, Carlito, 'Segoe UI', sans-serif; } "
             + "@bottom-center {content:'Internal';font:8pt sans-serif} "
             + "@bottom-right {content:'Page 1';font:8pt sans-serif} } body,p {margin:0}</style><p>Body</p>";
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
         HtmlRenderPage rendered = Assert.Single(result.RenderResult.Document.Pages);
         HtmlRenderText margin = PageMarginTypographyText(rendered, "bottom-left");

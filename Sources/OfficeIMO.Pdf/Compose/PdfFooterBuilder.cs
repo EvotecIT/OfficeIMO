@@ -23,10 +23,8 @@ public sealed partial class PdfFooterBuilder {
     public PdfFooterBuilder FontSize(global::OfficeIMO.OfficeLength size) { Guard.Positive(size.ToPoints(), nameof(size)); Running.FontSize = size; return this; }
     /// <summary>Sets <see cref="PdfHeaderFooter.Offset"/>, the baseline distance below the bottom margin.</summary>
     public PdfFooterBuilder Offset(global::OfficeIMO.OfficeLength offset) { Guard.NonNegative(offset.ToPoints(), nameof(offset)); Running.Offset = offset; return this; }
-    /// <summary>Renders the current page number in the footer.</summary>
-    public PdfFooterBuilder PageNumber() => Text("{page}");
-    /// <summary>Renders the current page number and total pages in the footer.</summary>
-    public PdfFooterBuilder PageNumberWithTotal() => Text("{page}/{pages}");
+    /// <summary>Renders the current page number in the footer, followed by the total page count when <paramref name="includeTotal"/> is true.</summary>
+    public PdfFooterBuilder PageNumber(bool includeTotal = false) => Text(includeTotal ? "{page}/{pages}" : "{page}");
     /// <summary>Renders left, center, and right footer zones on one line. Supports {page} and {pages}.</summary>
     public PdfFooterBuilder Zones(string? left, string? center, string? right) { Running.SetZones(left, center, right); return this; }
     /// <summary>Renders independently styled left, center, and right footer zones on one line.</summary>

@@ -65,7 +65,7 @@ public sealed class HtmlEmptyInlineBlockBaselineTests {
         string html = Source("<div><span id='target' style='display:" + display
             + ";width:40px;height:240px;background:lime'></span></div>" + Following
             + "<div><a href='#target'>Jump</a></div>");
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options: Options()));
 
         Assert.Single(result.RenderResult.Document.Pages.SelectMany(page => Enumerate(page.Scene))

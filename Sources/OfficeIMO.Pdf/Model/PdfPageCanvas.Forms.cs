@@ -80,19 +80,20 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds an interactive check box at fixed top-left page coordinates.</summary>
-    public PdfPageCanvas CheckBox(string name, bool isChecked, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string checkedValueName = "Yes", PdfFormFieldStyle? style = null) {
+    /// <param name="name">The fully qualified field name.</param>
+    /// <param name="isChecked">Whether the box starts checked.</param>
+    /// <param name="x">The left edge measured from the page's left side.</param>
+    /// <param name="y">The top edge measured from the page's top side.</param>
+    /// <param name="width">The widget width.</param>
+    /// <param name="height">The widget height.</param>
+    /// <param name="checkedValueName">The PDF appearance-state name used when the box is checked.</param>
+    /// <param name="style">Optional widget appearance.</param>
+    /// <param name="exportValue">The value exported for the checked box; null exports <paramref name="checkedValueName"/>.</param>
+    public PdfPageCanvas CheckBox(string name, bool isChecked, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string checkedValueName = "Yes", PdfFormFieldStyle? style = null, string? exportValue = null) {
         ValidateFormFieldBox(name, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints());
         ValidateCheckBoxAppearanceStateName(checkedValueName, nameof(checkedValueName));
-        _items.Add(PdfCanvasFormFieldItem.CheckBox(name, isChecked, checkedValueName, checkedValueName, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), style));
-        return this;
-    }
-
-    /// <summary>Adds an interactive check box with separate PDF appearance-state and exported values.</summary>
-    public PdfPageCanvas CheckBoxWithExportValue(string name, bool isChecked, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string checkedValueName, string exportValue, PdfFormFieldStyle? style = null) {
-        ValidateFormFieldBox(name, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints());
-        ValidateCheckBoxAppearanceStateName(checkedValueName, nameof(checkedValueName));
-        Guard.NotNullOrWhiteSpace(exportValue, nameof(exportValue));
-        _items.Add(PdfCanvasFormFieldItem.CheckBox(name, isChecked, checkedValueName, exportValue, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), style));
+        if (exportValue is not null) Guard.NotNullOrWhiteSpace(exportValue, nameof(exportValue));
+        _items.Add(PdfCanvasFormFieldItem.CheckBox(name, isChecked, checkedValueName, exportValue ?? checkedValueName, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), style));
         return this;
     }
 

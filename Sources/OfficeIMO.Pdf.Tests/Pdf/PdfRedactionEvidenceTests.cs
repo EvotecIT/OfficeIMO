@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfRedactionEvidenceTests {
     [Fact]
-    public void ApplyWithEvidenceReturnsVerifiedNoOpForSearchWithoutMatches() {
+    public void ApplyReturnsVerifiedNoOpForSearchWithoutMatches() {
         byte[] source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Retained ordinary content"))
             .ToBytes();
@@ -14,7 +14,7 @@ public sealed class PdfRedactionEvidenceTests {
         PdfRedactionPlan plan = document.Redactions.Search(
             new PdfRedactionSearchOptions().AddLiteral("ABSENT-MARKER"));
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
 
         Assert.Empty(plan.Areas);
         Assert.Empty(plan.Matches);
@@ -25,7 +25,7 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceReturnsSourceBoundActualVersusPlannedProof() {
+    public void ApplyReturnsSourceBoundActualVersusPlannedProof() {
         byte[] source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Remove evidence marker"))
             .Paragraph(paragraph => paragraph.AddText("Retain ordinary content"))
@@ -39,7 +39,7 @@ public sealed class PdfRedactionEvidenceTests {
         }.RequireRemovedText("Remove evidence marker")
             .RequireRetainedText("Retain ordinary content");
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: verification);
         string outputText = result.ToDocument().Read().Text;
@@ -60,7 +60,7 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceHandlesUnknownOperatorsAndAnUnbalancedTopLevelTransform() {
+    public void ApplyHandlesUnknownOperatorsAndAnUnbalancedTopLevelTransform() {
         const string content = "2 0 0 2 10 10 cm\n99 /Noise madeUpOperator\nBT /F1 12 Tf 10 10 Td (HOSTILE-MARKER) Tj ET\nBT /F1 12 Tf 10 40 Td (RETAIN-MARKER) Tj ET";
         byte[] source = BuildPdf(
             pageResources: "<< /Font << /F1 5 0 R >> >>",
@@ -72,7 +72,7 @@ public sealed class PdfRedactionEvidenceTests {
             .RequireRemovedText("HOSTILE-MARKER")
             .RequireRetainedText("RETAIN-MARKER");
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan, verificationOptions: verification);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan, verificationOptions: verification);
 
         Assert.True(result.IsVerified, result.Evidence.Summary);
         Assert.Contains("RETAIN-MARKER", result.ToDocument().Read().Text, StringComparison.Ordinal);
@@ -80,7 +80,7 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceMarksItemsInconclusiveWhenConfiguredProofFails() {
+    public void ApplyMarksItemsInconclusiveWhenConfiguredProofFails() {
         byte[] source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Remove this marker"))
             .ToBytes();
@@ -91,7 +91,7 @@ public sealed class PdfRedactionEvidenceTests {
             .RequireRemovedText("Remove this marker")
             .RequireRetainedText("Required retained marker is absent");
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: verification);
 
@@ -102,13 +102,13 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceReportsReviewedAnnotationRemoval() {
+    public void ApplyReportsReviewedAnnotationRemoval() {
         byte[] source = BuildAnnotationPdf();
         PdfDocument document = PdfDocument.Load(source);
         var area = new PdfRedactionArea(1, 20, 20, 40, 40, "reviewed annotation");
         PdfRedactionPlan plan = document.Redactions.Plan([area]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
 
         PdfRedactionEvidenceItem item = Assert.Single(result.Evidence.Items);
         Assert.True(result.IsVerified, result.Evidence.Summary);
@@ -118,14 +118,14 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceDoesNotVerifyWidgetWhileItsParentFieldValueRemains() {
+    public void ApplyDoesNotVerifyWidgetWhileItsParentFieldValueRemains() {
         byte[] source = BuildParentOwnedWidgetValuePdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
             new PdfRedactionArea(1, 40, 20, 140, 30, "reviewed widget")
         ]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
 
         PdfRedactionEvidenceItem item = Assert.Single(
             result.Evidence.Items,
@@ -139,14 +139,14 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceDoesNotDeleteTerminalFieldWidgetOrVerifyItsRetainedValue() {
+    public void ApplyDoesNotDeleteTerminalFieldWidgetOrVerifyItsRetainedValue() {
         byte[] source = BuildTerminalFieldWidgetValuePdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
             new PdfRedactionArea(1, 40, 20, 140, 30, "reviewed terminal widget")
         ]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
 
         PdfRedactionEvidenceItem item = Assert.Single(
             result.Evidence.Items,
@@ -159,13 +159,13 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceVerifiesWidgetWhenTheReviewedFieldOwnerIsRemoved() {
+    public void ApplyVerifiesWidgetWhenTheReviewedFieldOwnerIsRemoved() {
         byte[] source = BuildParentOwnedWidgetValuePdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Search(
             new PdfRedactionSearchOptions().AddFormField("SensitiveField"));
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
 
         Assert.True(result.IsVerified, result.Evidence.Summary);
         Assert.All(result.Evidence.Items, item => Assert.Equal(PdfRedactionEvidenceStatus.VerifiedAbsent, item.Status));
@@ -187,7 +187,7 @@ public sealed class PdfRedactionEvidenceTests {
             new PdfRedactionArea(1, 40, 95, 5, 10, "outside narrow glyph run")
         ]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
 
         Assert.DoesNotContain(plan.Matches, match => match.Kind == PdfRedactionMatchKind.TextBlock);
         Assert.Contains(retained, result.ToDocument().Read().Text, StringComparison.Ordinal);
@@ -208,14 +208,14 @@ public sealed class PdfRedactionEvidenceTests {
             new PdfRedactionArea(1, 40, 95, 5, 10, "outside narrow nested glyph run")
         ]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
 
         Assert.DoesNotContain(plan.Matches, match => match.Kind == PdfRedactionMatchKind.TextBlock);
         Assert.Contains(retained, result.ToDocument().Read().Text, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ApplyWithEvidenceExpandsSourceTightLimitsForGeneratedOutput() {
+    public void ApplyExpandsSourceTightLimitsForGeneratedOutput() {
         byte[] source = PdfDocument.Create(pdf => pdf.Content(content => content
                 .Paragraph(paragraph => paragraph.AddText("Retained source content"))),
                 new PdfCreateOptions { CompressContentStreams = false })
@@ -249,7 +249,7 @@ public sealed class PdfRedactionEvidenceTests {
             .ToArray();
         PdfDocument document = PdfDocument.Load(source, readOptions);
         PdfRedactionPlan plan = document.Redactions.Plan(areas);
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true,
@@ -262,7 +262,7 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
-    public void ApplyWithEvidenceAccountsForClonedSharedContentInOutputDecodeBudget() {
+    public void ApplyAccountsForClonedSharedContentInOutputDecodeBudget() {
         const string sharedContent = "BT /F1 12 Tf 20 100 Td (SHARED-SECRET) Tj ET";
         string pdf = string.Join("\n", new[] {
             "%PDF-1.7",
@@ -299,7 +299,7 @@ public sealed class PdfRedactionEvidenceTests {
             new PdfRedactionArea(1, 15, 85, 180, 35, "first-page secret")
         ]);
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(
+        PdfRedactionApplyResult result = document.Redactions.Apply(
             plan,
             verificationOptions: new PdfRedactionVerificationOptions {
                 RequireCompleteStreamInspection = true,

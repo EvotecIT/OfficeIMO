@@ -15,7 +15,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions { PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(3), global::OfficeIMO.OfficeLength.Inches(3)), HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0), AllowSystemFontFallback = false };
         options.Fonts.Add("ScopedMath", font);
-        var result = HtmlConversionDocument.Parse(markup).RenderToPdfResult(
+        var result = HtmlConversionDocument.Parse(markup).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         var formula = Assert.Single(result.RenderResult.Document.Pages.SelectMany(p => p.Visuals).OfType<HtmlRenderDrawing>());
         Assert.Equal(2, formula.Drawing.Elements.OfType<OfficeDrawingShape>().Count(s => s.Shape.Kind == OfficeShapeKind.Path));

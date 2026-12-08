@@ -251,7 +251,7 @@ public class PdfEncryptedMutationTests {
         var options = new PdfLoadOptions { Password = "owner", Limits = new PdfReadLimits { MaxRawStreamBytes = LargestStoredStream(source) } };
         PdfDocument document = PdfDocument.Load(source, options);
         PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("ORIGINAL"));
-        PdfRedactionApplyResult output = document.Redactions.ApplyWithEvidence(plan,
+        PdfRedactionApplyResult output = document.Redactions.Apply(plan,
             verificationOptions: new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true }.RequireRemovedText("ORIGINAL"));
         Assert.True(output.IsVerified, output.Evidence.Summary);
         AssertProtected(source, output.ToDocument().ToBytes());

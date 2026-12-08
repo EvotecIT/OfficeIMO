@@ -58,8 +58,7 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             if (Size.HasValue) options.FontSize = Size.Value;
             if (Color.HasValue) options.Color = Color.Value;
             if (Page != null) options.PageNumbers = Page.Resolve(document.GetPageLayouts(read, _stop.Token).Count).ToArray();
-            return Behind.IsPresent ? document.Stamp.TextWatermark(Text!, options, read, _stop.Token)
-                : document.Stamp.Text(Text!, options, read, _stop.Token);
+            return document.Stamp.Text(Text!, options, read, _stop.Token);
         }
         if (mode == "Image") {
             var options = new PdfImageStampOptions { X = X, Y = Y, Width = Width, Height = Height,
@@ -67,8 +66,7 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             if (Page != null) options.PageNumbers = Page.Resolve(document.GetPageLayouts(read, _stop.Token).Count).ToArray();
             string image = ResolveOne(ImagePath!);
             using var stream = File.OpenRead(image);
-            return Behind.IsPresent ? document.Stamp.ImageWatermark(stream, options, read, _stop.Token)
-                : document.Stamp.Image(stream, options, read, _stop.Token);
+            return document.Stamp.Image(stream, options, read, _stop.Token);
         }
         if (mode == "Content") {
             PdfCreateOptions? rendering = null;

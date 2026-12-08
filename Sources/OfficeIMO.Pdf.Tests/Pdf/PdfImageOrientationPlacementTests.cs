@@ -157,7 +157,7 @@ public sealed partial class PdfImageOrientationPlacementTests {
         byte[] pdf = PdfDocument.Create(builder => builder.Page(page => {
             if (path == "header") page.Header(header => header.Image(source, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40)));
             if (path == "footer") page.Footer(footer => footer.Image(source, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40)));
-            if (path == "page-watermark") page.ImageWatermark(source, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40), opacity: 1, rotationAngle: 0);
+            if (path == "page-watermark") page.Watermark(PdfTestWatermarks.Image(source, 60, 40, opacity: 1));
             page.Content(content => {
                 switch (path) {
                     case "flow": content.Image(source, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40)); break;

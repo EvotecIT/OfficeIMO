@@ -79,7 +79,7 @@ public sealed partial class HtmlRenderingTests {
             var document = HtmlConversionDocument.Parse(html);
             var request = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, encoder, pdfOptions);
             rendered = encoder == HtmlRenderEncoder.Pdf
-                ? (await document.RenderToPdfResultAsync(request)).RenderResult.Document
+                ? (await document.ToPdfAsync(request)).RenderResult.Document
                 : (await HtmlRenderEngine.ExecuteAsync(document, request)).Document;
         }
 

@@ -203,9 +203,10 @@ PdfDocument.Create(pdf => pdf.Content(content => content
                 Orientation = OfficePageOrientation.Portrait,
                 Margins = { Left = OfficeIMO.OfficeLength.Centimeters(1.5), Top = OfficeIMO.OfficeLength.Centimeters(1.5), Right = OfficeIMO.OfficeLength.Centimeters(1.5), Bottom = OfficeIMO.OfficeLength.Centimeters(1.5) }
             },
-            TextWatermark = new PdfTextWatermark("DRAFT") {
+            Watermark = new PdfWatermarkOptions {
+                Text = "DRAFT",
                 Opacity = 0.12,
-                RotationAngle = -35
+                RotationDegrees = -35
             }
         })
     .Meta(title: "Draft report", author: "OfficeIMO")
@@ -1303,7 +1304,7 @@ PdfDocument second = PdfDocument.Load("second.pdf", new PdfLoadOptions {
     PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
 });
 
-PdfMergeResult result = first.AppendResult(new[] { second }, new PdfMergeOptions());
+PdfMergeResult result = first.Append(new[] { second }, new PdfMergeOptions());
 using PdfDocument merged = result.RequireValue();
 
 File.WriteAllBytes("merged.pdf", merged.ToBytes());
@@ -1470,13 +1471,14 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Load("contract.pdf")
     .Stamp.Text("Reviewed", new PdfTextStampOptions {
-        X = 72,
-        Y = 720,
-        FontSize = 18,
+        X = OfficeLength.Points(72),
+        Y = OfficeLength.Points(720),
+        FontSize = OfficeLength.Points(18),
         Color = OfficeColor.FromRgb(180, 30, 30)
     })
-    .Stamp.TextWatermark("CONFIDENTIAL", new PdfTextStampOptions {
-        FontSize = 54,
+    .Stamp.Watermark(new PdfWatermarkOptions {
+        Text = "CONFIDENTIAL",
+        FontSize = OfficeLength.Points(54),
         Color = OfficeColor.Gray,
         RotationDegrees = -35
     })
@@ -2016,7 +2018,7 @@ var verification = new PdfRedactionVerificationOptions {
     CheckManagedRendering = true
 }.RequireRemovedText("Account: 123-45-6789");
 
-PdfRedactionApplyResult redacted = source.Redactions.ApplyWithEvidence(
+PdfRedactionApplyResult redacted = source.Redactions.Apply(
     plan,
     verificationOptions: verification);
 
@@ -2048,7 +2050,7 @@ var search = new PdfRedactionSearchOptions {
 }.AddLiteral("Account: 123-45-6789");
 PdfRedactionPlan precise = source.Redactions.Search(search);
 // Present precise.Areas and any blocking precise.Findings before applying it.
-PdfRedactionApplyResult result = source.Redactions.ApplyWithEvidence(precise);
+PdfRedactionApplyResult result = source.Redactions.Apply(precise);
 result.ThrowIfUnverified();
 ```
 
@@ -2104,7 +2106,7 @@ Standard `/Redact` annotations honor every valid `/QuadPoints` quadrilateral ins
 
 Text redaction rewrites native text-show operations at glyph granularity. Encoded glyphs outside the reviewed areas retain their original font resource and position; removed glyph advances become `TJ` displacements so adjacent text does not reflow. When a glyph mapping cannot be proven safe, the complete PDF text object is removed instead.
 
-When `verificationOptions` is omitted, `ApplyWithEvidence` requires complete stream inspection and managed-rendering checks by default. Supply explicit options, as above, when the workflow also needs removed/retained markers or an external validator.
+When `verificationOptions` is omitted, `Redactions.Apply(plan)` requires complete stream inspection and managed-rendering checks by default. Supply explicit options, as above, when the workflow also needs removed/retained markers or an external validator.
 
 Permanent redaction invalidates existing signatures. `document.Security.CreateUnsignedDerivative()` performs an explicit full rewrite, removes signature fields, widgets, permissions, and validation-store references, and returns the unsigned bytes plus the number of detected signatures removed. It requires owner authorization for encrypted input and never overwrites the signed source. A host can then apply and verify redaction before starting a new `SignExternal` workflow for the derivative.
 

@@ -17,7 +17,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div id='short' style='height:25px;margin-bottom:-45px;background:#00aa00'>"
             + "<p>FIXED-X01</p><p>FIXED-X02</p><p><a href='" + link + "'>FIXED-X03</a></p></div>"
             + "<p>FIXED-AFTER</p>");
-        HtmlPdfRenderRequestResult output = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult output = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, FixedHeightOverflowOptions()));
         HtmlRenderDocument rendered = output.RenderResult.Document;
 

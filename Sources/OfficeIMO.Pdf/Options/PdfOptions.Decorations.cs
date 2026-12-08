@@ -9,30 +9,45 @@ public sealed partial class PdfCreateOptions {
             ? PdfTheme.Resolve(EffectiveTheme.Palette.Background, EffectiveTheme) : (OfficeColor?)null;
         set { _backgroundColor = value; _hasExplicitBackgroundColor = true; }
     }
-    /// <summary>Optional reusable text watermark rendered behind all page content.</summary>
-    public PdfTextWatermark? TextWatermark {
-        get => _textWatermark?.Clone();
-        set => _textWatermark = value?.Clone();
+    /// <summary>
+    /// Optional text or image watermark drawn centered behind the content of every page.
+    /// First-page and even-page watermarks replace it on those pages when page variants are enabled.
+    /// </summary>
+    public PdfWatermarkOptions? Watermark {
+        get => _watermark?.Clone();
+        set {
+            SetWatermark(value, nameof(Watermark), out _watermark, out _textWatermark, out _imageWatermark);
+        }
+    }
+    /// <summary>Optional first-page watermark drawn behind page content when first-page variants are enabled.</summary>
+    public PdfWatermarkOptions? FirstPageWatermark {
+        get => _firstPageWatermark?.Clone();
+        set {
+            SetWatermark(value, nameof(FirstPageWatermark), out _firstPageWatermark, out _firstPageTextWatermark, out _firstPageImageWatermark);
+            _suppressFirstPageTextWatermark = false;
+            _suppressFirstPageImageWatermark = false;
+        }
+    }
+    /// <summary>Optional even-page watermark drawn behind page content when odd/even variants are enabled.</summary>
+    public PdfWatermarkOptions? EvenPageWatermark {
+        get => _evenPageWatermark?.Clone();
+        set {
+            SetWatermark(value, nameof(EvenPageWatermark), out _evenPageWatermark, out _evenPageTextWatermark, out _evenPageImageWatermark);
+            _suppressEvenPageTextWatermark = false;
+            _suppressEvenPageImageWatermark = false;
+        }
+    }
+    private static void SetWatermark(PdfWatermarkOptions? value, string name, out PdfWatermarkOptions? options,
+        out PdfTextWatermark? text, out PdfImageWatermark? image) {
+        PdfWatermarkOptions? snapshot = value?.Clone();
+        snapshot?.ValidateForComposition(name);
+        options = snapshot;
+        text = snapshot?.ToTextWatermark();
+        image = snapshot?.ToImageWatermark();
     }
     internal PdfTextWatermark? TextWatermarkSnapshot => _textWatermark?.Clone();
     internal PdfTextWatermark? FirstPageTextWatermarkSnapshot => _firstPageTextWatermark?.Clone();
     internal PdfTextWatermark? EvenPageTextWatermarkSnapshot => _evenPageTextWatermark?.Clone();
-    /// <summary>Optional first-page text watermark rendered behind page content when first-page variants are enabled.</summary>
-    public PdfTextWatermark? FirstPageTextWatermark {
-        get => _firstPageTextWatermark?.Clone();
-        set {
-            _firstPageTextWatermark = value?.Clone();
-            _suppressFirstPageTextWatermark = false;
-        }
-    }
-    /// <summary>Optional even-page text watermark rendered behind page content when odd/even variants are enabled.</summary>
-    public PdfTextWatermark? EvenPageTextWatermark {
-        get => _evenPageTextWatermark?.Clone();
-        set {
-            _evenPageTextWatermark = value?.Clone();
-            _suppressEvenPageTextWatermark = false;
-        }
-    }
     internal PdfTextWatermark? GetTextWatermarkForPage(int pageNumber, int? visiblePageNumber = null) {
         if (pageNumber == 1 && (_firstPageTextWatermark != null || _suppressFirstPageTextWatermark)) {
             return _suppressFirstPageTextWatermark
@@ -65,28 +80,7 @@ public sealed partial class PdfCreateOptions {
 
         return _textWatermark?.Clone();
     }
-    /// <summary>Optional reusable image watermark rendered behind all page content.</summary>
-    public PdfImageWatermark? ImageWatermark {
-        get => _imageWatermark?.Clone();
-        set => _imageWatermark = value?.Clone();
-    }
     internal PdfImageWatermark? ImageWatermarkSnapshot => _imageWatermark?.Clone();
-    /// <summary>Optional first-page image watermark rendered behind page content when first-page variants are enabled.</summary>
-    public PdfImageWatermark? FirstPageImageWatermark {
-        get => _firstPageImageWatermark?.Clone();
-        set {
-            _firstPageImageWatermark = value?.Clone();
-            _suppressFirstPageImageWatermark = false;
-        }
-    }
-    /// <summary>Optional even-page image watermark rendered behind page content when odd/even variants are enabled.</summary>
-    public PdfImageWatermark? EvenPageImageWatermark {
-        get => _evenPageImageWatermark?.Clone();
-        set {
-            _evenPageImageWatermark = value?.Clone();
-            _suppressEvenPageImageWatermark = false;
-        }
-    }
     internal PdfImageWatermark? GetImageWatermarkForPage(int pageNumber, int? visiblePageNumber = null) {
         if (pageNumber == 1 && (_firstPageImageWatermark != null || _suppressFirstPageImageWatermark)) {
             return _suppressFirstPageImageWatermark
@@ -119,23 +113,19 @@ public sealed partial class PdfCreateOptions {
 
         return _imageWatermark?.Clone();
     }
-    internal void SuppressFirstPageTextWatermark() {
+    internal void SuppressFirstPageWatermark() {
+        _firstPageWatermark = null;
         _firstPageTextWatermark = null;
-        _suppressFirstPageTextWatermark = true;
-    }
-
-    internal void SuppressEvenPageTextWatermark() {
-        _evenPageTextWatermark = null;
-        _suppressEvenPageTextWatermark = true;
-    }
-
-    internal void SuppressFirstPageImageWatermark() {
         _firstPageImageWatermark = null;
+        _suppressFirstPageTextWatermark = true;
         _suppressFirstPageImageWatermark = true;
     }
 
-    internal void SuppressEvenPageImageWatermark() {
+    internal void SuppressEvenPageWatermark() {
+        _evenPageWatermark = null;
+        _evenPageTextWatermark = null;
         _evenPageImageWatermark = null;
+        _suppressEvenPageTextWatermark = true;
         _suppressEvenPageImageWatermark = true;
     }
     /// <summary>Optional reusable page border rendered as a page decoration.</summary>

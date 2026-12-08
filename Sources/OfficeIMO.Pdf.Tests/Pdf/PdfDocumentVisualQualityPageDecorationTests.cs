@@ -12,7 +12,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void TextWatermark_RendersBehindContentWithOpacityAndRotation() {
         byte[] bytes = PdfDocument.Create()
-            .Watermark("DRAFT", fontSize: 48, color: global::OfficeIMO.OfficeColor.FromRgb(120, 130, 150), opacity: 0.18, rotationAngle: -45)
+            .Watermark(PdfTestWatermarks.Text("DRAFT", fontSize: 48, color: global::OfficeIMO.OfficeColor.FromRgb(120, 130, 150), opacity: 0.18, rotationDegrees: 45))
             .H1("Watermark proof")
             .Paragraph(p => p.AddText("Body content stays readable above the watermark."))
             .ToBytes();
@@ -31,13 +31,13 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void TextWatermark_CanBeScopedAndClearedPerComposedPage() {
         byte[] bytes = PdfDocument.Create()
-            .Watermark("GLOBAL", fontSize: 30, opacity: 0.16)
+            .Watermark(PdfTestWatermarks.Text("GLOBAL", fontSize: 30, opacity: 0.16))
             .Page(page => {
-                page.Watermark("SECTION", fontSize: global::OfficeIMO.OfficeLength.Points(30), opacity: 0.16);
+                page.Watermark(PdfTestWatermarks.Text("SECTION", fontSize: 30, opacity: 0.16));
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Section page"))));
             })
             .Page(page => {
-                page.Watermark((PdfTextWatermark?)null);
+                page.Watermark(null);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Clean page"))));
             })
             .ToBytes();
@@ -49,29 +49,28 @@ public partial class PdfDocumentVisualQualityTests {
     }
 
     [Fact]
-    public void TextWatermark_ValidatesAndClonesOptions() {
-        var options = new PdfCreateOptions {
-            TextWatermark = new PdfTextWatermark("Original") {
-                Opacity = 0.2,
-                RotationAngle = -20,
-                FontSize = global::OfficeIMO.OfficeLength.Points(40)
-            }
-        };
+    public void Watermark_ValidatesAndClonesCreationOptions() {
+        var source = new PdfWatermarkOptions { Text = "Original", Opacity = 0.2, RotationDegrees = 20, FontSize = global::OfficeIMO.OfficeLength.Points(40) };
+        var options = new PdfCreateOptions { Watermark = source };
 
-        PdfTextWatermark snapshot = options.TextWatermark!;
+        source.Text = "Changed by caller";
+        PdfWatermarkOptions snapshot = options.Watermark!;
         snapshot.Text = "Changed";
 
-        Assert.Equal("Original", options.TextWatermark!.Text);
-        Assert.Throws<ArgumentException>(() => new PdfTextWatermark(""));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextWatermark("Bad") { Opacity = 1.5 });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextWatermark("Bad") { RotationAngle = double.NaN });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextWatermark("Bad") { Font = (PdfStandardFont)99 });
+        Assert.Equal("Original", options.Watermark!.Text);
+        Assert.Throws<ArgumentException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = "" } });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Opacity = 1.5 } });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { RotationDegrees = double.NaN } });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Font = (PdfStandardFont)99 } });
+        Assert.Throws<ArgumentException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { TargetPages = OfficePageSelector.Parse("1") } });
+        Assert.Throws<ArgumentException>(() => new PdfCreateOptions { FirstPageWatermark = new PdfWatermarkOptions { X = global::OfficeIMO.OfficeLength.Points(10) } });
+        Assert.Throws<ArgumentException>(() => new PdfCreateOptions { EvenPageWatermark = new PdfWatermarkOptions { Y = global::OfficeIMO.OfficeLength.Points(10) } });
     }
 
     [Fact]
     public void ImageWatermark_RendersBehindContentWithOpacityAndRotation() {
         byte[] bytes = PdfDocument.Create()
-            .ImageWatermark(CreateMinimalRgbPng(), width: 120, height: 60, opacity: 0.2, rotationAngle: 30)
+            .Watermark(PdfTestWatermarks.Image(CreateMinimalRgbPng(), width: 120, height: 60, opacity: 0.2, rotationDegrees: -30))
             .H1("Image watermark proof")
             .Paragraph(p => p.AddText("Body content stays readable above the image watermark."))
             .ToBytes();
@@ -92,12 +91,12 @@ public partial class PdfDocumentVisualQualityTests {
     public void ImageWatermark_CanBeScopedAndClearedPerComposedPage() {
         byte[] image = CreateMinimalRgbPng();
         byte[] bytes = PdfDocument.Create()
-            .ImageWatermark(image, width: 80, height: 80, opacity: 0.18)
+            .Watermark(PdfTestWatermarks.Image(image, width: 80, height: 80, opacity: 0.18))
             .Page(page => {
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Marked page"))));
             })
             .Page(page => {
-                page.ImageWatermark((PdfImageWatermark?)null);
+                page.Watermark(null);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Clean page"))));
             })
             .ToBytes();
@@ -114,15 +113,9 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] image = CreateMinimalRgbPng();
         var options = new PdfCreateOptions {
             PageSetup = { DifferentFirstPage = true, DifferentOddAndEvenPages = true },
-            ImageWatermark = new PdfImageWatermark(image, width: global::OfficeIMO.OfficeLength.Points(20), height: global::OfficeIMO.OfficeLength.Points(20)) {
-                Opacity = 0.18
-            },
-            FirstPageImageWatermark = new PdfImageWatermark(image, width: global::OfficeIMO.OfficeLength.Points(21), height: global::OfficeIMO.OfficeLength.Points(21)) {
-                Opacity = 0.18
-            },
-            EvenPageImageWatermark = new PdfImageWatermark(image, width: global::OfficeIMO.OfficeLength.Points(22), height: global::OfficeIMO.OfficeLength.Points(22)) {
-                Opacity = 0.18
-            }
+            Watermark = PdfTestWatermarks.Image(image, width: 20, height: 20, opacity: 0.18),
+            FirstPageWatermark = PdfTestWatermarks.Image(image, width: 21, height: 21, opacity: 0.18),
+            EvenPageWatermark = PdfTestWatermarks.Image(image, width: 22, height: 22, opacity: 0.18)
         };
 
         byte[] bytes = PdfDocument.Create(options)
@@ -146,10 +139,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void WatermarkVariants_DoNotEnableHeaderFooterVariantsByThemselves() {
         var options = new PdfCreateOptions {
             PageSetup = { Header = { Show = true, Format = "DEFAULT HEADER" } },
-            FirstPageTextWatermark = new PdfTextWatermark("FIRST") {
-                Opacity = 0.18,
-                FontSize = global::OfficeIMO.OfficeLength.Points(30)
-            }
+            FirstPageWatermark = PdfTestWatermarks.Text("FIRST", fontSize: 30, opacity: 0.18)
         };
 
         Assert.False(options.PageSetup.DifferentFirstPage);
@@ -166,18 +156,15 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(2, Regex.Matches(text, "DEFAULT HEADER").Count);
     }
 
-    [Fact]
-    public void WatermarkVariants_FallBackToGlobalWatermarksWhenUnset() {
-        byte[] image = CreateMinimalRgbPng();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WatermarkVariants_FallBackToGlobalWatermarkWhenUnset(bool image) {
         var options = new PdfCreateOptions {
             PageSetup = { DifferentFirstPage = true, DifferentOddAndEvenPages = true },
-            TextWatermark = new PdfTextWatermark("GLOBAL") {
-                Opacity = 0.18,
-                FontSize = global::OfficeIMO.OfficeLength.Points(30)
-            },
-            ImageWatermark = new PdfImageWatermark(image, width: global::OfficeIMO.OfficeLength.Points(20), height: global::OfficeIMO.OfficeLength.Points(20)) {
-                Opacity = 0.18
-            }
+            Watermark = image
+                ? PdfTestWatermarks.Image(CreateMinimalRgbPng(), width: 20, height: 20, opacity: 0.18)
+                : PdfTestWatermarks.Text("GLOBAL", fontSize: 30, opacity: 0.18)
         };
 
         byte[] bytes = PdfDocument.Create(options)
@@ -193,18 +180,18 @@ public partial class PdfDocumentVisualQualityTests {
         string secondPageStream = Assert.Single(GetPageContentStreams(bytes, pageNumber: 2));
         string thirdPageStream = Assert.Single(GetPageContentStreams(bytes, pageNumber: 3));
 
-        Assert.Equal(3, Regex.Matches(text, "GLOBAL").Count);
-        Assert.Contains("/Im", firstPageStream, StringComparison.Ordinal);
-        Assert.Contains("/Im", secondPageStream, StringComparison.Ordinal);
-        Assert.Contains("/Im", thirdPageStream, StringComparison.Ordinal);
+        Assert.Equal(image ? 0 : 3, Regex.Matches(text, "GLOBAL").Count);
+        Assert.All(new[] { firstPageStream, secondPageStream, thirdPageStream }, stream => Assert.Equal(image, stream.Contains("/Im", StringComparison.Ordinal)));
     }
 
-    [Fact]
-    public void WatermarkVariants_CanSuppressInheritedFirstPageWatermarks() {
-        byte[] image = CreateMinimalRgbPng();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WatermarkVariants_CanSuppressInheritedFirstPageWatermark(bool image) {
         byte[] bytes = PdfDocument.Create()
-            .Watermark("GLOBAL", fontSize: 30, opacity: 0.18)
-            .ImageWatermark(image, width: 20, height: 20, opacity: 0.18)
+            .Watermark(image
+                ? PdfTestWatermarks.Image(CreateMinimalRgbPng(), width: 20, height: 20, opacity: 0.18)
+                : PdfTestWatermarks.Text("GLOBAL", fontSize: 30, opacity: 0.18))
             .Page(page => {
                 page.SuppressFirstPageWatermark();
                 page.Content(content => content.Column(column => {
@@ -222,19 +209,16 @@ public partial class PdfDocumentVisualQualityTests {
         string secondPageStream = Assert.Single(GetPageContentStreams(bytes, pageNumber: 2));
 
         Assert.DoesNotContain("GLOBAL", firstPageText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("GLOBAL", secondPageText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(!image, secondPageText.Contains("GLOBAL", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain("/Im", firstPageStream, StringComparison.Ordinal);
-        Assert.Contains("/Im", secondPageStream, StringComparison.Ordinal);
+        Assert.Equal(image, secondPageStream.Contains("/Im", StringComparison.Ordinal));
     }
 
     [Fact]
     public void WatermarkSuppression_DoesNotEnableHeaderFooterVariantsByItself() {
         var options = new PdfCreateOptions {
             PageSetup = { Header = { Show = true, Format = "DEFAULT HEADER" } },
-            TextWatermark = new PdfTextWatermark("GLOBAL") {
-                Opacity = 0.18,
-                FontSize = global::OfficeIMO.OfficeLength.Points(30)
-            }
+            Watermark = PdfTestWatermarks.Text("GLOBAL", fontSize: 30, opacity: 0.18)
         };
 
         byte[] bytes = PdfDocument.Create(options)
@@ -260,22 +244,19 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void ImageWatermark_ValidatesAndClonesOptions() {
         byte[] image = CreateMinimalRgbPng();
-        var options = new PdfCreateOptions {
-            ImageWatermark = new PdfImageWatermark(image, width: global::OfficeIMO.OfficeLength.Points(20), height: global::OfficeIMO.OfficeLength.Points(10)) {
-                Opacity = 0.25,
-                RotationAngle = -15
-            }
-        };
+        var options = new PdfCreateOptions { Watermark = PdfTestWatermarks.Image(image, width: 20, height: 10, opacity: 0.25, rotationDegrees: 15) };
 
-        PdfImageWatermark snapshot = options.ImageWatermark!;
+        PdfWatermarkOptions snapshot = options.Watermark!;
         snapshot.Width = global::OfficeIMO.OfficeLength.Points(120);
+        snapshot.ImageBytes![0] ^= 0xFF;
 
-        Assert.Equal(20, options.ImageWatermark!.Width.ToPoints());
-        Assert.Throws<ArgumentException>(() => new PdfImageWatermark(Array.Empty<byte>(), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageWatermark(image, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageWatermark(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(0)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageWatermark(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10)) { Opacity = 1.5 });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageWatermark(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10)) { RotationAngle = double.PositiveInfinity });
+        Assert.Equal(20, options.Watermark!.Width.ToPoints());
+        Assert.Equal(image, options.Watermark!.ImageBytes);
+        Assert.Throws<ArgumentException>(() => new PdfCreateOptions { Watermark = PdfTestWatermarks.Image(Array.Empty<byte>(), 20, 10) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = PdfTestWatermarks.Image(image, 0, 10) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = PdfTestWatermarks.Image(image, 20, 0) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = PdfTestWatermarks.Image(image, 20, 10, opacity: 1.5) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = PdfTestWatermarks.Image(image, 20, 10, rotationDegrees: double.PositiveInfinity) });
     }
 
 

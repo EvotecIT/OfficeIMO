@@ -26,7 +26,7 @@ var request = new HtmlBrowserPdfRequest(
     pdfOptions: new HtmlBrowserPdfOptions(tagged: false));
 
 PdfDocumentConversionResult result =
-    await renderer.CapturePdfDocumentResultAsync(request);
+    await renderer.ToPdfAsync(request);
 
 PdfDocumentPreflight preflight = result.Value.Preflight();
 PdfMutationPlan stamping = result.Value.PlanMutation(

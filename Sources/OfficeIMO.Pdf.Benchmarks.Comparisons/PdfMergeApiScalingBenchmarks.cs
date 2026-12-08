@@ -39,7 +39,7 @@ public class PdfMergeApiScalingBenchmarks {
         using var secondInput = new MemoryStream(_second, writable: false);
         using PdfDocument first = PdfDocument.Load(firstInput);
         using PdfDocument second = PdfDocument.Load(secondInput);
-        using PdfDocument merged = first.Append(new[] { second });
+        using PdfDocument merged = first.Append(second);
         return merged.ToBytes();
     }
 

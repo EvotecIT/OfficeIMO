@@ -23,10 +23,8 @@ public sealed partial class PdfHeaderBuilder {
     public PdfHeaderBuilder FontSize(global::OfficeIMO.OfficeLength size) { Guard.Positive(size.ToPoints(), nameof(size)); Running.FontSize = size; return this; }
     /// <summary>Sets <see cref="PdfHeaderFooter.Offset"/>, the baseline distance above the top margin.</summary>
     public PdfHeaderBuilder Offset(global::OfficeIMO.OfficeLength offset) { Guard.NonNegative(offset.ToPoints(), nameof(offset)); Running.Offset = offset; return this; }
-    /// <summary>Renders the current page number in the header.</summary>
-    public PdfHeaderBuilder PageNumber() => Text("{page}");
-    /// <summary>Renders the current page number and total pages in the header.</summary>
-    public PdfHeaderBuilder PageNumberWithTotal() => Text("{page}/{pages}");
+    /// <summary>Renders the current page number in the header, followed by the total page count when <paramref name="includeTotal"/> is true.</summary>
+    public PdfHeaderBuilder PageNumber(bool includeTotal = false) => Text(includeTotal ? "{page}/{pages}" : "{page}");
     /// <summary>Renders left, center, and right header zones on one line. Supports {page} and {pages}.</summary>
     public PdfHeaderBuilder Zones(string? left, string? center, string? right) { Running.SetZones(left, center, right); return this; }
     /// <summary>Renders independently styled left, center, and right header zones on one line.</summary>

@@ -97,7 +97,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
         HtmlRenderDocument rendered = HtmlRenderEngine.Execute(source, request).Document;
-        PdfCore.PdfDocumentReadResult pdf = PdfCore.PdfDocumentReadResult.Load(source.RenderToPdfBytes(request));
+        PdfCore.PdfDocumentReadResult pdf = PdfCore.PdfDocumentReadResult.Load(source.ToPdf(request).ToBytes());
 
         Assert.Equal(3, rendered.Pages.Count);
         Assert.Single(pdf.GetLinksByUri(FixedContainingUri));

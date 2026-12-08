@@ -1,6 +1,13 @@
 namespace OfficeIMO.Pdf;
 
-/// <summary>Visual text or image watermark placed in a rectangle on existing PDF pages.</summary>
+/// <summary>Text or image watermark for new and existing PDF pages.</summary>
+/// <remarks>
+/// <see cref="PdfDocumentStamper.Watermark(PdfWatermarkOptions, PdfLoadOptions?, System.Threading.CancellationToken)"/>
+/// draws it on existing pages as an editable watermark identified by <see cref="Id"/>, above or behind page content.
+/// <see cref="PdfCreateOptions.Watermark"/> and the page builder draw it centered behind the content of new pages;
+/// there <see cref="Id"/>, <see cref="BehindContent"/>, <see cref="Width"/> and <see cref="Height"/> of a text watermark
+/// are not used, and <see cref="TargetPages"/>, <see cref="X"/> and <see cref="Y"/> must stay unset.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
@@ -71,6 +78,28 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
             throw new ArgumentException("Watermark text is required.", nameof(Text));
         if (ImageBytes is { Length: 0 }) throw new ArgumentException("Watermark image is empty.", nameof(ImageBytes));
     }
+
+    internal void ValidateForComposition(string parameterName) {
+        Validate();
+        if (TargetPages is not null || X.HasValue || Y.HasValue)
+            throw new ArgumentException("A watermark for new pages is centered on every page of its slot; TargetPages, X and Y apply only when stamping existing pages.", parameterName);
+    }
+
+    internal PdfTextWatermark? ToTextWatermark() => ImageBytes is not null ? null : new PdfTextWatermark(Text) {
+        Font = Font,
+        Bold = Font is PdfStandardFont.HelveticaBold or PdfStandardFont.HelveticaBoldOblique or PdfStandardFont.TimesBold
+            or PdfStandardFont.TimesBoldItalic or PdfStandardFont.CourierBold or PdfStandardFont.CourierBoldOblique,
+        Italic = Font is PdfStandardFont.HelveticaOblique or PdfStandardFont.HelveticaBoldOblique or PdfStandardFont.TimesItalic
+            or PdfStandardFont.TimesBoldItalic or PdfStandardFont.CourierOblique or PdfStandardFont.CourierBoldOblique,
+        FontSize = FontSize,
+        Color = Color,
+        Opacity = Opacity,
+        RotationAngle = -RotationDegrees
+    };
+
+    internal PdfImageWatermark? ToImageWatermark() => ImageBytes is { } image
+        ? new PdfImageWatermark(image, Width, Height) { Opacity = Opacity, RotationAngle = -RotationDegrees }
+        : null;
 
     private static void Positive(global::OfficeIMO.OfficeLength value, string name) {
         if (value <= global::OfficeIMO.OfficeLength.Zero) throw new ArgumentOutOfRangeException(name, "Watermark dimensions and font size must be positive.");

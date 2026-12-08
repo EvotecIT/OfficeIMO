@@ -122,9 +122,7 @@ public sealed class PdfSyntheticFontWeightTests {
                 Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(120)),
                 Margins = { Left = OfficeLength.Points(0), Top = OfficeLength.Points(0), Right = OfficeLength.Points(0), Bottom = OfficeLength.Points(0) }
             },
-            TextWatermark = new PdfTextWatermark("WAVE") {
-                FontSize = OfficeLength.Points(54D), RotationAngle = 0D, Color = OfficeColor.FromRgb(25, 140, 77), Opacity = opacity
-            }
+            Watermark = PdfTestWatermarks.Text("WAVE", rotationDegrees: 0D, color: OfficeColor.FromRgb(25, 140, 77), opacity: opacity)
         }.FontFamily(new PdfEmbeddedFontFamily("Weight proof", Font("Regular")));
         if (tagged) options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
         using PdfDocument document = PdfDocument.Create(options).Compose(c => c.Content(t => t.Paragraph(p => p.AddText("BODY").Color(OfficeColor.White))));

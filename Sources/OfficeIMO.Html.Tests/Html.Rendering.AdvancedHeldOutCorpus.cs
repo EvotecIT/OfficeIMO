@@ -37,7 +37,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderOptions options,
         int? expectedPageCount) {
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
-        HtmlPdfRenderRequestResult result = source.RenderToPdfResult(request);
+        HtmlPdfRenderRequestResult result = source.ToPdf(request);
         byte[] bytes = result.ToBytes();
 
         Assert.True(bytes.Length > 100);
