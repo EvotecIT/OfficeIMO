@@ -17,7 +17,7 @@ internal static partial class WindowsPdfPrinter {
 
     internal static IReadOnlyList<PdfPrinterInfo> GetPrinters(CancellationToken token) => GetPrinterDetails(token).Select(printer => printer.Info).ToArray();
 
-    private sealed record PrinterDetails(PdfPrinterInfo Info, string PortName);
+    private sealed record PrinterDetails(PdfPrinterInfo Info, string PortName, string? Location);
 
     private static IReadOnlyList<PrinterDetails> GetPrinterDetails(CancellationToken token) {
         token.ThrowIfCancellationRequested();
@@ -49,7 +49,7 @@ internal static partial class WindowsPdfPrinter {
                 string port = Marshal.PtrToStringUni(info.PortName) ?? string.Empty;
                 if (name.Length == 0) continue;
                 bool file = port.Split(',').Any(value => value.Equals("PORTPROMPT:", StringComparison.OrdinalIgnoreCase) || value.Equals("FILE:", StringComparison.OrdinalIgnoreCase));
-                printers.Add(new(new(name, string.Equals(name, defaultName, StringComparison.OrdinalIgnoreCase), file), port));
+                printers.Add(new(new(name, string.Equals(name, defaultName, StringComparison.OrdinalIgnoreCase), file), port, Marshal.PtrToStringUni(info.Location)));
             }
             return printers.OrderByDescending(printer => printer.Info.IsDefault).ThenBy(printer => printer.Info.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         } finally { Marshal.FreeHGlobal(buffer); }
@@ -66,6 +66,7 @@ internal static partial class WindowsPdfPrinter {
         if (options.PaperSourceId is not null && !capabilities.PaperSources.Any(source => source.Id == options.PaperSourceId))
             throw new ArgumentException("The selected paper source is no longer available on this printer.", nameof(options));
         IReadOnlyList<PdfPrintSheet> sheets = job.Plan.Sheets;
+        WindowsPrinterSettings.Validate(options, capabilities, sheets);
         // Printers feed every sheet the same way and many drivers, such as the IPP class driver, keep the first page's orientation for the
         // whole job. Sheets that only turn the paper are therefore rotated here instead; file printers still get each page's own orientation.
         bool turnSheets = !printer.RequiresOutputFile;
@@ -77,6 +78,7 @@ internal static partial class WindowsPdfPrinter {
         int jobId = 0;
         bool completed = false, outputExisted = false;
         Native.AbortProcedure abort = (_, _) => !token.IsCancellationRequested;
+        PrintTicketProvider? tickets = null;
         try {
             int modeBytes = Native.DocumentProperties(IntPtr.Zero, printerHandle, printer.Name, IntPtr.Zero, IntPtr.Zero, 0);
             if (modeBytes < 102 || modeBytes > 1024 * 1024) throw new InvalidOperationException("The printer did not return valid settings.");
@@ -84,11 +86,32 @@ internal static partial class WindowsPdfPrinter {
             if (Native.DocumentProperties(IntPtr.Zero, printerHandle, printer.Name, mode, IntPtr.Zero, 2) != 1) throw new Win32Exception();
             var driverDefaults = new byte[modeBytes];
             Marshal.Copy(mode, driverDefaults, 0, modeBytes);
+            // Finishings and borderless printing have no DEVMODE fields, and v4 drivers keep print quality only in their print ticket: the driver
+            // merges these into its defaults from a print ticket, and every paper change below starts from those defaults, so they hold for the
+            // whole job. A quality the ticket does not describe stays with dmPrintQuality.
+            IReadOnlyList<WindowsPrintTicket.Selection> selections = [];
+            if (options.Finishings.Count > 0 || options.Borderless || options.Quality != PdfPrintQuality.PrinterDefault) {
+                tickets = PrintTicketProvider.TryOpen(printer.Name);
+                if (tickets is null && (options.Finishings.Count > 0 || options.Borderless))
+                    throw new NotSupportedException("The printer driver has no print ticket support for finishings or borderless printing.");
+                if (tickets is not null) {
+                    try {
+                        selections = WindowsPrintTicket.Select(options.Finishings.ToArray(), options.Borderless, tickets.GetCapabilities(), options.Quality);
+                        if (selections.Count > 0) driverDefaults = ApplyTicket(tickets, driverDefaults, selections);
+                    } catch (Exception error) when (error is COMException or System.Xml.XmlException && options.Finishings.Count == 0 && !options.Borderless) {
+                        // A driver whose print ticket cannot be read still takes print quality through dmPrintQuality.
+                        selections = [];
+                    }
+                }
+            }
+            PdfPrintQuality devModeQuality = WindowsPrintTicket.CarriesQuality(selections) ? PdfPrintQuality.PrinterDefault : options.Quality;
             WindowsPrinterSettings.DevModeRequest Request(PdfPageSize paper, short copies) =>
-                new(paper, WindowsPrinterSettings.ResolvePaperCode(paper, capabilities.Media), options.Duplex, options.PaperSourceId, copies);
+                new(paper, WindowsPrinterSettings.ResolvePaperCode(paper, capabilities.Media), options.Duplex, options.PaperSourceId, copies,
+                    devModeQuality, options.MediaTypeId);
             if (driverCopies > 1 && !TryConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize, driverCopies), out _))
                 driverCopies = 1; // The driver declined to produce the copies; repeat the sheets instead.
             ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize, driverCopies));
+            if (selections.Count > 0) VerifyTicket(tickets!, mode, modeBytes, selections);
             PdfPageSize currentPaper = sheets[0].PaperSize;
             bool duplex = Marshal.ReadInt16(mode, WindowsPrinterSettings.DevModeDuplex) is 2 or 3;
             dc = Native.CreateDC("WINSPOOL", printer.Name, null, mode);
@@ -158,6 +181,7 @@ internal static partial class WindowsPdfPrinter {
                 _ = Native.DeleteDC(dc);
             }
             if (mode != IntPtr.Zero) Marshal.FreeHGlobal(mode);
+            tickets?.Dispose();
             _ = Native.ClosePrinter(printerHandle);
             GC.KeepAlive(abort);
             // A file printer creates its output when the job starts; an aborted job leaves it empty.

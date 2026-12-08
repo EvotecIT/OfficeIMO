@@ -16,6 +16,7 @@ internal static class WorkflowOutput {
     internal const string PaperSourcesSchema = "officeimo.workflow.paper-sources.v1";
     internal const string PrinterCapabilitiesSchema = "officeimo.workflow.printer-capabilities.v1";
     internal const string PrintJobSchema = "officeimo.workflow.print-job.v1";
+    internal const string PrinterStatusSchema = "officeimo.workflow.printer-status.v1";
     internal const string PrintSchema = "officeimo.workflow.print.v1";
 
     /// <summary>Reads a --format value; <paramref name="otherUse"/> names the option for a non-output value, if any.</summary>
@@ -140,6 +141,17 @@ internal static class WorkflowOutput {
             await output.WriteLineAsync("Maximum copies: " + (capabilities.MaximumCopies?.ToString(CultureInfo.InvariantCulture) ?? "unknown")).ConfigureAwait(false);
             if (capabilities.Resolutions.Count > 0)
                 await output.WriteLineAsync("Resolutions: " + string.Join(", ", capabilities.Resolutions)).ConfigureAwait(false);
+            if (capabilities.Finishings.Count > 0)
+                await output.WriteLineAsync("Finishings: " + string.Join(", ", capabilities.Finishings.Select(Kebab))).ConfigureAwait(false);
+            if (capabilities.Qualities.Count > 0)
+                await output.WriteLineAsync("Quality: " + string.Join(", ", capabilities.Qualities.Select(Kebab))).ConfigureAwait(false);
+            foreach (PdfPrinterMediaType type in capabilities.MediaTypes)
+                await output.WriteLineAsync("Media type: " + type.Id + ": " + type.Name).ConfigureAwait(false);
+            foreach (PdfPrinterCustomMediaRange range in capabilities.CustomMediaRanges)
+                await output.WriteLineAsync((range.IsRoll ? "Roll media: " : "Custom size: ") + Points(range.Minimum) + " to " + Points(range.Maximum)).ConfigureAwait(false);
+            await output.WriteLineAsync("Borderless: " + State(capabilities.SupportsBorderless)).ConfigureAwait(false);
+            if (capabilities.DocumentFormats.Count > 0)
+                await output.WriteLineAsync("Document formats: " + string.Join(", ", capabilities.DocumentFormats)).ConfigureAwait(false);
             return;
         }
         static void Media(Utf8JsonWriter writer, PdfPrinterMedia media) {
@@ -192,8 +204,72 @@ internal static class WorkflowOutput {
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();
+            writer.WriteStartArray("finishings");
+            foreach (PdfPrintFinishing finishing in capabilities.Finishings) writer.WriteStringValue(Kebab(finishing));
+            writer.WriteEndArray();
+            writer.WriteStartArray("qualities");
+            foreach (PdfPrintQuality quality in capabilities.Qualities) writer.WriteStringValue(Kebab(quality));
+            writer.WriteEndArray();
+            writer.WriteStartArray("mediaTypes");
+            foreach (PdfPrinterMediaType type in capabilities.MediaTypes) {
+                writer.WriteStartObject();
+                writer.WriteString("id", type.Id);
+                writer.WriteString("name", type.Name);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+            writer.WriteStartArray("customMediaRanges");
+            foreach (PdfPrinterCustomMediaRange range in capabilities.CustomMediaRanges) {
+                writer.WriteStartObject();
+                writer.WriteNumber("minimumWidthPoints", Math.Round(range.Minimum.Width.ToPoints(), 2));
+                writer.WriteNumber("minimumHeightPoints", Math.Round(range.Minimum.Height.ToPoints(), 2));
+                writer.WriteNumber("maximumWidthPoints", Math.Round(range.Maximum.Width.ToPoints(), 2));
+                writer.WriteNumber("maximumHeightPoints", Math.Round(range.Maximum.Height.ToPoints(), 2));
+                writer.WriteBoolean("isRoll", range.IsRoll);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+            Optional(writer, "supportsBorderless", capabilities.SupportsBorderless);
+            writer.WriteStartArray("documentFormats");
+            foreach (string format in capabilities.DocumentFormats) writer.WriteStringValue(format);
+            writer.WriteEndArray();
         }).ConfigureAwait(false);
     }
+
+    internal static async Task WritePrinterStatusAsync(TextWriter output, PdfPrinterStatus status, bool json) {
+        if (!json) {
+            await output.WriteLineAsync(status.PrinterName + ": " + status.State
+                + (status.StateReasons.Count > 0 ? " (" + string.Join(", ", status.StateReasons) + ")" : "")
+                + (string.IsNullOrEmpty(status.StateMessage) ? "" : ": " + status.StateMessage)
+                + (status.IsAcceptingJobs == false ? "; not accepting jobs" : "")).ConfigureAwait(false);
+            return;
+        }
+        await WriteJsonAsync(output, writer => {
+            writer.WriteString("schema", PrinterStatusSchema);
+            writer.WriteString("printer", status.PrinterName);
+            writer.WriteString("state", status.State.ToString());
+            writer.WriteStartArray("stateReasons");
+            foreach (string reason in status.StateReasons) writer.WriteStringValue(reason);
+            writer.WriteEndArray();
+            writer.WriteString("stateMessage", status.StateMessage);
+            if (status.IsAcceptingJobs is bool accepting) writer.WriteBoolean("isAcceptingJobs", accepting);
+            else writer.WriteNull("isAcceptingJobs");
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>An enum name the way the command line spells it: StapleTopLeft becomes staple-top-left.</summary>
+    private static string Kebab<T>(T value) where T : struct, Enum {
+        string name = value.ToString();
+        var text = new System.Text.StringBuilder(name.Length + 4);
+        for (int index = 0; index < name.Length; index++) {
+            if (char.IsUpper(name[index]) && index > 0) text.Append('-');
+            text.Append(char.ToLowerInvariant(name[index]));
+        }
+        return text.ToString();
+    }
+
+    private static string Points(OfficeIMO.Pdf.PdfPageSize size) =>
+        size.Width.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " x " + size.Height.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " pt";
 
     internal static async Task WritePrintJobAsync(TextWriter output, PdfPrintJobStatus status, bool json) {
         if (!json) {
