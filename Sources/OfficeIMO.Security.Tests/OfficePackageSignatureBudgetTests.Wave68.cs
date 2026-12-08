@@ -19,7 +19,7 @@ public sealed class OfficePackageSignatureBudgetTestsWave68 {
             new XElement(ds + "Transforms",
                 new XElement(ds + "Transform", new XAttribute("Algorithm", OfficePackageSignatureArchive.CanonicalXmlAlgorithm))),
             new XElement(ds + "DigestMethod", new XAttribute("Algorithm", XmlDigitalSignatureAlgorithms.Sha256)),
-            new XElement(ds + "DigestValue", Convert.ToBase64String(SHA256.HashData(payload))));
+            new XElement(ds + "DigestValue", Convert.ToBase64String(TestBytes.Sha256(payload))));
 
         OfficePackageSignatureResourceLimitException exception = Assert.Throws<OfficePackageSignatureResourceLimitException>(
             () => archive.VerifyReference(reference, maxPartBytes: 4096, maxDigestBytes: payload.Length + 1));

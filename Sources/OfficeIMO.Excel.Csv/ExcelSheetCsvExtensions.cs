@@ -163,7 +163,7 @@ public static class ExcelSheetCsvExtensions {
         if (reader.FieldCount == 0) return new ExcelCsvReport(sheet.Name, null, string.Empty, delimiterText, 0, diagnostics);
 
         string tableName = string.IsNullOrWhiteSpace(options.TableName) ? sheet.Name : options.TableName!.Trim();
-        ExcelDataReaderInsertResult imported = sheet.InsertDataReaderWithResult(reader, options.StartRow, options.StartColumn,
+        ExcelDataReaderInsertResult imported = sheet.InsertDataReader(reader, options.StartRow, options.StartColumn,
             options.HeaderRow, tableName, options.TableStyle, options.IncludeAutoFilter, options.CreateTable, options.AutoFit,
             cancellationToken);
         // Records skipped with CsvParseErrorAction.SkipRow are rows the worksheet does not receive.

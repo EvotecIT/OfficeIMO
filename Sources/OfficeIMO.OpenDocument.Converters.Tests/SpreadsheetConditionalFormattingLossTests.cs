@@ -294,7 +294,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         Assert.Equal("FFF4CCCC", rules[0].DifferentialFillColorArgb);
         Assert.Equal("10", Assert.Single(rules[1].Formulas));
         Assert.Equal("FFD9EAD3", rules[1].DifferentialFillColorArgb);
-        Assert.Empty(reopenedExcel.ValidateOpenXml());
+        Assert.Empty(reopenedExcel.ValidateDocument());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 2);
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
@@ -341,7 +341,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         if (mapCount == 16) {
             using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
             Assert.Equal(16, reopened.Sheets.Single().GetConditionalFormattingRules().Count);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
     }
 
@@ -429,7 +429,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal(strike, rule.DifferentialFontStrike);
         Assert.Null(rule.DifferentialFillColorArgb);
-        Assert.Empty(reopenedExcel.ValidateOpenXml());
+        Assert.Empty(reopenedExcel.ValidateDocument());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
     }
@@ -462,7 +462,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         Assert.True(rule.DifferentialFontBold);
         Assert.NotNull(rule.DifferentialFontSize);
         Assert.InRange(rule.DifferentialFontSize.Value.ToPoints(), expectedPoints - 0.001D, expectedPoints + 0.001D);
-        var schemaErrors = reopenedExcel.ValidateOpenXml();
+        var schemaErrors = reopenedExcel.ValidateDocument();
         Assert.True(schemaErrors.Count == 0, string.Join("\n", schemaErrors));
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);

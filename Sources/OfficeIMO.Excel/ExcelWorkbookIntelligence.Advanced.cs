@@ -254,7 +254,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public ExcelWorkbookRepairReport RepairWorkbook(ExcelWorkbookRepairOptions? options = null) {
             options ??= new ExcelWorkbookRepairOptions();
-            ExcelWorkbookDiagnosticReport before = RunWorkbookDoctor(new ExcelWorkbookDoctorOptions { ValidateOpenXml = false });
+            ExcelWorkbookDiagnosticReport before = RunWorkbookDoctor(new ExcelWorkbookDoctorOptions { CheckStructure = false });
             var actions = new List<ExcelWorkbookRepairAction>();
 
             if (options.DefinedNames) {
@@ -312,7 +312,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            ExcelWorkbookDiagnosticReport after = RunWorkbookDoctor(new ExcelWorkbookDoctorOptions { ValidateOpenXml = false });
+            ExcelWorkbookDiagnosticReport after = RunWorkbookDoctor(new ExcelWorkbookDoctorOptions { CheckStructure = false });
             return new ExcelWorkbookRepairReport(actions, before, after);
         }
 

@@ -11,7 +11,7 @@ Cancels a print job submitted with Send-OfficePrinter and returns its state afte
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Stop-OfficePrintJob [-PrinterName] <string> [-JobId] <string> [-WhatIf] [-Confirm] [<CommonParameters>]
+Stop-OfficePrintJob [-PrinterName] <string> [-JobId] <string> [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,6 +26,22 @@ PS> Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' | Stop-O
 
 
 ## PARAMETERS
+
+### -Credential
+User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.
+
+```yaml
+Type: PSCredential
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -JobId
 The job identifier from the receipt.
@@ -56,6 +72,22 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -TrustedCertificateFingerprint
+SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.
+
+```yaml
+Type: String[]
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

@@ -18,6 +18,12 @@ public sealed partial class PdfDocument {
     internal void RetainCompletedOutput(byte[] bytes, PdfConversionReport diagnostics) =>
         Volatile.Write(ref _completedOutput, new CompletedOutput(bytes, diagnostics));
 
+    /// <summary>Takes bytes a conversion already completed, once, for a result that reports its own losses.</summary>
+    internal bool TryTakeCompletedBytes(out byte[] bytes) {
+        bytes = Interlocked.Exchange(ref _completedOutput, null)?.Bytes ?? Array.Empty<byte>();
+        return bytes.Length > 0;
+    }
+
     private bool TryPublishCompletedOutput(PdfSaveOptions? options, out byte[] bytes) {
         bytes = Array.Empty<byte>();
         if (options?.Encryption != null || Interlocked.Exchange(ref _completedOutput, null) is not { } completed) return false;

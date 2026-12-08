@@ -73,7 +73,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.True(updated.TryGetData(out var data));
         Assert.Equal(new[] { 3d, 13d, 5d }, data.Series[0].Values);
         Assert.Equal(new[] { 19d, 34d, 52d }, data.Series[1].Values);
-        IReadOnlyList<string> validationErrors = reopened.ValidateOpenXml();
+        IReadOnlyList<OfficeOpenXmlValidationError> validationErrors = reopened.ValidateDocument();
         Assert.True(validationErrors.Count == 0, string.Join("\n", validationErrors));
     }
 

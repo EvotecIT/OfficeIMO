@@ -72,7 +72,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                     slide.Hidden = sourceSlide.SlideProperties?.IsSkipped == true;
                     GoogleSlidesApiRgbColor? backgroundColor = sourceSlide.PageProperties?.PageBackgroundFill?.SolidFill?.Color?.RgbColor;
                     if (backgroundColor != null) {
-                        slide.BackgroundColor = OfficeColor.ParseHex(ToHex(backgroundColor));
+                        slide.BackgroundColor = OfficeColor.Parse(ToHex(backgroundColor), OfficeColorSyntax.Hex);
                     } else if (sourceSlide.PageProperties?.PageBackgroundFill?.StretchedPictureFill?.ContentUrl is string backgroundUrl
                         && !string.IsNullOrWhiteSpace(backgroundUrl)) {
                         try {
@@ -334,7 +334,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                     target.FillColor = OfficeColor.White;
                     target.FillTransparency = 100;
                 } else if (background.SolidFill?.Color?.RgbColor is GoogleSlidesApiRgbColor fillColor) {
-                    target.FillColor = OfficeColor.ParseHex(ToHex(fillColor));
+                    target.FillColor = OfficeColor.Parse(ToHex(fillColor), OfficeColorSyntax.Hex);
                     if (background.SolidFill.Alpha.HasValue) {
                         target.FillTransparency = ToTransparency(background.SolidFill.Alpha.Value);
                     }
@@ -353,7 +353,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
 
             GoogleSlidesApiSolidFill? outlineFill = outline.OutlineFill?.SolidFill;
             if (outlineFill?.Color?.RgbColor is GoogleSlidesApiRgbColor outlineColor) {
-                target.OutlineColor = OfficeColor.ParseHex(ToHex(outlineColor));
+                target.OutlineColor = OfficeColor.Parse(ToHex(outlineColor), OfficeColorSyntax.Hex);
             } else if (outlineFill != null) {
                 AddShapeStyleDiagnostic(report, objectId, "outline uses a theme color that cannot be resolved without its inherited color scheme");
             }

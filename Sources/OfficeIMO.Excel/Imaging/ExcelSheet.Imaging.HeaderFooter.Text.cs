@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
             }
 
             string hex = text.Substring(start, 6);
-            return OfficeColor.TryParseHex(hex, out color);
+            return OfficeColor.TryParse(hex, OfficeColorSyntax.Hex, out color);
         }
 
         private static bool TryReadHeaderFooterFontSizeToken(string text, int start, out double fontSize, out int tokenEnd) {

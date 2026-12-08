@@ -285,16 +285,16 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeSectionWatermark(PdfCore.PdfPageBuilder page, WordSection section, WordPdfExportOptions? options) {
             if (HasNativeHeaderSpecificWatermarks(section)) {
                 WordWatermark? defaultWatermark = ResolveNativeHeaderWatermark(section.ResolveDefaultHeader());
-                NativeAppliedWatermark defaultApplied = ApplyNativeWatermark(page.Watermark, page.ImageWatermark, defaultWatermark, options, "default header watermark");
+                bool defaultApplied = ApplyNativeWatermark(page.Watermark, defaultWatermark, options, "default header watermark");
                 if (section.PageSetup.DifferentFirstPage) {
                     WordWatermark? firstWatermark = ResolveNativeHeaderWatermark(section.ResolveFirstHeader());
-                    NativeAppliedWatermark firstApplied = ApplyNativeWatermark(page.FirstPageWatermark, page.FirstPageImageWatermark, firstWatermark, options, "first header watermark");
+                    bool firstApplied = ApplyNativeWatermark(page.FirstPageWatermark, firstWatermark, options, "first header watermark");
                     SuppressMissingFirstPageWatermark(page, defaultApplied, firstApplied);
                 }
 
                 if (section.DocumentOddEvenSettingEnabled) {
                     WordWatermark? evenWatermark = ResolveNativeHeaderWatermark(section.ResolveEvenHeader());
-                    NativeAppliedWatermark evenApplied = ApplyNativeWatermark(page.EvenPagesWatermark, page.EvenPagesImageWatermark, evenWatermark, options, "even header watermark");
+                    bool evenApplied = ApplyNativeWatermark(page.EvenPagesWatermark, evenWatermark, options, "even header watermark");
                     SuppressMissingEvenPagesWatermark(page, defaultApplied, evenApplied);
                 }
 
@@ -302,57 +302,37 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             WordWatermark? watermark = ResolveNativeHeaderWatermark(section.ResolveDefaultHeader());
-            _ = ApplyNativeWatermark(page.Watermark, page.ImageWatermark, watermark, options, "default header watermark");
+            _ = ApplyNativeWatermark(page.Watermark, watermark, options, "default header watermark");
         }
 
-        private static NativeAppliedWatermark ApplyNativeWatermark(
-            Func<PdfCore.PdfTextWatermark?, PdfCore.PdfPageBuilder> applyText,
-            Func<PdfCore.PdfImageWatermark?, PdfCore.PdfPageBuilder> applyImage,
+        private static bool ApplyNativeWatermark(
+            Func<PdfCore.PdfWatermarkOptions?, PdfCore.PdfPageBuilder> apply,
             WordWatermark? watermark,
             WordPdfExportOptions? options,
             string source) {
             if (watermark == null) {
-                return default;
+                return false;
             }
 
-            PdfCore.PdfTextWatermark? textWatermark = CreateNativeTextWatermark(watermark);
-            PdfCore.PdfImageWatermark? imageWatermark = CreateNativeImageWatermark(watermark, options, source);
-            applyText(textWatermark);
-            applyImage(imageWatermark);
-            return new NativeAppliedWatermark(textWatermark != null, imageWatermark != null);
+            PdfCore.PdfWatermarkOptions? pdfWatermark = CreateNativeImageWatermark(watermark, options, source)
+                ?? CreateNativeTextWatermark(watermark);
+            apply(pdfWatermark);
+            return pdfWatermark != null;
         }
 
-        private static void SuppressMissingFirstPageWatermark(PdfCore.PdfPageBuilder page, NativeAppliedWatermark defaultWatermark, NativeAppliedWatermark firstWatermark) {
-            if (defaultWatermark.HasText && !firstWatermark.HasText) {
-                page.SuppressFirstPageTextWatermark();
-            }
-
-            if (defaultWatermark.HasImage && !firstWatermark.HasImage) {
-                page.SuppressFirstPageImageWatermark();
+        private static void SuppressMissingFirstPageWatermark(PdfCore.PdfPageBuilder page, bool defaultWatermark, bool firstWatermark) {
+            if (defaultWatermark && !firstWatermark) {
+                page.SuppressFirstPageWatermark();
             }
         }
 
-        private static void SuppressMissingEvenPagesWatermark(PdfCore.PdfPageBuilder page, NativeAppliedWatermark defaultWatermark, NativeAppliedWatermark evenWatermark) {
-            if (defaultWatermark.HasText && !evenWatermark.HasText) {
-                page.SuppressEvenPagesTextWatermark();
-            }
-
-            if (defaultWatermark.HasImage && !evenWatermark.HasImage) {
-                page.SuppressEvenPagesImageWatermark();
+        private static void SuppressMissingEvenPagesWatermark(PdfCore.PdfPageBuilder page, bool defaultWatermark, bool evenWatermark) {
+            if (defaultWatermark && !evenWatermark) {
+                page.SuppressEvenPagesWatermark();
             }
         }
 
-        private readonly struct NativeAppliedWatermark {
-            public NativeAppliedWatermark(bool hasText, bool hasImage) {
-                HasText = hasText;
-                HasImage = hasImage;
-            }
-
-            public bool HasText { get; }
-            public bool HasImage { get; }
-        }
-
-        private static PdfCore.PdfTextWatermark? CreateNativeTextWatermark(WordWatermark? watermark) {
+        private static PdfCore.PdfWatermarkOptions? CreateNativeTextWatermark(WordWatermark? watermark) {
             if (watermark == null) {
                 return null;
             }
@@ -361,11 +341,16 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
-            var pdfWatermark = new PdfCore.PdfTextWatermark(watermark.Text) {
-                Bold = true
+            var pdfWatermark = new PdfCore.PdfWatermarkOptions {
+                Text = watermark.Text,
+                Font = PdfCore.PdfStandardFont.HelveticaBold,
+                FontSize = global::OfficeIMO.OfficeLength.Points(54D),
+                Color = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
+                Opacity = 0.12D,
+                RotationDegrees = 35D
             };
             if (watermark.RotationDegrees is double rotation) {
-                pdfWatermark.RotationAngle = rotation;
+                pdfWatermark.RotationDegrees = -rotation;
             }
 
             global::OfficeIMO.OfficeColor? color = ParseNativeWatermarkColor(watermark.ColorValue);
@@ -384,13 +369,17 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (TryResolveNativeMappedFont(watermark.FontFamily, nativeFontMap: null, out PdfCore.PdfStandardFont mappedFont)) {
-                pdfWatermark.Font = mappedFont;
+                pdfWatermark.Font = mappedFont switch {
+                    PdfCore.PdfStandardFont.TimesRoman or PdfCore.PdfStandardFont.TimesItalic or PdfCore.PdfStandardFont.TimesBold or PdfCore.PdfStandardFont.TimesBoldItalic => PdfCore.PdfStandardFont.TimesBold,
+                    PdfCore.PdfStandardFont.Courier or PdfCore.PdfStandardFont.CourierOblique or PdfCore.PdfStandardFont.CourierBold or PdfCore.PdfStandardFont.CourierBoldOblique => PdfCore.PdfStandardFont.CourierBold,
+                    _ => PdfCore.PdfStandardFont.HelveticaBold
+                };
             }
 
             return pdfWatermark;
         }
 
-        private static PdfCore.PdfImageWatermark? CreateNativeImageWatermark(WordWatermark? watermark, WordPdfExportOptions? options, string source) {
+        private static PdfCore.PdfWatermarkOptions? CreateNativeImageWatermark(WordWatermark? watermark, WordPdfExportOptions? options, string source) {
             if (watermark == null || !watermark.HasImage) {
                 return null;
             }
@@ -421,9 +410,15 @@ namespace OfficeIMO.Word.Pdf {
 
             double width = watermark.Width?.ToPoints() is double widthPoints && widthPoints > 0D ? widthPoints : 144D;
             double height = watermark.Height?.ToPoints() is double heightPoints && heightPoints > 0D ? heightPoints : 144D;
-            var pdfWatermark = new PdfCore.PdfImageWatermark(preparedBytes, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height));
+            var pdfWatermark = new PdfCore.PdfWatermarkOptions {
+                ImageBytes = preparedBytes,
+                Width = global::OfficeIMO.OfficeLength.Points(width),
+                Height = global::OfficeIMO.OfficeLength.Points(height),
+                Opacity = 0.16D,
+                RotationDegrees = 0D
+            };
             if (watermark.RotationDegrees is double rotation) {
-                pdfWatermark.RotationAngle = rotation;
+                pdfWatermark.RotationDegrees = -rotation;
             }
 
             double? opacity = watermark.Opacity;

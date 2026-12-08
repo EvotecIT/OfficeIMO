@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             using var reopened = ExcelDocument.Load(path);
             Assert.Equal(140d, reopened.GetSheet("Rows").GetPivotData("RowsPivot", "Metric").Value);
             Assert.Equal(140d, reopened.GetSheet("Columns").GetPivotData("ColumnsPivot", "Metric").Value);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Fact]

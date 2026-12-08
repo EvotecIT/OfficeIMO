@@ -57,7 +57,7 @@ public sealed partial class HtmlRenderingTests {
         else if (source == "standard") options.FontFamily = new PdfEmbeddedFontFamily("GapFace", font);
         else options.Fonts.Add("GapFace", font);
         string html = NaturalLineSource("<div id='subject' style='font:20px GapFace'>A<br>A</div>");
-        HtmlRenderDocument rendered = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlRenderDocument rendered = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).RenderResult.Document;
 
         Assert.Equal(44D, NaturalLineShape(rendered, "div#subject").Height, 6);
@@ -117,7 +117,7 @@ public sealed partial class HtmlRenderingTests {
             options.Fonts.Add("Scoped", bold, OfficeFontStyle.Bold);
         } else options.PdfOptions.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Scoped", regular, bold));
         string html = NaturalLineSource("<div id='subject' style='font:20px Scoped;font-weight:bold'>AB</div>");
-        HtmlRenderDocument rendered = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlRenderDocument rendered = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).RenderResult.Document;
 
         // Bold A contributes A16/D4; regular B contributes A15/D7 after

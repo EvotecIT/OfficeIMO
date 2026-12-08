@@ -95,7 +95,7 @@ internal static partial class OfficeMergeDispatch {
             if (family == OfficeMergeFamily.Pdf) {
                 // Keep each loaded source's native read options and permission enforcement intact.
                 PdfDocument[] pdfs = owned.Cast<PdfDocument>().ToArray();
-                PdfMergeResult result = pdfs[0].AppendResult(pdfs.Skip(1), (PdfMergeOptions)options);
+                PdfMergeResult result = pdfs[0].Append(pdfs.Skip(1), (PdfMergeOptions)options);
                 using PdfDocument merged = result.RequireValue();
                 OfficeOutput.Write(output!, stream => merged.Save(stream), noClobber);
                 return result.Report;

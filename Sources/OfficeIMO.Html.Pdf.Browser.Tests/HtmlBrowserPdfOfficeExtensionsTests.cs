@@ -14,9 +14,9 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
         cancellation.Cancel();
 
         Assert.ThrowsAny<OperationCanceledException>(() =>
-            capture.ToPdfDocumentResult(cancellationToken: cancellation.Token));
+            capture.ToPdf(cancellationToken: cancellation.Token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            capture.ToPdfDocumentResultAsync(cancellationToken: cancellation.Token));
+            capture.ToPdfAsync(cancellationToken: cancellation.Token));
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
             .ToBytes();
         HtmlBrowserPdfResult capture = CreateCapture(bytes, tagged: false);
 
-        PdfDocumentConversionResult result = capture.ToPdfDocumentResult();
+        PdfDocumentConversionResult result = capture.ToPdf();
 
         Assert.True(result.Value.Analyze().Preflight.CanExtractText);
         Assert.True(result.Value.PlanMutation(PdfMutationOperation.ModifyPageContent).CanExecute);
@@ -47,7 +47,7 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
             blockedRequests: new[] { "https://blocked.example/font.woff2" },
             warnings: new[] { "A browser resource was unavailable." });
 
-        PdfDocumentConversionResult result = capture.ToPdfDocumentResult();
+        PdfDocumentConversionResult result = capture.ToPdf();
         HtmlBrowserPdfCaptureReport report = Assert.IsType<HtmlBrowserPdfCaptureReport>(
             Assert.Single(result.SourceConversionReports));
 
@@ -65,7 +65,7 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
                 .Paragraph(paragraph => paragraph.AddText("Async bridge")))).ToBytes(),
             tagged: true);
 
-        PdfDocumentConversionResult result = await capture.ToPdfDocumentResultAsync();
+        PdfDocumentConversionResult result = await capture.ToPdfAsync();
 
         HtmlBrowserPdfCaptureReport report = Assert.IsType<HtmlBrowserPdfCaptureReport>(
             Assert.Single(result.SourceConversionReports));

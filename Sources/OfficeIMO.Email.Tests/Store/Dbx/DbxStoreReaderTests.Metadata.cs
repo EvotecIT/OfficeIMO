@@ -234,7 +234,7 @@ public sealed partial class DbxStoreReaderTests {
         EmailStoreItem item = session.ReadItem(reference);
         Assert.Equal(expected, item.Document.ReceivedDate);
         Assert.Equal(new DateTimeOffset(2020, 2, 1, 2, 3, 4, TimeSpan.Zero), item.Document.Date);
-        EmailStoreSearchResult[] recent = session.Search(new EmailStoreQuery(since: nativeReceived.AddDays(-1))).ToArray();
+        EmailStoreSearchResult[] recent = session.Search(new EmailStoreQuery(since: nativeReceived.AddDays(-1))).Results.ToArray();
         Assert.Equal(hasMimeReceived ? 0 : 1, recent.Length);
 
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-metadata-" + Guid.NewGuid().ToString("N"));

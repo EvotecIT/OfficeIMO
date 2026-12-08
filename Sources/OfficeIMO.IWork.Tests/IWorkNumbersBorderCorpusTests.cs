@@ -65,7 +65,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.False(nativeSheet.TryGetCellValueSnapshot(3, 4, out _));
         Assert.False(output.TryGetCellValueSnapshot(3, 4, out _));
         Assert.NotNull(output.Cell(3, 4).GetStyle().Border); // Empty D3 retains its four styled edges.
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
         Assert.Equal(expected.GetProperty("sourceSha256").GetString(), BorderCorpusHash(source));
     }
 

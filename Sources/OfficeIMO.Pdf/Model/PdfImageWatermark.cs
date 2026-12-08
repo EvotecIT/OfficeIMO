@@ -5,8 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable image watermark rendered behind page content.
 /// </summary>
-[PowerForge.Fluent.Fluent]
-public sealed class PdfImageWatermark {
+internal sealed class PdfImageWatermark {
     private readonly OfficeImageInfo _info;
     private readonly PdfWriter.PdfImageStream? _preparedStream;
     private byte[] _data;
@@ -16,7 +15,7 @@ public sealed class PdfImageWatermark {
     private double _rotationAngle;
 
     /// <summary>Creates an image watermark from raster bytes supported by OfficeIMO.Drawing.</summary>
-    public PdfImageWatermark(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height) {
+    internal PdfImageWatermark(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height) {
         Guard.NotNullOrEmpty(data, nameof(data));
         PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageBytes(data);
         _info = prepared.Info;
@@ -27,7 +26,7 @@ public sealed class PdfImageWatermark {
     }
 
     /// <summary>Target watermark width in points.</summary>
-    public global::OfficeIMO.OfficeLength Width {
+    internal global::OfficeIMO.OfficeLength Width {
         get => _width;
         set {
             Guard.Positive(value.ToPoints(), nameof(Width));
@@ -36,7 +35,7 @@ public sealed class PdfImageWatermark {
     }
 
     /// <summary>Target watermark height in points.</summary>
-    public global::OfficeIMO.OfficeLength Height {
+    internal global::OfficeIMO.OfficeLength Height {
         get => _height;
         set {
             Guard.Positive(value.ToPoints(), nameof(Height));
@@ -45,7 +44,7 @@ public sealed class PdfImageWatermark {
     }
 
     /// <summary>Fill opacity from 0 to 1. Defaults to 0.16.</summary>
-    public double Opacity {
+    internal double Opacity {
         get => _opacity;
         set {
             if (value < 0D || value > 1D || double.IsNaN(value) || double.IsInfinity(value)) {
@@ -57,7 +56,7 @@ public sealed class PdfImageWatermark {
     }
 
     /// <summary>Rotation angle in degrees. Defaults to 0.</summary>
-    public double RotationAngle {
+    internal double RotationAngle {
         get => _rotationAngle;
         set {
             if (double.IsNaN(value) || double.IsInfinity(value)) {
@@ -83,5 +82,5 @@ public sealed class PdfImageWatermark {
     }
 
     /// <summary>Creates a deep copy of this watermark.</summary>
-    public PdfImageWatermark Clone() => new(this);
+    internal PdfImageWatermark Clone() => new(this);
 }

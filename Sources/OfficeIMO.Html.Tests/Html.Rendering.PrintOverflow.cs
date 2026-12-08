@@ -14,7 +14,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_AutomaticPrintFitIncludesUnpaintedDescendantBoxes(string geometry) {
         string html = "<style>@page{size:A4;margin:0}html,body{margin:0}</style>"
             + "<div style='" + geometry + ";height:40px'></div>";
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 new HtmlPdfExportOptions { Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false }));
 
@@ -74,7 +74,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlPdf_AutomaticPrintFitIncludesTranslatedDescendantBoxes() {
         const string html = "<style>@page{size:A4;margin:0}html,body{margin:0}</style><div style='width:900px;height:40px;transform:translateX(300px)'></div>";
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 new HtmlPdfExportOptions { Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false }));
         Assert.InRange(result.RenderResult.Document.Pages[0].Width, 1199.99D, 1200.01D);
@@ -82,7 +82,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlPdf_AutomaticPrintFitReportsNonConvergingPercentageOverflow() {
         const string html = "<style>@page{size:A4;margin:0}html,body{margin:0}</style><div style='width:120%;height:40px'></div>";
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 new HtmlPdfExportOptions { Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false }));
         Assert.Contains(result.RenderResult.Document.Diagnostics,
@@ -101,7 +101,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlPdf_AutomaticPrintFitMeasuresLaterTransformedFragments() {
         const string html = "<style>@page{size:A4;margin:0}html,body{margin:0}</style><div style='width:100px;height:2000px;transform:skewX(45deg);transform-origin:0 0'></div>";
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderToPdfResult(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 new HtmlPdfExportOptions { Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false }));
         Assert.InRange(result.RenderResult.Document.Pages[0].Width, 2099.99D, 2100.01D);

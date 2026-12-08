@@ -313,7 +313,7 @@ namespace OfficeIMO.Tests
             }
 
             using var reopened = ExcelDocument.Load(output);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(total, reopened.GetSheet("Source").GetPivotData("FilteredPivot", "Metric").Value);
             if (NumericLabelFormat(kind)is string savedFormat)
                 Assert.Equal(savedFormat, reopened.GetSheet("Source").Cell(5, 4).GetStyle().NumberFormatCode);

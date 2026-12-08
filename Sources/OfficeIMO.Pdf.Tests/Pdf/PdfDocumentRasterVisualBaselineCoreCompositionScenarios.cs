@@ -319,7 +319,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 }
             })
             .Meta(title: "OfficeIMO.Pdf Watermark", author: "OfficeIMO")
-            .Watermark("DRAFT", fontSize: 74, color: global::OfficeIMO.OfficeColor.FromRgb(90, 106, 130), opacity: 0.14, rotationAngle: -38)
+            .Watermark(PdfTestWatermarks.Text("DRAFT", fontSize: 74, color: global::OfficeIMO.OfficeColor.FromRgb(90, 106, 130), opacity: 0.14, rotationDegrees: 38))
             .H1("Watermark Gate", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("This baseline verifies reusable page watermarks render behind normal document content without taking layout space or reducing text readability."))
             .PanelParagraph(p => {
@@ -370,7 +370,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 }
             })
             .Meta(title: "OfficeIMO.Pdf Image Watermark", author: "OfficeIMO")
-            .ImageWatermark(logo, width: 220, height: 92, opacity: 0.16, rotationAngle: -22)
+            .Watermark(PdfTestWatermarks.Image(logo, width: 220, height: 92, opacity: 0.16, rotationDegrees: 22))
             .H1("Image Watermark Gate", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("This baseline verifies reusable image watermarks render behind normal document content without occupying flow space."))
             .PanelParagraph(p => {

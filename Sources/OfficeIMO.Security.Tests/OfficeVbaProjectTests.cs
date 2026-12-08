@@ -20,7 +20,7 @@ public sealed class OfficeVbaProjectTests {
             .Single(index => directory.AsSpan(index, record.Length).SequenceEqual(record));
         Encoding.Unicode.GetBytes("Host/Part").CopyTo(directory, recordOffset + 6);
         string declarations = Encoding.UTF8.GetString(compound.Streams["PROJECT"])
-            .Replace("Document=HostXPart/", "Document=Host/Part/", StringComparison.Ordinal);
+            .Replace("Document=HostXPart/", "Document=Host/Part/");
         byte[] crafted = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> {
             ["VBA/dir"] = OfficeVbaCompression.Compress(directory),
             ["PROJECT"] = Encoding.UTF8.GetBytes(declarations)

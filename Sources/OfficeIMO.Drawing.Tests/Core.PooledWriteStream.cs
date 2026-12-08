@@ -34,5 +34,22 @@ public sealed class PooledWriteStreamTests {
         Assert.False(output.CanWrite);
         Assert.Throws<ObjectDisposedException>(() => output.WriteByte(0));
     }
+
+    [Fact]
+    public void SeekingBackPatchesWrittenBytesAcrossChunksWithoutChangingTheLength() {
+        byte[] expected = new byte[70000];
+        new Random(7).NextBytes(expected);
+        using var output = new OfficePooledWriteStream();
+        output.Write(expected, 0, expected.Length);
+        byte[] patch = { 1, 2, 3, 4, 5, 6 };
+        output.Position = 65533;
+        output.Write(patch, 0, patch.Length);
+        patch.CopyTo(expected, 65533);
+        Assert.Equal(65539, output.Position);
+        output.Seek(0, SeekOrigin.End);
+        output.WriteByte(9);
+        Assert.Throws<ArgumentOutOfRangeException>(() => output.Seek(1, SeekOrigin.End));
+        Assert.Equal(expected.Concat(new byte[] { 9 }).ToArray(), output.ToArray());
+    }
 }
 #endif

@@ -23,7 +23,7 @@ public partial class PdfExternalDocumentCompatibilityTests {
             var plan = source.Redactions.Search(new PdfRedactionSearchOptions {
                 TextSelection = PdfRedactionTextSelection.MatchedGlyphs
             }.AddLiteral("secret"));
-            result = source.Redactions.Apply(plan).ToBytes();
+            result = source.Redactions.Apply(plan).ToDocument().ToBytes();
         } else {
             var secret = Assert.Single(before.GetTextSpans(), span => span.Text == "secret");
             var bounds = PdfTextSpanGeometry.GetAxisAlignedBounds(secret);

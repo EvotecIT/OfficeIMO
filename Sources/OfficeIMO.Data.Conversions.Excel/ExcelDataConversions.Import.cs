@@ -109,7 +109,7 @@ public static partial class ExcelDataConversions {
 
         context.ThrowIfLossNotAllowed(source, "Excel");
         using (DataTableReader reader = table.CreateDataReader()) {
-            sheet.InsertDataReaderWithResult(reader, startRow, startColumn, headers, createTable: false, cancellationToken: context.CancellationToken);
+            sheet.InsertDataReader(reader, startRow, startColumn, headers, createTable: false, cancellationToken: context.CancellationToken);
         }
 
         return context.CreateReport(source, "Excel");

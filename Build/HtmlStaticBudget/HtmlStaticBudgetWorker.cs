@@ -112,7 +112,7 @@ internal static class HtmlStaticBudgetWorker {
         ICollection<HtmlStaticBudgetOutput> outputs,
         ref long outputBytes,
         ref int outputCount) {
-        HtmlPdfRenderRequestResult result = source.RenderToPdfResult(HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options));
+        HtmlPdfRenderRequestResult result = source.ToPdf(HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options));
         ValidateDocument(result.RenderResult.Document, scenario, expectedPages);
         AddOutput(result.ToBytes(), scenario.Id, profile, HtmlRenderEncoder.Pdf, null,
             result.RenderResult.Document.Pages.Count, outputs, ref outputBytes, ref outputCount);

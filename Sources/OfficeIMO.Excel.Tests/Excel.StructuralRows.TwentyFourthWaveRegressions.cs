@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
                 snapshot.Worksheet(sheetName).DrawingsPart!.WorksheetDrawing!.Elements<Xdr.TwoCellAnchor>());
             Assert.Equal("4", retained.FromMarker!.RowId!.Text);
             Assert.Equal("4", retained.ToMarker!.RowId!.Text);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         private static ExcelSheet CreateChartOwner(ExcelDocument document, string name) {

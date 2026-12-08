@@ -254,13 +254,13 @@ internal static class HtmlRenderCssValues {
             return true;
         }
 
-        if (OfficeColor.TryParseCss(normalized, out color)) {
+        if (OfficeColor.TryParse(normalized, OfficeColorSyntax.Css, out color)) {
             return true;
         }
 
         IReadOnlyList<string> parts = SplitWhitespace(normalized);
         for (int i = parts.Count - 1; i >= 0; i--) {
-            if (OfficeColor.TryParseCss(parts[i].Trim(',', ';'), out color)) {
+            if (OfficeColor.TryParse(parts[i].Trim(',', ';'), OfficeColorSyntax.Css, out color)) {
                 return true;
             }
         }

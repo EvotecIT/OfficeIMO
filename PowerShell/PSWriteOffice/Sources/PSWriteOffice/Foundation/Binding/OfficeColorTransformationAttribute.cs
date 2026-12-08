@@ -26,7 +26,7 @@ public sealed class OfficeColorTransformationAttribute : ArgumentTransformationA
         var value = OfficeArgumentValue.Unwrap(inputData);
         if (value is OfficeColor color) return color;
         if (value is string text) {
-            if (OfficeColor.TryParse(text, out color) || OfficeColor.TryParseCss(text, out color)) return color;
+            if (OfficeColor.TryParse(text, out color)) return color;
         }
         throw OfficeArgumentValue.Invalid("Expected an OfficeColor, CSS color name, hex color or theme role.");
     }

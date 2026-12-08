@@ -24,7 +24,7 @@ internal static class NativeExcelFutureFunctionStorageSmoke {
         saved.Position = 0;
         using var final = ExcelDocument.Load(saved);
         Verify(final.Sheets[0], changedReference.Sheets[0]);
-        Require(!final.ValidateOpenXml().Any(), "Saved future-function workbook is invalid.");
+        Require(!final.ValidateDocument().Any(), "Saved future-function workbook is invalid.");
         Fixture("future-functions-input.xlsx", "C34EC400EE5024B50483DC2AC82CE34A62EB0383B0150FC22F62CF8D1F91EBDF");
         Fixture("future-functions-native.xlsx", "03B864B1BABD6B2C74EC4B4CD9992CE90CAA2F934FA8C0CAF0D10775927087FF");
         Fixture("future-functions-edited.xlsx", "330DFA9372C6DACD5E42DCDFA2BB6EFC88766C3664A5BB5EBFF5A617D5493439");
@@ -52,7 +52,7 @@ internal static class NativeExcelFutureFunctionStorageSmoke {
                 "Array storage rejected or misqualified a formula at the storage limit.");
             using var output = new MemoryStream(); document.Save(output); output.Position = 0;
             using var reopened = ExcelDocument.Load(output);
-            Require(reopened.Sheets[0].GetFormulaText(1, 1) == stored && !reopened.ValidateOpenXml().Any(),
+            Require(reopened.Sheets[0].GetFormulaText(1, 1) == stored && !reopened.ValidateDocument().Any(),
                 "Array storage at the limit changed during save/reopen.");
 
             void Set(string formula) {

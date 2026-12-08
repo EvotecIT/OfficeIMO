@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expected, reopened.Sheets[0].Cell(1, 2).GetValue<double>());
             Assert.Equal(function + "(A1)", reopened.Sheets[0].GetFormulaText(1, 2));
             Assert.Contains(function, reopened.InspectFormulas().Capabilities.SupportedFunctions);
-            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Empty(reopened.ValidateDocument());
         }
 
         [Theory]

@@ -407,7 +407,7 @@ public static partial class OfficeSvgDrawingReader {
             case "flood-color":
             case "stop-color":
                 if (!value.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) &&
-                    !OfficeColor.TryParseCss(value, out _)) unsupported++;
+                    !OfficeColor.TryParse(value, OfficeColorSyntax.Css, out _)) unsupported++;
                 break;
             case "flood-opacity":
             case "stop-opacity":

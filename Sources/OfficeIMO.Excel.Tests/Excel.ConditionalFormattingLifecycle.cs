@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(rules, item => Assert.Equal(ExcelConditionalFormattingSource.Office2010Extension, item.Source));
                 Assert.Equal(new[] { "B1:B3", "C1:C3" }, rules.OrderBy(item => item.Priority).Select(item => item.Range));
                 Assert.All(rules, item => Assert.Equal((uint)90, item.DataBarMaximumLength));
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
                 sheet.ClearConditionalFormatting("B1:B3");
                 Assert.Single(sheet.GetConditionalFormattingRules());
                 sheet.ClearConditionalFormatting();
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(icons.IconSetCustom);
                 Assert.False(icons.IconSetShowValue);
                 Assert.Equal(3, icons.CustomIcons.Count);
-                IReadOnlyList<string> validation = document.ValidateOpenXml();
+                IReadOnlyList<OfficeOpenXmlValidationError> validation = document.ValidateDocument();
                 Assert.True(validation.Count == 0, string.Join(Environment.NewLine, validation));
             }
         }
@@ -475,7 +475,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("FFC6EFCE", extension.DifferentialFillColorArgb);
                 Assert.Equal("FF006100", extension.DifferentialFontColorArgb);
                 Assert.True(extension.DifferentialFontItalic);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -540,7 +540,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(rule.DifferentialFontUnderline);
                 Assert.Equal("Liberation Serif", rule.DifferentialFontName);
                 Assert.Equal(11.5D, rule.DifferentialFontSize?.ToPoints());
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -570,7 +570,7 @@ namespace OfficeIMO.Tests {
                 ExcelConditionalFormattingInfo rule = Assert.Single(document.Sheets[0].GetConditionalFormattingRules());
                 Assert.True(rule.DifferentialFontStrike);
                 Assert.Null(rule.DifferentialFontSize);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 

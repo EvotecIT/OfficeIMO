@@ -22,7 +22,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         Assert.Equal("#NUM!", document.InspectFormulas().Formulas.Single(formula => formula.CellReference == "A14").CachedValue);
         using var copy = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal("RATE(48,-200,8000)", copy.Sheets[0].GetFormulaText(1, 1));
-        Assert.Empty(copy.ValidateOpenXml());
+        Assert.Empty(copy.ValidateDocument());
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         using var reader = ExcelDocument.OpenReader(saved.ToArray(), new ExcelReaderOptions { SheetName = "Data", A1Range = "E3:E3", HasHeaderRow = false, TreatDatesUsingNumberFormat = true });
         Assert.True(reader.Read());
         Assert.Equal(new DateTime(2026, 10, 19, 12, 30, 0), reader.GetDateTime(0));
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         Assert.Equal(12.5, copy.Sheets[0].Cell(2, 4).GetValue<double>());
         Assert.Equal("D2*2", copy.Sheets[0].GetFormulaText(4, 4));
         Assert.Equal(42d, copy.Sheets[0].Cell(4, 4).GetValue<double>());
-        Assert.Empty(copy.ValidateOpenXml());
+        Assert.Empty(copy.ValidateDocument());
     }
 
     [Fact]

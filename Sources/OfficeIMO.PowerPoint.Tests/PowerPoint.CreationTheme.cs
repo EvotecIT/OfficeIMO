@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests;
 
 public sealed class PowerPointCreationThemeTests {
     private static OfficeTheme CustomTheme => OfficeTheme.Default.WithPalette(
-        OfficeTheme.Default.Palette.With(accent1: OfficeColor.ParseHex("123456"))).WithFonts(
+        OfficeTheme.Default.Palette.With(accent1: OfficeColor.Parse("123456"))).WithFonts(
         OfficeTheme.Default.Fonts.With(heading: OfficeTheme.Default.Fonts.Heading.With(family: "Georgia")));
 
     [Theory]

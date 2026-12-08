@@ -272,7 +272,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var verify = ExcelDocument.Load(path, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Empty(verify.ValidateOpenXml());
+                Assert.Empty(verify.ValidateDocument());
             }
             File.Delete(path);
         }

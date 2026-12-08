@@ -767,7 +767,7 @@ Gets editable slides from a live document, or detached slide summaries from file
 Reads the selected slide master's theme, colors and fonts.
 
 ### [Get-OfficePrinter](Get-OfficePrinter.md)
-Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.
+Lists system printer queues, or the paper sources or current state of a named queue. Requires PowerShell 7.6 or newer.
 
 ### [Get-OfficePrinterCapability](Get-OfficePrinterCapability.md)
 Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.

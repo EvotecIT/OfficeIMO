@@ -36,7 +36,7 @@ var options = new PdfCreateOptions()
     .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Invoice font")
     .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Invoice font");
 File.WriteAllBytes("invoice.xml", snapshot.ToXmlBytes());
-File.WriteAllBytes("invoice.pdf", snapshot.ToPdfBytes(options));
+snapshot.SaveAsPdf("invoice.pdf", options);
 ```
 
 Add a logo, a color theme, rounded cards, and visible approval details without
@@ -53,14 +53,15 @@ layout.Approvals.Add(new InvoicePdfApproval(
     "Approved by", "Daniel Reed", "Delivery lead", invoice.IssueDate));
 
 var branded = PdfInvoiceDocument.Create(invoice, contract, layout);
-File.WriteAllBytes("invoice.pdf", branded.ToPdfBytes(options));
+branded.SaveAsPdf("invoice.pdf", options);
 ```
 
 The modern theme is opt-in; existing layouts keep their established appearance.
 Approval blocks are printed identity and date fields. They are not PDF digital
 signatures and do not provide cryptographic proof. For a visible PDF without the
-CII attachment, such as a presentation-only comparison, call
-`ToPresentationPdfBytes`. Presentation-only rendering rejects `PdfCreateOptions` already configured for Factur-X/ZUGFeRD so it cannot silently retain an unrelated electronic-invoice attachment. Use `ToPdfBytes` for the hybrid Factur-X/ZUGFeRD output.
+CII attachment, such as a presentation-only comparison, pass
+`embedInvoiceXml: false` to `ToPdf` or `SaveAsPdf`. Presentation-only rendering rejects `PdfCreateOptions` already configured for Factur-X/ZUGFeRD so it cannot silently retain an unrelated electronic-invoice attachment. The default, `embedInvoiceXml: true`, writes the hybrid Factur-X/ZUGFeRD output.
+`ToPdf` returns the composed `PdfDocument`; call `ToBytes()` on it when you need the bytes in memory.
 
 Later edits to `invoice` cannot change the snapshot. `ToInvoice()` returns an
 independent editable model. Reuse the captured `Release` and `Profile` when
@@ -111,7 +112,7 @@ layout.PaymentCodeDisplay = InvoicePdfCodeDisplay.Description;
 layout.CompactDetails = true;
 layout.IncludePageIdentity = true;
 var snapshot = PdfInvoiceDocument.Create(invoice, contract, layout);
-File.WriteAllBytes("invoice.pdf", snapshot.ToPdfBytes(options));
+snapshot.SaveAsPdf("invoice.pdf", options);
 ```
 
 Optional columns also include line ID, description, service period, seller/buyer
@@ -149,7 +150,7 @@ graphics. Invoice numbers are literal text, including braces. Leave it disabled
 to keep a caller-supplied footer. Defaults retain the five established line
 columns and existing spacing.
 
-`ToPdfBytes` enables the shared multilingual font-fallback planner and uses the
+`ToPdf` and `SaveAsPdf` enable the shared multilingual font-fallback planner and uses the
 managed Arabic joining and bidirectional shaping provider unless the caller supplies
 a different shaping provider. For portable, repeatable output, pass embedded
 fonts that cover the actual scripts through
@@ -161,7 +162,7 @@ Hybrid invoices support PDF/A-3a, PDF/A-3b and PDF/A-3u, optionally combined
 with PDF/UA-1. For example, pass options configured with
 `PdfA(PdfComplianceProfile.PdfA3B).PdfUa(PdfComplianceProfile.PdfUa1)`.
 Both helpers enable strict checks; embed every font used by the visible invoice.
-When `ToPdfBytes` receives only `RequireCompliance(PdfComplianceProfile.PdfA3A)`,
+When a hybrid invoice receives only `RequireCompliance(PdfComplianceProfile.PdfA3A)`,
 `PdfA3B` or `PdfA3U` without PDF/A identification metadata, it configures that
 requested A-3 conformance level. The same rule applies to `ComplianceProfile`
 property assignments. Unsupported profile-only requests are rejected before
@@ -170,7 +171,7 @@ A profile-only `PdfUa1` request configures PDF/UA-1 and uses the default A-3b
 invoice carrier when no archival profile is configured.
 The adapter preserves the configured PDF/A-3 and PDF/UA-1 profiles when attaching
 its captured XML. PDF/A-2, PDF/A-4, PDF/A-4e, PDF/A-4f and PDF/UA-2 hybrid
-requests are rejected with the supported profile list. Use `ToPresentationPdfBytes` for a PDF
+requests are rejected with the supported profile list. Pass `embedInvoiceXml: false` for a PDF
 without invoice XML; presentation-only PDF/A-4, PDF/A-4e and PDF/A-4f remain
 available under their normal profile requirements.
 

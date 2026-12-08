@@ -34,7 +34,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(qualified, sheet.GetFormulaText(1, 1) != null);
         Assert.Equal(qualified ? 1 : 0, reopened.Calculate());
         Assert.Equal(expected, sheet.Cell(1, 1).GetValue<double>());
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed partial class IWorkBoundaryTests {
         using var final = ExcelDocument.Load(edited);
         Assert.Equal(6d, final.Sheets[0].Cell(2, 5).GetValue<double>());
         Assert.Equal(180d, final.Sheets[0].Cell(2, 6).GetValue<double>());
-        Assert.Empty(final.ValidateOpenXml());
+        Assert.Empty(final.ValidateDocument());
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed partial class IWorkBoundaryTests {
         using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         Assert.Equal(360d, reopened.Sheets[0].Cell(10, 6).GetValue<double>());
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     private static JsonDocument ReadNativeIntegerFunctionManifest() {

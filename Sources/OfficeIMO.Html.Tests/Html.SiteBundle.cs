@@ -30,8 +30,8 @@ public sealed class HtmlSiteBundleTests {
         HtmlRenderResult rendered;
         if (encoder == HtmlRenderEncoder.Pdf) {
             HtmlPdfRenderRequestResult result = asynchronous
-                ? await bundle.HtmlDocument.RenderToPdfResultAsync(request)
-                : bundle.HtmlDocument.RenderToPdfResult(request);
+                ? await bundle.HtmlDocument.ToPdfAsync(request)
+                : bundle.HtmlDocument.ToPdf(request);
             rendered = result.RenderResult;
         } else {
             rendered = asynchronous
@@ -119,8 +119,8 @@ public sealed class HtmlSiteBundleTests {
         HtmlRenderRequest pdfRequest = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, pdfOptions);
         HtmlPdfRenderRequestResult pdfResult = asynchronous
-            ? await bundle.RenderToPdfResultAsync(pdfRequest)
-            : bundle.RenderToPdfResult(pdfRequest);
+            ? await bundle.ToPdfAsync(pdfRequest)
+            : bundle.ToPdf(pdfRequest);
         byte[] pdf = pdfResult.ToBytes();
         using var reopened = UglyToad.PdfPig.PdfDocument.Open(pdf);
         Assert.Equal("ARCHIVED", reopened.GetPage(1).Text.Trim());
@@ -154,8 +154,8 @@ public sealed class HtmlSiteBundleTests {
             Assert.Empty(rendered.Document.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderImage>());
         } else {
             HtmlPdfRenderRequestResult result = asynchronous
-                ? await bundle.RenderToPdfResultAsync(request)
-                : bundle.RenderToPdfResult(request);
+                ? await bundle.ToPdfAsync(request)
+                : bundle.ToPdf(request);
             Assert.Empty(PdfCore.PdfReadDocument.Open(result.ToBytes()).Pages[0].GetImages());
             rendered = result.RenderResult;
         }

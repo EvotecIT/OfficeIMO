@@ -38,7 +38,7 @@ public class WordThemeRoleShapesAndCells {
     [InlineData("group")]
     public void ShapeRolesUseNativeSlotsOrDocumentThemeLiterals(string route) {
         var theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
-            accent1: OfficeColor.ParseHex("123456"), accent2: OfficeColor.ParseHex("654321")));
+            accent1: OfficeColor.Parse("123456"), accent2: OfficeColor.Parse("654321")));
         using var document = WordDocument.Create(new WordCreateOptions { Theme = theme });
         var paragraph = document.AddParagraph();
         if (route == "group") {
@@ -93,7 +93,7 @@ public class WordThemeRoleShapesAndCells {
     [InlineData(true)]
     public async Task LoadedShapeAndCellRolesFollowEmbeddedThemeAndLiteralEditsClearOverrides(bool disposeAsync) {
         var theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
-            accent1: OfficeColor.ParseHex("123456")));
+            accent1: OfficeColor.Parse("123456")));
         byte[] original;
         using (var document = WordDocument.Create(new WordCreateOptions { Theme = theme })) {
             document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10));
@@ -108,12 +108,12 @@ public class WordThemeRoleShapesAndCells {
         var second = loaded.Tables[0].Rows[0].Cells[1];
         first.ShadingFillColor = OfficeColor.Accent1;
         first.Borders.TopStyle = WordBorderStyle.Single;
-        first.Borders.TopColor = OfficeColor.ParseHex("456789");
+        first.Borders.TopColor = OfficeColor.Parse("456789");
         shapes[0].FillColor = OfficeColor.Accent1;
         shapes[0].StrokeColor = OfficeColor.TextMuted;
         shapes[1].FillColor = OfficeColor.Accent1;
-        Assert.Equal(OfficeColor.ParseHex("123456"), first.ShadingFillColor);
-        Assert.Equal(OfficeColor.ParseHex("123456"), shapes[0].FillColor);
+        Assert.Equal(OfficeColor.Parse("123456"), first.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("123456"), shapes[0].FillColor);
         Assert.Equal(theme.Palette.TextMuted, shapes[0].StrokeColor);
         second.ShadingFillColor = OfficeColor.Success;
         using (var stream = new MemoryStream(loaded.ToBytes()))

@@ -97,6 +97,23 @@ Text extraction (`PdfReadBenchmarks`). `OnePdf` reads one page at a time;
 The report generators are QuestPDF 2026.5.0, PDFsharp-MigraDoc 6.2.4, iText,
 PeachPDF and OfficeIMO.
 
+**Parallel page reading.** The table above was measured when OfficeIMO read
+one page at a time. It now reads up to four pages at once in documents of four
+or more pages (`PdfLoadOptions.MaxDegreeOfParallelism`; 1 turns it off), for
+`ExtractText` and the structured page extractors, and returns the same text.
+A paired run on a second Apple M4 Mac mini (10 cores, same SDK and
+BenchmarkDotNet settings), `master` against the change, gave:
+
+| Input | One page at a time | Up to four pages | Allocated |
+|---|---:|---:|---|
+| OfficeIMO report, 100 pages | 13.7 ms | 4.97 ms | unchanged, 12.2 MB |
+| QuestPDF report, 100 pages | 22.0 ms | 7.78 ms | unchanged, 18.1 MB |
+| MigraDoc report, 100 pages | 15.3 ms | 5.66 ms | unchanged, 13.0 MB |
+| iText report, 100 pages | 11.2 ms | 3.88 ms | unchanged, 9.1 MB |
+| PeachPDF report, 100 pages | 57.8 ms | 30.5 ms | unchanged, 39.3 MB |
+| 20-page inputs | 2.17 to 9.27 ms | 0.82 to 4.98 ms | unchanged |
+| 1-page inputs | 0.18 to 0.47 ms | unchanged | unchanged |
+
 Across all 15 inputs, PdfPig takes 0.73x to 1.87x OfficeIMO's time and
 allocates 2.2x to 5.6x as much; iText takes 1.3x to 4.4x the time.
 
@@ -121,9 +138,9 @@ the allocation in all six cases.
 
 **Where OfficeIMO is slower:**
 
-- **Parallel page reading.** OnePdfParallel is 1.3x to 2.8x faster in wall
-  time on inputs of 20 pages or more. OfficeIMO reads pages on one thread.
-- **One-page inputs (0.03 to 0.10 ms).** This is per-document fixed cost.
+- **One-page inputs (0.03 to 0.10 ms).** This is per-document fixed cost,
+  most of it decoding the embedded TrueType fonts when a page's fonts are set
+  up.
 - **PeachPDF reports.** PeachPDF writes many very short text runs.
   OfficeIMO creates one `PdfTextSpan` per run (43% of its 37 MB), and the time
   goes to the collections those objects trigger.

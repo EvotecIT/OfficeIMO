@@ -39,7 +39,7 @@ public sealed partial class IWorkBoundaryTests {
         else if (fallback == "boolean") Assert.True(reopened.Sheets[0].Cell(1, 1).GetValue<bool>());
         else Assert.Equal(primaryError ? 99d : 6d, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
         IWorkFormulaCacheAssertions.HasType(reopened, 0, "A1", fallback == "text" ? "str" : fallback == "boolean" ? "b" : "n");
-        Assert.Empty(reopened.ValidateOpenXml());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]

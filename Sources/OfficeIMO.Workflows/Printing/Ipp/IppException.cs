@@ -19,6 +19,12 @@ public sealed class IppException : IOException {
     /// <summary>True when the printer answered and refused, so the request had no effect.</summary>
     internal bool IsDefinitiveRejection => _definitive || StatusCode.HasValue;
 
+    /// <summary>WWW-Authenticate values of an HTTP 401 response, for the client to answer.</summary>
+    internal IReadOnlyList<string> Challenges { get; init; } = Array.Empty<string>();
+
+    /// <summary>True for an HTTP 401 response.</summary>
+    internal bool AuthenticationRequired { get; init; }
+
     /// <summary>IPP status code returned by the printer (for example 0x040A, client-error-document-format-not-supported), or null when no valid response was received.</summary>
     public int? StatusCode { get; }
 }

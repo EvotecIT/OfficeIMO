@@ -30,10 +30,10 @@ public class WordCreationThemeTables {
     private static OfficeTheme CustomTheme(string accent, string bodyFont) {
         OfficeTheme baseline = OfficeTheme.Modern;
         return baseline.WithName("Custom " + accent)
-            .WithPalette(baseline.Palette.With(accent1: OfficeColor.ParseHex(accent), text: OfficeColor.ParseHex("17324D")))
+            .WithPalette(baseline.Palette.With(accent1: OfficeColor.Parse(accent, OfficeColorSyntax.Hex), text: OfficeColor.Parse("17324D")))
             .WithFonts(new OfficeThemeFonts(new OfficeThemeFont("Georgia", new[] { "serif" }), new OfficeThemeFont(bodyFont, new[] { "sans-serif" })))
             .WithTableStyle(baseline.TableStyle.With(headerFill: OfficeColor.Accent1, headerText: OfficeColor.Background,
-                bandFill: OfficeColor.ParseHex("E7F0EE"), cellPadding: OfficeLength.Points(7), numberAlignment: OfficeAlignment.Center));
+                bandFill: OfficeColor.Parse("E7F0EE"), cellPadding: OfficeLength.Points(7), numberAlignment: OfficeAlignment.Center));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class WordCreationThemeTables {
             Assert.Equal("13579B", (string?)color.Attribute(WordNs + "val"));
             Assert.Equal("accent1", (string?)color.Attribute(WordNs + "themeColor"));
         }
-        text.Color = OfficeColor.ParseHex("2468AC");
+        text.Color = OfficeColor.Parse("2468AC");
         var literal = ReadNative(document.ToBytes()).Body.Descendants(WordNs + "r")
             .Single(run => run.Element(WordNs + "t")?.Value == "Accent text")
             .Element(WordNs + "rPr")!.Element(WordNs + "color")!;
@@ -204,14 +204,14 @@ public class WordCreationThemeTables {
         Assert.Equal("Quantity", table.Rows[0].Cells[0].Paragraphs[0].Text);
         Assert.Equal("Count=12", value.Text);
         Assert.Equal(WordParagraphAlignment.Left, value.ParagraphAlignment);
-        value.Color = OfficeColor.ParseHex("AF1234");
+        value.Color = OfficeColor.Parse("AF1234");
         value.Bold = false;
         value.FontSize = OfficeLength.Points(17);
         byte[] bytes = document.ToBytes();
         AssertNativeTheme(bytes, theme);
         using var loaded = WordDocument.Load(new MemoryStream(bytes));
         WordParagraph reopened = loaded.Tables[0].Rows[1].Cells[0].Paragraphs[0];
-        Assert.Equal(OfficeColor.ParseHex("AF1234"), reopened.Color);
+        Assert.Equal(OfficeColor.Parse("AF1234"), reopened.Color);
         Assert.False(reopened.Bold);
         Assert.Equal(OfficeLength.Points(17), reopened.FontSize);
         Assert.Equal(WordParagraphAlignment.Left, reopened.ParagraphAlignment);
@@ -231,10 +231,10 @@ public class WordCreationThemeTables {
         Assert.Equal(WordParagraphAlignment.Left, table.Rows[1].Cells[1].Paragraphs[0].ParagraphAlignment);
         Assert.Equal(WordParagraphAlignment.Left, table.Rows[0].Cells[1].Paragraphs[0].ParagraphAlignment);
         WordParagraph value = table.Rows[1].Cells[1].Paragraphs[0];
-        value.Color = OfficeColor.ParseHex("AF1234");
+        value.Color = OfficeColor.Parse("AF1234");
         value.Text = "13";
         Assert.Equal(WordParagraphAlignment.Left, value.ParagraphAlignment);
-        Assert.Equal(OfficeColor.ParseHex("AF1234"), value.Color);
+        Assert.Equal(OfficeColor.Parse("AF1234"), value.Color);
     }
 
     [Fact]
@@ -296,7 +296,7 @@ public class WordCreationThemeTables {
                     heading.StyleRunProperties ??= new W.StyleRunProperties();
                     heading.StyleRunProperties.Color = new W.Color { Val = "AB1278" };
                 });
-                template.Background.Color = OfficeColor.ParseHex("101820");
+                template.Background.Color = OfficeColor.Parse("101820");
                 WordPartXml.EditDocument(template, root => {
                     var canvas = root.DocumentBackground!;
                     canvas.ThemeColor = W.ThemeColorValues.Dark1;
@@ -422,7 +422,7 @@ public class WordCreationThemeTables {
         OfficeTheme theme = CustomTheme("157A67", "Arial")
             .WithTypeScale(OfficeTheme.Modern.TypeScale.With(heading1: OfficeLength.Points(29)))
             .WithSpacing(OfficeTheme.Modern.Spacing.With(paragraphBefore: OfficeLength.Points(2), paragraphAfter: OfficeLength.Points(9)))
-            .WithTextStyle(OfficeTheme.Modern.TextStyle.With(lineSpacing: 1.25, headingColor: OfficeColor.ParseHex("2468AC"), headingBold: false));
+            .WithTextStyle(OfficeTheme.Modern.TextStyle.With(lineSpacing: 1.25, headingColor: OfficeColor.Parse("2468AC"), headingBold: false));
         using var custom = WordDocument.Create(new WordCreateOptions { Theme = theme });
         var before = ReadNative(baseline.ToBytes());
         var after = ReadNative(custom.ToBytes());

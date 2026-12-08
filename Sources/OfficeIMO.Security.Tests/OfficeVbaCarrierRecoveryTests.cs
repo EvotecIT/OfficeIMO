@@ -146,7 +146,9 @@ namespace OfficeIMO.Security.Tests {
             private readonly byte[] _name;
             internal FailOnMemberStream(string memberName) => _name = Encoding.ASCII.GetBytes(memberName);
             internal bool Failed { get; private set; }
+#if NET
             public override void Write(ReadOnlySpan<byte> buffer) => Write(buffer.ToArray(), 0, buffer.Length);
+#endif
             public override void Write(byte[] buffer, int offset, int count) {
                 long start = Position;
                 base.Write(buffer, offset, count);

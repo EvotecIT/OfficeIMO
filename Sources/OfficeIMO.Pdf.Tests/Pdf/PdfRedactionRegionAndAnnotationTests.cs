@@ -64,7 +64,7 @@ public sealed class PdfRedactionRegionAndAnnotationTests {
         });
 
         PdfRedactionPlan plan = source.Redactions.Plan(new[] { region });
-        PdfDocument redacted = source.Redactions.Apply(plan);
+        PdfDocument redacted = source.Redactions.Apply(plan).ToDocument();
         string text = redacted.Reader.Text();
 
         Assert.Contains(plan.Matches, static match => match.Text?.Contains("REMOVE-EXACT", StringComparison.Ordinal) == true);

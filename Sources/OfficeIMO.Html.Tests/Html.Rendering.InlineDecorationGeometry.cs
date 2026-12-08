@@ -283,7 +283,7 @@ public sealed class HtmlInlineDecorationGeometryTests {
         Assert.Equal(Shape(visibleText, "div#following").Y, Shape(rendered, "div#following").Y, 6);
         Assert.Equal(Shape(hiddenOwner, "div#following").Y, Shape(rendered, "div#following").Y, 6);
         var pdf = PdfReadDocument.Open(HtmlConversionDocument.Parse(WithPinnedStyle(hiddenText))
-            .RenderToPdfResult(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
+            .ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
                 HtmlRenderEncoder.Pdf, options: options)).ToBytes());
         Assert.Empty(pdf.ExtractText());
         Assert.Empty(pdf.Pages.SelectMany(page => page.GetLinkAnnotations()));

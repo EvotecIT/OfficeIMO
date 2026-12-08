@@ -23,7 +23,7 @@ public partial class PdfRedactionApplierTests {
         PdfRedactionPlan plan = source.Redactions.Search(variant == "Regex" ? new PdfRedactionSearchOptions { TextSelection = selection }.AddRegex("se(?:cret)") : new PdfRedactionSearchOptions { TextSelection = selection, MatchCase = variant is "CaseSensitive" or "CaseBody" }.AddLiteral(query));
         if (variant.StartsWith("FormScript", StringComparison.Ordinal)) {
             Assert.True(plan.IsReviewable);
-            PdfMutationBlockedException error = Assert.Throws<PdfMutationBlockedException>(() => source.Redactions.ApplyWithEvidence(plan));
+            PdfMutationBlockedException error = Assert.Throws<PdfMutationBlockedException>(() => source.Redactions.Apply(plan));
             Assert.Contains("FullRewrite.ActiveContent", error.Plan.BlockerCodes);
             return;
         }
@@ -35,7 +35,7 @@ public partial class PdfRedactionApplierTests {
                 finding.Code is "redaction-navigation-unsupported" or "redaction-search-destination-unsupported");
             if (variant is not "LegacyDestination" and not "NameTreeDestination" and not "OutlineDestination" and not "GoToDestination")
                 Assert.False(source.PlanMutation(PdfMutationOperation.Redact).CanExecute);
-            Exception? error = Record.Exception(() => source.Redactions.ApplyWithEvidence(plan));
+            Exception? error = Record.Exception(() => source.Redactions.Apply(plan));
             if (variant is "LegacyDestination" or "NameTreeDestination" or "OutlineDestination" or "GoToDestination") Assert.IsType<InvalidOperationException>(error);
             else {
                 Assert.IsType<PdfMutationBlockedException>(error);
@@ -51,7 +51,7 @@ public partial class PdfRedactionApplierTests {
             Assert.Contains(plan.Findings, static finding => finding.Code == "redaction-search-outline-titles");
             Assert.DoesNotContain(plan.Areas, area => area.Label?.Contains(query, StringComparison.OrdinalIgnoreCase) == true);
         }
-        PdfRedactionApplyResult applied = source.Redactions.ApplyWithEvidence(plan, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None });
+        PdfRedactionApplyResult applied = source.Redactions.Apply(plan, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None });
         Assert.True(applied.Evidence.IsVerified);
         if (variant is not "NoMatch" and not "CaseSensitive" and not "CaseBody")
             Assert.Contains(applied.Evidence.Items, static item => item.ReviewedMatch.Kind == PdfRedactionMatchKind.BookmarkTitle && item.ReviewedMatch.Text is null && item.Status == PdfRedactionEvidenceStatus.VerifiedAbsent);

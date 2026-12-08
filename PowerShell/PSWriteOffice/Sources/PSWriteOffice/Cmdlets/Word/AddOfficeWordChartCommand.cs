@@ -218,7 +218,7 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
         OfficeChartData source = PSWriteOffice.Services.OfficeChartDataBuilder.Build(items.ToArray(), Category, Value, Type);
         WordDocument document = Paragraph?._document ?? Document ?? WordDslContext.Require(this).Document;
         var series = source.Series.Select((item, index) => new OfficeSeries(item.Name, item.Values, item.XValues,
-            OfficeColor.ParseHex(WordRunColor.Resolve(ResolveSeriesColor(index), document).ToRgbHex()))).ToArray();
+            OfficeColor.Parse(WordRunColor.Resolve(ResolveSeriesColor(index), document).ToRgbHex(), OfficeColorSyntax.Hex))).ToArray();
         chart.Data(Type, new OfficeChartData(source.Categories, series));
     }
 

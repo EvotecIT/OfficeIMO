@@ -23,7 +23,7 @@ public sealed class PdfInvoiceTaxProfileTests {
         Assert.Equal("O", Assert.Single(headerTax.Elements(Ram + "CategoryCode")).Value);
         Assert.Empty(headerTax.Elements(Ram + "RateApplicablePercent"));
 
-        byte[] pdf = snapshot.ToPdfBytes(FontOptions().PdfA(PdfComplianceProfile.PdfA3B));
+        byte[] pdf = snapshot.ToPdf(FontOptions().PdfA(PdfComplianceProfile.PdfA3B)).ToBytes();
         AssertInvoicePair(profile, xml, pdf);
         Export("outside-scope-" + profile.ToString().ToLowerInvariant(), xml, pdf);
     }

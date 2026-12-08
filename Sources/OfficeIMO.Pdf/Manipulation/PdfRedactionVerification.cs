@@ -75,8 +75,23 @@ internal static partial class PdfRedactionVerification {
         }
 
         if (options.CheckManagedRendering) {
-            IReadOnlyList<PdfPageRenderResult> renders = PdfPageImageRenderer.RenderPages(redactedPdf, options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }, readOptions: effectiveReadOptions, cancellationToken: options.CancellationToken);
-            for (int i = 0; i < renders.Count; i++) if (!renders[i].Succeeded) issues.Add(new PdfRedactionVerificationIssue("ManagedRendering", renders[i].PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture), "Managed rendering failed for redacted page " + renders[i].PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) + ": " + string.Join("; ", renders[i].Diagnostics)));
+            // Every page is rendered in batches within the per-call page limit; the output byte limit spans all batches.
+            var renderOptions = new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true };
+            PdfReadDocument rendered = PdfReadDocument.Open(redactedPdf, effectiveReadOptions, options.CancellationToken);
+            int pageCount = rendered.Pages.Count;
+            long totalOutputBytes = 0;
+            for (int first = 1; first <= pageCount; first += renderOptions.MaxPages) {
+                var batch = PdfPageSelection.From(new PdfPageRange(first, Math.Min(pageCount, first + renderOptions.MaxPages - 1)));
+                foreach (PdfPageRenderResult render in PdfPageImageRenderer.RenderPages(_ => rendered, batch, renderOptions, options.CancellationToken)) {
+                    totalOutputBytes = checked(totalOutputBytes + render.OutputByteLength);
+                    if (totalOutputBytes > renderOptions.MaxTotalOutputBytes)
+                        throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, renderOptions.MaxTotalOutputBytes, totalOutputBytes);
+                    if (!render.Succeeded) {
+                        string page = render.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        issues.Add(new PdfRedactionVerificationIssue("ManagedRendering", page, "Managed rendering failed for redacted page " + page + ": " + string.Join("; ", render.Diagnostics)));
+                    }
+                }
+            }
         }
 
         for (int i = 0; i < options.ExternalValidators.Count; i++) {

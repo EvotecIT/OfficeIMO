@@ -1,0 +1,92 @@
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Pdf;
+using Xunit;
+
+namespace OfficeIMO.Tests.Pdf;
+
+/// <summary>
+/// Whole-document text extraction reads longer documents on several threads. The result must not depend on that:
+/// the same text, and the same failure, as reading every page on the calling thread.
+/// </summary>
+public class PdfParallelTextExtractionTests {
+    [Fact]
+    public void ParallelExtractionReturnsTheSequentialTextForPagesSharingFontsAndForms() {
+        byte[] pdf = BuildPdf(24, static page => string.Empty);
+        string sequential = Extract(pdf, maxDegreeOfParallelism: 1);
+
+        Assert.Contains("Page 1 body", sequential, StringComparison.Ordinal);
+        Assert.Contains("Page 24 body", sequential, StringComparison.Ordinal);
+        for (int run = 0; run < 5; run++) {
+            Assert.Equal(sequential, Extract(pdf, maxDegreeOfParallelism: 4));
+        }
+    }
+
+    [Fact]
+    public void ParallelExtractionSurfacesTheFirstFailingPageInPageOrder() {
+        // Page 6 has too many content operations; page 9, read at the same time, nests graphics states too deeply.
+        var limits = new PdfReadLimits { MaxContentOperations = 400, MaxGraphicsStateDepth = 32 };
+        byte[] pdf = BuildPdf(12, page => page switch {
+            6 => string.Concat(Enumerable.Repeat("0 0 m ", 500)),
+            9 => string.Concat(Enumerable.Repeat("q ", 40)) + string.Concat(Enumerable.Repeat("Q ", 40)),
+            _ => string.Empty
+        });
+
+        PdfReadLimitException sequential = Assert.Throws<PdfReadLimitException>(() => Extract(pdf, 1, limits));
+        Assert.Equal(PdfReadLimitKind.ContentOperations, sequential.Kind);
+        for (int run = 0; run < 5; run++) {
+            PdfReadLimitException parallel = Assert.Throws<PdfReadLimitException>(() => Extract(pdf, 4, limits));
+            Assert.Equal(sequential.Kind, parallel.Kind);
+            Assert.Equal(sequential.Message, parallel.Message);
+        }
+    }
+
+    private static string Extract(byte[] pdf, int maxDegreeOfParallelism, PdfReadLimits? limits = null) {
+        using PdfDocument document = PdfDocument.Load(pdf, new PdfLoadOptions {
+            MaxDegreeOfParallelism = maxDegreeOfParallelism,
+            Limits = limits ?? new PdfReadLimits()
+        });
+        return document.ExtractText();
+    }
+
+    // Every page uses the same font and draws the same form, which has its own text.
+    private static byte[] BuildPdf(int pageCount, Func<int, string> extraContent) {
+        var objects = new List<string> {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [" + string.Join(" ", Enumerable.Range(0, pageCount).Select(index =>
+                (5 + index * 2).ToString(CultureInfo.InvariantCulture) + " 0 R")) + "] /Count " +
+                pageCount.ToString(CultureInfo.InvariantCulture) + " >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            Stream("<< /Type /XObject /Subtype /Form /BBox [0 0 612 100] /Resources << /Font << /F1 3 0 R >> >>",
+                "BT /F1 10 Tf 72 40 Td (Shared form footer) Tj ET")
+        };
+        for (int page = 1; page <= pageCount; page++) {
+            int contentObject = 6 + (page - 1) * 2;
+            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> " +
+                "/XObject << /X1 4 0 R >> >> /Contents " + contentObject.ToString(CultureInfo.InvariantCulture) + " 0 R >>");
+            string pageText = "Page " + page.ToString(CultureInfo.InvariantCulture) + " body";
+            objects.Add(Stream("<<", extraContent(page) + "BT /F1 12 Tf 72 700 Td (" + pageText + ") Tj ET /X1 Do"));
+        }
+
+        var output = new StringBuilder("%PDF-1.7\n");
+        var offsets = new List<int>();
+        for (int index = 0; index < objects.Count; index++) {
+            offsets.Add(output.Length);
+            output.Append((index + 1).ToString(CultureInfo.InvariantCulture)).Append(" 0 obj\n")
+                .Append(objects[index]).Append("\nendobj\n");
+        }
+        int xref = output.Length;
+        output.Append("xref\n0 ").Append((objects.Count + 1).ToString(CultureInfo.InvariantCulture))
+            .Append("\n0000000000 65535 f \n");
+        foreach (int offset in offsets) {
+            output.Append(offset.ToString("D10", CultureInfo.InvariantCulture)).Append(" 00000 n \n");
+        }
+        output.Append("trailer\n<< /Size ").Append((objects.Count + 1).ToString(CultureInfo.InvariantCulture))
+            .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref.ToString(CultureInfo.InvariantCulture)).Append("\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(output.ToString());
+    }
+
+    private static string Stream(string dictionaryStart, string content) =>
+        dictionaryStart + " /Length " + content.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n" +
+        content + "\nendstream";
+}

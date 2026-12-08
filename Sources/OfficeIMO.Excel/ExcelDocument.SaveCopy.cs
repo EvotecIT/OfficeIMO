@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel {
             if (copyOptions != null) {
                 copyOptions.Format = format;
                 // Validation reads the completed copy and does not participate in preparing its content.
-                copyOptions.ValidateOpenXml = false;
+                copyOptions.Validate = false;
             }
             if (SourceFormat == ExcelFileFormat.Xlsx && ResolveSavePassword(copyOptions) == null
                 && TryPrepareDeferredSave(copyOptions, filePath, CancellationToken.None, out byte[] bytes, out _, copy: true)) {

@@ -13,7 +13,8 @@ namespace OfficeIMO.Workflows;
 internal static partial class WindowsPdfPrinter {
     // DeviceCapabilities indexes (wingdi.h).
     private const ushort DcOrientation = 17, DcPapers = 2, DcPaperSize = 3, DcBins = 6, DcDuplex = 7, DcBinNames = 12, DcEnumResolutions = 13,
-        DcPaperNames = 16, DcCopies = 18, DcCollate = 22, DcColorDevice = 32;
+        DcPaperNames = 16, DcCopies = 18, DcCollate = 22, DcColorDevice = 32,
+        DcMinExtent = 4, DcMaxExtent = 5, DcMediaTypeNames = 34, DcMediaTypes = 35;
     // Identifiers are WORDs. DeviceCapabilities has no output-capacity argument and the driver may change
     // its count between calls, so list buffers reserve the entire identifier space.
     private const int MaximumListEntries = 65536, MaximumResolutions = 4096;
@@ -49,15 +50,25 @@ internal static partial class WindowsPdfPrinter {
             string label = binNames.Length > 0 ? binNames[index].Trim() : string.Empty;
             if (sources.All(source => source.Id != id)) sources.Add(new(id, label.Length == 0 ? id : label));
         }
+        uint[] mediaTypes = ReadDoubleWords(name, port, DcMediaTypes);
+        string[] mediaTypeNames = ReadStrings(name, port, DcMediaTypeNames, 64);
+        var types = new List<PdfPrinterMediaType>(mediaTypes.Length);
+        for (int index = 0; index < mediaTypes.Length; index++) {
+            string id = mediaTypes[index].ToString(CultureInfo.InvariantCulture);
+            string label = mediaTypeNames.Length == mediaTypes.Length ? mediaTypeNames[index].Trim() : string.Empty;
+            if (types.All(type => type.Id != id)) types.Add(new(id, label.Length == 0 ? id : label));
+        }
         token.ThrowIfCancellationRequested();
         return new WindowsPrinterSettings.DriverCapabilities {
+            MediaTypes = types, MinimumExtent = Extent(name, port, DcMinExtent), MaximumExtent = Extent(name, port, DcMaxExtent),
             PaperCodes = codes, PaperSizes = sizes, PaperNames = names, DefaultPaperCode = ReadDefaultPaperCode(name),
             PaperSources = sources,
             Duplex = Native.DeviceCapabilities(name, port, DcDuplex, IntPtr.Zero, IntPtr.Zero),
             ColorDevice = Native.DeviceCapabilities(name, port, DcColorDevice, IntPtr.Zero, IntPtr.Zero),
             Collate = Native.DeviceCapabilities(name, port, DcCollate, IntPtr.Zero, IntPtr.Zero),
             Copies = Native.DeviceCapabilities(name, port, DcCopies, IntPtr.Zero, IntPtr.Zero),
-            Resolutions = ReadPairs(name, port, DcEnumResolutions, MaximumResolutions)
+            Resolutions = ReadPairs(name, port, DcEnumResolutions, MaximumResolutions),
+            Ticket = ReadTicketSupport(name)
         };
     }
 
@@ -76,6 +87,24 @@ internal static partial class WindowsPdfPrinter {
             if (returned < 0) return []; // The driver does not report this list.
             var values = new ushort[Math.Min(returned, MaximumListEntries)];
             for (int index = 0; index < values.Length; index++) values[index] = unchecked((ushort)Marshal.ReadInt16(buffer, index * 2));
+            return values;
+        } finally { Marshal.FreeHGlobal(buffer); }
+    }
+
+    /// <summary>DC_MINEXTENT and DC_MAXEXTENT return the width in the low word and the length in the high word.</summary>
+    private static (int Width, int Length)? Extent(string name, string port, ushort capability) {
+        int value = Native.DeviceCapabilities(name, port, capability, IntPtr.Zero, IntPtr.Zero);
+        return value <= 0 ? null : (value & 0xFFFF, (value >> 16) & 0xFFFF);
+    }
+
+    private static uint[] ReadDoubleWords(string name, string port, ushort capability) {
+        if (Count(name, port, capability, MaximumListEntries) == 0) return [];
+        IntPtr buffer = Marshal.AllocHGlobal(MaximumListEntries * 4);
+        try {
+            int returned = Native.DeviceCapabilities(name, port, capability, buffer, IntPtr.Zero);
+            if (returned < 0) return [];
+            var values = new uint[Math.Min(returned, MaximumListEntries)];
+            for (int index = 0; index < values.Length; index++) values[index] = unchecked((uint)Marshal.ReadInt32(buffer, index * 4));
             return values;
         } finally { Marshal.FreeHGlobal(buffer); }
     }

@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
         internal static OfficeColor? FromArgb(string? argb) {
             if (string.IsNullOrWhiteSpace(argb)) return null;
             argb = argb!.TrimStart('#');
-            return OfficeColor.ParseHex(argb.Length == 8 ? argb.Substring(2) + argb.Substring(0, 2) : argb);
+            return OfficeColor.Parse(argb.Length == 8 ? argb.Substring(2) + argb.Substring(0, 2) : argb, OfficeColorSyntax.Hex);
         }
 
         /// <summary>Converts a literal color to native AARRGGBB, distinct from the Core RRGGBBAA projection.</summary>

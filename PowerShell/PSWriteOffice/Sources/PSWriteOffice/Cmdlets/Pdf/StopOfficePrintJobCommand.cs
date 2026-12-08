@@ -1,6 +1,7 @@
 using System.Management.Automation;
 #if !FRAMEWORK
 using OfficeIMO.Workflows;
+using PSWriteOffice.Services.Pdf;
 #endif
 
 namespace PSWriteOffice.Cmdlets.Pdf;
@@ -24,6 +25,12 @@ public sealed class StopOfficePrintJobCommand : AsyncPSCmdlet {
     [ValidateNotNullOrEmpty]
     public string JobId { get; set; } = string.Empty;
 
+    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>
+    [Parameter] [System.Management.Automation.Credential] public PSCredential? Credential { get; set; }
+
+    /// <summary>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</summary>
+    [Parameter] public string[]? TrustedCertificateFingerprint { get; set; }
+
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
 #if FRAMEWORK
@@ -31,7 +38,7 @@ public sealed class StopOfficePrintJobCommand : AsyncPSCmdlet {
         throw new PlatformNotSupportedException("Print job tracking requires PowerShell 7.6 or newer.");
 #else
         if (!ShouldProcess(PrinterName, "Cancel print job " + JobId)) return;
-        WriteObject(await new PdfPrinterService().CancelJobAsync(PrinterName, JobId, CancelToken));
+        WriteObject(await PdfPrinterServices.Create(Credential, TrustedCertificateFingerprint).CancelJobAsync(PrinterName, JobId, CancelToken));
 #endif
     }
 }

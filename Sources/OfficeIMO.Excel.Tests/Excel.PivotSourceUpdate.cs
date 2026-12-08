@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests
                 ExcelPivotTableInfo pivot = Assert.Single(document.GetPivotTables());
                 Assert.Equal("Expanded", pivot.SourceSheet);
                 Assert.Equal("A1:C5", pivot.SourceRange);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             {
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 

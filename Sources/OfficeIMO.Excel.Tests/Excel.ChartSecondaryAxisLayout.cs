@@ -102,7 +102,7 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
 
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         Assert.Equal(10D, snapshot.Layout!.SecondaryValueAxis!.LogBase);
-        string svg = System.Text.Encoding.UTF8.GetString(chart.ToImage(OfficeImageExportFormat.Svg).Bytes);
+        string svg = System.Text.Encoding.UTF8.GetString(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
         // The secondary axis spans the powers 1, 10, 100 and 1000 around the values.
         Assert.Contains(">10<", svg);
         Assert.Contains(">100<", svg);

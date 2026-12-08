@@ -17,13 +17,19 @@ internal sealed class CupsScheduler {
     private readonly Uri? _jobsUri;
     private readonly Func<HttpMessageHandler>? _createHandler;
     private readonly Func<string, bool, Uri>? _queueUri;
+    private readonly IppSecurity _security;
 
-    internal CupsScheduler(Uri? baseUri, Func<HttpMessageHandler>? createHandler, Func<string, bool, Uri>? queueUri = null, Uri? jobsUri = null) {
+    internal CupsScheduler(Uri? baseUri, Func<HttpMessageHandler>? createHandler, Func<string, bool, Uri>? queueUri = null, Uri? jobsUri = null,
+        IppSecurity? security = null) {
         _baseUri = baseUri;
         _createHandler = createHandler;
         _queueUri = queueUri;
         _jobsUri = jobsUri ?? baseUri;
+        _security = security ?? IppSecurity.None;
     }
+
+    /// <summary>The same scheduler, answering authentication challenges with a printer service's credentials.</summary>
+    internal CupsScheduler WithSecurity(IppSecurity security) => new(_baseUri, _createHandler, _queueUri, _jobsUri, security);
 
     internal static CupsScheduler Local { get; } = FromEnvironment(Environment.GetEnvironmentVariable("CUPS_SERVER"), File.Exists);
 
@@ -31,7 +37,7 @@ internal sealed class CupsScheduler {
     internal bool IsAvailable => _baseUri is not null;
 
     /// <summary>A client addressed to the scheduler itself, for CUPS-Get-Printers and CUPS-Get-Default.</summary>
-    internal IppPrintClient CreateSchedulerClient() => IppPrinterEndpoint.ForUri("CUPS", Require(), _createHandler).CreateClient();
+    internal IppPrintClient CreateSchedulerClient() => IppPrinterEndpoint.ForScheduler(Require(), _createHandler, _security, Require().IsLoopback).CreateClient();
 
     /// <summary>A queue on the scheduler; classes live under /classes/ and printers under /printers/.</summary>
     internal IppPrinterEndpoint Queue(string queue, bool isClass) => QueueAt(Require(), queue, isClass);
@@ -43,7 +49,8 @@ internal sealed class CupsScheduler {
 
     private IppPrinterEndpoint QueueAt(Uri scheduler, string queue, bool isClass) {
         Uri uri = _queueUri?.Invoke(queue, isClass) ?? new Uri(scheduler, (isClass ? "classes/" : "printers/") + Uri.EscapeDataString(queue));
-        return IppPrinterEndpoint.ForCupsQueue(queue, uri, _createHandler);
+        // A scheduler on this host, over its domain socket or the loopback port, also accepts CUPS's local authentication.
+        return IppPrinterEndpoint.ForCupsQueue(queue, uri, _createHandler, _security, scheduler.IsLoopback);
     }
 
     private Uri Require() => _baseUri ?? throw new PlatformNotSupportedException("The CUPS scheduler is not reachable over IPP on this host.");

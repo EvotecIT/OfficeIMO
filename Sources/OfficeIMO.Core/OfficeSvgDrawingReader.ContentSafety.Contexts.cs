@@ -399,7 +399,7 @@ public static partial class OfficeSvgDrawingReader {
                 normalized.Equals("currentColor", StringComparison.OrdinalIgnoreCase) ||
                 normalized.Equals("context-fill", StringComparison.OrdinalIgnoreCase) ||
                 normalized.Equals("context-stroke", StringComparison.OrdinalIgnoreCase)) return false;
-            return !OfficeColor.TryParseCss(normalized, out _);
+            return !OfficeColor.TryParse(normalized, OfficeColorSyntax.Css, out _);
         }
         int close = FindSvgCssBlockEnd(normalized, 4, '(', ')');
         bool hasFallback = close >= 0 && close < normalized.Length - 1 &&

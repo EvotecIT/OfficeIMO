@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel.Benchmarks {
                 sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
                 sheet.PageSetup.Margins(ExcelMarginPreset.Narrow);
                 sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0;
-                document.Save(stream, validate ? new ExcelSaveOptions { ValidateOpenXml = true } : null);
+                document.Save(stream, validate ? new ExcelSaveOptions { Validate = true } : null);
             }
             return stream.ToArray();
         }

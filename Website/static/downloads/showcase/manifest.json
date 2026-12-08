@@ -1573,8 +1573,8 @@
     {
       "id": "pdf-branded-invoice-source",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
-      "bytes": 5148,
-      "sha256": "541afa34429c2d6134705b636532b5ac57ed97b39e50e8c337d4bcd5e87a09c8",
+      "bytes": 5153,
+      "sha256": "63f343bd69e82ea2b0e7d01fe1df63cd07559e777972cb9562636f746767a5d5",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

@@ -20,7 +20,7 @@ public sealed class WordPdfPaperChartsTests {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart("Outcome counts");
         chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
-        chart.AddBar("Checks", new[] { count, 1 }, OfficeColor.ParseHex("276749"));
+        chart.AddBar("Checks", new[] { count, 1 }, OfficeColor.Parse("276749"));
         chart.CountAxis().CountAxis().PaperStyle();
         Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out var snapshot, out string? warning), warning);
         Assert.NotNull(snapshot);

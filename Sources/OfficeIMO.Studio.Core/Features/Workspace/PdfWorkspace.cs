@@ -330,10 +330,12 @@ internal sealed partial class PdfWorkspace : IDisposable {
             PdfWorkspaceOperationKind.Watermark,
             "Added text watermark",
             Enumerable.Range(1, Pages.Count).ToArray(),
-            bytes => LoadDocument(bytes).Stamp.TextWatermark(text.Trim(), new PdfTextStampOptions {
+            bytes => LoadDocument(bytes).Stamp.Watermark(new PdfWatermarkOptions {
+                Text = text.Trim(),
                 FontSize = global::OfficeIMO.OfficeLength.Points(42D),
                 RotationDegrees = -35D,
-                Color = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184)
+                Color = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
+                BehindContent = true
             }).ToBytes(),
             cancellationToken,
             progress);

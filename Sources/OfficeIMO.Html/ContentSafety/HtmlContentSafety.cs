@@ -649,7 +649,7 @@ public static partial class HtmlContentSafety {
             color = default;
             return false;
         }
-        return OfficeColor.TryParseCss(normalized, out color);
+        return OfficeColor.TryParse(normalized, OfficeColorSyntax.Css, out color);
     }
 
     private static bool TryParseLengthPoints(string value, out double points) {

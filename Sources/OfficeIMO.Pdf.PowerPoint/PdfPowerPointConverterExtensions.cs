@@ -668,7 +668,7 @@ public static partial class PdfPowerPointConverterExtensions {
     }
 
     // Light grey hairlines: the source rules are rarely black, and a black grid dominates the reconstructed slide.
-    private static readonly OfficeColor LightRuleColor = OfficeColor.ParseHex("C9CED6");
+    private static readonly OfficeColor LightRuleColor = OfficeColor.Parse("C9CED6");
     private const double LightRuleWidthPoints = 0.5D;
 
     private static bool UsesNeutralGrid(PptCore.PowerPointTableStylePreset requested) =>

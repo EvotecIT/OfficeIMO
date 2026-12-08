@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("13", spill);
             Assert.True(second.TryGetCellText(1, 1, out var reverse));
             Assert.Equal("3", reverse);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("42", blocker);
             Assert.True(sheet.TryGetCellText(1, 1, out var dependent));
             Assert.Equal("42", dependent);
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Theory]
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value(1);
             document.RecalculateSupportedFormulas();
             Assert.False(sheet.TryGetCellText(3, childColumn, out _));
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]
@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
             Assert.True(sheet.TryGetCellText(1, 8, out var anchor));
             Assert.Equal("1", anchor);
             Assert.False(sheet.TryGetCellText(2, 9, out _));
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Theory]
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
             Assert.True(data.TryGetCellText(1, anchorColumn, out var anchor));
             Assert.Equal("1", anchor);
             Assert.False(data.TryGetCellText(2, anchorColumn + 1, out _));
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

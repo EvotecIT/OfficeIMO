@@ -617,7 +617,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet dependenciesFirst = document.Sheets[1];
                 Assert.Equal("A3+1", dependenciesFirst.GetFormulaText(4, 1));
                 Assert.False(dependenciesFirst.TryGetCachedFormulaValue(4, 1, out _));
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -1099,7 +1099,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("10", cachedC1);
                 Assert.True(sheet.TryGetCachedFormulaValue(2, 3, out string? cachedC2));
                 Assert.Equal("13", cachedC2);
-                Assert.Empty(document.ValidateOpenXml());
+                Assert.Empty(document.ValidateDocument());
             }
         }
 
@@ -1143,7 +1143,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, loaded.Calculate());
             Assert.True(loadedSheet.TryGetCachedFormulaValue(1, 3, out string? formulaText));
             Assert.Equal("=A2+1", formulaText);
-            Assert.Empty(loaded.ValidateOpenXml());
+            Assert.Empty(loaded.ValidateDocument());
         }
 
         [Fact]

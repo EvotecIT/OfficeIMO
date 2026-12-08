@@ -16,7 +16,7 @@ public static partial class OfficeSvgDrawingReader {
         if (value.StartsWith("url(", StringComparison.OrdinalIgnoreCase)) {
             return paintServers.TryResolve(value, out paint);
         }
-        if (!OfficeColor.TryParseCss(value, out OfficeColor color)) return false;
+        if (!OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color)) return false;
         paint = new SvgResolvedPaint(color);
         return true;
     }
@@ -338,11 +338,11 @@ public static partial class OfficeSvgDrawingReader {
 
             if (!string.IsNullOrWhiteSpace(currentColorText) &&
                 !currentColorText!.Trim().Equals("currentcolor", StringComparison.OrdinalIgnoreCase) &&
-                !OfficeColor.TryParseCss(currentColorText.Trim(), out currentColor)) return false;
+                !OfficeColor.TryParse(currentColorText.Trim(), OfficeColorSyntax.Css, out currentColor)) return false;
 
             if (string.IsNullOrWhiteSpace(colorText)) color = OfficeColor.Black;
             else if (colorText!.Trim().Equals("currentcolor", StringComparison.OrdinalIgnoreCase)) color = currentColor;
-            else if (!OfficeColor.TryParseCss(colorText.Trim(), out color)) return false;
+            else if (!OfficeColor.TryParse(colorText.Trim(), OfficeColorSyntax.Css, out color)) return false;
 
             double opacity = 1D;
             if (!string.IsNullOrWhiteSpace(opacityText) && !TryUnitOrPercentage(opacityText!, clamp: true, out opacity)) return false;
@@ -364,7 +364,7 @@ public static partial class OfficeSvgDrawingReader {
                 }
 
                 if (string.IsNullOrWhiteSpace(value) || value!.Trim().Equals("currentcolor", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!OfficeColor.TryParseCss(value.Trim(), out color)) return false;
+                if (!OfficeColor.TryParse(value.Trim(), OfficeColorSyntax.Css, out color)) return false;
             }
             return true;
         }

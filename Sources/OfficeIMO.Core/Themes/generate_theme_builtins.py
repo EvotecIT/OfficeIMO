@@ -100,7 +100,7 @@ for t in themes:
               '        return new OfficeTheme("' + t['name'] + '", palette, fonts, typeScale, table, chart, spacing, text, surfaces, page, footer);',
               '    }']
 lines += ['',
-          '    private static OfficeColor C(string value) => OfficeColor.ParseHex(value);',
+          '    private static OfficeColor C(string value) => OfficeColor.Parse(value, OfficeColorSyntax.Hex);',
           '    private static OfficeLength P(double value) => OfficeLength.Points(value);',
           '    private static OfficeThemeFont F(string family, params string[] fallbacks) => new OfficeThemeFont(family, fallbacks);',
           '    private static OfficeThemeParagraphSpacing S(double before, double after) => new OfficeThemeParagraphSpacing(P(before), P(after));',

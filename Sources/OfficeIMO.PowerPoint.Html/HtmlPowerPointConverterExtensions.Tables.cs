@@ -88,9 +88,9 @@ public static partial class HtmlPowerPointConverterExtensions {
             foreach (PptCore.PowerPointTextRun run in targetCell.Runs) run.Bold = true;
         }
         string fill = NormalizeSemanticColor(cell.Style?.GetValue("background-color"));
-        if (fill.Length > 0) targetCell.FillColor = OfficeColor.ParseHex(fill);
+        if (fill.Length > 0) targetCell.FillColor = OfficeColor.Parse(fill, OfficeColorSyntax.Hex);
         string color = NormalizeSemanticColor(cell.Style?.GetValue("color"));
-        if (global::OfficeIMO.OfficeColor.TryParseHex(color, out global::OfficeIMO.OfficeColor textColor)) {
+        if (global::OfficeIMO.OfficeColor.TryParse(color, OfficeColorSyntax.Hex, out global::OfficeIMO.OfficeColor textColor)) {
             foreach (PptCore.PowerPointTextRun run in targetCell.Runs) run.Color = textColor;
         }
         if (cell.IsHeader && useHeaderTextColor) {

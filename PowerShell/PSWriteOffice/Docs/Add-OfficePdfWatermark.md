@@ -65,7 +65,7 @@ Accept wildcard characters: False
 ```
 
 ### -Rotation
-Watermark rotation angle.
+Watermark rotation angle in degrees, counterclockwise. Defaults to -35.
 
 ```yaml
 Type: Double

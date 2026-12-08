@@ -2094,7 +2094,7 @@ C,60,77
             }
 
             using var document = OfficeIMO.Excel.ExcelDocument.Load(path, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         } finally {
             if (File.Exists(path)) {
                 File.Delete(path);
@@ -2156,7 +2156,7 @@ C,60,77
             Assert.False(dashboardPart.Worksheet!.GetFirstChild<SheetViews>()!.Elements<SheetView>().First().ShowGridLines!.Value);
 
             using var document = OfficeIMO.Excel.ExcelDocument.Load(path, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         } finally {
             if (File.Exists(path)) {
                 File.Delete(path);
@@ -2215,7 +2215,7 @@ Cost,80,
             Assert.False(dashboardPart.Worksheet!.GetFirstChild<SheetViews>()!.Elements<SheetView>().First().ShowGridLines!.Value);
 
             using var document = OfficeIMO.Excel.ExcelDocument.Load(path, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         } finally {
             if (File.Exists(path)) {
                 File.Delete(path);
@@ -2337,13 +2337,13 @@ Q4,320,150
 
             result.Document.SaveAsExcel(path, saveOptions: new ExcelSaveOptions {
                 SafePreflight = true,
-                ValidateOpenXml = true,
+                Validate = true,
                 SafeRepairDefinedNames = true
             });
 
             Assert.True(File.Exists(path));
             using var document = OfficeIMO.Excel.ExcelDocument.Load(path, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         } finally {
             if (File.Exists(path)) {
                 File.Delete(path);
@@ -2572,7 +2572,7 @@ profile: document
             Assert.Equal("5. Root five", GetCellValue(spreadsheet, worksheetPart, "A3"));
 
             using var document = OfficeIMO.Excel.ExcelDocument.Load(path, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Assert.Empty(document.ValidateOpenXml());
+            Assert.Empty(document.ValidateDocument());
         } finally {
             if (File.Exists(path)) {
                 File.Delete(path);

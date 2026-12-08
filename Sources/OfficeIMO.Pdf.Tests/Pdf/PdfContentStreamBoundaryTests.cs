@@ -58,7 +58,7 @@ public sealed class PdfContentStreamBoundaryTests {
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("SECRET"));
 
-        PdfRedactionApplyResult result = document.Redactions.ApplyWithEvidence(plan,
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan,
             verificationOptions: new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true }
                 .RequireRemovedText("SECRET").RequireRetainedText("BEFORE", "AFTER"));
 
@@ -97,7 +97,7 @@ public sealed class PdfContentStreamBoundaryTests {
         var plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("SECRET"));
         Assert.Single(plan.Areas);
 
-        var result = document.Redactions.ApplyWithEvidence(plan,
+        var result = document.Redactions.Apply(plan,
             verificationOptions: new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true }
                 .RequireRemovedText("SECRET"));
 

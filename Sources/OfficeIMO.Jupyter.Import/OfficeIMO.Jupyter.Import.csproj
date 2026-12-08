@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Description>Bounded offline import of notebook scripts, publishing formats, Deepnote and Zeppelin into OfficeIMO.Jupyter.</Description>
-    <VersionPrefix>3.6.2</VersionPrefix>
+    <VersionPrefix>4.0.0</VersionPrefix>
     <!-- Keep the netstandard2.0 target used by the OfficeIMO aggregate package. -->
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>

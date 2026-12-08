@@ -10,9 +10,9 @@ public sealed class PdfAppendTests {
         using PdfDocument second = PdfDocument.Load(PdfDocumentSourceLifetimeTests.CreateTextPdf(2));
         using PdfDocument third = PdfDocument.Load(PdfDocumentSourceLifetimeTests.CreateTextPdf(1));
 
-        PdfMergeResult pair = first.AppendResult(new[] { second });
-        PdfMergeResult many = first.AppendResult(new[] { second, third });
-        PdfMergeResult alone = first.AppendResult(Array.Empty<PdfDocument>());
+        PdfMergeResult pair = first.Append(new[] { second });
+        PdfMergeResult many = first.Append(new[] { second, third });
+        PdfMergeResult alone = first.Append(Array.Empty<PdfDocument>());
         using PdfDocument chained = first.Append(second).Append(third);
 
         Assert.Equal(3, pair.Report.OutputPageCount);
