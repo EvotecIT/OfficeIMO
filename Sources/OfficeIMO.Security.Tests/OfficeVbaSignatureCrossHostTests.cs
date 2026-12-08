@@ -251,6 +251,8 @@ public sealed class OfficeVbaSignatureCrossHostTests {
                     finding => finding.Code + ": " + finding.Message)));
                 Assert.Equal(3, signing.Validation!.SignatureInfo.Signatures.Count);
                 options.ValidateWithWindowsSipWhenAvailable = true;
+                // Each profile is checked on its own, so the policy has to accept a project whose best signature is Legacy or Agile.
+                options.RequireV3Signature = false;
 
                 foreach (OfficeVbaSignatureProfile profile in Enum.GetValues<OfficeVbaSignatureProfile>()) {
                     string profilePath = Path.Combine(Path.GetTempPath(),
