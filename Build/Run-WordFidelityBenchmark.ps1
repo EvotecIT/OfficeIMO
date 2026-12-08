@@ -196,6 +196,10 @@ function Invoke-DocxTest([string] $Mode, [object[]] $Items) {
     if ($usesWord -and $renderExit -eq 2) {
         throw "Word failed its setup before rendering (exit code 2); check that it runs before scoring."
     }
+    # Any other failure that left no PDF at all is uv or the script failing to start, not documents that failed.
+    if ($usesWord -and $renderExit -ne 0 -and -not (Get-ChildItem -LiteralPath $render -Filter '*.pdf' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+        throw "Word rendering could not run (exit code $renderExit)."
+    }
     $summary = @($renderOutput | Where-Object { $_ -match '^rendered (\d+) ok, (\d+) failed' }) | Select-Object -Last 1
     if (-not $usesWord -and $renderExit -ne 0 -and -not $summary) {
         throw "The renderer could not run (exit code $renderExit)."

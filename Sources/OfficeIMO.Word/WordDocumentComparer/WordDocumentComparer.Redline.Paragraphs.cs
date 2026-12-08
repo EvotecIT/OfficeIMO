@@ -96,8 +96,9 @@ namespace OfficeIMO.Word {
 
             // An empty paragraph that ends a section has no finding of its own. When nothing in the target stands for it,
             // it goes in as deleted, so the section break stays as Word's compare keeps it.
+            bool tracksDeletedParagraphs = options.TrackTextFindings && RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph);
             foreach (RedlineParagraphEntry sourceEntry in sourceParagraphs) {
-                if (deletedParagraphPlaces == null || !IsEmptySectionBreakParagraph(sourceEntry) ||
+                if (!tracksDeletedParagraphs || deletedParagraphPlaces == null || !IsEmptySectionBreakParagraph(sourceEntry) ||
                     deletedCopies.ContainsKey(sourceEntry.Paragraph) || deletedParagraphPlaces.Matched(sourceEntry) >= 0) {
                     continue;
                 }

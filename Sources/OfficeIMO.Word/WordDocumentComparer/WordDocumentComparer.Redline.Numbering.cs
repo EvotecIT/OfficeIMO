@@ -84,6 +84,7 @@ namespace OfficeIMO.Word {
 
                 OfficeXmlNode numCopy = ImportWordDiffElement(root, num);
                 numCopy.Child(W, "abstractNumId").SetAttribute(W, "val", newAbstractId);
+                foreach (OfficeXmlNode bullet in numCopy.DescendantElements(W, "lvlPicBulletId").ToList()) bullet.Remove();
                 root.InsertBefore(numCopy, children.FirstOrDefault(child => child.Is(W, "numIdMacAtCleanup")));
                 return true;
             }

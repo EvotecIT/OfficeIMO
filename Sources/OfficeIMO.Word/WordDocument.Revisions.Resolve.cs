@@ -191,12 +191,13 @@ namespace OfficeIMO.Word {
         /// Joins a paragraph whose mark was removed with the paragraph after it, as Word does: what is left of its content
         /// moves to the start of the next paragraph. The joined paragraph keeps the first paragraph's properties when
         /// any of its content is left, and the next paragraph's otherwise; the mark that is left, its run properties and
-        /// any section break stay the next paragraph's. A paragraph that ends a section, or has no paragraph after it in
-        /// the same container, keeps its mark.
+        /// any section break stay the next paragraph's. A section break on the removed mark goes with it, joining its
+        /// section to the next one. A paragraph with no paragraph after it in the same container keeps its mark.
         /// </summary>
         private static void RemoveParagraphMark(OfficeXmlNode paragraph) {
             OfficeXmlNode properties = paragraph.Child(W, "pPr");
-            if (properties.Child(W, "sectPr").Exists) return;
+            // The section break goes with the mark, as in Word: the section's content joins the section after it.
+            properties.RemoveChildren(W, "sectPr", keepLeadingMarkup: true);
             OfficeXmlNode next = paragraph.NextSibling;
             while (next.Exists && next.NamespaceId == W && ParagraphNeighborMarkers.Contains(next.LocalName)) next = next.NextSibling;
             if (!next.Is(W, "p")) {

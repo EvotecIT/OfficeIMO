@@ -19,7 +19,8 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode targetComments = target.Main.FirstPart(WordPackageView.CommentsRelationshipType)?.RootNamed(W, "comments") ?? default;
             CarriedCommentState.Remove(tree);
-            CarriedCommentState.Add(tree, new CarriedComments(sourceComments, targetComments, () => WordComment.GetCommentRoot(document, extended: false, create: true)));
+            CarriedCommentState.Add(tree, new CarriedComments(sourceComments, targetComments, () => WordComment.GetCommentRoot(document, extended: false, create: true),
+                WordPackageView.OwnedPartContaining(sourceComments)));
         }
 
         private static CarriedComments? CommentStateFor(WordPartView? targetPart) =>
@@ -79,23 +80,58 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Carries the comments of source paragraphs that were left as they are, onto the target paragraph each was matched
-        /// with, then drops what can't stand: a carried comment no reference points at, and a range missing its other end.
+        /// Carries the comments of source paragraphs that were left as they are onto the target paragraph each was matched
+        /// with, and those of table cell paragraphs onto the target cell paragraph with the same text.
         /// </summary>
-        private static void FinishCarryingComments(
-            WordPartView? targetMain,
+        private static void CarryUnchangedParagraphComments(
+            WordPackageView source,
+            WordPackageView target,
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
-            IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
             Func<RedlineParagraphEntry, RedlineParagraphEntry?> matchedTarget) {
-            if (targetMain?.Root.Tree is not { } tree || !CarriedCommentState.TryGetValue(tree, out CarriedComments? state)) return;
+            if (CommentStateFor(target.Main) is null) return;
 
-            foreach (RedlineParagraphEntry source in sourceParagraphs) {
-                if (!source.Paragraph.Children().ToList().Any(child => IsCommentMarker(child) || IsCommentReferenceRun(child))) continue;
-                if (matchedTarget(source) is { } target) CarryParagraphComments(source.Paragraph, target.Paragraph);
+            foreach (RedlineParagraphEntry sourceEntry in sourceParagraphs) {
+                if (HasCommentMarkers(sourceEntry.Paragraph) && matchedTarget(sourceEntry) is { } targetEntry) {
+                    CarryParagraphComments(sourceEntry.Paragraph, targetEntry.Paragraph);
+                }
             }
 
+            // Cell paragraphs aren't in the paragraph lists. Pair them by text, the n-th cell paragraph of a text in the
+            // source with the n-th of that text in the target.
+            List<OfficeXmlNode> sourceCells = CellParagraphs(source.Main);
+            if (!sourceCells.Any(HasCommentMarkers)) return;
+            var targetCells = new Dictionary<string, Queue<OfficeXmlNode>>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode paragraph in CellParagraphs(target.Main)) {
+                string text = paragraph.InnerText;
+                if (!targetCells.TryGetValue(text, out Queue<OfficeXmlNode>? queue)) targetCells[text] = queue = new Queue<OfficeXmlNode>();
+                queue.Enqueue(paragraph);
+            }
+            foreach (OfficeXmlNode paragraph in sourceCells) {
+                if (!targetCells.TryGetValue(paragraph.InnerText, out Queue<OfficeXmlNode>? queue) || queue.Count == 0) continue;
+                OfficeXmlNode targetParagraph = queue.Dequeue();
+                if (HasCommentMarkers(paragraph)) CarryParagraphComments(paragraph, targetParagraph);
+            }
+        }
+
+        private static bool HasCommentMarkers(OfficeXmlNode paragraph) =>
+            paragraph.Children().ToList().Any(child => IsCommentMarker(child) || IsCommentReferenceRun(child));
+
+        private static List<OfficeXmlNode> CellParagraphs(WordPartView? part) =>
+            part == null || part.Root.IsNone ? new List<OfficeXmlNode>()
+                : part.Root.DescendantElements(excludeUnknownContent: false).Where(element => element.Is(W, "p") && element.Parent.Is(W, "tc")).ToList();
+
+        /// <summary>
+        /// Drops what can't stand of the carried comments once every story is written: a carried comment no reference
+        /// points at, and a range missing its other end.
+        /// </summary>
+        private static void FinishCarryingComments(WordPackageView target) {
+            if (target.Main?.Root.Tree is not { } tree || !CarriedCommentState.TryGetValue(tree, out CarriedComments? state)) return;
             CarriedCommentState.Remove(tree);
-            state.RemoveIncomplete(targetMain);
+            var roots = new List<OfficeXmlNode> { target.Main.Root };
+            foreach (string type in new[] { WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType }) {
+                if (target.Main.FirstPart(type) is { } notes && !notes.Root.IsNone) roots.Add(notes.Root);
+            }
+            state.RemoveIncomplete(roots);
         }
 
         private sealed class CarriedComments {
@@ -103,13 +139,15 @@ namespace OfficeIMO.Word {
             // How many comments of each author and text the target has; each one stands for one source comment.
             private readonly Dictionary<string, int> _targetSignatures = new(StringComparer.Ordinal);
             private readonly Func<OfficeXmlNode> _targetRoot;
+            private readonly WordPartView? _sourcePart;
             private readonly Dictionary<string, string?> _ids = new(StringComparer.Ordinal);
             private readonly Dictionary<string, OfficeXmlNode> _copies = new(StringComparer.Ordinal);
             private readonly HashSet<string> _placed = new(StringComparer.Ordinal);
             private int _nextId;
 
-            internal CarriedComments(OfficeXmlNode sourceComments, OfficeXmlNode targetComments, Func<OfficeXmlNode> targetRoot) {
+            internal CarriedComments(OfficeXmlNode sourceComments, OfficeXmlNode targetComments, Func<OfficeXmlNode> targetRoot, WordPartView? sourcePart) {
                 _targetRoot = targetRoot;
+                _sourcePart = sourcePart;
                 foreach (OfficeXmlNode comment in sourceComments.Children(W, "comment")) {
                     if (comment.Attribute(W, "id") is { } id && !_sourceComments.ContainsKey(id)) _sourceComments.Add(id, comment);
                 }
@@ -134,13 +172,19 @@ namespace OfficeIMO.Word {
                         id = (_nextId++).ToString(System.Globalization.CultureInfo.InvariantCulture);
                         OfficeXmlNode copy = root.Append(ImportWordDiffElement(root, comment));
                         copy.SetAttribute(W, "id", id);
-                        // Paragraph ids are unique in a document, and relationship ids name the source's parts.
+                        // Paragraph ids are unique in a document, and relationship ids name the source's parts: each is
+                        // copied to the target's comments part, or dropped when it can't be.
+                        WordPartView? targetPart = WordPackageView.OwnedPartContaining(root);
                         foreach (OfficeXmlNode element in copy.DescendantElements(excludeUnknownContent: false).Prepend(copy).ToList()) {
                             foreach (OfficeXmlAttribute attribute in element.Attributes().ToList()) {
                                 if (attribute.NamespaceUri == WordXml.W14 && attribute.LocalName is "paraId" or "textId") {
                                     element.RemoveAttribute(copy.Tree!.Namespaces.GetId(WordXml.W14, out _), attribute.LocalName);
                                 } else if (attribute.NamespaceUri == OfficeRelationshipNamespace) {
+                                    string? copied = _sourcePart != null && targetPart != null && !string.IsNullOrWhiteSpace(attribute.Value)
+                                        ? CopyRelationship(_sourcePart, targetPart, attribute.Value)
+                                        : null;
                                     element.RemoveAttribute(OfficeXmlNamespaces.Relationships, attribute.LocalName);
+                                    if (copied != null) element.SetAttribute(OfficeXmlNamespaces.Relationships, attribute.LocalName, copied);
                                 }
                             }
                         }
@@ -160,18 +204,29 @@ namespace OfficeIMO.Word {
             /// <summary>Records a marker of a carried comment; false when one of that kind is already placed.</summary>
             internal bool Place(string kind, string id) => _placed.Add(kind + "\u001f" + id);
 
-            internal void RemoveIncomplete(WordPartView targetMain) {
+            /// <summary>
+            /// Checks the carried comments against the markers the written stories hold, since a marker placed in a copy
+            /// can still be dropped with the content around it.
+            /// </summary>
+            internal void RemoveIncomplete(IEnumerable<OfficeXmlNode> roots) {
+                var markers = new Dictionary<string, List<OfficeXmlNode>>(StringComparer.Ordinal);
+                foreach (OfficeXmlNode root in roots) {
+                    foreach (OfficeXmlNode marker in root.DescendantElements(excludeUnknownContent: false)) {
+                        if (!IsCommentMarker(marker) || marker.Attribute(W, "id") is not { } id || !_copies.ContainsKey(id)) continue;
+                        if (!markers.TryGetValue(id, out List<OfficeXmlNode>? list)) markers[id] = list = new List<OfficeXmlNode>();
+                        list.Add(marker);
+                    }
+                }
                 foreach (KeyValuePair<string, OfficeXmlNode> copy in _copies) {
-                    string id = copy.Key;
-                    bool referenced = _placed.Contains("commentReference\u001f" + id);
-                    bool ranged = _placed.Contains("commentRangeStart\u001f" + id) && _placed.Contains("commentRangeEnd\u001f" + id);
+                    List<OfficeXmlNode> found = markers.TryGetValue(copy.Key, out List<OfficeXmlNode>? list) ? list : new List<OfficeXmlNode>();
+                    bool referenced = found.Any(marker => marker.Is(W, "commentReference"));
+                    bool ranged = found.Any(marker => marker.Is(W, "commentRangeStart")) && found.Any(marker => marker.Is(W, "commentRangeEnd"));
                     if (referenced && ranged) continue;
                     if (!referenced) copy.Value.Remove();
-                    foreach (OfficeXmlNode marker in targetMain.Root.DescendantElements(excludeUnknownContent: false).ToList()) {
-                        if (!IsCommentMarker(marker) || marker.Attribute(W, "id") != id) continue;
+                    foreach (OfficeXmlNode marker in found) {
                         if (marker.Is(W, "commentReference")) {
                             if (!referenced) RemoveReference(marker);
-                        } else if (!referenced || !ranged) {
+                        } else {
                             marker.Remove();
                         }
                     }

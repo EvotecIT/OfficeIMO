@@ -725,7 +725,7 @@ namespace OfficeIMO.Word {
                 options.CompareImages && options.TrackFeatureFindings && IncludesScope(options, WordComparisonScope.Image);
 
             /// <summary>Whether the caller's scope filters keep findings of <paramref name="scope"/>.</summary>
-            private static bool IncludesScope(WordComparisonOptions options, WordComparisonScope scope) =>
+            internal static bool IncludesScope(WordComparisonOptions options, WordComparisonScope scope) =>
                 (options.IncludedScopes == null || options.IncludedScopes.Count == 0 || options.IncludedScopes.Contains(scope)) &&
                 (options.ExcludedScopes == null || !options.ExcludedScopes.Contains(scope));
 

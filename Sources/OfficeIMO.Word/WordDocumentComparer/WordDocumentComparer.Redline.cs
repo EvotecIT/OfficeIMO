@@ -102,7 +102,7 @@ namespace OfficeIMO.Word {
             RedlineParagraphEntry? MatchedTarget(RedlineParagraphEntry sourceEntry) =>
                 paragraphPlaces.Matched(sourceEntry) is int local && local >= 0 &&
                 targetByPlace.TryGetValue((sourceEntry.PartKey, local), out RedlineParagraphEntry? targetEntry) ? targetEntry : null;
-            FinishCarryingComments(target.Main, sourceParagraphs, targetParagraphs, MatchedTarget);
+            CarryUnchangedParagraphComments(source, target, sourceParagraphs, MatchedTarget);
             Dictionary<OfficeXmlNode, RedlineParagraphEntry> sourceByParagraph = sourceParagraphs
                 .GroupBy(entry => entry.Paragraph).ToDictionary(group => group.Key, group => group.First());
             // What a source paragraph became in the redline: its deleted copy or the target paragraph it was matched with.
@@ -120,7 +120,8 @@ namespace OfficeIMO.Word {
             stories.Write();
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
-            RemoveUnpairedCarriedBookmarks(target.Main);
+            FinishCarryingComments(target);
+            RemoveUnpairedCarriedBookmarks(target.Main, TargetForSourceParagraph);
             FinishCarryingNumbering(target);
 
             document.Save(outputPath,

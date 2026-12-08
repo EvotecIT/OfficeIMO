@@ -17,7 +17,8 @@ public sealed class NativeWordApiSupportTests {
             string defaults = Path.Combine(root, "defaults.docx"), explicitOptions = Path.Combine(root, "explicit.docx");
             WordDocumentComparer.Compare(original, modified, defaults, new WordComparisonOptions { OutputMode = WordComparisonOutputMode.Report });
             WordDocumentComparer.Compare(original, modified, explicitOptions, new WordComparisonOptions { OutputMode = WordComparisonOutputMode.Report, RevisionAuthor = "Path contract" });
-            foreach (var item in new[] { (defaults, "OfficeIMO"), (explicitOptions, "Path contract") }) {
+            // Without an explicit author the changes carry the edited document's last author, here none, so "Comparison".
+            foreach (var item in new[] { (defaults, "Comparison"), (explicitOptions, "Path contract") }) {
                 using var redline = WordDocument.Load(item.Item1);
                 var revisions = WordPartXml.Document(redline).Descendants<InsertedRun>().ToArray();
                 Assert.NotEmpty(revisions);

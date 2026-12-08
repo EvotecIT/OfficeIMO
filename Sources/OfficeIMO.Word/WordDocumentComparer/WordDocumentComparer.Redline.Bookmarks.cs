@@ -22,17 +22,22 @@ namespace OfficeIMO.Word {
             CarriedBookmarks state = CarriedBookmarkState.GetValue(tree, _ => new CarriedBookmarks(targetPart.Root));
             string key = sourcePart.PartName + "\u001f" + sourceId;
             if (!state.Ids.TryGetValue(key, out string? id)) {
-                // The start comes first; an end whose start wasn't carried is dropped.
-                string? name = marker.Is(W, "bookmarkStart") ? marker.Attribute(W, "name") : null;
+                // Findings don't come in document order, so an end can arrive before its start: its name is the start's.
+                string? name = marker.Is(W, "bookmarkStart") ? marker.Attribute(W, "name") : SourceBookmarkName(sourcePart, sourceId);
                 id = name != null && state.Names.Add(name) ? (state.NextId++).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
                 state.Ids[key] = id;
-                if (id != null) state.Carried.Add(id);
+                if (id != null) state.Carried[id] = (sourcePart, sourceId, name!);
             }
 
             if (id == null) return false;
             marker.SetAttribute(W, "id", id);
             return true;
         }
+
+        private static string? SourceBookmarkName(WordPartView sourcePart, string sourceId) =>
+            sourcePart.Root.DescendantElements(excludeUnknownContent: false)
+                .FirstOrDefault(element => element.Is(W, "bookmarkStart") && element.Attribute(W, "id") == sourceId)
+                .Attribute(W, "name");
 
         /// <summary>
         /// Copies the bookmark markers of a source paragraph rewritten by the word diff into the target paragraph: starts
@@ -55,8 +60,11 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Removes carried bookmark markers whose other half was not carried with them.</summary>
-        private static void RemoveUnpairedCarriedBookmarks(WordPartView? part) {
+        /// <summary>
+        /// Completes carried bookmarks whose other half sits in a source paragraph the redline kept as it was, at the start
+        /// or end of the paragraph it was matched with, then removes the markers whose other half has no place.
+        /// </summary>
+        private static void RemoveUnpairedCarriedBookmarks(WordPartView? part, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
             if (part == null || part.Root.IsNone || part.Root.Tree is not { } tree ||
                 !CarriedBookmarkState.TryGetValue(tree, out CarriedBookmarks? state)) {
                 return;
@@ -67,17 +75,36 @@ namespace OfficeIMO.Word {
             var ends = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
             foreach (OfficeXmlNode marker in part.Root.DescendantElements(excludeUnknownContent: false).ToList()) {
                 if (marker.NamespaceId != W || marker.LocalName is not ("bookmarkStart" or "bookmarkEnd") ||
-                    marker.Attribute(W, "id") is not { } id || !state.Carried.Contains(id)) {
+                    marker.Attribute(W, "id") is not { } id || !state.Carried.ContainsKey(id)) {
                     continue;
                 }
                 (marker.LocalName == "bookmarkStart" ? starts : ends)[id] = marker;
             }
 
             foreach (KeyValuePair<string, OfficeXmlNode> start in starts) {
-                if (!ends.ContainsKey(start.Key)) start.Value.Remove();
+                if (!ends.ContainsKey(start.Key) && !PlaceMissingHalf(start.Key, "bookmarkEnd")) start.Value.Remove();
             }
             foreach (KeyValuePair<string, OfficeXmlNode> end in ends) {
-                if (!starts.ContainsKey(end.Key)) end.Value.Remove();
+                if (!starts.ContainsKey(end.Key) && !PlaceMissingHalf(end.Key, "bookmarkStart")) end.Value.Remove();
+            }
+
+            bool PlaceMissingHalf(string id, string kind) {
+                (WordPartView sourcePart, string sourceId, string name) = state.Carried[id];
+                OfficeXmlNode sourceMarker = sourcePart.Root.DescendantElements(excludeUnknownContent: false)
+                    .FirstOrDefault(element => element.Is(W, kind) && element.Attribute(W, "id") == sourceId);
+                OfficeXmlNode sourceParagraph = sourceMarker.Parent;
+                if (!sourceParagraph.Is(W, "p")) return false;
+                OfficeXmlNode targetParagraph = targetForSourceParagraph(sourceParagraph);
+                if (!targetParagraph.Is(W, "p") || !targetParagraph.IsInside(part.Root)) return false;
+                OfficeXmlNode marker = targetParagraph.CreateElement(W, kind);
+                marker.SetAttribute(W, "id", id);
+                if (kind == "bookmarkStart") {
+                    marker.SetAttribute(W, "name", name);
+                    targetParagraph.InsertBefore(marker, targetParagraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr")));
+                } else {
+                    targetParagraph.Append(marker);
+                }
+                return true;
             }
         }
 
@@ -97,7 +124,8 @@ namespace OfficeIMO.Word {
 
             internal HashSet<string> Names { get; } = new(StringComparer.Ordinal);
             internal Dictionary<string, string?> Ids { get; } = new(StringComparer.Ordinal);
-            internal HashSet<string> Carried { get; } = new(StringComparer.Ordinal);
+            // The carried ids, with the source bookmark each stands for.
+            internal Dictionary<string, (WordPartView SourcePart, string SourceId, string Name)> Carried { get; } = new(StringComparer.Ordinal);
             internal int NextId { get; set; }
         }
     }

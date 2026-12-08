@@ -141,6 +141,12 @@ namespace OfficeIMO.Tests {
             rejected.RejectRevisions();
             Assert.Equal(2, rejected.Sections.Count);
             Assert.Contains(rejected.Sections[0].Paragraphs, paragraph => paragraph.Text == "Cover page");
+
+            // Accepting it gives the target's single section.
+            using WordDocument accepted = WordDocument.Load(outputPath);
+            accepted.AcceptRevisions();
+            Assert.Single(accepted.Sections);
+            Assert.Equal("Body text", Assert.Single(accepted.Paragraphs).Text);
         }
 
         [Fact]
@@ -242,6 +248,13 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Closing paragraph");
                 document.Save();
             }
+            // The removed bookmark runs on into the paragraph both documents keep.
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Body sourceBody = package.MainDocumentPart!.Document.Body!;
+                string id = sourceBody.Descendants<BookmarkStart>().Single(start => start.Name?.Value == "RemovedTarget").Id!.Value!;
+                sourceBody.Descendants<BookmarkEnd>().Single(end => end.Id?.Value == id).Remove();
+                sourceBody.Elements<Paragraph>().Last().AppendChild(new BookmarkEnd { Id = id });
+            }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_bookmark_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
@@ -259,7 +272,8 @@ namespace OfficeIMO.Tests {
             BookmarkStart removed = Assert.Single(body.Descendants<BookmarkStart>(), start => start.Name?.Value == "RemovedTarget");
             Paragraph deleted = removed.Ancestors<Paragraph>().Single();
             Assert.Contains(deleted.Descendants<DeletedText>(), text => text.Text.Contains("Removed heading", StringComparison.Ordinal));
-            Assert.Single(body.Descendants<BookmarkEnd>(), end => end.Id?.Value == removed.Id?.Value);
+            BookmarkEnd removedEnd = Assert.Single(body.Descendants<BookmarkEnd>(), end => end.Id?.Value == removed.Id?.Value);
+            Assert.Equal("Closing paragraph", removedEnd.Ancestors<Paragraph>().Single().InnerText);
             Assert.Single(body.Descendants<BookmarkStart>(), start => start.Name?.Value == "Shared");
             Assert.Equal(body.Descendants<BookmarkStart>().Count(), body.Descendants<BookmarkStart>().Select(start => start.Id?.Value).Distinct().Count());
 
@@ -314,6 +328,9 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Kept text").AddComment("Alice Reviewer", "AR", "Check the figures.");
                 document.AddParagraph("Removed text").AddComment("Alice Reviewer", "AR", "Why remove this?");
                 document.AddParagraph("Shared note").AddComment("Bob Reviewer", "BR", "Kept by both.");
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
+                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Cell note.");
                 document.Save();
             }
 
@@ -321,6 +338,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Kept text");
                 document.AddParagraph("Shared note").AddComment("Bob Reviewer", "BR", "Kept by both.");
+                document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
                 document.Save();
             }
 
@@ -330,10 +348,11 @@ namespace OfficeIMO.Tests {
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             // Like Word's compare, the redline keeps the comments of both documents, each once.
             List<WordComment> comments = WordComment.GetAllComments(redline).ToList();
-            Assert.Equal(new[] { "Check the figures.", "Kept by both.", "Why remove this?" }, comments.Select(comment => comment.Text).OrderBy(text => text, StringComparer.Ordinal));
+            Assert.Equal(new[] { "Cell note.", "Check the figures.", "Kept by both.", "Why remove this?" }, comments.Select(comment => comment.Text).OrderBy(text => text, StringComparer.Ordinal));
 
             Body body = WordPartXml.Body(redline);
-            Assert.Equal(3, body.Descendants<CommentReference>().Select(reference => reference.Id?.Value).Distinct().Count());
+            Assert.Equal(4, body.Descendants<CommentReference>().Select(reference => reference.Id?.Value).Distinct().Count());
+            Assert.Single(Assert.Single(body.Descendants<TableCell>()).Descendants<CommentReference>());
             Paragraph kept = body.Elements<Paragraph>().First(paragraph => paragraph.InnerText.StartsWith("Kept text", StringComparison.Ordinal));
             Assert.Single(kept.Descendants<CommentReference>());
             Paragraph removed = body.Elements<Paragraph>().First(paragraph => paragraph.Descendants<DeletedText>().Any(text => text.Text.Contains("Removed text", StringComparison.Ordinal)));

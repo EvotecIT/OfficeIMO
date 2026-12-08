@@ -162,6 +162,12 @@ namespace OfficeIMO.Word {
                     if (copied != null) element.SetAttribute(OfficeXmlNamespaces.Relationships, attribute.LocalName, copied);
                 }
             }
+
+            // Kept pictures are copies of drawings the source still holds; give them ids the target doesn't use.
+            if (keepPictures && targetPart?.Package is { Document: { } document } package) {
+                WordDrawingIdAllocator.Reassign(document, holder);
+                RefreshClonedVmlIds(package, holder);
+            }
         }
 
         /// <summary>The run holding the picture, chart or embedded object <paramref name="element"/> is part of, if any.</summary>

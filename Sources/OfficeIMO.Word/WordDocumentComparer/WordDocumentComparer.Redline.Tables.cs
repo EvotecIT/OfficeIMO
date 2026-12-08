@@ -472,9 +472,13 @@ namespace OfficeIMO.Word {
                     return true;
                 }
 
-                // Only a table that ends its story goes at the end; one before a content control or a table the target keeps
-                // is left to the table anchors.
-                if (targetContainer.IsNone || EndsBeforeKeptBlock(sourceTable)) return false;
+                // Only a table that ends its story goes at the end; one before a content control or a table the target keeps,
+                // or one at the end of a wrapper such as custom XML that more of the story may follow, is left to the table
+                // anchors.
+                if (targetContainer.IsNone || sourceTable.Parent.Is(W, "customXml") || sourceTable.Parent.Is(W, "sdtContent") ||
+                    EndsBeforeKeptBlock(sourceTable)) {
+                    return false;
+                }
                 _lastAppended[targetContainer] = _lastAppended.TryGetValue(targetContainer, out OfficeXmlNode last)
                     ? InsertRedlineCopy(last.Parent, deletedTable, last.NextSibling)
                     : AppendRedlineTable(targetContainer, deletedTable);
