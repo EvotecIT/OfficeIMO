@@ -60,6 +60,8 @@ public partial class WordSection {
         WordDocumentMerge.RemapParagraphIds(new[] { storyRoot }, identifiers);
         WordDrawingIdAllocator.Reassign(_document, storyRoot);
         _document.AssignNewSdtIds(storyRoot);
+        // The remapped identifiers bypass the document's counters, so the next allocation scans again.
+        _document.InvalidateIdentifierState();
         ReadOwnedStories(model);
         AddOwnedStoryReference(model, header, token, copy);
     }

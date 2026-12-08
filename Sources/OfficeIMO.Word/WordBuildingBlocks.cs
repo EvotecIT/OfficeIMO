@@ -280,6 +280,8 @@ namespace OfficeIMO.Word {
                 WordDrawingIdAllocator.Reassign(_blocks.Document, copy);
                 _blocks.Document.AssignNewSdtIds(copy);
             }
+            // The remapped identifiers bypass the document's counters, so the next allocation scans again.
+            _blocks.Document.InvalidateIdentifierState();
             foreach (WordParagraph added in inserted) added.RefreshParent();
             model.MarkChanged();
             return inserted;

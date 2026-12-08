@@ -59,15 +59,17 @@ namespace OfficeIMO.Tests {
                 WordSection second = document.AddSection();
                 second.AddParagraph("Second section");
                 second.PageSetup.LinkHeaderToPrevious(WordHeaderFooterType.Default, linked: false);
+                // A bookmark added after unlinking doesn't reuse the identifier the copy was given.
+                second.PageSetup.GetHeader(WordHeaderFooterType.Default)!.Paragraphs[0].AddBookmark("NewMark");
                 saved = document.ToBytes();
             }
 
             using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
             BookmarkStart[] bookmarks = package.MainDocumentPart!.HeaderParts
                 .SelectMany(part => part.Header.Descendants<BookmarkStart>()).ToArray();
-            Assert.Equal(2, bookmarks.Length);
-            Assert.Equal(2, bookmarks.Select(bookmark => bookmark.Name!.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-            Assert.Equal(2, bookmarks.Select(bookmark => bookmark.Id!.Value).Distinct().Count());
+            Assert.Equal(3, bookmarks.Length);
+            Assert.Equal(3, bookmarks.Select(bookmark => bookmark.Name!.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Equal(3, bookmarks.Select(bookmark => bookmark.Id!.Value).Distinct().Count());
         }
 
         [Fact]
