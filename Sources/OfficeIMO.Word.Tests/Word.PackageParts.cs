@@ -10,6 +10,32 @@ namespace OfficeIMO.Tests;
 public sealed class WordPackagePartsTests {
     private const string CustomXmlRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml";
 
+    [Theory]
+    [InlineData("utf-16BE", false)]
+    [InlineData("utf-16", true)]
+    [InlineData("utf-8", false)]
+    public void ReadXmlDecodesTheEncodingThePartDeclares(string encodingName, bool byteOrderMark) {
+        string xml = "<?xml version=\"1.0\" encoding=\"" + encodingName + "\"?><order xmlns=\"urn:test:orders\"><id>Zażółć 42</id></order>";
+        Encoding encoding = encodingName == "utf-16BE" ? new UnicodeEncoding(bigEndian: true, byteOrderMark: false)
+            : encodingName == "utf-16" ? new UnicodeEncoding(bigEndian: false, byteOrderMark: true) : new UTF8Encoding(false);
+        byte[] bytes = byteOrderMark ? encoding.GetPreamble().Concat(encoding.GetBytes(xml)).ToArray() : encoding.GetBytes(xml);
+        var stream = new MemoryStream();
+        using (var document = WordDocument.Create(stream)) {
+            document.AddParagraph("Body");
+            document.Save();
+        }
+        string uri;
+        using (var package = WordprocessingDocument.Open(stream, true)) {
+            CustomXmlPart custom = package.MainDocumentPart!.AddCustomXmlPart(CustomXmlPartType.CustomXml);
+            using (Stream target = custom.GetStream(FileMode.Create)) target.Write(bytes, 0, bytes.Length);
+            uri = custom.Uri.OriginalString;
+        }
+        stream.Position = 0;
+
+        using var reloaded = WordDocument.Load(stream);
+        Assert.Equal("Zażółć 42", XElement.Parse(reloaded.PackageParts[uri].ReadXml()).Value);
+    }
+
     [Fact]
     public void AddedPartIsRelatedTypedAndReadableAfterReload() {
         byte[] saved;

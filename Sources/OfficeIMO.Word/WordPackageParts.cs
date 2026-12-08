@@ -202,8 +202,23 @@ namespace OfficeIMO.Word {
         /// <summary>The part's markup as the document would save it now.</summary>
         public string ReadXml() {
             byte[] bytes = ReadBytes();
-            using var reader = new StreamReader(new MemoryStream(bytes, writable: false), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            using var reader = new StreamReader(new MemoryStream(bytes, writable: false), DeclaredEncoding(bytes), detectEncodingFromByteOrderMarks: true);
             return reader.ReadToEnd();
+        }
+
+        // The encoding the XML itself declares or implies (a byte order mark, UTF-16 without one, or the encoding
+        // declaration), read without processing any DTD; UTF-8 when the markup doesn't say.
+        private static Encoding DeclaredEncoding(byte[] bytes) {
+            try {
+                using var reader = new XmlTextReader(new MemoryStream(bytes, writable: false)) {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    XmlResolver = null
+                };
+                reader.Read();
+                return reader.Encoding ?? Encoding.UTF8;
+            } catch (XmlException) {
+                return Encoding.UTF8;
+            }
         }
 
         /// <summary>Replaces the part's markup. The content type stays as it is.</summary>
