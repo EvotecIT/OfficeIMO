@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
@@ -497,6 +499,28 @@ namespace OfficeIMO.Word {
             return IsImagePartRelationship(sourcePart, relationshipId)
                 ? CopyEmbeddedImageRelationship(sourcePart, targetPart, relationshipId)
                 : CopySourcePart(sourcePart, targetPart, relationshipId);
+        }
+
+        // One copier per redline, so a part several references name is copied once.
+        private static readonly ConditionalWeakTable<OfficeXmlTree, WordPackagePartCopier> SourcePartCopiers = new();
+
+        /// <summary>
+        /// Copies the part <paramref name="relationshipId"/> of <paramref name="sourcePart"/> names, with the parts it
+        /// refers to, into the redline and returns <paramref name="targetPart"/>'s relationship id for it, or null when
+        /// the id doesn't name a part of the source.
+        /// </summary>
+        private static string? CopySourcePart(WordPartView sourcePart, WordPartView targetPart, string relationshipId) {
+            if (sourcePart.PartRelationshipType(relationshipId) is not { Length: > 0 } relationshipType ||
+                sourcePart.GetPartById(relationshipId) is not { } part ||
+                targetPart.Package.Main?.Root.Tree is not { } tree) {
+                return null;
+            }
+
+            if (!SourcePartCopiers.TryGetValue(tree, out WordPackagePartCopier? copier)) {
+                copier = new WordPackagePartCopier(sourcePart.Package.OwnedPackage, targetPart.Package.OwnedPackage);
+                SourcePartCopiers.Add(tree, copier);
+            }
+            return targetPart.AddPartRelationship(relationshipType, copier.Copy(part.PartName));
         }
 
         private static string? CopyEmbeddedImageRelationship(WordPartView sourcePart, WordPartView targetPart, string relationshipId) {

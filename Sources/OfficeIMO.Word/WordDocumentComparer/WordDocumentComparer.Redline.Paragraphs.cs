@@ -551,6 +551,22 @@ namespace OfficeIMO.Word {
             properties.Remove();
         }
 
+        /// <summary>
+        /// Keeps the section break of a deleted source paragraph on its deleted copy, as Word's compare does, so the pages
+        /// keep the source's sections until the change is accepted. Its header and footer references are left out, so the
+        /// section uses the previous section's: Word can't open a document whose deleted section break names a header or
+        /// footer holding a field such as a page number.
+        /// </summary>
+        private static void KeepDeletedSectionBreak(OfficeXmlNode properties, OfficeXmlNode sourceParagraph) {
+            OfficeXmlNode section = properties.Child(W, "sectPr");
+            if (section.IsNone) return;
+            if (!sourceParagraph.Parent.Is(W, "body")) {
+                section.Remove();
+                return;
+            }
+            foreach (string name in new[] { "sectPrChange", "headerReference", "footerReference" }) section.RemoveChildren(W, name);
+        }
+
         private static bool TargetDefinesNumbering(WordPackageView targetDocument, string numId) {
             OfficeXmlNode root = targetDocument.Main?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;
             return root.Exists && root.Children().ToList().Any(child => child.Is(W, "num") && child.Attribute(W, "numId") == numId);

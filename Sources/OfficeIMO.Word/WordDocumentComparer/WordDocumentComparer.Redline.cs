@@ -120,7 +120,6 @@ namespace OfficeIMO.Word {
             stories.Write();
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
-            AddRemovedHeadersAndFooters(source, target, options);
             RemoveUnpairedCarriedBookmarks(target.Main);
             FinishCarryingNumbering(target);
 

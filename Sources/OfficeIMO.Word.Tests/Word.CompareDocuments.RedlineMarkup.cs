@@ -268,40 +268,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompareStructureRedlineKeepsRemovedHeaderAsDeletedContent() {
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_header_source.docx");
-            using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Body stays stable.");
-                document.PageSetup.Header.AddParagraph("Confidential draft");
-                document.Save();
-            }
-
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_header_target.docx");
-            using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Body stays stable.");
-                document.Save();
-            }
-
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_header_output.docx");
-            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
-
-            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Header header = Assert.Single(WordPartXml.Headers(redline));
-                Assert.Contains(header.Descendants<DeletedRun>(), run => run.InnerText == "Confidential draft" && run.Author?.Value == "OfficeIMO Tests");
-                Assert.DoesNotContain(header.Descendants<Text>(), text => text.Text.Length > 0);
-                Assert.Single(WordPartXml.Body(redline).Descendants<HeaderReference>());
-
-                var errors = redline.ValidateDocument();
-                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
-            }
-
-            // Accepting the changes leaves the header empty, as in the target; rejecting them restores its text.
-            using WordDocument rejected = WordDocument.Load(outputPath);
-            rejected.RejectRevisions();
-            Assert.Contains(WordPartXml.Headers(rejected).Single().Descendants<Text>(), text => text.Text == "Confidential draft");
-        }
-
-        [Fact]
         public void CompareStructureRedlineKeepsDeletedTableWhereItStood() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_place_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
