@@ -211,8 +211,9 @@ internal static class IppPdfPrinter {
         double budget = Math.Floor(Math.Sqrt(maximumPixels / largest));
         // The preferred raster format that keeps the job's colors and fits the pixel budget; a printer that also takes PDF gets raster PDF
         // rather than a format that would drop color or cannot be rendered within the budget.
-        RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && format.Resolutions[0] <= budget)
-            ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(format => format.Resolutions[0] <= budget) ?? rasterFormats.FirstOrDefault());
+        bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi) is not null;
+        RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && Renders(format))
+            ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(Renders) ?? rasterFormats.FirstOrDefault());
 
         int maximumCopies = Math.Max(1, printer.MaxCopies);
         // A printer that converts PDF to monochrome itself, and can make the requested copies, is sent the vector PDF;
@@ -301,19 +302,8 @@ internal static class IppPdfPrinter {
 
         if (plan.IsRaster) {
             RasterFormat format = raster!;
-            int[] rasterResolutions = format.Resolutions;
-            int[] withinLimit = rasterResolutions.Where(dpi => dpi <= options.MaximumRasterDpi && dpi <= budget).ToArray();
-            plan.RasterDpi = withinLimit.Length > 0 ? withinLimit[withinLimit.Length - 1]
-                : rasterResolutions[0] <= budget ? rasterResolutions[0]
-                : throw new InvalidOperationException("The printer's lowest raster resolution exceeds the job's pixel budget.");
-            // A printer that lists only resolutions above the caller's limit, such as many lasers and CUPS queues at 600 dpi only, gets sheets
-            // rendered at the largest whole fraction of that resolution within the limit, each pixel repeated. Rendering four times the pixels
-            // would cost four times the time without the detail the caller asked for.
-            if (withinLimit.Length == 0) {
-                int device = plan.RasterDpi;
-                plan.RasterScale = Math.Max(1, Enumerable.Range(2, 7)
-                    .FirstOrDefault(scale => device % scale == 0 && device / scale <= options.MaximumRasterDpi && device / scale >= 36));
-            }
+            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi)
+                ?? throw new InvalidOperationException("The printer's raster resolutions cannot be rendered within the job's pixel budget and resolution limit.");
             plan.ColorSpace = (grayscale && format.Gray) || !format.Rgb ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8;
             plan.SheetBack = format.SheetBack;
             plan.StripHeight = format.StripHeight;
@@ -327,6 +317,24 @@ internal static class IppPdfPrinter {
         if (printer.ColorModes.Contains(colorMode)) job.ColorMode = colorMode;
         return plan;
     }
+
+    /// <summary>
+    /// The device resolution and the factor each rendered pixel is repeated by, or null when the printer's resolutions cannot be rendered:
+    /// the largest resolution within the caller's limit and the pixel budget, otherwise the lowest one rendered at the largest whole fraction
+    /// within the limit. A printer that lists only resolutions above the caller's limit, such as many lasers and CUPS queues at 600 dpi only,
+    /// gets sheets rendered at that fraction with each pixel repeated, because four times the pixels would cost four times the time without
+    /// the detail the caller asked for. Sheets render at 36 to 600 dpi.
+    /// </summary>
+    internal static (int Dpi, int Scale)? RenderResolution(int[] resolutions, double budget, double maximumDpi) {
+        int[] withinLimit = resolutions.Where(dpi => dpi <= maximumDpi && dpi <= budget).ToArray();
+        if (withinLimit.Length > 0) return (withinLimit[withinLimit.Length - 1], 1);
+        int device = resolutions[0];
+        if (device > budget) return null;
+        int scale = Math.Max(1, Enumerable.Range(2, 7).FirstOrDefault(candidate => device % candidate == 0 && device / candidate <= maximumDpi && device / candidate >= 36));
+        return device / scale <= MaximumRenderDpi ? (device, scale) : null;
+    }
+
+    private const int MaximumRenderDpi = 600;
 
     /// <summary>A raster format the printer accepts, with what it reports for that format.</summary>
     internal sealed record RasterFormat(IppDocumentKind Kind, int[] Resolutions, bool Gray, bool Rgb, string? SheetBack, int StripHeight);

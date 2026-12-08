@@ -160,6 +160,13 @@ public sealed class IppPrinterDeliveryTests {
         Assert.Equal(IppDocumentKind.RasterPdf, Plan(Sheets(a3.Width, a3.Height, 1, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Raster, options, dense).Kind);
         Assert.Equal(IppDocumentKind.UrfRaster,
             Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Raster, options, dense).Kind);
+
+        // A 1200 dpi printer renders at 300 dpi with each pixel repeated four times, but no whole fraction reaches a 72 dpi limit.
+        var fine = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS1200"], MaxCopies = 99 };
+        PdfPrintPlan card = Sheets(OfficeLength.Points(144), OfficeLength.Points(216), 1, PdfPrintColorMode.Grayscale);
+        IppDeliveryPlan scaled = Plan(card, PdfPrintContentKind.Raster, options, fine);
+        Assert.Equal((IppDocumentKind.UrfRaster, 1200, 4), (scaled.Kind, scaled.RasterDpi, scaled.RasterScale));
+        Assert.Equal(IppDocumentKind.RasterPdf, Plan(card, PdfPrintContentKind.Raster, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, fine).Kind);
     }
 
     [Fact]
