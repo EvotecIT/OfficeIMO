@@ -29,6 +29,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\TestSupport\Security\FailingSecurityProvider.cs" Link="Shared\FailingSecurityProvider.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="TestData\Vba\*.bin" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Vba\*.LICENSE.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

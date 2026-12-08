@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Xml;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Security;
@@ -24,8 +25,11 @@ internal static partial class OfficeVbaSignatureService {
             throw new ArgumentException("The signing certificate has no accessible private key.", nameof(signingCertificate));
         }
         string fullPath = NormalizePath(filePath);
-        if (!File.Exists(fullPath)) throw new FileNotFoundException("The package file does not exist.", fullPath);
         var findings = new List<OfficeVbaSignatureFinding>();
+        if (!OfficeSigningSourceProbe.TryGetLength(fullPath, out _, out string sourceFailure)) {
+            findings.Add(Finding("VbaSigningSourceUnavailable", OfficePackageSignatureValidationState.Failed, sourceFailure));
+            return SigningResult(fullPath, true, false, null, findings);
+        }
         OfficeVbaSignatureInfo source = Inspect(fullPath, options);
         if (!source.IsMacroEnabledFormat || !source.HasMacroProject || string.IsNullOrWhiteSpace(source.MacroProjectUri)
             || source.Findings.Any(finding => finding.State == OfficePackageSignatureValidationState.Failed)) {
@@ -34,8 +38,20 @@ internal static partial class OfficeVbaSignatureService {
                 "VBA signing requires a valid macro-enabled package with one bounded vbaProject.bin."));
             return SigningResult(fullPath, true, false, null, findings);
         }
-        OfficePackageSignatureInfo packageSignatures = OfficePackageSignatureService.Inspect(fullPath,
-            new OfficePackageSignatureInspectionOptions { VerifyDigests = false });
+        OfficePackageSignatureInfo packageSignatures;
+        try {
+            packageSignatures = OfficePackageSignatureService.Inspect(fullPath, CopyPackageBounds(options.Package));
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException
+            or XmlException) {
+            findings.Add(Finding("VbaPackageSignatureInspectionFailed", OfficePackageSignatureValidationState.Failed,
+                "Existing OPC package signatures could not be inspected, so the package was not changed. " + exception.Message));
+            return SigningResult(fullPath, true, false, null, findings);
+        }
+        if (!packageSignatures.SignatureDiscoveryComplete) {
+            findings.Add(Finding("VbaPackageSignatureInspectionFailed", OfficePackageSignatureValidationState.Failed,
+                "Existing OPC package signatures could not be fully discovered, so the package was not changed."));
+            return SigningResult(fullPath, true, false, null, findings);
+        }
         if (packageSignatures.HasSignatures && !options.AllowPackageSignatureInvalidation) {
             findings.Add(Finding(global::OfficeIMO.OfficeDiagnosticCodes.ExistingPackageSignatureInvalidationBlocked, OfficePackageSignatureValidationState.Failed,
                 "VBA signing would invalidate existing OPC package signatures."));
@@ -144,4 +160,19 @@ internal static partial class OfficeVbaSignatureService {
     private static OfficeVbaSigningResult SigningResult(string path, bool supported, bool succeeded,
         OfficeVbaSignatureValidationResult? validation, IReadOnlyList<OfficeVbaSignatureFinding> findings) =>
         new(path, supported, succeeded, validation, findings.ToArray());
+
+    private static OfficePackageSignatureInspectionOptions CopyPackageBounds(OfficePackageSignatureInspectionOptions source) =>
+        new() {
+            MaxPackageBytes = source.MaxPackageBytes,
+            MaxPackageParts = source.MaxPackageParts,
+            MaxPartBytes = source.MaxPartBytes,
+            MaxTotalDigestBytes = source.MaxTotalDigestBytes,
+            MaxSignatureParts = source.MaxSignatureParts,
+            MaxSignatureBytes = source.MaxSignatureBytes,
+            MaxSignedReferences = source.MaxSignedReferences,
+            MaxCertificates = source.MaxCertificates,
+            MaxCertificateBytes = source.MaxCertificateBytes,
+            MaxTotalCertificateBytes = source.MaxTotalCertificateBytes,
+            VerifyDigests = false
+        };
 }

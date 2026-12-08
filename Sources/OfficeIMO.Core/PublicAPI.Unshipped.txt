@@ -1668,3 +1668,7 @@ const OfficeIMO.OfficeDiagnosticCodes.RedlineReportOnlyFindings = "redline-repor
 *REMOVED*OfficeIMO.Drawing.OfficeJpegDecodeOptions.OfficeJpegDecodeOptions(bool highQualityChroma, bool allowTruncated, bool ignoreExifOrientation) -> void
 OfficeIMO.Drawing.OfficeRasterDecodeOptions.JpegAllowTruncatedData.get -> bool
 OfficeIMO.Drawing.OfficeRasterDecodeOptions.JpegAllowTruncatedData.set -> void
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
