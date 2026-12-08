@@ -30,15 +30,22 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        /// <summary>A run is complex script when its own, its character style's, its paragraph style's or the document's cs or rtl setting says so.</summary>
-        private static bool IsNativeComplexScriptRun(WordParagraph run, OfficeXmlNode properties) {
-            bool? complexScript = ReadNativeOnOff(properties.WChild("cs"));
-            bool? rightToLeft = ReadNativeOnOff(properties.WChild("rtl"));
-            if (complexScript == true || rightToLeft == true) return true;
-            if (complexScript.HasValue && rightToLeft.HasValue) return false;
-            return GetNativeDocumentDefaults(run._document).ComplexScript
-                .Merge(GetNativeParagraphStyleDefaults(run).ComplexScript)
-                .Merge(GetNativeCharacterStyleDefaults(run._document, properties).ComplexScript).Enabled == true;
+        /// <summary>
+        /// A run is complex script when its effective cs or rtl setting is on. Each setting is resolved on
+        /// its own through the document defaults, the paragraph style, the character style and the run.
+        /// </summary>
+        private static bool IsNativeComplexScriptRun(WordParagraph run, OfficeXmlNode properties) =>
+            ResolveNativeRunOnOff(run, properties, "cs") || ResolveNativeRunOnOff(run, properties, "rtl");
+
+        private static bool ResolveNativeRunOnOff(WordParagraph run, OfficeXmlNode properties, string name) {
+            if (ReadNativeOnOff(properties.WChild(name)) is bool direct) return direct;
+            bool? value = ReadNativeOnOff(WordStyleCatalog.For(run._document).DocumentDefaultsNode()
+                .WChild("rPrDefault").WChild("rPr").WChild(name));
+            foreach (OfficeXmlNode style in GetNativeParagraphStyleChain(run._document, run.StyleId))
+                value = ReadNativeOnOff(style.WChild("rPr").WChild(name)) ?? value;
+            foreach (OfficeXmlNode style in GetNativeCharacterStyleChain(run._document, properties.WChild("rStyle").WVal()))
+                value = ReadNativeOnOff(style.WChild("rPr").WChild(name)) ?? value;
+            return value == true;
         }
 
         /// <summary>Resolves a theme font reference to the theme's face for one script: ea for East Asian, cs for complex script.</summary>
