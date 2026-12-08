@@ -142,7 +142,8 @@ internal static partial class WindowsPrinterSettings {
             throw new ArgumentException($"The printer does not offer the media type '{options.MediaTypeId}'.", nameof(options));
         if (capabilities.CustomMediaRanges.Count == 0) return;
         foreach (PdfPrintSheet sheet in sheets) {
-            if (ResolvePaperCode(sheet.PaperSize, capabilities.Media) == CustomPaperCode && !capabilities.CustomMediaRanges.Any(range => range.Contains(sheet.PaperSize)))
+            // A standard DMPAPER code is encoded for any size, so only the driver's own list counts as support for a size outside its ranges.
+            if (PdfPrinterMediaNames.Match(capabilities.Media, null, sheet.PaperSize) is null && !capabilities.CustomMediaRanges.Any(range => range.Contains(sheet.PaperSize)))
                 throw new NotSupportedException("The printer does not list the paper size and it is outside the driver's custom-size range.");
         }
     }

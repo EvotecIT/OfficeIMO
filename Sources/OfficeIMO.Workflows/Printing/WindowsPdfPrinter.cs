@@ -95,8 +95,13 @@ internal static partial class WindowsPdfPrinter {
                 if (tickets is null && (options.Finishings.Count > 0 || options.Borderless))
                     throw new NotSupportedException("The printer driver has no print ticket support for finishings or borderless printing.");
                 if (tickets is not null) {
-                    selections = WindowsPrintTicket.Select(options.Finishings.ToArray(), options.Borderless, tickets.GetCapabilities(), options.Quality);
-                    if (selections.Count > 0) driverDefaults = ApplyTicket(tickets, driverDefaults, selections);
+                    try {
+                        selections = WindowsPrintTicket.Select(options.Finishings.ToArray(), options.Borderless, tickets.GetCapabilities(), options.Quality);
+                        if (selections.Count > 0) driverDefaults = ApplyTicket(tickets, driverDefaults, selections);
+                    } catch (Exception error) when (error is COMException or System.Xml.XmlException && options.Finishings.Count == 0 && !options.Borderless) {
+                        // A driver whose print ticket cannot be read still takes print quality through dmPrintQuality.
+                        selections = [];
+                    }
                 }
             }
             PdfPrintQuality devModeQuality = WindowsPrintTicket.CarriesQuality(selections) ? PdfPrintQuality.PrinterDefault : options.Quality;

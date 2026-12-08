@@ -249,6 +249,12 @@ public sealed class PdfPrinterCapabilityTests {
         // A sheet with no paper code that is larger than the 8.5 x 14 inch custom range is refused.
         Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office" }, capabilities,
             [new(1, new PdfPageSize(OfficeLength.Points(700), OfficeLength.Points(1100)), [])]));
+        // A4 has a standard paper code, but a driver that lists only Letter and a custom range narrower than A4 does not offer it.
+        PdfPrinterCapabilities letter = WindowsPrinterSettings.BuildCapabilities("Office", new WindowsPrinterSettings.DriverCapabilities {
+            PaperCodes = [1], PaperSizes = [(2159, 2794)], PaperNames = ["Letter"], MinimumExtent = (762, 1270), MaximumExtent = (2000, 3556)
+        });
+        WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office" }, letter, [new(1, PdfPageSizes.Letter, [])]);
+        Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office" }, letter, a4));
     }
 
     [Theory]

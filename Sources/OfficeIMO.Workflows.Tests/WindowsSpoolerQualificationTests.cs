@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using Xunit;
 
@@ -85,6 +86,16 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         IReadOnlyList<PdfPageLayoutInfo> pages = await ReadPagesAsync(output);
         Assert.Equal(4, pages.Count);
         foreach (PdfPageLayoutInfo page in pages) AssertPage(page, 612, 792);
+        // Collated copies repeat the whole set: green, blue, green, blue rather than green, green, blue, blue.
+        using PdfDocument printed = PdfDocument.Load(output);
+        PdfPrintJob check = PdfPrintJob.Create(printed, new PdfPrintPlanRequest { InputPath = "copies.pdf" });
+        OfficeColor[] centers = Enumerable.Range(1, 4).Select(sheet => {
+            OfficeRasterImage raster = check.RenderRaster(sheet, 36, check.MaximumPixelsPerImage, default).Raster;
+            return raster.GetPixel(raster.Width / 2, raster.Height / 2);
+        }).ToArray();
+        Assert.Equal(centers[0], centers[2]);
+        Assert.Equal(centers[1], centers[3]);
+        Assert.NotEqual(centers[0], centers[1]);
     }
 
     [WindowsPrintQualificationFact]
