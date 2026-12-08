@@ -26,6 +26,18 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
+        /// Gets or sets the cell's local fill: solid, gradient, pattern, picture or no fill. Null when the table style
+        /// fills the cell; setting null removes the local fill so the table style applies again.
+        /// </summary>
+        public PowerPointFill? Fill {
+            get => PowerPointFillXml.Read(PropertiesElement, OwnerPartRef);
+            set {
+                if (value == null && PropertiesElement.IsNone) return;
+                PowerPointFillXml.Write(EnsureProperties(), value, OwnerPartRef, color => ThemeFor(color), ATableCellPropertiesView.Order);
+            }
+        }
+
+        /// <summary>
         /// Gets or sets an explicit transparent cell fill that suppresses the table style fill.
         /// Setting true replaces other local fill choices; setting false removes the no-fill override.
         /// </summary>

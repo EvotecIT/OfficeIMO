@@ -1,0 +1,170 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
+
+namespace OfficeIMO.PowerPoint {
+    /// <summary>Reads and writes the DrawingML fill choices (<c>a:noFill</c> to <c>a:grpFill</c>) shapes and table cells share.</summary>
+    internal static class PowerPointFillXml {
+        private const int D = OfficeXmlNamespaces.DrawingML;
+
+        internal static readonly string[] FillChoiceNames = { "noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill" };
+
+        /// <summary>The local fill among the children of <paramref name="properties"/>, or null when it inherits one.</summary>
+        internal static PowerPointFill? Read(OfficeXmlNode properties, PowerPointPartRef part) {
+            if (properties.IsNone) return null;
+            for (OfficeXmlNode child = properties.FirstChild; !child.IsNone; child = child.NextSibling) {
+                if (child.NamespaceId != D) continue;
+                switch (child.LocalName) {
+                    case "noFill": return PowerPointFill.NoFill;
+                    case "grpFill": return PowerPointFill.GroupFill;
+                    case "solidFill":
+                        return PowerPointDrawingColor.Read(child) is { } color ? new PowerPointSolidFill(color) : null;
+                    case "gradFill": return ReadGradient(child);
+                    case "pattFill": return ReadPattern(child);
+                    case "blipFill": return ReadPicture(child, part);
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Replaces the fill choice among the children of <paramref name="properties"/> with <paramref name="fill"/>, in
+        /// schema order; a null fill removes the local fill. A replaced picture's image goes when nothing else uses it.
+        /// </summary>
+        internal static void Write(OfficeXmlNode properties, PowerPointFill? fill, PowerPointPartRef part, Func<OfficeColor, OfficeTheme?> theme,
+            OfficeXmlChildOrder order) {
+            string? previousImage = properties.Child(D, "blipFill").Child(D, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed");
+            OfficeXmlNode created = fill == null ? default : Create(properties, fill, part, theme);
+            foreach (string name in FillChoiceNames) properties.RemoveChildren(D, name);
+            if (!created.IsNone) properties.InsertOrdered(created, order);
+            if (previousImage != null) part.RemoveRelationshipIfUnused(previousImage, default);
+            part.MarkEdited();
+        }
+
+        private static OfficeXmlNode Create(OfficeXmlNode context, PowerPointFill fill, PowerPointPartRef part, Func<OfficeColor, OfficeTheme?> theme) {
+            switch (fill) {
+                case PowerPointSolidFill solid:
+                    return PowerPointDrawingColor.CreateFill(context, solid.Color, theme(solid.Color));
+                case PowerPointGradientFill gradient:
+                    return CreateGradient(context, gradient, theme);
+                case PowerPointPatternFill pattern: {
+                    OfficeXmlNode element = context.CreateElement(D, "pattFill");
+                    element.SetAttribute("prst", pattern.Pattern.ToOpenXmlToken());
+                    PowerPointDrawingColor.Append(element.Append(element.CreateElement(D, "fgClr")), pattern.Foreground, theme(pattern.Foreground));
+                    PowerPointDrawingColor.Append(element.Append(element.CreateElement(D, "bgClr")), pattern.Background, theme(pattern.Background));
+                    return element;
+                }
+                case PowerPointPictureFill picture:
+                    return CreatePicture(context, picture, part);
+                default:
+                    if (fill.Kind == PowerPointFillKind.None) return context.CreateElement(D, "noFill");
+                    if (fill.Kind == PowerPointFillKind.Group) return context.CreateElement(D, "grpFill");
+                    throw new NotSupportedException("The fill kind " + fill.Kind + " can't be written.");
+            }
+        }
+
+        private static OfficeXmlNode CreateGradient(OfficeXmlNode context, PowerPointGradientFill gradient, Func<OfficeColor, OfficeTheme?> theme) {
+            OfficeXmlNode element = context.CreateElement(D, "gradFill");
+            element.SetBooleanAttribute("rotWithShape", gradient.RotateWithShape);
+            OfficeXmlNode stops = element.Append(element.CreateElement(D, "gsLst"));
+            foreach (PowerPointGradientStop stop in gradient.Stops) {
+                OfficeXmlNode gs = stops.Append(stops.CreateElement(D, "gs"));
+                gs.SetInt32Attribute("pos", (int)Math.Round(stop.Position * 100000D));
+                PowerPointDrawingColor.Append(gs, stop.Color, theme(stop.Color));
+            }
+            if (gradient.Type == PowerPointGradientType.Linear) {
+                OfficeXmlNode linear = element.Append(element.CreateElement(D, "lin"));
+                linear.SetInt32Attribute("ang", (int)Math.Round(gradient.Angle * 60000D) % 21600000);
+                linear.SetBooleanAttribute("scaled", false);
+            } else {
+                OfficeXmlNode path = element.Append(element.CreateElement(D, "path"));
+                path.SetAttribute("path", gradient.Type switch {
+                    PowerPointGradientType.Circle => "circle",
+                    PowerPointGradientType.Rectangle => "rect",
+                    _ => "shape"
+                });
+                OfficeXmlNode focus = path.Append(path.CreateElement(D, "fillToRect"));
+                foreach (string side in new[] { "l", "t", "r", "b" }) focus.SetInt32Attribute(side, 50000);
+            }
+            return element;
+        }
+
+        private static OfficeXmlNode CreatePicture(OfficeXmlNode context, PowerPointPictureFill picture, PowerPointPartRef part) {
+            if (double.IsNaN(picture.Transparency) || picture.Transparency < 0D || picture.Transparency > 1D) {
+                throw new ArgumentOutOfRangeException(nameof(picture), "Picture transparency is between 0 and 1.");
+            }
+            if (part.Document is not { CanEditPackage: true } document) throw new InvalidOperationException("The part can't be edited.");
+            string extension = picture.Format is { } format ? PowerPointImageContentTypes.GetExtension(format) : ExtensionFor(picture.ContentType);
+            if (!document.TryAddPackageImagePart(part.Name, picture.ImageBytesNoCopy, picture.ContentType, extension, out string id, out _, out _,
+                    reuse: true, rootedTarget: false)) {
+                throw new InvalidOperationException("The picture fill image could not be added.");
+            }
+            OfficeXmlNode element = context.CreateElement(D, "blipFill");
+            element.SetBooleanAttribute("rotWithShape", true);
+            OfficeXmlNode blip = element.Append(element.CreateElement(D, "blip"));
+            blip.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", id);
+            if (picture.Transparency > 0D) {
+                blip.Append(blip.CreateElement(D, "alphaModFix")).SetInt32Attribute("amt", (int)Math.Round((1D - picture.Transparency) * 100000D));
+            }
+            if (picture.Tile) {
+                OfficeXmlNode tile = element.Append(element.CreateElement(D, "tile"));
+                tile.SetInt32Attribute("tx", 0);
+                tile.SetInt32Attribute("ty", 0);
+                tile.SetInt32Attribute("sx", 100000);
+                tile.SetInt32Attribute("sy", 100000);
+                tile.SetAttribute("flip", "none");
+                tile.SetAttribute("algn", "tl");
+            } else {
+                element.Append(element.CreateElement(D, "stretch")).Append(element.CreateElement(D, "fillRect"));
+            }
+            return element;
+        }
+
+        private static string ExtensionFor(string contentType) {
+            int slash = contentType.IndexOf('/');
+            string subtype = slash < 0 ? "bin" : contentType.Substring(slash + 1);
+            int plus = subtype.IndexOf('+');
+            if (plus >= 0) subtype = subtype.Substring(0, plus);
+            return subtype switch { "jpeg" => "jpeg", "x-emf" => "emf", "x-wmf" => "wmf", _ => subtype };
+        }
+
+        private static PowerPointFill? ReadGradient(OfficeXmlNode element) {
+            var stops = new List<PowerPointGradientStop>();
+            foreach (OfficeXmlNode gs in element.Child(D, "gsLst").Children(D, "gs")) {
+                int position = gs.Int32Attribute("pos") ?? 0;
+                if (PowerPointDrawingColor.Read(gs) is not { } color) return null;
+                stops.Add(new PowerPointGradientStop(Math.Max(0D, Math.Min(1D, position / 100000D)), color));
+            }
+            if (stops.Count < 2) return null;
+            OfficeXmlNode path = element.Child(D, "path");
+            PowerPointGradientType type = path.IsNone ? PowerPointGradientType.Linear : path.Attribute("path") switch {
+                "circle" => PowerPointGradientType.Circle,
+                "rect" => PowerPointGradientType.Rectangle,
+                _ => PowerPointGradientType.Shape
+            };
+            double angle = (element.Child(D, "lin").Int32Attribute("ang") ?? 0) / 60000D;
+            return new PowerPointGradientFill(stops, type, angle) {
+                RotateWithShape = element.BooleanAttribute("rotWithShape") ?? false
+            };
+        }
+
+        private static PowerPointFill? ReadPattern(OfficeXmlNode element) {
+            string token = element.Attribute("prst") ?? "pct5";
+            if (!PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointPatternType pattern)) return null;
+            OfficeColor foreground = PowerPointDrawingColor.Read(element.Child(D, "fgClr")) ?? OfficeColor.Black;
+            OfficeColor background = PowerPointDrawingColor.Read(element.Child(D, "bgClr")) ?? OfficeColor.White;
+            return new PowerPointPatternFill(pattern, foreground, background);
+        }
+
+        private static PowerPointFill? ReadPicture(OfficeXmlNode element, PowerPointPartRef part) {
+            OfficeXmlNode blip = element.Child(D, "blip");
+            string? id = blip.Attribute(OfficeXmlNamespaces.Relationships, "embed");
+            if (id == null || !part.TryGetRelationship(id, out PowerPointRelationship relationship) || relationship.TargetPart.IsNone) return null;
+            byte[] bytes = relationship.TargetPart.ReadBytes();
+            string contentType = relationship.TargetPart.ContentType ?? "application/octet-stream";
+            int amount = blip.Child(D, "alphaModFix").Int32Attribute("amt") ?? 100000;
+            return new PowerPointPictureFill(bytes, contentType, !element.Child(D, "tile").IsNone,
+                Math.Max(0D, Math.Min(1D, 1D - amount / 100000D)));
+        }
+    }
+}

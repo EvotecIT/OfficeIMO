@@ -1,0 +1,394 @@
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
+
+namespace OfficeIMO.PowerPoint {
+    public sealed partial class PowerPointDocument {
+        private const string HandoutMasterContentType = "application/vnd.openxmlformats-officedocument.presentationml.handoutMaster+xml";
+        private const string HandoutMasterRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "handoutMaster";
+
+        /// <summary>
+        ///     Applies header and footer settings to every slide, as PowerPoint's Apply to All does, and to the slide masters,
+        ///     so slides added later show the same placeholders.
+        /// </summary>
+        /// <param name="settings">The footer, date and slide-number settings. Slides have no header.</param>
+        /// <param name="skipTitleSlides">Leaves the footer, date and number off slides that use a title slide layout.</param>
+        public void ApplyHeaderFooter(PowerPointHeaderFooter settings, bool skipTitleSlides = false) {
+            ArgumentNullException.ThrowIfNull(settings);
+            ThrowIfDisposed();
+            var hidden = new PowerPointHeaderFooter();
+            foreach (PowerPointSlide slide in Slides) {
+                bool title = skipTitleSlides && slide.Layout?.LayoutType == PowerPointSlideLayoutType.Title;
+                slide.HeaderFooter = title ? hidden : settings;
+            }
+            foreach (PowerPointPartRef master in MasterPartRefs()) {
+                PowerPointHeaderFooterXml.SetFlags(master.Root, settings, header: false);
+                master.MarkEdited();
+                foreach (PowerPointPartRef layout in master.RelatedParts(PowerPointPartRef.SlideLayoutRelationshipType)) {
+                    OfficeXmlNode root = layout.Root;
+                    bool titleLayout = skipTitleSlides && root.Attribute("type") == "title";
+                    if (root.Child(OfficeXmlNamespaces.PresentationML, "hf").IsNone && !titleLayout) continue;
+                    PowerPointHeaderFooterXml.SetFlags(root, titleLayout ? hidden : settings, header: false);
+                    layout.MarkEdited();
+                }
+            }
+        }
+
+        /// <summary>
+        ///     Gets or sets the header and footer settings of the notes pages: the notes master and every existing notes page.
+        ///     Setting them adds a notes master when the presentation has none.
+        /// </summary>
+        public PowerPointHeaderFooter NotesHeaderFooter {
+            get {
+                ThrowIfDisposed();
+                PowerPointPartRef master = PresentationPartRef.RelatedPart(NotesMasterRelationshipType);
+                return master.IsNone ? new PowerPointHeaderFooter() : PowerPointHeaderFooterXml.ReadMaster(master.Root);
+            }
+            set {
+                ArgumentNullException.ThrowIfNull(value);
+                PowerPointPartRef master = EnsureNotesMasterPart();
+                PowerPointHeaderFooterXml.ApplyMaster(master.Root, value, NotesPageSize());
+                master.MarkEdited();
+                IReadOnlyList<PowerPointSlide> slides = Slides;
+                for (int index = 0; index < slides.Count; index++) {
+                    PowerPointPartRef notes = slides[index].PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+                    if (notes.IsNone) continue;
+                    PowerPointHeaderFooterXml.ApplyToPage(notes.Root, value, master.Root, index + 1, header: true);
+                    notes.MarkEdited();
+                }
+            }
+        }
+
+        /// <summary>
+        ///     Gets or sets the header and footer settings of the printed handouts. Setting them adds a handout master when the
+        ///     presentation has none.
+        /// </summary>
+        public PowerPointHeaderFooter HandoutHeaderFooter {
+            get {
+                ThrowIfDisposed();
+                PowerPointPartRef master = PresentationPartRef.RelatedPart(HandoutMasterRelationshipType);
+                return master.IsNone ? new PowerPointHeaderFooter() : PowerPointHeaderFooterXml.ReadMaster(master.Root);
+            }
+            set {
+                ArgumentNullException.ThrowIfNull(value);
+                PowerPointPartRef master = EnsureHandoutMasterPart();
+                PowerPointHeaderFooterXml.ApplyMaster(master.Root, value, NotesPageSize());
+                master.MarkEdited();
+            }
+        }
+
+        // Notes pages and handouts are printed on the notes page size.
+        private (long Width, long Height) NotesPageSize() {
+            OfficeXmlNode size = PresentationPartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "notesSz");
+            long width = size.Int64Attribute("cx") ?? 6858000L, height = size.Int64Attribute("cy") ?? 9144000L;
+            return (width > 0 ? width : 6858000L, height > 0 ? height : 9144000L);
+        }
+
+        private PowerPointPartRef EnsureNotesMasterPart() {
+            PowerPointPartRef master = PresentationPartRef.RelatedPart(NotesMasterRelationshipType);
+            if (!master.IsNone) return master;
+            OfficeOpcEditablePackage package = RequireEditablePackage();
+            PackageSlideList slides = PackageSlideList.ReadPresentation(package) ?? throw new InvalidDataException("The presentation part can't be read.");
+            using (OfficeOpcEditablePackage.Edit edit = package.BeginEdit()) {
+                package.GetXml(slides.Main);
+                if (!TryAddPackageNotesMaster(package, slides, out _, out _, out _)) throw new InvalidDataException("A notes master could not be added.");
+                edit.Commit();
+            }
+            InvalidatePackageRelationships();
+            MarkPackageEdited();
+            return PresentationPartRef.RelatedPart(NotesMasterRelationshipType);
+        }
+
+        private PowerPointPartRef EnsureHandoutMasterPart() {
+            PowerPointPartRef existing = PresentationPartRef.RelatedPart(HandoutMasterRelationshipType);
+            if (!existing.IsNone) return existing;
+            OfficeOpcEditablePackage package = RequireEditablePackage();
+            PackageSlideList slides = PackageSlideList.ReadPresentation(package) ?? throw new InvalidDataException("The presentation part can't be read.");
+            byte[]? theme = ReadNotesMasterTheme(package, slides.Main, out bool addPresentationTheme);
+            if (theme == null) throw new InvalidDataException("The presentation theme can't be read.");
+            using (OfficeOpcEditablePackage.Edit edit = package.BeginEdit()) {
+                package.GetXml(slides.Main);
+                string master = NextPartName(package, HandoutMasterContentType, "/ppt/handoutMasters/handoutMaster", ".xml");
+                (long width, long height) = NotesPageSize();
+                package.CreateBinaryPart(master, HandoutMasterContentType, CreateDefaultHandoutMaster(width, height));
+                string relationship = package.AddRelationship(slides.Main, HandoutMasterRelationshipType,
+                    OfficeOpcPartNames.GetRelativeTarget(slides.Main, master), id: OfficeOpcEditablePackage.RandomRelationshipId());
+                AddNotesMasterTheme(package, master, theme, rootedTargets: false, defaultThemeOwner: addPresentationTheme ? slides.Main : null);
+                var root = new OfficeXmlNode(slides.Presentation, slides.Presentation.Root);
+                OfficeXmlNode list = root.GetOrAddChild(OfficeXmlNamespaces.PresentationML, "handoutMasterIdLst", PPresentationView.Order);
+                list.Append(list.CreateElement(OfficeXmlNamespaces.PresentationML, "handoutMasterId"))
+                    .SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationship);
+                edit.Commit();
+            }
+            InvalidatePackageRelationships();
+            MarkPackageEdited();
+            return PresentationPartRef.RelatedPart(HandoutMasterRelationshipType);
+        }
+
+        // A handout master as PowerPoint writes one: header, date, footer and page number in the page corners.
+        private static byte[] CreateDefaultHandoutMaster(long width, long height) {
+            long boxWidth = width * 433 / 1000, boxHeight = height / 20;
+            string Placeholder(int id, string name, string type, int index, long x, long y, string align) =>
+                "<p:sp><p:nvSpPr><p:cNvPr id=\"" + id + "\" name=\"" + name + "\" /><p:cNvSpPr><a:spLocks noGrp=\"1\" /></p:cNvSpPr>"
+                + "<p:nvPr><p:ph type=\"" + type + "\" sz=\"quarter\" idx=\"" + index + "\" /></p:nvPr></p:nvSpPr>"
+                + "<p:spPr><a:xfrm><a:off x=\"" + x + "\" y=\"" + y + "\" /><a:ext cx=\"" + boxWidth + "\" cy=\"" + boxHeight + "\" /></a:xfrm>"
+                + "<a:prstGeom prst=\"rect\"><a:avLst /></a:prstGeom></p:spPr>"
+                + "<p:txBody><a:bodyPr vert=\"horz\" lIns=\"91440\" tIns=\"45720\" rIns=\"91440\" bIns=\"45720\" rtlCol=\"0\" /><a:lstStyle><a:lvl1pPr algn=\"" + align + "\"><a:defRPr sz=\"1200\" /></a:lvl1pPr></a:lstStyle>"
+                + "<a:p><a:endParaRPr lang=\"en-US\" /></a:p></p:txBody></p:sp>";
+            long right = width - boxWidth, bottom = height - boxHeight;
+            return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+                + "<p:handoutMaster xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\">"
+                + "<p:cSld><p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\" /></p:bgRef></p:bg><p:spTree>"
+                + "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\" /><p:cNvGrpSpPr /><p:nvPr /></p:nvGrpSpPr>"
+                + "<p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\" /><a:ext cx=\"0\" cy=\"0\" /><a:chOff x=\"0\" y=\"0\" /><a:chExt cx=\"0\" cy=\"0\" /></a:xfrm></p:grpSpPr>"
+                + Placeholder(2, "Header Placeholder 1", "hdr", 0, 0, 0, "l")
+                + Placeholder(3, "Date Placeholder 2", "dt", 1, right, 0, "r")
+                + Placeholder(4, "Footer Placeholder 3", "ftr", 2, 0, bottom, "l")
+                + Placeholder(5, "Slide Number Placeholder 4", "sldNum", 3, right, bottom, "r")
+                + "</p:spTree></p:cSld>"
+                + "<p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\" />"
+                + "</p:handoutMaster>");
+        }
+    }
+
+    public partial class PowerPointSlide {
+        /// <summary>
+        ///     Gets or sets which of the footer, date and slide number this slide shows, and their text. Setting adds or
+        ///     removes the slide's footer, date and slide-number placeholders; the layout gets them when it has none.
+        /// </summary>
+        public PowerPointHeaderFooter HeaderFooter {
+            get => PowerPointHeaderFooterXml.ReadPage(PartRef.Root);
+            set {
+                ArgumentNullException.ThrowIfNull(value);
+                PowerPointSlideLayout? layout = Layout;
+                if (layout != null) {
+                    int masterIndex = layout.Master.Index, layoutIndex = layout.Index;
+                    OfficeXmlNode layoutRoot = layout.PartRef.Root;
+                    if (value.ShowFooter && PowerPointHeaderFooterXml.FindPlaceholder(layoutRoot, "ftr").IsNone) {
+                        OwnerDocument.EnsureLayoutFooterPlaceholderTextBox(masterIndex, layoutIndex);
+                    }
+                    if (value.ShowDate && PowerPointHeaderFooterXml.FindPlaceholder(layoutRoot, "dt").IsNone) {
+                        OwnerDocument.EnsureLayoutDateTimePlaceholderTextBox(masterIndex, layoutIndex);
+                    }
+                    if (value.ShowSlideNumber && PowerPointHeaderFooterXml.FindPlaceholder(layoutRoot, "sldNum").IsNone) {
+                        OwnerDocument.EnsureLayoutSlideNumberPlaceholderTextBox(masterIndex, layoutIndex);
+                    }
+                }
+                int number = OwnerDocument.Slides.ToList().IndexOf(this) + 1;
+                PowerPointHeaderFooterXml.ApplyToPage(PartRef.Root, value, layout?.PartRef.Root ?? default, Math.Max(1, number), header: false);
+                PartRef.MarkEdited();
+            }
+        }
+    }
+
+    /// <summary>Header and footer placeholders and settings (<c>p:hf</c>) in slides, notes pages and their masters.</summary>
+    internal static class PowerPointHeaderFooterXml {
+        private const int P = OfficeXmlNamespaces.PresentationML;
+        private const int D = OfficeXmlNamespaces.DrawingML;
+
+        internal static OfficeXmlNode ShapeTree(OfficeXmlNode root) => root.Child(P, "cSld").Child(P, "spTree");
+
+        internal static OfficeXmlNode FindPlaceholder(OfficeXmlNode root, string type) {
+            if (root.IsNone) return default;
+            foreach (OfficeXmlNode shape in ShapeTree(root).Children(P, "sp")) {
+                if (PlaceholderOf(shape).Attribute("type") == type) return shape;
+            }
+            return default;
+        }
+
+        private static OfficeXmlNode PlaceholderOf(OfficeXmlNode shape) => shape.Child(P, "nvSpPr").Child(P, "nvPr").Child(P, "ph");
+
+        internal static PowerPointHeaderFooter ReadPage(OfficeXmlNode root) {
+            OfficeXmlNode footer = FindPlaceholder(root, "ftr"), date = FindPlaceholder(root, "dt"), header = FindPlaceholder(root, "hdr");
+            return new PowerPointHeaderFooter {
+                ShowFooter = !footer.IsNone,
+                FooterText = footer.IsNone ? null : TextOf(footer),
+                ShowDate = !date.IsNone,
+                DateText = date.IsNone || IsAutomaticDate(date) ? null : TextOf(date),
+                ShowSlideNumber = !FindPlaceholder(root, "sldNum").IsNone,
+                ShowHeader = !header.IsNone,
+                HeaderText = header.IsNone ? null : TextOf(header)
+            };
+        }
+
+        internal static PowerPointHeaderFooter ReadMaster(OfficeXmlNode root) {
+            OfficeXmlNode flags = root.Child(P, "hf");
+            OfficeXmlNode footer = FindPlaceholder(root, "ftr"), date = FindPlaceholder(root, "dt"), header = FindPlaceholder(root, "hdr");
+            // Each setting defaults to shown, as the schema has it, when the master has the placeholder.
+            bool Shown(string attribute, OfficeXmlNode placeholder) => !placeholder.IsNone && flags.BooleanAttribute(attribute) != false;
+            return new PowerPointHeaderFooter {
+                ShowFooter = Shown("ftr", footer),
+                FooterText = footer.IsNone ? null : NullIfEmpty(TextOf(footer)),
+                ShowDate = Shown("dt", date),
+                DateText = date.IsNone || IsAutomaticDate(date) ? null : NullIfEmpty(TextOf(date)),
+                ShowSlideNumber = Shown("sldNum", FindPlaceholder(root, "sldNum")),
+                ShowHeader = Shown("hdr", header),
+                HeaderText = header.IsNone ? null : NullIfEmpty(TextOf(header))
+            };
+        }
+
+        /// <summary>Writes the settings to a notes or handout master: its <c>p:hf</c> flags and the placeholder text.</summary>
+        internal static void ApplyMaster(OfficeXmlNode root, PowerPointHeaderFooter settings, (long Width, long Height) page) {
+            SetFlags(root, settings, header: true);
+            Ensure(root, "hdr", "Header Placeholder", settings.ShowHeader, page, (0, 0), "l");
+            Ensure(root, "dt", "Date Placeholder", settings.ShowDate, page, (1, 0), "r");
+            Ensure(root, "ftr", "Footer Placeholder", settings.ShowFooter, page, (0, 1), "l");
+            Ensure(root, "sldNum", "Slide Number Placeholder", settings.ShowSlideNumber, page, (1, 1), "r");
+            if (settings.HeaderText != null) SetText(FindPlaceholder(root, "hdr"), settings.HeaderText);
+            if (settings.FooterText != null) SetText(FindPlaceholder(root, "ftr"), settings.FooterText);
+            OfficeXmlNode date = FindPlaceholder(root, "dt");
+            if (settings.DateText != null) SetText(date, settings.DateText);
+            else if (!date.IsNone) SetField(date, "datetime1", CurrentDate());
+            OfficeXmlNode number = FindPlaceholder(root, "sldNum");
+            if (!number.IsNone) SetField(number, "slidenum", "‹#›");
+        }
+
+        /// <summary>Adds or removes the placeholders of one slide or notes page, inheriting their place from <paramref name="parentRoot"/>.</summary>
+        internal static void ApplyToPage(OfficeXmlNode root, PowerPointHeaderFooter settings, OfficeXmlNode parentRoot, int number, bool header) {
+            string numberText = number.ToString(CultureInfo.InvariantCulture);
+            if (header) Apply(root, parentRoot, "hdr", "Header Placeholder", settings.ShowHeader, settings.HeaderText, null);
+            Apply(root, parentRoot, "dt", "Date Placeholder", settings.ShowDate, settings.DateText, settings.DateText == null ? "datetime1" : null);
+            Apply(root, parentRoot, "ftr", "Footer Placeholder", settings.ShowFooter, settings.FooterText, null);
+            Apply(root, parentRoot, "sldNum", "Slide Number Placeholder", settings.ShowSlideNumber, numberText, "slidenum");
+        }
+
+        private static void Apply(OfficeXmlNode root, OfficeXmlNode parentRoot, string type, string name, bool show, string? text, string? field) {
+            OfficeXmlNode existing = FindPlaceholder(root, type);
+            if (!show) {
+                if (!existing.IsNone) existing.Remove();
+                return;
+            }
+            OfficeXmlNode shape = existing.IsNone ? AddPlaceholder(root, type, name, PlaceholderOf(FindPlaceholder(parentRoot, type)).UInt32Attribute("idx"), default) : existing;
+            if (field != null) SetField(shape, field, field == "datetime1" ? CurrentDate() : text ?? string.Empty);
+            else if (text != null || existing.IsNone) SetText(shape, text ?? string.Empty);
+        }
+
+        private static void Ensure(OfficeXmlNode root, string type, string name, bool show, (long Width, long Height) page,
+            (int Column, int Row) corner, string align) {
+            if (!show || !FindPlaceholder(root, type).IsNone) return;
+            long width = page.Width * 433 / 1000, height = page.Height / 20;
+            long x = corner.Column == 0 ? 0 : page.Width - width, y = corner.Row == 0 ? 0 : page.Height - height;
+            OfficeXmlNode shape = AddPlaceholder(root, type, name, null, (x, y, width, height));
+            OfficeXmlNode level = shape.Child(P, "txBody").Child(D, "lstStyle").Append(shape.CreateElement(D, "lvl1pPr"));
+            level.SetAttribute("algn", align);
+        }
+
+        private static OfficeXmlNode AddPlaceholder(OfficeXmlNode root, string type, string name, uint? index, (long X, long Y, long Width, long Height)? bounds) {
+            OfficeXmlNode tree = ShapeTree(root);
+            if (tree.IsNone) throw new InvalidDataException("The part has no shape tree.");
+            uint id = 1;
+            foreach (OfficeXmlNode drawing in tree.ContentDescendants(P, "cNvPr")) id = Math.Max(id, (drawing.UInt32Attribute("id") ?? 0U) + 1U);
+            OfficeXmlNode shape = tree.CreateElement(P, "sp");
+            OfficeXmlNode nonVisual = shape.Append(shape.CreateElement(P, "nvSpPr"));
+            OfficeXmlNode drawingProperties = nonVisual.Append(shape.CreateElement(P, "cNvPr"));
+            drawingProperties.SetUInt32Attribute("id", id);
+            drawingProperties.SetAttribute("name", name + " " + id.ToString(CultureInfo.InvariantCulture));
+            nonVisual.Append(shape.CreateElement(P, "cNvSpPr")).Append(shape.CreateElement(D, "spLocks")).SetAttribute("noGrp", "1");
+            OfficeXmlNode placeholder = nonVisual.Append(shape.CreateElement(P, "nvPr")).Append(shape.CreateElement(P, "ph"));
+            placeholder.SetAttribute("type", type);
+            if (type != "hdr" || index != null) placeholder.SetAttribute("sz", "quarter");
+            if (index != null) placeholder.SetUInt32Attribute("idx", index.Value);
+            OfficeXmlNode properties = shape.Append(shape.CreateElement(P, "spPr"));
+            if (bounds is { } box) {
+                OfficeXmlNode transform = properties.Append(shape.CreateElement(D, "xfrm"));
+                OfficeXmlNode offset = transform.Append(shape.CreateElement(D, "off"));
+                offset.SetInt64Attribute("x", box.X);
+                offset.SetInt64Attribute("y", box.Y);
+                OfficeXmlNode extent = transform.Append(shape.CreateElement(D, "ext"));
+                extent.SetInt64Attribute("cx", box.Width);
+                extent.SetInt64Attribute("cy", box.Height);
+                properties.Append(shape.CreateElement(D, "prstGeom")).SetAttribute("prst", "rect");
+                properties.Child(D, "prstGeom").Append(shape.CreateElement(D, "avLst"));
+            }
+            OfficeXmlNode body = shape.Append(shape.CreateElement(P, "txBody"));
+            body.Append(shape.CreateElement(D, "bodyPr"));
+            body.Append(shape.CreateElement(D, "lstStyle"));
+            body.Append(shape.CreateElement(D, "p")).Append(shape.CreateElement(D, "endParaRPr")).SetAttribute("lang", "en-US");
+            tree.InsertBefore(shape, tree.Child(P, "extLst"));
+            return shape;
+        }
+
+        internal static void SetFlags(OfficeXmlNode root, PowerPointHeaderFooter settings, bool header) {
+            OfficeXmlNode flags = root.Child(P, "hf");
+            if (flags.IsNone) {
+                flags = root.CreateElement(P, "hf");
+                string[] successors = root.LocalName switch {
+                    "sldMaster" => new[] { "txStyles", "extLst" },
+                    "sldLayout" => new[] { "extLst" },
+                    "notesMaster" => new[] { "notesStyle", "extLst" },
+                    _ => new[] { "extLst" }
+                };
+                OfficeXmlNode successor = default;
+                foreach (string name in successors) {
+                    successor = root.Child(P, name);
+                    if (!successor.IsNone) break;
+                }
+                root.InsertBefore(flags, successor);
+            }
+            flags.SetAttribute("sldNum", settings.ShowSlideNumber ? null : "0");
+            flags.SetAttribute("hdr", header && settings.ShowHeader ? null : "0");
+            flags.SetAttribute("ftr", settings.ShowFooter ? null : "0");
+            flags.SetAttribute("dt", settings.ShowDate ? null : "0");
+        }
+
+        private static bool IsAutomaticDate(OfficeXmlNode shape) {
+            foreach (OfficeXmlNode field in shape.ContentDescendants(D, "fld")) {
+                if (field.Attribute("type")?.StartsWith("datetime", StringComparison.Ordinal) == true) return true;
+            }
+            return false;
+        }
+
+        private static string TextOf(OfficeXmlNode shape) {
+            var builder = new StringBuilder();
+            bool first = true;
+            foreach (OfficeXmlNode paragraph in shape.Child(P, "txBody").Children(D, "p")) {
+                if (!first) builder.Append('\n');
+                first = false;
+                foreach (OfficeXmlNode text in paragraph.ContentDescendants(D, "t")) builder.Append(text.InnerText);
+            }
+            return builder.ToString();
+        }
+
+        private static string? NullIfEmpty(string text) => text.Length == 0 ? null : text;
+
+        private static string CurrentDate() => DateTime.Now.ToString("M/d/yyyy", CultureInfo.InvariantCulture);
+
+        private static OfficeXmlNode ResetParagraph(OfficeXmlNode shape) {
+            OfficeXmlNode body = shape.Child(P, "txBody");
+            if (body.IsNone) {
+                body = shape.Append(shape.CreateElement(P, "txBody"));
+                body.Append(shape.CreateElement(D, "bodyPr"));
+                body.Append(shape.CreateElement(D, "lstStyle"));
+            }
+            OfficeXmlNode first = body.Child(D, "p");
+            OfficeXmlNode paragraphProperties = first.Child(D, "pPr");
+            body.RemoveChildren(D, "p");
+            OfficeXmlNode paragraph = body.InsertBefore(shape.CreateElement(D, "p"), body.Child(D, "extLst"));
+            if (!paragraphProperties.IsNone) paragraph.Append(paragraphProperties);
+            return paragraph;
+        }
+
+        private static void SetText(OfficeXmlNode shape, string text) {
+            if (shape.IsNone) return;
+            OfficeXmlNode paragraph = ResetParagraph(shape);
+            if (text.Length != 0) {
+                OfficeXmlNode run = paragraph.Append(shape.CreateElement(D, "r"));
+                run.Append(shape.CreateElement(D, "rPr")).SetAttribute("lang", "en-US");
+                run.Append(shape.CreateElement(D, "t")).SetInnerText(text);
+            }
+            paragraph.Append(shape.CreateElement(D, "endParaRPr")).SetAttribute("lang", "en-US");
+        }
+
+        private static void SetField(OfficeXmlNode shape, string type, string cached) {
+            OfficeXmlNode paragraph = ResetParagraph(shape);
+            OfficeXmlNode field = paragraph.Append(shape.CreateElement(D, "fld"));
+            field.SetAttribute("id", "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}");
+            field.SetAttribute("type", type);
+            field.Append(shape.CreateElement(D, "rPr")).SetAttribute("lang", "en-US");
+            field.Append(shape.CreateElement(D, "t")).SetInnerText(cached);
+            paragraph.Append(shape.CreateElement(D, "endParaRPr")).SetAttribute("lang", "en-US");
+        }
+    }
+}

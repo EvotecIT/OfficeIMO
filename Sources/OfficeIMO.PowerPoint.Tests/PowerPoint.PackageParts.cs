@@ -1,0 +1,87 @@
+using System.Text;
+using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.PowerPoint;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public class PowerPointPackagePartTests {
+    private const string CustomXmlRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml";
+
+    [Fact]
+    public void Lists_parts_and_package_relationships_without_infrastructure_parts() {
+        using var stream = new MemoryStream();
+        using PowerPointDocument presentation = PowerPointDocument.Create(stream);
+        presentation.AddSlide();
+
+        IReadOnlyList<PowerPointPackagePart> parts = presentation.PackageParts;
+        Assert.Contains(parts, part => part.Name == "/ppt/presentation.xml" && part.IsXml);
+        Assert.DoesNotContain(parts, part => part.Name.EndsWith(".rels", StringComparison.Ordinal) || part.Name == "/[Content_Types].xml");
+        PowerPointPackageRelationship main = Assert.Single(presentation.PackageRelationships, relationship => relationship.TargetPartName == "/ppt/presentation.xml");
+        Assert.False(main.IsExternal);
+        Assert.Null(presentation.GetPackagePart("/ppt/missing.xml"));
+        Assert.Null(presentation.GetPackagePart("/_rels/.rels"));
+    }
+
+    [Fact]
+    public void Replacing_slide_xml_changes_what_the_model_reads_and_saves() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.AddSlide().AddTextBox("Before");
+            presentation.Save();
+            PowerPointPackagePart slidePart = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+            string xml = slidePart.ReadXml();
+            Assert.Contains(">Before<", xml);
+
+            slidePart.ReplaceXml(xml.Replace(">Before<", ">After<"));
+
+            Assert.Equal("After", presentation.Slides[0].TextBoxes.Single().Text);
+            Assert.Throws<ArgumentException>(() => slidePart.ReplaceXml("<p:sld"));
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        SlidePart slide = oracle.PresentationPart!.SlideParts.Single();
+        Assert.Contains("After", slide.Slide.InnerText);
+    }
+
+    [Fact]
+    public void Added_part_with_relationship_and_replaced_bytes_survive_save_and_reload() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.AddSlide();
+            PowerPointPackagePart presentationPart = presentation.GetPackagePart("/ppt/presentation.xml")!;
+            Assert.Throws<ArgumentException>(() => presentation.AddPackagePart("/customXml/item9.xml", "application/xml",
+                Encoding.UTF8.GetBytes("<broken"), CustomXmlRelationship, presentationPart));
+
+            PowerPointPackagePart added = presentation.AddPackagePart("/customXml/item9.xml", "application/xml",
+                Encoding.UTF8.GetBytes("<data><value>1</value></data>"), CustomXmlRelationship, presentationPart);
+            Assert.Throws<InvalidOperationException>(() => presentation.AddPackagePart("/customXml/item9.xml", "application/xml",
+                Encoding.UTF8.GetBytes("<data/>"), CustomXmlRelationship, presentationPart));
+            added.ReplaceXml("<data><value>2</value></data>");
+            PowerPointPackagePart binary = presentation.AddPackagePart("/ppt/embeddings/blob.bin", "application/octet-stream",
+                new byte[] { 1, 2, 3 }, "http://example.com/relationships/blob");
+            binary.ReplaceBytes(new byte[] { 4, 5 });
+            string external = presentationPart.AddExternalRelationship(new Uri("https://example.com/"), "http://example.com/relationships/link");
+            Assert.True(presentationPart.RemoveRelationship(external));
+            Assert.False(presentationPart.RemoveRelationship(external));
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            PowerPointPackagePart presentationPart = reopened.GetPackagePart("/ppt/presentation.xml")!;
+            PowerPointPackageRelationship link = Assert.Single(presentationPart.Relationships, relationship => relationship.Type == CustomXmlRelationship);
+            Assert.Equal("/customXml/item9.xml", link.TargetPartName);
+            Assert.Contains("<value>2</value>", reopened.GetPackagePart("/customXml/item9.xml")!.ReadXml());
+            Assert.Equal(new byte[] { 4, 5 }, reopened.GetPackagePart("/ppt/embeddings/blob.bin")!.ReadBytes());
+            Assert.Contains(reopened.PackageRelationships, relationship => relationship.TargetPartName == "/ppt/embeddings/blob.bin");
+            Assert.DoesNotContain(presentationPart.Relationships, relationship => relationship.IsExternal);
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        Assert.Single(oracle.PresentationPart!.Parts, pair => pair.OpenXmlPart.Uri.OriginalString == "/customXml/item9.xml");
+    }
+}

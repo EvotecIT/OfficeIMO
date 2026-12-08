@@ -19,6 +19,7 @@ $types = @(
     'PowerPointPlaceholderSize'
     'PowerPointPlaceholderType'
     'PowerPointSlideSizeType'
+    'PowerPointPatternType'
 )
 
 $sharedTypes = @(
