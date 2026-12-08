@@ -52,8 +52,8 @@ namespace OfficeIMO.Word {
             SpacingAfter = TwipsAttribute(block, "spacing", "after");
             OfficeXmlNode line = First(block, "spacing", node => node.WAttr("line") != null);
             if (line.Exists) LineSpacing = WordLineSpacing.Read(line.WAttr("line"), line.WAttr("lineRule"));
-            IndentationBefore = TwipsAttribute(block, "ind", "left") ?? TwipsAttribute(block, "ind", "start");
-            IndentationAfter = TwipsAttribute(block, "ind", "right") ?? TwipsAttribute(block, "ind", "end");
+            IndentationBefore = TwipsAttribute(block, "ind", "left", "start");
+            IndentationAfter = TwipsAttribute(block, "ind", "right", "end");
             OfficeXmlNode firstLine = First(block, "ind", node => node.WAttr("firstLine") != null || node.WAttr("hanging") != null);
             if (Number(firstLine.WAttr("hanging")) is int hanging) HangingIndentation = Twips(hanging);
             else if (Number(firstLine.WAttr("firstLine")) is int first) FirstLineIndentation = Twips(first);
@@ -148,8 +148,18 @@ namespace OfficeIMO.Word {
 
         private static bool Toggle(List<OfficeXmlNode> sources, string name) => First(sources, name).OnOff() == true;
 
-        private static OfficeLength? TwipsAttribute(List<OfficeXmlNode> sources, string name, string attribute) =>
-            Number(First(sources, name, node => node.WAttr(attribute) != null).WAttr(attribute)) is int twips ? Twips(twips) : null;
+        // Equivalent attributes (left and start, right and end) are resolved within each source before the next
+        // source in the cascade, so a direct start indent overrides a style's left indent.
+        private static OfficeLength? TwipsAttribute(List<OfficeXmlNode> sources, string name, params string[] attributes) {
+            foreach (OfficeXmlNode properties in sources) {
+                OfficeXmlNode child = properties.WChild(name);
+                if (!child.Exists) continue;
+                foreach (string attribute in attributes) {
+                    if (child.WAttr(attribute) is { } value) return Number(value) is int twips ? Twips(twips) : null;
+                }
+            }
+            return null;
+        }
 
         private static int? Number(string? value) =>
             int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) ? number : null;

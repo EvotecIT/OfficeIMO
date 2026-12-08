@@ -1,5 +1,7 @@
+using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
 using Xunit;
+using Sdk = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -42,6 +44,38 @@ namespace OfficeIMO.Tests {
             Assert.False(defaults.Italic);
             Assert.NotNull(defaults.FontFamily);
             Assert.NotNull(defaults.FontSize);
+        }
+
+        [Theory]
+        [InlineData("start", "left", 72, 36)]
+        [InlineData("left", "start", 72, 36)]
+        public void EffectiveIndentationTakesDirectStartOrLeftOverTheStyleEquivalent(string direct, string inherited, double before, double after) {
+            using var stream = new MemoryStream();
+            using (WordDocument created = WordDocument.Create(stream)) {
+                WordStyle indented = created.Styles.AddParagraphStyle("Indented", "Indented");
+                created.AddParagraph("Indented").Style(indented);
+                created.Save();
+            }
+            using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+                Sdk.Style style = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Sdk.Style>().Single(item => item.StyleId == "Indented");
+                Sdk.StyleParagraphProperties styleProperties = style.StyleParagraphProperties ??= new Sdk.StyleParagraphProperties();
+                styleProperties.Append(IndentationElement(inherited, "720", inherited == "left" ? "right" : "end", "1440"));
+                Sdk.Paragraph paragraph = package.MainDocumentPart.Document!.Body!.Elements<Sdk.Paragraph>().First();
+                paragraph.ParagraphProperties!.Append(IndentationElement(direct, "1440", direct == "left" ? "right" : "end", "720"));
+            }
+            stream.Position = 0;
+
+            using WordDocument document = WordDocument.Load(stream);
+            WordEffectiveFormatting formatting = document.Paragraphs[0].EffectiveFormatting;
+            Assert.Equal(before, formatting.IndentationBefore!.Value.ToPoints(), 3);
+            Assert.Equal(after, formatting.IndentationAfter!.Value.ToPoints(), 3);
+        }
+
+        private static Sdk.Indentation IndentationElement(string beforeName, string before, string afterName, string after) {
+            var indentation = new Sdk.Indentation();
+            indentation.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w", beforeName, "http://schemas.openxmlformats.org/wordprocessingml/2006/main", before));
+            indentation.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w", afterName, "http://schemas.openxmlformats.org/wordprocessingml/2006/main", after));
+            return indentation;
         }
     }
 }
