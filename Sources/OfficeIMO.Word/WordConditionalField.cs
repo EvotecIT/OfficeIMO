@@ -222,6 +222,64 @@ internal static class WordConditionalField {
         return true;
     }
 
+    /// <summary>
+    /// Builds a field instruction from its literal text and the results of the fields nested in it. A result is
+    /// literal text: inside quotes its quotes and backslashes are escaped, and a result standing as its own token is
+    /// quoted, so a result never reads as field syntax. Quote and escape state carry across literal fragments, which
+    /// Word may split over several runs.
+    /// </summary>
+    internal sealed class InstructionBuilder {
+        private readonly StringBuilder _text = new();
+        private bool _inQuotes;
+        private bool _escapePending;
+
+        internal void AppendLiteral(string text) {
+            foreach (char character in text) {
+                if (_escapePending) {
+                    _escapePending = false;
+                    if (character is '"' or '\\') continue;
+                }
+                if (_inQuotes && character == '\\') {
+                    _escapePending = true;
+                } else if (character == '"') {
+                    _inQuotes = !_inQuotes;
+                }
+            }
+            _text.Append(text);
+        }
+
+        /// <summary>Appends a nested field's result.</summary>
+        /// <param name="value">The result text.</param>
+        /// <param name="endsToken">Whether the instruction ends or continues with white space after the result.</param>
+        internal void AppendResult(string value, bool endsToken) {
+            if (_inQuotes) {
+                // A backslash just before the result escapes nothing, so it stays a literal backslash.
+                if (_escapePending) _text.Append('\\');
+                _escapePending = false;
+                AppendEscaped(value);
+            } else if (endsToken && (_text.Length == 0 || char.IsWhiteSpace(_text[_text.Length - 1]))) {
+                _text.Append('"');
+                AppendEscaped(value);
+                _text.Append('"');
+            } else {
+                _text.Append(value);
+            }
+        }
+
+        /// <summary>Whether a result followed by this literal, or by nothing, ends its token.</summary>
+        internal static bool EndsToken(string? nextLiteral) =>
+            nextLiteral == null || nextLiteral.Length == 0 || char.IsWhiteSpace(nextLiteral[0]);
+
+        public override string ToString() => _text.ToString();
+
+        private void AppendEscaped(string value) {
+            foreach (char character in value) {
+                if (character is '"' or '\\') _text.Append('\\');
+                _text.Append(character);
+            }
+        }
+    }
+
     private readonly struct Token {
         internal Token(string text, bool quoted) {
             Text = text;

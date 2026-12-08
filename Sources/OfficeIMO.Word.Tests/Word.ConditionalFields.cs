@@ -87,13 +87,88 @@ namespace OfficeIMO.Tests {
                 body.Append(FieldParagraph(ConditionalField(new object[] {
                     " IF ", ConditionalField(new object[] { " MERGEFIELD City " }, "«City»"), " = \"New York\" \"match\" \"other\" "
                 }, "«IF»")));
+                // An escaped quote split across instruction runs keeps the text quoted, so the value stays inside it.
+                body.Append(FieldParagraph(ConditionalField(new object[] {
+                    " IF 1 = 1 \"Say \\", "\" ", ConditionalField(new object[] { " MERGEFIELD Name " }, "«Name»"), "\" \"none\" "
+                }, "«IF»")));
             });
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, values);
 
             Assert.True(report.IsComplete);
-            Assert.Equal(new[] { @"\\server\docs", "Dear Ann \"Bee\" Lee", "match" },
+            Assert.Equal(new[] { @"\\server\docs", "Dear Ann \"Bee\" Lee", "match", "Say \" Ann \"Bee\" Lee" },
                 document.Paragraphs.Select(paragraph => paragraph.Text).Where(text => text.Length > 0).ToArray());
+        }
+
+        [Fact]
+        public void Test_UpdateFields_IfFieldsTreatNestedResultsAsLiteralText() {
+            using WordDocument document = WordDocument.Create();
+            document.DocumentVariables["Share"] = @"\\server\docs";
+            document.DocumentVariables["Name"] = "Ann \"Bee\" Lee";
+            document.DocumentVariables["City"] = "New York";
+            WordPartXml.EditBody(document, body => {
+                body.Append(FieldParagraph(ConditionalField(new object[] {
+                    " IF 1 = 1 \"", ConditionalField(new object[] { " DOCVARIABLE Share " }, "stale"), "\" \"none\" "
+                }, "stale-if")));
+                body.Append(FieldParagraph(ConditionalField(new object[] {
+                    " IF 1 = 1 \"Dear ", ConditionalField(new object[] { " DOCVARIABLE Name " }, "stale"), "\" \"none\" "
+                }, "stale-if")));
+                body.Append(FieldParagraph(ConditionalField(new object[] {
+                    " IF ", ConditionalField(new object[] { " DOCVARIABLE City " }, "stale"), " = \"New York\" \"match\" \"other\" "
+                }, "stale-if")));
+            });
+
+            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+
+            Assert.Equal(new[] { @"\\server\docs", "Dear Ann \"Bee\" Lee", "match" },
+                report.Results.Where(result => result.FieldType == WordFieldType.If).Select(result => result.ResultText).ToArray());
+        }
+
+        [Fact]
+        public void Test_MailMerge_IfWithAFailedNestedIfIsReportedAndLeftInPlace() {
+            using WordDocument document = WordDocument.Create();
+            WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] {
+                " IF ", ConditionalField(new object[] { " IF 1 ~ 1 \"a\" \"b\" " }, "a"), " = \"a\" \"",
+                ConditionalField(new object[] { " MERGEFIELD Name " }, "«Name»"), "\" \"none\" "
+            }, "«IF»"))));
+
+            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, new Dictionary<string, string> { ["Name"] = "Alice" });
+
+            Assert.False(report.IsComplete);
+            Assert.Equal(2, report.Fields.Count(field => field.Name == "IF" && field.Status == WordMailMergeFieldStatus.MalformedField));
+            Assert.DoesNotContain(report.Fields, field => field.Name == "IF" && field.Status == WordMailMergeFieldStatus.Merged);
+            Assert.Single(report.Fields, field => field.Name == "Name" && field.Status == WordMailMergeFieldStatus.Merged);
+            // Both IF fields stay in the document; only the nested merge field is replaced.
+            Assert.Equal(2, WordPartXml.Body(document).Descendants<FieldChar>().Count(marker => marker.FieldCharType?.Value == FieldCharValues.Begin));
+        }
+
+        [Fact]
+        public void Test_MailMergeBatch_ReleasesRecordsOfFinishedOutputs() {
+            string templatePath = Path.Combine(_directoryWithFiles, "MailMergeReleaseTemplate.docx");
+            using (WordDocument document = WordDocument.Create(templatePath)) {
+                WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] { " MERGEFIELD Name " }, "«Name»"))));
+                document.Save();
+            }
+
+            var issued = new List<WeakReference>();
+            IEnumerable<IDictionary<string, string>> Records() {
+                for (int index = 0; index < 4; index++) {
+                    var record = new Dictionary<string, string> { ["Name"] = "N" + index };
+                    issued.Add(new WeakReference(record));
+                    yield return record;
+                }
+            }
+
+            var stillAlive = new List<int>();
+            WordMailMerge.ExecuteBatch(templatePath, Records(), (index, values) => {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                stillAlive.AddRange(Enumerable.Range(0, index).Where(earlier => issued[earlier].IsAlive));
+                return Path.Combine(_directoryWithFiles, "MailMergeRelease-" + index + ".docx");
+            });
+
+            Assert.Empty(stillAlive);
         }
 
         [Fact]

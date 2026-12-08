@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
                 return candidate.ToResult(WordFieldType.If, WordFieldUpdateStatus.Skipped, null, "Field is locked and was left unchanged.");
             }
 
-            if (!WordConditionalField.TryEvaluateIf(candidate.InstructionText, out string value, out string message)) {
+            if (!WordConditionalField.TryEvaluateIf(candidate.ConditionalInstructionText, out string value, out string message)) {
                 return candidate.ToResult(WordFieldType.If, WordFieldUpdateStatus.Unsupported, null, message);
             }
 

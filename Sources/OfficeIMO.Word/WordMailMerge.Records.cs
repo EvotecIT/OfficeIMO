@@ -26,9 +26,17 @@ namespace OfficeIMO.Word {
             ComplexFieldFrame? field = occurrence.ComplexField;
             string keyword = occurrence.ControlKeyword!;
             int resultsBefore = results?.Count ?? 0;
+            string? nestedFailure = null;
             string instruction = field != null
-                ? ResolveInstruction(field, context, removeFields ? results : null)
+                ? ResolveInstruction(field, context, removeFields ? results : null, ref nestedFailure)
                 : occurrence.SimpleField.WAttr("instr") ?? string.Empty;
+            if (nestedFailure != null) {
+                // The field is left unchanged, so the failed IF and the other nested fields merge and report on their own.
+                results?.RemoveRange(resultsBefore, results.Count - resultsBefore);
+                AddMergeResult(results, keyword, instruction, WordMailMergeFieldStatus.MalformedField, null,
+                    "A nested IF field could not be evaluated: " + nestedFailure);
+                return;
+            }
 
             string? value = null;
             switch (keyword) {
@@ -73,58 +81,28 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Builds a field's instruction with the fields nested in it replaced by their merged results. A result is
-        /// literal text: inside quotes its quotes and backslashes are escaped, and a result standing on its own is
-        /// quoted, so merged data never reads as field syntax.
+        /// Builds a field's instruction with the fields nested in it replaced by their merged results, which stay
+        /// literal text (see <see cref="WordConditionalField.InstructionBuilder"/>). The first nested <c>IF</c> that
+        /// cannot be evaluated is returned in <paramref name="nestedFailure"/>.
         /// </summary>
-        private static string ResolveInstruction(ComplexFieldFrame field, MergeRecordContext context, List<WordMailMergeFieldResult>? results) {
-            var instruction = new StringBuilder();
+        private static string ResolveInstruction(ComplexFieldFrame field, MergeRecordContext context, List<WordMailMergeFieldResult>? results, ref string? nestedFailure) {
+            var instruction = new WordConditionalField.InstructionBuilder();
             IReadOnlyList<object> parts = field.InstructionParts;
-            bool inQuotes = false;
             for (int partIndex = 0; partIndex < parts.Count; partIndex++) {
                 if (parts[partIndex] is ComplexFieldFrame nested) {
-                    string value = ResolveNestedResult(nested, context, results);
-                    if (inQuotes) {
-                        AppendEscaped(instruction, value);
-                    } else if (StartsToken(instruction) && EndsToken(parts, partIndex)) {
-                        instruction.Append('"');
-                        AppendEscaped(instruction, value);
-                        instruction.Append('"');
-                    } else {
-                        instruction.Append(value);
-                    }
-                    continue;
+                    string value = ResolveNestedResult(nested, context, results, ref nestedFailure);
+                    bool endsToken = partIndex + 1 >= parts.Count ||
+                        parts[partIndex + 1] is string next && WordConditionalField.InstructionBuilder.EndsToken(next);
+                    instruction.AppendResult(value, endsToken);
+                } else {
+                    instruction.AppendLiteral((string)parts[partIndex]);
                 }
-
-                string text = (string)parts[partIndex];
-                for (int index = 0; index < text.Length; index++) {
-                    char character = text[index];
-                    if (inQuotes && character == '\\' && index + 1 < text.Length && text[index + 1] is '"' or '\\') {
-                        index++;
-                    } else if (character == '"') {
-                        inQuotes = !inQuotes;
-                    }
-                }
-                instruction.Append(text);
             }
             return instruction.ToString();
         }
 
-        private static void AppendEscaped(StringBuilder instruction, string value) {
-            foreach (char character in value) {
-                if (character is '"' or '\\') instruction.Append('\\');
-                instruction.Append(character);
-            }
-        }
-
-        private static bool StartsToken(StringBuilder instruction) =>
-            instruction.Length == 0 || char.IsWhiteSpace(instruction[instruction.Length - 1]);
-
-        private static bool EndsToken(IReadOnlyList<object> parts, int partIndex) =>
-            partIndex + 1 >= parts.Count || parts[partIndex + 1] is string next && (next.Length == 0 || char.IsWhiteSpace(next[0]));
-
-        private static string ResolveNestedResult(ComplexFieldFrame field, MergeRecordContext context, List<WordMailMergeFieldResult>? results) {
-            string instruction = ResolveInstruction(field, context, results);
+        private static string ResolveNestedResult(ComplexFieldFrame field, MergeRecordContext context, List<WordMailMergeFieldResult>? results, ref string? nestedFailure) {
+            string instruction = ResolveInstruction(field, context, results, ref nestedFailure);
             if (MergeFieldTypePattern.IsMatch(instruction) && TryGetMergeFieldName(instruction) is { } name) {
                 if (TryResolveMergeValue(context, name, instruction, results, out string formattedValue)) {
                     AddMergeResult(results, name, instruction, WordMailMergeFieldStatus.Merged, formattedValue, "Merge field '" + name + "' was updated.");
@@ -132,8 +110,10 @@ namespace OfficeIMO.Word {
                 }
             } else if (TryGetControlKeyword(instruction, out string? keyword)) {
                 switch (keyword) {
-                    case "IF" when WordConditionalField.TryEvaluateIf(instruction, out string selected, out _):
-                        return selected;
+                    case "IF":
+                        if (WordConditionalField.TryEvaluateIf(instruction, out string selected, out string message)) return selected;
+                        nestedFailure ??= message;
+                        break;
                     case "MERGEREC":
                         return context.RecordNumber.ToString(CultureInfo.InvariantCulture);
                     case "MERGESEQ":
@@ -144,11 +124,16 @@ namespace OfficeIMO.Word {
             return string.Concat(GetComplexFieldResultTextElements(field).Select(text => text.InnerText));
         }
 
-        /// <summary>Reads records on demand, so a merge only asks for the records it reaches.</summary>
+        /// <summary>
+        /// Reads records on demand, so a merge only asks for the records it reaches, and keeps only the records from
+        /// the first one still in use.
+        /// </summary>
         private sealed class MergeRecordSource : IDisposable {
             private readonly IEnumerator<IDictionary<string, string>?> _records;
             private readonly List<IDictionary<string, string>> _buffer = new List<IDictionary<string, string>>();
             private readonly string _parameterName;
+            /// <summary>Index of the record in <c>_buffer[0]</c>.</summary>
+            private int _offset;
             private bool _ended;
 
             internal MergeRecordSource(IEnumerable<IDictionary<string, string>?> records, string parameterName) {
@@ -157,15 +142,25 @@ namespace OfficeIMO.Word {
             }
 
             internal bool TryGet(int index, out IDictionary<string, string> record) {
-                while (_buffer.Count <= index && !_ended) {
+                if (index < _offset) throw new InvalidOperationException($"Record {index} was already released.");
+                while (_offset + _buffer.Count <= index && !_ended) {
                     if (!_records.MoveNext()) {
                         Dispose();
                         break;
                     }
                     _buffer.Add(_records.Current ?? throw new ArgumentException("Records cannot contain null value dictionaries.", _parameterName));
                 }
-                record = index < _buffer.Count ? _buffer[index] : EmptyRecord;
-                return index < _buffer.Count;
+                int position = index - _offset;
+                record = position < _buffer.Count ? _buffer[position] : EmptyRecord;
+                return position < _buffer.Count;
+            }
+
+            /// <summary>Drops the records before <paramref name="index"/>, once no output reads them again.</summary>
+            internal void ReleaseBefore(int index) {
+                int count = Math.Min(index - _offset, _buffer.Count);
+                if (count <= 0) return;
+                _buffer.RemoveRange(0, count);
+                _offset += count;
             }
 
             /// <summary>Releases the record enumerator, so a merge that stops early or fails still closes its source.</summary>

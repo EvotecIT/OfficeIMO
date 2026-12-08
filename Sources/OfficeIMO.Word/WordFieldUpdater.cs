@@ -1211,6 +1211,27 @@ namespace OfficeIMO.Word {
             internal string InstructionText => string.Concat(_instructionParts.Select(part => part.GetText()));
             internal bool HasDynamicInstruction => _instructionParts.Any(part => part.IsDynamic);
 
+            /// <summary>
+            /// The instruction with nested field results kept as literal text, for the comparison fields that parse
+            /// their arguments (see <see cref="WordConditionalField.InstructionBuilder"/>).
+            /// </summary>
+            internal string ConditionalInstructionText {
+                get {
+                    var instruction = new WordConditionalField.InstructionBuilder();
+                    for (int index = 0; index < _instructionParts.Count; index++) {
+                        InstructionPart part = _instructionParts[index];
+                        if (!part.IsDynamic) {
+                            instruction.AppendLiteral(part.GetText());
+                            continue;
+                        }
+                        bool endsToken = index + 1 >= _instructionParts.Count ||
+                            !_instructionParts[index + 1].IsDynamic && WordConditionalField.InstructionBuilder.EndsToken(_instructionParts[index + 1].GetText());
+                        instruction.AppendResult(part.GetText(), endsToken);
+                    }
+                    return instruction.ToString();
+                }
+            }
+
 
             internal int NestingLevel { get; }
 

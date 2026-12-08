@@ -63,28 +63,42 @@ namespace OfficeIMO.Word {
         /// destination that refers to the template or an earlier output is rejected before it is written. Previously
         /// written outputs remain on failure.</remarks>
         public static IReadOnlyList<string> ExecuteBatch(string templatePath, IEnumerable<IDictionary<string, string>> records, Func<int, IDictionary<string, string>, string> outputPathFactory, bool removeFields = true) {
-            return ExecuteBatchWithReport(templatePath, records, outputPathFactory, removeFields).OutputPaths;
+            var outputPaths = new List<string>();
+            ExecuteBatchCore(templatePath, records, outputPathFactory, removeFields, outputPaths, items: null, skippedRecords: null);
+            return outputPaths;
         }
 
         /// <summary>Creates merged documents like <see cref="ExecuteBatch"/> and returns each output with its per-field execution report.</summary>
         /// <remarks>A destination that refers to the template or an earlier output is rejected before it is written.
         /// Previously written outputs remain on failure.</remarks>
         public static WordMailMergeBatchResult ExecuteBatchWithReport(string templatePath, IEnumerable<IDictionary<string, string>> records, Func<int, IDictionary<string, string>, string> outputPathFactory, bool removeFields = true) {
+            var items = new List<WordMailMergeBatchItemResult>();
+            var skippedRecords = new List<int>();
+            ExecuteBatchCore(templatePath, records, outputPathFactory, removeFields, outputPaths: null, items, skippedRecords);
+            return new WordMailMergeBatchResult(items, skippedRecords);
+        }
+
+        /// <summary>
+        /// Runs a batch merge. Field results are collected only when <paramref name="items"/> is supplied, and records
+        /// are released once no later output reads them.
+        /// </summary>
+        private static void ExecuteBatchCore(string templatePath, IEnumerable<IDictionary<string, string>> records,
+            Func<int, IDictionary<string, string>, string> outputPathFactory, bool removeFields,
+            List<string>? outputPaths, List<WordMailMergeBatchItemResult>? items, List<int>? skippedRecords) {
             string fullTemplatePath = ResolveBatchTemplatePath(templatePath, records, outputPathFactory);
             var destinations = new BatchDestinations(fullTemplatePath);
             using var source = new MergeRecordSource(records, nameof(records));
-            var items = new List<WordMailMergeBatchItemResult>();
-            var skippedRecords = new List<int>();
             int index = 0;
             int merged = 0;
             while (source.TryGet(index, out IDictionary<string, string> first)) {
-                var results = new List<WordMailMergeFieldResult>();
+                List<WordMailMergeFieldResult>? results = items != null ? new List<WordMailMergeFieldResult>() : null;
                 MergeRecordContext context = MergeRecordContext.ForOutput(source, index, merged);
                 using (WordDocument document = WordDocument.Load(fullTemplatePath)) {
                     MergeOutput(document, context, removeFields, results);
                     if (context.Skipped) {
-                        for (int record = index; record <= context.Index && source.TryGet(record, out _); record++) skippedRecords.Add(record);
+                        for (int record = index; record <= context.Index && source.TryGet(record, out _); record++) skippedRecords?.Add(record);
                         index = context.Index + 1;
+                        source.ReleaseBefore(index);
                         continue;
                     }
 
@@ -92,13 +106,13 @@ namespace OfficeIMO.Word {
                     string fullOutputPath = destinations.Validate(outputPath, index);
                     document.Save(fullOutputPath);
                     destinations.Remember(fullOutputPath, index);
-                    items.Add(new WordMailMergeBatchItemResult(index, context.RecordCount, outputPath, new WordMailMergeExecutionReport(results, recordSkipped: false)));
+                    outputPaths?.Add(outputPath);
+                    items?.Add(new WordMailMergeBatchItemResult(index, context.RecordCount, outputPath, new WordMailMergeExecutionReport(results!, recordSkipped: false)));
                 }
                 merged += context.RecordCount;
                 index += Math.Max(1, context.RecordCount);
+                source.ReleaseBefore(index);
             }
-
-            return new WordMailMergeBatchResult(items, skippedRecords);
         }
 
         private static string ResolveBatchTemplatePath(
