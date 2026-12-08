@@ -89,8 +89,9 @@ namespace OfficeIMO.Word.Pdf {
                     (double cw, double ch) = GetNativeVmlCoordSize(fallback, scene.Width, scene.Height);
                     (double cx, double cy) = GetNativeVmlCoordOrigin(fallback);
                     bool rendered = false;
-                    if (paragraphRelative) {
-                        // The paragraph's page position is known only after pagination, so the group keeps its own frame.
+                    if (paragraphRelative || horizontalMarginOrigin != null) {
+                        // The paragraph's page position is known only after pagination, and a margin-anchored group can
+                        // still be shifted by mirrored margins, so the group keeps its own frame until then.
                         var frame = new NativeVmlFrame(0D, 0D, scene.Width, scene.Height, cw, ch, cx, cy);
                         canvas.Effect(OfficeTransform.Translate(x, y), 1D, target =>
                             rendered = RenderNativeVmlCoverChildren(target, paragraph._document, fallback.Elements(),
