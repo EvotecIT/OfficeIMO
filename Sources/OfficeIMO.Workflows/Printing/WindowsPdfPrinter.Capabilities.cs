@@ -67,7 +67,8 @@ internal static partial class WindowsPdfPrinter {
             ColorDevice = Native.DeviceCapabilities(name, port, DcColorDevice, IntPtr.Zero, IntPtr.Zero),
             Collate = Native.DeviceCapabilities(name, port, DcCollate, IntPtr.Zero, IntPtr.Zero),
             Copies = Native.DeviceCapabilities(name, port, DcCopies, IntPtr.Zero, IntPtr.Zero),
-            Resolutions = ReadPairs(name, port, DcEnumResolutions, MaximumResolutions)
+            Resolutions = ReadPairs(name, port, DcEnumResolutions, MaximumResolutions),
+            Ticket = ReadTicketSupport(name)
         };
     }
 

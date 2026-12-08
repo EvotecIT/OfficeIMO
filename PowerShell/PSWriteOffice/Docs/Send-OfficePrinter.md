@@ -53,7 +53,7 @@ PS> Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -PageSub
 ## PARAMETERS
 
 ### -Borderless
-Print to the paper edges. IPP printers that report zero margins accept it; Windows queues refuse it.
+Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.
 
 ```yaml
 Type: SwitchParameter
@@ -133,7 +133,7 @@ Accept wildcard characters: False
 ```
 
 ### -Finishing
-Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers; Windows queues refuse them.
+Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.
 
 ```yaml
 Type: String[]

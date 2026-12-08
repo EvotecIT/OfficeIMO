@@ -55,14 +55,16 @@ public sealed class PdfPrintDeliveryOptions {
     /// rasterized PDF, and Windows queues always receive raster sheets.</remarks>
     public bool RasterizeGrayscale { get; set; }
     /// <summary>Finishing operations, such as stapling, punching or folding. Each must be listed in <see cref="PdfPrinterCapabilities.Finishings"/>.</summary>
-    /// <remarks>IPP printers and CUPS queues reached over IPP receive them as <c>finishings</c>. Windows <c>DEVMODE</c> has no finishing fields, so Windows queues refuse them.</remarks>
+    /// <remarks>IPP printers and CUPS queues reached over IPP receive them as <c>finishings</c>. Windows queues receive staple positions, saddle stitching and hole punching as print ticket features when the driver's print capabilities list them;
+    /// <c>DEVMODE</c> has no finishing fields.</remarks>
     public IList<PdfPrintFinishing> Finishings { get; set; } = new List<PdfPrintFinishing>();
     /// <summary>Print quality, or the printer default. IPP printers must list it in <see cref="PdfPrinterCapabilities.Qualities"/>; Windows drivers must accept it.</summary>
     public PdfPrintQuality Quality { get; set; }
     /// <summary>Identifier from <see cref="PdfPrinterCapabilities.MediaTypes"/>, such as <c>photographic-glossy</c>, or null to keep the printer default.</summary>
     public string? MediaTypeId { get; set; }
     /// <summary>Prints to the edge of the paper with zero margins; requires <see cref="PdfPrinterCapabilities.SupportsBorderless"/>.</summary>
-    /// <remarks>Sheets keep the layout's own margins; set the layout margins to zero for full-bleed content. IPP printers receive <c>media-col</c> margins of 0.</remarks>
+    /// <remarks>Sheets keep the layout's own margins; set the layout margins to zero for full-bleed content. IPP printers receive <c>media-col</c> margins of 0, and Windows queues the print ticket's
+    /// <c>PageBorderless</c> feature.</remarks>
     public bool Borderless { get; set; }
 
     internal bool HasMediaOptions => MediaTypeId is not null || Borderless || PaperSourceId is not null;

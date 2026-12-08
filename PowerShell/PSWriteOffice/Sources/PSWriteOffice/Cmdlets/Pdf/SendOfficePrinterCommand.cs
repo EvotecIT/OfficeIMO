@@ -68,7 +68,7 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
     /// <summary>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</summary>
     [Parameter, OfficePageSizeTransformation(typeof(OfficePageSize)), ArgumentCompleter(typeof(OfficePdfPageSizeArgumentCompleter))]
     public OfficePageSize PaperSize { get; set; } = OfficePageSizes.A4;
-    /// <summary>Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers; Windows queues refuse them.</summary>
+    /// <summary>Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.</summary>
     [Parameter]
     [ValidateSet("Staple", "Punch", "SaddleStitch", "Fold", "StapleTopLeft", "StapleBottomLeft", "StapleTopRight", "StapleBottomRight",
         "StapleDualLeft", "StapleDualTop", "StapleDualRight", "StapleDualBottom", "PunchDualLeft", "PunchDualTop", "PunchDualRight", "PunchDualBottom",
@@ -83,7 +83,7 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
     /// <summary>Media type identifier from Get-OfficePrinterCapability, such as photographic-glossy on IPP printers or a driver media code on Windows.</summary>
     [Parameter] public string? MediaTypeId { get; set; }
 
-    /// <summary>Print to the paper edges. IPP printers that report zero margins accept it; Windows queues refuse it.</summary>
+    /// <summary>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</summary>
     [Parameter] public SwitchParameter Borderless { get; set; }
 
     /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>

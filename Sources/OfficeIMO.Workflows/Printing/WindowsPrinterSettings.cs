@@ -128,15 +128,16 @@ internal static partial class WindowsPrinterSettings {
     }
 
     /// <summary>
-    /// Refuses options Windows printer settings cannot carry, or that the driver does not report, before anything is spooled: finishings and
-    /// borderless printing have no DEVMODE fields, a media type must be one the driver lists, and a size the driver does not list must fit
-    /// its custom-size extents.
+    /// Refuses options the driver does not report before anything is spooled: finishings and borderless printing must be offered by the
+    /// queue's PrintCapabilities, a media type must be one the driver lists, and a size the driver does not list must fit its custom-size extents.
     /// </summary>
     internal static void Validate(PdfPrintDeliveryOptions options, PdfPrinterCapabilities capabilities, IReadOnlyList<PdfPrintSheet> sheets) {
-        if (options.Finishings.Count > 0)
-            throw new NotSupportedException("Windows printer settings have no finishing fields, so stapling, punching and folding cannot be requested for Windows queues. Print to the printer's ipp:// URI instead.");
-        if (options.Borderless)
-            throw new NotSupportedException("Windows printer settings have no borderless field. Choose the driver's borderless paper size, or print to the printer's ipp:// URI.");
+        foreach (PdfPrintFinishing finishing in options.Finishings) {
+            if (!capabilities.Finishings.Contains(finishing))
+                throw new NotSupportedException($"The printer does not offer the {finishing} finishing." + (capabilities.Finishings.Count == 0
+                    ? " It offers none." : " It offers: " + string.Join(", ", capabilities.Finishings) + "."));
+        }
+        if (options.Borderless && capabilities.SupportsBorderless != true) throw new NotSupportedException("The printer does not offer borderless printing.");
         if (options.MediaTypeId is not null && !capabilities.MediaTypes.Any(type => type.Id == options.MediaTypeId))
             throw new ArgumentException($"The printer does not offer the media type '{options.MediaTypeId}'.", nameof(options));
         if (capabilities.CustomMediaRanges.Count == 0) return;

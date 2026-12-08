@@ -22,6 +22,8 @@ internal static partial class WindowsPrinterSettings {
         /// <summary>DC_MINEXTENT and DC_MAXEXTENT: custom paper width and length in tenths of a millimetre, or null when not reported.</summary>
         internal (int Width, int Length)? MinimumExtent { get; init; }
         internal (int Width, int Length)? MaximumExtent { get; init; }
+        /// <summary>Finishings and borderless printing offered by the queue's PrintCapabilities.</summary>
+        internal WindowsPrintTicket.Support Ticket { get; init; } = WindowsPrintTicket.Support.None;
     }
 
     /// <summary>
@@ -57,6 +59,8 @@ internal static partial class WindowsPrinterSettings {
             Resolutions = driver.Resolutions.Where(resolution => resolution.X > 0 && resolution.Y > 0)
                 .Select(resolution => new PdfPrinterResolution(resolution.X, resolution.Y)).Distinct().ToArray(),
             MediaTypes = driver.MediaTypes,
+            Finishings = driver.Ticket.Finishings,
+            SupportsBorderless = driver.Ticket.Borderless,
             CustomMediaRanges = driver.MinimumExtent is { Width: > 0, Length: > 0 } minimum && driver.MaximumExtent is { } maximum
                 && maximum.Width >= minimum.Width && maximum.Length >= minimum.Length
                 ? [new PdfPrinterCustomMediaRange(Tenths(minimum.Width, minimum.Length), Tenths(maximum.Width, maximum.Length), false)] : []

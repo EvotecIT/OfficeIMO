@@ -78,6 +78,7 @@ internal static partial class WindowsPdfPrinter {
         int jobId = 0;
         bool completed = false, outputExisted = false;
         Native.AbortProcedure abort = (_, _) => !token.IsCancellationRequested;
+        PrintTicketProvider? tickets = null;
         try {
             int modeBytes = Native.DocumentProperties(IntPtr.Zero, printerHandle, printer.Name, IntPtr.Zero, IntPtr.Zero, 0);
             if (modeBytes < 102 || modeBytes > 1024 * 1024) throw new InvalidOperationException("The printer did not return valid settings.");
@@ -85,12 +86,21 @@ internal static partial class WindowsPdfPrinter {
             if (Native.DocumentProperties(IntPtr.Zero, printerHandle, printer.Name, mode, IntPtr.Zero, 2) != 1) throw new Win32Exception();
             var driverDefaults = new byte[modeBytes];
             Marshal.Copy(mode, driverDefaults, 0, modeBytes);
+            // Finishings and borderless printing have no DEVMODE fields: the driver merges them into its defaults from a print ticket,
+            // and every paper change below starts from those defaults, so they hold for the whole job.
+            IReadOnlyList<WindowsPrintTicket.Selection> selections = [];
+            if (options.Finishings.Count > 0 || options.Borderless) {
+                tickets = PrintTicketProvider.TryOpen(printer.Name) ?? throw new NotSupportedException("The printer driver has no print ticket support for finishings or borderless printing.");
+                selections = WindowsPrintTicket.Select(options.Finishings.ToArray(), options.Borderless, tickets.GetCapabilities());
+                driverDefaults = ApplyTicket(tickets, driverDefaults, selections);
+            }
             WindowsPrinterSettings.DevModeRequest Request(PdfPageSize paper, short copies) =>
                 new(paper, WindowsPrinterSettings.ResolvePaperCode(paper, capabilities.Media), options.Duplex, options.PaperSourceId, copies,
                     options.Quality, options.MediaTypeId);
             if (driverCopies > 1 && !TryConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize, driverCopies), out _))
                 driverCopies = 1; // The driver declined to produce the copies; repeat the sheets instead.
             ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize, driverCopies));
+            if (tickets is not null) VerifyTicket(tickets, mode, modeBytes, selections);
             PdfPageSize currentPaper = sheets[0].PaperSize;
             bool duplex = Marshal.ReadInt16(mode, WindowsPrinterSettings.DevModeDuplex) is 2 or 3;
             dc = Native.CreateDC("WINSPOOL", printer.Name, null, mode);
@@ -160,6 +170,7 @@ internal static partial class WindowsPdfPrinter {
                 _ = Native.DeleteDC(dc);
             }
             if (mode != IntPtr.Zero) Marshal.FreeHGlobal(mode);
+            tickets?.Dispose();
             _ = Native.ClosePrinter(printerHandle);
             GC.KeepAlive(abort);
             // A file printer creates its output when the job starts; an aborted job leaves it empty.

@@ -240,6 +240,12 @@ public sealed class PdfPrinterCapabilityTests {
         Assert.Throws<ArgumentException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", MediaTypeId = "3" }, capabilities, a4));
         Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", Finishings = { PdfPrintFinishing.Staple } }, capabilities, a4));
         Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", Borderless = true }, capabilities, a4));
+        PdfPrinterCapabilities finishing = WindowsPrinterSettings.BuildCapabilities("Office", new WindowsPrinterSettings.DriverCapabilities {
+            PaperCodes = [9], Ticket = new WindowsPrintTicket.Support([PdfPrintFinishing.StapleTopLeft], true)
+        });
+        WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", Finishings = { PdfPrintFinishing.StapleTopLeft }, Borderless = true }, finishing, a4);
+        var offered = Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office", Finishings = { PdfPrintFinishing.Punch } }, finishing, a4));
+        Assert.Contains("StapleTopLeft", offered.Message);
         // A sheet with no paper code that is larger than the 8.5 x 14 inch custom range is refused.
         Assert.Throws<NotSupportedException>(() => WindowsPrinterSettings.Validate(new PdfPrintDeliveryOptions { PrinterName = "Office" }, capabilities,
             [new(1, new PdfPageSize(OfficeLength.Points(700), OfficeLength.Points(1100)), [])]));
