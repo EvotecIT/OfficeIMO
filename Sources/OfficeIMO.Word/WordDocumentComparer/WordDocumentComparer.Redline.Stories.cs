@@ -530,6 +530,10 @@ namespace OfficeIMO.Word {
                     } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
                         OfficeXmlNode content = AppendStoryWrapper(container, child, deleted: true);
                         AppendDeletedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child, pictures);
+                    } else if (child.Is(Mc, "AlternateContent")) {
+                        // Block-level compatibility markup: the branch the comparison read is what the story showed.
+                        OfficeXmlNode branch = WordAlternateContentResolver.SelectBranch(child);
+                        if (branch.Exists) AppendDeletedStoryContent(container, branch, pictures);
                     }
                 }
             }
@@ -669,6 +673,10 @@ namespace OfficeIMO.Word {
                         OfficeXmlNode content = AppendStoryWrapper(container, child, deleted: false);
                         CopyStoryRelationships(content.Is(W, "sdtContent") ? content.Parent : content, originalPart, part);
                         AppendInsertedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child, originalPart, part);
+                    } else if (child.Is(Mc, "AlternateContent")) {
+                        // Block-level compatibility markup: the branch the comparison read is what the story showed.
+                        OfficeXmlNode branch = WordAlternateContentResolver.SelectBranch(child);
+                        if (branch.Exists) AppendInsertedStoryContent(container, branch, originalPart, part);
                     }
                 }
             }

@@ -950,6 +950,61 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsBlockCompatibilityContentOfAnInheritedHeader() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_block_compatibility_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Header A");
+                WordSection second = document.AddSection();
+                second.AddParagraph("Second section body");
+                second.PageSetup.Header!.AddParagraph("Header B");
+                document.Save();
+            }
+
+            // The second target section inherits the first section's header.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_block_compatibility_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("First section body");
+                document.PageSetup.Header!.AddParagraph("Header A");
+                document.AddSection().AddParagraph("Second section body");
+                document.Save();
+            }
+
+            // In both documents the first header's paragraph sits in block-level compatibility markup.
+            foreach (string path in new[] { sourcePath, targetPath }) {
+                using WordprocessingDocument document = WordprocessingDocument.Open(path, true);
+                Header header = SectionHeaderPart(document, 0).Header!;
+                if (header.LookupNamespace("w14") == null) header.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+                Paragraph paragraph = header.Elements<Paragraph>().Single(item => item.InnerText == "Header A");
+                paragraph.InsertBeforeSelf(new AlternateContent(
+                    new AlternateContentChoice(paragraph.CloneNode(true)) { Requires = "w14" },
+                    new AlternateContentFallback(new Paragraph(new Run(new Text("Fallback A"))))));
+                paragraph.Remove();
+                if (path == targetPath) {
+                    foreach (SectionProperties section in document.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().Skip(1)) {
+                        foreach (HeaderReference reference in section.Elements<HeaderReference>().ToList()) reference.Remove();
+                    }
+                }
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_block_compatibility_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, StoryRedlineOptions);
+
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                string text = SectionHeaderPart(accepted, 1).Header!.InnerText;
+                Assert.Contains("Header A", text);
+                Assert.DoesNotContain("Header B", text);
+            }
+            using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
+                string text = SectionHeaderPart(rejected, 1).Header!.InnerText;
+                Assert.Contains("Header B", text);
+                Assert.DoesNotContain("Header A", text);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareRedlineGivesASectionInheritingAHeaderItsOwnSourceFormatting() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inherited_source_formatting_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
