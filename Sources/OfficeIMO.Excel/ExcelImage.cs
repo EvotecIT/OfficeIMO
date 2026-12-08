@@ -14,14 +14,7 @@ namespace OfficeIMO.Excel {
         /// <summary>The image's <c>xdr:pic</c> in the worksheet drawing.</summary>
         private OfficeXmlNode PictureNode => _drawingHandle.Element;
         /// <summary>The anchor (one-cell, two-cell or absolute) that holds the picture.</summary>
-        private OfficeXmlNode AnchorNode {
-            get {
-                for (var node = PictureNode.Parent; !node.IsNone; node = node.Parent) {
-                    if (node.Is(Xdr, "oneCellAnchor") || node.Is(Xdr, "twoCellAnchor") || node.Is(Xdr, "absoluteAnchor")) return node;
-                }
-                throw new InvalidOperationException("The picture is not in a drawing anchor.");
-            }
-        }
+        private OfficeXmlNode AnchorNode => ExcelDrawingAnchorGeometry.FindAnchor(PictureNode);
         /// <summary>The worksheet drawing part that holds the picture.</summary>
         private ExcelPartRef DrawingsPartRef => _drawingHandle.Part;
         private readonly ExcelDocument _document;
@@ -118,12 +111,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets the 1-based row index where the image is anchored, when available.
         /// </summary>
-        public int RowIndex => GetMarkerRow() + 1;
+        public int RowIndex => ExcelDrawingAnchorGeometry.FromRow(AnchorNode) + 1;
 
         /// <summary>
         /// Gets the 1-based column index where the image is anchored, when available.
         /// </summary>
-        public int ColumnIndex => GetMarkerColumn() + 1;
+        public int ColumnIndex => ExcelDrawingAnchorGeometry.FromColumn(AnchorNode) + 1;
 
         /// <summary>
         /// Gets the image width as a document length from the drawing extent.
@@ -138,12 +131,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets the image horizontal offset from the anchor cell origin as a document length.
         /// </summary>
-        public OfficeLength OffsetX => OfficeLength.Emus(GetMarkerColumnOffset());
+        public OfficeLength OffsetX => OfficeLength.Emus(ExcelDrawingAnchorGeometry.FromColumnOffset(AnchorNode));
 
         /// <summary>
         /// Gets the image vertical offset from the anchor cell origin as a document length.
         /// </summary>
-        public OfficeLength OffsetY => OfficeLength.Emus(GetMarkerRowOffset());
+        public OfficeLength OffsetY => OfficeLength.Emus(ExcelDrawingAnchorGeometry.FromRowOffset(AnchorNode));
 
         /// <summary>
         /// Gets whether the image is positioned with a two-cell drawing anchor.
@@ -155,56 +148,33 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public bool HasAbsoluteAnchor => AnchorNode.Is(Xdr, "absoluteAnchor");
 
-        internal ExcelImagePlacement Placement {
-            get {
-                OfficeXmlNode anchor = AnchorNode;
-                if (!anchor.Is(Xdr, "twoCellAnchor")) return ExcelImagePlacement.FreeFloating;
-                string? editAs = anchor.Attribute("editAs");
-                if (editAs == "oneCell") return ExcelImagePlacement.MoveOnly;
-                if (editAs == "absolute") return ExcelImagePlacement.FreeFloating;
-                return ExcelImagePlacement.MoveAndSize;
-            }
-        }
+        internal ExcelImagePlacement Placement => ExcelDrawingAnchorGeometry.GetPlacement(AnchorNode);
 
         /// <summary>
         /// Gets the 1-based ending row index for two-cell anchored images, when available.
         /// </summary>
-        public int? ToRowIndex => TryGetToMarkerRow(out int row) ? row + 1 : null;
+        public int? ToRowIndex => ExcelDrawingAnchorGeometry.TryGetToRow(AnchorNode, out int row) ? row + 1 : null;
 
         /// <summary>
         /// Gets the 1-based ending column index for two-cell anchored images, when available.
         /// </summary>
-        public int? ToColumnIndex => TryGetToMarkerColumn(out int column) ? column + 1 : null;
+        public int? ToColumnIndex => ExcelDrawingAnchorGeometry.TryGetToColumn(AnchorNode, out int column) ? column + 1 : null;
 
         /// <summary>
         /// Gets the horizontal offset from the two-cell ending marker column as a document length.
         /// </summary>
-        public OfficeLength ToOffsetX => OfficeLength.Emus(GetToMarkerColumnOffset());
+        public OfficeLength ToOffsetX => OfficeLength.Emus(ExcelDrawingAnchorGeometry.ToColumnOffset(AnchorNode));
 
         /// <summary>
         /// Gets the vertical offset from the two-cell ending marker row as a document length.
         /// </summary>
-        public OfficeLength ToOffsetY => OfficeLength.Emus(GetToMarkerRowOffset());
+        public OfficeLength ToOffsetY => OfficeLength.Emus(ExcelDrawingAnchorGeometry.ToRowOffset(AnchorNode));
 
         /// <summary>
         /// Tries to read the image bounds when it is positioned by an absolute worksheet drawing anchor.
         /// </summary>
-        public bool TryGetAbsoluteAnchorBounds(out OfficeLength x, out OfficeLength y, out OfficeLength width, out OfficeLength height) {
-            x = y = width = height = OfficeLength.Zero;
-            OfficeXmlNode absoluteAnchor = AnchorNode;
-            if (!absoluteAnchor.Is(Xdr, "absoluteAnchor")) return false;
-            OfficeXmlNode position = absoluteAnchor.Child(Xdr, "pos");
-            OfficeXmlNode extent = absoluteAnchor.Child(Xdr, "ext");
-            x = OfficeLength.Emus(position.Int64Attribute("x") ?? 0L);
-            y = OfficeLength.Emus(position.Int64Attribute("y") ?? 0L);
-            width = OfficeLength.Emus(extent.Int64Attribute("cx") ?? 0L);
-            height = OfficeLength.Emus(extent.Int64Attribute("cy") ?? 0L);
-            if (width <= OfficeLength.Zero || height <= OfficeLength.Zero) {
-                width = Width;
-                height = Height;
-            }
-            return width > OfficeLength.Zero && height > OfficeLength.Zero;
-        }
+        public bool TryGetAbsoluteAnchorBounds(out OfficeLength x, out OfficeLength y, out OfficeLength width, out OfficeLength height)
+            => ExcelDrawingAnchorGeometry.TryGetAbsoluteBounds(AnchorNode, Transform, DrawingsPartRef, out x, out y, out width, out height);
 
         /// <summary>
         /// Sets the ending marker for a two-cell anchored image using 1-based worksheet marker coordinates.
@@ -223,18 +193,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Restores signed native marker offsets after an importing adapter has bounded its geometry.</summary>
         internal ExcelImage SetNativeTwoCellEndingMarker(int toRow, int toColumn, OfficeLength toOffsetX, OfficeLength toOffsetY) {
-            ArgumentOutOfRangeException.ThrowIfLessThan(toRow, 1);
-            ArgumentOutOfRangeException.ThrowIfLessThan(toColumn, 1);
-            OfficeXmlNode anchor = AnchorNode;
-            OfficeXmlNode toMarker = anchor.Is(Xdr, "twoCellAnchor") ? anchor.Child(Xdr, "to") : default;
-            if (toMarker.IsNone) {
-                throw new InvalidOperationException("Only two-cell anchored images expose an ending marker.");
-            }
-
-            SetMarkerText(toMarker, "row", (toRow - 1).ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(toMarker, "col", (toColumn - 1).ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(toMarker, "rowOff", toOffsetY.ToEmus().ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(toMarker, "colOff", toOffsetX.ToEmus().ToString(CultureInfo.InvariantCulture));
+            ExcelDrawingAnchorGeometry.SetTwoCellEndingMarker(AnchorNode, toRow, toColumn, toOffsetX, toOffsetY);
             Save();
             return this;
         }
@@ -447,55 +406,9 @@ namespace OfficeIMO.Excel {
             if (width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
 
-            long cx = width.ToEmus();
-            long cy = height.ToEmus();
-
-            OfficeXmlNode anchor = AnchorNode;
-            OfficeXmlNode extent = anchor.Child(Xdr, "ext");
-            if (extent.Exists) {
-                extent.SetInt64Attribute("cx", cx);
-                extent.SetInt64Attribute("cy", cy);
-            } else if (anchor.Is(Xdr, "twoCellAnchor")) {
-                ResizeTwoCellAnchor(anchor, width, height);
-            }
-
-            OfficeXmlNode transformExtents = Transform.Child(A, "ext");
-            if (transformExtents.Exists) {
-                transformExtents.SetInt64Attribute("cx", cx);
-                transformExtents.SetInt64Attribute("cy", cy);
-            }
-
+            ExcelDrawingAnchorGeometry.SetSize(AnchorNode, Transform, DrawingsPartRef, width, height);
             Save();
             return this;
-        }
-
-        private void ResizeTwoCellAnchor(OfficeXmlNode anchor, OfficeLength width, OfficeLength height) {
-            OfficeXmlNode fromMarker = anchor.Child(Xdr, "from");
-            OfficeXmlNode toMarker = anchor.Child(Xdr, "to");
-            if (fromMarker.IsNone || toMarker.IsNone) {
-                return;
-            }
-
-            ExcelWorksheetGeometryIndex geometry = DrawingsPartRef.ParentWorksheet.CreateWorksheetGeometry();
-            int startColumn = ParseMarkerIndex(fromMarker.ChildText(Xdr, "col"));
-            int startRow = ParseMarkerIndex(fromMarker.ChildText(Xdr, "row"));
-            var columnMarker = ResolveEndMarker(
-                startColumn,
-                ParseMarkerOffset(fromMarker.ChildText(Xdr, "colOff")),
-                width.ToEmus(),
-                ExcelA1.MaxColumns,
-                index => geometry.GetColumnLength(index + 1).ToEmus());
-            var rowMarker = ResolveEndMarker(
-                startRow,
-                ParseMarkerOffset(fromMarker.ChildText(Xdr, "rowOff")),
-                height.ToEmus(),
-                ExcelA1.MaxRows,
-                index => geometry.GetRowLength(index + 1).ToEmus());
-
-            SetMarkerText(toMarker, "col", columnMarker.Index.ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(toMarker, "colOff", columnMarker.OffsetEmu.ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(toMarker, "row", rowMarker.Index.ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(toMarker, "rowOff", rowMarker.OffsetEmu.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>
@@ -523,70 +436,10 @@ namespace OfficeIMO.Excel {
         /// <param name="offsetX">Horizontal offset from the cell edge, as a document length.</param>
         /// <param name="offsetY">Vertical offset from the cell edge, as a document length.</param>
         public ExcelImage MoveTo(int row, int column, OfficeLength offsetX = default, OfficeLength offsetY = default) {
-            if (row <= 0 || row > ExcelA1.MaxRows) throw new ArgumentOutOfRangeException(nameof(row), "Row must be between 1 and the Excel row limit.");
-            if (column <= 0 || column > ExcelA1.MaxColumns) throw new ArgumentOutOfRangeException(nameof(column), "Column must be between 1 and the Excel column limit.");
-
-            OfficeXmlNode marker = AnchorNode.Child(Xdr, "from");
-            if (marker.IsNone) {
-                throw new NotSupportedException("Only images anchored to worksheet cells can be moved. Absolute image anchors do not have a cell marker.");
-            }
-
-            OfficeLength width = Width, height = Height;
-            int previousColumn = ParseMarkerIndex(marker.ChildText(Xdr, "col"));
-            int previousRow = ParseMarkerIndex(marker.ChildText(Xdr, "row"));
-            long previousColumnOffset = ParseMarkerOffset(marker.ChildText(Xdr, "colOff"));
-            long previousRowOffset = ParseMarkerOffset(marker.ChildText(Xdr, "rowOff"));
-            int targetColumn = column - 1;
-            int targetRow = row - 1;
-            long targetColumnOffset = offsetX.ToEmus();
-            long targetRowOffset = offsetY.ToEmus();
-
-            MoveTwoCellEndMarkerIfNeeded(
-                targetColumn - previousColumn,
-                targetRow - previousRow,
-                (decimal)targetColumnOffset - previousColumnOffset,
-                (decimal)targetRowOffset - previousRowOffset);
-
-            SetMarkerText(marker, "col", (column - 1).ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(marker, "colOff", targetColumnOffset.ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(marker, "row", (row - 1).ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(marker, "rowOff", targetRowOffset.ToString(CultureInfo.InvariantCulture));
-            // Columns and rows differ in size, so the end marker is placed from the image's size at the new origin.
-            OfficeXmlNode anchor = AnchorNode;
-            if (anchor.Is(Xdr, "twoCellAnchor") && width > OfficeLength.Zero && height > OfficeLength.Zero) {
-                ResizeTwoCellAnchor(anchor, width, height);
-            }
+            ExcelDrawingAnchorGeometry.MoveTo(AnchorNode, Transform, DrawingsPartRef, row, column, offsetX, offsetY);
             Save();
             return this;
         }
-
-        private void MoveTwoCellEndMarkerIfNeeded(int columnDelta, int rowDelta, decimal columnOffsetDelta, decimal rowOffsetDelta) {
-            OfficeXmlNode toMarker = AnchorNode.Child(Xdr, "to");
-            if (toMarker.IsNone) {
-                return;
-            }
-
-            int targetColumn = ParseMarkerIndex(toMarker.ChildText(Xdr, "col")) + columnDelta;
-            int targetRow = ParseMarkerIndex(toMarker.ChildText(Xdr, "row")) + rowDelta;
-            if (targetColumn < 0 || targetColumn >= ExcelA1.MaxColumns) {
-                throw new ArgumentOutOfRangeException("column", "Moving this two-cell image would place its end marker outside the Excel column limit.");
-            }
-
-            if (targetRow < 0 || targetRow >= ExcelA1.MaxRows) {
-                throw new ArgumentOutOfRangeException("row", "Moving this two-cell image would place its end marker outside the Excel row limit.");
-            }
-
-            long targetOffsetX = checked((long)(ParseMarkerOffset(toMarker.ChildText(Xdr, "colOff")) + columnOffsetDelta));
-            long targetOffsetY = checked((long)(ParseMarkerOffset(toMarker.ChildText(Xdr, "rowOff")) + rowOffsetDelta));
-            SetMarkerText(toMarker, "col", targetColumn.ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(toMarker, "colOff", targetOffsetX.ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(toMarker, "row", targetRow.ToString(CultureInfo.InvariantCulture));
-            SetMarkerText(toMarker, "rowOff", targetOffsetY.ToString(CultureInfo.InvariantCulture));
-        }
-
-        // A typed marker property setter: replaces the child, or adds it in schema order.
-        private static void SetMarkerText(OfficeXmlNode marker, string localName, string text) =>
-            marker.SetOrdered(marker.NewText(Xdr, localName, text), ExcelDrawingXml.MarkerOrder);
 
         private OfficeXmlNode DrawingProperties
             => PictureNode.Child(Xdr, "nvPicPr").Child(Xdr, "cNvPr");
@@ -684,14 +537,6 @@ namespace OfficeIMO.Excel {
             return 0;
         }
 
-        private static int ParseMarkerIndex(string? text) {
-            return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value >= 0 ? value : 0;
-        }
-
-        private static long ParseMarkerOffset(string? text) {
-            return long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long value) ? value : 0L;
-        }
-
         private static double GetCropRatio(int? percentage) {
             if (!percentage.HasValue || percentage.Value <= 0) {
                 return 0D;
@@ -722,145 +567,8 @@ namespace OfficeIMO.Excel {
             return degrees;
         }
 
-        private static (int Index, long OffsetEmu) ResolveEndMarker(
-            int startIndex, long startOffsetEmu, long sizeEmu, int limit, Func<int, long> segmentSizeEmu) {
-            int index = Math.Max(0, startIndex);
-            decimal remaining = (decimal)sizeEmu + startOffsetEmu;
-            int maximumIndex = Math.Min(limit - 1, index + ExcelImageExportLimits.MaximumAnchorSpanCells);
-            while (index < maximumIndex) {
-                long segment = segmentSizeEmu(index);
-                if (remaining < segment) break;
-                remaining -= segment;
-                index++;
-            }
-            return (index, checked((long)remaining));
-        }
+        private long GetExtentCx() => ExcelDrawingAnchorGeometry.GetExtentCx(AnchorNode, Transform, DrawingsPartRef);
 
-        private int GetMarkerRow() {
-            string? row = AnchorNode.Child(Xdr, "from").ChildText(Xdr, "row");
-            return int.TryParse(row, out int value) && value >= 0 ? value : 0;
-        }
-
-        private int GetMarkerColumn() {
-            string? column = AnchorNode.Child(Xdr, "from").ChildText(Xdr, "col");
-            return int.TryParse(column, out int value) && value >= 0 ? value : 0;
-        }
-
-        private long GetMarkerColumnOffset() {
-            string? offset = AnchorNode.Child(Xdr, "from").ChildText(Xdr, "colOff");
-            return long.TryParse(offset, out long value) ? value : 0L;
-        }
-
-        private long GetMarkerRowOffset() {
-            string? offset = AnchorNode.Child(Xdr, "from").ChildText(Xdr, "rowOff");
-            return long.TryParse(offset, out long value) ? value : 0L;
-        }
-
-        private bool TryGetToMarkerRow(out int row) {
-            string? value = AnchorNode.Child(Xdr, "to").ChildText(Xdr, "row");
-            return int.TryParse(value, out row) && row >= 0;
-        }
-
-        private bool TryGetToMarkerColumn(out int column) {
-            string? value = AnchorNode.Child(Xdr, "to").ChildText(Xdr, "col");
-            return int.TryParse(value, out column) && column >= 0;
-        }
-
-        private long GetToMarkerColumnOffset() {
-            string? offset = AnchorNode.Child(Xdr, "to").ChildText(Xdr, "colOff");
-            return long.TryParse(offset, out long value) ? value : 0L;
-        }
-
-        private long GetToMarkerRowOffset() {
-            string? offset = AnchorNode.Child(Xdr, "to").ChildText(Xdr, "rowOff");
-            return long.TryParse(offset, out long value) ? value : 0L;
-        }
-
-        private long GetExtentCx() {
-            if (TryGetTwoCellAnchorSizeEmu(horizontal: true, out long twoCellEmu)) {
-                return twoCellEmu;
-            }
-
-            long? anchorExtent = AnchorNode.Child(Xdr, "ext").Int64Attribute("cx");
-            if (anchorExtent.HasValue && anchorExtent.Value > 0) {
-                return anchorExtent.Value;
-            }
-
-            long? shapeExtent = Transform.Child(A, "ext").Int64Attribute("cx");
-            if (shapeExtent.HasValue && shapeExtent.Value > 0) {
-                return shapeExtent.Value;
-            }
-
-            return 0L;
-        }
-
-        private long GetExtentCy() {
-            if (TryGetTwoCellAnchorSizeEmu(horizontal: false, out long twoCellEmu)) {
-                return twoCellEmu;
-            }
-
-            long? anchorExtent = AnchorNode.Child(Xdr, "ext").Int64Attribute("cy");
-            if (anchorExtent.HasValue && anchorExtent.Value > 0) {
-                return anchorExtent.Value;
-            }
-
-            long? shapeExtent = Transform.Child(A, "ext").Int64Attribute("cy");
-            if (shapeExtent.HasValue && shapeExtent.Value > 0) {
-                return shapeExtent.Value;
-            }
-
-            return 0L;
-        }
-
-        private bool TryGetTwoCellAnchorSizeEmu(bool horizontal, out long emu) {
-            emu = 0;
-            OfficeXmlNode twoCellAnchor = AnchorNode;
-            if (!twoCellAnchor.Is(Xdr, "twoCellAnchor")) {
-                return false;
-            }
-            OfficeXmlNode fromMarker = twoCellAnchor.Child(Xdr, "from");
-            OfficeXmlNode toMarker = twoCellAnchor.Child(Xdr, "to");
-            if (fromMarker.IsNone || toMarker.IsNone) {
-                return false;
-            }
-
-            string? editAs = twoCellAnchor.Attribute("editAs");
-            if (editAs != null && (editAs == "oneCell" || editAs == "absolute")) {
-                return false;
-            }
-
-            int from = horizontal
-                ? ParseMarkerIndex(fromMarker.ChildText(Xdr, "col"))
-                : ParseMarkerIndex(fromMarker.ChildText(Xdr, "row"));
-            int to = horizontal
-                ? ParseMarkerIndex(toMarker.ChildText(Xdr, "col"))
-                : ParseMarkerIndex(toMarker.ChildText(Xdr, "row"));
-            int maximumMarker = horizontal ? 16384 : 1048576;
-            if (!ExcelImageExportLimits.IsValidMarkerSpan(from, to, maximumMarker)) {
-                return false;
-            }
-
-            long fromOffset = ParseMarkerOffset(horizontal
-                ? fromMarker.ChildText(Xdr, "colOff")
-                : fromMarker.ChildText(Xdr, "rowOff"));
-            long toOffset = ParseMarkerOffset(horizontal
-                ? toMarker.ChildText(Xdr, "colOff")
-                : toMarker.ChildText(Xdr, "rowOff"));
-
-            if (to < from) {
-                return false;
-            }
-
-            ExcelWorksheetGeometryIndex geometry = DrawingsPartRef.ParentWorksheet.CreateWorksheetGeometry();
-            decimal sizeEmu = 0M;
-            for (int index = from; index < to; index++) {
-                sizeEmu += horizontal
-                    ? geometry.GetColumnLength(index + 1).ToEmus()
-                    : geometry.GetRowLength(index + 1).ToEmus();
-            }
-            sizeEmu += (decimal)toOffset - fromOffset;
-            emu = checked((long)Math.Max(1M, sizeEmu));
-            return true;
-        }
+        private long GetExtentCy() => ExcelDrawingAnchorGeometry.GetExtentCy(AnchorNode, Transform, DrawingsPartRef);
     }
 }

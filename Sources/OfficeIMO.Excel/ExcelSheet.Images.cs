@@ -47,58 +47,18 @@ namespace OfficeIMO.Excel {
             if (resolvedHeight <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
             ExcelImage? image = null;
             WriteLock(() => {
-                // Ensure a drawing part exists and is referenced by the worksheet
                 ExcelPartRef drawingPart = GetOrCreateDrawingsPart();
-                OfficeXmlNode worksheetDrawing = drawingPart.Root;
-
-                // Add the image part
-                OfficeXmlNode anchor = worksheetDrawing.New(Xdr, "oneCellAnchor");
-                OfficeXmlNode picture = anchor.New(Xdr, "pic");
+                OfficeXmlNode picture = drawingPart.Root.New(Xdr, "pic");
                 OfficeXmlNode blipFill = picture.New(Xdr, "blipFill");
                 OfficeXmlNode blip = CreatePictureBlip(drawingPart, blipFill, imageBytes, contentType, deduplicate);
-
-                // Build a OneCellAnchor: FromMarker + Extent + Picture + ClientData
-                long cx = resolvedWidth.ToEmus();
-                long cy = resolvedHeight.ToEmus();
-                long dx = offsetX.ToEmus();
-                long dy = offsetY.ToEmus();
-
                 uint nvId = NextDrawingId(drawingPart);
                 string resolvedName = string.IsNullOrWhiteSpace(name) ? $"Picture {nvId}" : name!.Trim();
-                OfficeXmlNode nonVisual = picture.New(Xdr, "nvPicPr");
-                OfficeXmlNode pictureDrawing = nonVisual.New(Xdr, "cNvPicPr");
-                OfficeXmlNode stretch = blipFill.New(A, "stretch");
-                OfficeXmlNode shapeProperties = picture.New(Xdr, "spPr");
-                OfficeXmlNode transform = shapeProperties.New(A, "xfrm");
-                OfficeXmlNode geometry = shapeProperties.New(A, "prstGeom").Attr("prst", "rect");
-                anchor.With(
-                    NewMarker(anchor, "from", column - 1, dx, row - 1, dy),
-                    anchor.New(Xdr, "ext").Attr("cx", cx).Attr("cy", cy),
-                    picture.With(
-                        nonVisual.With(
-                            nonVisual.New(Xdr, "cNvPr").Attr("id", nvId).Attr("name", resolvedName).Attr("descr", altText ?? string.Empty),
-                            pictureDrawing.With(pictureDrawing.New(A, "picLocks").Attr("noChangeAspect", lockAspectRatio))
-                        ),
-                        blipFill.With(
-                            blip,
-                            stretch.With(stretch.New(A, "fillRect"))
-                        ),
-                        shapeProperties.With(
-                            transform.With(
-                                transform.New(A, "off").Attr("x", 0L).Attr("y", 0L),
-                                transform.New(A, "ext").Attr("cx", cx).Attr("cy", cy)
-                            ),
-                            geometry.With(geometry.New(A, "avLst"))
-                        )
-                    ),
-                    anchor.New(Xdr, "clientData")
-                );
-
-                anchor = worksheetDrawing.Append(anchor);
-                drawingPart.SaveRoot();
-                ExcelPartRef.SaveWorksheetElement(this);
-                _excelDocument.MarkPackageDirty();
-                image = new ExcelImage(anchor.Child(Xdr, "pic"), anchor, drawingPart, this);
+                long cx = resolvedWidth.ToEmus();
+                long cy = resolvedHeight.ToEmus();
+                picture = AppendAnchoredDrawing(drawingPart,
+                    DrawingAnchorSpec.OneCell(row, column, offsetX.ToEmus(), offsetY.ToEmus(), cx, cy),
+                    FillPicture(picture, blipFill, nvId, resolvedName, blip, altText, null, lockAspectRatio, cx, cy, 0));
+                image = new ExcelImage(picture, picture.Parent, drawingPart, this);
             });
 
             return image!;

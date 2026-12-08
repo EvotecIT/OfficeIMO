@@ -300,6 +300,48 @@ payloads within the worksheet drawing while each picture keeps its own metadata;
 the default creates separate image parts. `sheet.Report()` uses the same options
 and returns the worksheet's attached image.
 
+`ReplaceImage` swaps the picture's image (bytes, stream or file) and keeps its anchor,
+size, crop, transparency, alternative text and hyperlink. `Remove` deletes the picture;
+media another picture still shows is kept, and an emptied drawing is removed:
+
+```csharp
+ExcelImage logo = sheet.GetImage("Logo")!;
+logo.ReplaceImage(File.ReadAllBytes("logo-2027.svg")); // SVG gets a PNG fallback
+sheet.GetImage("Draft stamp")?.Remove();
+```
+
+### Shapes and text boxes
+
+`AddShape` draws a preset shape or text box with the same one-cell, range and absolute
+anchors as `AddImage`. `sheet.Shapes` reads shapes on loaded workbooks, including the
+colors they take from the workbook theme, and every value can be changed in place:
+
+```csharp
+ExcelShape note = sheet.AddShape("E2:H6", new ExcelShapeOptions {
+    TextBox = true,
+    FillColor = OfficeColor.White,
+    OutlineColor = OfficeColor.FromRgb(0x1F, 0x38, 0x64),
+    TextRuns = new List<ExcelRichTextRun> {
+        new("Summary\n") { Bold = true, FontSize = OfficeLength.Points(14) },
+        new("Revenue grew 12%")
+    }
+});
+sheet.AddShape(OfficeLength.Points(10), OfficeLength.Points(300), new ExcelShapeOptions {
+    Preset = OfficePresetShapeType.Line, Width = OfficeLength.Points(200), Height = OfficeLength.Zero,
+    OutlineColor = OfficeColor.Gray, OutlineDashStyle = OfficeStrokeDashStyle.Dash
+});
+
+foreach (ExcelShape shape in sheet.Shapes) {
+    Console.WriteLine($"{shape.Name}: {shape.Preset} '{shape.Text}' fill {shape.FillColor}");
+}
+note.Text = "Approved";
+note.Preset = OfficePresetShapeType.RoundRectangle;
+note.MoveTo(10, 2);
+```
+
+Shapes inside groups and connectors are preserved but not listed. A shape drawn
+with custom geometry reads a null `Preset` until a preset is set.
+
 ## Tables and charts from objects
 
 `AddTable` writes a native Excel table: a header row from the property names, typed cells and the theme's table style. It returns the `ExcelTable`, and `AddChart` returns the `ExcelChart`, for further changes. `ExcelChartOptions.Row` and `Column` anchor the chart; `Width` and `Height` take an `OfficeLength`.

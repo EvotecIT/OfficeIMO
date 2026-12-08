@@ -294,9 +294,15 @@ public static partial class ReportExcelExtensions {
     private static void WriteRule(ExcelSheet sheet, PlacedReportRule rule, string location) {
         var bounds = rule.Rectangle;
         try {
-            sheet.AddLine(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
-                OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height), OfficeLength.Points(rule.Thickness),
-                Rgb(rule.StrokeRgb), rule.DashStyle);
+            if (rule.Thickness <= 0) throw new ArgumentOutOfRangeException(nameof(rule), "A rule needs a positive thickness.");
+            sheet.AddShape(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top), new ExcelShapeOptions {
+                Preset = OfficePresetShapeType.Line,
+                Width = OfficeLength.Points(bounds.Width),
+                Height = OfficeLength.Points(bounds.Height),
+                OutlineColor = Rgb(rule.StrokeRgb),
+                OutlineWidth = OfficeLength.Points(rule.Thickness),
+                OutlineDashStyle = rule.DashStyle
+            });
         } catch (ArgumentOutOfRangeException ex) {
             throw new ReportException("REPORT_XLSX_LAYOUT", location, "A rule's geometry exceeds the worksheet drawing range.", ex);
         }

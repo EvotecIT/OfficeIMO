@@ -34,6 +34,7 @@ $sharedTypes = @(
     'OfficeChartMarkerShape'
     'OfficeChartAxisTickLabelPosition'
     'OfficeChartTrendlineType'
+    'OfficePresetShapeType'
 )
 
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `
