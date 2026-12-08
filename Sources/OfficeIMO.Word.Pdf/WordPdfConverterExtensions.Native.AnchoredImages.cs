@@ -27,7 +27,9 @@ public static partial class WordPdfConverterExtensions {
             double.IsNaN(height) || double.IsInfinity(height)) return false;
         bool marginX = layout.HorizontalRelativeFrom is "margin" or "column";
         bool marginY = layout.VerticalRelativeFrom == "margin";
-        bool paragraphY = layout.VerticalRelativeFrom == "paragraph";
+        // A line-relative position is measured from the top of the line holding the anchor. The paragraph top is
+        // the nearest edge the flow exposes, and it is the same edge whenever the anchor sits on the first line.
+        bool paragraphY = layout.VerticalRelativeFrom is "paragraph" or "line";
         if ((marginX || marginY) && section == null) return false;
         // A flowing multi-column position needs the actual column chosen by pagination.
         if (layout.HorizontalRelativeFrom == "column" && section?.Node().WChild("cols") is { IsNone: false } columns &&
