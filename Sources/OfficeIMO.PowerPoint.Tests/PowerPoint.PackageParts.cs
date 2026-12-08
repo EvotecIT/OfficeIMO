@@ -153,4 +153,18 @@ public class PowerPointPackagePartTests {
         second.Fill = new PowerPointPictureFill(red, OfficeImageFormat.Png);
         Assert.Equal(red, Assert.IsType<PowerPointPictureFill>(second.Fill).ImageBytes);
     }
+
+    // Adding a part and its relationship changes no slide content, so slides and shapes a caller holds keep working.
+    [Fact]
+    public void Slides_held_by_a_caller_keep_working_after_a_part_is_added() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        presentation.AddSlide();
+        PowerPointSlide slide = presentation.AddSlide();
+        PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle);
+        presentation.AddPackagePart("/customXml/item9.xml", "application/xml", System.Text.Encoding.UTF8.GetBytes("<data/>"),
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml");
+        Assert.Equal(1, slide.Index);
+        Assert.Same(slide, presentation.Slides[1]);
+        Assert.Contains(shape, presentation.Slides[1].Shapes);
+    }
 }

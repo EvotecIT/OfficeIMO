@@ -28,9 +28,20 @@ namespace OfficeIMO.PowerPoint {
                 }
                 // A local fill the model can't describe is still a local fill: it reads as unsupported, not as
                 // inherited, so assigning it back keeps it.
-                return fill ?? new PowerPointFill.PowerPointPreservedFill(child.Clone(preserveMarkup: true), part.Name);
+                return fill ?? Preserve(child, part);
             }
             return null;
+        }
+
+        private static PowerPointFill Preserve(OfficeXmlNode fill, PowerPointPartRef part) {
+            byte[]? image = null;
+            string? contentType = null;
+            if (fill.Child(D, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed") is { } id
+                && part.TryGetRelationship(id, out PowerPointRelationship relationship) && !relationship.TargetPart.IsNone) {
+                image = relationship.TargetPart.ReadBytes();
+                contentType = relationship.TargetPart.ContentType ?? "application/octet-stream";
+            }
+            return new PowerPointFill.PowerPointPreservedFill(fill.Clone(preserveMarkup: true), part, image, contentType);
         }
 
         /// <summary>
@@ -50,11 +61,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeXmlNode Create(OfficeXmlNode context, PowerPointFill fill, PowerPointPartRef part, Func<OfficeColor, OfficeTheme?> theme) {
             switch (fill) {
                 case PowerPointFill.PowerPointPreservedFill preserved:
-                    // Its colours and relationships belong to the part it was read from.
-                    if (!string.Equals(preserved.PartName, part.Name, StringComparison.Ordinal)) {
-                        throw new NotSupportedException("An unsupported fill can only be assigned back within the slide, layout or master it was read from.");
-                    }
-                    return preserved.Source.Clone(preserveMarkup: true);
+                    return RestorePreserved(preserved, part);
                 case PowerPointSolidFill solid:
                     return PowerPointDrawingColor.CreateFill(context, solid.Color, theme(solid.Color));
                 case PowerPointGradientFill gradient:
@@ -75,6 +82,27 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        // An unsupported fill's colours and relationships belong to the part, in the presentation, it was read from. Its
+        // picture is added again when the fill's image was removed in the meantime.
+        private static OfficeXmlNode RestorePreserved(PowerPointFill.PowerPointPreservedFill preserved, PowerPointPartRef part) {
+            if (!preserved.Part.Equals(part)) {
+                throw new NotSupportedException("An unsupported fill can only be assigned back within the slide, layout or master it was read from.");
+            }
+            OfficeXmlNode element = preserved.Source.Clone(preserveMarkup: true);
+            OfficeXmlNode blip = element.Child(D, "blip");
+            if (preserved.Image is { } image && blip.Attribute(OfficeXmlNamespaces.Relationships, "embed") is { } id
+                && !(part.TryGetRelationship(id, out PowerPointRelationship relationship) && !relationship.TargetPart.IsNone)) {
+                if (part.Document is not { CanEditPackage: true } document) throw new InvalidOperationException("The part can't be edited.");
+                string contentType = preserved.ImageContentType ?? "application/octet-stream";
+                if (!document.TryAddPackageImagePart(part.Name, image, contentType, ExtensionFor(contentType), out string added, out _, out _,
+                        reuse: true, rootedTarget: false)) {
+                    throw new InvalidOperationException("The fill's picture could not be added again.");
+                }
+                blip.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", added);
+            }
+            return element;
+        }
+
         private static OfficeXmlNode CreateGradient(OfficeXmlNode context, PowerPointGradientFill gradient, Func<OfficeColor, OfficeTheme?> theme) {
             OfficeXmlNode element = context.CreateElement(D, "gradFill");
             element.SetBooleanAttribute("rotWithShape", gradient.RotateWithShape);
@@ -84,10 +112,14 @@ namespace OfficeIMO.PowerPoint {
                 gs.SetInt32Attribute("pos", (int)Math.Round(stop.Position * 100000D));
                 PowerPointDrawingColor.Append(gs, stop.Color, theme(stop.Color));
             }
+            // A gradient read from the presentation keeps its scaling, focus and tile rectangle while its type stays.
+            OfficeXmlNode source = gradient.Source;
             if (gradient.Type == PowerPointGradientType.Linear) {
                 OfficeXmlNode linear = element.Append(element.CreateElement(D, "lin"));
                 linear.SetInt32Attribute("ang", (int)Math.Round(gradient.Angle * 60000D) % 21600000);
-                linear.SetBooleanAttribute("scaled", false);
+                linear.SetBooleanAttribute("scaled", source.Child(D, "lin").BooleanAttribute("scaled") ?? false);
+            } else if (source.Child(D, "path") is { Exists: true } sourcePath && ReadGradientType(sourcePath) == gradient.Type) {
+                element.Append(sourcePath.Clone(preserveMarkup: true));
             } else {
                 OfficeXmlNode path = element.Append(element.CreateElement(D, "path"));
                 path.SetAttribute("path", gradient.Type switch {
@@ -98,6 +130,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode focus = path.Append(path.CreateElement(D, "fillToRect"));
                 foreach (string side in new[] { "l", "t", "r", "b" }) focus.SetInt32Attribute(side, 50000);
             }
+            if (source.Child(D, "tileRect") is { Exists: true } tile) element.Append(tile.Clone(preserveMarkup: true));
             return element;
         }
 
@@ -156,17 +189,19 @@ namespace OfficeIMO.PowerPoint {
             }
             if (stops.Count < 2) return null;
             OfficeXmlNode path = element.Child(D, "path");
-            PowerPointGradientType type = path.IsNone ? PowerPointGradientType.Linear : path.Attribute("path") switch {
-                "circle" => PowerPointGradientType.Circle,
-                "rect" => PowerPointGradientType.Rectangle,
-                _ => PowerPointGradientType.Shape
-            };
+            PowerPointGradientType type = path.IsNone ? PowerPointGradientType.Linear : ReadGradientType(path);
             double angle = (element.Child(D, "lin").Int32Attribute("ang") ?? 0) / 60000D;
-            return new PowerPointGradientFill(stops, type, angle) {
+            return new PowerPointGradientFill(stops, type, angle, element.Clone(preserveMarkup: true)) {
                 // DrawingML rotates a gradient with its shape unless it says otherwise.
                 RotateWithShape = element.BooleanAttribute("rotWithShape") ?? true
             };
         }
+
+        private static PowerPointGradientType ReadGradientType(OfficeXmlNode path) => path.Attribute("path") switch {
+            "circle" => PowerPointGradientType.Circle,
+            "rect" => PowerPointGradientType.Rectangle,
+            _ => PowerPointGradientType.Shape
+        };
 
         private static PowerPointFill? ReadPattern(OfficeXmlNode element) {
             string token = element.Attribute("prst") ?? "pct5";

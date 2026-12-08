@@ -115,6 +115,37 @@ public class PowerPointEffectAnimationTests {
         Assert.Empty(oracle.PresentationPart!.SlideParts.Single().Slide.Descendants<P.ChildTimeNodeList>());
     }
 
+    // A new exit duration moves the step that hides the shape; a transparency emphasis lets the shape's own opacity
+    // return when it ends; and a triggered rotation leaves no empty trigger group behind when it is removed.
+    [Fact]
+    public void Effect_timing_follows_edits_and_removals_leave_valid_timing() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide slide = presentation.AddSlide();
+            PowerPointAutoShape target = slide.AddShape(OfficePresetShapeType.Rectangle);
+            PowerPointAutoShape button = slide.AddShape(OfficePresetShapeType.Ellipse);
+            PowerPointTimelineAction fade = slide.AddExitAnimation(target, PowerPointExitEffect.Fade);
+            Assert.True(slide.SetAnimationDuration(fade.TimingId, 2000));
+            slide.AddEmphasisAnimation(target, PowerPointEmphasisEffect.Transparency);
+            PowerPointTimelineAction rotation = slide.AddRotationAnimation(target, 90, new PowerPointTimelineOptions { Trigger = button });
+            slide.AddRotationAnimation(target, 45, new PowerPointTimelineOptions { Trigger = button });
+            Assert.True(slide.RemoveAnimation(rotation.TimingId));
+            Assert.Empty(presentation.ValidateWithSchema());
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        P.Slide slidePart = oracle.PresentationPart!.SlideParts.Single().Slide;
+        P.SetBehavior hide = slidePart.Descendants<P.SetBehavior>().Single(set => set.InnerXml.Contains("style.visibility"));
+        Assert.Equal("1999", hide.CommonBehavior!.CommonTimeNode!.StartConditionList!.Elements<P.Condition>().Single().Delay!.Value);
+        Assert.Equal("2000", slidePart.Descendants<P.AnimateEffect>().First().CommonBehavior!.CommonTimeNode!.Duration!.Value);
+        P.SetBehavior opacity = slidePart.Descendants<P.SetBehavior>().Single(set => set.InnerXml.Contains("style.opacity"));
+        Assert.Equal(P.TimeNodeFillValues.Remove, opacity.CommonBehavior!.CommonTimeNode!.Fill!.Value);
+        Assert.All(slidePart.Descendants<P.ChildTimeNodeList>(), list => Assert.True(list.HasChildren));
+        Assert.Single(slidePart.Descendants<P.AnimateRotation>());
+    }
+
     private static P.ParallelTimeNode FadeGroup(PowerPointDocument presentation) {
         using var copy = new MemoryStream();
         presentation.Save(copy);

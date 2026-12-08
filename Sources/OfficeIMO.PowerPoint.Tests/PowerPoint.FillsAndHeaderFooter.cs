@@ -123,10 +123,46 @@ public class PowerPointFillAndHeaderFooterTests {
         Assert.Contains("<a:srcRect l=\"10000\" r=\"20000\"", Xml(presentation, 2));
         Assert.Contains("alphaModFix", Xml(presentation, 2));
 
-        // DrawingML rotates a gradient with its shape unless it says otherwise.
-        Assert.True(Assert.IsType<PowerPointGradientFill>(presentation.Slides[2].Shapes.OfType<PowerPointAutoShape>().Single().Fill).RotateWithShape);
+        // DrawingML rotates a gradient with its shape unless it says otherwise; a gradient written back keeps its scaling
+        // and the focus of a path gradient. Raw edits replace the slide's shapes, so each step reads the shape again.
+        Assert.True(Assert.IsType<PowerPointGradientFill>(Shape(presentation, 2).Fill).RotateWithShape);
+        Edit(presentation, 3, "scaled=\"(0|false)\"", "scaled=\"1\"");
+        Shape(presentation, 2).Fill = Shape(presentation, 2).Fill;
+        Assert.Contains("scaled=\"1\"", Xml(presentation, 3));
+        Shape(presentation, 2).Fill = new PowerPointGradientFill(new[] { new PowerPointGradientStop(0, OfficeColor.Parse("112233")), new PowerPointGradientStop(1, OfficeColor.Parse("FFFFFF")) },
+            PowerPointGradientType.Circle);
+        Edit(presentation, 3, "<a:fillToRect [^>]*/>", "<a:fillToRect l=\"100000\" t=\"100000\"/>");
+        Shape(presentation, 2).Fill = Shape(presentation, 2).Fill;
+        Assert.Contains("<a:fillToRect l=\"100000\" t=\"100000\"", Xml(presentation, 3));
         Assert.Empty(presentation.ValidateWithSchema());
     }
+
+    // An unsupported picture fill keeps its picture when restored after another fill removed it, and can't be assigned
+    // to a part of another presentation with the same name.
+    [Fact]
+    public void An_unsupported_picture_fill_is_restored_with_its_picture_in_its_own_presentation_only() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        using PowerPointDocument other = PowerPointDocument.Create(new MemoryStream());
+        PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        PowerPointAutoShape elsewhere = other.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
+        byte[] png = PdfPngTestImages.CreateRgbPng(255, 0, 0);
+        shape.Fill = new PowerPointPictureFill(png, OfficeImageFormat.Png);
+        Edit(presentation, 1, "(<a:blip [^>]*)/>", "$1><a:grayscl/></a:blip>");
+
+        PowerPointFill saved = Shape(presentation, 0).Fill!;
+        Assert.Equal(PowerPointFillKind.Unsupported, saved.Kind);
+        Shape(presentation, 0).Fill = PowerPointFill.NoFill;
+        Assert.DoesNotContain("blip", Xml(presentation, 1));
+        Shape(presentation, 0).Fill = saved;
+        Assert.Contains("<a:grayscl", Xml(presentation, 1));
+        string id = System.Text.RegularExpressions.Regex.Match(Xml(presentation, 1), "r:embed=\"([^\"]+)\"").Groups[1].Value;
+        PowerPointPackageRelationship image = presentation.GetPackagePart("/ppt/slides/slide1.xml")!.Relationships.Single(relationship => relationship.Id == id);
+        Assert.Equal(png, presentation.GetPackagePart(image.TargetPartName!)!.ReadBytes());
+        Assert.Throws<NotSupportedException>(() => elsewhere.Fill = saved);
+    }
+
+    private static PowerPointAutoShape Shape(PowerPointDocument presentation, int slide) =>
+        presentation.Slides[slide].Shapes.OfType<PowerPointAutoShape>().Single();
 
     private static string Xml(PowerPointDocument presentation, int slide) =>
         presentation.GetPackagePart("/ppt/slides/slide" + slide + ".xml")!.ReadXml();

@@ -98,9 +98,11 @@ namespace OfficeIMO.PowerPoint {
                         break;
                     }
                     case PowerPointEmphasisEffect.Transparency:
-                        AppendSetValue(actions, shapeId, ids.Next(), "style.opacity", "0.5", 0U, duration);
+                        // The shape returns to its own opacity when the effect ends, so neither step holds its value.
+                        AppendSetValue(actions, shapeId, ids.Next(), "style.opacity", "0.5", 0U, duration).SetAttribute("fill", "remove");
                         OfficeXmlNode filter = AppendEffectFilter(actions, shapeId, duration, ids.Next(), null, "image");
                         filter.SetAttribute("prLst", "opacity: 0.5");
+                        filter.Child(TimingNamespace, "cBhvr").Child(TimingNamespace, "cTn").SetAttribute("fill", "remove");
                         break;
                 }
             }, null);
@@ -175,7 +177,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static void AppendSetValue(OfficeXmlNode actions, uint shapeId, uint id, string attribute, string value,
+        private static OfficeXmlNode AppendSetValue(OfficeXmlNode actions, uint shapeId, uint id, string attribute, string value,
             uint delay, uint duration) {
             OfficeXmlNode set = AppendTimingChild(actions, "set");
             OfficeXmlNode behavior = AppendTimingChild(set, "cBhvr");
@@ -187,6 +189,7 @@ namespace OfficeIMO.PowerPoint {
             AppendTimingChild(AppendTimingChild(behavior, "tgtEl"), "spTgt").SetUInt32Attribute("spid", shapeId);
             AppendTimingChild(AppendTimingChild(behavior, "attrNameLst"), "attrName").SetInnerText(attribute);
             AppendTimingChild(AppendTimingChild(set, "to"), "strVal").SetAttribute("val", value);
+            return time;
         }
     }
 }

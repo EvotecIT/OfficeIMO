@@ -96,7 +96,9 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef part = PartRef;
             OfficeXmlNode node = FindUniqueCommonTimeNode(part.Root, timingId);
             if (node.IsNone) return false;
+            uint? previous = node.UInt32Attribute("dur");
             node.SetUInt32Attribute("dur", durationMilliseconds);
+            if (previous is uint old) RetimePresetEffect(node, old, durationMilliseconds);
             ReflowAfterPreviousGroups(ClickGroupOf(node));
             part.MarkEdited();
             return true;
@@ -129,9 +131,7 @@ namespace OfficeIMO.PowerPoint {
                 if (common.Is(TimingNamespace, "cTn") && owner.Is(TimingNamespace, "par") &&
                     owner.FirstChild == common && owner.LastChild == common &&
                     HasOnlyTimelineOwnerChildren(common, actionList)) {
-                    OfficeXmlNode ownerList = owner.Parent;
-                    RemoveTimingNode(owner);
-                    RemoveEmptyRootChildren(ownerList);
+                    RemoveWithEmptyGroups(owner);
                 } else {
                     RemoveTimingNode(actionList);
                 }
@@ -139,6 +139,26 @@ namespace OfficeIMO.PowerPoint {
             ReflowAfterPreviousGroups(clickGroup);
             part.MarkEdited();
             return true;
+        }
+
+        // The other parts of an exit or emphasis effect follow a new duration: its other actions of the same length,
+        // a pulse's half-length swing, and the step that hides the shape as an exit effect ends.
+        private static void RetimePresetEffect(OfficeXmlNode changed, uint previous, uint duration) {
+            OfficeXmlNode owner = changed.Parent.Parent.Parent.Parent;
+            if (!owner.Is(TimingNamespace, "cTn") || owner.Attribute("presetClass") is not ("exit" or "emph")) return;
+            uint fixedDuration = Math.Max(2U, duration);
+            foreach (OfficeXmlNode node in TimingNodesNamed(owner.Child(TimingNamespace, "childTnLst"), "cTn")) {
+                if (node == changed) continue;
+                OfficeXmlNode condition = node.Child(TimingNamespace, "stCondLst").Child(TimingNamespace, "cond");
+                if (node.BooleanAttribute("autoRev") == true && node.UInt32Attribute("dur") == (previous + 1U) / 2U) {
+                    node.SetUInt32Attribute("dur", (duration + 1U) / 2U);
+                } else if (node.UInt32Attribute("dur") == previous && condition.UInt32Attribute("delay") is null or 0U) {
+                    node.SetUInt32Attribute("dur", duration);
+                }
+                if (previous > 1U && condition.UInt32Attribute("delay") == previous - 1U) {
+                    condition.SetUInt32Attribute("delay", fixedDuration - 1U);
+                }
+            }
         }
 
         // The list of groups inside the main or interactive sequence click group that holds a timing node.
@@ -186,19 +206,29 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode owner = action.Parent.Parent;
             if (!owner.Is(TimingNamespace, "cTn") || owner.Attribute("presetClass") is not ("exit" or "emph")
                 || !owner.Parent.Is(TimingNamespace, "par")) return false;
-            OfficeXmlNode node = owner.Parent;
+            RemoveWithEmptyGroups(owner.Parent);
+            return true;
+        }
+
+        // Removes a timing node with the sequence groups and the sequence it leaves empty, since a timing list must hold
+        // at least one node.
+        private static void RemoveWithEmptyGroups(OfficeXmlNode node) {
             while (true) {
                 OfficeXmlNode list = node.Parent;
                 RemoveTimingNode(node);
-                if (!list.Is(TimingNamespace, "childTnLst") || list.FirstChild.Exists) return true;
+                if (!list.Is(TimingNamespace, "childTnLst") || list.FirstChild.Exists) return;
                 OfficeXmlNode time = list.Parent;
                 if (time.Attribute("nodeType") is "interactiveSeq" or "mainSeq") {
                     OfficeXmlNode rootChildren = time.Parent.Parent;
                     RemoveTimingNode(time.Parent);
                     RemoveEmptyRootChildren(rootChildren);
-                    return true;
+                    return;
                 }
-                if (time.Attribute("nodeType") is not null || !time.Parent.Is(TimingNamespace, "par")) return true;
+                if (time.Attribute("nodeType") == "tmRoot") {
+                    RemoveEmptyRootChildren(list);
+                    return;
+                }
+                if (time.Attribute("nodeType") is not null || !time.Parent.Is(TimingNamespace, "par")) return;
                 node = time.Parent;
             }
         }

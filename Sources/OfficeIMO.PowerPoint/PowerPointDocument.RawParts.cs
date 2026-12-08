@@ -94,7 +94,7 @@ namespace OfficeIMO.PowerPoint {
             if (!package.PartExists(target.Name)) throw new InvalidOperationException("The package no longer has the part '" + target.Name + "'.");
             string relationshipTarget = sourcePartName == null ? target.Name.Substring(1) : OfficeOpcPartNames.GetRelativeTarget(sourcePartName, target.Name);
             string id = package.AddRelationship(sourcePartName, relationshipType, relationshipTarget);
-            PackagePartReplaced();
+            PackageRelationshipsChanged();
             return id;
         }
 
@@ -103,7 +103,7 @@ namespace OfficeIMO.PowerPoint {
             if (string.IsNullOrWhiteSpace(relationshipType)) throw new ArgumentException("A relationship type is required.", nameof(relationshipType));
             OfficeOpcEditablePackage package = RequireEditablePackage();
             string id = package.AddRelationship(sourcePartName, relationshipType, target.OriginalString, external: true);
-            PackagePartReplaced();
+            PackageRelationshipsChanged();
             return id;
         }
 
@@ -117,7 +117,7 @@ namespace OfficeIMO.PowerPoint {
                 node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
                 if (!string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "Id"), id, StringComparison.Ordinal)) continue;
                 tree.Remove(node);
-                PackagePartReplaced();
+                PackageRelationshipsChanged();
                 return true;
             }
             return false;
@@ -127,6 +127,15 @@ namespace OfficeIMO.PowerPoint {
         internal void PackagePartAdded() {
             MarkPackageEdited();
             InvalidatePackageRelationships();
+        }
+
+        // A relationship edit leaves every part's content as it was, so slides and shapes a caller holds keep working; the
+        // slide order and the relationships are read again.
+        private void PackageRelationshipsChanged() {
+            MarkPackageEdited();
+            InvalidatePackageRelationships();
+            PackageSlidesChanged();
+            _packageImageParts = null;
         }
 
         // A raw edit can change anything the model read, so the slide list and its relationships are read again.

@@ -284,4 +284,23 @@ public class PowerPointActionsPropertiesSectionsTests {
         Assert.True(presentation.RemoveSection("Second", removeSlides: true));
         Assert.Equal(new[] { "S0", "S2" }, presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
     }
+
+    // Removing both slides empties a custom show whose id can't be read, though removing either one alone wouldn't:
+    // the section's slides are checked together, so none is removed.
+    [Fact]
+    public void Removing_a_section_checks_its_slides_together_before_removing_any() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        for (int index = 0; index < 3; index++) presentation.AddSlide().AddTextBox("S" + index);
+        presentation.AddSection("Keep", 0);
+        presentation.AddSection("Drop", 1);
+        presentation.AddCustomShow("Show", new[] { presentation.Slides[1], presentation.Slides[2] });
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/presentation.xml")!;
+        string xml = part.ReadXml();
+        string edited = System.Text.RegularExpressions.Regex.Replace(xml, "(<p:custShow [^>]*id=\")\\d+\"", "${1}x\"");
+        Assert.NotEqual(xml, edited);
+        part.ReplaceXml(edited);
+
+        Assert.Throws<InvalidDataException>(() => presentation.RemoveSection("Drop", removeSlides: true));
+        Assert.Equal(new[] { "S0", "S1", "S2" }, presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
+    }
 }

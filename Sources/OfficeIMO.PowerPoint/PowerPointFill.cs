@@ -49,15 +49,23 @@ namespace OfficeIMO.PowerPoint {
 
         internal static PowerPointFill GroupFill { get; } = new PowerPointKindFill(PowerPointFillKind.Group);
 
-        /// <summary>A copy of the fill element read from <see cref="PartName"/>, written back unchanged.</summary>
+        /// <summary>
+        /// A copy of the fill element read from <see cref="Part"/>, written back unchanged, with the picture it shows, if
+        /// any, so the fill can be restored after its image was removed.
+        /// </summary>
         internal sealed class PowerPointPreservedFill : PowerPointFill {
-            internal PowerPointPreservedFill(OfficeIMO.OpenXml.Internal.OfficeXmlNode source, string partName) {
+            internal PowerPointPreservedFill(OfficeIMO.OpenXml.Internal.OfficeXmlNode source, OpenXml.PowerPointPartRef part,
+                byte[]? image, string? imageContentType) {
                 Source = source;
-                PartName = partName;
+                Part = part;
+                Image = image;
+                ImageContentType = imageContentType;
             }
             public override PowerPointFillKind Kind => PowerPointFillKind.Unsupported;
             internal OfficeIMO.OpenXml.Internal.OfficeXmlNode Source { get; }
-            internal string PartName { get; }
+            internal OpenXml.PowerPointPartRef Part { get; }
+            internal byte[]? Image { get; }
+            internal string? ImageContentType { get; }
         }
 
         private sealed class PowerPointKindFill : PowerPointFill {
@@ -105,7 +113,13 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="stops">The colours, at least two.</param>
         /// <param name="type">How the colours spread.</param>
         /// <param name="angle">For a linear gradient, the direction in degrees clockwise from left-to-right.</param>
-        public PowerPointGradientFill(IEnumerable<PowerPointGradientStop> stops, PowerPointGradientType type = PowerPointGradientType.Linear, double angle = 0D) {
+        public PowerPointGradientFill(IEnumerable<PowerPointGradientStop> stops, PowerPointGradientType type = PowerPointGradientType.Linear, double angle = 0D)
+            : this(stops, type, angle, default) {
+        }
+
+        internal PowerPointGradientFill(IEnumerable<PowerPointGradientStop> stops, PowerPointGradientType type, double angle,
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode source) {
+            Source = source;
             ArgumentNullException.ThrowIfNull(stops);
             List<PowerPointGradientStop> list = stops.ToList();
             if (list.Count < 2) throw new ArgumentException("A gradient needs at least two stops.", nameof(stops));
@@ -125,6 +139,9 @@ namespace OfficeIMO.PowerPoint {
 
         /// <inheritdoc />
         public override PowerPointFillKind Kind => PowerPointFillKind.Gradient;
+
+        // The fill element this was read from, whose scaling, focus and tile rectangle are kept when it is written back.
+        internal OfficeIMO.OpenXml.Internal.OfficeXmlNode Source { get; }
 
         /// <summary>The colours in position order.</summary>
         public IReadOnlyList<PowerPointGradientStop> Stops { get; }

@@ -130,10 +130,8 @@ namespace OfficeIMO.PowerPoint {
                 // leaves the others in place.
                 List<int> members = BuildSectionInfo(section, indexes).SlideIndices.Distinct().OrderByDescending(index => index).ToList();
                 if (EditablePackage == null) throw new InvalidOperationException("The presentation does not have an editable package.");
-                foreach (int index in members) {
-                    if (!TryRemovePackageSlide(index, checkOnly: true)) {
-                        throw new InvalidDataException("Slide " + (index + 1) + " of the section or its related parts could not be removed safely; no slide was removed.");
-                    }
+                if (!CanRemovePackageSlides(members)) {
+                    throw new InvalidDataException("The section's slides or their related parts could not be removed safely; no slide was removed.");
                 }
                 foreach (int index in members) RemoveSlide(index);
                 // Removing slides re-reads the section list, so the section is found again.

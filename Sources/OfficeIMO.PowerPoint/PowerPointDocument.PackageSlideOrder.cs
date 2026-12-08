@@ -144,6 +144,25 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
+        /// Whether every slide at <paramref name="indexes"/> can be removed, each on its own and together: removing several
+        /// slides can empty a custom show that removing any one of them leaves.
+        /// </summary>
+        private bool CanRemovePackageSlides(IReadOnlyCollection<int> indexes) {
+            foreach (int index in indexes) {
+                if (!TryRemovePackageSlide(index, checkOnly: true)) return false;
+            }
+            if (GetPackage(edit: true) is not { } package) return false;
+            try {
+                PackageSlideList? slides = PackageSlideList.Read(package, requireConsistentNamespaces: true);
+                if (slides == null) return false;
+                var relationships = new HashSet<string>(indexes.Select(index => slides.Entries[index].Relationship), StringComparer.Ordinal);
+                return TryPlanPackageSlideCustomShows(package, slides, relationships.Contains, out _);
+            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Removes a slide from the package, or returns false, having changed nothing, for the model to remove it. With
         /// <paramref name="checkOnly"/> it only says whether the slide could be removed.
         /// </summary>
