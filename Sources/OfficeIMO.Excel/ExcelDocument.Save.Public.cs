@@ -63,10 +63,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void EnsureWritableForSave() {
+        /// <summary>Checks that the workbook can be saved, then drops external links no formula uses any more.</summary>
+        private void BeginSave() {
             if (FileOpenAccess == FileAccess.Read) {
                 throw new InvalidOperationException("The workbook is read-only and cannot be saved.");
             }
+            RemoveUnusedExternalLinks();
         }
 
         /// <summary>
@@ -85,7 +87,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void SaveFileCore(string? filePath, ExcelSaveOptions? options) {
-            EnsureWritableForSave();
+            BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
                 if (_sourceStream != null) {
                     Save(_sourceStream, options);
@@ -202,7 +204,7 @@ namespace OfficeIMO.Excel {
         /// <param name="saveOptions">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         internal void SaveEncrypted(string filePath, string password, ExcelSaveOptions? saveOptions = null) {
             ArgumentNullException.ThrowIfNull(password);
-            EnsureWritableForSave();
+            BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
                 throw new InvalidOperationException("This workbook is not associated with a file path. Provide a file path or call SaveEncrypted(Stream, ...).");
             }
@@ -261,7 +263,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A task representing the asynchronous operation.</returns>
         private async Task SaveFileAsyncCore(string? filePath, ExcelSaveOptions? options, CancellationToken cancellationToken) {
-            EnsureWritableForSave();
+            BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
                 if (_sourceStream != null) {
                     await SaveAsync(_sourceStream, options, cancellationToken).ConfigureAwait(false);
@@ -413,7 +415,7 @@ namespace OfficeIMO.Excel {
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
             EnsureEarlyBiffOutputStream(destination, format);
             EnsureXlsbStreamTargetSupported(format, options);
-            EnsureWritableForSave();
+            BeginSave();
             EnsureLegacyXlsSaveDoesNotDropImportedContent(
                 options,
                 preserveLinkedVbaProject: format == ExcelFileFormat.Xls,
@@ -522,7 +524,7 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(password);
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
             EnsureEarlyBiffOutputStream(destination, ExcelFileFormat.Xlsx);
-            EnsureWritableForSave();
+            BeginSave();
             EnsureLegacyXlsSaveDoesNotDropImportedContent(saveOptions);
             EnsureXlsbStringStorageSupported(isXlsbTarget: false, saveOptions);
 
@@ -594,7 +596,7 @@ namespace OfficeIMO.Excel {
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
             EnsureEarlyBiffOutputStream(destination, format);
             EnsureXlsbStreamTargetSupported(format, options);
-            EnsureWritableForSave();
+            BeginSave();
             EnsureLegacyXlsSaveDoesNotDropImportedContent(
                 options,
                 preserveLinkedVbaProject: format == ExcelFileFormat.Xls,

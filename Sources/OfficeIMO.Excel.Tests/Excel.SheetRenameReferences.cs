@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
 
                 var formulaCell = summaryPart.Worksheet.Descendants<Cell>()
                     .First(c => string.Equals(c.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
-                Assert.Equal("SUM('Renamed Data'!A1,'[Other.xlsx]Data'!A1,[Other.xlsx]Data!A1)", formulaCell.CellFormula!.Text);
+                Assert.Equal("SUM('Renamed Data'!A1,[1]Data!A1,[1]Data!A1)", formulaCell.CellFormula!.Text);
 
                 var validation = summaryPart.Worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>().Single();
                 Assert.Equal("COUNTIF('Renamed Data'!$A$1:$A$3,\">0\")+COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0", validation.DataValidationForumla1!.Formula!.Text);

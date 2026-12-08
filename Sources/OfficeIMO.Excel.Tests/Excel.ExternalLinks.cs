@@ -75,7 +75,7 @@ public partial class Excel {
             Assert.Equal(new object?[] { "Banana", 3d, 4d }, link.CachedValues.Select(cell => cell.Value));
 
             ExcelSheet report = document["Report"];
-            Assert.Equal("[1]Prices!$A$1", report.GetFormulaText(1, 1));
+            Assert.Equal("[LinkSource.xlsx]Prices!$A$1", report.GetFormulaText(1, 1));
             Assert.True(report.TryGetCachedFormulaValue(1, 1, out string? a1));
             Assert.Equal("Banana", a1);
             Assert.True(report.TryGetCachedFormulaValue(1, 2, out string? b1));
@@ -116,7 +116,7 @@ public partial class Excel {
             Assert.Equal("Apple", a1);
             Assert.True(report.TryGetCellText(2, 2, out string b2));
             Assert.Equal("5", b2);
-            Assert.Equal("[1]Rates!$B$1", report.GetFormulaText(3, 2));
+            Assert.Equal("[LinkRates.xlsx]Rates!$B$1", report.GetFormulaText(3, 2));
             Assert.Equal("B1+B3", report.GetFormulaText(4, 2));
             Assert.DoesNotContain("LinkedPear", document.GetAllNamedRanges().Keys);
         }

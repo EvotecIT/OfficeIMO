@@ -404,7 +404,7 @@ namespace OfficeIMO.Excel {
         public string? GetFormulaText(int row, int column) {
             using Locking.ReadScope read = EnterCellReadLock();
             ExcelFormulaCell cell = GetFormulaCell(row, column);
-            return !cell.HasFormula ? null : ResolveCellFormulaText(cell);
+            return !cell.HasFormula ? null : _excelDocument.ShowExternalWorkbookReferences(ResolveCellFormulaText(cell));
         }
 
         /// <summary>
