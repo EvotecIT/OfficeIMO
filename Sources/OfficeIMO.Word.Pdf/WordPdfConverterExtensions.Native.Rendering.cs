@@ -1376,8 +1376,8 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static OfficeTextDecorationStyle? MapNativeUnderlineStyle(OfficeXmlNode underline) {
-            if (underline.IsNone) return null;
-            string value = underline.WVal() ?? "single";
+            // Word draws no underline for a w:u without w:val (often written just to carry w:color).
+            if (underline.IsNone || underline.WVal() is not string value) return null;
             switch (value) {
                 case "none": return OfficeTextDecorationStyle.None;
                 case "words": return OfficeTextDecorationStyle.Words;
