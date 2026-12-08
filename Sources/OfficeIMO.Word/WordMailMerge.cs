@@ -72,7 +72,7 @@ namespace OfficeIMO.Word {
         public static WordMailMergeBatchResult ExecuteBatchWithReport(string templatePath, IEnumerable<IDictionary<string, string>> records, Func<int, IDictionary<string, string>, string> outputPathFactory, bool removeFields = true) {
             string fullTemplatePath = ResolveBatchTemplatePath(templatePath, records, outputPathFactory);
             var destinations = new BatchDestinations(fullTemplatePath);
-            var source = new MergeRecordSource(records, nameof(records));
+            using var source = new MergeRecordSource(records, nameof(records));
             var items = new List<WordMailMergeBatchItemResult>();
             var skippedRecords = new List<int>();
             int index = 0;
