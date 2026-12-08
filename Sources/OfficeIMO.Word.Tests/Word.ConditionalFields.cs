@@ -125,6 +125,33 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_IfFields_EmptyInstructionRunsDoNotSplitAdjacentNestedResults() {
+            using (WordDocument document = WordDocument.Create()) {
+                document.DocumentVariables["Left"] = "1";
+                document.DocumentVariables["Right"] = "2";
+                WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] {
+                    " IF ", ConditionalField(new object[] { " DOCVARIABLE Left " }, "stale"), "",
+                    ConditionalField(new object[] { " DOCVARIABLE Right " }, "stale"), " = 12 \"yes\" \"no\" "
+                }, "stale-if"))));
+
+                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+
+                Assert.Equal("yes", Assert.Single(report.Results, result => result.FieldType == WordFieldType.If).ResultText);
+            }
+
+            using (WordDocument document = WordDocument.Create()) {
+                WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] {
+                    " IF ", ConditionalField(new object[] { " MERGEFIELD A " }, "«A»"), "",
+                    ConditionalField(new object[] { " MERGEFIELD B " }, "«B»"), " = 12 \"yes\" \"no\" "
+                }, "«IF»"))));
+
+                WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, new Dictionary<string, string> { ["A"] = "1", ["B"] = "2" }, true);
+
+                Assert.Contains(report.Fields, field => field.Name == "IF" && field.Value == "yes");
+            }
+        }
+
+        [Fact]
         public void Test_MailMerge_IfWithAFailedNestedIfIsReportedAndLeftInPlace() {
             using WordDocument document = WordDocument.Create();
             WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] {

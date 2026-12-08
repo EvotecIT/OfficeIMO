@@ -91,8 +91,11 @@ namespace OfficeIMO.Word {
             for (int partIndex = 0; partIndex < parts.Count; partIndex++) {
                 if (parts[partIndex] is ComplexFieldFrame nested) {
                     string value = ResolveNestedResult(nested, context, results, ref nestedFailure);
-                    bool endsToken = partIndex + 1 >= parts.Count ||
-                        parts[partIndex + 1] is string next && WordConditionalField.InstructionBuilder.EndsToken(next);
+                    // An empty instruction run doesn't end a token, so the boundary is decided by the next part with text.
+                    int following = partIndex + 1;
+                    while (following < parts.Count && parts[following] is string { Length: 0 }) following++;
+                    bool endsToken = following >= parts.Count ||
+                        parts[following] is string next && WordConditionalField.InstructionBuilder.EndsToken(next);
                     instruction.AppendResult(value, endsToken);
                 } else {
                     instruction.AppendLiteral((string)parts[partIndex]);

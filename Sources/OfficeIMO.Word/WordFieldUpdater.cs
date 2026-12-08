@@ -1224,8 +1224,11 @@ namespace OfficeIMO.Word {
                             instruction.AppendLiteral(part.GetText());
                             continue;
                         }
-                        bool endsToken = index + 1 >= _instructionParts.Count ||
-                            !_instructionParts[index + 1].IsDynamic && WordConditionalField.InstructionBuilder.EndsToken(_instructionParts[index + 1].GetText());
+                        // An empty instruction run doesn't end a token, so the boundary is decided by the next part with text.
+                        int next = index + 1;
+                        while (next < _instructionParts.Count && !_instructionParts[next].IsDynamic && _instructionParts[next].GetText().Length == 0) next++;
+                        bool endsToken = next >= _instructionParts.Count ||
+                            !_instructionParts[next].IsDynamic && WordConditionalField.InstructionBuilder.EndsToken(_instructionParts[next].GetText());
                         instruction.AppendResult(part.GetText(), endsToken);
                     }
                     return instruction.ToString();
