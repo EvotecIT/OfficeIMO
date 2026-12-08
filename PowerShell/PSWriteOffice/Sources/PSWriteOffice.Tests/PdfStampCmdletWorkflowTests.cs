@@ -38,6 +38,28 @@ public sealed class PdfStampCmdletWorkflowTests : IDisposable {
         Assert.Equal(96D, watermark.Height.ToPoints(), 3);
     }
 
+    [Fact]
+    public void BehindTextKeepsTheRequestedSizeOnMixedPageSizes() {
+        string source = Path.Combine(_root, "mixed.pdf"), output = Path.Combine(_root, "stamped.pdf");
+        File.WriteAllBytes(source, PdfDocument.Create(document => {
+            document.Page(page => page.Size(OfficeLength.Points(600), OfficeLength.Points(800)).Content(content => content.Paragraph("Large")));
+            document.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400)).Content(content => content.Paragraph("Small")));
+        }).ToBytes());
+
+        using var runspace = Open();
+        using var shell = PowerShell.Create();
+        shell.Runspace = runspace;
+        shell.AddScript("param($source, $output) Add-OfficePdfStamp -Path $source -OutputPath $output -Text 'DRAFT' -Size 24 -Behind -ErrorAction Stop")
+            .AddArgument(source).AddArgument(output);
+        shell.Invoke();
+        Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error.Select(error => error.ToString())));
+
+        byte[] stamped = File.ReadAllBytes(output);
+        string id = Assert.Single(PdfDocument.Load(stamped).Stamp.ReadWatermarks()).Id;
+        double TextHeight(int page) => PdfPageInteractionMap.Create(stamped, page).Regions.Where(region => region.WatermarkId == id).Max(region => Math.Abs(region.Quad.Height));
+        Assert.Equal(TextHeight(1), TextHeight(2), 1);
+    }
+
     private static Runspace Open() {
         var state = InitialSessionState.CreateDefault();
         state.ImportPSModule(new[] { typeof(NewOfficePdfCommand).Assembly.Location });

@@ -101,8 +101,9 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             watermark = new PdfWatermarkOptions {
                 Text = Text!,
                 FontSize = Size ?? OfficeLength.Points(24D),
-                Width = OfficeLength.Points(pages.Max(page => page.VisualWidth)),
-                Height = OfficeLength.Points(pages.Max(page => page.VisualHeight))
+                // The smallest page bounds the box, so it fits every page and the requested size is never scaled down.
+                Width = OfficeLength.Points(pages.Min(page => page.VisualWidth)),
+                Height = OfficeLength.Points(pages.Min(page => page.VisualHeight))
             };
         } else {
             byte[] image;
