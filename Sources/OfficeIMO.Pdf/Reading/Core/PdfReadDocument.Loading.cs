@@ -143,11 +143,19 @@ internal sealed partial class PdfReadDocument {
         // Lenient parsing keeps the readable text when a content stream or a font of the document is damaged;
         // ReadForInspection reports what was left out. Strict parsing fails instead.
         bool keepReadableContent = _options.ParsingMode == PdfParsingMode.Lenient;
-        var sb = new System.Text.StringBuilder();
-        for (int i = 0; i < Pages.Count; i++) {
-            cancellationToken.ThrowIfCancellationRequested();
+        IReadOnlyList<PdfReadPage> pages = Pages;
+        if (pages.Count == 1) return pages[0].ExtractText(cancellationToken, keepReadableContent);
+        string[] pageTexts = PdfPageParallelReader.Read(
+            pages,
+            PdfPageParallelReader.ResolveDegree(_options.MaxDegreeOfParallelism, pages.Count),
+            (page, token) => page.ExtractText(token, keepReadableContent),
+            cancellationToken);
+        int length = 0;
+        for (int i = 0; i < pageTexts.Length; i++) length += pageTexts[i].Length + Environment.NewLine.Length;
+        var sb = new System.Text.StringBuilder(length);
+        for (int i = 0; i < pageTexts.Length; i++) {
             if (i > 0) sb.AppendLine();
-            sb.Append(Pages[i].ExtractText(cancellationToken, keepReadableContent));
+            sb.Append(pageTexts[i]);
         }
         return sb.ToString();
     }
