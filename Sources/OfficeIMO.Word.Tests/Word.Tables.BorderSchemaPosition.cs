@@ -303,6 +303,29 @@ public partial class Word {
         }
     }
 
+    [Fact]
+    public void MergeEditedThroughATextBoxTableMovedIntoAHeaderIsNormalizedOnSave() {
+        byte[] stored = CreateVmlTextBoxTableFixture(merged: false);
+        using WordDocument document = WordDocument.Load(new MemoryStream(stored));
+        WordTable table = Assert.Single(document.TextBoxes[0].Elements.OfType<WordTable>());
+        WordParagraph holder = document.Paragraphs.First(paragraph => paragraph.Xml().Descendants<V.TextBox>().Any());
+        WordParagraph headerParagraph = document.PageSetup.Header!.AddParagraph("Header");
+
+        holder.Remove();
+        headerParagraph.AddParagraph(holder);
+        table.Rows[0].Cells[0].HorizontalMerge = WordCellMerge.Restart;
+        table.Rows[0].Cells[1].HorizontalMerge = WordCellMerge.Continue;
+
+        using var output = new MemoryStream(document.ToBytes());
+        using var archive = new ZipArchive(output, ZipArchiveMode.Read);
+        XNamespace w = TableExtensionWordNamespace;
+        XElement saved = archive.Entries.Where(entry => entry.FullName.StartsWith("word/header", StringComparison.Ordinal))
+            .Select(entry => { using Stream part = entry.Open(); return XDocument.Load(part).Root!; })
+            .SelectMany(root => root.Descendants(w + "txbxContent")).Single().Element(w + "tbl")!;
+        Assert.Empty(saved.Descendants(w + "hMerge"));
+        Assert.Equal("2", Assert.Single(saved.Descendants(w + "gridSpan")).Attribute(w + "val")?.Value);
+    }
+
     private static byte[] CreateVmlTextBoxTableFixture(bool merged) {
         using WordDocument document = WordDocument.Create();
         TableCell Cell(MergedCellValues? merge) {

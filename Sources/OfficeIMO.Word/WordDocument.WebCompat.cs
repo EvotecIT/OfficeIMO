@@ -47,14 +47,15 @@ public partial class WordDocument {
     internal bool TableNormalizationRequired {
         get {
             if (!_tableNormalizationRequired && _projectedTables != null &&
-                _projectedTables.Any(table => table.Tree is { } tree && tree.IsSubtreeChanged(table.Node))) {
+                _projectedTables.Select(ReadRetainedNode).Any(table => table.Tree is { } tree && tree.IsSubtreeChanged(table.Node))) {
                 _tableNormalizationRequired = true;
             }
             return _tableNormalizationRequired;
         }
     }
 
-    // Tables handed out through read-only views; reading them doesn't require normalization, editing them does.
+    // Tables handed out through read-only views; reading them doesn't require normalization, editing them does. Each is
+    // read through ReadRetainedNode, so an edit to a table that moved with its paragraph to another part still counts.
     private HashSet<OfficeXmlNode>? _projectedTables;
 
     internal void RememberProjectedTable(OfficeXmlNode table) {
