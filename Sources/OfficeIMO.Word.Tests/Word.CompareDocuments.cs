@@ -630,7 +630,13 @@ namespace OfficeIMO.Tests {
 
             WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
-            Assert.Empty(result.Findings);
+            WordComparisonFinding finding = Assert.Single(result.Findings);
+            Assert.Equal("Table cell formatting changed.", finding.Message);
+            Assert.Equal("Project Alpha approved", finding.TargetText);
+
+            WordComparisonResult textOnly = WordDocumentComparer.Compare(sourcePath, targetPath, options:
+                new WordComparisonOptions { CompareRunFormatting = false, CompareEffectiveFormatting = false });
+            Assert.Empty(textOnly.Findings);
         }
 
         [Fact]

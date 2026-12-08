@@ -246,7 +246,11 @@ namespace OfficeIMO.Word {
             return snapshots;
         }
 
-        private static string GetRunText(OfficeXmlNode run) {
+        /// <summary>
+        /// The run's text. With <paramref name="markObjects"/>, pictures, objects and note reference marks add a
+        /// placeholder where they sit, so they count wherever a run boundary falls.
+        /// </summary>
+        private static string GetRunText(OfficeXmlNode run, bool markObjects = false) {
             var parts = new List<string>();
             foreach (OfficeXmlNode element in EnumerateComparableDescendants(run)) {
                 if (element.NamespaceId != W) {
@@ -275,6 +279,9 @@ namespace OfficeIMO.Word {
                         break;
                     case "cr":
                         parts.Add("\n");
+                        break;
+                    case "footnoteReference" or "endnoteReference" or "drawing" or "pict" or "object" when markObjects:
+                        parts.Add("\uFFFC");
                         break;
                 }
             }

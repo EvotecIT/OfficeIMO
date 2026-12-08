@@ -177,7 +177,9 @@ namespace OfficeIMO.Word {
                     tableIndex < 0 ||
                     tableIndex >= targetTables.Count ||
                     rowIndex < 0 ||
-                    !HasTrackedText(finding)) {
+                    !HasTrackedText(finding) ||
+                    // A formatting change in a cell is reported, not rewritten as deleted and inserted text.
+                    finding.Message == TableCellFormattingChangedMessage) {
                     continue;
                 }
 
