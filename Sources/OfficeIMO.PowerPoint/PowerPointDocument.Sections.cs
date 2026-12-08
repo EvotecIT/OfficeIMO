@@ -105,6 +105,112 @@ namespace OfficeIMO.PowerPoint {
             return false;
         }
 
+        /// <summary>
+        ///     Removes the first section matching <paramref name="name"/>. Its slides join the section before it, or the
+        ///     section after it when it's the first; with <paramref name="removeSlides"/> they're deleted instead.
+        /// </summary>
+        /// <returns>Whether the presentation had the section.</returns>
+        public bool RemoveSection(string name, bool removeSlides = false, bool ignoreCase = true) {
+            ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(name);
+            PowerPointPartRef presentation = PresentationPartRef;
+            OfficeXmlNode sectionList = GetSectionList(presentation.Root, create: false);
+            if (sectionList.IsNone) return false;
+            List<OfficeXmlNode> sections = SectionChildren(sectionList, "section").ToList();
+            int position = FindSectionIndex(sections, name, ignoreCase);
+            if (position < 0) return false;
+            OfficeXmlNode section = sections[position];
+            if (removeSlides) {
+                string? sectionId = section.Attribute("id");
+                Dictionary<uint, int> indexes = BuildSlideIndexMap(SlidesForSections(presentation.Root));
+                List<int> members = BuildSectionInfo(section, indexes).SlideIndices.OrderByDescending(index => index).ToList();
+                foreach (int index in members) RemoveSlide(index);
+                // Removing slides re-reads the section list, so the section is found again.
+                presentation = PresentationPartRef;
+                sectionList = GetSectionList(presentation.Root, create: false);
+                section = sectionList.IsNone ? default
+                    : SectionChildren(sectionList, "section").FirstOrDefault(candidate => candidate.Attribute("id") == sectionId);
+                if (section.IsNone) return true;
+            } else if (sections.Count > 1) {
+                OfficeXmlNode target = position > 0 ? sections[position - 1] : sections[position + 1];
+                OfficeXmlNode targetMembers = EnsureSectionSlideIdList(target);
+                OfficeXmlNode sourceMembers = section.Child(PowerPointTreeSections.P14Namespace, "sldIdLst");
+                List<uint> moved = sourceMembers.IsNone ? new List<uint>()
+                    : SectionChildren(sourceMembers, "sldId").Select(entry => entry.UInt32Attribute("id")).Where(id => id != null).Select(id => id!.Value).ToList();
+                foreach (uint id in moved) AppendSectionChild(targetMembers, CreateSectionEntry(targetMembers, id));
+            }
+            RemoveSectionChild(section);
+            if (!SectionChildren(sectionList, "section").Any()) {
+                OfficeXmlNode extension = sectionList.Parent;
+                OfficeXmlNode extensions = extension.Parent;
+                extension.Remove();
+                if (extensions.Exists && extensions.FirstChild.IsNone) extensions.Remove();
+            } else {
+                EnsureSectionCoverage(sectionList, SlidesForSections(presentation.Root));
+            }
+            presentation.MarkEdited();
+            return true;
+        }
+
+        /// <summary>
+        ///     Moves the first section matching <paramref name="name"/>, with its slides, so it becomes the section at
+        ///     <paramref name="newIndex"/>.
+        /// </summary>
+        /// <returns>Whether the presentation had the section.</returns>
+        public bool MoveSection(string name, int newIndex, bool ignoreCase = true) {
+            ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(name);
+            PowerPointPartRef presentation = PresentationPartRef;
+            OfficeXmlNode root = presentation.Root;
+            OfficeXmlNode sectionList = GetSectionList(root, create: false);
+            if (sectionList.IsNone) return false;
+            List<OfficeXmlNode> sections = SectionChildren(sectionList, "section").ToList();
+            int position = FindSectionIndex(sections, name, ignoreCase);
+            if (position < 0) return false;
+            ArgumentOutOfRangeException.ThrowIfNegative(newIndex);
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(newIndex, sections.Count);
+            EnsureWritableForSave();
+            List<OfficeXmlNode> slideIds = SlidesForSections(root);
+            EnsureSectionCoverage(sectionList, slideIds);
+            sections = SectionChildren(sectionList, "section").ToList();
+            position = FindSectionIndex(sections, name, ignoreCase);
+            if (position == newIndex) return true;
+            OfficeXmlNode moving = sections[position];
+            sections.RemoveAt(position);
+            sections.Insert(newIndex, moving);
+
+            // Slides follow their sections: the slide list is rebuilt in the new section order.
+            var byId = new Dictionary<uint, OfficeXmlNode>();
+            foreach (OfficeXmlNode entry in slideIds) {
+                if (entry.UInt32Attribute("id") is uint id) byId[id] = entry;
+            }
+            OfficeXmlNode slideList = root.Child(SectionPresentationNamespace, "sldIdLst");
+            OfficeXmlNode tail = slideList.Child(SectionPresentationNamespace, "extLst");
+            foreach (OfficeXmlNode section in sections) {
+                OfficeXmlNode members = section.Child(PowerPointTreeSections.P14Namespace, "sldIdLst");
+                if (members.IsNone) continue;
+                foreach (OfficeXmlNode member in SectionChildren(members, "sldId")) {
+                    if (member.UInt32Attribute("id") is not uint id || !byId.TryGetValue(id, out OfficeXmlNode entry)) continue;
+                    entry.Remove();
+                    slideList.InsertBefore(entry, tail);
+                }
+            }
+            RemoveSectionChildren(sectionList, "section");
+            foreach (OfficeXmlNode section in sections) AppendSectionChild(sectionList, section);
+            PackageSlidesChanged();
+            MarkPackageEdited();
+            presentation.MarkEdited();
+            return true;
+        }
+
+        private static int FindSectionIndex(IReadOnlyList<OfficeXmlNode> sections, string name, bool ignoreCase) {
+            StringComparison comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            for (int index = 0; index < sections.Count; index++) {
+                if (string.Equals(sections[index].Attribute("name") ?? string.Empty, name, comparison)) return index;
+            }
+            return -1;
+        }
+
         private const int SectionPresentationNamespace = OfficeXmlNamespaces.PresentationML;
 
         private static List<OfficeXmlNode> SlidesForSections(OfficeXmlNode presentation) =>

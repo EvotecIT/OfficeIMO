@@ -1,0 +1,157 @@
+using DocumentFormat.OpenXml.CustomProperties;
+using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.PowerPoint;
+using Xunit;
+using A = DocumentFormat.OpenXml.Drawing;
+using P = DocumentFormat.OpenXml.Presentation;
+
+namespace OfficeIMO.Tests;
+
+public class PowerPointActionsPropertiesSectionsTests {
+    [Fact]
+    public void Click_and_hover_actions_round_trip_and_clean_up_relationships() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide first = presentation.AddSlide();
+            PowerPointSlide second = presentation.AddSlide();
+            PowerPointAutoShape next = first.AddShape(OfficePresetShapeType.Rectangle);
+            next.ClickAction = PowerPointAction.NextSlide();
+            next.HoverAction = PowerPointAction.EndShow();
+            PowerPointAutoShape program = first.AddShape(OfficePresetShapeType.Rectangle);
+            program.ClickAction = PowerPointAction.RunProgram(@"C:\Tools\report.exe");
+            PowerPointAction macro = PowerPointAction.RunMacro("Module1.ShowTotals");
+            macro.Tooltip = "Totals";
+            program.HoverAction = macro;
+            PowerPointAutoShape jump = first.AddShape(OfficePresetShapeType.Rectangle);
+            jump.ClickAction = PowerPointAction.GoToSlide(second);
+            jump.HoverAction = PowerPointAction.LastSlide();
+            Assert.Empty(presentation.ValidateWithSchema());
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            PowerPointAutoShape[] shapes = reopened.Slides[0].Shapes.OfType<PowerPointAutoShape>().ToArray();
+            Assert.Equal(PowerPointActionKind.NextSlide, shapes[0].ClickAction!.Kind);
+            Assert.Equal(PowerPointActionKind.EndShow, shapes[0].HoverAction!.Kind);
+            Assert.Equal(PowerPointActionKind.RunProgram, shapes[1].ClickAction!.Kind);
+            Assert.Equal(@"C:\Tools\report.exe", shapes[1].ClickAction!.Target);
+            PowerPointAction macro = shapes[1].HoverAction!;
+            Assert.Equal(PowerPointActionKind.RunMacro, macro.Kind);
+            Assert.Equal("Module1.ShowTotals", macro.Target);
+            Assert.Equal("Totals", macro.Tooltip);
+            Assert.Equal(PowerPointActionKind.Slide, shapes[2].ClickAction!.Kind);
+            Assert.Equal("#slide-2", shapes[2].ClickAction!.Target);
+            Assert.Equal(PowerPointActionKind.LastSlide, shapes[2].HoverAction!.Kind);
+
+            // Replacing the program action drops its relationship; clearing a hover action leaves the click one.
+            shapes[1].ClickAction = PowerPointAction.PreviousSlide();
+            shapes[0].HoverAction = null;
+            Assert.Null(shapes[0].HoverAction);
+            Assert.Equal(PowerPointActionKind.NextSlide, shapes[0].ClickAction!.Kind);
+            reopened.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        SlidePart slide = oracle.PresentationPart!.SlideParts.First(part => part.Slide.Descendants<A.HyperlinkOnClick>().Any());
+        Assert.Empty(slide.HyperlinkRelationships);
+        Assert.Contains(slide.Slide.Descendants<A.HyperlinkOnClick>(), link => link.Action == "ppaction://hlinkshowjump?jump=previousslide");
+        Assert.Single(slide.Slide.Descendants<A.HyperlinkOnHover>(), link => link.Action == "ppaction://macro?name=Module1.ShowTotals");
+    }
+
+    [Fact]
+    public void Custom_properties_keep_their_types_and_can_be_removed() {
+        var stamp = new DateTime(2026, 12, 8, 10, 30, 0, DateTimeKind.Utc);
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.AddSlide();
+            presentation.CustomProperties["Client"] = "Contoso";
+            presentation.CustomProperties["Revision"] = 3;
+            presentation.CustomProperties["Budget"] = 1250.5D;
+            presentation.CustomProperties["Approved"] = true;
+            presentation.CustomProperties["Reviewed"] = stamp;
+            presentation.CustomProperties["Draft"] = "yes";
+            Assert.Throws<ArgumentException>(() => presentation.CustomProperties["Bad"] = new object());
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            PowerPointCustomProperties properties = reopened.CustomProperties;
+            Assert.Equal(6, properties.Count);
+            Assert.Equal("Contoso", properties["client"]);
+            Assert.Equal(3, properties["Revision"]);
+            Assert.Equal(1250.5D, properties["Budget"]);
+            Assert.Equal(true, properties["Approved"]);
+            Assert.Equal(stamp, properties["Reviewed"]);
+            Assert.True(properties.Remove("Draft"));
+            Assert.False(properties.ContainsKey("Draft"));
+            properties["Revision"] = 4;
+            reopened.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        Properties custom = oracle.CustomFilePropertiesPart!.Properties;
+        Assert.Equal(5, custom.Elements<CustomDocumentProperty>().Count());
+        CustomDocumentProperty revision = custom.Elements<CustomDocumentProperty>().Single(property => property.Name == "Revision");
+        Assert.Equal("4", revision.VTInt32!.Text);
+        Assert.Equal(custom.Elements<CustomDocumentProperty>().Count(), custom.Elements<CustomDocumentProperty>().Select(p => p.PropertyId!.Value).Distinct().Count());
+    }
+
+    [Fact]
+    public void Text_columns_set_count_and_spacing() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointTextBox box = presentation.AddSlide().AddTextBox("Columns");
+            box.TextColumnCount = 3;
+            box.TextColumnSpacing = OfficeLength.Points(18);
+            Assert.Throws<ArgumentOutOfRangeException>(() => box.TextColumnCount = 17);
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
+            PowerPointTextBox box = reopened.Slides[0].TextBoxes.Single();
+            Assert.Equal(3, box.TextColumnCount);
+            Assert.Equal(18D, box.TextColumnSpacing!.Value.ToPoints(), 3);
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        A.BodyProperties body = oracle.PresentationPart!.SlideParts.Single().Slide.Descendants<A.BodyProperties>().First();
+        Assert.Equal(3, body.ColumnCount!.Value);
+        Assert.Equal(228600, body.ColumnSpacing!.Value);
+    }
+
+    [Fact]
+    public void Sections_move_with_their_slides_and_remove_by_merging_or_deleting() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            for (int index = 0; index < 5; index++) presentation.AddSlide().AddTextBox("S" + index);
+            presentation.AddSection("Intro", 0);
+            presentation.AddSection("Body", 2);
+            presentation.AddSection("End", 4);
+
+            Assert.True(presentation.MoveSection("End", 0));
+            Assert.Equal(new[] { "S4", "S0", "S1", "S2", "S3" }, presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
+            Assert.Equal(new[] { "End", "Intro", "Body" }, presentation.GetSections().Select(section => section.Name));
+
+            Assert.True(presentation.RemoveSection("intro"));
+            PowerPointSectionInfo end = presentation.GetSections().First();
+            Assert.Equal(new[] { 0, 1, 2 }, end.SlideIndices);
+
+            Assert.True(presentation.RemoveSection("Body", removeSlides: true));
+            Assert.Equal(new[] { "S4", "S0", "S1" }, presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
+            Assert.False(presentation.MoveSection("Missing", 0));
+            Assert.Empty(presentation.ValidateWithSchema());
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        Assert.Equal(3, oracle.PresentationPart!.SlideParts.Count());
+        Assert.Equal(3, oracle.PresentationPart.Presentation.SlideIdList!.Elements<P.SlideId>().Count());
+    }
+}
