@@ -344,6 +344,7 @@ namespace OfficeIMO.Word {
                             copiedParagraphs[index].Remove();
                         }
 
+                        TrackTableRows(copied, "del");
                         RemoveEmptyWordColorAttributes(copied);
                     } else if (child.Is(W, "sdt")) {
                         AppendDeletedStoryContent(container, child.Child(W, "sdtContent"));
@@ -385,12 +386,36 @@ namespace OfficeIMO.Word {
                             TrackParagraphMark(paragraph, "ins", _options);
                         }
                         WrapUntrackedRuns(table, "ins", _options, _options.RevisionDate ?? DateTime.Now);
+                        TrackTableRows(table, "ins");
                         RemoveEmptyWordColorAttributes(table);
                     } else if (child.Is(W, "sdt")) {
                         AppendInsertedStoryContent(container, child.Child(W, "sdtContent"), originalPart, part);
                     } else if (child.Is(W, "customXml")) {
                         AppendInsertedStoryContent(container, child, originalPart, part);
                     }
+                }
+            }
+
+            /// <summary>
+            /// Marks every row of a copied table, nested tables included, as inserted or deleted, so resolving the
+            /// revisions removes the table itself and not only its text.
+            /// </summary>
+            private void TrackTableRows(OfficeXmlNode table, string revisionName) {
+                DateTime date = _options.RevisionDate ?? DateTime.Now;
+                foreach (OfficeXmlNode row in table.DescendantElements(W, "tr").ToList()) {
+                    OfficeXmlNode properties = row.Child(W, "trPr");
+                    if (properties.IsNone) {
+                        OfficeXmlNode exceptions = row.Child(W, "tblPrEx");
+                        properties = row.CreateElement(W, "trPr");
+                        if (exceptions.Exists) exceptions.InsertAfterSelf(properties);
+                        else row.InsertBefore(properties, row.FirstChild);
+                    }
+
+                    properties.RemoveChildren(W, "ins");
+                    properties.RemoveChildren(W, "del");
+                    OfficeXmlNode revision = row.CreateElement(W, revisionName);
+                    SetRevisionAttributes(revision, _options.RevisionAuthor, date);
+                    properties.InsertBefore(revision, properties.Child(W, "trPrChange"));
                 }
             }
 

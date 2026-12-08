@@ -79,6 +79,10 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(main.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
             }
 
+            using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Empty(SectionHeaderPart(accepted, 0).Header!.Descendants<Table>());
+            }
+
             AssertValidRedline(outputPath);
         }
 
@@ -409,9 +413,11 @@ namespace OfficeIMO.Tests {
 
             using (WordprocessingDocument rejected = OpenResolved(outputPath, accept: false)) {
                 Assert.Equal(new[] { "Header B" }, SectionStoryText<HeaderReference>(rejected, 1, HeaderFooterValues.Default));
+                Assert.Empty(SectionHeaderPart(rejected, 1).Header!.Descendants<Table>());
             }
 
             using (WordprocessingDocument accepted = OpenResolved(outputPath, accept: true)) {
+                Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<Table>());
                 Run run = Assert.Single(SectionHeaderPart(accepted, 1).Header!.Descendants<Run>(), item => item.InnerText == "Header A");
                 Assert.NotNull(run.RunProperties?.Bold);
             }
