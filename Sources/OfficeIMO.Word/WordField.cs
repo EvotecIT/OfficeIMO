@@ -339,7 +339,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal void SetEquationResultText(string value) {
+        internal void SetResultText(string value) {
             WordPackageModel? model = ResolveNodes();
             value ??= string.Empty;
             List<OfficeXmlNode> result = ResultChildren()

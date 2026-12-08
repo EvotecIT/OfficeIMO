@@ -3138,3 +3138,50 @@ OfficeIMO.Word.WordEditableRegion.IsEditableByEveryone.get -> bool
 OfficeIMO.Word.WordEditableRegion.Text.get -> string!
 OfficeIMO.Word.WordEditableRegion.GetRange() -> OfficeIMO.Word.WordRange!
 OfficeIMO.Word.WordEditableRegion.Remove() -> void
+OfficeIMO.Word.WordFormFieldType
+OfficeIMO.Word.WordFormFieldType.Text = 0 -> OfficeIMO.Word.WordFormFieldType
+OfficeIMO.Word.WordFormFieldType.CheckBox = 1 -> OfficeIMO.Word.WordFormFieldType
+OfficeIMO.Word.WordFormFieldType.DropDown = 2 -> OfficeIMO.Word.WordFormFieldType
+OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.Regular = 0 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.Number = 1 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.Date = 2 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.CurrentDate = 3 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.CurrentTime = 4 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.Calculated = 5 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormField
+OfficeIMO.Word.WordFormField.Type.get -> OfficeIMO.Word.WordFormFieldType
+OfficeIMO.Word.WordFormField.Field.get -> OfficeIMO.Word.WordField!
+OfficeIMO.Word.WordFormField.Name.get -> string?
+OfficeIMO.Word.WordFormField.Name.set -> void
+OfficeIMO.Word.WordFormField.Enabled.get -> bool
+OfficeIMO.Word.WordFormField.Enabled.set -> void
+OfficeIMO.Word.WordFormField.CalculateOnExit.get -> bool
+OfficeIMO.Word.WordFormField.CalculateOnExit.set -> void
+OfficeIMO.Word.WordFormField.TextType.get -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormField.TextType.set -> void
+OfficeIMO.Word.WordFormField.DefaultText.get -> string?
+OfficeIMO.Word.WordFormField.DefaultText.set -> void
+OfficeIMO.Word.WordFormField.MaxLength.get -> int
+OfficeIMO.Word.WordFormField.MaxLength.set -> void
+OfficeIMO.Word.WordFormField.TextFormat.get -> string?
+OfficeIMO.Word.WordFormField.TextFormat.set -> void
+OfficeIMO.Word.WordFormField.Text.get -> string!
+OfficeIMO.Word.WordFormField.Text.set -> void
+OfficeIMO.Word.WordFormField.Checked.get -> bool
+OfficeIMO.Word.WordFormField.Checked.set -> void
+OfficeIMO.Word.WordFormField.DefaultChecked.get -> bool
+OfficeIMO.Word.WordFormField.DefaultChecked.set -> void
+OfficeIMO.Word.WordFormField.CheckBoxSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordFormField.CheckBoxSize.set -> void
+OfficeIMO.Word.WordFormField.Items.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Word.WordFormField.Items.set -> void
+OfficeIMO.Word.WordFormField.SelectedIndex.get -> int
+OfficeIMO.Word.WordFormField.SelectedIndex.set -> void
+OfficeIMO.Word.WordFormField.SelectedItem.get -> string?
+OfficeIMO.Word.WordFormField.DefaultIndex.get -> int
+OfficeIMO.Word.WordFormField.DefaultIndex.set -> void
+OfficeIMO.Word.WordFormField.Remove() -> void
+OfficeIMO.Word.WordDocument.FormFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFormField!>!
+OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
+OfficeIMO.Word.WordParagraph.AddFormField(OfficeIMO.Word.WordFormFieldType type, string! name) -> OfficeIMO.Word.WordFormField!

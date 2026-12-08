@@ -144,6 +144,19 @@ namespace OfficeIMO.Word {
         public IReadOnlyList<WordEditableRegion> EditableRegions => WordEditableRegion.Collect(this, EnumerateBookmarkStoryRoots());
 
         /// <summary>
+        /// Gets the legacy text, check box and drop-down form fields in the body, headers, footers, footnotes, endnotes and comments.
+        /// </summary>
+        public IReadOnlyList<WordFormField> FormFields => WordFormField.Collect(this, EnumerateBookmarkStoryRoots());
+
+        /// <summary>Finds a legacy form field by name.</summary>
+        /// <param name="name">Field name, compared without regard to case as Word does.</param>
+        /// <returns>The first field with the name, or <see langword="null"/>.</returns>
+        public WordFormField? GetFormField(string name) {
+            ArgumentNullException.ThrowIfNull(name);
+            return FormFields.FirstOrDefault(field => string.Equals(field.Name, name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
         /// Provides a list of all tables within the document from all the sections, excluding nested tables
         /// </summary>
         public IReadOnlyList<WordTable> Tables {
