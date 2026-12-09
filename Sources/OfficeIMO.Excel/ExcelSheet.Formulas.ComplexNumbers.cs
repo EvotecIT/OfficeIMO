@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel {
                     return PublishComplex(ComplexPower(first, 0.5), first.Suffix, out result);
                 case "IMEXP": {
                     double scale = Math.Exp(x);
-                    return PublishComplex(scale * Math.Cos(y), scale * Math.Sin(y), first.Suffix, out result);
+                    return PublishComplex(scale * ExcelFormulaTrigonometry.Cos(y), scale * ExcelFormulaTrigonometry.Sin(y), first.Suffix, out result);
                 }
                 case "IMLN":
                 case "IMLOG10":
@@ -278,7 +278,7 @@ namespace OfficeIMO.Excel {
             if (modulus == 0) return power > 0 ? (0, 0) : (double.NaN, double.NaN);
             double scale = Math.Pow(modulus, power);
             double angle = Math.Atan2(value.Imaginary, value.Real) * power;
-            return (scale * Math.Cos(angle), scale * Math.Sin(angle));
+            return (scale * ExcelFormulaTrigonometry.Cos(angle), scale * ExcelFormulaTrigonometry.Sin(angle));
         }
 
         private static (double Real, double Imaginary) ComplexDivide(double a, double b, double c, double d) {
@@ -297,10 +297,10 @@ namespace OfficeIMO.Excel {
         private static (double Real, double Imaginary) ComplexDivide((double Real, double Imaginary) left, (double Real, double Imaginary) right) =>
             ComplexDivide(left.Real, left.Imaginary, right.Real, right.Imaginary);
 
-        private static (double Real, double Imaginary) ComplexSine(double x, double y) => (Math.Sin(x) * Math.Cosh(y), Math.Cos(x) * Math.Sinh(y));
-        private static (double Real, double Imaginary) ComplexCosine(double x, double y) => (Math.Cos(x) * Math.Cosh(y), -Math.Sin(x) * Math.Sinh(y));
-        private static (double Real, double Imaginary) ComplexHyperbolicSine(double x, double y) => (Math.Sinh(x) * Math.Cos(y), Math.Cosh(x) * Math.Sin(y));
-        private static (double Real, double Imaginary) ComplexHyperbolicCosine(double x, double y) => (Math.Cosh(x) * Math.Cos(y), Math.Sinh(x) * Math.Sin(y));
+        private static (double Real, double Imaginary) ComplexSine(double x, double y) => (ExcelFormulaTrigonometry.Sin(x) * Math.Cosh(y), ExcelFormulaTrigonometry.Cos(x) * Math.Sinh(y));
+        private static (double Real, double Imaginary) ComplexCosine(double x, double y) => (ExcelFormulaTrigonometry.Cos(x) * Math.Cosh(y), -ExcelFormulaTrigonometry.Sin(x) * Math.Sinh(y));
+        private static (double Real, double Imaginary) ComplexHyperbolicSine(double x, double y) => (Math.Sinh(x) * ExcelFormulaTrigonometry.Cos(y), Math.Cosh(x) * ExcelFormulaTrigonometry.Sin(y));
+        private static (double Real, double Imaginary) ComplexHyperbolicCosine(double x, double y) => (Math.Cosh(x) * ExcelFormulaTrigonometry.Cos(y), Math.Sinh(x) * ExcelFormulaTrigonometry.Sin(y));
 
         private static FormulaArgumentValue PublishComplexNumber(double value) =>
             IsFinite(value) ? FormulaArgumentValue.FromNumber(value) : FormulaArgumentValue.Error("#NUM!");
