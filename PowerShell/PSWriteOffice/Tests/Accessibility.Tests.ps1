@@ -49,6 +49,20 @@ Describe 'Test-OfficeDocument -Check Accessibility' {
         { Test-OfficeDocument -Path $workbook -Check Structure -Sarif } | Should -Throw '*add Accessibility to -Check*'
     }
 
+    It 'reports an unreadable file in a batch and still checks the rest' {
+        $broken = Join-Path $TestDrive 'broken.xlsx'
+        Set-Content -LiteralPath $broken -Value 'not a workbook'
+        $workbook = Join-Path $TestDrive 'batch.xlsx'
+        New-MergedWorkbook $workbook
+
+        $reports = @(Test-OfficeDocument -LiteralPath $broken, $workbook -Check Accessibility -ErrorAction SilentlyContinue -ErrorVariable failures)
+
+        $reports.Count | Should -Be 1
+        $failures.Count | Should -Be 1
+        $failures[0].FullyQualifiedErrorId | Should -BeLike 'validation-read-failed,*'
+        $failures[0].TargetObject | Should -Be $broken
+    }
+
     It 'inspects an open document including unsaved edits' {
         $workbook = Join-Path $TestDrive 'open.xlsx'
         New-MergedWorkbook $workbook

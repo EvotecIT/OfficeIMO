@@ -110,7 +110,15 @@ namespace OfficeIMO.Word {
 
         private int ReplaceInHyperlinks(string text, string replacement, WordTextSearchOptions options, StringComparison comparison, bool wholeWords) {
             int count = 0;
-            foreach (WordHyperLink hyperlink in HyperLinks) {
+            // Every story the text search covers, so a header, footer, note or nested-table link follows a renamed bookmark too.
+            var paragraphs = new HashSet<OfficeXmlNode>();
+            var hyperlinks = new List<WordHyperLink>();
+            ForEachSearchScope((scope, _) => {
+                foreach (WordParagraph paragraph in scope) {
+                    if (paragraphs.Add(paragraph.ParagraphNode)) hyperlinks.AddRange(WordHyperLink.EnumerateParagraphLinks(this, paragraph.ParagraphNode));
+                }
+            }, null);
+            foreach (WordHyperLink hyperlink in hyperlinks) {
                 if (options.IncludeHyperlinkAnchors && hyperlink.Anchor is { } anchor) {
                     int found = 0;
                     string updated = OfficeTextSearch.Replace(anchor, text, replacement, comparison, wholeWords, ref found);

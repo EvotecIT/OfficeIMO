@@ -62,7 +62,7 @@ public static partial class OfficeDocument {
         cancellationToken.ThrowIfCancellationRequested();
         if (settings.IncludeHiddenData) {
             using var input = File.OpenRead(source);
-            result.HiddenData = InspectHiddenData(OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.MaximumInputBytes), source);
+            result.HiddenData = InspectHiddenData(OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.MaximumInputBytes), source, settings);
         }
         cancellationToken.ThrowIfCancellationRequested();
         if (settings.PackageSignatures != null) result.PackageSignatures = OfficePackageSignatureService.Inspect(source, settings.PackageSignatures);

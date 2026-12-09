@@ -107,7 +107,13 @@ public sealed class TestOfficeDocumentCommand : PSCmdlet {
     }
 
     private void ValidatePaths(System.Collections.Generic.IEnumerable<string> inputs, bool literal) {
-        foreach (string path in OfficePath.ResolveInputs(this, inputs, literal)) WriteValidation(path);
+        foreach (string path in OfficePath.ResolveInputs(this, inputs, literal)) {
+            // One unreadable file in a batch is reported and the remaining files are still checked.
+            try { WriteValidation(path); }
+            catch (Exception error) when (error is not (ActionPreferenceStopException or PipelineStoppedException or OperationCanceledException or PSArgumentException)) {
+                WriteError(new ErrorRecord(error, "validation-read-failed", ErrorCategory.ReadError, path));
+            }
+        }
     }
 
     private void WriteValidation(object input) {
