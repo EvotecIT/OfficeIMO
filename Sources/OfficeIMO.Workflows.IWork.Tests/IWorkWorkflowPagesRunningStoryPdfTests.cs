@@ -12,7 +12,7 @@ public sealed partial class IWorkWorkflowTests {
         using var files = new Files("pages", "pdf");
         File.Copy(Path.Combine(corpus, fixture + ".pages"), files.Input, overwrite: true);
         OfficeWorkflowRequest request = files.Request("pages-pdf");
-        request.RegisteredConversionSettings = NativePdfSettings();
+        request.RouteOptions = NativePdfSettings();
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.True(result.Succeeded, result.Summary + " " + string.Join(" ",

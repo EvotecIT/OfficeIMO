@@ -6,7 +6,7 @@ using OfficeIMO.PowerPoint.Pdf;
 namespace OfficeIMO.Workflows.IWork;
 
 /// <summary>Per-request read bounds and acceptance choices for an Apple workflow conversion.</summary>
-public sealed class IWorkWorkflowSettings : IOfficeConversionSettings {
+public sealed class IWorkWorkflowOptions : IOfficeConversionRouteOptions {
     /// <summary>Source package and materialization limits. The workflow input limit also applies.</summary>
     public IWorkLoadOptions ReadOptions { get; set; } = new() { PreserveSourceRecords = false };
     /// <summary>Representation, partial reconstruction, preview coverage, and worksheet naming choices.</summary>
@@ -24,8 +24,8 @@ public sealed class IWorkWorkflowSettings : IOfficeConversionSettings {
 
     /// <summary>Validates and copies all mutable options for one request.</summary>
     /// <exception cref="NotSupportedException">Registered PDF options request encryption. Use the PDF protection workflow after conversion.</exception>
-    public IWorkWorkflowSettings Clone() {
-        var snapshot = new IWorkWorkflowSettings {
+    public IWorkWorkflowOptions Clone() {
+        var snapshot = new IWorkWorkflowOptions {
             ReadOptions = (ReadOptions ?? throw new ArgumentException("iWork read options cannot be null.")).Clone(),
             ConversionOptions = (ConversionOptions ?? throw new ArgumentException("iWork conversion options cannot be null.")).Clone(),
             PagesPdfOptions = (PagesPdfOptions ?? throw new ArgumentException("Pages PDF options cannot be null.")).Clone(),
@@ -40,5 +40,5 @@ public sealed class IWorkWorkflowSettings : IOfficeConversionSettings {
     }
 
     /// <inheritdoc />
-    public IOfficeConversionSettings Snapshot() => Clone();
+    public IOfficeConversionRouteOptions Snapshot() => Clone();
 }

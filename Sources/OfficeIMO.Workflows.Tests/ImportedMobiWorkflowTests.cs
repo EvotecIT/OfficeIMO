@@ -76,7 +76,7 @@ public sealed class ImportedMobiWorkflowTests {
             InputPath = source,
             OutputPath = output,
             ConversionOptions = new OfficeConversionOptions {
-                RegisteredSettings = new OfficeWorkflowRouteSettings(),
+                RouteOptions = new OfficeWorkflowRouteOptions(),
                 FailOnLoss = true
             }
         });

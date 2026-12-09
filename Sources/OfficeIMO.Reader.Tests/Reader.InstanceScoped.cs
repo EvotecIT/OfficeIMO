@@ -20,8 +20,8 @@ public sealed class ReaderInstanceScopedTests {
 
             Assert.Equal("first-output", chunks[0].Text);
             Assert.Equal("second-output", chunks[1].Text);
-            Assert.Contains(first.GetCapabilities(), capability => capability.Id == "officeimo.tests.instance.first");
-            Assert.Contains(second.GetCapabilities(), capability => capability.Id == "officeimo.tests.instance.second");
+            Assert.Contains(first.Capabilities, capability => capability.Id == "officeimo.tests.instance.first");
+            Assert.Contains(second.Capabilities, capability => capability.Id == "officeimo.tests.instance.second");
         } finally {
             File.Delete(file);
         }
@@ -45,8 +45,8 @@ public sealed class ReaderInstanceScopedTests {
 
             Assert.Equal("before-build", Assert.Single(first.Enumerate(file)).Text);
             Assert.Equal("after-build", Assert.Single(second.Enumerate(file)).Text);
-            Assert.Contains(first.GetCapabilities(), capability => capability.Id == "officeimo.tests.snapshot.first");
-            Assert.Contains(second.GetCapabilities(), capability => capability.Id == "officeimo.tests.snapshot.second");
+            Assert.Contains(first.Capabilities, capability => capability.Id == "officeimo.tests.snapshot.first");
+            Assert.Contains(second.Capabilities, capability => capability.Id == "officeimo.tests.snapshot.second");
         } finally {
             File.Delete(file);
         }
@@ -87,7 +87,7 @@ public sealed class ReaderInstanceScopedTests {
 
         Assert.Equal("rich-instance-output", Assert.Single(result.Chunks).Text);
         Assert.Equal("https://example.test/instance", Assert.Single(result.Links).Uri);
-        Assert.Contains(reader.GetCapabilities(), capability =>
+        Assert.Contains(reader.Capabilities, capability =>
             capability.Id == "officeimo.tests.instance.rich" && capability.SupportsDocumentStream);
     }
 

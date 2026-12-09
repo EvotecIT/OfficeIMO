@@ -5,7 +5,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         // The settings the document was loaded with. The package opens, and reopens after a save, with them.
-        private OfficeOpenXmlLoadSettings? _loadSettings;
+        private OfficeOpenXmlPackageOptions? _loadSettings;
         private readonly object _deferredOpenGate = new();
         // Set while one thread opens the package, so the package getters on other threads wait for it to finish.
         private volatile bool _deferredPackageOpening;

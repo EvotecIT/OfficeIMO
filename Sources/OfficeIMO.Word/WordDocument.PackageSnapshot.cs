@@ -35,7 +35,7 @@ public partial class WordDocument {
         // The copy keeps the source's XML limits, so a part edited past them fails here.
         WordDocument copy = LoadFromStream(ownedSnapshot, new WordLoadOptions {
             MaxInputBytes = Math.Max(WordLoadOptions.DefaultMaxInputBytes, bytes.LongLength),
-            OpenSettings = _loadState?.OpenSettings
+            PackageOptions = _loadState?.PackageOptions
         }, captureSourcePackageSecurity: false, detectXml: false);
         WordTable.CopyPackageGridNormalizationState(WordPackageView.For(this), WordPackageView.For(copy));
         copy._tableNormalizationRequired = TableNormalizationRequired;

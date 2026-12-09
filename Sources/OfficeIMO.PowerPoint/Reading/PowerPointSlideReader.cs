@@ -75,7 +75,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="options">
         ///     Input limits: <see cref="PowerPointLoadOptions.MaxInputBytes"/>,
         ///     <see cref="DocumentLoadOptions.PackageSecurity"/> and
-        ///     <see cref="OfficeOpenXmlLoadSettings.MaxCharactersInPart"/> apply as they do to a model load.
+        ///     <see cref="OfficeOpenXmlPackageOptions.MaxCharactersInPart"/> apply as they do to a model load.
         ///     Passwords and binary PPT input are not supported.
         /// </param>
         /// <param name="cancellationToken">Cancellation for opening the package.</param>
@@ -141,8 +141,8 @@ namespace OfficeIMO.PowerPoint {
             if (resolved.PackageSecurity != null) OfficePackageSecurityInspector.Validate(stream, resolved.PackageSecurity);
             cancellationToken.ThrowIfCancellationRequested();
 
-            long maximumCharacters = resolved.OpenSettings?.MaxCharactersInPart > 0
-                ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, resolved.OpenSettings.MaxCharactersInPart)
+            long maximumCharacters = resolved.PackageOptions?.MaxCharactersInPart > 0
+                ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, resolved.PackageOptions.MaxCharactersInPart)
                 : PowerPointXmlReader.MaximumPackageXmlCharacters;
             OfficeOpcPackage package = OfficeOpcPackage.Open(stream, leaveOpen: true);
             try {

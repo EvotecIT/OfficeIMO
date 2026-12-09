@@ -161,7 +161,7 @@ public partial class PowerPointLegacyPptTests {
 
         using var input = new MemoryStream(package, writable: false);
         using PowerPointDocument document = PowerPointDocument.Load(input, new PowerPointLoadOptions {
-            OpenSettings = LoadedPartsCompatibility
+            PackageOptions = LoadedPartsCompatibility
         });
         using LegacyPptPackageView snapshot = LegacyPptPackageView.Capture(document);
 
@@ -183,7 +183,7 @@ public partial class PowerPointLegacyPptTests {
 
         using var input = new MemoryStream(package);
         using PowerPointDocument document = PowerPointDocument.Load(input, new PowerPointLoadOptions {
-            OpenSettings = LoadedPartsCompatibility
+            PackageOptions = LoadedPartsCompatibility
         });
 
         Assert.False(document.TryGetCompatibilitySourcePayload(out var payload, out string? error));
@@ -208,11 +208,11 @@ public partial class PowerPointLegacyPptTests {
         }
 
         using var input = new MemoryStream(package);
-        OfficeOpenXmlLoadSettings settings = LoadedPartsCompatibility;
+        OfficeOpenXmlPackageOptions settings = LoadedPartsCompatibility;
         settings.MarkupCompatibilityMode = mode;
         using PowerPointDocument document = PowerPointDocument.Load(input, new PowerPointLoadOptions {
             AccessMode = access,
-            OpenSettings = settings
+            PackageOptions = settings
         });
         document.AnalyzeLegacyPptWrite();
         using var pptx = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
@@ -243,11 +243,11 @@ public partial class PowerPointLegacyPptTests {
             fixture = source.ToBytes();
         }
 
-        OfficeOpenXmlLoadSettings settings = LoadedPartsCompatibility;
+        OfficeOpenXmlPackageOptions settings = LoadedPartsCompatibility;
         settings.MarkupCompatibilityMode = mode;
         settings.MarkupCompatibilityTargetVersion = target;
         using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(fixture),
-            new PowerPointLoadOptions { OpenSettings = settings });
+            new PowerPointLoadOptions { PackageOptions = settings });
         using LegacyPptPackageView snapshot = LegacyPptPackageView.Capture(document);
         var root = snapshot.Part("/ppt/presProps.xml").Root;
         const int p = OfficeXmlNamespaces.PresentationML;
@@ -259,7 +259,7 @@ public partial class PowerPointLegacyPptTests {
         Assert.False(payload.Child(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent").IsNone);
     }
 
-    private static OfficeOpenXmlLoadSettings LoadedPartsCompatibility => new() {
+    private static OfficeOpenXmlPackageOptions LoadedPartsCompatibility => new() {
         MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
         MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2016
     };

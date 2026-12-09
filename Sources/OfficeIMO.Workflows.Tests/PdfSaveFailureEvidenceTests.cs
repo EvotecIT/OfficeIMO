@@ -32,7 +32,7 @@ public sealed class PdfSaveFailureEvidenceTests {
             if (extension == ".docx") options.Word = new() { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
             else if (extension == ".xlsx") options.Excel = new() { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
             else if (extension == ".pptx") options.PowerPoint = new() { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-            else options.RegisteredSettings = new OfficeWorkflowRouteSettings {
+            else options.RouteOptions = new OfficeWorkflowRouteOptions {
                 Draw = new() { PdfOptions = new() { EmbedDefaultFonts = false } }
             };
             var result = await new OfficeWorkflowRunner().RunAsync(new() {

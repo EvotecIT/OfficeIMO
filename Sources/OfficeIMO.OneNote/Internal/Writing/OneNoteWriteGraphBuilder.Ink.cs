@@ -114,7 +114,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         var yValues = new List<long>(stroke.Points.Count);
         var pressureValues = new List<long>(stroke.Points.Count);
         bool hasPressure = stroke.Points.Any(point => point.Pressure.HasValue);
-        (double transformedTipWidth, double transformedTipHeight) = stroke.GetTransformedTipDimensions();
+        (double transformedTipWidth, double transformedTipHeight) = stroke.TransformedTipDimensions;
         double nativeHalfTipWidth = transformedTipWidth * OneNoteInkCodec.NativeUnitsPerHalfInch /
             Math.Abs(containerScaleX) / 2D;
         double nativeHalfTipHeight = transformedTipHeight * OneNoteInkCodec.NativeUnitsPerHalfInch /
@@ -168,7 +168,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         double containerScaleX,
         double containerScaleY) {
         OfficeTransform transform = stroke.Transform ?? OfficeTransform.Identity;
-        (double transformedTipWidth, double transformedTipHeight) = stroke.GetTransformedTipDimensions();
+        (double transformedTipWidth, double transformedTipHeight) = stroke.TransformedTipDimensions;
         double nativeHalfTipWidth = transformedTipWidth * OneNoteInkCodec.NativeUnitsPerHalfInch /
             Math.Abs(containerScaleX) / 2D;
         double nativeHalfTipHeight = transformedTipHeight * OneNoteInkCodec.NativeUnitsPerHalfInch /

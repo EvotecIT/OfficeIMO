@@ -230,7 +230,7 @@ namespace OfficeIMO.Word.Pdf {
 
             var cellFills = style.CellFills == null
                 ? new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>()
-                : new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>(style.CellFills);
+                : style.CellFills.ToDictionary(static pair => pair.Key, static pair => pair.Value);
             int projectedRowCount = System.Math.Min(headerRowCount, layout.Rows.Count);
             for (int rowIndex = 0; rowIndex < projectedRowCount; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];

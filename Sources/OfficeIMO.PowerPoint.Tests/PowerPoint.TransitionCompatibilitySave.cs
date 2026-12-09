@@ -206,7 +206,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
         DocumentAccessMode access = DocumentAccessMode.ReadOnly) =>
         PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
             AccessMode = access,
-            OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = mode, MarkupCompatibilityTargetVersion = target }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MarkupCompatibilityMode = mode, MarkupCompatibilityTargetVersion = target }
         });
 
     private static byte[] LoadFixture() => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),

@@ -53,7 +53,7 @@ public sealed partial class PdfDocument {
                 height,
                 visualWidth,
                 visualHeight,
-                page.GetRotationDegrees(),
+                page.RotationDegrees,
                 geometry.UserUnit is double userUnit && userUnit > 0D &&
                     !double.IsNaN(userUnit) && !double.IsInfinity(userUnit)
                     ? userUnit

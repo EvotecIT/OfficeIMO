@@ -28,7 +28,7 @@ public sealed class ReaderAsyncTests {
             OfficeDocumentReadResult result = await reader.ReadDocumentAsync(file);
             IReadOnlyList<ReaderChunk> chunks = (await reader.ReadDocumentAsync(file)).Chunks;
             ReaderHandlerCapability capability = Assert.Single(
-                reader.GetCapabilities(),
+                reader.Capabilities,
                 item => item.Id == "officeimo.tests.async.path");
 
             Assert.Equal("native-async-path", Assert.Single(result.Chunks).Text);
@@ -67,7 +67,7 @@ public sealed class ReaderAsyncTests {
             OfficeDocumentReadResult result = await reader.ReadDocumentAsync(file);
             IReadOnlyList<ReaderChunk> chunks = (await reader.ReadDocumentAsync(file)).Chunks;
             ReaderHandlerCapability capability = Assert.Single(
-                reader.GetCapabilities(),
+                reader.Capabilities,
                 item => item.Id == "officeimo.tests.sync.path");
 
             Assert.Equal("bounded-sync-path", Assert.Single(result.Chunks).Text);

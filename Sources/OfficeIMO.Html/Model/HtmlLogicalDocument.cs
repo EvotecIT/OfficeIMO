@@ -28,8 +28,6 @@ public sealed class HtmlLogicalDocument {
         return _counts.TryGetValue(kind, out int count) ? count : 0;
     }
 
-    /// <summary>Returns a snapshot of node counts by kind.</summary>
-    public IReadOnlyDictionary<HtmlLogicalNodeKind, int> GetCounts() {
-        return new Dictionary<HtmlLogicalNodeKind, int>(_counts);
-    }
+    /// <summary>Gets the node counts by kind.</summary>
+    public IReadOnlyDictionary<HtmlLogicalNodeKind, int> Counts => _counts;
 }

@@ -494,8 +494,8 @@ public sealed class ReaderOpmlDocBookModularTests {
     [Fact]
     public void AllPresetIncludesBothBoundedAdapters() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
-        Assert.Contains(reader.GetCapabilities(), capability => capability.Id == "officeimo.reader.opml");
-        Assert.Contains(reader.GetCapabilities(), capability => capability.Id == "officeimo.reader.docbook");
+        Assert.Contains(reader.Capabilities, capability => capability.Id == "officeimo.reader.opml");
+        Assert.Contains(reader.Capabilities, capability => capability.Id == "officeimo.reader.docbook");
 
         byte[] opmlBytes = Encoding.UTF8.GetBytes("<opml version=\"2.0\"><head/><body><outline text=\"A\"/></body></opml>");
         OfficeDocumentReadResult opml = reader.ReadDocument(opmlBytes, "a.opml");

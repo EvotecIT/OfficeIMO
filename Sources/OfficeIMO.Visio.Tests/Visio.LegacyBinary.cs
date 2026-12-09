@@ -263,7 +263,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeIMO.Reader.ReaderInputKind.Visio, detected.Kind);
             Assert.Equal(document.Chunks.Select(chunk => chunk.Text), detected.Chunks.Select(chunk => chunk.Text));
             Assert.True(input.CanRead); Assert.Equal(17, input.Position);
-            Assert.Equal(OfficeIMO.Reader.ReaderFormatSupport.ReadConvert, reader.GetCapabilities()[0].FormatQualifications.Single(profile => profile.Extension == ".vsd").Support);
+            Assert.Equal(OfficeIMO.Reader.ReaderFormatSupport.ReadConvert, reader.Capabilities[0].FormatQualifications.Single(profile => profile.Extension == ".vsd").Support);
         }
     }
 }

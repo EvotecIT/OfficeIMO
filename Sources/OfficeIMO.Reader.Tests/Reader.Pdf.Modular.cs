@@ -2138,7 +2138,7 @@ public sealed class ReaderPdfModularTests {
         Assert.NotEmpty(result.Blocks);
 
         ReaderHandlerCapability capability = Assert.Single(
-            reader.GetCapabilities(),
+            reader.Capabilities,
             item => item.Id == OfficeDocumentReaderBuilderPdfExtensions.HandlerId);
         Assert.True(capability.SupportsDocumentPath);
         Assert.True(capability.SupportsDocumentStream);
@@ -2147,7 +2147,7 @@ public sealed class ReaderPdfModularTests {
     [Fact]
     public void DocumentReaderPdf_BuilderManifest_DescribesConfiguredHandler() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
-        ReaderCapabilityManifest manifest = reader.GetCapabilityManifest();
+        ReaderCapabilityManifest manifest = reader.CapabilityManifest;
 
         Assert.Contains(manifest.Handlers, handler =>
                 handler.Id == OfficeDocumentReaderBuilderPdfExtensions.HandlerId &&

@@ -7,6 +7,6 @@ public static partial class IWorkWorkflow {
         return true;
     });
 
-    /// <summary>Registers bounded Pages, Numbers and Keynote conversions with <see cref="OfficeConverter"/>. Per-operation options use <see cref="IWorkWorkflowSettings"/>.</summary>
+    /// <summary>Registers bounded Pages, Numbers and Keynote conversions with <see cref="OfficeConverter"/>. Per-operation options use <see cref="IWorkWorkflowOptions"/>.</summary>
     public static void RegisterConversions() => _ = ConverterRegistration.Value;
 }

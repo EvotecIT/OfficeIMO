@@ -112,7 +112,7 @@ internal static partial class PdfStamper {
             var size = PdfReadPage.GetPageSize(geometry);
             double left = geometry.EffectiveBox?.Left ?? 0D;
             double bottom = geometry.EffectiveBox?.Bottom ?? 0D;
-            int rotation = (int)(Math.Round(page.GetRotationDegrees() / 90D) % 4D) * 90;
+            int rotation = (int)(Math.Round(page.RotationDegrees / 90D) % 4D) * 90;
             return new DisplayFrame(left, bottom, left + size.Width, bottom + size.Height, rotation);
         }
 

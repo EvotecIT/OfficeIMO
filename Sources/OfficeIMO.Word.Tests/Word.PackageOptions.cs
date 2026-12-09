@@ -15,13 +15,13 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            var settings = new OfficeOpenXmlLoadSettings {
+            var settings = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2010
             };
 
-            using (var document = WordDocument.Load(filePath, new WordLoadOptions { OpenSettings = settings })) {
-                OfficeOpenXmlLoadSettings? applied = document._loadState?.OpenSettings;
+            using (var document = WordDocument.Load(filePath, new WordLoadOptions { PackageOptions = settings })) {
+                OfficeOpenXmlPackageOptions? applied = document._loadState?.PackageOptions;
                 Assert.NotNull(applied);
                 Assert.Equal(OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, applied!.MarkupCompatibilityMode);
                 Assert.Equal(OfficeOpenXmlFileFormatVersion.Office2010, applied.MarkupCompatibilityTargetVersion);
@@ -40,13 +40,13 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            var settings = new OfficeOpenXmlLoadSettings {
+            var settings = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2013
             };
 
-            await using (var document = await WordDocument.LoadAsync(filePath, new WordLoadOptions { OpenSettings = settings }, cancellationToken: CancellationToken.None)) {
-                OfficeOpenXmlLoadSettings? applied = document._loadState?.OpenSettings;
+            await using (var document = await WordDocument.LoadAsync(filePath, new WordLoadOptions { PackageOptions = settings }, cancellationToken: CancellationToken.None)) {
+                OfficeOpenXmlPackageOptions? applied = document._loadState?.PackageOptions;
                 Assert.NotNull(applied);
                 Assert.Equal(OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, applied!.MarkupCompatibilityMode);
                 Assert.Equal(OfficeOpenXmlFileFormatVersion.Office2013, applied.MarkupCompatibilityTargetVersion);

@@ -1682,7 +1682,7 @@ public sealed class PdfConversionScenarioManifestTests {
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(CreateCssResourcePolicyHtml(stylesheetUri)).ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();
         string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
-        HtmlPdfResourcePolicySummary policy = options.GetResourcePolicySummary();
+        HtmlPdfResourcePolicySummary policy = options.ResourcePolicySummary;
 
         Assert.True(policy.HasResourceResolver);
         Assert.Equal(8192, policy.MaxResourceBytes);

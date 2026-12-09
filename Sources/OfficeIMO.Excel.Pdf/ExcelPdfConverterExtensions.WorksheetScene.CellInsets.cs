@@ -18,13 +18,12 @@ namespace OfficeIMO.Excel.Pdf {
                     if (merge != null && (merge.Row != row || merge.Column != column)) continue;
                     string? address = merge?.Span.ImageAnchorReference ?? references[row, column];
                     if (GetWorksheetCellInsets(options, sheetName, address) is not { } padding) continue;
-                    style.CellPaddings ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
-                    style.CellPaddings[(row, column)] = new PdfCore.PdfCellPadding {
+                    style.SetCellPadding(row, column, new PdfCore.PdfCellPadding {
                         Left = OfficeLength.Points(padding.Left * scale),
                         Top = OfficeLength.Points(padding.Top * scale),
                         Right = OfficeLength.Points(padding.Right * scale),
                         Bottom = OfficeLength.Points(padding.Bottom * scale)
-                    };
+                    });
                 }
             }
         }

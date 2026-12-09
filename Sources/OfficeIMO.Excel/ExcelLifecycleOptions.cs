@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
         internal ExcelLoadOptions Snapshot() {
             var copy = (ExcelLoadOptions)MemberwiseClone();
             copy.PackageSecurity = PackageSecurity?.Snapshot();
-            copy.OpenSettings = OpenSettings?.Snapshot();
+            copy.PackageOptions = PackageOptions?.Snapshot();
             copy._xlsbImportOptions = _xlsbImportOptions?.Snapshot();
             copy.Headers = new Dictionary<string, string>(Headers, StringComparer.OrdinalIgnoreCase);
             copy.AllowedHosts = new HashSet<string>(AllowedHosts, StringComparer.OrdinalIgnoreCase);
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
         public bool AllowBinaryProjection { get; set; } = true;
 
         /// <summary>Provides optional low-level Open XML package settings.</summary>
-        public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
+        public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
 
         /// <summary>Provides optional resource limits and reporting controls for XLSB sources.</summary>
         private XlsbImportOptions? _xlsbImportOptions;
@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel {
         public bool Overwrite { get; set; } = true;
 
         /// <summary>Provides optional low-level Open XML package settings.</summary>
-        public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
+        public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
     }
 
 }

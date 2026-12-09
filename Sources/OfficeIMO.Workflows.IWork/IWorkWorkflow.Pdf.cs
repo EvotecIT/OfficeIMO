@@ -18,7 +18,7 @@ public static partial class IWorkWorkflow {
             return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(settings?.PagesPdfOptions, token), editable.Report, editable.Source, output, token);
         });
         Add("numbers-pdf", (input, output, limits, settings, token) => {
-            ExcelPdfExportOptions options = settings?.NumbersPdfOptions ?? new IWorkWorkflowSettings().NumbersPdfOptions;
+            ExcelPdfExportOptions options = settings?.NumbersPdfOptions ?? new IWorkWorkflowOptions().NumbersPdfOptions;
             if (options.Sheets != null || options.MaxRowsPerSheet.HasValue
                 || options.UseWorksheetPrintAreas || options.RespectWorkbookSheetVisibility
                 || options.RespectWorksheetHiddenRowsAndColumns)
@@ -32,7 +32,7 @@ public static partial class IWorkWorkflow {
             return SaveNumbersPdf(source, CompleteEditableOptions(settings?.ConversionOptions ?? conversion), options, output, token);
         });
         Add("keynote-pdf", (input, output, limits, settings, token) => {
-            PowerPointPdfExportOptions options = settings?.KeynotePdfOptions ?? new IWorkWorkflowSettings().KeynotePdfOptions;
+            PowerPointPdfExportOptions options = settings?.KeynotePdfOptions ?? new IWorkWorkflowOptions().KeynotePdfOptions;
             bool slidesOnly = options.PageLayout == PowerPointPdfPageLayout.Slides;
             bool notesPages = options.PageLayout == PowerPointPdfPageLayout.NotesPages && options.IncludeSpeakerNotes;
             if (!options.IncludeHiddenSlides || !(slidesOnly || notesPages))
@@ -46,7 +46,7 @@ public static partial class IWorkWorkflow {
                 allowSpeakerNotesOmission: slidesOnly && !options.IncludeSpeakerNotes);
         });
 
-        void Add(string route, OfficeWorkflowConfiguredConverter<IWorkWorkflowSettings> converter) => registrations.Add(
+        void Add(string route, OfficeWorkflowConfiguredConverter<IWorkWorkflowOptions> converter) => registrations.Add(
             OfficeWorkflowConversionRegistration.Create(route, converter,
                 (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits)));
     }

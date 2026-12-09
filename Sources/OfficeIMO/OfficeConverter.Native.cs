@@ -109,7 +109,7 @@ public static partial class OfficeConverter {
         options.Password ??= settings.SourcePassword;
         options.MaxInputBytes = Math.Min(options.MaxInputBytes, settings.MaximumInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
-        options.OpenSettings = LimitXml(options.OpenSettings, settings);
+        options.PackageOptions = LimitXml(options.PackageOptions, settings);
         options.ReportUnsupportedContent = true;
         return options;
     }
@@ -120,7 +120,7 @@ public static partial class OfficeConverter {
         options.Password ??= settings.SourcePassword;
         options.MaxInputBytes = Math.Min(options.MaxInputBytes ?? long.MaxValue, settings.MaximumInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
-        options.OpenSettings = LimitXml(options.OpenSettings, settings);
+        options.PackageOptions = LimitXml(options.PackageOptions, settings);
         options.ReportUnsupportedContent = true;
         return options;
     }
@@ -131,7 +131,7 @@ public static partial class OfficeConverter {
         options.Password ??= settings.SourcePassword;
         options.MaxInputBytes = Math.Min(options.MaxInputBytes ?? long.MaxValue, settings.MaximumInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
-        options.OpenSettings = LimitXml(options.OpenSettings, settings);
+        options.PackageOptions = LimitXml(options.PackageOptions, settings);
         options.ReportUnsupportedContent = true;
         return options;
     }
@@ -143,7 +143,7 @@ public static partial class OfficeConverter {
         return copy;
     }
 
-    private static OfficeOpenXmlLoadSettings LimitXml(OfficeOpenXmlLoadSettings? options, OfficeConversionOptions settings) {
+    private static OfficeOpenXmlPackageOptions LimitXml(OfficeOpenXmlPackageOptions? options, OfficeConversionOptions settings) {
         var copy = options?.Snapshot() ?? new();
         copy.MaxCharactersInPart = Math.Min(copy.MaxCharactersInPart <= 0 ? long.MaxValue : copy.MaxCharactersInPart, settings.MaximumXmlCharactersInPart);
         return copy;

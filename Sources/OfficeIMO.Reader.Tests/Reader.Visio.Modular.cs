@@ -31,7 +31,7 @@ public sealed class ReaderVisioModularTests {
     [Fact]
     public void DocumentReaderVisio_AdvertisesDefaultAndMapsExplicitReaderInputLimits() {
         ReaderHandlerCapability capability = Assert.Single(
-            OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(),
+            OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities,
             item => item.Id == OfficeDocumentReaderBuilderVisioExtensions.HandlerId);
 
         Assert.Equal(VisioLoadLimits.DefaultMaxInputBytes, capability.DefaultMaxInputBytes);
@@ -260,7 +260,7 @@ public sealed class ReaderVisioModularTests {
         Assert.Equal("preview-svg", Assert.Single(result.Assets).Kind);
 
         ReaderHandlerCapability capability = Assert.Single(
-            reader.GetCapabilities(),
+            reader.Capabilities,
             item => item.Id == OfficeDocumentReaderBuilderVisioExtensions.HandlerId);
         Assert.True(capability.SupportsDocumentPath);
         Assert.True(capability.SupportsDocumentStream);

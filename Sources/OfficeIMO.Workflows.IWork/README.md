@@ -25,10 +25,10 @@ OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
 
 The runner captures the source, bounds input and output, reopens the staged destination through its format owner, verifies the source before publication, and applies the requested conflict policy. The `SourceSnapshot` diagnostic identifies captured bytes by SHA-256, length, selected filename, and `snapshotKind`. For a directory package, the checksum describes a deterministic private ZIP transport snapshot of the captured file membership and contents; it is not a checksum of an original ZIP file. `ConversionEvidence.Facts["packageContentSha256"]` separately identifies the normalized entries read by the iWork owner, including expanded nested indexes. It matches `IWorkSourceDocument.ComputePackageContentHash()` for equivalent captured package content. Package-root replacement and changes to membership or content prevent publication. `ConversionEvidence` retains typed fidelity categories and compact producer, projection, and coverage facts after completed conversion, including when output validation or publication later fails or is cancelled. Successful publication does not establish complete source fidelity or visual equivalence. `OutputBytes` and `OutputSha256` describe the captured published artifact; result construction does not reopen the final path.
 
-The default acceptance policy rejects explicitly partial editable reconstruction and previews without known full-document coverage. Pass `IWorkConversionOptions` to `CreateRunner` to choose editable or visual output, permit partial reconstruction, or normalize Numbers worksheet names. These options are copied when routes are registered. Each request can instead supply its own `IWorkWorkflowSettings`; the runner snapshots them before opening the source, so later caller edits cannot change a pending conversion. Destination renames, approximations, omissions, and unassessed source records remain reported.
+The default acceptance policy rejects explicitly partial editable reconstruction and previews without known full-document coverage. Pass `IWorkConversionOptions` to `CreateRunner` to choose editable or visual output, permit partial reconstruction, or normalize Numbers worksheet names. These options are copied when routes are registered. Each request can instead supply its own `IWorkWorkflowOptions`; the runner snapshots them before opening the source, so later caller edits cannot change a pending conversion. Destination renames, approximations, omissions, and unassessed source records remain reported.
 
 ```csharp
-var settings = new IWorkWorkflowSettings();
+var settings = new IWorkWorkflowOptions();
 settings.ConversionOptions.Mode = OfficeIMO.IWork.IWorkConversionMode.VisualOnly;
 // Explicitly accept a preview that may cover only part of the source.
 settings.ConversionOptions.RequireCompleteVisualCoverage = false;
@@ -37,7 +37,7 @@ var request = new OfficeWorkflowRequest {
     OutputPath = "report.docx",
     Operation = OfficeWorkflowOperation.Convert,
     ConversionRouteId = "pages-docx",
-    RegisteredConversionSettings = settings
+    RouteOptions = settings
 };
 OfficeWorkflowResult preview = await runner.RunAsync(request);
 ```
@@ -47,14 +47,14 @@ The `pages-pdf`, `numbers-pdf`, and `keynote-pdf` routes compose the same editab
 The [controlled Pages inline-table reference](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-inline-table-flow-word-v16.113.3.json) qualifies complete `pages-docx` and `pages-pdf` output for its fixed, unmerged grid. All values, borders and bold-cell selections survive; native Word and OfficeIMO PDF retain the source frame within the recorded raster tolerance. Pages DOCX reimport uses taller rows, and the portable PDF profile substitutes fonts. Floating tables, automatic sizing and other placement modes retain their existing acceptance limits.
 
 ```csharp
-var pdfSettings = new IWorkWorkflowSettings();
+var pdfSettings = new IWorkWorkflowOptions();
 pdfSettings.KeynotePdfOptions.PageLayout = OfficeIMO.PowerPoint.Pdf.PowerPointPdfPageLayout.NotesPages;
 OfficeWorkflowResult pdf = await runner.RunAsync(new OfficeWorkflowRequest {
     InputPath = "presentation.key",
     OutputPath = "presentation.pdf",
     Operation = OfficeWorkflowOperation.Convert,
     ConversionRouteId = "keynote-pdf",
-    RegisteredConversionSettings = pdfSettings
+    RouteOptions = pdfSettings
 });
 ```
 
@@ -77,7 +77,7 @@ fonts.Add("Noto JP Common", File.ReadAllBytes("fonts/NotoSansJP-OfficeIMO-Common
     .AddFallbackFamily("Noto JP Common");
 fonts.AddFallbackFamily("Carlito");
 var profile = new OfficeRenderingProfile("portable-iwork", fonts);
-var portablePdfSettings = new IWorkWorkflowSettings();
+var portablePdfSettings = new IWorkWorkflowOptions();
 portablePdfSettings.PagesPdfOptions.RenderingProfile(profile);
 portablePdfSettings.NumbersPdfOptions.RenderingProfile(profile);
 portablePdfSettings.KeynotePdfOptions.RenderingProfile(profile);
@@ -86,7 +86,7 @@ portablePdfSettings.NumbersPdfOptions.ResourcePolicy = PdfResourcePolicy.CreateP
 portablePdfSettings.KeynotePdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
 ```
 
-Pass `portablePdfSettings` as `RegisteredConversionSettings`. Choose licensed faces covering the characters and styles in the source; the profile does not bundle fonts in OfficeIMO. The [native-content PDF reference](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/iwork-composed-pdf-portable.json) pins these font inputs and licenses, text/value checks and every rendered page at its recorded source revision. Pages produces two pages and Keynote three. The recorded four-page Numbers output predates native inset handling. The current worksheet canvas uses effective Numbers cell insets when source row heights and column widths are enabled. Font substitutions, monochrome emoji, text metrics and numeric display remain approximations. Fitting, nonoverlapping, unrotated Numbers grids preserve their relative positions and physical row and column sizes on one page. Outside that profile, Numbers PDF follows the XLSX adapter’s table-per-worksheet layout and can split column ranges across pages. Native table titles and print scaling remain separate from grid placement.
+Pass `portablePdfSettings` as `RouteOptions`. Choose licensed faces covering the characters and styles in the source; the profile does not bundle fonts in OfficeIMO. The [native-content PDF reference](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/iwork-composed-pdf-portable.json) pins these font inputs and licenses, text/value checks and every rendered page at its recorded source revision. Pages produces two pages and Keynote three. The recorded four-page Numbers output predates native inset handling. The current worksheet canvas uses effective Numbers cell insets when source row heights and column widths are enabled. Font substitutions, monochrome emoji, text metrics and numeric display remain approximations. Fitting, nonoverlapping, unrotated Numbers grids preserve their relative positions and physical row and column sizes on one page. Outside that profile, Numbers PDF follows the XLSX adapter’s table-per-worksheet layout and can split column ranges across pages. Native table titles and print scaling remain separate from grid placement.
 
 The [mixed-font decimal-list reference](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-font-lists-v15.4.json) additionally qualifies complete one-page Pages conversion with three run families at a shared size, independent marker fonts, all nine decimal levels and native-edited insertion. Portable output declares standard-family substitutions; caller-supplied Arial, Times New Roman and Courier New faces retain the selected run styles. The fixture records all nine native/composed/receiving PDF pages and the font environment; broader typography and pagination remain separate qualification work.
 

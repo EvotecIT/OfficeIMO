@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests;
 public sealed partial class ReaderRegistryTests {
     [Fact]
     public void DocumentReader_ExposesOnlyOfficeIMOCapabilities() {
-        IReadOnlyList<ReaderHandlerCapability> capabilities = OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities();
+        IReadOnlyList<ReaderHandlerCapability> capabilities = OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities;
 
         Assert.NotEmpty(capabilities);
         Assert.All(capabilities, capability => {
@@ -34,10 +34,10 @@ public sealed partial class ReaderRegistryTests {
     [Fact]
     public void DocumentReader_PowerPointCapabilityIncludesBinaryVariants() {
         ReaderHandlerCapability openXml = Assert.Single(
-            OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(), item =>
+            OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities, item =>
                 item.Id == "officeimo.reader.powerpoint");
         ReaderHandlerCapability binary = Assert.Single(
-            OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(), item =>
+            OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities, item =>
                 item.Id == "officeimo.reader.powerpoint.binary");
 
         Assert.Equal(ReaderInputKind.PowerPoint, openXml.Kind);
@@ -83,9 +83,9 @@ public sealed partial class ReaderRegistryTests {
     [Fact]
     public void DocumentReader_WordAndExcelCapabilitiesMatchFormatCatalogs() {
         ReaderHandlerCapability word = Assert.Single(
-            OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(), item => item.Id == "officeimo.reader.word");
+            OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities, item => item.Id == "officeimo.reader.word");
         ReaderHandlerCapability excel = Assert.Single(
-            OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(), item => item.Id == "officeimo.reader.excel");
+            OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities, item => item.Id == "officeimo.reader.excel");
 
         Assert.Equal(
             WordFormatCatalog.All.Select(format => format.Extension).OrderBy(extension => extension, StringComparer.Ordinal).ToArray(),
@@ -160,8 +160,8 @@ public sealed partial class ReaderRegistryTests {
 
             Assert.Equal("builder-output", Assert.Single(reader.Enumerate(path)).Text);
             Assert.Equal(ReaderInputKind.Unknown, OfficeIMO.Reader.Tests.ReaderTestReaders.All.DetectKind(path));
-            Assert.Contains(reader.GetCapabilities(), capability => capability.Id == handlerId && capability.Origin == ReaderHandlerOrigin.Custom);
-            Assert.DoesNotContain(OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(), capability => capability.Id == handlerId);
+            Assert.Contains(reader.Capabilities, capability => capability.Id == handlerId && capability.Origin == ReaderHandlerOrigin.Custom);
+            Assert.DoesNotContain(OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities, capability => capability.Id == handlerId);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -179,7 +179,7 @@ public sealed partial class ReaderRegistryTests {
             })
             .Build();
 
-        ReaderCapabilityManifest manifest = reader.GetCapabilityManifest();
+        ReaderCapabilityManifest manifest = reader.CapabilityManifest;
 
         Assert.Contains(manifest.Handlers, capability => capability.Id == handlerId && capability.SupportsStream && capability.Origin == ReaderHandlerOrigin.Custom);
         Assert.Contains(handlerId, reader.GetCapabilityManifestJson(), StringComparison.Ordinal);

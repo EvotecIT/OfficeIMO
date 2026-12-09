@@ -26,7 +26,7 @@ namespace OfficeIMO.Reader.Dbf.Tests {
             Assert.Null(chunks[0].SourceHash);
             Assert.NotNull(chunks[0].ChunkHash);
             Assert.Contains(chunks[1].Warnings!, value => value.Contains("null values"));
-            var capability = Assert.Single(reader.GetCapabilities());
+            var capability = Assert.Single(reader.Capabilities);
             Assert.True(capability.SupportsIncrementalPath);
             Assert.True(capability.SupportsIncrementalStream);
             Assert.Equal(ReaderFormatSupport.ReadConvert, Assert.Single(capability.FormatQualifications).Support);

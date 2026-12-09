@@ -71,7 +71,7 @@ internal static partial class OfficeDocumentModelTraversal {
             if (!string.IsNullOrWhiteSpace(sheet) && !sheetOrder.ContainsKey(sheet!)) sheetOrder.Add(sheet!, sheetOrder.Count);
         }
         foreach (OfficeDocumentPage page in pages ?? Array.Empty<OfficeDocumentPage>()) {
-            ReaderLocation? location = page?.GetResolvedLocation();
+            ReaderLocation? location = page?.ResolvedLocation;
             RegisterPath(location?.Path);
             RegisterSheet(location?.Sheet);
         }

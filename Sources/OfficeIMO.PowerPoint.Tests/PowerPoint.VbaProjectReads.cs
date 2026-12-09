@@ -310,7 +310,7 @@ public sealed class PowerPointVbaProjectReadTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false),
             new PowerPointLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly,
-                OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 1_000_000 }
+                PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 1_000_000 }
             });
 
         Assert.NotNull(presentation.InspectVbaProjectMetadata());

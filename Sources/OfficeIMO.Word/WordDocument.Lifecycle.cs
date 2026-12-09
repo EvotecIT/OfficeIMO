@@ -74,7 +74,7 @@ namespace OfficeIMO.Word {
                         // A document that can't be written keeps no copy; its paragraphs then fail as on a disposed document.
                         _disposedPackageBytes = null;
                     }
-                    _disposedOpenSettings = _loadState?.OpenSettings;
+                    _disposedOpenSettings = _loadState?.PackageOptions;
                 }
                 model.Dispose();
                 _ownedModel = null;

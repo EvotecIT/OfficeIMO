@@ -45,18 +45,14 @@ public sealed partial class OfficeDocumentReader {
     public OfficeDocumentProcessorFailureBehavior ProcessorFailureBehavior => _processingOptions.FailureBehavior;
 
     /// <summary>Gets the capabilities configured for this reader.</summary>
-    public IReadOnlyList<ReaderHandlerCapability> GetCapabilities() {
-        return DocumentReaderEngine.GetCapabilities(_handlers);
-    }
+    public IReadOnlyList<ReaderHandlerCapability> Capabilities => DocumentReaderEngine.GetCapabilities(_handlers);
 
     /// <summary>Gets a machine-readable capability manifest for this reader.</summary>
-    public ReaderCapabilityManifest GetCapabilityManifest() {
-        return DocumentReaderEngine.GetCapabilityManifest(_handlers);
-    }
+    public ReaderCapabilityManifest CapabilityManifest => DocumentReaderEngine.GetCapabilityManifest(_handlers);
 
     /// <summary>Gets the capability manifest for this reader as JSON.</summary>
     public string GetCapabilityManifestJson(bool indented = false) {
-        return ReaderCapabilityManifestJson.Serialize(GetCapabilityManifest(), indented);
+        return ReaderCapabilityManifestJson.Serialize(CapabilityManifest, indented);
     }
 
     internal long? GetHandlerDefaultMaxInputBytes(string? sourceName) {

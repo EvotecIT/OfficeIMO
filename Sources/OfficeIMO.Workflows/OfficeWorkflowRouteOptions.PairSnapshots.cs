@@ -1,6 +1,6 @@
 namespace OfficeIMO.Workflows;
 
-public sealed partial class OfficeWorkflowRouteSettings {
+public sealed partial class OfficeWorkflowRouteOptions {
     private static OfficeIMO.AsciiDoc.AsciiDocParseOptions? Snapshot(OfficeIMO.AsciiDoc.AsciiDocParseOptions? value) => value == null ? null : new OfficeIMO.AsciiDoc.AsciiDocParseOptions {
             Profile = value.Profile,
             MaxInputLength = value.MaxInputLength,

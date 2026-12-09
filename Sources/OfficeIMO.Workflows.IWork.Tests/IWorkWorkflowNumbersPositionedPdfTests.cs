@@ -18,7 +18,7 @@ public sealed partial class IWorkWorkflowTests {
             topPoints: 40, fontName: "Carlito");
         File.WriteAllBytes(files.Input, document.ToBytes());
         OfficeWorkflowRequest request = files.Request("numbers-pdf");
-        request.RegisteredConversionSettings = NativePdfSettings();
+        request.RouteOptions = NativePdfSettings();
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 
@@ -41,7 +41,7 @@ public sealed partial class IWorkWorkflowTests {
             leftPoints: 60, topPoints: 120, fontName: "Carlito");
         File.WriteAllBytes(files.Input, document.ToBytes());
         OfficeWorkflowRequest request = files.Request("numbers-pdf");
-        request.RegisteredConversionSettings = NativePdfSettings();
+        request.RouteOptions = NativePdfSettings();
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 
@@ -63,7 +63,7 @@ public sealed partial class IWorkWorkflowTests {
         OfficeWorkflowRequest request = files.Request("numbers-pdf");
         var settings = NativePdfSettings();
         settings.NumbersPdfOptions.PageSize = new PdfPageSize(OfficeLength.Points(612), OfficeLength.Points(fits ? 792 : 300));
-        request.RegisteredConversionSettings = settings;
+        request.RouteOptions = settings;
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 

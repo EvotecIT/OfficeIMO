@@ -85,7 +85,7 @@ internal static class HtmlRenderer {
                 prismCssDelivery,
                 options.CssScopeSelector,
                 options.ExternalTextResolver);
-            foreach (var a in assets) parts.Assets.Add(a);
+            parts.Assets = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(parts.Assets, assets));
             if (options.EmitMode == MarkdownAssetEmitMode.Emit) {
                 foreach (var a in parts.Assets) {
                     if (a.Kind == MarkdownHtmlAssetKind.Css) {

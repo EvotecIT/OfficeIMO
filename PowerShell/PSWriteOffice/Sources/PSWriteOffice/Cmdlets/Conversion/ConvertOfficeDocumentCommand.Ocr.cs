@@ -108,9 +108,9 @@ public sealed partial class ConvertOfficeDocumentCommand {
     }
 
     private static PdfEpubOptions GetPdfEpubOptions(OfficeConversionOptions options) {
-        options.RegisteredSettings ??= new OfficeWorkflowRouteSettings();
-        if (options.RegisteredSettings is not OfficeWorkflowRouteSettings settings)
-            throw new PSArgumentException("PDF to EPUB requires OfficeWorkflowRouteSettings.");
+        options.RouteOptions ??= new OfficeWorkflowRouteOptions();
+        if (options.RouteOptions is not OfficeWorkflowRouteOptions settings)
+            throw new PSArgumentException("PDF to EPUB requires OfficeWorkflowRouteOptions.");
         return settings.PdfEpub ??= new PdfEpubOptions();
     }
 

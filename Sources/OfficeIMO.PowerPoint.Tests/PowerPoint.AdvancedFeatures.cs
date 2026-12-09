@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             source.AddSlide().Transition = PowerPointSlideTransition.Morph;
             using PowerPointDocument processed = PowerPointDocument.Load(new MemoryStream(source.ToBytes()), new PowerPointLoadOptions {
-                OpenSettings = new OfficeOpenXmlLoadSettings {
+                PackageOptions = new OfficeOpenXmlPackageOptions {
                     MarkupCompatibilityMode = mode,
                     MarkupCompatibilityTargetVersion = version
                 }

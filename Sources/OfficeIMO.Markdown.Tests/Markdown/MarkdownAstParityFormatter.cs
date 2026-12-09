@@ -26,7 +26,7 @@ internal static class MarkdownAstParityFormatter {
 
         switch (block) {
             case QuoteBlock quote:
-                AppendBlocks(sb, quote.ChildBlocks, indent + 1);
+                AppendBlocks(sb, quote.ChildBlocks.ToList(), indent + 1);
                 break;
             case CalloutBlock callout:
                 AppendBlocks(sb, callout.ChildBlocks, indent + 1);
@@ -38,7 +38,7 @@ internal static class MarkdownAstParityFormatter {
                         .AppendLine(EscapeSingleLine(details.Summary.Inlines.RenderMarkdown()));
                 }
 
-                AppendBlocks(sb, details.ChildBlocks, indent + 1);
+                AppendBlocks(sb, details.ChildBlocks.ToList(), indent + 1);
                 break;
             case UnorderedListBlock unordered:
                 AppendListItems(sb, unordered.Items.AsReadOnlyList(), indent + 1);

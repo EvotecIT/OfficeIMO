@@ -28,7 +28,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
             font.AddFirst(new XElement(Unknown + "format", new XElement(Spreadsheet + "b"), new XElement(Spreadsheet + "i")));
         });
         using ExcelDocument document = ExcelDocument.Load(input, new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
         });
 
         using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = format }));
@@ -60,7 +60,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
             }
         }, AddExpressionRuleForFirstDifferentialFormat);
         using ExcelDocument document = ExcelDocument.Load(input, new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
         });
 
         var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
@@ -91,7 +91,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
             styles.Element(Spreadsheet + "cellStyles")!.AddAfterSelf(formats);
         }, AddExpressionRuleForFirstDifferentialFormat);
         using ExcelDocument document = ExcelDocument.Load(input, new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
         });
 
         using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
@@ -115,7 +115,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
             styles.SetAttributeValue(Compatibility + "MustUnderstand", "vendor");
         });
         using ExcelDocument document = ExcelDocument.Load(input, new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
         });
 
         var error = Assert.Throws<InvalidDataException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
@@ -199,7 +199,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
     private static ExcelCellStyleInfo ReopenStyle(byte[] saved, OfficeOpenXmlFileFormatVersion version) {
         using var output = new MemoryStream(saved, writable: false);
         using ExcelDocument reopened = ExcelDocument.Load(output, new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = version
             }
@@ -218,7 +218,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
                 new XElement(Spreadsheet + "b"), new XElement(Spreadsheet + "i")));
         });
         var options = new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts
             }
         };
@@ -257,7 +257,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
             }
         });
         var options = new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts
             }
         };
@@ -659,7 +659,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
 
     private static ExcelDocument OpenUnprocessed(Stream stream, long maxCharacters = 0) =>
         ExcelDocument.Load(stream, new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.NoProcess,
                 MaxCharactersInPart = maxCharacters
             }

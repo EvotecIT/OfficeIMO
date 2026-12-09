@@ -114,16 +114,16 @@ public sealed class PdfCellBorder {
     public bool DiagonalDown { get; set; }
 
     /// <summary>Zero-based row segments to omit from the right side of a vertically merged cell.</summary>
-    public System.Collections.Generic.HashSet<int>? HiddenRightRowSegments { get; set; }
+    public System.Collections.Generic.ISet<int>? HiddenRightRowSegments { get; set; }
 
     /// <summary>Zero-based row segments to omit from the left side of a vertically merged cell.</summary>
-    public System.Collections.Generic.HashSet<int>? HiddenLeftRowSegments { get; set; }
+    public System.Collections.Generic.ISet<int>? HiddenLeftRowSegments { get; set; }
 
     /// <summary>Zero-based column segments to omit from the top side of a horizontally merged cell.</summary>
-    public System.Collections.Generic.HashSet<int>? HiddenTopColumnSegments { get; set; }
+    public System.Collections.Generic.ISet<int>? HiddenTopColumnSegments { get; set; }
 
     /// <summary>Zero-based column segments to omit from the bottom side of a horizontally merged cell.</summary>
-    public System.Collections.Generic.HashSet<int>? HiddenBottomColumnSegments { get; set; }
+    public System.Collections.Generic.ISet<int>? HiddenBottomColumnSegments { get; set; }
 
     /// <summary>Source precedence for collapsed borders resolved on each physical page.</summary>
     internal PdfCellBorderPriority TopPriority { get; set; }

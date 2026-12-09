@@ -40,7 +40,7 @@ public class PdfLinearizationInheritedAttributesTests {
             PdfReadPage optimized = after.Pages[index];
             AssertBoxEqual(original.GetGeometry().MediaBox, optimized.GetGeometry().MediaBox);
             AssertBoxEqual(original.GetGeometry().CropBox, optimized.GetGeometry().CropBox);
-            Assert.Equal(original.GetRotationDegrees(), optimized.GetRotationDegrees());
+            Assert.Equal(original.RotationDegrees, optimized.RotationDegrees);
             Assert.Equal(original.GetPageSize(), optimized.GetPageSize());
             PdfTextSpan originalSpan = Assert.Single(original.GetTextSpans());
             PdfTextSpan optimizedSpan = Assert.Single(optimized.GetTextSpans());

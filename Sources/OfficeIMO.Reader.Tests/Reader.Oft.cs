@@ -22,7 +22,7 @@ public sealed class ReaderOftTests {
 
     [Fact]
     public void BuiltInEmailCapabilityAdvertisesOft() {
-        ReaderHandlerCapability capability = Assert.Single(OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(), item =>
+        ReaderHandlerCapability capability = Assert.Single(OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities, item =>
             item.Id == "officeimo.reader.email");
 
         Assert.Contains(".oft", capability.Extensions);

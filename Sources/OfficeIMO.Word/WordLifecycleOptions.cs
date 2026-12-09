@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
         internal WordLoadOptions Snapshot() {
             var copy = (WordLoadOptions)MemberwiseClone();
             copy.PackageSecurity = PackageSecurity?.Snapshot();
-            copy.OpenSettings = OpenSettings?.Snapshot();
+            copy.PackageOptions = PackageOptions?.Snapshot();
             return copy;
         }
 
@@ -51,6 +51,6 @@ namespace OfficeIMO.Word {
         public bool OverrideStyles { get; set; }
 
         /// <summary>Provides optional low-level Open XML package settings.</summary>
-        public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
+        public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
     }
 }

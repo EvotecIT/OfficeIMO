@@ -472,21 +472,21 @@ namespace OfficeIMO.Tests {
                 styles.Save();
             }
 
-            var compatibility = new global::OfficeIMO.OfficeOpenXmlLoadSettings {
+            var compatibility = new global::OfficeIMO.OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = global::OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = global::OfficeIMO.OfficeOpenXmlFileFormatVersion.Office2010
             };
             using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions {
-                AccessMode = global::OfficeIMO.DocumentAccessMode.ReadOnly, OpenSettings = compatibility
+                AccessMode = global::OfficeIMO.DocumentAccessMode.ReadOnly, PackageOptions = compatibility
             }))
-            using (var target = ExcelDocument.Load(targetPath, new ExcelLoadOptions { OpenSettings = compatibility })) {
+            using (var target = ExcelDocument.Load(targetPath, new ExcelLoadOptions { PackageOptions = compatibility })) {
                 Assert.Equal("FF17B86A", source["Data"].Cell(1, 1).GetStyle().FontColorArgb);
                 var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
                 target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, options);
                 target.Save();
             }
 
-            using var reopened = ExcelDocument.Load(targetPath, new ExcelLoadOptions { OpenSettings = compatibility });
+            using var reopened = ExcelDocument.Load(targetPath, new ExcelLoadOptions { PackageOptions = compatibility });
             Assert.Equal("FF17B86A", reopened["Imported"].Cell(1, 1).GetStyle().FontColorArgb);
         }
 

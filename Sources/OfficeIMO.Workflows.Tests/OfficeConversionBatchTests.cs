@@ -28,7 +28,7 @@ public sealed class OfficeConversionBatchTests {
                 PowerPoint = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
                 Html = new OfficeIMO.Html.Pdf.HtmlPdfExportOptions(),
                 Markdown = new OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions { Title = "Batch Markdown" },
-                RegisteredSettings = new OfficeWorkflowRouteSettings { Rtf = new OfficeIMO.Rtf.Pdf.RtfPdfExportOptions() }
+                RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new OfficeIMO.Rtf.Pdf.RtfPdfExportOptions() }
             }.Clone()
         });
         var first = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), builder, progress: items);
@@ -228,7 +228,7 @@ public sealed class OfficeConversionBatchTests {
                 Html = new() { PdfOptions = Encryption() },
                 Markdown = new() { PdfOptions = Encryption() },
                 CompressPdfOutput = compress,
-                RegisteredSettings = new OfficeWorkflowRouteSettings { Rtf = new() { PdfOptions = Encryption() } }
+                RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new() { PdfOptions = Encryption() } }
             }
         };
         var items = new Items();

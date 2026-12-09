@@ -1,3 +1,4 @@
+using System.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -62,13 +63,13 @@ public partial class PdfDocumentVisualQualityTests {
         };
         if (mode == "uniform") {
             for (int row = 0; row < rowCount; row++)
-                for (int column = 0; column < 2; column++) style.CellBorders![(row, column)] = new PdfCellBorder {
+                for (int column = 0; column < 2; column++) style.SetCellBorder(row, column, new PdfCellBorder {
                     Color = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0), Width = global::OfficeIMO.OfficeLength.Points(2), LineStyle = PdfCellBorderLineStyle.TwoLine
-                };
+                });
         } else if (mode == "top-only") {
-            style.CellBorders![(1, 0)] = MixedPairedBorder(top: true);
+            style.SetCellBorder(1, 0, MixedPairedBorder(top: true));
         } else {
-            style.CellBorders![(0, 0)] = MixedPairedBorder(bottom: true);
+            style.SetCellBorder(0, 0, MixedPairedBorder(bottom: true));
         }
         PdfTableCell[][] rows = Enumerable.Range(0, rowCount).Select(row => mode == "merged-bottom" && row == 0
             ? new[] { new PdfTableCell("gyp00A", columnSpan: 2) }

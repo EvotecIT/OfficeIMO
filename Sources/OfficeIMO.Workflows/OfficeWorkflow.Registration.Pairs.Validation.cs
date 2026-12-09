@@ -11,7 +11,7 @@ public static partial class OfficeWorkflow {
         public async Task<bool> TryValidateArtifactAsync(Stream output, OfficeConversionOptions options, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             output.Position = 0;
-            OfficeWorkflowRouteSettings settings = CaptureSettings(options);
+            OfficeWorkflowRouteOptions settings = CaptureSettings(options);
             string extension = Path.GetExtension(options.TargetName!).ToLowerInvariant();
             switch (extension) {
                 case ".adoc":

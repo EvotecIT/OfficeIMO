@@ -14,7 +14,7 @@ public sealed partial class WordOwnedLoadPaths {
             .Replace("Note text</w:t></w:r>", "Note text</w:t></w:r>" + AlternateRun));
         Assert.Contains("mc:AlternateContent", PackageEntries.ReadText(source, "word/footnotes.xml"));
         var options = new WordLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2013
             }
@@ -35,7 +35,7 @@ public sealed partial class WordOwnedLoadPaths {
     [Fact]
     public void MarkupCompatibilityProcessingRejectsKeptMarkupThatMustBeUnderstood() {
         var options = new WordLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2010
             }
@@ -64,7 +64,7 @@ public sealed partial class WordOwnedLoadPaths {
 
     [Fact]
     public void NotePartsOverTheCharacterLimitAreRejectedWhenRead() {
-        var limited = new WordLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 100_000 } };
+        var limited = new WordLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 100_000 } };
         string padding = "<!--" + new string('p', 120_000) + "-->";
         byte[] source = CreateWithFootNote();
         using (WordDocument withinLimit = LoadOwned(source, limited)) {

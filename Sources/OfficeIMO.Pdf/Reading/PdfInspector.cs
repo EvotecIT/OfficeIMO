@@ -744,7 +744,7 @@ internal static class PdfInspector {
             PdfReadPage page = document.Pages[pageNumber - 1];
             PdfPageGeometry geometry = page.GetGeometry();
             var (width, height) = PdfReadPage.GetPageSize(geometry);
-            int rotation = page.GetRotationDegrees();
+            int rotation = page.RotationDegrees;
             var pageLinks = page.GetLinkAnnotationsUnchecked(cancellationToken);
             var links = new List<PdfLinkAnnotation>(pageLinks.Count);
             for (int j = 0; j < pageLinks.Count; j++) {

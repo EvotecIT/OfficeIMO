@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel {
         private static ExcelDocument CreateDeferredDocument(
             ExcelDeferredWorkbook deferred,
             byte[]? packageBytes,
-            OfficeOpenXmlLoadSettings? loadSettings,
+            OfficeOpenXmlPackageOptions? loadSettings,
             bool readOnly,
             string? filePath,
             Stream? sourceStream,
@@ -168,7 +168,7 @@ namespace OfficeIMO.Excel {
                 return captureSourcePackageSecurity ? WithSourcePackageInspection(document, bytes, options) : document;
             }
 
-            OfficeOpenXmlLoadSettings? loadSettings = options.OpenSettings;
+            OfficeOpenXmlPackageOptions? loadSettings = options.PackageOptions;
             long maxCharactersInPart = ReadMaxCharactersInPart(loadSettings);
             bool shouldCopyBack = saveOnDispose && associatedStream != null;
             bool shouldCopyBackToFilePath = !shouldCopyBack && !string.IsNullOrEmpty(filePath) && saveOnDispose;
