@@ -20,11 +20,26 @@ internal sealed partial class PdfFontResource {
     public ToUnicodeCMap? CMap { get; }
     internal Lazy<PdfPredefinedCMap>? PredefinedCMap { get; }
     /// <summary>CID text from the descendant's Adobe collection or the embedded program, for codes ToUnicode does not map.</summary>
-    internal PdfCidTextFallback? CidTextFallback { get; private set; }
+    /// <remarks>Whether a fallback exists can depend on the embedded program, which is then decoded on first read.</remarks>
+    internal PdfCidTextFallback? CidTextFallback => _deferredCidTextFallback is { } deferred ? deferred.Value : _cidTextFallback;
+    /// <summary>The fallback known so far, without decoding the embedded program to find out whether there is one.</summary>
+    internal PdfCidTextFallback? KnownCidTextFallback =>
+        _deferredCidTextFallback is { } deferred ? deferred.IsValueCreated ? deferred.Value : null : _cidTextFallback;
+    /// <summary>True while finding out whether there is a fallback would still decode the embedded program.</summary>
+    internal bool HasPendingCidTextFallback => _deferredCidTextFallback is { IsValueCreated: false };
+    private PdfCidTextFallback? _cidTextFallback;
+    private Lazy<PdfCidTextFallback?>? _deferredCidTextFallback;
     /// <summary>True when ToUnicode names Identity-H or Identity-V: each code is its own UTF-16 value.</summary>
     internal bool HasIdentityToUnicode { get; private set; }
     internal void SetCompositeTextSources(PdfCidTextFallback? fallback, bool identityToUnicode) {
-        CidTextFallback = fallback;
+        _cidTextFallback = fallback;
+        _deferredCidTextFallback = null;
+        HasIdentityToUnicode = identityToUnicode;
+    }
+
+    internal void SetCompositeTextSources(Func<PdfCidTextFallback?> fallback, bool identityToUnicode) {
+        _cidTextFallback = null;
+        _deferredCidTextFallback = new Lazy<PdfCidTextFallback?>(fallback, LazyThreadSafetyMode.ExecutionAndPublication);
         HasIdentityToUnicode = identityToUnicode;
     }
 
@@ -36,20 +51,39 @@ internal sealed partial class PdfFontResource {
         PredefinedCMap?.Value.HasCompleteCodes(bytes, offset, count) ?? (count & 1) == 0;
     public IReadOnlyDictionary<int, string>? Differences { get; }
     private readonly byte[]? _embeddedTrueTypeFont;
+    // An embedded program that is decoded when first read. Only one of the two fields is set.
+    private readonly PdfEmbeddedTrueTypeProgramSource? _embeddedTrueTypeFontSource;
     public byte[]? EmbeddedTrueTypeFont => ResolvedOnRead is PdfFontResource resolved ? resolved.EmbeddedTrueTypeFont : RawEmbeddedTrueTypeFont;
+    private byte[]? OwnEmbeddedTrueTypeFont => _embeddedTrueTypeFont ?? _embeddedTrueTypeFontSource?.LoadingProgram;
     /// <summary>The embedded program known so far, without building a drawing program that resolves on read.</summary>
-    internal byte[]? RawEmbeddedTrueTypeFont => _embeddedTrueTypeFont ?? RetainedDrawingResource?._embeddedTrueTypeFont;
+    internal byte[]? RawEmbeddedTrueTypeFont => OwnEmbeddedTrueTypeFont ?? RetainedDrawingResource?.OwnEmbeddedTrueTypeFont;
+    /// <summary>The encoded copy of an embedded program that is not decoded yet, for retention accounting.</summary>
+    internal long PendingEmbeddedProgramBytes => _embeddedTrueTypeFontSource?.PendingEncodedBytes ?? 0;
+    /// <summary>
+    /// The program decoded so far, including a CIDFontType2 program that does not load on its own and is kept for
+    /// composite text, for retention accounting; this never decodes it.
+    /// </summary>
+    internal byte[]? DecodedEmbeddedProgram => _embeddedTrueTypeFont ?? _embeddedTrueTypeFontSource?.DecodedAnyProgram;
+    /// <summary>Reports when a program deferred until first read is decoded, whichever reader decodes it.</summary>
+    internal void ObserveEmbeddedProgramDecoded(Action decoded) => _embeddedTrueTypeFontSource?.ObserveDecoded(decoded);
+    /// <summary>The embedded program already decoded, for retention accounting; this never decodes it.</summary>
+    internal byte[]? DecodedEmbeddedTrueTypeFont =>
+        _embeddedTrueTypeFont ?? _embeddedTrueTypeFontSource?.DecodedLoadingProgram ??
+        RetainedDrawingResource?._embeddedTrueTypeFont ?? RetainedDrawingResource?._embeddedTrueTypeFontSource?.DecodedLoadingProgram;
     // The family identity hashes the embedded program. A font that receives a drawing program is replaced by a
     // copy with its own identity, so each resource hashes its program only when the family is first read.
     private static readonly string DrawingFontFamilyNotCreated = new string('?', 1);
     private string? _drawingFontFamily;
     private readonly byte[]? _drawingFontFamilyProgramData;
+    private readonly PdfEmbeddedTrueTypeProgramSource? _drawingFontFamilyProgramSource;
     private readonly PdfDrawingFontProgram? _drawingFontFamilyProgram;
     private string? OwnDrawingFontFamily {
         get {
             string? family = Volatile.Read(ref _drawingFontFamily);
             if (!ReferenceEquals(family, DrawingFontFamilyNotCreated)) return family;
-            family = CreateDrawingFontFamily(BaseFont, _drawingFontFamilyProgramData, _drawingFontFamilyProgram);
+            // A program that turns out not to load has no family, as when it was never embedded.
+            family = CreateDrawingFontFamily(BaseFont,
+                _drawingFontFamilyProgramData ?? _drawingFontFamilyProgramSource?.LoadingProgram, _drawingFontFamilyProgram);
             Volatile.Write(ref _drawingFontFamily, family);
             return family;
         }
@@ -87,7 +121,8 @@ internal sealed partial class PdfFontResource {
         int? fontWeight = null,
         int? fontDescriptorFlags = null,
         Lazy<PdfPredefinedCMap>? predefinedCMap = null,
-        bool hasDeclaredEncoding = false) {
+        bool hasDeclaredEncoding = false,
+        PdfEmbeddedTrueTypeProgramSource? embeddedTrueTypeFontSource = null) {
         ResourceName = resourceName;
         BaseFont = baseFont;
         Encoding = encoding;
@@ -101,8 +136,10 @@ internal sealed partial class PdfFontResource {
         PredefinedCMap = predefinedCMap;
         Differences = differences;
         _embeddedTrueTypeFont = embeddedTrueTypeFont;
-        _drawingFontFamily = embeddedTrueTypeFont == null ? null : DrawingFontFamilyNotCreated;
+        _embeddedTrueTypeFontSource = embeddedTrueTypeFont == null ? embeddedTrueTypeFontSource : null;
+        _drawingFontFamily = embeddedTrueTypeFont == null && _embeddedTrueTypeFontSource == null ? null : DrawingFontFamilyNotCreated;
         _drawingFontFamilyProgramData = embeddedTrueTypeFont;
+        _drawingFontFamilyProgramSource = _embeddedTrueTypeFontSource;
         FontWeight = fontWeight;
         FontDescriptorFlags = fontDescriptorFlags;
         IsSymbolicSubstitute = DetectSymbolicSubstitute(baseFont, fontDescriptorFlags);
@@ -126,16 +163,26 @@ internal sealed partial class PdfFontResource {
         IsVerticalWriting = source.IsVerticalWriting;
         CMap = source.CMap;
         PredefinedCMap = source.PredefinedCMap;
-        CidTextFallback = source.CidTextFallback;
+        _cidTextFallback = source._cidTextFallback;
+        _deferredCidTextFallback = source._deferredCidTextFallback;
         HasIdentityToUnicode = source.HasIdentityToUnicode;
         Differences = source.Differences;
-        _embeddedTrueTypeFont = embeddedTrueTypeFont ?? source.RawEmbeddedTrueTypeFont;
+        if (embeddedTrueTypeFont != null) {
+            _embeddedTrueTypeFont = embeddedTrueTypeFont;
+        } else if (source._embeddedTrueTypeFont != null || source._embeddedTrueTypeFontSource == null) {
+            _embeddedTrueTypeFont = source.RawEmbeddedTrueTypeFont;
+        } else {
+            // The copy shares the undecoded program and, through the shared deferred drawing, its retained resource,
+            // so it reads what the source reads without decoding anything now.
+            _embeddedTrueTypeFontSource = source._embeddedTrueTypeFontSource;
+        }
         if (embeddedTrueTypeFont == null) {
             string? sourceFamily = Volatile.Read(ref source._drawingFontFamily);
             if (ReferenceEquals(sourceFamily, DrawingFontFamilyNotCreated)) {
                 // The same inputs produce the same family, so the copy hashes them only if it is read.
                 _drawingFontFamily = DrawingFontFamilyNotCreated;
                 _drawingFontFamilyProgramData = source._drawingFontFamilyProgramData;
+                _drawingFontFamilyProgramSource = source._drawingFontFamilyProgramSource;
                 _drawingFontFamilyProgram = source._drawingFontFamilyProgram;
             } else {
                 _drawingFontFamily = sourceFamily ?? source.RetainedDrawingResource?.OwnDrawingFontFamily;

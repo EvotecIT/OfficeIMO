@@ -50,61 +50,6 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>
-    /// Read-only review metadata discovered in a Word document.
-    /// </summary>
-    public sealed class WordReviewInfo {
-        internal WordReviewInfo(
-            IReadOnlyList<WordCommentInfo> comments,
-            IReadOnlyList<WordRevisionInfo> revisions,
-            IReadOnlyList<string> unsupportedMetadata) {
-            Comments = comments.ToArray();
-            Revisions = revisions.ToArray();
-            UnsupportedMetadata = unsupportedMetadata.ToArray();
-        }
-
-        /// <summary>Gets classic comments and parsed comment thread metadata.</summary>
-        public IReadOnlyList<WordCommentInfo> Comments { get; }
-
-        /// <summary>Gets tracked revisions discovered in document content parts.</summary>
-        public IReadOnlyList<WordRevisionInfo> Revisions { get; }
-
-        /// <summary>Gets modern review package metadata that is detected but not yet fully parsed.</summary>
-        public IReadOnlyList<string> UnsupportedMetadata { get; }
-
-        /// <summary>Gets whether any review metadata was discovered.</summary>
-        public bool HasReviewMetadata => Comments.Count > 0 || Revisions.Count > 0 || UnsupportedMetadata.Count > 0;
-
-        /// <summary>Gets the number of parsed top-level and reply comments.</summary>
-        public int CommentCount => Comments.Count;
-
-        /// <summary>Gets the number of parsed tracked revisions.</summary>
-        public int RevisionCount => Revisions.Count;
-
-        /// <summary>Gets the number of comments marked as resolved where the metadata is available.</summary>
-        public int ResolvedCommentCount => Comments.Count(comment => comment.IsResolved == true);
-
-        /// <summary>Gets the number of comments that are known unresolved where the metadata is available.</summary>
-        public int UnresolvedCommentCount => Comments.Count(comment => comment.IsResolved == false);
-
-        /// <summary>Gets the number of comments that are replies to another comment.</summary>
-        public int ReplyCount => Comments.Count(comment => comment.IsReply);
-
-        /// <summary>
-        /// Returns revisions authored by the specified person using case-insensitive matching.
-        /// </summary>
-        /// <param name="author">Author name to match.</param>
-        public IReadOnlyList<WordRevisionInfo> GetRevisionsByAuthor(string author) {
-            if (string.IsNullOrWhiteSpace(author)) {
-                return Array.Empty<WordRevisionInfo>();
-            }
-
-            return Revisions
-                .Where(revision => string.Equals(revision.Author, author, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-        }
-    }
-
-    /// <summary>
     /// Read-only metadata for a Word comment.
     /// </summary>
     public sealed class WordCommentInfo {

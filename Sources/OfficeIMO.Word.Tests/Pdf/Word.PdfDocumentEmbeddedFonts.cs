@@ -41,4 +41,18 @@ public partial class Word {
 
         Assert.Contains("Hello", PdfDocument.Load(new MemoryStream(pdf.ToBytes())).Reader.Text(), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void ReadableFaceCacheValidatesASharedFaceOnceAndKeepsEachFamily() {
+        if (!PdfEmbeddedFontFamily.TryFromSystem("Arial", out PdfEmbeddedFontFamily? arial)) return;
+        byte[] face = arial!.Regular;
+        var faces = new PdfEmbeddedFontFamily.ReadableFaceCache();
+
+        // Font table entries for several families can point at one part, which the extractor yields as one array.
+        Assert.True(PdfEmbeddedFontFamily.TryFromReadableFaces("Shared Face One", face, null, null, null, out PdfEmbeddedFontFamily? first, faces));
+        Assert.True(PdfEmbeddedFontFamily.TryFromReadableFaces("Shared Face Two", face, null, null, null, out PdfEmbeddedFontFamily? second, faces));
+
+        Assert.Same(first!.RegularSnapshot, second!.RegularSnapshot);
+        Assert.NotSame(face, first.RegularSnapshot);
+    }
 }

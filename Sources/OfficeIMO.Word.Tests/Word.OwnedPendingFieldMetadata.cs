@@ -16,17 +16,17 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.DocumentVariables["Owner"] = "Pending owner";
 
         var options = new WordFieldUpdateOptions();
-        AssertFields(document.UpdateFieldsAndGetReport(options), "Pending client", "Pending owner");
+        AssertFields(document.UpdateFields(options), "Pending client", "Pending owner");
 
         document.AddSection();
         document.CustomProperties["Client"] = new WordCustomProperty("Final client");
         document.DocumentVariables["Owner"] = "Final owner";
-        AssertFields(document.UpdateFieldsAndGetReport(options), "Final client", "Final owner");
+        AssertFields(document.UpdateFields(options), "Final client", "Final owner");
 
         byte[] bytes = document.ToBytes();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal("Quarterly report", reopened.Properties.Title);
-        AssertFields(reopened.UpdateFieldsAndGetReport(options), "Final client", "Final owner");
+        AssertFields(reopened.UpdateFields(options), "Final client", "Final owner");
 
         static void AssertFields(WordFieldUpdateReport report, string client, string owner) {
             var clientField = Assert.Single(report.Results, result => result.FieldType == WordFieldType.DocProperty);

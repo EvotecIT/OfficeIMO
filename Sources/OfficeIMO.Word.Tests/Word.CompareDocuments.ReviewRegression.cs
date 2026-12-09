@@ -1186,7 +1186,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+                WordFieldUpdateReport report = document.UpdateFields();
 
                 WordFieldUpdateResult update = Assert.Single(report.Results);
                 Assert.Equal(WordFieldUpdateStatus.Updated, update.Status);
@@ -1348,7 +1348,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+                WordFieldUpdateReport report = document.UpdateFields();
 
                 WordFieldUpdateResult update = Assert.Single(report.Results);
                 Assert.Equal(WordFieldUpdateStatus.Updated, update.Status);
@@ -1896,7 +1896,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+                WordFieldUpdateReport report = document.UpdateFields();
 
                 WordFieldUpdateResult result = Assert.Single(report.Results);
                 Assert.Equal(WordFieldType.Title, result.FieldType);

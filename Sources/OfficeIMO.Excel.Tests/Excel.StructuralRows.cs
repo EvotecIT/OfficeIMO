@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("F1:G4", worksheetFilter.Reference!.Value);
                 Assert.Equal(4U, pageBreak.Id!.Value);
                 Assert.Equal("H3", sparkline.ReferenceSequence!.Text);
-                Assert.Equal("A3:B3", sparkline.Formula!.Text);
+                Assert.Equal("'Data'!A3:B3", sparkline.Formula!.Text);
                 Assert.Equal("'Data'!$A$3:$A$4", names.Single(name => name.Name?.Value == "GlobalData").Text);
                 Assert.Equal("'Data'!$A$3:$A$4", names.Single(name => name.Name?.Value == "LocalData").Text);
                 Assert.Equal("'Summary'!$A$2:$A$3", names.Single(name => name.Name?.Value == "SummaryLocal").Text);

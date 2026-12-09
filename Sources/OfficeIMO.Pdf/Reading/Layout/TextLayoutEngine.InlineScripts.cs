@@ -3,24 +3,32 @@ namespace OfficeIMO.Pdf;
 internal static partial class TextLayoutEngine {
     private const double MaximumInlineScriptBaselineOffsetInEm = 0.5D;
 
+    // A run reads its spans from the baseline's ordered list and copies them only when it attaches, which happens
+    // before any baseline changes.
     private sealed class InlineScriptRun {
         internal readonly int GroupIndex;
-        internal readonly List<PdfTextSpan> Spans;
+        private readonly List<PdfTextSpan> _source;
+        private readonly int _first;
+        private readonly int _count;
+        private List<PdfTextSpan>? _spans;
         internal readonly double Start;
         internal readonly double End;
         internal readonly double NormalEm;
         internal readonly double MinimumNormal;
         internal readonly double MaximumNormal;
 
-        internal InlineScriptRun(int groupIndex, List<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates,
+        internal InlineScriptRun(int groupIndex, List<PdfTextSpan> source, int first, int count, PdfTextBaselineCoordinates coordinates,
             Action<long>? consumeWork, Action? cancellationCheck) {
             GroupIndex = groupIndex;
-            Spans = spans;
-            Start = coordinates.Along(spans[0]);
+            _source = source;
+            _first = first;
+            _count = count;
+            Start = coordinates.Along(source[first]);
             End = Start;
             MinimumNormal = double.MaxValue;
             MaximumNormal = double.MinValue;
-            foreach (PdfTextSpan span in spans) {
+            for (int index = first; index < first + count; index++) {
+                PdfTextSpan span = source[index];
                 cancellationCheck?.Invoke();
                 consumeWork?.Invoke(1L);
                 End = Math.Max(End, coordinates.Along(span) + Math.Max(0D, span.LogicalLayoutAdvance));
@@ -31,6 +39,10 @@ internal static partial class TextLayoutEngine {
                 MaximumNormal = Math.Max(MaximumNormal, normal);
             }
         }
+
+        internal PdfTextSpan FirstSpan => _spans?[0] ?? _source[_first];
+        internal PdfTextSpan LastSpan => _spans is null ? _source[_first + _count - 1] : _spans[_spans.Count - 1];
+        internal List<PdfTextSpan> Spans => _spans ??= _source.GetRange(_first, _count);
     }
 
     private static void AttachInlineScriptRuns(List<BaselineSpanGroup> groups,
@@ -59,10 +71,8 @@ internal static partial class TextLayoutEngine {
             consumeWork?.Invoke(2L * spanCount * Math.Max(1,
                 (int)Math.Ceiling(Math.Log(Math.Max(2, spanCount), 2D))));
             // The first strong span in source order decides, which a single pass finds without sorting.
-            var allSpans = new List<PdfTextSpan>(spanCount);
-            foreach (BaselineSpanGroup group in groups) allSpans.AddRange(group.Spans);
             cancellationCheck?.Invoke();
-            direction = PdfTextDirectionAnalysis.ResolveInSourceOrder(PdfReadingDirection.Auto, allSpans);
+            direction = PdfTextDirectionAnalysis.ResolveInSourceOrder(groups, static group => group.Spans);
         }
 
         var orderedSpans = new List<PdfTextSpan>[groups.Count];
@@ -72,8 +82,9 @@ internal static partial class TextLayoutEngine {
             int count = groups[index].Spans.Count;
             consumeWork?.Invoke((long)count * Math.Max(1, (int)Math.Ceiling(Math.Log(Math.Max(2, count), 2D))));
             cancellationCheck?.Invoke();
-            // Groups change below while these orders are still read, so each is its own list.
-            orderedSpans[index] = new List<PdfTextSpan>(OrderAlongBaseline(groups[index].Spans, coordinates));
+            // An already ordered baseline is read in place: groups change only after every attaching run has
+            // copied its spans.
+            orderedSpans[index] = OrderAlongBaseline(groups[index].Spans, coordinates);
             AddInlineScriptRuns(runs, index, orderedSpans[index], coordinates, direction, explicitDirection,
                 maximumNormalEm * 0.9D, consumeWork, cancellationCheck);
         }
@@ -156,7 +167,7 @@ internal static partial class TextLayoutEngine {
                     return;
                 }
             }
-            runs.Add(new InlineScriptRun(groupIndex, spans.GetRange(from, to - from), coordinates, consumeWork, cancellationCheck));
+            runs.Add(new InlineScriptRun(groupIndex, spans, from, to - from, coordinates, consumeWork, cancellationCheck));
         }
     }
 
@@ -212,8 +223,8 @@ internal static partial class TextLayoutEngine {
             : coordinates.Along(anchor) - run.End;
         if (gap < -0.5D || gap > anchorAlongEm * 0.25D) return false;
         return anchorPrecedesRun
-            ? !InlineScriptBoundaryHasBreak(anchor, run.Spans[0], direction, explicitDirection)
-            : !InlineScriptBoundaryHasBreak(run.Spans[run.Spans.Count - 1], anchor, direction, explicitDirection);
+            ? !InlineScriptBoundaryHasBreak(anchor, run.FirstSpan, direction, explicitDirection)
+            : !InlineScriptBoundaryHasBreak(run.LastSpan, anchor, direction, explicitDirection);
     }
 
     /// <summary>The farthest another baseline can be for this span to anchor an inline script.</summary>

@@ -252,9 +252,9 @@ public static partial class WordPdfConverterExtensions {
         if (inline.Exists) return anchor.IsNone;
         if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout)) return false;
         if (layout.Wrap == WordDrawingWrapKind.None)
-            return TryResolveNativeAnchoredImagePlacement(drawing, layout, section, GetNativePageSize(section, options), margins,
+            return TryResolveNativeAnchoredImagePlacement(section._document, drawing, layout, section, GetNativePageSize(section, options), margins,
                 layout.WidthPoints, layout.HeightPoints, out _);
-        return TryResolveNativeAnchoredImageSource(drawing, section, GetNativePageSize(section, options), margins,
+        return TryResolveNativeAnchoredImageSource(section._document, drawing, section, GetNativePageSize(section, options), margins,
             layout.WidthPoints, layout.HeightPoints, out _, out _, out _, out _);
     }
 

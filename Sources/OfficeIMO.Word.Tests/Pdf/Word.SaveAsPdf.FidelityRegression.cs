@@ -387,7 +387,7 @@ public partial class Word {
             }));
             cellParagraph.AddText(" done");
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions {
                 CurrentDateTime = new DateTime(2020, 1, 2)
             });
             Assert.Equal(2, report.UpdatedCount);

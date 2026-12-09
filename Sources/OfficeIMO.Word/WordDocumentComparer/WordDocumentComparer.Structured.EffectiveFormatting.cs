@@ -103,11 +103,24 @@ namespace OfficeIMO.Word {
                     foreach (string edge in property.Children().ToList().Select(GetEdgeSignature).OrderBy(edge => edge, StringComparer.Ordinal)) builder.Append(edge);
                     builder.Append('}');
                 } else {
-                    builder.Append(GetElementSignature(property));
+                    builder.Append(GetElementSignature(property, property.Is(W, "sectPr") ? SectionSignatureRules.Instance : null));
                 }
             }
 
             return builder.ToString();
+        }
+
+        /// <summary>
+        /// Section properties without their header and footer references, which name parts by relationship id and are
+        /// compared as their own stories, and without revision save ids.
+        /// </summary>
+        private sealed class SectionSignatureRules : SignatureRules {
+            internal static readonly SectionSignatureRules Instance = new();
+
+            internal override bool Skip(OfficeXmlNode element) => element.Is(W, "headerReference") || element.Is(W, "footerReference");
+
+            internal override void Rewrite(OfficeXmlNode element, List<WordXmlAttribute> attributes) =>
+                RemoveAll(attributes, attribute => attribute.NamespaceUri == WordprocessingNamespaceUri && attribute.LocalName.StartsWith("rsid", StringComparison.Ordinal));
         }
 
         private static void MergeStyleProperties(

@@ -508,9 +508,13 @@ internal static partial class ResourceResolver {
         }
 
         string? embeddedProgramSubtype = null;
-        bool embeddedProgramLoads = false;
-        byte[]? embeddedProgram = includeEmbeddedTrueTypeFont
-            ? TryReadEmbeddedTrueTypeFont(fontVal, objects, out embeddedProgramSubtype, out embeddedProgramLoads)
+        // Deferred work runs while the document is in use. Text spans keep their font, so the work holds the
+        // document's objects weakly: a span kept after the document is released must not keep all of them alive.
+        var graph = new WeakReference<Dictionary<int, PdfIndirectObject>>(objects);
+        // Decoding and loading the program is the costliest part of setting up a font, and text extraction rarely
+        // needs it, so it waits until drawing, a family identity or composite text fallback asks for it.
+        PdfEmbeddedTrueTypeProgramSource? embeddedProgram = includeEmbeddedTrueTypeFont
+            ? CreateEmbeddedTrueTypeProgramSource(fontVal, objects, out embeddedProgramSubtype)
             : null;
         PdfType3FontResource? type3 = string.Equals(fontVal.Get<PdfName>("Subtype")?.Name, "Type3", System.StringComparison.Ordinal)
             ? TryCreateType3FontResource(fontVal, objects)
@@ -526,7 +530,7 @@ internal static partial class ResourceResolver {
             hasToUnicode,
             cmap,
             differences,
-            embeddedProgramLoads ? embeddedProgram : null,
+            null,
             fontVal.Get<PdfName>("Subtype")?.Name,
             embeddedProgramSubtype,
             type3,
@@ -534,13 +538,11 @@ internal static partial class ResourceResolver {
             fontWeight,
             fontDescriptorFlags,
             ResolvePredefinedCMap(fontVal, objects),
-            hasDeclaredEncoding);
+            hasDeclaredEncoding,
+            embeddedProgram);
         if (string.Equals(resource.FontSubtype, "Type0", StringComparison.Ordinal)) {
-            resource.SetCompositeTextSources(CreateCidTextFallback(fontVal, objects, embeddedProgram), HasIdentityToUnicode(fontVal, objects));
+            SetCompositeTextSources(resource, fontVal, objects, graph, embeddedProgram);
         }
-        // Deferred work runs while the document is in use. Text spans keep their font, so the work holds the
-        // document's objects weakly: a span kept after the document is released must not keep all of them alive.
-        var graph = new WeakReference<Dictionary<int, PdfIndirectObject>>(objects);
         if (!hasDeclaredEncoding && cffKind == "Type1" && cffStream != null) {
             resource.SetBuiltinEncoding(() => {
                 if (!graph.TryGetTarget(out Dictionary<int, PdfIndirectObject>? current)) return null;
@@ -550,28 +552,63 @@ internal static partial class ResourceResolver {
         }
         if (embeddedProgram == null) {
             if (!includeEmbeddedTrueTypeFont || cffStream == null) return resource;
-            return resource.WithDeferredDrawing(cancellationToken => {
-                if (!graph.TryGetTarget(out Dictionary<int, PdfIndirectObject>? current)) return resource;
-                byte[]? cffProgram = TryReadEmbeddedCffProgram(fontVal, current, out string? cffSubtype, cancellationToken);
-                if (cffProgram == null) return resource;
-                // CFF and Type 1 outlines are wrapped only when a drawing caller needs them.
-                PdfDrawingFontProgram? drawing = TryCreateCffDrawingProgram(resource, fontVal, current, cffProgram, cffSubtype);
-                return drawing == null ? resource : resource.WithDrawingProgram(drawing);
-            });
+            return resource.WithDeferredDrawing(cancellationToken => DrawWithCffProgram(resource, fontVal, graph, cancellationToken));
         }
         // Drawing scenes carry Unicode text. Programs that select glyphs by character code or CID
         // receive a Unicode cmap so rendering uses the embedded outlines instead of a substitute.
         // Text extraction reads none of it, so the cmap is built only when a drawing caller asks.
+        // A program that does not decode leaves the CFF or Type 1 program, if there is one, to draw with.
         return resource.WithDeferredDrawing(cancellationToken => {
+            byte[]? program = embeddedProgram.Program;
+            if (program == null) return DrawWithCffProgram(resource, fontVal, graph, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (!graph.TryGetTarget(out Dictionary<int, PdfIndirectObject>? current)) return resource;
             PdfDrawingFontProgram? drawingProgram = PdfTrueTypeUnicodeCmap.TryCreate(
                 resource,
-                embeddedProgram,
+                program,
                 TryReadCidToGlyphMap(fontVal, current));
             return drawingProgram == null ? resource : resource.WithDrawingProgram(drawingProgram);
-        }, resolvesOnRead: true);
+        }, embeddedProgram, hasOtherProgram: cffStream != null);
     }
+
+    private static PdfFontResource DrawWithCffProgram(PdfFontResource resource, PdfDictionary fontVal,
+        WeakReference<Dictionary<int, PdfIndirectObject>> graph, CancellationToken cancellationToken) {
+        if (!graph.TryGetTarget(out Dictionary<int, PdfIndirectObject>? current)) return resource;
+        byte[]? cffProgram = TryReadEmbeddedCffProgram(fontVal, current, out string? cffSubtype, cancellationToken);
+        if (cffProgram == null) return resource;
+        // CFF and Type 1 outlines are wrapped only when a drawing caller needs them.
+        PdfDrawingFontProgram? drawing = TryCreateCffDrawingProgram(resource, fontVal, current, cffProgram, cffSubtype);
+        return drawing == null ? resource : resource.WithDrawingProgram(drawing);
+    }
+
+    /// <summary>
+    /// The embedded TrueType or OpenType program, decoded when first read, or null when the font has none to decode.
+    /// Text spans keep their font after the document is released, so the source keeps its own copy of the encoded
+    /// program and decodes it without the document's objects. A program whose filters are named through indirect
+    /// objects is decoded now instead, while the document is certainly in use.
+    /// </summary>
+    private static PdfEmbeddedTrueTypeProgramSource? CreateEmbeddedTrueTypeProgramSource(PdfDictionary font,
+        Dictionary<int, PdfIndirectObject> objects, out string? embeddedProgramSubtype) {
+        PdfStream? program = ResolveEmbeddedTrueTypeStream(font, objects, out embeddedProgramSubtype, out string? programFontSubtype);
+        if (program == null || Filters.StreamDecoder.GetUnsupportedFilters(program.Dictionary, objects).Count != 0) return null;
+        string? subtype = embeddedProgramSubtype;
+        if (NamesIndirectObject(program.Dictionary.Items.TryGetValue("Filter", out PdfObject? filter) ? filter : null) ||
+            NamesIndirectObject(program.Dictionary.Items.TryGetValue("DecodeParms", out PdfObject? parameters) ? parameters : null)) {
+            PdfEmbeddedTrueTypeProgramSource.DecodedProgram decoded = DecodeEmbeddedTrueTypeProgram(program, objects, subtype, programFontSubtype);
+            return new PdfEmbeddedTrueTypeProgramSource(decoded);
+        }
+        var encoded = new byte[program.DataLength];
+        program.CopyDataTo(encoded, 0);
+        var detached = new PdfStream(program.Dictionary, encoded, program.DecodingFailed, program.DecodingError);
+        return new PdfEmbeddedTrueTypeProgramSource(() => DecodeEmbeddedTrueTypeProgram(detached, null, subtype, programFontSubtype), encoded.Length);
+    }
+
+    private static bool NamesIndirectObject(PdfObject? value) => value switch {
+        PdfReference => true,
+        PdfArray array => array.Items.Any(NamesIndirectObject),
+        PdfDictionary dictionary => dictionary.Items.Values.Any(NamesIndirectObject),
+        _ => false
+    };
 
     private static bool IsVerticalCMapName(string name) =>
         name.EndsWith("-V", System.StringComparison.Ordinal);
@@ -738,11 +775,31 @@ internal static partial class ResourceResolver {
         return Math.Abs((matrix.A * matrix.D) - (matrix.B * matrix.C)) > 0.000000000001D;
     }
 
-    private static byte[]? TryReadEmbeddedTrueTypeFont(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects,
-        out string? embeddedProgramSubtype, out bool loads) {
+    private static PdfEmbeddedTrueTypeProgramSource.DecodedProgram DecodeEmbeddedTrueTypeProgram(PdfStream program,
+        Dictionary<int, PdfIndirectObject>? objects, string? embeddedProgramSubtype, string? programFontSubtype) {
+        byte[] bytes;
+        try {
+            bytes = Filters.StreamDecoder.Decode(program, objects);
+        } catch (InvalidDataException) {
+            return PdfEmbeddedTrueTypeProgramSource.DecodedProgram.None;
+        } catch (NotSupportedException) {
+            return PdfEmbeddedTrueTypeProgramSource.DecodedProgram.None;
+        }
+        if ((string.Equals(embeddedProgramSubtype, "TrueType", StringComparison.Ordinal) ||
+                string.Equals(embeddedProgramSubtype, "OpenType", StringComparison.Ordinal)) &&
+            !PdfFontProgramCompatibility.IsCompatibleOpenTypeProgram(programFontSubtype, bytes)) return PdfEmbeddedTrueTypeProgramSource.DecodedProgram.None;
+        bool loads = OfficeTrueTypeFont.TryLoad(bytes) != null;
+        // CIDFontType2 subsets often omit cmap because glyphs are selected through CIDToGIDMap.
+        return loads || string.Equals(programFontSubtype, "CIDFontType2", StringComparison.Ordinal)
+            ? new PdfEmbeddedTrueTypeProgramSource.DecodedProgram(bytes, loads)
+            : PdfEmbeddedTrueTypeProgramSource.DecodedProgram.None;
+    }
+
+    // Finds the FontFile2, or TrueType or OpenType FontFile3, program and its subtype without decoding it.
+    private static PdfStream? ResolveEmbeddedTrueTypeStream(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects,
+        out string? embeddedProgramSubtype, out string? programFontSubtype) {
         embeddedProgramSubtype = null;
-        loads = false;
-        PdfDictionary? descriptor = ResolveFontDescriptor(font, objects, out string? programFontSubtype);
+        PdfDictionary? descriptor = ResolveFontDescriptor(font, objects, out programFontSubtype);
         if (descriptor == null) return null;
 
         PdfStream? program = ResolveObject(
@@ -760,22 +817,7 @@ internal static partial class ResourceResolver {
                 embeddedProgramSubtype = subtype;
             }
         }
-        if (program == null || Filters.StreamDecoder.GetUnsupportedFilters(program.Dictionary, objects).Count != 0) return null;
-
-        byte[] bytes;
-        try {
-            bytes = Filters.StreamDecoder.Decode(program, objects);
-        } catch (InvalidDataException) {
-            return null;
-        } catch (NotSupportedException) {
-            return null;
-        }
-        if ((string.Equals(embeddedProgramSubtype, "TrueType", StringComparison.Ordinal) ||
-                string.Equals(embeddedProgramSubtype, "OpenType", StringComparison.Ordinal)) &&
-            !PdfFontProgramCompatibility.IsCompatibleOpenTypeProgram(programFontSubtype, bytes)) return null;
-        loads = OfficeTrueTypeFont.TryLoad(bytes) != null;
-        // CIDFontType2 subsets often omit cmap because glyphs are selected through CIDToGIDMap.
-        return loads || string.Equals(programFontSubtype, "CIDFontType2", StringComparison.Ordinal) ? bytes : null;
+        return program;
     }
 
     private const int MaxEmbeddedFontProgramBytes = 32 * 1024 * 1024;

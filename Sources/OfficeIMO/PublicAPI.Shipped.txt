@@ -21,6 +21,8 @@ OfficeIMO.OfficeBatchItemReport.Reused.get -> bool
 OfficeIMO.OfficeBatchItemReport.Reused.init -> void
 OfficeIMO.OfficeBatchItemReport.Skipped.get -> bool
 OfficeIMO.OfficeBatchItemReport.Skipped.init -> void
+OfficeIMO.OfficeBatchItemReport.SkippedReason.get -> string?
+OfficeIMO.OfficeBatchItemReport.SkippedReason.init -> void
 OfficeIMO.OfficeBatchItemReport.Status.get -> OfficeIMO.OfficeBatchItemStatus?
 OfficeIMO.OfficeBatchItemReport.Status.init -> void
 OfficeIMO.OfficeBatchItemReport.Summary.get -> string!
@@ -81,6 +83,10 @@ OfficeIMO.OfficeBatchOptions.RetainReport.set -> void
 OfficeIMO.OfficeBatchOptions.RetryFailed.get -> bool
 OfficeIMO.OfficeBatchOptions.RetryFailed.set -> void
 OfficeIMO.OfficeBatchOptions.Save(string! path, bool overwrite = false) -> void
+OfficeIMO.OfficeBatchOptions.SkipExistingOutputs.get -> bool
+OfficeIMO.OfficeBatchOptions.SkipExistingOutputs.set -> void
+OfficeIMO.OfficeBatchOptions.SkipUpToDate.get -> bool
+OfficeIMO.OfficeBatchOptions.SkipUpToDate.set -> void
 OfficeIMO.OfficeBatchOptions.SourcePasswordEnvironmentVariable.get -> string?
 OfficeIMO.OfficeBatchOptions.SourcePasswordEnvironmentVariable.set -> void
 OfficeIMO.OfficeBatchOptions.TargetExtension.get -> string!
@@ -183,8 +189,18 @@ OfficeIMO.OfficeConversionOptions.CompatibilityMode.get -> OfficeIMO.OfficeCompa
 OfficeIMO.OfficeConversionOptions.CompatibilityMode.set -> void
 OfficeIMO.OfficeConversionOptions.CompressPdfOutput.get -> bool
 OfficeIMO.OfficeConversionOptions.CompressPdfOutput.set -> void
+OfficeIMO.OfficeConversionOptions.CsvSave.get -> OfficeIMO.Csv.CsvSaveOptions?
+OfficeIMO.OfficeConversionOptions.CsvSave.set -> void
+OfficeIMO.OfficeConversionOptions.Data.get -> OfficeIMO.Data.Conversions.DataConversionOptions?
+OfficeIMO.OfficeConversionOptions.Data.set -> void
+OfficeIMO.OfficeConversionOptions.EmailPdf.get -> OfficeIMO.Email.EmailPdfExportOptions?
+OfficeIMO.OfficeConversionOptions.EmailPdf.set -> void
 OfficeIMO.OfficeConversionOptions.EmbedSourceWhenLossy.get -> bool
 OfficeIMO.OfficeConversionOptions.EmbedSourceWhenLossy.set -> void
+OfficeIMO.OfficeConversionOptions.EpubGrayscale.get -> bool
+OfficeIMO.OfficeConversionOptions.EpubGrayscale.set -> void
+OfficeIMO.OfficeConversionOptions.EpubReaderProfile.get -> OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.OfficeConversionOptions.EpubReaderProfile.set -> void
 OfficeIMO.OfficeConversionOptions.Excel.get -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions?
 OfficeIMO.OfficeConversionOptions.Excel.set -> void
 OfficeIMO.OfficeConversionOptions.ExcelLoad.get -> OfficeIMO.Excel.ExcelLoadOptions?
@@ -203,6 +219,14 @@ OfficeIMO.OfficeConversionOptions.HtmlMarkdown.get -> OfficeIMO.Markdown.Html.Ht
 OfficeIMO.OfficeConversionOptions.HtmlMarkdown.set -> void
 OfficeIMO.OfficeConversionOptions.HtmlWord.get -> OfficeIMO.Word.Html.HtmlWordExportOptions?
 OfficeIMO.OfficeConversionOptions.HtmlWord.set -> void
+OfficeIMO.OfficeConversionOptions.JupyterHtml.get -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions?
+OfficeIMO.OfficeConversionOptions.JupyterHtml.set -> void
+OfficeIMO.OfficeConversionOptions.JupyterMarkdown.get -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions?
+OfficeIMO.OfficeConversionOptions.JupyterMarkdown.set -> void
+OfficeIMO.OfficeConversionOptions.JupyterPdf.get -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions?
+OfficeIMO.OfficeConversionOptions.JupyterPdf.set -> void
+OfficeIMO.OfficeConversionOptions.JupyterWord.get -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions?
+OfficeIMO.OfficeConversionOptions.JupyterWord.set -> void
 OfficeIMO.OfficeConversionOptions.Markdown.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions?
 OfficeIMO.OfficeConversionOptions.Markdown.set -> void
 OfficeIMO.OfficeConversionOptions.MarkdownHtml.get -> OfficeIMO.Markdown.MarkdownHtmlExportOptions?
@@ -232,6 +256,8 @@ OfficeIMO.OfficeConversionOptions.PlainText.get -> OfficeIMO.Pdf.PdfTextImportOp
 OfficeIMO.OfficeConversionOptions.PlainText.set -> void
 OfficeIMO.OfficeConversionOptions.PowerPoint.get -> OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions?
 OfficeIMO.OfficeConversionOptions.PowerPoint.set -> void
+OfficeIMO.OfficeConversionOptions.PowerPointHtml.get -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions?
+OfficeIMO.OfficeConversionOptions.PowerPointHtml.set -> void
 OfficeIMO.OfficeConversionOptions.PowerPointLoad.get -> OfficeIMO.PowerPoint.PowerPointLoadOptions?
 OfficeIMO.OfficeConversionOptions.PowerPointLoad.set -> void
 OfficeIMO.OfficeConversionOptions.PowerPointSave.get -> OfficeIMO.PowerPoint.PowerPointSaveOptions?
@@ -252,12 +278,18 @@ OfficeIMO.OfficeConversionOptions.RegisteredSettings.get -> OfficeIMO.IOfficeCon
 OfficeIMO.OfficeConversionOptions.RegisteredSettings.set -> void
 OfficeIMO.OfficeConversionOptions.RouteId.get -> string?
 OfficeIMO.OfficeConversionOptions.RouteId.set -> void
+OfficeIMO.OfficeConversionOptions.SourceExtension.get -> string?
+OfficeIMO.OfficeConversionOptions.SourceExtension.set -> void
+OfficeIMO.OfficeConversionOptions.SourceFormat.get -> OfficeIMO.OfficeDocumentFormat?
+OfficeIMO.OfficeConversionOptions.SourceFormat.set -> void
 OfficeIMO.OfficeConversionOptions.SourceName.get -> string?
 OfficeIMO.OfficeConversionOptions.SourceName.set -> void
 OfficeIMO.OfficeConversionOptions.SourcePassword.get -> string?
 OfficeIMO.OfficeConversionOptions.SourcePassword.set -> void
 OfficeIMO.OfficeConversionOptions.TargetName.get -> string?
 OfficeIMO.OfficeConversionOptions.TargetName.set -> void
+OfficeIMO.OfficeConversionOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.OfficeConversionOptions.Theme.set -> void
 OfficeIMO.OfficeConversionOptions.VisualFallbackMaxColumns.get -> int
 OfficeIMO.OfficeConversionOptions.VisualFallbackMaxColumns.set -> void
 OfficeIMO.OfficeConversionOptions.VisualFallbackMaxRows.get -> int
@@ -275,21 +307,74 @@ OfficeIMO.OfficeConversionOptions.WordSave.set -> void
 OfficeIMO.OfficeConverter
 OfficeIMO.OfficeDocument
 OfficeIMO.OfficeDocumentInfo
+OfficeIMO.OfficeDocumentInfo.Confidence.get -> OfficeIMO.Reader.ReaderDetectionConfidence
 OfficeIMO.OfficeDocumentInfo.Content.get -> OfficeIMO.Reader.OfficeDocumentReadResult?
 OfficeIMO.OfficeDocumentInfo.ContentSafety.get -> OfficeIMO.ContentSafety.OfficeContentSafetyReport?
+OfficeIMO.OfficeDocumentInfo.Details.get -> object?
+OfficeIMO.OfficeDocumentInfo.DetectedFormat.get -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.OfficeDocumentInfo.Detection.get -> OfficeIMO.Reader.ReaderDetectionResult?
+OfficeIMO.OfficeDocumentInfo.Format.get -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.OfficeDocumentInfo.HiddenData.get -> OfficeIMO.OfficeHiddenDataReport?
+OfficeIMO.OfficeDocumentInfo.IsEncrypted.get -> bool?
+OfficeIMO.OfficeDocumentInfo.Modified.get -> System.DateTime?
 OfficeIMO.OfficeDocumentInfo.PackageSignatures.get -> OfficeIMO.Security.OfficePackageSignatureInfo?
+OfficeIMO.OfficeDocumentInfo.PageCount.get -> int?
+OfficeIMO.OfficeDocumentInfo.Path.get -> string?
 OfficeIMO.OfficeDocumentInfo.PdfPreflight.get -> OfficeIMO.Pdf.PdfDocumentPreflight?
 OfficeIMO.OfficeDocumentInfo.Provenance.get -> OfficeIMO.Provenance.OfficeProvenanceReport?
+OfficeIMO.OfficeDocumentInfo.SheetCount.get -> int?
+OfficeIMO.OfficeDocumentInfo.SlideCount.get -> int?
 OfficeIMO.OfficeDocumentInfo.Source.get -> string!
 OfficeIMO.OfficeDocumentInfo.VbaSignatures.get -> OfficeIMO.Security.OfficeVbaSignatureInfo?
-OfficeIMO.OfficeDocumentInfo.WordMacroSignatures.get -> OfficeIMO.Word.WordMacroProjectSignatureInfo?
+OfficeIMO.OfficeDocumentValidationOptions
+OfficeIMO.OfficeDocumentValidationOptions.Excel.get -> OfficeIMO.OfficeExcelValidationOptions?
+OfficeIMO.OfficeDocumentValidationOptions.Excel.set -> void
+OfficeIMO.OfficeDocumentValidationOptions.ExcelAccessibility.get -> OfficeIMO.Excel.ExcelAccessibilityOptions?
+OfficeIMO.OfficeDocumentValidationOptions.ExcelAccessibility.set -> void
+OfficeIMO.OfficeDocumentValidationOptions.OfficeDocumentValidationOptions() -> void
+OfficeIMO.OfficeDocumentValidationOptions.Password.get -> string?
+OfficeIMO.OfficeDocumentValidationOptions.Password.set -> void
+OfficeIMO.OfficeDocumentValidationOptions.Pdf.get -> OfficeIMO.OfficePdfValidationOptions?
+OfficeIMO.OfficeDocumentValidationOptions.Pdf.set -> void
+OfficeIMO.OfficeDocumentValidationOptions.PdfRead.get -> OfficeIMO.Pdf.PdfLoadOptions?
+OfficeIMO.OfficeDocumentValidationOptions.PdfRead.set -> void
+OfficeIMO.OfficeDocumentValidationOptions.PowerPointAccessibility.get -> OfficeIMO.PowerPoint.PowerPointAccessibilityOptions?
+OfficeIMO.OfficeDocumentValidationOptions.PowerPointAccessibility.set -> void
+OfficeIMO.OfficeDocumentValidationOptions.Security.get -> OfficeIMO.OfficePackageSecurityOptions?
+OfficeIMO.OfficeDocumentValidationOptions.Security.set -> void
+OfficeIMO.OfficeDocumentValidationOptions.Untrusted.get -> bool
+OfficeIMO.OfficeDocumentValidationOptions.Untrusted.set -> void
+OfficeIMO.OfficeDocumentValidationOptions.WordAccessibility.get -> OfficeIMO.Word.WordAccessibilityOptions?
+OfficeIMO.OfficeDocumentValidationOptions.WordAccessibility.set -> void
+OfficeIMO.OfficeExcelValidationOptions
+OfficeIMO.OfficeExcelValidationOptions.Capability.get -> OfficeIMO.Excel.ExcelPreflightCapability[]?
+OfficeIMO.OfficeExcelValidationOptions.Capability.set -> void
+OfficeIMO.OfficeExcelValidationOptions.Doctor.get -> OfficeIMO.Excel.ExcelWorkbookDoctorOptions!
+OfficeIMO.OfficeExcelValidationOptions.Doctor.set -> void
+OfficeIMO.OfficeExcelValidationOptions.IncludeFeatures.get -> bool
+OfficeIMO.OfficeExcelValidationOptions.IncludeFeatures.set -> void
+OfficeIMO.OfficeExcelValidationOptions.IncludeRepairHints.get -> bool
+OfficeIMO.OfficeExcelValidationOptions.IncludeRepairHints.set -> void
+OfficeIMO.OfficeExcelValidationOptions.OfficeExcelValidationOptions() -> void
 OfficeIMO.OfficeInspectOptions
 OfficeIMO.OfficeInspectOptions.ContentSafety.get -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions?
 OfficeIMO.OfficeInspectOptions.ContentSafety.set -> void
+OfficeIMO.OfficeInspectOptions.Detailed.get -> bool
+OfficeIMO.OfficeInspectOptions.Detailed.set -> void
+OfficeIMO.OfficeInspectOptions.Detection.get -> OfficeIMO.Reader.ReaderDetectionOptions?
+OfficeIMO.OfficeInspectOptions.Detection.set -> void
+OfficeIMO.OfficeInspectOptions.DocumentReader.get -> OfficeIMO.Reader.OfficeDocumentReader?
+OfficeIMO.OfficeInspectOptions.DocumentReader.set -> void
+OfficeIMO.OfficeInspectOptions.ExcelInspection.get -> OfficeIMO.Excel.ExcelReaderOptions?
+OfficeIMO.OfficeInspectOptions.ExcelInspection.set -> void
 OfficeIMO.OfficeInspectOptions.Formats.get -> OfficeIMO.Reader.All.ReaderAllOptions!
 OfficeIMO.OfficeInspectOptions.Formats.set -> void
 OfficeIMO.OfficeInspectOptions.IncludeContent.get -> bool
 OfficeIMO.OfficeInspectOptions.IncludeContent.set -> void
+OfficeIMO.OfficeInspectOptions.IncludeHiddenData.get -> bool
+OfficeIMO.OfficeInspectOptions.IncludeHiddenData.set -> void
+OfficeIMO.OfficeInspectOptions.IncludeSummary.get -> bool
+OfficeIMO.OfficeInspectOptions.IncludeSummary.set -> void
 OfficeIMO.OfficeInspectOptions.MaximumInputBytes.get -> long
 OfficeIMO.OfficeInspectOptions.MaximumInputBytes.set -> void
 OfficeIMO.OfficeInspectOptions.OfficeInspectOptions() -> void
@@ -297,17 +382,31 @@ OfficeIMO.OfficeInspectOptions.PackageSignatures.get -> OfficeIMO.Security.Offic
 OfficeIMO.OfficeInspectOptions.PackageSignatures.set -> void
 OfficeIMO.OfficeInspectOptions.PdfPreflight.get -> OfficeIMO.Pdf.PdfLoadOptions?
 OfficeIMO.OfficeInspectOptions.PdfPreflight.set -> void
+OfficeIMO.OfficeInspectOptions.PowerPointInspection.get -> OfficeIMO.PowerPoint.PowerPointInspectionOptions?
+OfficeIMO.OfficeInspectOptions.PowerPointInspection.set -> void
 OfficeIMO.OfficeInspectOptions.Provenance.get -> OfficeIMO.Provenance.OfficeProvenanceOptions?
 OfficeIMO.OfficeInspectOptions.Provenance.set -> void
 OfficeIMO.OfficeInspectOptions.Reader.get -> OfficeIMO.Reader.ReaderOptions!
 OfficeIMO.OfficeInspectOptions.Reader.set -> void
-OfficeIMO.OfficeInspectOptions.SecurityProvider.get -> OfficeIMO.Security.IOfficeSecurityProvider?
-OfficeIMO.OfficeInspectOptions.SecurityProvider.set -> void
 OfficeIMO.OfficeInspectOptions.VbaSignatures.get -> OfficeIMO.Security.OfficeVbaSignatureInspectionOptions?
 OfficeIMO.OfficeInspectOptions.VbaSignatures.set -> void
-OfficeIMO.OfficeInspectOptions.WordMacroSignatures.get -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions?
-OfficeIMO.OfficeInspectOptions.WordMacroSignatures.set -> void
 OfficeIMO.OfficeOcrConversionExtensions
+OfficeIMO.OfficePdfValidationOptions
+OfficeIMO.OfficePdfValidationOptions.Capability.get -> OfficeIMO.Pdf.PdfPreflightCapability[]?
+OfficeIMO.OfficePdfValidationOptions.Capability.set -> void
+OfficeIMO.OfficePdfValidationOptions.DifferenceDocument.get -> OfficeIMO.Pdf.PdfDocument?
+OfficeIMO.OfficePdfValidationOptions.DifferenceDocument.set -> void
+OfficeIMO.OfficePdfValidationOptions.DifferencePath.get -> string?
+OfficeIMO.OfficePdfValidationOptions.DifferencePath.set -> void
+OfficeIMO.OfficePdfValidationOptions.ExternalValidation.get -> OfficeIMO.Pdf.PdfExternalValidationResult![]?
+OfficeIMO.OfficePdfValidationOptions.ExternalValidation.set -> void
+OfficeIMO.OfficePdfValidationOptions.OfficePdfValidationOptions() -> void
+OfficeIMO.OfficePdfValidationOptions.Profile.get -> OfficeIMO.Pdf.PdfComplianceProfile?
+OfficeIMO.OfficePdfValidationOptions.Profile.set -> void
+OfficeIMO.OfficePdfValidationOptions.Proof.get -> bool
+OfficeIMO.OfficePdfValidationOptions.Proof.set -> void
+OfficeIMO.OfficePdfValidationOptions.Rewrite.get -> OfficeIMO.Pdf.PdfRewritePreservationOptions?
+OfficeIMO.OfficePdfValidationOptions.Rewrite.set -> void
 OfficeIMO.OfficeReaderConversionExtensions
 const OfficeIMO.OfficeBatchReport.CurrentSchema = "officeimo.conversion.batch.v2" -> string!
 override OfficeIMO.OfficeBatchItemReport.Equals(object? obj) -> bool
@@ -343,13 +442,45 @@ static OfficeIMO.OfficeBatchSummary.operator ==(OfficeIMO.OfficeBatchSummary? le
 static OfficeIMO.OfficeConverter.Analyze(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeConverter.AnalyzeAsync(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination, OfficeIMO.OfficeConversionOptions? options) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(string! source, string! destination) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.ConvertAsync(OfficeIMO.OfficeBatchOptions! options) -> System.Threading.Tasks.Task<OfficeIMO.OfficeBatchReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(OfficeIMO.OfficeBatchOptions! options, System.IProgress<OfficeIMO.OfficeBatchItemReport!>? progress) -> System.Threading.Tasks.Task<OfficeIMO.OfficeBatchReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(OfficeIMO.OfficeBatchOptions! options, System.IProgress<OfficeIMO.OfficeBatchItemReport!>? progress, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.OfficeBatchReport!>!
 static OfficeIMO.OfficeConverter.ConvertAsync(System.Collections.Generic.IEnumerable<string!>! sources, string! outputDirectory, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeBatchOptions? options = null, System.IProgress<OfficeIMO.OfficeBatchItemReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeBatchReport!>!
 static OfficeIMO.OfficeConverter.ConvertAsync(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination, OfficeIMO.OfficeConversionOptions? options) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination, OfficeIMO.OfficeConversionOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(string! source, string! destination) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OfficeConverter.ConvertAsync(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeConverter.ConvertDirectoryAsync(string! sourceDirectory, string! outputDirectory, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeBatchOptions? options = null, System.IProgress<OfficeIMO.OfficeBatchItemReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeBatchReport!>!
 static OfficeIMO.OfficeConverter.PlanAsync(OfficeIMO.OfficeBatchOptions! options, System.IProgress<OfficeIMO.OfficeBatchPlanItem!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeBatchPlan!>!
 static OfficeIMO.OfficeConverter.Register(OfficeIMO.IOfficeConversionRoute! route) -> void
 static OfficeIMO.OfficeConverter.Routes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeConversionCapability!>!
 static OfficeIMO.OfficeDocument.Inspect(System.IO.Stream! source, string! sourceName, OfficeIMO.OfficeInspectOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeDocumentInfo!
+static OfficeIMO.OfficeDocument.Inspect(object! document) -> OfficeIMO.OfficeDocumentInfo!
+static OfficeIMO.OfficeDocument.Inspect(object! document, OfficeIMO.OfficeInspectOptions? options) -> OfficeIMO.OfficeDocumentInfo!
+static OfficeIMO.OfficeDocument.Inspect(object! document, OfficeIMO.OfficeInspectOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.OfficeDocumentInfo!
+static OfficeIMO.OfficeDocument.Inspect(string! path) -> OfficeIMO.OfficeDocumentInfo!
+static OfficeIMO.OfficeDocument.Inspect(string! path, OfficeIMO.OfficeInspectOptions? options) -> OfficeIMO.OfficeDocumentInfo!
+static OfficeIMO.OfficeDocument.Inspect(string! path, OfficeIMO.OfficeInspectOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.OfficeDocumentInfo!
+static OfficeIMO.OfficeDocument.InspectAccessibility(object! document, OfficeIMO.OfficeAccessibilityPolicyProfile profile = OfficeIMO.OfficeAccessibilityPolicyProfile.Default, string? password = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeAccessibilityReport!
+static OfficeIMO.OfficeDocument.InspectHiddenData(byte[]! data, string! fileName) -> OfficeIMO.OfficeHiddenDataReport!
+static OfficeIMO.OfficeDocument.InspectHiddenData(string! path) -> OfficeIMO.OfficeHiddenDataReport!
+static OfficeIMO.OfficeDocument.RemoveHiddenData(byte[]! data, string! fileName, OfficeIMO.OfficeHiddenDataOptions? options = null, OfficeIMO.OfficeSignatureMutationPolicy signatureMutationPolicy = OfficeIMO.OfficeSignatureMutationPolicy.BlockSave) -> OfficeIMO.OfficeHiddenDataResult!
+static OfficeIMO.OfficeDocument.RemoveHiddenData(string! inputPath, string! outputPath, OfficeIMO.OfficeHiddenDataOptions? options = null, OfficeIMO.OfficeSignatureMutationPolicy signatureMutationPolicy = OfficeIMO.OfficeSignatureMutationPolicy.BlockSave) -> OfficeIMO.OfficeHiddenDataReport!
+static OfficeIMO.OfficeDocument.SupportsAccessibility(string! path) -> bool
+static OfficeIMO.OfficeDocument.SupportsHiddenData(string! path) -> bool
+static OfficeIMO.OfficeDocument.Validate(object! document, OfficeIMO.OfficeDocumentCheck[]? checks = null, OfficeIMO.OfficeDocumentValidationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeValidationReport!
 static OfficeIMO.OfficeOcrConversionExtensions.SaveAsExcel(this OfficeIMO.Pdf.Ocr.PdfOcrMergeResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeOcrConversionExtensions.SaveAsExcel(this OfficeIMO.Pdf.Ocr.PdfOcrMergeResult! source, string! path, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeOcrConversionExtensions.SaveAsExcelAsync(this OfficeIMO.Pdf.Ocr.PdfOcrMergeResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!

@@ -220,8 +220,15 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode _simpleField;
         private readonly List<OfficeXmlNode> _runs;
 
-        /// <summary>The w:fldSimple element of a simple field, or none for a field stored as runs.</summary>
-        internal OfficeXmlNode SimpleFieldNode => _simpleField;
+        /// <summary>
+        /// The w:fldSimple element of a simple field in the tree the field is currently in, or none for a field stored as runs.
+        /// </summary>
+        internal OfficeXmlNode SimpleFieldNode {
+            get {
+                ResolveNodes(throwWhenDetached: false);
+                return _simpleField;
+            }
+        }
 
         /// <summary>
         /// Gets the type of the current field.
@@ -378,14 +385,17 @@ namespace OfficeIMO.Word {
         }
 
         // Field wrappers may outlive the owned package, just like their containing paragraphs.
-        private WordPackageModel? ResolveNodes() {
+        private WordPackageModel? ResolveNodes(bool throwWhenDetached = true) {
             if (_document._movedNodes != null) FollowMovedNodes();
             if (_paragraph.Tree is not { } tree) return null;
             if (_document._ownedModel is { } model && _document.OwnsWordTree(model, tree)) return model;
 
             WordPackageModel? copy = _document.DisposedReadModel;
             OfficeXmlTree? copyTree = copy == null ? null : _document.GetDisposedWordTree(copy, tree);
-            if (copyTree == null) throw new InvalidOperationException("The field is no longer part of the document.");
+            if (copyTree == null) {
+                if (!throwWhenDetached) return null;
+                throw new InvalidOperationException("The field is no longer part of the document.");
+            }
             if (!ReferenceEquals(copyTree, tree)) {
                 _paragraph = CopyOf(_paragraph);
                 _simpleField = CopyOf(_simpleField);

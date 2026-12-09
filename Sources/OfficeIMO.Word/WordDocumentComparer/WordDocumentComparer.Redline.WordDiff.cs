@@ -27,10 +27,16 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            OfficeDiffResult<string> diff = OfficeDiff.Compare(
-                sourceTokens.Select(token => token.Key).ToArray(),
-                targetTokens.Select(token => token.Key).ToArray(),
-                WordDiffKeyComparer.For(options));
+            string[] sourceKeys = sourceTokens.Select(token => token.Key).ToArray();
+            string[] targetKeys = targetTokens.Select(token => token.Key).ToArray();
+            // A deleted reference whose note the target references elsewhere in the paragraph keeps the target's id for it.
+            var pairedNoteIds = new Dictionary<OfficeXmlNode, string>();
+            foreach (KeyValuePair<int, int> pair in PairNoteReferenceKeys(sourceKeys, targetKeys)) {
+                if (GetNoteId(targetTokens[pair.Value].Element) is long targetId) {
+                    pairedNoteIds[sourceTokens[pair.Key].Element] = targetId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+            }
+            OfficeDiffResult<string> diff = OfficeDiff.Compare(sourceKeys, targetKeys, WordDiffKeyComparer.For(options));
 
             // Each piece of output is anchored to the target run it replaces; deleted text goes before the next piece of
             // target content, or after the last target run.
@@ -71,15 +77,22 @@ namespace OfficeIMO.Word {
             foreach (WordDiffPiece piece in pieces) {
                 // A deleted picture or reference isn't copied (it names the source part's image, note or comment). An
                 // inserted picture or comment reference stays outside the insertion; an inserted note reference is tracked.
+                // A deleted reference to a note the target doesn't have is kept, naming a deleted copy of the note.
                 bool anchored = IsAnchoredToken(piece.Tokens[0]);
-                if (anchored && piece.Kind == WordDiffPieceKind.Deleted) continue;
-                anchored = anchored && UntrackedInsertedRunContent.Contains(piece.Tokens[0].Element.LocalName);
+                string? keptNoteId = null;
+                if (anchored && piece.Kind == WordDiffPieceKind.Deleted &&
+                    !pairedNoteIds.TryGetValue(piece.Tokens[0].Element, out keptNoteId) &&
+                    (keptNoteId = RedlineStories.Active?.KeepDeletedNoteReference(piece.Tokens[0].Element, WordPackageView.OwnedPartContaining(sourceParagraph))) == null) {
+                    continue;
+                }
+                anchored = anchored && keptNoteId == null && UntrackedInsertedRunContent.Contains(piece.Tokens[0].Element.LocalName);
                 bool replacesRun = piece.Anchor < targetRuns.Count;
                 OfficeXmlNode parent = replacesRun ? targetRuns[piece.Anchor].Parent : trailingParent;
                 OfficeXmlNode before = replacesRun ? targetRuns[piece.Anchor] : trailingPlace;
                 OfficeXmlNode run = piece.Kind == WordDiffPieceKind.Deleted
                     ? CreateWordDiffRun(targetParagraph, sourceRuns[piece.SourceRun], piece.Tokens, deleted: true)
                     : CreateWordDiffRun(targetParagraph, targetRuns[piece.TargetRun], piece.Tokens, deleted: false);
+                if (keptNoteId != null) run.Child(W, piece.Tokens[0].Element.LocalName).SetAttribute(W, "id", keptNoteId);
 
                 if (piece.Kind == WordDiffPieceKind.Equal || anchored) {
                     wrapper = default;
@@ -119,10 +132,15 @@ namespace OfficeIMO.Word {
         /// mark too, so rejecting the change removes the paragraph instead of leaving it empty.
         /// </summary>
         private static void TrackInsertedParagraph(OfficeXmlNode paragraph, string? text, WordComparisonOptions options) {
+            TrackInsertedParagraphContent(paragraph, options);
+            TrackParagraphMark(TrackedMarkParagraph(paragraph), "ins", options);
+        }
+
+        /// <summary>Marks every run of an inserted paragraph as inserted, keeping its formatting; its mark is left as it is.</summary>
+        private static void TrackInsertedParagraphContent(OfficeXmlNode paragraph, WordComparisonOptions options) {
             if (!TryRewriteParagraphWithWordDiff(paragraph.CreateElement(W, "p"), paragraph, options)) {
                 RewriteParagraphWithTrackedContent(default, paragraph, options);
             }
-            TrackParagraphMark(TrackedMarkParagraph(paragraph), "ins", options);
         }
 
         /// <summary>
@@ -267,6 +285,84 @@ namespace OfficeIMO.Word {
         /// its kind alone: the note's own changes are tracked in the notes part, so a renumbered note or one whose text
         /// changed keeps its reference in place.
         /// </summary>
+        /// <summary>
+        /// A note reference's key as read: the kind, the note id and the note's text. <see cref="PairNoteReferenceKeys"/>
+        /// turns it into the key the diff compares.
+        /// </summary>
+        private static string NoteReferenceKey(OfficeXmlNode reference) {
+            WordPartView? main = WordPackageView.OwnedPartContaining(reference)?.Package.Main;
+            if (main == null || GetNoteId(reference) is not long id) return reference.LocalName;
+            string idText = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            bool footnote = reference.LocalName == "footnoteReference";
+            OfficeXmlNode root = footnote ? FootnotesRoot(FootnotesPart(main)) : EndnotesRoot(EndnotesPart(main));
+            OfficeXmlNode note = default;
+            foreach (OfficeXmlNode candidate in root.Children(W, footnote ? "footnote" : "endnote")) {
+                if (GetNoteId(candidate) == id) { note = candidate; break; }
+            }
+            string text = note.Exists ? string.Join("\n", note.DescendantElements(W, "p").Select(GetParagraphText)) : string.Empty;
+            return reference.LocalName + NoteKeySeparator + idText + NoteKeySeparator + text;
+        }
+
+        /// <summary>
+        /// Pairs the note references of two paragraphs before the diff: a source reference goes with the first unpaired
+        /// target reference of its kind to the same note, by id and text, then by id (a note whose text changed), then by
+        /// text (a renumbered note). Each pair gets one key and every other reference a key of its own, so only a
+        /// reference to another note altogether is a replacement, and the keys compare consistently across references.
+        /// </summary>
+        private static Dictionary<int, int> PairNoteReferenceKeys(string[] source, string[] target) {
+            List<int> sourceNotes = Enumerable.Range(0, source.Length).Where(index => TrySplitNoteKey(source[index], out _, out _, out _)).ToList();
+            List<int> targetNotes = Enumerable.Range(0, target.Length).Where(index => TrySplitNoteKey(target[index], out _, out _, out _)).ToList();
+            var paired = new Dictionary<int, int>();
+            if (sourceNotes.Count == 0 && targetNotes.Count == 0) return paired;
+
+            var pairedTargets = new HashSet<int>();
+            for (int pass = 0; pass < 3; pass++) {
+                foreach (int sourceIndex in sourceNotes) {
+                    if (paired.ContainsKey(sourceIndex)) continue;
+                    TrySplitNoteKey(source[sourceIndex], out string kind, out string id, out string text);
+                    foreach (int targetIndex in targetNotes) {
+                        if (pairedTargets.Contains(targetIndex)) continue;
+                        TrySplitNoteKey(target[targetIndex], out string targetKind, out string targetId, out string targetText);
+                        bool sameId = id == targetId;
+                        bool sameText = string.Equals(text, targetText, StringComparison.Ordinal);
+                        if (kind != targetKind || !(pass == 0 ? sameId && sameText : pass == 1 ? sameId : sameText)) continue;
+                        paired[sourceIndex] = targetIndex;
+                        pairedTargets.Add(targetIndex);
+                        break;
+                    }
+                }
+            }
+
+            string KindOf(string key) => key.Substring(0, key.IndexOf(NoteKeySeparator, StringComparison.Ordinal));
+            int pair = 0;
+            foreach (int sourceIndex in sourceNotes) {
+                string kind = KindOf(source[sourceIndex]);
+                if (paired.TryGetValue(sourceIndex, out int targetIndex)) {
+                    string key = kind + NoteKeySeparator + "pair " + pair++;
+                    source[sourceIndex] = key;
+                    target[targetIndex] = key;
+                } else {
+                    source[sourceIndex] = kind + NoteKeySeparator + "source " + sourceIndex;
+                }
+            }
+            foreach (int targetIndex in targetNotes) {
+                if (!pairedTargets.Contains(targetIndex)) target[targetIndex] = KindOf(target[targetIndex]) + NoteKeySeparator + "target " + targetIndex;
+            }
+            return paired;
+        }
+
+        private static bool TrySplitNoteKey(string key, out string kind, out string id, out string text) {
+            kind = id = text = string.Empty;
+            int first = key.IndexOf(NoteKeySeparator, StringComparison.Ordinal);
+            if (first < 0) return false;
+            int second = key.IndexOf(NoteKeySeparator, first + 1, StringComparison.Ordinal);
+            if (second < 0) return false;
+            kind = key.Substring(0, first);
+            id = key.Substring(first + 1, second - first - 1);
+            text = key.Substring(second + 1);
+            return true;
+        }
+
         private static bool TryReadWordDiffTokens(OfficeXmlNode paragraph, out List<OfficeXmlNode> runs, out List<WordDiffToken> tokens) {
             runs = new List<OfficeXmlNode>();
             tokens = new List<WordDiffToken>();
@@ -283,7 +379,7 @@ namespace OfficeIMO.Word {
                             tokens.Add(new WordDiffToken("t\u001f" + word.Text, word.Text, default, runIndex));
                         }
                     } else if (content.LocalName is "footnoteReference" or "endnoteReference") {
-                        tokens.Add(new WordDiffToken(content.LocalName, null, content, runIndex));
+                        tokens.Add(new WordDiffToken(NoteReferenceKey(content), null, content, runIndex));
                     } else {
                         tokens.Add(new WordDiffToken(content.LocalName + "\u001f" + GetElementSignature(content), null, content, runIndex));
                     }
@@ -358,6 +454,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Token equality under the comparison's case and whitespace options, so the redline marks what the comparison found.</summary>
+        private const string NoteKeySeparator = "\u001e";
+
         private sealed class WordDiffKeyComparer : IEqualityComparer<string> {
             private static readonly WordDiffKeyComparer[] Instances = {
                 new(false, false), new(true, false), new(false, true), new(true, true)

@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField($" LISTNUM {profile} \\l {level} ", "stale")));
                 }
 
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+                WordFieldUpdateReport report = document.UpdateFields();
 
                 Assert.Equal(9, report.UpdatedCount);
                 Assert.Equal(0, report.UnsupportedCount);
@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField($" LISTNUM {profile} \\l {level} ", "stale")));
             }
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateReport report = document.UpdateFields();
 
             Assert.Equal(expectedText.Split('|'), report.Results.Select(result => result.ResultText).ToArray());
         }
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
 
             document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField(" LISTNUM ", "stale")));
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateReport report = document.UpdateFields();
 
             Assert.Equal(new[] { "5.", "5.1.", "(a)", "1)" }, report.Results.Select(result => result.ResultText).ToArray());
         }
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField(instruction, "preserved")));
 
-            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFields().Results);
 
             Assert.Equal(WordFieldUpdateStatus.Unsupported, result.Status);
             Assert.Equal(diagnosticCode, result.DiagnosticCode);
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
             };
             document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(outer));
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateReport report = document.UpdateFields();
             WordFieldUpdateResult nestedResult = Assert.Single(report.Results, result => result.FieldType == WordFieldType.ListNum);
 
             Assert.Equal(WordFieldUpdateStatus.Unsupported, nestedResult.Status);
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField($" LISTNUM NumberDefault \\s {int.MaxValue} ", "stale-start")));
             document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField(" LISTNUM NumberDefault ", "preserved")));
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateReport report = document.UpdateFields();
 
             Assert.Equal(int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")", report.Results[0].ResultText);
             Assert.Equal(WordFieldUpdateStatus.Unsupported, report.Results[1].Status);

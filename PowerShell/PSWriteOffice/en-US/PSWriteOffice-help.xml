@@ -55556,7 +55556,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">FileSize</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GoToButton</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GreetingLine</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">HyperlinkIf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Hyperlink</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">IncludePicture</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">IncludeText</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Index</command:parameterValue>
@@ -55606,6 +55606,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">XE</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">EQ</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">If</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>WordFieldType</maml:name>
@@ -56015,7 +56016,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">FileSize</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">GoToButton</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">GreetingLine</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">HyperlinkIf</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Hyperlink</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">IncludePicture</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">IncludeText</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Index</command:parameterValue>
@@ -56065,6 +56066,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">XE</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">EQ</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">If</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>WordFieldType</maml:name>
@@ -65390,7 +65392,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
-            <maml:para>Optional Word redline, Excel findings workbook or visual HTML gallery.</maml:para>
+            <maml:para>Optional output: for Word, the difference document with tracked changes (or a report, through the options); for Excel, a findings workbook; with -Visual, an HTML gallery.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -65511,7 +65513,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
-            <maml:para>Optional Word redline, Excel findings workbook or visual HTML gallery.</maml:para>
+            <maml:para>Optional output: for Word, the difference document with tracked changes (or a report, through the options); for Excel, a findings workbook; with -Visual, an HTML gallery.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -65644,7 +65646,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>OutputPath</maml:name>
         <maml:description>
-          <maml:para>Optional Word redline, Excel findings workbook or visual HTML gallery.</maml:para>
+          <maml:para>Optional output: for Word, the difference document with tracked changes (or a report, through the options); for Excel, a findings workbook; with -Visual, an HTML gallery.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -66255,7 +66257,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -66416,18 +66418,6 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>OcrOptions</maml:name>
-          <maml:description>
-            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
-          <dev:type>
-            <maml:name>OfficeOcrOptions</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrLanguage</maml:name>
           <maml:description>
             <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
@@ -66435,6 +66425,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrOptions</maml:name>
+          <maml:description>
+            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeOcrOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -66906,7 +66908,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -67079,18 +67081,6 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>OcrOptions</maml:name>
-          <maml:description>
-            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
-          <dev:type>
-            <maml:name>OfficeOcrOptions</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrLanguage</maml:name>
           <maml:description>
             <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
@@ -67098,6 +67088,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrOptions</maml:name>
+          <maml:description>
+            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeOcrOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67424,7 +67426,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -67549,18 +67551,6 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>OcrOptions</maml:name>
-          <maml:description>
-            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
-          <dev:type>
-            <maml:name>OfficeOcrOptions</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrLanguage</maml:name>
           <maml:description>
             <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
@@ -67568,6 +67558,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrOptions</maml:name>
+          <maml:description>
+            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeOcrOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67798,7 +67800,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -67935,18 +67937,6 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>OcrOptions</maml:name>
-          <maml:description>
-            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
-          <dev:type>
-            <maml:name>OfficeOcrOptions</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrLanguage</maml:name>
           <maml:description>
             <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
@@ -67954,6 +67944,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrOptions</maml:name>
+          <maml:description>
+            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeOcrOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -68498,7 +68500,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -68623,18 +68625,6 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>OcrOptions</maml:name>
-          <maml:description>
-            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
-          <dev:type>
-            <maml:name>OfficeOcrOptions</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrLanguage</maml:name>
           <maml:description>
             <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
@@ -68642,6 +68632,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrOptions</maml:name>
+          <maml:description>
+            <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeOcrOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -68908,7 +68910,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Dpi</maml:name>
         <maml:description>
-          <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB.</maml:para>
+          <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -69093,18 +69095,6 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>OcrOptions</maml:name>
-        <maml:description>
-          <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
-        <dev:type>
-          <maml:name>OfficeOcrOptions</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>OcrLanguage</maml:name>
         <maml:description>
           <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
@@ -69112,6 +69102,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OcrOptions</maml:name>
+        <maml:description>
+          <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeOcrOptions</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -69914,18 +69916,6 @@ Import-OfficeCsv when the source is a file.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after the rows.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ColumnCountMismatchPolicy</maml:name>
           <maml:description>
             <maml:para>Controls how rows with fewer or more fields than the header are handled.</maml:para>
@@ -70093,7 +70083,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -70177,7 +70167,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -70309,18 +70299,6 @@ Import-OfficeCsv when the source is a file.</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeCsvOutput</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after the rows.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -70505,7 +70483,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -70589,7 +70567,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -70721,18 +70699,6 @@ Import-OfficeCsv when the source is a file.</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeCsvOutput</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after the rows.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -70893,7 +70859,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -70977,7 +70943,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -71121,18 +71087,6 @@ Import-OfficeCsv when the source is a file.</maml:para>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeCsvOutput</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>CollectParseErrors</maml:name>
-        <maml:description>
-          <maml:para>Collect parse errors and write them as non-terminating errors after the rows.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -71329,7 +71283,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxParseErrors</maml:name>
         <maml:description>
-          <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+          <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -71413,7 +71367,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ParseErrorAction</maml:name>
         <maml:description>
-          <maml:para>How parse errors are handled.</maml:para>
+          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
         <command:parameterValueGroup>
@@ -77766,7 +77720,7 @@ The result's Files collection lists the files that were published.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AdditionalVolume</maml:name>
           <maml:description>
-            <maml:para>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</maml:para>
+            <maml:para>Additional volume paths in archive order. The format is detected from the first volume.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -77818,30 +77772,11 @@ list the regular files explicitly.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Options</maml:name>
           <maml:description>
-            <maml:para>Finite extraction limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</maml:para>
+            <maml:para>Finite extraction limits, an optional password, and opt-in passive prefix limits.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
           <dev:type>
             <maml:name>ArchiveExtractionOptions</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>VolumeFormat</maml:name>
-          <maml:description>
-            <maml:para>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
-          <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Zip</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">SevenZip</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Cab</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
-          </command:parameterValueGroup>
-          <dev:type>
-            <maml:name>ArchiveFormat</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -77874,7 +77809,7 @@ list the regular files explicitly.</maml:para>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AdditionalVolume</maml:name>
         <maml:description>
-          <maml:para>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</maml:para>
+          <maml:para>Additional volume paths in archive order. The format is detected from the first volume.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -77926,30 +77861,11 @@ list the regular files explicitly.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Options</maml:name>
         <maml:description>
-          <maml:para>Finite extraction limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</maml:para>
+          <maml:para>Finite extraction limits, an optional password, and opt-in passive prefix limits.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
         <dev:type>
           <maml:name>ArchiveExtractionOptions</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>VolumeFormat</maml:name>
-        <maml:description>
-          <maml:para>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
-        <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Zip</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">SevenZip</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Cab</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
-        </command:parameterValueGroup>
-        <dev:type>
-          <maml:name>ArchiveFormat</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -77984,7 +77900,7 @@ list the regular files explicitly.</maml:para>
       </command:example>
       <command:example>
         <maml:title>Extract a member from an ordered split ZIP.</maml:title>
-        <dev:code>Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -VolumeFormat Zip -Destination ./unpacked -Entry 'report.pdf'</dev:code>
+        <dev:code>Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Destination ./unpacked -Entry 'report.pdf'</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -93852,7 +93768,7 @@ passed and any unsupported or unreadable members. Supply additional volumes in t
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AdditionalVolume</maml:name>
           <maml:description>
-            <maml:para>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</maml:para>
+            <maml:para>Additional volume paths in archive order. The format is detected from the first volume.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -93876,7 +93792,7 @@ passed and any unsupported or unreadable members. Supply additional volumes in t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Options</maml:name>
           <maml:description>
-            <maml:para>Finite inspection limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</maml:para>
+            <maml:para>Finite inspection limits, an optional password, and opt-in passive prefix limits.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ArchiveInspectionOptions</command:parameterValue>
           <dev:type>
@@ -93911,32 +93827,13 @@ Verified with only Structure checks.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>VolumeFormat</maml:name>
-          <maml:description>
-            <maml:para>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
-          <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Zip</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">SevenZip</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Cab</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
-          </command:parameterValueGroup>
-          <dev:type>
-            <maml:name>ArchiveFormat</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AdditionalVolume</maml:name>
         <maml:description>
-          <maml:para>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</maml:para>
+          <maml:para>Additional volume paths in archive order. The format is detected from the first volume.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -93960,7 +93857,7 @@ Verified with only Structure checks.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Options</maml:name>
         <maml:description>
-          <maml:para>Finite inspection limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</maml:para>
+          <maml:para>Finite inspection limits, an optional password, and opt-in passive prefix limits.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ArchiveInspectionOptions</command:parameterValue>
         <dev:type>
@@ -93995,25 +93892,6 @@ Verified with only Structure checks.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>VolumeFormat</maml:name>
-        <maml:description>
-          <maml:para>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
-        <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Zip</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">SevenZip</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Cab</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
-        </command:parameterValueGroup>
-        <dev:type>
-          <maml:name>ArchiveFormat</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -94036,7 +93914,7 @@ Verified with only Structure checks.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Archives.ArchiveInspectionEntry</maml:name>
+          <maml:name>OfficeIMO.Archives.ArchiveEntry</maml:name>
         </dev:type>
       </command:returnValue>
       <command:returnValue>
@@ -94061,7 +93939,7 @@ Verified with only Structure checks.</maml:para>
       </command:example>
       <command:example>
         <maml:title>Verify an ordered split ZIP.</maml:title>
-        <dev:code>Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -VolumeFormat Zip -Verify</dev:code>
+        <dev:code>Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Verify</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -111357,7 +111235,7 @@ root table is returned.</maml:para>
             <command:parameterValue required="false" variableLength="false">FileSize</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GoToButton</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GreetingLine</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">HyperlinkIf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Hyperlink</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">IncludePicture</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">IncludeText</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Index</command:parameterValue>
@@ -111407,6 +111285,7 @@ root table is returned.</maml:para>
             <command:parameterValue required="false" variableLength="false">XE</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">EQ</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">If</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>WordFieldType[]</maml:name>
@@ -111471,7 +111350,7 @@ root table is returned.</maml:para>
             <command:parameterValue required="false" variableLength="false">FileSize</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GoToButton</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GreetingLine</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">HyperlinkIf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Hyperlink</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">IncludePicture</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">IncludeText</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Index</command:parameterValue>
@@ -111521,6 +111400,7 @@ root table is returned.</maml:para>
             <command:parameterValue required="false" variableLength="false">XE</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">EQ</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">If</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>WordFieldType[]</maml:name>
@@ -111597,7 +111477,7 @@ root table is returned.</maml:para>
             <command:parameterValue required="false" variableLength="false">FileSize</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GoToButton</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GreetingLine</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">HyperlinkIf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Hyperlink</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">IncludePicture</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">IncludeText</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Index</command:parameterValue>
@@ -111647,6 +111527,7 @@ root table is returned.</maml:para>
             <command:parameterValue required="false" variableLength="false">XE</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">EQ</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">If</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>WordFieldType[]</maml:name>
@@ -111735,7 +111616,7 @@ root table is returned.</maml:para>
           <command:parameterValue required="false" variableLength="false">FileSize</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">GoToButton</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">GreetingLine</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">HyperlinkIf</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Hyperlink</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">IncludePicture</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">IncludeText</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Index</command:parameterValue>
@@ -111785,6 +111666,7 @@ root table is returned.</maml:para>
           <command:parameterValue required="false" variableLength="false">XE</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">EQ</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">If</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>WordFieldType[]</maml:name>
@@ -115261,18 +115143,6 @@ Select, each document's root is returned.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ColumnCountMismatchPolicy</maml:name>
           <maml:description>
             <maml:para>Controls how rows with fewer or more fields than the header are handled.</maml:para>
@@ -115485,7 +115355,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -115585,7 +115455,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -115780,18 +115650,6 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ColumnCountMismatchPolicy</maml:name>
           <maml:description>
             <maml:para>Controls how rows with fewer or more fields than the header are handled.</maml:para>
@@ -115992,7 +115850,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -116092,7 +115950,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -116265,18 +116123,6 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ColumnCountMismatchPolicy</maml:name>
           <maml:description>
             <maml:para>Controls how rows with fewer or more fields than the header are handled.</maml:para>
@@ -116501,7 +116347,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -116601,7 +116447,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -116762,18 +116608,6 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ColumnCountMismatchPolicy</maml:name>
           <maml:description>
             <maml:para>Controls how rows with fewer or more fields than the header are handled.</maml:para>
@@ -116998,7 +116832,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -117098,7 +116932,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -117242,18 +117076,6 @@ whole file into memory default to 256 MiB.</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeCsvOutput</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -117471,7 +117293,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -117571,7 +117393,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -117727,18 +117549,6 @@ whole file into memory default to 256 MiB.</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeCsvOutput</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -117980,7 +117790,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -118080,7 +117890,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -118224,18 +118034,6 @@ whole file into memory default to 256 MiB.</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeCsvOutput</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -118396,7 +118194,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -118496,7 +118294,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -118657,18 +118455,6 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ColumnCountMismatchPolicy</maml:name>
           <maml:description>
             <maml:para>Controls how rows with fewer or more fields than the header are handled.</maml:para>
@@ -118812,7 +118598,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -118912,7 +118698,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -119085,18 +118871,6 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>CollectParseErrors</maml:name>
-          <maml:description>
-            <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ColumnCountMismatchPolicy</maml:name>
           <maml:description>
             <maml:para>Controls how rows with fewer or more fields than the header are handled.</maml:para>
@@ -119264,7 +119038,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxParseErrors</maml:name>
           <maml:description>
-            <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+            <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -119364,7 +119138,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How parse errors are handled.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -119520,18 +119294,6 @@ whole file into memory default to 256 MiB.</maml:para>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeCsvOutput</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>CollectParseErrors</maml:name>
-        <maml:description>
-          <maml:para>Collect parse errors and write them as non-terminating errors after each file.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -119797,7 +119559,7 @@ whole file into memory default to 256 MiB.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxParseErrors</maml:name>
         <maml:description>
-          <maml:para>Maximum number of collected parse errors before parsing fails.</maml:para>
+          <maml:para>Maximum number of records skipped with -ParseErrorAction SkipRow before parsing fails.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -119897,7 +119659,7 @@ whole file into memory default to 256 MiB.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ParseErrorAction</maml:name>
         <maml:description>
-          <maml:para>How parse errors are handled.</maml:para>
+          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
         <command:parameterValueGroup>
@@ -127128,10 +126890,10 @@ new document, so live PDF targets are not supported. PassThru returns a saved Fi
 document for Document input. PassThruReport returns the native report for PDF file merges and one report per
 overlay for YAML and TOML merges. Native merge options determine which content is imported.</maml:para>
       <maml:para>YAML inputs (.yaml and .yml mix freely) are overlaid in order onto the first file or the live document, the way
-Helm combines values files: mappings merge key by key, sequences follow the Sequences option ('Replace', 'Append',
+Helm combines values files: mappings merge key by key, sequences follow the Lists option ('Replace', 'Append',
 or @{ MergeByKey = 'name' }), and only the lines the merge changes differ from the base file.</maml:para>
       <maml:para>TOML inputs are overlaid the same way, as layered pyproject.toml, Cargo.toml or tool settings combine: tables
-merge key by key whatever their syntax, arrays and arrays of tables follow the Arrays option in the same three forms
+merge key by key whatever their syntax, arrays and arrays of tables follow the Lists option in the same three forms
 (@{ MergeByKey = 'name' } matches [[package]] tables by name), and the base keeps its comments and layout. A value
 that changes kind, such as a table over a string, takes the overlay's value and is reported in the merge report.</maml:para>
     </maml:description>
@@ -127657,12 +127419,7 @@ that changes kind, such as a table over a string, takes the overlay's value and 
       </command:returnValue>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Yaml.YamlMergeReport</maml:name>
-        </dev:type>
-      </command:returnValue>
-      <command:returnValue>
-        <dev:type>
-          <maml:name>OfficeIMO.Toml.TomlMergeReport</maml:name>
+          <maml:name>OfficeIMO.OfficeEditReport</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -127702,7 +127459,7 @@ that changes kind, such as a table over a string, takes the overlay's value and 
       </command:example>
       <command:example>
         <maml:title>Update [[plugin]] tables by name and add new ones.</maml:title>
-        <dev:code>Merge-OfficeDocument -Path ./plugins.toml, ./plugins.local.toml -OutputPath ./plugins.merged.toml -Options @{ Arrays = @{ MergeByKey = 'name' } }</dev:code>
+        <dev:code>Merge-OfficeDocument -Path ./plugins.toml, ./plugins.local.toml -OutputPath ./plugins.merged.toml -Options @{ Lists = @{ MergeByKey = 'name' } }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -134362,7 +134119,7 @@ and require an explicit save. The result reports the actual copied rows and colu
                      Revenue = ($_.Group | Measure-Object Amount -Sum).Sum
                  }
              }
-
+            
              $properties = @{ Title = 'Q3 sales'; Company = 'Northwind Traders' }
              New-OfficeExcel -Path .\Reports\Q3-Sales.xlsx -Theme Boardroom -DocumentProperty $properties -Force -Show {
                  ExcelSheet 'Summary' {
@@ -160617,6 +160374,18 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoMoves</maml:name>
+          <maml:description>
+            <maml:para>Write moved paragraphs as a deletion and an insertion instead of a tracked move.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoParagraphStyleIds</maml:name>
           <maml:description>
             <maml:para>Compare paragraph style identifiers.</maml:para>
@@ -160720,6 +160489,34 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OutputMode</maml:name>
+          <maml:description>
+            <maml:para>Document written to -OutputPath by Compare-OfficeDocument: the target with tracked changes (default) or a review report.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">WordComparisonOutputMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">TrackedChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>WordComparisonOutputMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RevisionAuthor</maml:name>
+          <maml:description>
+            <maml:para>Author recorded on the tracked changes in the output document.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -160988,6 +160785,18 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoMoves</maml:name>
+        <maml:description>
+          <maml:para>Write moved paragraphs as a deletion and an insertion instead of a tracked move.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoParagraphStyleIds</maml:name>
         <maml:description>
           <maml:para>Compare paragraph style identifiers.</maml:para>
@@ -161091,6 +160900,34 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OutputMode</maml:name>
+        <maml:description>
+          <maml:para>Document written to -OutputPath by Compare-OfficeDocument: the target with tracked changes (default) or a review report.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">WordComparisonOutputMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">TrackedChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>WordComparisonOutputMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RevisionAuthor</maml:name>
+        <maml:description>
+          <maml:para>Author recorded on the tracked changes in the output document.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -162533,6 +162370,23 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Markup</maml:name>
+          <maml:description>
+            <maml:para>How comments and tracked changes appear: AllMarkup (default) draws Word's markup pane with comment balloons for comments on body text (comments in headers, footers and notes are left out) and change bars, Inline shows revisions in the text without the pane, Final shows the document with revisions applied and comments left out.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">WordPdfMarkupView</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">AllMarkup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Final</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>WordPdfMarkupView</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Orientation</maml:name>
           <maml:description>
             <maml:para>PDF page orientation.</maml:para>
@@ -162788,6 +162642,23 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Markup</maml:name>
+        <maml:description>
+          <maml:para>How comments and tracked changes appear: AllMarkup (default) draws Word's markup pane with comment balloons for comments on body text (comments in headers, footers and notes are left out) and change bars, Inline shows revisions in the text without the pane, Final shows the document with revisions applied and comments left out.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">WordPdfMarkupView</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">AllMarkup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Final</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>WordPdfMarkupView</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Orientation</maml:name>
         <maml:description>
           <maml:para>PDF page orientation.</maml:para>
@@ -162988,7 +162859,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LocationKind</maml:name>
           <maml:description>
-            <maml:para>Word part or container location kind.</maml:para>
+            <maml:para>Word part or container location kind: the body, a header, footer, footnote or endnote, the comments, the style definitions or the numbering definitions.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">WordReviewLocationKind</command:parameterValue>
           <command:parameterValueGroup>
@@ -162997,6 +162868,9 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
             <command:parameterValue required="false" variableLength="false">Footer</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Footnote</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Endnote</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Comment</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Styles</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Numbering</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>WordReviewLocationKind</maml:name>
@@ -163167,7 +163041,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>LocationKind</maml:name>
         <maml:description>
-          <maml:para>Word part or container location kind.</maml:para>
+          <maml:para>Word part or container location kind: the body, a header, footer, footnote or endnote, the comments, the style definitions or the numbering definitions.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">WordReviewLocationKind</command:parameterValue>
         <command:parameterValueGroup>
@@ -163176,6 +163050,9 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <command:parameterValue required="false" variableLength="false">Footer</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Footnote</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Endnote</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Comment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Styles</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Numbering</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>WordReviewLocationKind</maml:name>
@@ -169362,7 +169239,7 @@ example toml-Toml.Load.DuplicateKey), and the message gives the line and column.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Options</maml:name>
           <maml:description>
-            <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxStringLength and MaxInputBytes.</maml:para>
+            <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxScalarLength and MaxInputBytes.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TomlLoadOptions</command:parameterValue>
           <dev:type>
@@ -169471,7 +169348,7 @@ example toml-Toml.Load.DuplicateKey), and the message gives the line and column.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Options</maml:name>
           <maml:description>
-            <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxStringLength and MaxInputBytes.</maml:para>
+            <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxScalarLength and MaxInputBytes.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TomlLoadOptions</command:parameterValue>
           <dev:type>
@@ -169544,7 +169421,7 @@ example toml-Toml.Load.DuplicateKey), and the message gives the line and column.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Options</maml:name>
           <maml:description>
-            <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxStringLength and MaxInputBytes.</maml:para>
+            <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxScalarLength and MaxInputBytes.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TomlLoadOptions</command:parameterValue>
           <dev:type>
@@ -169605,7 +169482,7 @@ example toml-Toml.Load.DuplicateKey), and the message gives the line and column.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Options</maml:name>
           <maml:description>
-            <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxStringLength and MaxInputBytes.</maml:para>
+            <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxScalarLength and MaxInputBytes.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TomlLoadOptions</command:parameterValue>
           <dev:type>
@@ -169690,7 +169567,7 @@ example toml-Toml.Load.DuplicateKey), and the message gives the line and column.
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Options</maml:name>
         <maml:description>
-          <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxStringLength and MaxInputBytes.</maml:para>
+          <maml:para>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxScalarLength and MaxInputBytes.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">TomlLoadOptions</command:parameterValue>
         <dev:type>
@@ -226923,7 +226800,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Toml.TomlPatchReport</maml:name>
+          <maml:name>OfficeIMO.OfficeEditReport</maml:name>
         </dev:type>
       </command:returnValue>
       <command:returnValue>
@@ -226977,7 +226854,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Refreshes page number fields and queues table-of-contents updates.</maml:para>
+      <maml:para>Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Locked fields and PAGE fields in headers and footers keep their stored results. Tables of contents are regenerated only with -TableOfContents; otherwise they are left as they are. A table of contents added with Add-OfficeWordTableOfContents asks Word to rebuild it on open. Regenerating with -TableOfContents clears that request, unless a table of contents is locked or the script turned UpdateFieldsOnOpen on itself; one in an opened document may not ask at all.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
@@ -226997,7 +226874,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LayoutOptions</maml:name>
           <maml:description>
-            <maml:para>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks. Implies a full refresh of supported fields.</maml:para>
+            <maml:para>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">WordPdfExportOptions</command:parameterValue>
           <dev:type>
@@ -227048,7 +226925,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>LayoutOptions</maml:name>
         <maml:description>
-          <maml:para>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks. Implies a full refresh of supported fields.</maml:para>
+          <maml:para>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">WordPdfExportOptions</command:parameterValue>
         <dev:type>
@@ -227113,7 +226990,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
                 Update-OfficeWordField
             }</dev:code>
         <dev:remarks>
-          <maml:para>Updates PAGE and NUMPAGES fields and marks TOC fields as dirty before saving.</maml:para>
+          <maml:para>Refreshes the supported fields. Add-OfficeWordTableOfContents has already asked Word to rebuild the table of contents on open.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -228277,7 +228154,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Yaml.YamlPatchReport</maml:name>
+          <maml:name>OfficeIMO.OfficeEditReport</maml:name>
         </dev:type>
       </command:returnValue>
       <command:returnValue>

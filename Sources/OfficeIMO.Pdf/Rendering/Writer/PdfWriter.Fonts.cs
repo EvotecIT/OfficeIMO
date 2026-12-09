@@ -149,6 +149,12 @@ internal static partial class PdfWriter {
     }
 
     private static double EstimateSimpleTextWidthForOptions(string? text, PdfStandardFont font, double fontSize, PdfCreateOptions? options, OfficeTextFeatureSettings? featureSettings = null) {
+        // Layout measures the same words many times; a width measured before, with nothing to report, is reused as it is.
+        if (options != null && text != null && options.TryGetRememberedTextWidth(text, font, fontSize, featureSettings, out double remembered)) {
+            return remembered;
+        }
+        string? sourceText = text;
+        OfficeTextFeatureSettings? requestedFeatures = featureSettings;
         text = text == null ? null : WithoutOptionalBreaks(text);
         featureSettings = options?.ResolveTextFeatureSettings(featureSettings) ?? featureSettings;
         if (!string.IsNullOrEmpty(text) && ContainsLineBreak(text!)) {
@@ -159,6 +165,7 @@ internal static partial class PdfWriter {
             options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? fontProgram) &&
             fontProgram != null) {
             string value = text ?? string.Empty;
+            bool clean = true;
             // Only run the allocating diagnostic scans when a diagnostics report needs them; MeasureTextWidth
             // already throws on a missing glyph. Layout measures the same words many times, and text this
             // font has already proved clean adds nothing to the report, so it is analysed once.
@@ -176,10 +183,14 @@ internal static partial class PdfWriter {
                 }
                 if (shapingDiagnostics.Count == 0) {
                     options.RecordCleanDiagnosedText(value, fontProgram, featureSettings, OfficeTextDirection.Auto, preservesPaintedGlyphs: false, measuring: true);
+                } else {
+                    clean = false;
                 }
             }
 
-            return fontProgram.MeasureTextWidth(text, fontSize, options.TextShapingModeFor(text), options.TextShapingProviderSnapshot, options.EffectiveTextShapingLanguage, featureSettings, options.UseFontUnitTextLayout);
+            double width = fontProgram.MeasureTextWidth(text, fontSize, options.TextShapingModeFor(text), options.TextShapingProviderSnapshot, options.EffectiveTextShapingLanguage, featureSettings, options.UseFontUnitTextLayout);
+            if (clean && sourceText != null) options.RememberTextWidth(sourceText, font, fontSize, requestedFeatures, width);
+            return width;
         }
 
         if (options != null &&

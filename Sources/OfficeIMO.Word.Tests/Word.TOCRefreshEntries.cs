@@ -1147,7 +1147,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "FigureLatency", "Figure", "Latency chart");
                 AddGeneratedCaptionParagraph(document, "TableSignals", "Table", "Signal summary");
 
-                document.UpdateFieldsAndGetReport();
+                document.UpdateFields();
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
@@ -1187,7 +1187,7 @@ namespace OfficeIMO.Tests {
                     new Run(new Break { Type = BreakValues.Page })));
                 AddGeneratedCaptionParagraph(document, "FigureTwo", "Figure", "Second diagram");
 
-                document.UpdateFieldsAndGetReport();
+                document.UpdateFields();
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
                 Assert.Equal(new[] { "Figure 1 First diagram", "Figure 2 Second diagram" }, report.Entries.Select(entry => entry.Text).ToArray());
@@ -1238,7 +1238,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "FigureSeparatorLatency", "Figure", "Separator latency chart");
                 AddGeneratedCaptionParagraph(document, "TableSeparatorExcluded", "Table", "Separator excluded table");
 
-                document.UpdateFieldsAndGetReport();
+                document.UpdateFields();
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
@@ -1276,7 +1276,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "FigureNoPageLatency", "Figure", "No-page latency chart");
                 AddGeneratedCaptionParagraph(document, "TableStillExcluded", "Table", "Still excluded");
 
-                document.UpdateFieldsAndGetReport();
+                document.UpdateFields();
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
@@ -1653,7 +1653,7 @@ namespace OfficeIMO.Tests {
                 AddTextBoxCaptionParagraph(document, "Figure", "Text-box architecture sketch");
                 AddGeneratedCaptionParagraph(document, "TableTextBoxExcluded", "Table", "Excluded table");
 
-                document.UpdateFieldsAndGetReport();
+                document.UpdateFields();
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
@@ -1794,7 +1794,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableSignals", "Table", "Signal summary");
                 AddGeneratedCaptionParagraph(document, "TableAudit", "Table", "Audit detail");
 
-                document.UpdateFieldsAndGetReport();
+                document.UpdateFields();
                 Assert.Equal(1, list.RefreshListOfFigures().EntryCount);
 
                 WordCaptionListRefreshReport report = list.RefreshListOfTables();

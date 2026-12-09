@@ -21,7 +21,7 @@ Supported text, tabs, breaks, images and note references retain their order when
 ## Run Word workflows from RTF
 
 ```csharp
-RtfWordWorkflowResult<int> result = rtf.FindAndReplaceResult(
+RtfWordWorkflowResult<int> result = rtf.FindAndReplace(
     "Contoso Ltd.",
     "Contoso Europe");
 
@@ -30,13 +30,13 @@ result.ThrowIfLoss();
 result.Document.Save("updated.rtf");
 ```
 
-Result-bearing workflows include:
+The workflows are:
 
-- `MailMergeResult`
-- `FindAndReplaceResult`
-- `UpdateFieldsResult`
-- `MergeResult`
-- `CompareResult`
+- `MailMerge`
+- `FindAndReplace`
+- `UpdateFields`
+- `Merge`
+- `Compare`
 
 Each result contains the normalized RTF document, the workflow-specific result, and one `RtfConversionReport` covering input mapping, the Word operation, and output mapping. Mail merge, field evaluation, comparison, and Word document merge remain owned by `OfficeIMO.Word`; this package does not maintain a second implementation.
 

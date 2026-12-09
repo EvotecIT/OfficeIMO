@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Bounded Apple iWork package inspection, source projections, template-free native Pages, Numbers and Keynote creation, and preservation-aware native saving.</Description>
-    <VersionPrefix>3.6.2</VersionPrefix>
+    <VersionPrefix>4.0.0</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>

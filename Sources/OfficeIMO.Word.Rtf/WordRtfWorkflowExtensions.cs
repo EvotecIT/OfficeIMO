@@ -3,7 +3,7 @@ namespace OfficeIMO.Word.Rtf;
 /// <summary>Thin RTF workflow routes over the reusable OfficeIMO.Word engines.</summary>
 public static class WordRtfWorkflowExtensions {
     /// <summary>Executes Word mail merge against an RTF template and converts the result back to RTF.</summary>
-    public static RtfWordWorkflowResult<WordMailMergeTemplateInspection> MailMergeResult(
+    public static RtfWordWorkflowResult<WordMailMergeTemplateInspection> MailMerge(
         this RtfDocument template,
         IDictionary<string, string> values,
         bool removeFields = true) {
@@ -18,18 +18,18 @@ public static class WordRtfWorkflowExtensions {
     }
 
     /// <summary>Executes Word mail merge from a parsed RTF result, retaining parser diagnostics.</summary>
-    public static RtfWordWorkflowResult<WordMailMergeTemplateInspection> MailMergeResult(
+    public static RtfWordWorkflowResult<WordMailMergeTemplateInspection> MailMerge(
         this RtfReadResult template,
         IDictionary<string, string> values,
         bool removeFields = true) {
         ArgumentNullException.ThrowIfNull(template);
-        RtfWordWorkflowResult<WordMailMergeTemplateInspection> result = template.Document.MailMergeResult(values, removeFields);
+        RtfWordWorkflowResult<WordMailMergeTemplateInspection> result = template.Document.MailMerge(values, removeFields);
         result.Report.AddReadDiagnostics(template.Diagnostics, "template");
         return result;
     }
 
     /// <summary>Runs the OfficeIMO.Word cross-run find/replace engine and returns normalized RTF.</summary>
-    public static RtfWordWorkflowResult<int> FindAndReplaceResult(
+    public static RtfWordWorkflowResult<int> FindAndReplace(
         this RtfDocument document,
         string textToFind,
         string textToReplace,
@@ -45,25 +45,25 @@ public static class WordRtfWorkflowExtensions {
     }
 
     /// <summary>Runs find/replace from a parsed RTF result, retaining parser diagnostics.</summary>
-    public static RtfWordWorkflowResult<int> FindAndReplaceResult(
+    public static RtfWordWorkflowResult<int> FindAndReplace(
         this RtfReadResult document,
         string textToFind,
         string textToReplace,
         StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
         ArgumentNullException.ThrowIfNull(document);
-        RtfWordWorkflowResult<int> result = document.Document.FindAndReplaceResult(textToFind, textToReplace, comparison);
+        RtfWordWorkflowResult<int> result = document.Document.FindAndReplace(textToFind, textToReplace, comparison);
         result.Report.AddReadDiagnostics(document.Diagnostics, "source");
         return result;
     }
 
     /// <summary>Updates deterministic fields through OfficeIMO.Word and returns its detailed update report.</summary>
-    public static RtfWordWorkflowResult<WordFieldUpdateReport> UpdateFieldsResult(
+    public static RtfWordWorkflowResult<WordFieldUpdateReport> UpdateFields(
         this RtfDocument document,
         WordFieldUpdateOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
         RtfConversionResult<WordDocument> input = document.ConvertToWordWithEvidence();
         using WordDocument word = input.Value;
-        WordFieldUpdateReport workflow = word.UpdateFieldsAndGetReport(options ?? WordFieldUpdateOptions.Default);
+        WordFieldUpdateReport workflow = word.UpdateFields(options ?? WordFieldUpdateOptions.Default);
         RtfWordWorkflowResult<WordFieldUpdateReport> result = Complete(word, workflow, input.Report, global::OfficeIMO.OfficeDiagnosticCodes.RtfWordFieldsUpdated, "Fields were evaluated by OfficeIMO.Word.");
         if (workflow.UnsupportedCount > 0 || workflow.ParseErrorCount > 0) {
             result.Report.Add(
@@ -79,17 +79,17 @@ public static class WordRtfWorkflowExtensions {
     }
 
     /// <summary>Updates fields from a parsed RTF result, retaining parser diagnostics.</summary>
-    public static RtfWordWorkflowResult<WordFieldUpdateReport> UpdateFieldsResult(
+    public static RtfWordWorkflowResult<WordFieldUpdateReport> UpdateFields(
         this RtfReadResult document,
         WordFieldUpdateOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        RtfWordWorkflowResult<WordFieldUpdateReport> result = document.Document.UpdateFieldsResult(options);
+        RtfWordWorkflowResult<WordFieldUpdateReport> result = document.Document.UpdateFields(options);
         result.Report.AddReadDiagnostics(document.Diagnostics, "source");
         return result;
     }
 
     /// <summary>Appends another RTF document through the OfficeIMO.Word merge engine.</summary>
-    public static RtfWordWorkflowResult<int> MergeResult(this RtfDocument document, RtfDocument source) {
+    public static RtfWordWorkflowResult<int> Merge(this RtfDocument document, RtfDocument source) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(source);
         RtfConversionResult<WordDocument> destinationConversion = document.ConvertToWordWithEvidence();
@@ -104,7 +104,7 @@ public static class WordRtfWorkflowExtensions {
     }
 
     /// <summary>Compares two RTF documents using the machine-readable OfficeIMO.Word comparison engine.</summary>
-    public static RtfWordWorkflowResult<WordComparisonResult> CompareResult(
+    public static RtfWordWorkflowResult<WordComparisonResult> Compare(
         this RtfDocument source,
         RtfDocument target,
         WordComparisonOptions? options = null) {

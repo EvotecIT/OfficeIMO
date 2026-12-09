@@ -1,8 +1,10 @@
 using System.IO.Compression;
 using System.Text;
 using OfficeIMO;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -115,6 +117,21 @@ public partial class Word {
         Assert.StartsWith("1 comment(s)", omitted.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup, false)]
+    [InlineData(WordPdfMarkupView.Inline, true)]
+    [InlineData(WordPdfMarkupView.Final, true)]
+    public void SaveAsPdf_SuggestsAllMarkupOnlyWhenAnotherViewHidesComments(WordPdfMarkupView view, bool suggestsAllMarkup) {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Body text.");
+        document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Header comment.");
+
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = view }, out OfficeConversionReport report);
+
+        var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
+        Assert.Equal(suggestsAllMarkup, omitted.Message.IndexOf("set Markup to AllMarkup", StringComparison.Ordinal) >= 0);
+    }
+
     [Fact]
     public void SaveAsPdf_LeavesOutTheBalloonOfACommentThatEnclosesATable() {
         const string body =
@@ -136,6 +153,66 @@ public partial class Word {
         var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
         Assert.Contains("cross a table boundary", omitted.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("AllMarkup", omitted.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup)]
+    [InlineData(WordPdfMarkupView.Inline)]
+    [InlineData(WordPdfMarkupView.Final)]
+    public void SaveAsPdf_CountsOnlyOmittedCommentsAsCrossingATable(WordPdfMarkupView view) {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph reviewed = document.AddParagraph("Reviewed");
+        WordComment parent = reviewed.AddComment("Anna Smith", "AS", "Spans the table.");
+        document.AddTable(1, 1);
+        WordParagraph after = document.AddParagraph("After");
+        // The comment's range and mark now end after the table, so Word draws no balloon for it.
+        OfficeXmlNode end = reviewed.ParagraphNode.Child(WordXml.W, "commentRangeEnd");
+        OfficeXmlNode reference = end.NextSibling;
+        end.Remove();
+        reference.Remove();
+        after.ParagraphNode.Append(end);
+        after.ParagraphNode.Append(reference);
+        // A reply with its own range on plain text is still drawn. The markers that share the parent's range
+        // are taken out, so the reply keeps only its own.
+        WordComment reply = parent.AddReply("Bob Jones", "BJ", "Answered here.");
+        RemoveCommentMarkers(reviewed.ParagraphNode, reply.Id!);
+        RemoveCommentMarkers(after.ParagraphNode, reply.Id!);
+        WordParagraph answered = document.AddParagraph("Answered");
+        OfficeXmlNode answeredNode = answered.ParagraphNode;
+        OfficeXmlNode start = answeredNode.CreateElement(WordXml.W, "commentRangeStart");
+        start.SetAttribute(WordXml.W, "id", reply.Id);
+        answeredNode.InsertBefore(start, answeredNode.Child(WordXml.W, "r"));
+        OfficeXmlNode replyEnd = answeredNode.Append(answeredNode.CreateElement(WordXml.W, "commentRangeEnd"));
+        replyEnd.SetAttribute(WordXml.W, "id", reply.Id);
+        OfficeXmlNode referenceRun = answeredNode.Append(answeredNode.CreateElement(WordXml.W, "r"));
+        referenceRun.Append(referenceRun.CreateElement(WordXml.W, "commentReference")).SetAttribute(WordXml.W, "id", reply.Id);
+        document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Left out.");
+
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = view }, out OfficeConversionReport report);
+
+        // Only the parent crosses the table, in every view: All Markup draws the reply, so it is not counted with it.
+        var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
+        Assert.Contains(" 1 of them cross a table boundary", omitted.Message, StringComparison.Ordinal);
+        if (view == WordPdfMarkupView.AllMarkup) {
+            // The parent and the header comment are left out.
+            Assert.StartsWith("2 comment(s)", omitted.Message, StringComparison.Ordinal);
+            Assert.Contains("comments in headers, footers and notes are left out", omitted.Message, StringComparison.Ordinal);
+        } else {
+            // No balloon is drawn, and All Markup would show the reply.
+            Assert.StartsWith("3 comment(s)", omitted.Message, StringComparison.Ordinal);
+            Assert.Contains("set Markup to AllMarkup", omitted.Message, StringComparison.Ordinal);
+        }
+    }
+
+    private static void RemoveCommentMarkers(OfficeXmlNode paragraph, string id) {
+        var markers = new List<OfficeXmlNode>();
+        for (OfficeXmlNode child = paragraph.FirstChild; !child.IsNone; child = child.NextSibling) {
+            OfficeXmlNode marker = child.Is(WordXml.W, "r") ? child.Child(WordXml.W, "commentReference") : child;
+            if (marker.Is(WordXml.W, "commentRangeStart") || marker.Is(WordXml.W, "commentRangeEnd") || marker.Is(WordXml.W, "commentReference")) {
+                if (marker.WAttr("id") == id) markers.Add(child);
+            }
+        }
+        foreach (OfficeXmlNode marker in markers) marker.Remove();
     }
 
     [Fact]

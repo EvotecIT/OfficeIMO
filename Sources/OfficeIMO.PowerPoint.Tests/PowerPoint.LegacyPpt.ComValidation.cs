@@ -74,9 +74,9 @@ public sealed class PowerPointLegacyPptComValidationTests {
             presentationPath,
             outputDirectory,
             enabled: true);
-        Assert.Equal(
-            PowerPointReferenceRenderStatus.Succeeded,
-            result.Status);
+        Assert.True(
+            result.Status == PowerPointReferenceRenderStatus.Succeeded,
+            $"{label}: {result.Message}");
         Assert.NotEmpty(result.ImagePaths);
         Assert.All(result.ImagePaths, path =>
             Assert.True(new FileInfo(path).Length > 0, $"{label}: PowerPoint emitted an empty image at '{path}'."));
