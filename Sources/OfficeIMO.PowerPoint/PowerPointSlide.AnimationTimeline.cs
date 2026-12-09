@@ -96,10 +96,14 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef part = PartRef;
             OfficeXmlNode node = FindUniqueCommonTimeNode(part.Root, timingId);
             if (node.IsNone) return false;
-            uint? previous = node.UInt32Attribute("dur");
-            node.SetUInt32Attribute("dur", durationMilliseconds);
-            if (previous is uint old) RetimePresetEffect(node, old, durationMilliseconds);
-            ReflowAfterPreviousGroups(ClickGroupOf(node));
+            EditTimeline(part.Root, () => {
+                uint? previous = node.UInt32Attribute("dur");
+                // An action that plays forwards and back, as a pulse does, swings for half the duration each way.
+                node.SetUInt32Attribute("dur", node.BooleanAttribute("autoRev") == true ? HalfRoundedUp(durationMilliseconds) : durationMilliseconds);
+                if (previous is uint old) RetimePresetEffect(node, old, durationMilliseconds);
+                ReflowAfterPreviousGroups(ClickGroupOf(node));
+                return true;
+            });
             part.MarkEdited();
             return true;
         }
@@ -151,14 +155,39 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeXmlNode node in TimingNodesNamed(owner.Child(TimingNamespace, "childTnLst"), "cTn")) {
                 if (node == changed) continue;
                 OfficeXmlNode condition = node.Child(TimingNamespace, "stCondLst").Child(TimingNamespace, "cond");
-                if (node.BooleanAttribute("autoRev") == true && node.UInt32Attribute("dur") == (previous + 1U) / 2U) {
-                    node.SetUInt32Attribute("dur", (duration + 1U) / 2U);
+                if (node.BooleanAttribute("autoRev") == true && node.UInt32Attribute("dur") == HalfRoundedUp(previous)) {
+                    node.SetUInt32Attribute("dur", HalfRoundedUp(duration));
                 } else if (node.UInt32Attribute("dur") == previous && condition.UInt32Attribute("delay") is null or 0U) {
                     node.SetUInt32Attribute("dur", duration);
                 }
                 if (condition.UInt32Attribute("delay") == previousFixed - 1U) {
                     condition.SetUInt32Attribute("delay", fixedDuration - 1U);
                 }
+            }
+        }
+
+        internal static uint HalfRoundedUp(uint duration) => duration / 2U + duration % 2U;
+
+        // Runs a timeline edit as one change: when it fails part way, for want of timing ids or because an offset
+        // would pass the longest time a timeline holds, the slide's timing is put back as it was.
+        private static T EditTimeline<T>(OfficeXmlNode slide, Func<T> edit) {
+            OfficeXmlNode timing = slide.Child(TimingNamespace, "timing");
+            OfficeXmlNode backup = timing.Exists ? timing.Clone(preserveMarkup: true) : default;
+            int version = slide.Tree?.Version ?? 0;
+            try {
+                return edit();
+            } catch (Exception exception) when (exception is OverflowException or InvalidOperationException) {
+                // Edits add to the timing and never remove it, so the copy takes the place of the edited timing, or the
+                // timing the edit created goes.
+                OfficeXmlNode current = slide.Child(TimingNamespace, "timing");
+                if ((slide.Tree?.Version ?? 0) != version && current.Exists) {
+                    if (backup.Exists) slide.InsertBefore(backup, current);
+                    current.Remove();
+                }
+                if (exception is OverflowException) {
+                    throw new ArgumentOutOfRangeException("The animation's timing would pass the longest time a slide timeline can hold.", exception);
+                }
+                throw;
             }
         }
 
@@ -220,6 +249,11 @@ namespace OfficeIMO.PowerPoint {
                 if (!list.Is(TimingNamespace, "childTnLst") || list.FirstChild.Exists) return;
                 OfficeXmlNode time = list.Parent;
                 if (time.Attribute("nodeType") is "interactiveSeq" or "mainSeq") {
+                    // A sequence that still holds other timing, such as sound in its sub-list, keeps it.
+                    if (time.Child(TimingNamespace, "subTnLst").Exists) {
+                        RemoveTimingNode(list);
+                        return;
+                    }
                     OfficeXmlNode rootChildren = time.Parent.Parent;
                     RemoveTimingNode(time.Parent);
                     RemoveEmptyRootChildren(rootChildren);
@@ -250,7 +284,7 @@ namespace OfficeIMO.PowerPoint {
 
         private uint ValidateTimelineTarget(PowerPointShape shape) {
             ArgumentNullException.ThrowIfNull(shape);
-            if (!ReferenceEquals(shape.OwnerSlide, this)) throw new ArgumentException("The animation target must belong to this slide.", nameof(shape));
+            if (!ReferenceEquals(shape.OwnerSlide, this) || !IsOnSlide(shape)) throw new ArgumentException("The animation target must belong to this slide.", nameof(shape));
             return shape.Id ?? throw new InvalidOperationException("The animation target has no shape identifier.");
         }
 
@@ -261,19 +295,22 @@ namespace OfficeIMO.PowerPoint {
             uint? triggerId = ValidateTimelineTrigger(resolved);
 
             PowerPointPartRef part = PartRef;
-            uint actionId = ReserveEffectTimingIds(part.Root);
-            uint nextId = actionId;
-            OfficeXmlNode actions = AppendTimelineOwner(part.Root, resolved, triggerId, ref nextId, effect: null);
-            OfficeXmlNode action = AppendTimingChild(actions, actionName);
-            OfficeXmlNode behavior = AppendTimingChild(action, "cBhvr");
-            OfficeXmlNode actionTiming = AppendTimingChild(behavior, "cTn");
-            actionTiming.SetUInt32Attribute("id", actionId);
-            actionTiming.SetUInt32Attribute("dur", resolved.DurationMilliseconds);
-            actionTiming.SetAttribute("fill", "hold");
-            OfficeXmlNode target = AppendTimingChild(AppendTimingChild(behavior, "tgtEl"), "spTgt");
-            target.SetUInt32Attribute("spid", shapeId);
+            (OfficeXmlNode Action, uint Id) result = EditTimeline(part.Root, () => {
+                uint actionId = GetNextTimingId(part.Root);
+                uint nextId = actionId;
+                OfficeXmlNode actions = AppendTimelineOwner(part.Root, resolved, triggerId, ref nextId, effect: null);
+                OfficeXmlNode action = AppendTimingChild(actions, actionName);
+                OfficeXmlNode behavior = AppendTimingChild(action, "cBhvr");
+                OfficeXmlNode actionTiming = AppendTimingChild(behavior, "cTn");
+                actionTiming.SetUInt32Attribute("id", actionId);
+                actionTiming.SetUInt32Attribute("dur", resolved.DurationMilliseconds);
+                actionTiming.SetAttribute("fill", "hold");
+                OfficeXmlNode target = AppendTimingChild(AppendTimingChild(behavior, "tgtEl"), "spTgt");
+                target.SetUInt32Attribute("spid", shapeId);
+                return (action, actionId);
+            });
             part.MarkEdited();
-            return (action, actionId);
+            return result;
         }
 
         // Adds the timing node that owns one effect and returns its child list. Ids are handed out from nextId + 1 on,
@@ -394,7 +431,10 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode afterGroups = clickGroup.Child(TimingNamespace, "cTn").Child(TimingNamespace, "childTnLst");
             if (resolved.Start == PowerPointTimelineStart.OnClick || afterGroups.IsNone) {
                 if (triggerId.HasValue) {
-                    afterGroups = AppendTimingGroup(clickGroups, 0U, ref nextId);
+                    // The trigger's click starts the sequence and its first click group; each later one waits for
+                    // another click on the trigger.
+                    bool first = clickGroups.Child(TimingNamespace, "par").IsNone;
+                    afterGroups = AppendTimingGroup(clickGroups, first ? 0U : null, ref nextId);
                 } else {
                     // A main sequence click group waits for the click; one that starts the sequence without a click
                     // also begins with the sequence itself.
@@ -441,18 +481,18 @@ namespace OfficeIMO.PowerPoint {
 
         // How long a group of effects that play together runs: its longest effect, counting each effect's own delay.
         private static uint GroupLength(OfficeXmlNode group) {
-            uint length = 0;
+            ulong length = 0;
             foreach (OfficeXmlNode effect in group.Child(TimingNamespace, "cTn").Child(TimingNamespace, "childTnLst").Children(TimingNamespace, "par")) {
                 OfficeXmlNode owner = effect.Child(TimingNamespace, "cTn");
                 uint start = owner.Child(TimingNamespace, "stCondLst").Child(TimingNamespace, "cond").UInt32Attribute("delay") ?? 0U;
                 foreach (OfficeXmlNode node in TimingNodesNamed(owner.Child(TimingNamespace, "childTnLst"), "cTn")) {
                     if (node.UInt32Attribute("dur") is not uint duration) continue;
                     uint offset = node.Child(TimingNamespace, "stCondLst").Child(TimingNamespace, "cond").UInt32Attribute("delay") ?? 0U;
-                    if (node.BooleanAttribute("autoRev") == true) duration = checked(duration * 2U);
-                    length = Math.Max(length, start + offset + duration);
+                    ulong played = node.BooleanAttribute("autoRev") == true ? 2UL * duration : duration;
+                    length = Math.Max(length, (ulong)start + offset + played);
                 }
             }
-            return length;
+            return checked((uint)length);
         }
 
         private static void AppendTriggerCondition(OfficeXmlNode conditions, uint triggerId) {
@@ -468,9 +508,13 @@ namespace OfficeIMO.PowerPoint {
 
         private uint? ValidateTimelineTrigger(PowerPointTimelineOptions options) {
             if (options.Trigger is not { } trigger) return null;
-            if (!ReferenceEquals(trigger.OwnerSlide, this)) throw new ArgumentException("The trigger shape must belong to this slide.", nameof(options));
+            if (!ReferenceEquals(trigger.OwnerSlide, this) || !IsOnSlide(trigger)) throw new ArgumentException("The trigger shape must belong to this slide.", nameof(options));
             return trigger.Id ?? throw new InvalidOperationException("The trigger shape has no shape identifier.");
         }
+
+        // Whether the shape is still in the slide's shape tree, at any depth: a removed shape keeps its slide and id.
+        private bool IsOnSlide(PowerPointShape shape) =>
+            shape.XmlElement.IsInside(PartRef.Root.Child(TimingNamespace, "cSld").Child(TimingNamespace, "spTree"));
 
         private static OfficeXmlNode AppendTimingChild(OfficeXmlNode parent, string name) {
             OfficeXmlNode before = name == "tnLst" ? parent.Child(TimingNamespace, "bldLst") : default;
@@ -490,17 +534,6 @@ namespace OfficeIMO.PowerPoint {
             uint maxId = MaximumTimingId(slide);
             if (maxId == uint.MaxValue) throw TimingIdsExhausted();
             return maxId + 1;
-        }
-
-        // The most ids one effect takes: the root, a sequence, a click group, an after group, its owner and its actions.
-        private const uint MaximumEffectTimingIds = 8U;
-
-        // The first id of a new effect, once every id it may need is known to be free, so a full id space fails before
-        // any timing node is added.
-        private static uint ReserveEffectTimingIds(OfficeXmlNode slide) {
-            uint first = GetNextTimingId(slide);
-            if (uint.MaxValue - first < MaximumEffectTimingIds - 1U) throw TimingIdsExhausted();
-            return first;
         }
 
         private static uint MaximumTimingId(OfficeXmlNode slide, OfficeXmlNode omittedTiming = default) {

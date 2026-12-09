@@ -141,6 +141,8 @@ public class PowerPointActionsPropertiesSectionsTests {
             presentation.CustomProperties["Approved"] = true;
             presentation.CustomProperties["Reviewed"] = stamp;
             presentation.CustomProperties["Draft"] = "yes";
+            // Property text spells a character as _xHHHH_, so text that contains such a token itself is escaped.
+            presentation.CustomProperties["Code"] = "keep _x0041_";
             Assert.Throws<ArgumentException>(() => presentation.CustomProperties["Bad"] = new object());
             presentation.Save();
         }
@@ -148,7 +150,8 @@ public class PowerPointActionsPropertiesSectionsTests {
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
             PowerPointCustomProperties properties = reopened.CustomProperties;
-            Assert.Equal(6, properties.Count);
+            Assert.Equal(7, properties.Count);
+            Assert.Equal("keep _x0041_", properties["Code"]);
             Assert.Equal("Contoso", properties["client"]);
             Assert.Equal(3, properties["Revision"]);
             Assert.Equal(1250.5D, properties["Budget"]);
@@ -163,7 +166,8 @@ public class PowerPointActionsPropertiesSectionsTests {
         stream.Position = 0;
         using PresentationDocument oracle = PresentationDocument.Open(stream, false);
         Properties custom = oracle.CustomFilePropertiesPart!.Properties;
-        Assert.Equal(5, custom.Elements<CustomDocumentProperty>().Count());
+        Assert.Equal(6, custom.Elements<CustomDocumentProperty>().Count());
+        Assert.Equal("keep _x005F_x0041_", custom.Elements<CustomDocumentProperty>().Single(property => property.Name == "Code").VTLPWSTR!.Text);
         CustomDocumentProperty revision = custom.Elements<CustomDocumentProperty>().Single(property => property.Name == "Revision");
         Assert.Equal("4", revision.VTInt32!.Text);
         Assert.Equal(custom.Elements<CustomDocumentProperty>().Count(), custom.Elements<CustomDocumentProperty>().Select(p => p.PropertyId!.Value).Distinct().Count());

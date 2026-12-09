@@ -147,6 +147,8 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode element = context.CreateElement(D, "blipFill");
             // A picture read from the presentation keeps whether it turns with the shape; a new one turns with it.
             element.SetBooleanAttribute("rotWithShape", picture.Source.BooleanAttribute("rotWithShape") ?? true);
+            // So does the resolution its tiles are sized by, when it sets one.
+            if (picture.Source.Attribute("dpi") is { } dpi) element.SetAttribute("dpi", dpi);
             OfficeXmlNode blip = element.Append(element.CreateElement(D, "blip"));
             blip.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", id);
             if (picture.Transparency > 0D) {
@@ -232,8 +234,10 @@ namespace OfficeIMO.PowerPoint {
             string contentType = relationship.TargetPart.ContentType ?? "application/octet-stream";
             // Colour effects on the picture, such as greyscale or a duotone, and extensions, such as an SVG version of
             // the picture, are beyond this model; the fill is kept as it is.
+            // One transparency is modelled; several compose, which a single value can't hold.
+            int effects = 0;
             foreach (OfficeXmlNode effect in blip.Children()) {
-                if (!effect.Is(D, "alphaModFix")) return null;
+                if (!effect.Is(D, "alphaModFix") || ++effects > 1) return null;
             }
             int amount = OfficeDrawingColorTransforms.ParsePercentage(blip.Child(D, "alphaModFix").Attribute("amt")) ?? 100000;
             return new PowerPointPictureFill(bytes, contentType, !element.Child(D, "tile").IsNone,

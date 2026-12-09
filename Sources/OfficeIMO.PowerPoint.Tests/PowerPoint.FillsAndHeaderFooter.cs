@@ -188,6 +188,14 @@ public class PowerPointFillAndHeaderFooterTests {
         Shape(presentation, 2).Fill = picture;
         Assert.Matches("rotWithShape=\"(0|false)\"", Xml(presentation, 3));
 
+        // The resolution its tiles are sized by stays too; two transparencies compose, which one value can't hold.
+        Edit(presentation, 3, "<a:blipFill ", "<a:blipFill dpi=\"150\" ");
+        Shape(presentation, 2).Fill = Shape(presentation, 2).Fill;
+        Assert.Contains("dpi=\"150\"", Xml(presentation, 3));
+        Edit(presentation, 3, "(<a:alphaModFix [^>]*/>)", "$1$1");
+        Assert.Equal(PowerPointFillKind.Unsupported, Shape(presentation, 2).Fill!.Kind);
+        Edit(presentation, 3, "(<a:alphaModFix [^>]*/>)\\1", "$1");
+
         // A picture with an extension, such as its SVG version, keeps it.
         Edit(presentation, 3, "</a:blip>", "<a:extLst><a:ext uri=\"{96DAC541-7B7A-43D3-8B79-37D633B846F1}\"/></a:extLst></a:blip>");
         Assert.Equal(PowerPointFillKind.Unsupported, Shape(presentation, 2).Fill!.Kind);
@@ -326,18 +334,21 @@ public class PowerPointFillAndHeaderFooterTests {
 
     // A layout's compatibility branches are saved too, so its new footer placeholder takes an id after theirs.
     [Fact]
-    public void A_layout_footer_placeholder_takes_an_id_after_compatibility_branches() {
+    public void A_layout_footer_placeholder_takes_a_free_id_and_index() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointPackagePart layout = presentation.GetPackagePart(slide.Layout!.PartRef.Name)!;
         string xml = System.Text.RegularExpressions.Regex.Replace(layout.ReadXml(),
             "<p:sp>(?:(?!</p:sp>).)*?type=\"ftr\".*?</p:sp>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+        // Another placeholder already holds the footer's usual index, 10.
+        xml = new System.Text.RegularExpressions.Regex("(<p:ph [^>]*)idx=\"\\d+\"").Replace(xml, "$1idx=\"10\"", 1);
         layout.ReplaceXml(xml.Replace("</p:spTree>",
             "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"p14\">"
             + "<p:sp><p:nvSpPr><p:cNvPr id=\"90\" name=\"Branch\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/></p:sp></mc:Choice></mc:AlternateContent></p:spTree>"));
 
         presentation.ApplyHeaderFooter(new PowerPointHeaderFooter { ShowFooter = true, FooterText = "Footer" });
         Assert.Matches("<p:cNvPr id=\"91\" name=\"Footer", layout.ReadXml());
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(layout.ReadXml(), "idx=\"10\""));
     }
 
     [Fact]

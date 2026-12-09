@@ -61,9 +61,9 @@ namespace OfficeIMO.PowerPoint {
                 salt = verifier.Attribute("saltData");
                 if (hash == null || salt == null) throw new NotSupportedException("The password to modify has no hash to compare with.");
                 algorithm = verifier.Attribute("cryptAlgorithmSid") switch {
-                    "3" => "MD2",
+                    "1" => "MD2",
                     "2" => "MD4",
-                    "1" => "MD5",
+                    "3" => "MD5",
                     "4" or null => "SHA-1",
                     "12" => "SHA-256",
                     "13" => "SHA-384",

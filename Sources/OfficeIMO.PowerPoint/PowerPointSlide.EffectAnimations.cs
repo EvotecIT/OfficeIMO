@@ -88,7 +88,7 @@ namespace OfficeIMO.PowerPoint {
                         OfficeXmlNode scale = AppendTimingChild(actions, "animScale");
                         OfficeXmlNode time = AppendBehavior(scale, shapeId, duration, ids.Next(), null);
                         if (effect == PowerPointEmphasisEffect.Pulse) {
-                            time.SetAttribute("dur", ((duration + 1U) / 2U).ToString(CultureInfo.InvariantCulture));
+                            time.SetUInt32Attribute("dur", HalfRoundedUp(duration));
                             time.SetBooleanAttribute("autoRev", true);
                         }
                         OfficeXmlNode by = AppendTimingChild(scale, "by");
@@ -116,13 +116,19 @@ namespace OfficeIMO.PowerPoint {
             uint? triggerId = ValidateTimelineTrigger(resolved);
 
             PowerPointPartRef part = PartRef;
-            uint firstId = ReserveEffectTimingIds(part.Root);
-            uint nextId = firstId;
-            OfficeXmlNode actions = AppendTimelineOwner(part.Root, resolved, triggerId, ref nextId, preset);
-            var ids = new TimingIds(firstId, nextId);
-            write(actions, shapeId, fixedDuration ?? Math.Max(2U, resolved.DurationMilliseconds), ids);
+            PowerPointTimelineAction added = EditTimeline(part.Root, () => {
+                uint firstId = GetNextTimingId(part.Root);
+                uint nextId = firstId;
+                OfficeXmlNode actions = AppendTimelineOwner(part.Root, resolved, triggerId, ref nextId, preset);
+                var ids = new TimingIds(firstId, nextId);
+                write(actions, shapeId, fixedDuration ?? Math.Max(2U, resolved.DurationMilliseconds), ids);
+                // An effect that runs past the longest time the timeline holds is refused with the timing unchanged.
+                OfficeXmlNode group = actions.Parent.Parent.Parent.Parent.Parent;
+                if (group.Is(TimingNamespace, "par")) _ = GroupLength(group);
+                return new PowerPointTimelineAction(firstId, PowerPointDocument.MapAnimationKind(actions.FirstChild.LocalName), shapeId);
+            });
             part.MarkEdited();
-            return new PowerPointTimelineAction(firstId, PowerPointDocument.MapAnimationKind(actions.FirstChild.LocalName), shapeId);
+            return added;
         }
 
         // Hands out the first action's reserved id, then ids after the timing nodes that hold the effect.

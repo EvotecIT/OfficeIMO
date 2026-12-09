@@ -116908,7 +116908,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -117403,7 +117403,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -117900,7 +117900,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -118385,7 +118385,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -118846,7 +118846,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -119343,7 +119343,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -119747,7 +119747,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -120151,7 +120151,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -120591,7 +120591,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -121112,7 +121112,7 @@ whole file into memory default to 256 MiB.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ParseErrorAction</maml:name>
         <maml:description>
-          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
+          <maml:para>How malformed records are handled. With SkipRow, each file's skipped records are written as non-terminating errors once that file has been read; capture them with -ErrorVariable. When parsing a file stops at -MaxParseErrors, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
         <command:parameterValueGroup>

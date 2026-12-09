@@ -184,9 +184,15 @@ namespace OfficeIMO.PowerPoint {
             if (!kept) throw new ArgumentException("The section '" + name + "' has none of the presentation's slides, so it can't be moved.", nameof(name));
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(newIndex, planned);
             EnsureWritableForSave();
+            // The section found by name is the one moved, wherever the repair puts it; another section of the same name
+            // may come before it then.
+            OfficeXmlNode selected = sections[position];
             EnsureSectionCoverage(sectionList, slideIds);
+            PackageSlidesChanged();
+            MarkPackageEdited();
+            presentation.MarkEdited();
             sections = SectionChildren(sectionList, "section").ToList();
-            position = FindSectionIndex(sections, name, ignoreCase);
+            position = sections.IndexOf(selected);
             if (position == newIndex) return true;
             OfficeXmlNode moving = sections[position];
             sections.RemoveAt(position);

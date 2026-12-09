@@ -106,7 +106,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static (string Type, string Text) Encode(object value) => value switch {
-            string text => ("lpwstr", text),
+            string text => ("lpwstr", EscapeText(text)),
             bool flag => ("bool", flag ? "true" : "false"),
             int number => ("i4", number.ToString(CultureInfo.InvariantCulture)),
             long number => ("i8", number.ToString(CultureInfo.InvariantCulture)),
@@ -134,9 +134,45 @@ namespace OfficeIMO.PowerPoint {
                 case "filetime": case "date":
                     return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime date)
                         ? DateTime.SpecifyKind(date, DateTimeKind.Utc) : text;
+                case "lpwstr": case "bstr":
+                    return UnescapeText(text);
                 default:
                     return text;
             }
+        }
+
+        // Property text writes a character as _xHHHH_; _x005F_ is the underscore, so text that spells such a token
+        // itself is written with its underscore escaped.
+        private static bool IsEscapeToken(string text, int index) {
+            if (index + 7 > text.Length || text[index] != '_' || text[index + 1] != 'x' || text[index + 6] != '_') return false;
+            for (int digit = index + 2; digit < index + 6; digit++) {
+                if (!Uri.IsHexDigit(text[digit])) return false;
+            }
+            return true;
+        }
+
+        private static string UnescapeText(string text) {
+            if (text.IndexOf("_x", StringComparison.Ordinal) < 0) return text;
+            var result = new System.Text.StringBuilder(text.Length);
+            for (int index = 0; index < text.Length; index++) {
+                if (IsEscapeToken(text, index)) {
+                    result.Append((char)int.Parse(text.Substring(index + 2, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                    index += 6;
+                } else {
+                    result.Append(text[index]);
+                }
+            }
+            return result.ToString();
+        }
+
+        private static string EscapeText(string text) {
+            if (text.IndexOf("_x", StringComparison.Ordinal) < 0) return text;
+            var result = new System.Text.StringBuilder(text.Length + 7);
+            for (int index = 0; index < text.Length; index++) {
+                if (IsEscapeToken(text, index)) result.Append("_x005F_");
+                else result.Append(text[index]);
+            }
+            return result.ToString();
         }
 
         private IEnumerable<OfficeXmlNode> Properties() {

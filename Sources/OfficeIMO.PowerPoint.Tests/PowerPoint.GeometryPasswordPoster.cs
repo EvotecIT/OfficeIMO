@@ -113,6 +113,11 @@ public class PowerPointGeometryPasswordPosterTests {
         };
         OfficeShape twice = OfficeShape.Path(100, 100, new[] { OfficePathCommand.MoveTo(50, 0) }.Concat(loop).Concat(loop).Append(OfficePathCommand.Close()).ToArray());
         Assert.Throws<NotSupportedException>(() => shape.SetCustomGeometry(twice));
+        // Drawing on after a close starts a second contour from the first one's start: two overlapping triangles.
+        OfficeShape reopened = OfficeShape.Path(100, 100,
+            OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(100, 0), OfficePathCommand.LineTo(100, 100), OfficePathCommand.Close(),
+            OfficePathCommand.LineTo(50, 25), OfficePathCommand.LineTo(0, 100), OfficePathCommand.Close());
+        Assert.Throws<NotSupportedException>(() => shape.SetCustomGeometry(reopened));
         shape.SetCustomGeometry(OfficeShape.Path(100, 100, new[] { OfficePathCommand.MoveTo(50, 0) }.Concat(loop).Append(OfficePathCommand.Close()).ToArray()));
         Assert.All(shape.CustomGeometry!.PathCommands.Skip(1).Take(2), command => Assert.Equal(OfficePathCommandKind.CubicBezierTo, command.Kind));
     }
@@ -229,7 +234,16 @@ public class PowerPointGeometryPasswordPosterTests {
             + Convert.ToBase64String(salt) + "\" hashData=\"" + Convert.ToBase64String(hash) + "\"/>"));
         Assert.True(presentation.VerifyModifyPassword("Secret#1"));
         Assert.False(presentation.VerifyModifyPassword("Secret#2"));
-        part.ReplaceXml(part.ReadXml().Replace("cryptAlgorithmSid=\"14\"", "cryptAlgorithmSid=\"2\""));
+        // CryptoAPI's id 3 is MD5, which older PowerPoint versions wrote.
+        byte[] md5;
+        using (var algorithm = System.Security.Cryptography.MD5.Create()) {
+            md5 = algorithm.ComputeHash(salt.Concat(System.Text.Encoding.Unicode.GetBytes("Secret#1")).ToArray());
+            for (int iteration = 0; iteration < 1000; iteration++) md5 = algorithm.ComputeHash(md5.Concat(BitConverter.GetBytes(iteration)).ToArray());
+        }
+        part.ReplaceXml(part.ReadXml().Replace("cryptAlgorithmSid=\"14\"", "cryptAlgorithmSid=\"3\"")
+            .Replace(Convert.ToBase64String(hash), Convert.ToBase64String(md5)));
+        Assert.True(presentation.VerifyModifyPassword("Secret#1"));
+        part.ReplaceXml(part.ReadXml().Replace("cryptAlgorithmSid=\"3\"", "cryptAlgorithmSid=\"2\""));
         Assert.Throws<NotSupportedException>(() => presentation.VerifyModifyPassword("Secret#1"));
     }
 

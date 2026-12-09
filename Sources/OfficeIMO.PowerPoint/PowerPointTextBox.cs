@@ -542,6 +542,8 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode created = shape.CreateElement(OfficeXmlNamespaces.PresentationML, "txBody");
             created.Append(created.CreateElement(OfficeXmlNamespaces.DrawingML, "bodyPr"));
             created.Append(created.CreateElement(OfficeXmlNamespaces.DrawingML, "lstStyle"));
+            // A text body holds at least one paragraph.
+            created.Append(created.CreateElement(OfficeXmlNamespaces.DrawingML, "p"));
             body = shape.InsertOrdered(created, PShapeView.Order);
             MarkEdited();
             return body;

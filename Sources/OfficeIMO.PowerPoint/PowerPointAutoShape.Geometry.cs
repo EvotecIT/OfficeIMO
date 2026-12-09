@@ -184,7 +184,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool EnclosesNothing(IReadOnlyList<OfficePathCommand> commands) =>
-            commands.Count(command => command.Kind == OfficePathCommandKind.MoveTo) == 1
+            PowerPointSlide.ContourCount(commands) == 1
             && PowerPointSlide.FlattenContour(commands).Select(point => (point.X, point.Y)).Distinct().Count() < 3;
 
         private static double Coordinate(string? value) =>

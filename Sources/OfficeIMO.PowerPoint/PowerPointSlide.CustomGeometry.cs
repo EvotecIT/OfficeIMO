@@ -68,10 +68,28 @@ namespace OfficeIMO.PowerPoint {
             return result;
         }
 
+        // The contours a path draws: each move starts one, and so does drawing on after a close, from the closed
+        // contour's start.
+        internal static int ContourCount(IReadOnlyList<OfficePathCommand> commands) {
+            int contours = 0;
+            bool open = false;
+            foreach (OfficePathCommand command in commands) {
+                if (command.Kind == OfficePathCommandKind.MoveTo) {
+                    contours++;
+                    open = true;
+                } else if (command.Kind == OfficePathCommandKind.Close) {
+                    open = false;
+                } else if (!open) {
+                    contours++;
+                    open = true;
+                }
+            }
+            return contours;
+        }
+
         internal static bool CanEncodeEvenOddFillAsNonZero(
             IReadOnlyList<OfficePathCommand> commands) {
-            if (commands.Count(command => command.Kind
-                    == OfficePathCommandKind.MoveTo) != 1) {
+            if (ContourCount(commands) != 1) {
                 return false;
             }
 

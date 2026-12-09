@@ -120,7 +120,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Ensures a layout placeholder textbox exists, creating it if missing.
+        ///     Ensures a layout placeholder textbox exists, creating it if missing. A new placeholder takes
+        ///     <paramref name="index"/>, or the next index no other placeholder of the layout uses.
         /// </summary>
         public PowerPointTextBox EnsureLayoutPlaceholderTextBox(int masterIndex, int layoutIndex, PowerPointPlaceholderType placeholderType,
             uint? index = null, PowerPointLayoutBox? bounds = null, string? name = null) {
@@ -135,6 +136,17 @@ namespace OfficeIMO.PowerPoint {
             uint shapeId = GetNextShapeId(tree);
             string typeToken = placeholderType.ToOpenXmlToken();
             uint resolvedIndex = index ?? 0U;
+            // Slides find their layout placeholder by index, so an index another placeholder holds moves to a free one.
+            if (index.HasValue) {
+                var used = new HashSet<uint>();
+                foreach (OfficeXmlNode placeholder in tree.Descendants(LayoutPresentationNamespace, "ph")) {
+                    if (placeholder.UInt32Attribute("idx") is uint taken) used.Add(taken);
+                }
+                while (used.Contains(resolvedIndex)) {
+                    if (resolvedIndex == uint.MaxValue) throw new InvalidOperationException("The layout has no free placeholder index.");
+                    resolvedIndex++;
+                }
+            }
             string resolvedName = name ?? $"{placeholderType} Placeholder";
             PowerPointLayoutBox resolvedBounds = bounds ?? GetFallbackPlaceholderBounds(placeholderType);
 
@@ -336,10 +348,13 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPlaceholderType placeholderType, string? text, PowerPointLayoutBox? bounds, uint index, string name) {
             ThrowIfDisposed();
 
-            SetHeaderFooterFlag(GetLayout(RequireLayoutPartRef(masterIndex, layoutIndex)), placeholderType);
+            PowerPointSlideLayout layout = GetLayout(RequireLayoutPartRef(masterIndex, layoutIndex));
+            SetHeaderFooterFlag(layout, placeholderType);
 
+            // A layout has one of each; the one it has is used whatever its index.
             PowerPointTextBox textBox = EnsureLayoutPlaceholderTextBox(masterIndex, layoutIndex, placeholderType,
-                index, bounds ?? GetDefaultHeaderFooterBounds(placeholderType), name);
+                FindLayoutPlaceholderShape(layout, placeholderType, null).Exists ? null : index,
+                bounds ?? GetDefaultHeaderFooterBounds(placeholderType), name);
             if (text != null) {
                 textBox.Text = text;
             }
@@ -355,6 +370,8 @@ namespace OfficeIMO.PowerPoint {
                 "dt" => (PowerPointPlaceholderType.DateAndTime, 11U, "Date Placeholder"),
                 _ => (PowerPointPlaceholderType.SlideNumber, 12U, "Slide Number Placeholder")
             };
+            PowerPointSlideLayout layout = GetLayout(RequireLayoutPartRef(masterIndex, layoutIndex));
+            if (FindLayoutPlaceholderShape(layout, placeholderType, null).Exists) return;
             EnsureLayoutPlaceholderTextBox(masterIndex, layoutIndex, placeholderType, index, GetDefaultHeaderFooterBounds(placeholderType), name);
         }
 

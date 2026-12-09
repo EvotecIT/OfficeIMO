@@ -164,6 +164,45 @@ public class PowerPointEffectAnimationTests {
         Assert.Throws<InvalidOperationException>(() => edited.AddRotationAnimation(shape, 45));
         Assert.Throws<InvalidOperationException>(() => edited.AddExitAnimation(shape, PowerPointExitEffect.Fade));
         Assert.Equal(xml, part.ReadXml());
+
+        // Two free ids are enough for an action beside the existing root.
+        part.ReplaceXml(xml.Replace("<p:cTn id=\"4294967294\"", "<p:cTn id=\"4294967293\""));
+        edited = presentation.Slides[0];
+        Assert.Equal(4294967294U, edited.AddRotationAnimation(edited.Shapes.OfType<PowerPointAutoShape>().Single(), 45).TimingId);
+    }
+
+    // A pulse's duration is its whole swing, when added and when changed; a trigger's later effects each wait for their
+    // own click; an edit that would run past the longest timeline time, or a trigger no longer on the slide, is refused.
+    [Fact]
+    public void Effect_timing_keeps_pulses_trigger_clicks_and_limits() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = presentation.AddSlide();
+        PowerPointAutoShape target = slide.AddShape(OfficePresetShapeType.Rectangle);
+        PowerPointTimelineAction pulse = slide.AddEmphasisAnimation(target, PowerPointEmphasisEffect.Pulse);
+        var after = new PowerPointTimelineOptions { Start = PowerPointTimelineStart.AfterPrevious };
+        slide.AddExitAnimation(target, PowerPointExitEffect.Fade, after);
+        Assert.True(slide.SetAnimationDuration(pulse.TimingId, 800));
+        Assert.Equal("800", Delay(FadeGroup(presentation)));
+        slide.AddExitAnimation(target, PowerPointExitEffect.Fade, after);
+
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+        string xml = part.ReadXml();
+        Assert.Throws<ArgumentOutOfRangeException>(() => slide.SetAnimationDuration(pulse.TimingId, uint.MaxValue - 200));
+        Assert.Equal(xml, part.ReadXml());
+
+        PowerPointAutoShape button = slide.AddShape(OfficePresetShapeType.Ellipse);
+        var triggered = new PowerPointTimelineOptions { Trigger = button };
+        slide.AddEmphasisAnimation(target, PowerPointEmphasisEffect.Spin, triggered);
+        slide.AddEmphasisAnimation(target, PowerPointEmphasisEffect.Spin, triggered);
+        string timing = part.ReadXml();
+        string interactive = timing.Substring(timing.IndexOf("interactiveSeq", StringComparison.Ordinal));
+        var clickDelays = System.Text.RegularExpressions.Regex.Matches(interactive, "<p:par><p:cTn id=\"\\d+\" fill=\"hold\"><p:stCondLst><p:cond delay=\"([^\"]+)\"")
+            .Cast<System.Text.RegularExpressions.Match>().Select(match => match.Groups[1].Value).ToList();
+        Assert.Equal("0", clickDelays[0]);
+        Assert.Contains("indefinite", clickDelays.Skip(1));
+
+        slide.RemoveShape(button);
+        Assert.Throws<ArgumentException>(() => slide.AddEmphasisAnimation(target, PowerPointEmphasisEffect.Spin, triggered));
     }
 
     private static P.ParallelTimeNode FadeGroup(PowerPointDocument presentation) {

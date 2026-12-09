@@ -276,10 +276,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // PowerPoint keeps an effect's preset on the timing node that groups its actions; older writers put it on the
-        // action itself.
+        // action itself. An action may sit in a compatibility branch inside the effect's action list.
         private static OfficeXmlNode AnimationPresetNode(OfficeXmlNode actionTime) {
             if (actionTime.IsNone || actionTime.Attribute("presetClass") != null) return actionTime;
-            OfficeXmlNode owner = actionTime.Parent.Parent.Parent.Parent;
+            OfficeXmlNode list = actionTime.Parent.Parent.Parent;
+            while (list.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) list = list.Parent;
+            OfficeXmlNode owner = list.Is(OfficeXmlNamespaces.PresentationML, "childTnLst") ? list.Parent : default;
             return owner.Is(OfficeXmlNamespaces.PresentationML, "cTn") && owner.Attribute("presetClass") != null ? owner : actionTime;
         }
 
