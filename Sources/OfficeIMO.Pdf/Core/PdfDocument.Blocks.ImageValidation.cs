@@ -92,6 +92,12 @@ public sealed partial class PdfDocument {
     /// Checks whether image bytes can be embedded by the first-party PDF writer.
     /// </summary>
     public static bool TryValidateImageBytes(byte[] data, out OfficeImageInfo? imageInfo, out string? unsupportedReason) {
+        // Image placement draws Windows metafiles as vectors, so they are validated through the same conversion and
+        // SVG admission; a metafile that cannot be converted still falls back to raster preparation there.
+        if (OfficeMetafileSvgConverter.IsMetafile(data)) {
+            return TryPrepareImageKeepingSvg(data, CancellationToken.None, out _, out imageInfo, out unsupportedReason);
+        }
+
         bool prepared = TryPrepareImageBytes(data, out _, out imageInfo, out _, out unsupportedReason);
         return prepared;
     }
@@ -146,6 +152,8 @@ public sealed partial class PdfDocument {
     internal static PreparedImage PrepareImageKeepingSvg(byte[] data, CancellationToken cancellationToken = default) {
         Guard.NotNullOrEmpty(data, nameof(data));
         cancellationToken.ThrowIfCancellationRequested();
+        // Windows metafiles are drawn as vectors through their SVG form.
+        if (OfficeMetafileSvgConverter.TryConvert(data, out byte[] metafileSvg, cancellationToken)) data = metafileSvg;
         if (!IsSvgImage(data, out OfficeImageInfo svgInfo)) return PrepareImageBytes(data, cancellationToken);
 
         // A caller that passes back a snapshot returned here (validation, then admission) reuses its parse.

@@ -15,6 +15,8 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions?.Clone() ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
             pdfOptions.UseFontUnitTextLayout = true;
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
+            if (UsesNativeWordPerfectJustification(document))
+                pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
             pdfOptions.SubstituteUncoveredText = options?.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
             ConfigureNativeReviewMarkupOverlay(pdfOptions);

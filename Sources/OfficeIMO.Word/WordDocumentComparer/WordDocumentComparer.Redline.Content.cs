@@ -422,15 +422,18 @@ namespace OfficeIMO.Word {
         /// compared document, so they stay in the comparison result only.
         /// </summary>
         private static void AddReportOnlyFindingsLimitation(WordComparisonResult result, HashSet<WordComparisonFinding> trackedHyperlinks, WordComparisonOptions options) {
-            List<WordComparisonFinding> reportOnly = result.Findings.Where(finding =>
+            AddReportOnlyFindingsLimitation(result, result.Findings.Where(finding =>
                 ShouldTrackFinding(finding, options) &&
                 (IsReviewFinding(finding) ||
                  finding.Scope is WordComparisonScope.Field or WordComparisonScope.Bookmark or WordComparisonScope.List ||
-                 finding.Scope == WordComparisonScope.Hyperlink && !trackedHyperlinks.Contains(finding)))
-                .ToList();
+                 finding.Scope == WordComparisonScope.Hyperlink && !trackedHyperlinks.Contains(finding))));
+        }
+
+        private static void AddReportOnlyFindingsLimitation(WordComparisonResult result, IEnumerable<WordComparisonFinding> findings) {
+            List<WordComparisonFinding> reportOnly = findings.ToList();
             if (reportOnly.Count == 0) return;
 
-            result.AddLimitation(new WordComparisonLimitation(
+            result.MergeLimitation(new WordComparisonLimitation(
                 OfficeDiagnosticCodes.RedlineReportOnlyFindings,
                 "Comment, revision, bookmark, list and field findings, and hyperlink changes that couldn't be tracked in place, are reported in the comparison result only; the tracked-changes document has no revisions or added text for them.",
                 reportOnly.Any(finding => finding.ChangeKind != WordComparisonChangeKind.Inserted),

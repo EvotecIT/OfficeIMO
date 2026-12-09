@@ -98,17 +98,25 @@ namespace OfficeIMO.Word.Pdf {
             return HasNativeOnlyBottomParagraphBorder(GetNativeEffectiveParagraphBorders(paragraph));
         }
 
-        private static PdfCore.PdfHorizontalRuleStyle? CreateNativeHorizontalRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
+        // An empty paragraph with only a bottom border keeps the line of its paragraph mark: the border is drawn
+        // below that line, its border space away, and the paragraph spacing follows the border. The mark's line and
+        // the border space are the rule's leading offset, so they move to a new page together with the stroke.
+        private static PdfCore.PdfHorizontalRuleStyle? CreateNativeHorizontalRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle,
+            NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
             if (!HasNativeBorder(borders.Bottom.Style)) {
                 return null;
             }
 
+            double markLine = ShouldRenderNativeEmptyParagraphLineBox(paragraph)
+                ? MeasureNativeEmptyParagraphLineHeight(paragraph, nativeDefaults, nativeFontMap)
+                : 0D;
             return new PdfCore.PdfHorizontalRuleStyle {
+                LeadingOffset = markLine + (borders.Bottom.Space ?? 0D),
                 Thickness = global::OfficeIMO.OfficeLength.Points((borders.Bottom.Size ?? 4U) / 8D),
                 Color = ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
-                SpacingBefore = paragraphStyle.SpacingBefore,
-                SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? (borders.Bottom.Space ?? 6U)),
+                SpacingBefore = global::OfficeIMO.OfficeLength.Zero,
+                SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter),
                 KeepWithNext = paragraphStyle.KeepWithNext
             };
         }
@@ -118,7 +126,9 @@ namespace OfficeIMO.Word.Pdf {
             if (HasNativePanelOwnedRule(paragraph, paragraphStyle)) {
                 return null;
             }
-            if (!HasNativeOnlyBottomParagraphBorder(borders) || HasNativeMatchingBorderNeighbor(paragraph, borders, next: true)) {
+            // A following empty paragraph with the same border closes the group with its own rule.
+            if (!HasNativeOnlyBottomParagraphBorder(borders) || HasNativeMatchingBorderNeighbor(paragraph, borders, next: true) ||
+                HasNativeMatchingEmptyRuleAfter(paragraph, borders)) {
                 return null;
             }
 

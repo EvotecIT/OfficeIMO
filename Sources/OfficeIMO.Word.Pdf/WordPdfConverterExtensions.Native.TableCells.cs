@@ -291,7 +291,8 @@ namespace OfficeIMO.Word.Pdf {
                     nativeFontMap);
                 double declaredSpacingAfter = spacingAfter;
                 if (useContextualSpacing && ShouldSuppressNativeContextualSpacingAfter(finalParagraph,
-                    GetNextNativeRenderableCellParagraph(cellElements, paragraphRunsByElement, lastIndex))) {
+                    GetNextNativeRenderableCellParagraph(cellElements, paragraphRunsByElement, lastIndex) ??
+                    GetNativeNextCellParagraphInRow(cell, cellElements, paragraphRunsByElement, lastIndex))) {
                     spacingAfter = 0D;
                 }
 
@@ -390,6 +391,30 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             return null;
+        }
+
+        // Word compares the last paragraph of a cell with the paragraph that follows it in the document, which is the first
+        // paragraph of the next cell in the same row. The end of a row separates the rows, so the last cell keeps its spacing.
+        private static WordParagraph? GetNativeNextCellParagraphInRow(
+            WordTableCell cell,
+            IReadOnlyList<WordElement> elements,
+            IReadOnlyList<List<PdfCore.PdfTextRun>?>? paragraphRunsByElement,
+            int index) {
+            for (int nextIndex = index + 1; nextIndex < elements.Count; nextIndex++) {
+                if (elements[nextIndex] is not WordParagraph next ||
+                    paragraphRunsByElement?[nextIndex]?.Count > 0 || ShouldRenderNativeEmptyParagraphLineBox(next)) {
+                    return null;
+                }
+            }
+
+            // The next cell's content is read through the same projection that renders it, so a paragraph
+            // inside a content control counts as the cell's first paragraph.
+            IReadOnlyList<WordTableCell> cells = cell.Parent.Cells;
+            OfficeXmlNode source = cell.Node();
+            int position = -1;
+            for (int i = 0; i < cells.Count; i++) if (cells[i].Node() == source) { position = i; break; }
+            if (position < 0 || position + 1 >= cells.Count) return null;
+            return EnumerateNativeTableCellElements(cells[position + 1]).FirstOrDefault() as WordParagraph;
         }
 
         private static string? ResolveNativeTableCellParagraphJustification(WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults) =>
