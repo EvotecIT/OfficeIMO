@@ -47,6 +47,60 @@ public enum ExcelBorderStyle {
 }
 
 /// <summary>Defines values used in Open XML spreadsheet markup.</summary>
+public enum ExcelPatternType {
+    /// <summary>Represents the Open XML value <c>none</c>.</summary>
+    None,
+    /// <summary>Represents the Open XML value <c>solid</c>.</summary>
+    Solid,
+    /// <summary>Represents the Open XML value <c>mediumGray</c>.</summary>
+    MediumGray,
+    /// <summary>Represents the Open XML value <c>darkGray</c>.</summary>
+    DarkGray,
+    /// <summary>Represents the Open XML value <c>lightGray</c>.</summary>
+    LightGray,
+    /// <summary>Represents the Open XML value <c>darkHorizontal</c>.</summary>
+    DarkHorizontal,
+    /// <summary>Represents the Open XML value <c>darkVertical</c>.</summary>
+    DarkVertical,
+    /// <summary>Represents the Open XML value <c>darkDown</c>.</summary>
+    DarkDown,
+    /// <summary>Represents the Open XML value <c>darkUp</c>.</summary>
+    DarkUp,
+    /// <summary>Represents the Open XML value <c>darkGrid</c>.</summary>
+    DarkGrid,
+    /// <summary>Represents the Open XML value <c>darkTrellis</c>.</summary>
+    DarkTrellis,
+    /// <summary>Represents the Open XML value <c>lightHorizontal</c>.</summary>
+    LightHorizontal,
+    /// <summary>Represents the Open XML value <c>lightVertical</c>.</summary>
+    LightVertical,
+    /// <summary>Represents the Open XML value <c>lightDown</c>.</summary>
+    LightDown,
+    /// <summary>Represents the Open XML value <c>lightUp</c>.</summary>
+    LightUp,
+    /// <summary>Represents the Open XML value <c>lightGrid</c>.</summary>
+    LightGrid,
+    /// <summary>Represents the Open XML value <c>lightTrellis</c>.</summary>
+    LightTrellis,
+    /// <summary>Represents the Open XML value <c>gray125</c>.</summary>
+    Gray125,
+    /// <summary>Represents the Open XML value <c>gray0625</c>.</summary>
+    Gray0625,
+}
+
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
+public enum ExcelPane {
+    /// <summary>Represents the Open XML value <c>bottomRight</c>.</summary>
+    BottomRight,
+    /// <summary>Represents the Open XML value <c>topRight</c>.</summary>
+    TopRight,
+    /// <summary>Represents the Open XML value <c>bottomLeft</c>.</summary>
+    BottomLeft,
+    /// <summary>Represents the Open XML value <c>topLeft</c>.</summary>
+    TopLeft,
+}
+
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelCellValueType {
     /// <summary>Represents the Open XML value <c>b</c>.</summary>
     Boolean,
@@ -573,6 +627,53 @@ internal static class ExcelOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this ExcelBorderStyle value) =>
         (uint)(int)value < (uint)ExcelBorderStyleTokens.Length ? ExcelBorderStyleTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] ExcelPatternTypeTokens = {
+        "none",
+        "solid",
+        "mediumGray",
+        "darkGray",
+        "lightGray",
+        "darkHorizontal",
+        "darkVertical",
+        "darkDown",
+        "darkUp",
+        "darkGrid",
+        "darkTrellis",
+        "lightHorizontal",
+        "lightVertical",
+        "lightDown",
+        "lightUp",
+        "lightGrid",
+        "lightTrellis",
+        "gray125",
+        "gray0625",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out ExcelPatternType value) {
+        int index = Array.IndexOf(ExcelPatternTypeTokens, token);
+        value = index < 0 ? default : (ExcelPatternType)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this ExcelPatternType value) =>
+        (uint)(int)value < (uint)ExcelPatternTypeTokens.Length ? ExcelPatternTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] ExcelPaneTokens = {
+        "bottomRight",
+        "topRight",
+        "bottomLeft",
+        "topLeft",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out ExcelPane value) {
+        int index = Array.IndexOf(ExcelPaneTokens, token);
+        value = index < 0 ? default : (ExcelPane)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this ExcelPane value) =>
+        (uint)(int)value < (uint)ExcelPaneTokens.Length ? ExcelPaneTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelCellValueTypeTokens = {
         "b",
@@ -1142,6 +1243,289 @@ internal static class ExcelOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this OfficeChartTrendlineType value) =>
         (uint)(int)value < (uint)OfficeChartTrendlineTypeTokens.Length ? OfficeChartTrendlineTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficePresetShapeTypeTokens = {
+        "line",
+        "lineInv",
+        "triangle",
+        "rtTriangle",
+        "rect",
+        "diamond",
+        "parallelogram",
+        "trapezoid",
+        "nonIsoscelesTrapezoid",
+        "pentagon",
+        "hexagon",
+        "heptagon",
+        "octagon",
+        "decagon",
+        "dodecagon",
+        "star4",
+        "star5",
+        "star6",
+        "star7",
+        "star8",
+        "star10",
+        "star12",
+        "star16",
+        "star24",
+        "star32",
+        "roundRect",
+        "round1Rect",
+        "round2SameRect",
+        "round2DiagRect",
+        "snipRoundRect",
+        "snip1Rect",
+        "snip2SameRect",
+        "snip2DiagRect",
+        "plaque",
+        "ellipse",
+        "teardrop",
+        "homePlate",
+        "chevron",
+        "pieWedge",
+        "pie",
+        "blockArc",
+        "donut",
+        "noSmoking",
+        "rightArrow",
+        "leftArrow",
+        "upArrow",
+        "downArrow",
+        "stripedRightArrow",
+        "notchedRightArrow",
+        "bentUpArrow",
+        "leftRightArrow",
+        "upDownArrow",
+        "leftUpArrow",
+        "leftRightUpArrow",
+        "quadArrow",
+        "leftArrowCallout",
+        "rightArrowCallout",
+        "upArrowCallout",
+        "downArrowCallout",
+        "leftRightArrowCallout",
+        "upDownArrowCallout",
+        "quadArrowCallout",
+        "bentArrow",
+        "uturnArrow",
+        "circularArrow",
+        "leftCircularArrow",
+        "leftRightCircularArrow",
+        "curvedRightArrow",
+        "curvedLeftArrow",
+        "curvedUpArrow",
+        "curvedDownArrow",
+        "swooshArrow",
+        "cube",
+        "can",
+        "lightningBolt",
+        "heart",
+        "sun",
+        "moon",
+        "smileyFace",
+        "irregularSeal1",
+        "irregularSeal2",
+        "foldedCorner",
+        "bevel",
+        "frame",
+        "halfFrame",
+        "corner",
+        "diagStripe",
+        "chord",
+        "arc",
+        "leftBracket",
+        "rightBracket",
+        "leftBrace",
+        "rightBrace",
+        "bracketPair",
+        "bracePair",
+        "straightConnector1",
+        "bentConnector2",
+        "bentConnector3",
+        "bentConnector4",
+        "bentConnector5",
+        "curvedConnector2",
+        "curvedConnector3",
+        "curvedConnector4",
+        "curvedConnector5",
+        "callout1",
+        "callout2",
+        "callout3",
+        "accentCallout1",
+        "accentCallout2",
+        "accentCallout3",
+        "borderCallout1",
+        "borderCallout2",
+        "borderCallout3",
+        "accentBorderCallout1",
+        "accentBorderCallout2",
+        "accentBorderCallout3",
+        "wedgeRectCallout",
+        "wedgeRoundRectCallout",
+        "wedgeEllipseCallout",
+        "cloudCallout",
+        "cloud",
+        "ribbon",
+        "ribbon2",
+        "ellipseRibbon",
+        "ellipseRibbon2",
+        "leftRightRibbon",
+        "verticalScroll",
+        "horizontalScroll",
+        "wave",
+        "doubleWave",
+        "plus",
+        "flowChartProcess",
+        "flowChartDecision",
+        "flowChartInputOutput",
+        "flowChartPredefinedProcess",
+        "flowChartInternalStorage",
+        "flowChartDocument",
+        "flowChartMultidocument",
+        "flowChartTerminator",
+        "flowChartPreparation",
+        "flowChartManualInput",
+        "flowChartManualOperation",
+        "flowChartConnector",
+        "flowChartPunchedCard",
+        "flowChartPunchedTape",
+        "flowChartSummingJunction",
+        "flowChartOr",
+        "flowChartCollate",
+        "flowChartSort",
+        "flowChartExtract",
+        "flowChartMerge",
+        "flowChartOfflineStorage",
+        "flowChartOnlineStorage",
+        "flowChartMagneticTape",
+        "flowChartMagneticDisk",
+        "flowChartMagneticDrum",
+        "flowChartDisplay",
+        "flowChartDelay",
+        "flowChartAlternateProcess",
+        "flowChartOffpageConnector",
+        "actionButtonBlank",
+        "actionButtonHome",
+        "actionButtonHelp",
+        "actionButtonInformation",
+        "actionButtonForwardNext",
+        "actionButtonBackPrevious",
+        "actionButtonEnd",
+        "actionButtonBeginning",
+        "actionButtonReturn",
+        "actionButtonDocument",
+        "actionButtonSound",
+        "actionButtonMovie",
+        "gear6",
+        "gear9",
+        "funnel",
+        "mathPlus",
+        "mathMinus",
+        "mathMultiply",
+        "mathDivide",
+        "mathEqual",
+        "mathNotEqual",
+        "cornerTabs",
+        "squareTabs",
+        "plaqueTabs",
+        "chartX",
+        "chartStar",
+        "chartPlus",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficePresetShapeType value) {
+        int index = Array.IndexOf(OfficePresetShapeTypeTokens, token);
+        value = index < 0 ? default : (OfficePresetShapeType)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficePresetShapeType value) =>
+        (uint)(int)value < (uint)OfficePresetShapeTypeTokens.Length ? OfficePresetShapeTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficePresetPatternTypeTokens = {
+        "pct5",
+        "pct10",
+        "pct20",
+        "pct25",
+        "pct30",
+        "pct40",
+        "pct50",
+        "pct60",
+        "pct70",
+        "pct75",
+        "pct80",
+        "pct90",
+        "horz",
+        "vert",
+        "ltHorz",
+        "ltVert",
+        "dkHorz",
+        "dkVert",
+        "narHorz",
+        "narVert",
+        "dashHorz",
+        "dashVert",
+        "cross",
+        "dnDiag",
+        "upDiag",
+        "ltDnDiag",
+        "ltUpDiag",
+        "dkDnDiag",
+        "dkUpDiag",
+        "wdDnDiag",
+        "wdUpDiag",
+        "dashDnDiag",
+        "dashUpDiag",
+        "diagCross",
+        "smCheck",
+        "lgCheck",
+        "smGrid",
+        "lgGrid",
+        "dotGrid",
+        "smConfetti",
+        "lgConfetti",
+        "horzBrick",
+        "diagBrick",
+        "solidDmnd",
+        "openDmnd",
+        "dotDmnd",
+        "plaid",
+        "sphere",
+        "weave",
+        "divot",
+        "shingle",
+        "wave",
+        "trellis",
+        "zigZag",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficePresetPatternType value) {
+        int index = Array.IndexOf(OfficePresetPatternTypeTokens, token);
+        value = index < 0 ? default : (OfficePresetPatternType)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficePresetPatternType value) =>
+        (uint)(int)value < (uint)OfficePresetPatternTypeTokens.Length ? OfficePresetPatternTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficeLineMarkerKindTokens = {
+        "none",
+        "triangle",
+        "stealth",
+        "diamond",
+        "oval",
+        "arrow",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficeLineMarkerKind value) {
+        int index = Array.IndexOf(OfficeLineMarkerKindTokens, token);
+        value = index < 0 ? default : (OfficeLineMarkerKind)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficeLineMarkerKind value) =>
+        (uint)(int)value < (uint)OfficeLineMarkerKindTokens.Length ? OfficeLineMarkerKindTokens[(int)value] : throw UnsupportedValue(value);
 
     private static ArgumentOutOfRangeException UnsupportedValue<TEnum>(TEnum value) where TEnum : struct, Enum =>
         new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");

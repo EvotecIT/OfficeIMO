@@ -116,7 +116,7 @@ public sealed class ExcelXlsbDataValidationTests {
         byte[] validationEdit;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
             loaded["Data"].Range("C1").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 0);
-            loaded["Data"].UpdateDataValidationMessages("A2", options => options.Prompt = "Choose");
+            loaded["Data"].UpdateDataValidations("A2", options => options.Prompt = "Choose");
             validationEdit = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 

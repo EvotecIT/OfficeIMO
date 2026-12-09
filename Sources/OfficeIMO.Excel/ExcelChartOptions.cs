@@ -1,6 +1,6 @@
 namespace OfficeIMO.Excel;
 
-/// <summary>Controls the title, size, worksheet anchor and native range source of an editable Excel chart.</summary>
+/// <summary>Controls the title, size, worksheet anchor or chart sheet, and native range source of an editable Excel chart.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ExcelChartOptions : OfficeChartOptions {
     /// <summary>Gets or sets the one-based anchor row. Defaults to 1.</summary>
@@ -16,4 +16,12 @@ public sealed class ExcelChartOptions : OfficeChartOptions {
 
     /// <summary>Gets or sets an explicit cache for a typed native range descriptor. Null preserves a formula-only descriptor.</summary>
     public ExcelChartData? CachedData { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of a new chart sheet for the chart. When set, the chart fills a new chart sheet appended to the
+    /// workbook instead of being anchored on the worksheet, and <see cref="Row"/>, <see cref="Column"/> and the size are
+    /// not used. An empty name gives Excel's next ChartN name; other names are made valid and unique like worksheet names.
+    /// Null, the default, anchors the chart on the worksheet.
+    /// </summary>
+    public string? ChartSheetName { get; set; }
 }

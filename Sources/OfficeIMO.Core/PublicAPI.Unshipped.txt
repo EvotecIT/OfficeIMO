@@ -1,4 +1,112 @@
 #nullable enable
+OfficeIMO.Drawing.OfficeChartErrorBarDirection
+OfficeIMO.Drawing.OfficeChartErrorBarDirection.X = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarDirection
+OfficeIMO.Drawing.OfficeChartErrorBarDirection.Y = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarDirection
+OfficeIMO.Drawing.OfficeChartErrorBars
+OfficeIMO.Drawing.OfficeChartErrorBars.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Drawing.OfficeChartErrorBars.DashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle?
+OfficeIMO.Drawing.OfficeChartErrorBars.Direction.get -> OfficeIMO.Drawing.OfficeChartErrorBarDirection
+OfficeIMO.Drawing.OfficeChartErrorBars.EndCap.get -> bool
+OfficeIMO.Drawing.OfficeChartErrorBars.MinusReference.get -> string?
+OfficeIMO.Drawing.OfficeChartErrorBars.MinusValues.get -> System.Collections.Generic.IReadOnlyList<double>?
+OfficeIMO.Drawing.OfficeChartErrorBars.PlusReference.get -> string?
+OfficeIMO.Drawing.OfficeChartErrorBars.PlusValues.get -> System.Collections.Generic.IReadOnlyList<double>?
+OfficeIMO.Drawing.OfficeChartErrorBars.Type.get -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBars.Value.get -> double
+OfficeIMO.Drawing.OfficeChartErrorBars.ValueType.get -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBars.Width.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarType.Both = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarType.Minus = 2 -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarType.Plus = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.Custom = 4 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.Fixed = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.Percentage = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.StandardDeviation = 2 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.StandardError = 3 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeGradientPathShape
+OfficeIMO.Drawing.OfficeGradientPathShape.Circle = 0 -> OfficeIMO.Drawing.OfficeGradientPathShape
+OfficeIMO.Drawing.OfficeGradientPathShape.Rectangle = 1 -> OfficeIMO.Drawing.OfficeGradientPathShape
+OfficeIMO.Drawing.OfficeGradientPathShape.Shape = 2 -> OfficeIMO.Drawing.OfficeGradientPathShape
+OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Cross = 22 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DarkDownwardDiagonal = 27 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DarkHorizontal = 16 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DarkUpwardDiagonal = 28 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DarkVertical = 17 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DashedDownwardDiagonal = 31 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DashedHorizontal = 20 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DashedUpwardDiagonal = 32 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DashedVertical = 21 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DiagonalBrick = 42 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DiagonalCross = 33 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Divot = 49 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DottedDiamond = 45 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DottedGrid = 38 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.DownwardDiagonal = 23 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Horizontal = 12 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.HorizontalBrick = 41 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.LargeCheckerBoard = 35 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.LargeConfetti = 40 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.LargeGrid = 37 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.LightDownwardDiagonal = 25 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.LightHorizontal = 14 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.LightUpwardDiagonal = 26 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.LightVertical = 15 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.NarrowHorizontal = 18 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.NarrowVertical = 19 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.OpenDiamond = 44 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent10 = 1 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent20 = 2 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent25 = 3 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent30 = 4 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent40 = 5 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent5 = 0 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent50 = 6 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent60 = 7 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent70 = 8 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent75 = 9 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent80 = 10 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Percent90 = 11 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Plaid = 46 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Shingle = 50 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.SmallCheckerBoard = 34 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.SmallConfetti = 39 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.SmallGrid = 36 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.SolidDiamond = 43 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Sphere = 47 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Trellis = 52 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.UpwardDiagonal = 24 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Vertical = 13 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Wave = 51 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.Weave = 48 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.WideDownwardDiagonal = 29 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.WideUpwardDiagonal = 30 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficePresetPatternType.ZigZag = 53 -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficeShapeFill
+OfficeIMO.Drawing.OfficeShapeFill.BackgroundColor.get -> OfficeIMO.OfficeColor
+OfficeIMO.Drawing.OfficeShapeFill.Color.get -> OfficeIMO.OfficeColor
+OfficeIMO.Drawing.OfficeShapeFill.GradientAngleDegrees.get -> double
+OfficeIMO.Drawing.OfficeShapeFill.GradientPath.get -> OfficeIMO.Drawing.OfficeGradientPathShape
+OfficeIMO.Drawing.OfficeShapeFill.GradientStops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeGradientStop>!
+OfficeIMO.Drawing.OfficeShapeFill.ImageBytes.get -> byte[]?
+OfficeIMO.Drawing.OfficeShapeFill.ImageContentType.get -> string?
+OfficeIMO.Drawing.OfficeShapeFill.Kind.get -> OfficeIMO.Drawing.OfficeShapeFillKind
+OfficeIMO.Drawing.OfficeShapeFill.Pattern.get -> OfficeIMO.Drawing.OfficePresetPatternType
+OfficeIMO.Drawing.OfficeShapeFillKind
+OfficeIMO.Drawing.OfficeShapeFillKind.LinearGradient = 1 -> OfficeIMO.Drawing.OfficeShapeFillKind
+OfficeIMO.Drawing.OfficeShapeFillKind.PathGradient = 2 -> OfficeIMO.Drawing.OfficeShapeFillKind
+OfficeIMO.Drawing.OfficeShapeFillKind.Pattern = 3 -> OfficeIMO.Drawing.OfficeShapeFillKind
+OfficeIMO.Drawing.OfficeShapeFillKind.Picture = 4 -> OfficeIMO.Drawing.OfficeShapeFillKind
+OfficeIMO.Drawing.OfficeShapeFillKind.Solid = 0 -> OfficeIMO.Drawing.OfficeShapeFillKind
+static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.PathGradient(OfficeIMO.Drawing.OfficeGradientPathShape path, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.Patterned(OfficeIMO.Drawing.OfficePresetPatternType pattern, OfficeIMO.OfficeColor foreground, OfficeIMO.OfficeColor background) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
 OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
 OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool

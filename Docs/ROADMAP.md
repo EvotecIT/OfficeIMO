@@ -715,18 +715,8 @@ These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel]
 
 ### Excel
 
-- [ ] Lock and unlock cells and hide formulas on cells, ranges and named styles, so a protected sheet can keep input cells editable.
-- [ ] Remove floating pictures and replace their image bytes in place, keeping anchors, size, crop and alt text.
-- [ ] Extend the calculation engine to the `LET` and `LAMBDA` family (`MAP`, `REDUCE`, `SCAN`, `BYROW`, `BYCOL`, `MAKEARRAY`), the array shaping functions (`CHOOSECOLS`, `CHOOSEROWS`, `TAKE`, `DROP`, `TOCOL`, `TOROW`, `WRAPROWS`, `WRAPCOLS`, `EXPAND`), the text functions `REPLACE`, `CHAR`, `CODE`, `CLEAN` and `UNICHAR`, `XOR`, the compatibility `STDEV` and `VAR` names, `FREQUENCY`, `TREND` and `LINEST`, trigonometry, the engineering and database (`D*`) functions and the remaining financial functions. Unsupported formulas keep their cached values until then.
-- [ ] Complete the cell style setters: indent, pattern fills, and borders and protection in `ExcelStyleDefinition`.
-- [ ] Author shapes and text boxes in worksheets, with a typed model to read and edit them on loaded workbooks: preset geometry, fill, outline, rich text and anchors.
-- [ ] Open workbooks protected with ECMA-376 Standard encryption. Only Agile encryption is accepted today.
-- [ ] Change the type, operator and criteria of an existing data validation rule in place, and write the Excel 2010 cross-sheet form where it's required.
-- [ ] Author table calculated columns, so that a formula entered once applies to the whole column and to rows added later.
-- [ ] Expose external workbook links: list targets and their cached values, update the cached values from a supplied workbook, and break links by converting formulas to values.
-- [ ] Author error bars on chart series and create chart sheets.
-- [ ] Author split panes, and slicers connected to tables.
-- [ ] Qualify Strict Open XML with workbooks saved by Excel in Strict mode, and add saving in Strict form.
+- [ ] Evaluate the `FORECAST.ETS` family, checked against workbooks Excel calculated. Excel's parameter search and season detection aren't reproduced yet, so formulas that use them keep their cached values.
+- [ ] Draw pattern and picture fills, pictures inside groups, and rotated or flipped groups in Excel image and PDF export.
 
 ### PowerPoint
 

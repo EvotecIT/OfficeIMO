@@ -14,8 +14,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             "rowBreaks", "colBreaks", "ignoredErrors", "legacyDrawing", "tableParts", "drawing",
         };
 
+        // An extension list holding only Office 2010 validation rules is written with the ordinary validation records.
         internal static bool IsSupported(OfficeXmlNode element) =>
-            element.NamespaceId == Spreadsheet && Supported.Contains(element.LocalName);
+            element.NamespaceId == Spreadsheet
+            && (Supported.Contains(element.LocalName) || element.LocalName == "extLst" && IsValidationOnlyExtensionList(element));
+
+        private static bool IsValidationOnlyExtensionList(OfficeXmlNode extensionList) {
+            foreach (OfficeXmlNode extension in extensionList.Children()) {
+                if (!extension.Is(Spreadsheet, "ext") || !ExcelSheet.IsDataValidationOnlyExtension(extension)) return false;
+            }
+            return true;
+        }
 
         // Only conditionalFormatting may occur more than once among the supported children.
         internal static bool IsRepeatable(OfficeXmlNode element) => element.Is(Spreadsheet, "conditionalFormatting");

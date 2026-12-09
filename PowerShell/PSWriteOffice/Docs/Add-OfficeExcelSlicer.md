@@ -6,12 +6,17 @@ schema: 2.0.0
 ---
 # Add-OfficeExcelSlicer
 ## SYNOPSIS
-Adds slicer or timeline binding metadata for a pivot table or table.
+Adds slicer or timeline binding metadata for a pivot table, or a slicer that filters an Excel table.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
 Add-OfficeExcelSlicer -Name <string> [-Document <ExcelDocument>] [-SourceName <string>] [-PivotTable <string>] [-Xml <string>] [-Timeline] [-PassThru] [<CommonParameters>]
+```
+
+### Table
+```powershell
+Add-OfficeExcelSlicer -SourceName <string> -Table <string> -Worksheet <string> [-Document <ExcelDocument>] [-Name <string>] [-Row <int>] [-Column <int>] [-Caption <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -37,14 +42,55 @@ Open-OfficeExcel -Path .\Reports\Sales-2026.xlsx {
 
 Adds timeline metadata for the OrderDate field so readers can filter the pivot table by period in Excel.
 
+### EXAMPLE 3
+```powershell
+Open-OfficeExcel -Path .\Reports\Sales-2026.xlsx {
+    ExcelSlicer -Table Sales -SourceName Region -Worksheet Dashboard -Row 2 -Column 8
+}
+```
+
+Places a Region slicer on the Dashboard sheet; choosing regions in Excel filters the Sales table.
+
 ## PARAMETERS
+
+### -Caption
+Slicer header text; the column name when omitted.
+
+```yaml
+Type: String
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Column
+One-based column of the slicer's top-left corner.
+
+```yaml
+Type: Int32
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Document
 Caller-owned workbook; omission uses the enclosing Excel content block.
 
 ```yaml
 Type: ExcelDocument
-Parameter Sets: Default
+Parameter Sets: Default, Table
 Aliases: None
 Possible values:
 
@@ -56,15 +102,15 @@ Accept wildcard characters: False
 ```
 
 ### -Name
-Slicer cache name.
+Slicer cache name, or for a table slicer the slicer name (generated when omitted).
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Default, Table
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -76,7 +122,7 @@ Emits the native result after the operation.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Default, Table
 Aliases: None
 Possible values:
 
@@ -103,16 +149,48 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Row
+One-based row of the slicer's top-left corner.
+
+```yaml
+Type: Int32
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -SourceName
 Source field, table column, or pivot field name.
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Default, Table
 Aliases: None
 Possible values:
 
 Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Table
+Excel table the slicer filters.
+
+```yaml
+Type: String
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -129,6 +207,22 @@ Aliases: None
 Possible values:
 
 Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Worksheet
+Worksheet that shows the table slicer.
+
+```yaml
+Type: String
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False

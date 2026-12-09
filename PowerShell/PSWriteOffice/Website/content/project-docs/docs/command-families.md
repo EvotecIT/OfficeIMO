@@ -10,7 +10,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 
 | Family | Exported commands | Guide |
 | --- | ---: | --- |
-| Excel | 102 | [Excel automation](/docs/pswriteoffice/excel/) |
+| Excel | 104 | [Excel automation](/docs/pswriteoffice/excel/) |
 | Word | 80 | [Word automation](/docs/pswriteoffice/word/) |
 | PDF | 77 | [PDF automation](/docs/pswriteoffice/pdf/) |
 | PowerPoint | 56 | [PowerPoint automation](/docs/pswriteoffice/powerpoint/) |

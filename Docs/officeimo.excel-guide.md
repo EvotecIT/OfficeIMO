@@ -41,6 +41,27 @@ one lock and saves the stylesheet once. `sheet.UsedRange` returns the range in u
 Cells created in a formatted row or column start with that row's or column's style, so values written into a
 template keep its number formats and fonts. A date written into a cell that already has a date format keeps it.
 
+Cells are locked by default, and locking only matters once the sheet is protected. Unlock the input cells and
+hide the formulas you don't want shown before protecting the sheet:
+
+```csharp
+sheet.Range("B2:B3").Locked(false).FillColor(OfficeColor.White, ExcelPatternType.LightGray, OfficeColor.Gray);
+sheet.Cell("B4").FormulaHidden();
+sheet.Cell("A3").Indent(1);
+sheet.Protect();
+
+book.DefineNamedStyle("Input", new ExcelStyleDefinition {
+    Locked = false,
+    BackgroundColor = OfficeColor.Parse("FFF2CC"),
+    BottomBorder = new ExcelBorderLine(ExcelBorderStyle.Thin, OfficeColor.Gray),
+});
+```
+
+`GetStyle()` reports `Locked`, `FormulaHidden`, `TextIndent` and the fill pattern. `sheet.View.Split(...)` splits
+the window into panes that scroll independently, for example
+`sheet.View.Split(OfficeLength.Points(150), OfficeLength.Points(60), "D5")`. Excel measures the split from the
+window's edges, row and column headings included; `Split()` with no sizes removes it.
+
 Native roles such as `OfficeColor.Accent1` stay linked to the workbook theme.
 `Success`, `Warning` and `Danger` use the shared palette selected at creation
 or through `book.ApplyTheme(theme)`. Loading a file or replacing raw theme XML
@@ -299,6 +320,72 @@ are embedded without re-encoding. `Deduplicate = true` shares identical native
 payloads within the worksheet drawing while each picture keeps its own metadata;
 the default creates separate image parts. `sheet.Report()` uses the same options
 and returns the worksheet's attached image.
+
+`ReplaceImage` swaps the picture's image (bytes, stream or file) and keeps its anchor,
+size, crop, transparency, alternative text and hyperlink. `Remove` deletes the picture;
+media another picture still shows is kept, and an emptied drawing is removed:
+
+```csharp
+ExcelImage logo = sheet.GetImage("Logo")!;
+logo.ReplaceImage(File.ReadAllBytes("logo-2027.svg")); // SVG gets a PNG fallback
+sheet.GetImage("Draft stamp")?.Remove();
+```
+
+### Shapes and text boxes
+
+`AddShape` draws a preset shape or text box with the same one-cell, range and absolute
+anchors as `AddImage`. `sheet.Shapes` reads shapes on loaded workbooks, including the
+colors they take from the workbook theme, and every value can be changed in place:
+
+```csharp
+ExcelShape note = sheet.AddShape("E2:H6", new ExcelShapeOptions {
+    TextBox = true,
+    Fill = OfficeColor.White,
+    OutlineColor = OfficeColor.FromRgb(0x1F, 0x38, 0x64),
+    TextRuns = new List<ExcelRichTextRun> {
+        new("Summary\n") { Bold = true, FontSize = OfficeLength.Points(14) },
+        new("Revenue grew 12%")
+    }
+});
+sheet.AddShape(OfficeLength.Points(10), OfficeLength.Points(300), new ExcelShapeOptions {
+    Preset = OfficePresetShapeType.Line, Width = OfficeLength.Points(200), Height = OfficeLength.Zero,
+    OutlineColor = OfficeColor.Gray, OutlineDashStyle = OfficeStrokeDashStyle.Dash
+});
+
+foreach (ExcelShape shape in sheet.Shapes) {
+    Console.WriteLine($"{shape.Name}: {shape.Preset} '{shape.Text}' fill {shape.Fill?.Kind}");
+}
+note.Text = "Approved";
+note.Preset = OfficePresetShapeType.RoundRectangle;
+note.MoveTo(10, 2);
+```
+
+`Fill` takes a solid color, a linear or path gradient, a preset pattern or a
+stretched picture. `AddConnector` joins two shapes (or two points) with a straight,
+elbow or curved connector, and `GroupDrawings` groups shapes, pictures, connectors
+and groups so they move and resize together:
+
+```csharp
+ExcelShape start = sheet.AddShape("B2:C4", new ExcelShapeOptions {
+    Fill = OfficeShapeFill.LinearGradient(90, OfficeColor.White, OfficeColor.FromRgb(0x1F, 0x38, 0x64))
+});
+ExcelShape end = sheet.AddShape("F8:G10", new ExcelShapeOptions {
+    Fill = OfficeShapeFill.Patterned(OfficePresetPatternType.DarkUpwardDiagonal, OfficeColor.Navy, OfficeColor.White)
+});
+ExcelConnector link = sheet.AddConnector(start, end, new ExcelConnectorOptions {
+    Kind = ExcelConnectorKind.Elbow, EndArrow = OfficeLineMarkerKind.Triangle
+});
+ExcelGroupShape flow = sheet.GroupDrawings(new ExcelDrawingObject[] { start, end, link }, "Flow");
+flow.MoveTo(12, 2);
+flow.SetSize(OfficeLength.Points(300), OfficeLength.Points(120));
+IReadOnlyList<ExcelDrawingObject> parts = flow.Ungroup();
+```
+
+`sheet.Shapes`, `Images` and `Connectors` list the drawings anchored directly on the
+sheet; `sheet.Groups` and `ExcelGroupShape.Children` list what is inside groups. A
+connected shape that is grouped or moved keeps the connector's route as authored until
+Excel reroutes it. A shape drawn with custom geometry reads a null `Preset` until a
+preset is set.
 
 ## Tables and charts from objects
 
@@ -868,9 +955,11 @@ retained. Set `ExcelSaveOptions.Password` explicitly for later changes; an ordin
 original destination's persistence policy.
 
 `OpenReader` with `ExcelReaderOptions.Password` opens Office Open XML workbooks protected by Agile
-encryption from a file, byte array, or the remaining bytes of a readable stream.
-The decrypted package determines the XLSX or XLSB format. Package integrity is
-always verified. Legacy XLS password encryption uses `ExcelLoadOptions.Password`.
+or ECMA-376 Standard (AES-128, AES-192 or AES-256) encryption from a file, byte array, or the
+remaining bytes of a readable stream. `Load` with `ExcelLoadOptions.Password` accepts the same
+encryption. The decrypted package determines the XLSX or XLSB format. Agile package integrity is
+always verified; Standard encryption has no integrity data. Saving with a password always writes
+Agile encryption. Legacy XLS password encryption uses `ExcelLoadOptions.Password`.
 
 ```csharp
 using var reader = ExcelDocument.OpenReader(
@@ -1096,6 +1185,15 @@ sheet.SetTableTotalsByName("Orders", new Dictionary<string, ExcelTableTotalsFunc
 
 `AddTable` right-aligns a header whose column holds only numbers, so the label sits over the values. It also gives the sheet print settings when you have not chosen any: the header row repeats on every printed page, a table wider than a portrait page prints in landscape, and one wider than a landscape page is fitted to the page width. `AutoFitColumns` re-evaluates the orientation after it changes the widths. Calling `SetOrientation` or `SetPageSetup` takes over, and the defaults stop changing.
 
+### Calculated columns
+
+`ExcelTable.CalculatedColumn` makes a column an Excel calculated column. The formula is stored in the table and written, with its computed value, into every data row; rows added later with `AppendDataTable` or `Resize` get it too, and so do rows added in Excel. `ClearCalculatedColumn` removes it and clears the cells that still hold that formula.
+
+```csharp
+sheet.Table("Sales").CalculatedColumn("Total", "=[@Qty]*[@Price]");
+// Stored like Excel stores it: Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]
+```
+
 ### Append to an existing table
 
 Inspect named table definitions with `document.GetTables()` for the workbook or `sheet.GetTables()` for one worksheet. The snapshots include names, ranges, columns, filters and table-style metadata. An ordinary cell grid or named range is not a named Excel table.
@@ -1210,7 +1308,14 @@ to use `Load`.
 
 ### Validation lists and typed reads
 
-Inline lists allow at most 255 characters in the complete quoted formula. Use a worksheet range or named range for longer lists or items containing commas. Imported validation extension markup remains in the package; `GetDataValidations()` projects standard `Formula1` and `Formula2` fields and does not decode AlternateContent list payloads.
+Inline lists allow at most 255 characters in the complete quoted formula. Use a worksheet range or named range for longer lists or items containing commas. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
+
+```csharp
+sheet.UpdateDataValidations("E2:E500", rule => {
+    rule.Formula1 = "Lists!$A$2:$A$40";   // a list on another sheet
+    rule.ErrorTitle = "Cost centre";
+});
+```
 
 ```csharp
 using var document = ExcelDocument.Load("input.xlsx");
@@ -1410,6 +1515,37 @@ renderer. Pie and doughnut legend swatches follow their slice appearance. Static
 retain their series fill and report unsupported per-point appearance. See the
 [shared style example](officeimo.core-guide.md#style-individual-chart-points).
 
+### Error bars
+
+`chart.SetSeriesErrorBars` adds or replaces a series' error bars next to its trendline. Bars
+can be fixed, a percentage, standard deviations, the standard error, or custom amounts read
+from worksheet ranges, with both, plus or minus sides, end caps and a line colour and width:
+
+```csharp
+chart.SetSeriesErrorBars("Latency", OfficeChartErrorBarValueType.Custom,
+    plusRange: "C2:C8", minusRange: "D2:D8", lineColor: OfficeColor.Parse("7F7F7F"));
+```
+
+Bar, column, line, area, scatter and bubble series take error bars. Scatter and bubble series
+keep one set per direction (`OfficeChartErrorBarDirection.X` and `Y`); the other types have
+value-axis bars only. `GetSeriesErrorBars` reads them back as stored, including range formulas
+and cached amounts, and `ClearSeriesErrorBars` removes one direction or all of them.
+
+### Chart sheets
+
+Set `ExcelChartOptions.ChartSheetName` on any `AddChart` or `AddChartFromRanges` call to put
+the chart on its own chart sheet instead of the worksheet. An empty name picks Excel's next
+`ChartN` name. The returned chart edits like any other, and its `ChartSheet` names the sheet:
+
+```csharp
+ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B13",
+    new ExcelChartOptions { ChartSheetName = "Revenue chart", Title = "Revenue" });
+```
+
+`document.ChartSheets` lists chart sheets, including loaded ones, and
+`ExcelChartSheet.Remove()` deletes one with its drawing, chart and sheet-scoped names.
+Chart sheets are not worksheets, so `document.Sheets` leaves them out.
+
 ### Pie and doughnut geometry
 
 Use `chart.RadialLayout(new OfficeChartRadialLayout(90, 70))` on an existing native
@@ -1463,7 +1599,7 @@ sheet.Cell(5, 2).Value("Beta");
 sheet.Cell(5, 3).Value("Q2");
 sheet.Cell(5, 4).Value(87000);
 sheet.UpdatePivotTableSource("SalesPivot", sheet, "A1:D5");
-document.AddPivotSlicer(
+document.AddSlicer(
     "SalesPivot",
     "Region",
     sheet.Name,
@@ -1480,7 +1616,7 @@ chart.SetPivotSource("SalesPivot");
 document.Save();
 ```
 
-Pivot support covers source-range pivots, row/column/page/data fields, styles, layouts, filters, calculated fields, grouping metadata, shared-cache-aware source updates, refresh-on-open, and readback. `AddPivotSlicer` authors native slicer caches, worksheet views, and drawing anchors for supported fields. `AddPivotTimeline` does the same for date-only fields. Compatible views reuse shared caches; removing the last view can prune its cache. Unsupported imported siblings remain preserved.
+Pivot support covers source-range pivots, row/column/page/data fields, styles, layouts, filters, calculated fields, grouping metadata, shared-cache-aware source updates, refresh-on-open, and readback. `AddSlicer` authors native slicer caches, worksheet views, and drawing anchors for supported pivot fields; given an Excel table name instead, it adds a slicer that filters that table column (`document.AddSlicer("Sales", "Region", "Dashboard")`). `AddPivotTimeline` does the same for date-only fields. Compatible views reuse shared caches; removing the last view can prune its cache. Unsupported imported siblings remain preserved.
 
 Read an existing saved pivot value with `GetPivotData`. The lookup uses the pivot's
 saved output cells and axis metadata; changing source cells does not refresh it.
@@ -2022,6 +2158,26 @@ returning `#VALUE!` for text, Boolean or blank elements and mismatched shapes.
 delimiters, with the ignore-empty, case-insensitive and padding options. These
 functions can be nested within this array subset. Each input and output is
 limited to 100,000 cells, with at most 32 array-expression levels.
+`GROUPBY` and `PIVOTBY` group rows (and columns) by one or more key columns
+and spill Excel's layout: header rows, function-name rows or columns, subtotals,
+grand totals and the "Total"/"Grand Total" labels. They accept LAMBDA functions
+of one or two parameters, the eta-reduced `SUM`, `AVERAGE`, `COUNT`, `COUNTA`,
+`MAX`, `MIN`, `PRODUCT`, `MEDIAN`, `STDEV.S`, `STDEV.P`, `VAR.S`, `VAR.P`,
+`ARRAYTOTEXT`, `CONCAT` and `PERCENTOF`, and `HSTACK` or `VSTACK` vectors of
+them, plus every field-header, total-depth, sort-order, filter, field-relationship
+and `relative_to` option. Bare function names are saved as Excel's `_xleta.`
+lambdas:
+
+```csharp
+sheet.SetDynamicArrayFormula("D1", "GROUPBY(A1:A20,B1:B20,HSTACK(SUM,PERCENTOF),3,,-2)");
+document.Calculate(); // header rows, one row per region sorted by total, then Total
+```
+
+Keys group without ASCII case and sort like `SORT`; keys with punctuation or
+non-ASCII letters, value sorting with a `VSTACK` function vector, and `PIVOTBY`
+with several value columns, one function and column totals keep their cached
+results. `FORECAST.ETS`, `FORECAST.ETS.CONFINT`, `FORECAST.ETS.SEASONALITY` and
+`FORECAST.ETS.STAT` are not evaluated and keep their cached results.
 `SetArrayFormula` writes the Excel compatibility prefixes for `SEQUENCE`,
 `FILTER`, `SORT` and `UNIQUE`, including nested calls, while preserving literals
 and reference text.
@@ -2145,6 +2301,55 @@ if (!report.Can(ExcelPreflightCapability.ExportPdfReport)) {
 ```
 
 Use workflow preflight when an application needs to decide whether a workbook is safe for readback, cell-value edits, structure-changing edits, cached-formula reads, OfficeIMO formula calculation, template binding, or first-party PDF report export. Preserve-only features such as macros, unsupported imported interaction markup, threaded comments, external links, custom XML, OLE objects, and form controls are reported with package details instead of being silently ignored.
+
+### Raw package parts
+
+`ExcelDocument.Parts` reads and edits the parts OfficeIMO does not model. `List()` returns every part with its
+content type, `GetRelatedParts(sourceUri)` the parts a part (or, with `null`, the package) relates to, and
+`ReadXml`/`ReadBytes` a part's content; reading a worksheet or styles part includes edits not saved yet. `Add`
+creates a part with its content type and relationship, `Replace` swaps its content and `Remove` deletes it with its
+relationships. Parts the workbook model owns (workbook, worksheets, styles, shared strings, tables, charts, comments
+and the like) are read-only here.
+
+```csharp
+ExcelPackagePartInfo settings = document.Parts.Add(document.Parts.WorkbookUri,
+    "https://schemas.example.com/relationships/settings", "application/vnd.example.settings+xml",
+    "<settings xmlns=\"urn:example\"><mode>draft</mode></settings>");
+document.Parts.Replace(settings.Uri, "<settings xmlns=\"urn:example\"><mode>final</mode></settings>");
+string xml = document.Parts.ReadXml(settings.Uri);
+```
+
+### External workbook links
+
+A formula or defined name that names another workbook, such as `[Prices.xlsx]Sheet1!B2`,
+`SUM('[Prices.xlsx]Q1 Data'!B2:B5)` or `'C:\Data\[Prices.xlsx]Sheet1'!B2`, creates the link Excel stores for it: one
+link per workbook file and folder, numbered in order, with the sheets and cells the formulas read. The file keeps
+Excel's `[1]Sheet1!B2` form, and `GetFormulaText` and `GetAllNamedRanges` show the workbook name and folder again.
+When a save finds a link that no formula, defined name, conditional format, data validation, table or chart uses any
+more, it removes the link and renumbers the later ones, as Excel does.
+
+`ExternalLinks` lists the links: the target file, the linked sheet names and the values Excel cached.
+`UpdateCachedValues(source)` refreshes the cache from a workbook you load, and `Break()` replaces the formulas that use
+the link with their results and removes the link, its defined names and its part; later links are renumbered.
+
+```csharp
+report["Summary"].Cell(1, 1).Formula("=SUM([Prices.xlsx]Sheet1!B2:B5)");
+using var prices = ExcelDocument.Load("Prices.xlsx");
+foreach (ExcelExternalLink link in report.ExternalLinks) {
+    Console.WriteLine($"[{link.Index}] {link.Target}: {link.CachedValues.Count} cached cells");
+}
+report.ExternalLinks[0].UpdateCachedValues(prices);
+report.ExternalLinks[0].Break();
+```
+
+### Strict Open XML
+
+Workbooks Excel saved as "Strict Open XML Spreadsheet" load like any other XLSX, and saving them keeps the Strict
+form, including sheets and parts added after loading. Set `StrictOpenXml` to write any workbook in the Strict form:
+
+```csharp
+document.Save("report-strict.xlsx", new ExcelSaveOptions { StrictOpenXml = true });
+```
 
 ### Package and VBA signatures
 

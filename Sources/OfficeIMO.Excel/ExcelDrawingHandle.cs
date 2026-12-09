@@ -45,6 +45,12 @@ namespace OfficeIMO.Excel {
         internal static bool TryGetIdentity(OfficeXmlNode element, ExcelPartRef part, out DrawingIdentity identity) {
             identity = default;
             uint? id = element.FirstDescendantOutsideExtensions(Xdr, "cNvPr").UInt32Attribute("id");
+            // Shapes, connectors and groups own no relationship, so the drawing id alone identifies them within the part.
+            if (element.Is(Xdr, "sp") || element.Is(Xdr, "cxnSp") || element.Is(Xdr, "grpSp")) {
+                if (id == null) return false;
+                identity = (element.LocalName, id.Value, string.Empty, string.Empty);
+                return true;
+            }
             string? relationshipId;
             if (element.Is(Xdr, "graphicFrame")) {
                 relationshipId = element.Child(A, "graphic").Child(A, "graphicData").Child(C, "chart").RelationshipAttribute("id");

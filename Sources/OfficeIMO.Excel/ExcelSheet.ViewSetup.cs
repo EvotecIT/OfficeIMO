@@ -64,6 +64,57 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>
+        /// Splits the primary sheet view into scrollable panes at positions in twips (1/20 point); zero for both
+        /// removes any pane, split or frozen.
+        /// </summary>
+        internal void SplitCore(long leftTwips, long topTwips, string? topLeftCell, ExcelPane? activePane) {
+            ExcelPane pane = activePane ?? (leftTwips > 0 ? topTwips > 0 ? ExcelPane.BottomRight : ExcelPane.TopRight : ExcelPane.BottomLeft);
+            if (leftTwips > 0 || topTwips > 0) {
+                bool available = pane switch {
+                    ExcelPane.TopLeft => true,
+                    ExcelPane.TopRight => leftTwips > 0,
+                    ExcelPane.BottomLeft => topTwips > 0,
+                    ExcelPane.BottomRight => leftTwips > 0 && topTwips > 0,
+                    _ => false
+                };
+                if (!available) throw new ArgumentException("The active pane must be one of the panes the split creates.", nameof(activePane));
+            }
+
+            using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
+            WriteWorksheetView(worksheet => {
+                OfficeXmlNode views = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetViews");
+                if (leftTwips == 0 && topTwips == 0) {
+                    if (views.IsNone) return false;
+                    SetFrozenPanes(views, 0, 0);
+                    return true;
+                }
+
+                if (views.IsNone) views = InsertWorksheetViews(worksheet);
+                SetSplitPanes(GetOrCreateView(views), leftTwips, topTwips, topLeftCell, pane);
+                return true;
+            }, worksheetOnly: true);
+        }
+
+        private static void SetSplitPanes(OfficeXmlNode view, long leftTwips, long topTwips, string? topLeftCell, ExcelPane activePane) {
+            view.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "pane", keepLeadingMarkup: true);
+            view.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "selection", keepLeadingMarkup: true);
+
+            // A split pane's state is the schema default, so Excel omits it.
+            OfficeXmlNode pane = view.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "pane");
+            if (leftTwips > 0) pane.SetInt64Attribute("xSplit", leftTwips);
+            if (topTwips > 0) pane.SetInt64Attribute("ySplit", topTwips);
+            pane.SetAttribute("topLeftCell", topLeftCell);
+            pane.SetAttribute("activePane", activePane.ToOpenXmlToken());
+            view.InsertBefore(pane, view.FirstChild);
+
+            string scrolledCell = topLeftCell ?? "A1";
+            if (leftTwips > 0) AddSelection(view, "topRight", scrolledCell, scrolledCell);
+            if (topTwips > 0) AddSelection(view, "bottomLeft", scrolledCell, scrolledCell);
+            if (leftTwips > 0 && topTwips > 0) AddSelection(view, "bottomRight", scrolledCell, scrolledCell);
+            AddSelection(view, null, "A1", "A1");
+        }
+
         private void WriteWorksheetView(Func<OfficeXmlNode, bool> edit, bool save = false, bool worksheetOnly = false) {
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
                 if (_excelDocument.TryEditDirectWorksheetView(this, markup => EditWorksheetViewsMarkup(markup, edit))) return;

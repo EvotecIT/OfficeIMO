@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
             return cache;
         }
 
-        private static OfficeXmlNode CreateNumberReference(OfficeXmlNode parent, string formula, IReadOnlyList<double>? values) {
+        internal static OfficeXmlNode CreateNumberReference(OfficeXmlNode parent, string formula, IReadOnlyList<double>? values) {
             OfficeXmlNode reference = parent.New(C, "numRef");
             reference.Append(reference.NewText(C, "f", formula));
             if (values == null) return reference;

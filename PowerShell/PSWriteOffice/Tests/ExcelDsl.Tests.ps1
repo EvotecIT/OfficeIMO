@@ -266,16 +266,16 @@ namespace PSWriteOfficeTestSupport {
 
         $document = Open-OfficeExcel -Path $Path
         try {
-            $null = $document.AddWorkbookMetadataPart(
+            $null = $document.Parts.Add(
+                $document.Parts.WorkbookUri,
                 'http://schemas.microsoft.com/office/2007/relationships/slicerCache',
                 'application/vnd.ms-excel.slicerCache+xml',
-                '<root />',
-                '.xml')
-            $null = $document.AddWorkbookMetadataPart(
+                '<root />')
+            $null = $document.Parts.Add(
+                $document.Parts.WorkbookUri,
                 'http://schemas.microsoft.com/office/2011/relationships/timelineCache',
                 'application/vnd.ms-excel.timelineCache+xml',
-                '<root />',
-                '.xml')
+                '<root />')
             $document.Save()
         } finally {
             $document.Dispose()
@@ -3236,8 +3236,9 @@ Describe 'Excel DSL surface' {
         $worksheetXml | Should -Match 'prompt="Keep prompt text hidden"'
         $worksheetXml | Should -Match 'errorTitle="Invalid sales"'
         $worksheetXml | Should -Match 'error="Use 1-1000"'
-        $worksheetXml | Should -Match 'showInputMessage="(?:0|false)"'
-        $worksheetXml | Should -Match 'showErrorMessage="(?:0|false)"'
+        # Hidden messages stay hidden: the flags are false, which is also what an omitted attribute means.
+        $worksheetXml | Should -Not -Match 'showInputMessage="(?:1|true)"'
+        $worksheetXml | Should -Not -Match 'showErrorMessage="(?:1|true)"'
     }
 
     It 'preserves omitted prompt and error fields per matched data validation rule' {
@@ -3308,7 +3309,7 @@ Describe 'Excel DSL surface' {
 
         $hiddenRule.promptTitle | Should -Be 'Hidden sales'
         $hiddenRule.prompt | Should -Be 'Shared prompt'
-        $hiddenRule.showInputMessage | Should -Match '^(0|false)$'
+        $hiddenRule.showInputMessage | Should -Not -Match '^(1|true)$'
         $newMessageRule.promptTitle | Should -BeNullOrEmpty
         $newMessageRule.prompt | Should -Be 'Shared prompt'
         $newMessageRule.showInputMessage | Should -Match '^(1|true)$'
@@ -4219,7 +4220,8 @@ Describe 'Excel DSL surface' {
                     Set-OfficeExcelChartAxis -CategoryTitle 'Month' -ValueTitle 'Revenue' -ValueNumberFormat '$#,##0' -SourceLinked:$false -ValueMinimum 0 -ValueMajorUnit 100 -ShowValueMajorGridlines -ShowValueMinorGridlines -ValueGridlineColor '#D9EAD3' -GridlineWidth 0.75 -PassThru |
                     Set-OfficeExcelChartSeries -Index 1 -LineColor '#1F4E79' -LineWidth 1.5 -MarkerStyle Circle -MarkerSize 6 -MarkerFillColor '#4472C4' -PassThru |
                     Set-OfficeExcelChartSeries -Name 'Revenue' -Point 2 -FillColor '#70AD47' -LineColor '#7030A0' -LineWidth 1.25 -PassThru |
-                    Set-OfficeExcelChartTrendline -Index 1 -Type Linear -DisplayEquation -DisplayRSquared -LineColor '#C00000' -LineWidth 1.25 -PassThru
+                    Set-OfficeExcelChartTrendline -Index 1 -Type Linear -DisplayEquation -DisplayRSquared -LineColor '#C00000' -LineWidth 1.25 -PassThru |
+                    Set-OfficeExcelChartErrorBar -Name 'Revenue' -ValueType Percentage -Value 5 -Type Plus -NoEndCap -LineColor '#7F7F7F' -PassThru
 
                 $formattedChart | Should -Not -BeNullOrEmpty
             }
@@ -4254,6 +4256,13 @@ Describe 'Excel DSL surface' {
         $chartOuterXml | Should -Match 'C00000'
         $widthOnlyPoint = $chartXml.SelectSingleNode("//*[local-name()='dPt'][*[local-name()='idx'][@val='2']]/*[local-name()='spPr']/*[local-name()='ln']")
         $widthOnlyPoint.GetAttribute('w') | Should -Be '19050'
+
+        $errorBars = $chartXml.SelectSingleNode("//*[local-name()='ser']/*[local-name()='errBars']")
+        $errorBars.SelectSingleNode("*[local-name()='errBarType']").GetAttribute('val') | Should -Be 'plus'
+        $errorBars.SelectSingleNode("*[local-name()='errValType']").GetAttribute('val') | Should -Be 'percentage'
+        $errorBars.SelectSingleNode("*[local-name()='noEndCap']").GetAttribute('val') | Should -Be '1'
+        $errorBars.SelectSingleNode("*[local-name()='val']").GetAttribute('val') | Should -Be '5'
+        $errorBars.PreviousSibling.LocalName | Should -Be 'trendline'
     }
 
     It 'exports readable collection values and handles failing script properties' {

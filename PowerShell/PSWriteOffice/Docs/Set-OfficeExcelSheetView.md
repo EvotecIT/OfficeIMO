@@ -6,17 +6,17 @@ schema: 2.0.0
 ---
 # Set-OfficeExcelSheetView
 ## SYNOPSIS
-Sets frozen panes, gridlines, direction, zoom and view mode for a worksheet.
+Sets frozen or split panes, gridlines, direction, zoom and view mode for a worksheet.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeExcelSheetView [-Sheet <OfficeSheetSelector>] [-FreezeRows <Int32>] [-FreezeColumns <Int32>] [-NoGridlines] [-RightToLeft] [-Zoom <UInt32>] [-ZoomNormal <UInt32>] [-View <ExcelWorksheetViewKind>] [-PassThru] [-Document <ExcelDocument>] [<CommonParameters>]
+Set-OfficeExcelSheetView [-Sheet <OfficeSheetSelector>] [-FreezeRows <Int32>] [-FreezeColumns <Int32>] [-SplitLeft <OfficeLength>] [-SplitTop <OfficeLength>] [-SplitTopLeftCell <string>] [-NoGridlines] [-RightToLeft] [-Zoom <UInt32>] [-ZoomNormal <UInt32>] [-View <ExcelWorksheetViewKind>] [-PassThru] [-Document <ExcelDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Omitted settings keep their values; explicitly false switches reverse their setting.
-Set both frozen dimensions to zero to unfreeze the sheet.
+Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes to zero to remove a split.
 
 ## EXAMPLES
 
@@ -48,6 +48,17 @@ New-OfficeExcel -Path .\Reports\Operations.xlsx {
 ```
 
 Hides gridlines, zooms out and freezes the title rows and the label column of the dashboard sheet.
+
+### EXAMPLE 4
+```powershell
+Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
+    ExcelSheet 'Stock' {
+        ExcelSheetView -SplitLeft 150pt -SplitTop 60pt -SplitTopLeftCell D5
+    }
+}
+```
+
+Adds split bars 150 points from the left and 60 points from the top edge of the window, so each pane scrolls on its own.
 
 ## PARAMETERS
 
@@ -152,6 +163,54 @@ Gets or sets a worksheet name, one-based position or native worksheet.
 
 ```yaml
 Type: OfficeSheetSelector
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SplitLeft
+Gets or sets the width of the left pane of a split window, row headings included, for example 150pt; zero removes the vertical split bar.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SplitTop
+Gets or sets the height of the top pane of a split window, column headings included, for example 60pt; zero removes the horizontal split bar.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SplitTopLeftCell
+Gets or sets the A1 address of the first visible cell in the bottom-right pane of a split window.
+
+```yaml
+Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:

@@ -257,6 +257,17 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelReportTitleCommand.cs#L36"
     },
     {
+      "name": "Add-OfficeExcelShape",
+      "kind": "Cmdlet",
+      "synopsis": "Draws a native preset shape or text box at a worksheet cell or over a range.",
+      "aliases": [
+        "ExcelShape"
+      ],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelShapeCommand.cs",
+      "sourceLine": 21,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelShapeCommand.cs#L21"
+    },
+    {
       "name": "Add-OfficeExcelSheet",
       "kind": "Cmdlet",
       "synopsis": "Adds or reuses a worksheet within the current Excel DSL scope.",
@@ -270,13 +281,13 @@
     {
       "name": "Add-OfficeExcelSlicer",
       "kind": "Cmdlet",
-      "synopsis": "Adds slicer or timeline binding metadata for a pivot table or table.",
+      "synopsis": "Adds slicer or timeline binding metadata for a pivot table, or a slicer that filters an Excel table.",
       "aliases": [
         "ExcelSlicer"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelSlicerCommand.cs",
-      "sourceLine": 30,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelSlicerCommand.cs#L30"
+      "sourceLine": 37,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelSlicerCommand.cs#L37"
     },
     {
       "name": "Add-OfficeExcelSparkline",
@@ -308,8 +319,8 @@
         "ExcelTable"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelTableCommand.cs",
-      "sourceLine": 38,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelTableCommand.cs#L38"
+      "sourceLine": 47,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelTableCommand.cs#L47"
     },
     {
       "name": "Add-OfficeExcelTableOfContents",
@@ -2994,15 +3005,6 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/MoveOfficePdfPageCommand.cs#L11"
     },
     {
-      "name": "Move-OfficePowerPointSection",
-      "kind": "Cmdlet",
-      "synopsis": "Moves the first section matching the supplied name, with its slides, to a new position.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/MoveOfficePowerPointSectionCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/MoveOfficePowerPointSectionCommand.cs#L14"
-    },
-    {
       "name": "New-OfficeAccess",
       "kind": "Cmdlet",
       "synopsis": "Creates a native Access database without a provider, seed file or execution.",
@@ -3215,8 +3217,8 @@
       "synopsis": "Creates native workbook save settings.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelSaveOptionsCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelSaveOptionsCommand.cs#L28"
+      "sourceLine": 34,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelSaveOptionsCommand.cs#L34"
     },
     {
       "name": "New-OfficeExcelTestOptions",
@@ -4063,8 +4065,8 @@
       "synopsis": "Reads supported documents once and projects text, structure or ingestion views.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Reader/ReadOfficeDocumentCommand.cs",
-      "sourceLine": 34,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/ReadOfficeDocumentCommand.cs#L34"
+      "sourceLine": 22,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/ReadOfficeDocumentCommand.cs#L22"
     },
     {
       "name": "Remove-OfficeConfluencePage",
@@ -4146,15 +4148,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/RemoveOfficePdfPageCommand.cs",
       "sourceLine": 16,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/RemoveOfficePdfPageCommand.cs#L16"
-    },
-    {
-      "name": "Remove-OfficePowerPointSection",
-      "kind": "Cmdlet",
-      "synopsis": "Removes the first section matching the supplied name.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/RemoveOfficePowerPointSectionCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/RemoveOfficePowerPointSectionCommand.cs#L14"
     },
     {
       "name": "Remove-OfficePowerPointSlide",
@@ -4451,13 +4444,13 @@
     {
       "name": "Set-OfficeExcelCell",
       "kind": "Cmdlet",
-      "synopsis": "Sets a cell value, formula, rich text, number format or fill.",
+      "synopsis": "Sets a cell value, formula, rich text, number format, fill, indent or protection.",
       "aliases": [
         "ExcelCell"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelCellCommand.cs",
-      "sourceLine": 51,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelCellCommand.cs#L51"
+      "sourceLine": 64,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelCellCommand.cs#L64"
     },
     {
       "name": "Set-OfficeExcelChart",
@@ -4489,6 +4482,17 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartDataLabelCommand.cs",
       "sourceLine": 37,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartDataLabelCommand.cs#L37"
+    },
+    {
+      "name": "Set-OfficeExcelChartErrorBar",
+      "kind": "Cmdlet",
+      "synopsis": "Adds, replaces or removes series error bars.",
+      "aliases": [
+        "ExcelChartErrorBar"
+      ],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartErrorBarCommand.cs",
+      "sourceLine": 37,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartErrorBarCommand.cs#L37"
     },
     {
       "name": "Set-OfficeExcelChartLegend",
@@ -4665,13 +4669,13 @@
     {
       "name": "Set-OfficeExcelSheetView",
       "kind": "Cmdlet",
-      "synopsis": "Sets frozen panes, gridlines, direction, zoom and view mode for a worksheet.",
+      "synopsis": "Sets frozen or split panes, gridlines, direction, zoom and view mode for a worksheet.",
       "aliases": [
         "ExcelSheetView"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelSheetViewCommand.cs",
-      "sourceLine": 35,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelSheetViewCommand.cs#L35"
+      "sourceLine": 45,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelSheetViewCommand.cs#L45"
     },
     {
       "name": "Set-OfficeExcelTheme",
@@ -4687,11 +4691,11 @@
     {
       "name": "Set-OfficeExcelValidation",
       "kind": "Cmdlet",
-      "synopsis": "Sets prompt and error messages on existing validation rules.",
+      "synopsis": "Changes existing validation rules: their criteria, prompt and error messages.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelValidationCommand.cs",
-      "sourceLine": 33,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelValidationCommand.cs#L33"
+      "sourceLine": 52,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelValidationCommand.cs#L52"
     },
     {
       "name": "Set-OfficeNotebookCell",

@@ -11,7 +11,7 @@ Creates native workbook save settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelSaveOptions [-Preflight] [-RepairDefinedNames] [-ValidateOpenXml] [-NoFastPackageWriter] [-EvaluateFormulas] [-ClearCachedFormulaResults] [-MarkFormulasDirty] [-FullCalculationOnOpen] [<CommonParameters>]
+New-OfficeExcelSaveOptions [-Preflight] [-RepairDefinedNames] [-ValidateOpenXml] [-NoFastPackageWriter] [-EvaluateFormulas] [-ClearCachedFormulaResults] [-MarkFormulasDirty] [-FullCalculationOnOpen] [-Strict] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,12 +28,20 @@ Save-OfficeExcel -Document $workbook -SaveOptions $options
 
 ### EXAMPLE 2
 ```powershell
+$saveOptions = New-OfficeExcelSaveOptions -Strict
+Save-OfficeExcel -Document $workbook -Path .\Report-Strict.xlsx -SaveOptions $saveOptions
+```
+
+Writes ISO/IEC 29500 Strict namespaces and relationship types, as Excel's "Strict Open XML Spreadsheet" format does.
+
+### EXAMPLE 3
+```powershell
 $saveOptions = New-OfficeExcelSaveOptions -ValidateOpenXml
 ```
 
 Creates save options that check the written workbook against the Open XML schema.
 
-### EXAMPLE 3
+### EXAMPLE 4
 ```powershell
 $saveOptions = New-OfficeExcelSaveOptions -EvaluateFormulas -FullCalculationOnOpen -RepairDefinedNames
 Open-OfficeExcel -Path .\Finance\Budget-2027.xlsx -SaveOptions $saveOptions {
@@ -145,6 +153,22 @@ Accept wildcard characters: False
 
 ### -RepairDefinedNames
 Repair common defined-name issues before saving.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Strict
+Write the workbook in the Strict Open XML form, as Excel's "Strict Open XML Spreadsheet" format does.
 
 ```yaml
 Type: SwitchParameter

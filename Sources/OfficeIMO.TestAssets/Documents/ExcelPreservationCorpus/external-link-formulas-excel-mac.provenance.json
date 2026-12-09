@@ -1,0 +1,9 @@
+{
+  "createdUtc": "2026-12-08",
+  "nativeProducer": "Microsoft Excel for Mac 16.115.2, en-US",
+  "method": "Excel created two source workbooks through AppleScript (Book2.xlsx: Sheet1!A1:A3 10, 20, 30 and 'Sheet 1'!B2:B5 1, 2, \"x\", 4; Data/Book2.xlsx: Sheet1!A1 99), then a report workbook in the same folder: with Book2.xlsx open it set Report!A1 =[Book2.xlsx]Sheet1!A1, A2 =SUM([Book2.xlsx]Sheet1!A1:A3), A3 =SUM('[Book2.xlsx]Sheet 1'!B2:B5) and the defined name LinkedTotal =[Book2.xlsx]Sheet1!$A$2; with Data/Book2.xlsx open instead it set A4 =[Book2.xlsx]Sheet1!A1*2, and saved the report as XLSX. The absolute source folder in workbook.xml (x15ac:absPath) and in the externalLinkPath alternate URLs was afterwards replaced with /Users/Shared/Links/ and the package re-zipped; no other bytes of any part were changed.",
+  "coverage": "Two links to workbooks of the same name in different folders ([1] Book2.xlsx with sheets Sheet1 and 'Sheet 1', [2] Data/Book2.xlsx with Sheet1), relative externalLinkPath targets, cached cells for every referenced cell including a string, stored formulas [1]Sheet1!A1, SUM([1]Sheet1!A1:A3), SUM('[1]Sheet 1'!B2:B5) and [2]Sheet1!A1*2, defined name LinkedTotal [1]Sheet1!$A$2. Saving the same report after clearing A4 drops link [2] (Excel removes a link once no formula uses it).",
+  "files": {
+    "external-link-formulas-excel-mac.xlsx": "446e1c6c48a6ef0f6bf7ad6f954cd1d41d045fec047558fc7efef0ddcf8131c3"
+  }
+}
