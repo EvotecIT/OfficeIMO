@@ -26,7 +26,10 @@ namespace OfficeIMO.Excel {
                 return _usedRangeA1;
             }
 
+            // A loaded worksheet would be serialized just to be scanned. Its grid gives the same bounds directly.
+            bool liveGridSnapshot = IsLiveGridSnapshot();
             if ((_canStreamWorksheetPart || _readOnlySnapshot)
+                && HasWorksheetTableParts()
                 && TryGetWorksheetDimensionReferenceFromXml(out string dimensionReference, ct)
                 && TryGetTableBackedDimensionReference(dimensionReference, out string tableBackedReference, ct)
                 && TryWorksheetCellsFitWithinRangeFromXml(tableBackedReference, ct)) {
@@ -35,6 +38,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (_canStreamWorksheetPart
+                && !liveGridSnapshot
                 && TryComputeUsedRangeReferenceFromXml(out string usedRangeReference, ct)) {
                 _usedRangeA1 = usedRangeReference;
                 return usedRangeReference;
@@ -340,6 +344,25 @@ namespace OfficeIMO.Excel {
             reference = dimensionReference;
             return true;
         }
+
+        /// <summary>
+        /// The table-backed range needs at least one table, so a sheet without table parts can skip reading its
+        /// dimension. When the parts cannot be listed, the table route runs as before and reports its own failure.
+        /// </summary>
+        private bool HasWorksheetTableParts() {
+            try {
+                if (_package != null) return _package.GetWorksheetTablePartNames(_worksheetPartName).Any();
+                return !_hasLiveWorksheetPart || _worksheetPart.PartsOfKind(ExcelPartKind.Table).Any();
+            } catch (Exception exception) when (exception is XmlException or IOException or UnauthorizedAccessException or ObjectDisposedException) {
+                return true;
+            }
+        }
+
+        /// <summary>True when the worksheet stream would be written from the loaded grid rather than read from the package.</summary>
+        private bool IsLiveGridSnapshot() =>
+            _hasLiveWorksheetPart
+            && !(_partBufferReader != null && _partBufferReader.TryGetLength(_worksheetPartName, out long length) && length >= 0 && length <= int.MaxValue)
+            && _worksheetPart.TryGetWorksheetGrid(out _);
 
         private IEnumerable<string?> ReadTableReferences(CancellationToken ct) {
             if (_package != null) {

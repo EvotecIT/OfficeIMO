@@ -165,7 +165,7 @@
     {
       "id": "miPDFlib",
       "package": "miPDFlib",
-      "version": "1.7.2",
+      "version": "1.8.2",
       "license": "Apache-2.0",
       "licenseUrl": "https://licenses.nuget.org/Apache-2.0",
       "restriction": "open"
@@ -237,7 +237,7 @@
     {
       "id": "OnePDF",
       "package": "RecursiveAI.OnePdf",
-      "version": "1.23.0",
+      "version": "1.26.3",
       "license": "(MIT OR Apache-2.0) AND OFL-1.1",
       "licenseUrl": "https://licenses.nuget.org/(MIT%20OR%20Apache-2.0)%20AND%20OFL-1.1",
       "restriction": "open"
@@ -245,7 +245,7 @@
     {
       "id": "OneRender",
       "package": "RecursiveAI.OneRender.Pdf",
-      "version": "1.4.0",
+      "version": "1.7.0",
       "license": "(MIT OR Apache-2.0) AND OFL-1.1",
       "licenseUrl": "https://licenses.nuget.org/(MIT%20OR%20Apache-2.0)%20AND%20OFL-1.1",
       "restriction": "open"
@@ -301,7 +301,7 @@
     {
       "id": "PeachPDF",
       "package": "PeachPDF",
-      "version": "0.9.25",
+      "version": "0.10.1",
       "license": "BSD-3-Clause",
       "licenseUrl": "https://licenses.nuget.org/BSD-3-Clause",
       "restriction": "open"
