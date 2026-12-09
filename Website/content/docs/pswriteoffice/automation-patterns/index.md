@@ -24,15 +24,43 @@ For existing files, collect preflight, capability, signature, compliance, access
 
 ## Inspect and extract archives
 
-`Get-OfficeArchive` lists members in archive order. Add `-Verify` to read selected payloads in full and run the available integrity checks. Inspect `IntegrityChecks` on each result to see which checks passed. A plain TAR can report `Verified` with only `Structure` checks. Use the inventory's zero-based `Ordinal` values to select specific members, including members that share an authored name.
+`Get-OfficeArchive` returns a summary of an archive: its detected `Format`, `VolumeCount`, `InputLength`, `EntryCount`, `FileCount` and total `Length`. `Get-OfficeArchiveEntry` lists the members in stored order; `-Path` filters them with wildcards and `-Kind` by entry kind. Add `-Verify` to `Get-OfficeArchive` to read selected payloads in full and run the available integrity checks. Inspect `IntegrityChecks` on each result to see which checks passed. A plain TAR can report `Verified` with only `Structure` checks. Use the zero-based `Ordinal` values from `Get-OfficeArchiveEntry` to select specific members, including members that share an authored name. Supply the remaining volumes of a split archive with `-AdditionalVolume`, in their original order.
 
 ```powershell
 Get-Item -LiteralPath ./documents.zip | Get-OfficeArchive
+Get-OfficeArchiveEntry -LiteralPath ./documents.zip -Path '*.csv'
 Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0
+Get-OfficeArchiveEntryContent -LiteralPath ./documents.zip -Entry 'reports/summary.json'
 Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'reports/monthly.csv'
 ```
 
-`Expand-OfficeArchive` publishes verified content to an absent or empty destination directory. Pass exact, case-sensitive relative file paths to `-Entry`, using forward slashes even on Windows. Names with no match are skipped. The extractor validates every discovered member path before applying the selection. Omit `-Entry` to select all members. Extraction fails if a selected member has an unsupported type. To skip TAR symbolic links with valid member names, list the regular files explicitly. Use `-WhatIf` to preview publication or `-Confirm` to request confirmation before extraction.
+`Get-OfficeArchiveEntryContent` returns one verified member as text (UTF-8 unless `-Encoding` names another), as bytes with `-AsByteStream`, or writes it to a new file with `-Destination`.
+
+`Expand-OfficeArchive` publishes verified content. By default the destination must be absent or empty; `-Overwrite Skip`, `Overwrite` or `OverwriteIfNewer` merge into a folder that already has files, and the result's `SkippedFiles` lists the files that were kept. Pass exact, case-sensitive relative file paths to `-Entry`, using forward slashes even on Windows. Names with no match are skipped. The extractor validates every discovered member path before applying the selection. Omit `-Entry` to select all members. Extraction fails if a selected member has an unsupported type. To skip TAR symbolic links with valid member names, list the regular files explicitly. Use `-WhatIf` to preview publication or `-Confirm` to request confirmation before extraction.
+
+## Create and edit archives
+
+```powershell
+Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz
+Set-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Entry 'config/app.json' -Value '{ "debug": false }'
+Rename-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Entry 'summary.xlsx' -NewName 'summary-2026.xlsx'
+Remove-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Entry 'drafts/old.md'
+```
+
+`Compress-OfficeArchive` stores each file under its name and each folder under its own name with everything beneath it. The format follows the destination's extension (.zip, .7z, .tar, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar.bz2, .tar.lz4, .tar.lz, .cpio, .a, .iso or .cab) unless `-Format` names one. The archive is written beside the destination and published only when complete, and an existing destination is never replaced. File times are recorded only with `-PreserveFileTimes`.
+
+`Set-OfficeArchiveEntry`, `Rename-OfficeArchiveEntry` and `Remove-OfficeArchiveEntry` edit ZIP, TAR and 7z archives in place. `Set-OfficeArchiveEntry` takes the content from `-Value` (a string or a byte array) or from a file with `-SourcePath`, replacing a member with the same path or adding it at the end. ZIP members that do not change keep their compressed bytes; TAR and 7z archives are rewritten. The archive is replaced only when the new one is complete.
+
+## Compress single files and data
+
+```powershell
+$bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
+ConvertFrom-OfficeCompressedData -InputObject $bytes -AsString
+ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard
+ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json
+```
+
+`ConvertTo-OfficeCompressedData` compresses a string, byte array or file with gzip (the default), bzip2, xz, lzip, LZ4, Zstandard or Brotli. `ConvertFrom-OfficeCompressedData` detects the method from the content and verifies the checksums before returning anything; Brotli and LZMA-alone have no signature and need `-Method`.
 
 ## Treat conversion as a result
 

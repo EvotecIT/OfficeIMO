@@ -70,6 +70,8 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
                         () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time));
                 }
             }
+            // CAB and ar hold files only; their folders come from the file paths.
+            if (format.Value.Container is ArchiveContainer.Cab or ArchiveContainer.Ar) entries.RemoveAll(entry => entry.IsDirectory);
             var options = new ArchiveWriterOptions { CompressionLevel = CompressionLevel, Progress = progress };
             using (ArchiveWriter writer = ArchiveWriter.Create(destination, format.Value, options)) {
                 foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, _stop.Token);

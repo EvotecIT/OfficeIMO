@@ -86,7 +86,7 @@ Describe 'Archive authoring and editing' {
     }
 
     It 'creates <Name> archives from folders and files and reads them back' -ForEach @(
-        @{ Name = 'tree.zip' }, @{ Name = 'tree.tar.gz' }, @{ Name = 'tree.7z' }
+        @{ Name = 'tree.zip' }, @{ Name = 'tree.tar.gz' }, @{ Name = 'tree.7z' }, @{ Name = 'tree.cab' }
     ) {
         $archive = Join-Path $TestDrive $Name
         $created = Compress-OfficeArchive -Path $source, $extra -DestinationPath $archive -ErrorAction Stop
