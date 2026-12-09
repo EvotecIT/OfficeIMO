@@ -3,6 +3,8 @@ namespace OfficeIMO.Archives.Tests;
 public sealed class ArchiveWriterContractTests {
     public static TheoryData<string> Formats() => new() { "zip", "tar", "tar.gz", "tar.zst", "7z", "cpio", "ar", "iso" };
 
+    internal static ArchiveFormat FormatOf(string name) => Format(name);
+
     private static ArchiveFormat Format(string name) => name switch {
         "zip" => ArchiveFormat.Zip, "tar" => ArchiveFormat.Tar, "tar.gz" => ArchiveFormat.TarGZip, "tar.zst" => ArchiveFormat.TarZstandard,
         "7z" => ArchiveFormat.SevenZip, "cpio" => ArchiveFormat.Cpio, "ar" => ArchiveFormat.Ar, _ => ArchiveFormat.Iso9660

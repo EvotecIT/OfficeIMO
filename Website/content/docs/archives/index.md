@@ -6,7 +6,7 @@ meta.seo_title: "Create and extract ZIP, TAR, CAB and MSI files in C#"
 verified: 2026-12-08
 ---
 
-`OfficeIMO.Archives` inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer (MSI) databases, reads complete verified members into memory and extracts payloads to disk. It also reads and extracts 7z, RAR5, TAR, .tar.gz and gzip files, creates ZIP, TAR, 7z, CAB, ar, cpio, ISO 9660 and single compressed files, and edits ZIP, TAR and 7z archives in place. Unencrypted ZIP, TAR and gzip output depends only on its input; WinZip AES encryption adds random salts, so encrypted ZIP bytes differ between runs. It is fully managed, needs no native archive tools and never runs installer actions, scripts or custom actions.
+`OfficeIMO.Archives` inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer (MSI) databases, reads complete verified members into memory and extracts payloads to disk. It also reads and extracts 7z, RAR5, TAR, .tar.gz and gzip files and ISO 9660 disc images, including UDF file systems and El Torito boot images, creates ZIP, TAR, 7z, CAB, ar, cpio, ISO 9660 and single compressed files, and edits ZIP, TAR and 7z archives in place. Unencrypted ZIP, TAR and gzip output depends only on its input; WinZip AES encryption adds random salts, so encrypted ZIP bytes differ between runs. It is fully managed, needs no native archive tools and never runs installer actions, scripts or custom actions.
 
 ```shell
 dotnet add package OfficeIMO.Archives
@@ -39,7 +39,7 @@ foreach (var member in batch.Members)
     Console.WriteLine($"{member.Entry.AuthoredPath}: {member.Content.Length} bytes");
 ```
 
-Entries keep ZIP central-directory order, CAB file order or MSI File-table order. Duplicate names and MSI aliases stay separate and are selected by ordinal. `PlanRead` estimates cost without decoding, and `ReadMembers` decodes each selected cabinet folder once. `Verify()` returns `Verified`, `Unsupported` or `Invalid` per member, and `CopyTo` (or `CopyToAsync`) writes one verified member to a stream. `OpenRead` stages a member above 8 MiB in a private temporary file when `MaxTemporaryBytes` leaves room, and in memory otherwise.
+Entries keep ZIP central-directory order, CAB file order or MSI File-table order. Duplicate names and MSI aliases stay separate and are selected by ordinal. `PlanRead` estimates cost without decoding, and `ReadMembers` decodes each selected cabinet folder once. `Verify()` returns `Verified`, `Unsupported` or `Invalid` per member, and `CopyTo` (or `CopyToAsync`) writes one verified member to a stream. `OpenRead` returns stored members of ar, ISO 9660, UDF, checksum-free cpio and uncompressed TAR archives (other than sparse TAR members) as seekable views of the archive, so their size is not limited by memory or `MaxTemporaryBytes`. It stages other members above 8 MiB in a private temporary file when `MaxTemporaryBytes` leaves room, and in memory otherwise. For input you trust, `UseTrustedInputLimits()` lifts the size, count and work limits while keeping path, checksum and link safety.
 
 ## Extract to disk
 
