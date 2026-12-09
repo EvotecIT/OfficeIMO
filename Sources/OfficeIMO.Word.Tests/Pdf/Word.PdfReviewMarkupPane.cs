@@ -231,18 +231,26 @@ public partial class Word {
         Assert.Contains(read.GetPage(1).GetWords(), word => word.Text.StartsWith("[AS", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void SaveAsPdf_OpensNoMarkupPaneForADeletedCellAlone() {
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup, true)]
+    [InlineData(WordPdfMarkupView.Final, false)]
+    public void SaveAsPdf_DrawsADeletedCellsBalloonForEachDeletedCell(WordPdfMarkupView view, bool balloon) {
+        // The second cellDel sits in the previous properties kept by tcPrChange, so it is the same cell.
         const string body =
             "<w:p><w:r><w:t>Reviewed</w:t></w:r></w:p>" +
-            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:cellDel w:id=\"1\" " + ReviewMarkupRevision + "/></w:tcPr>" +
+            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:cellDel w:id=\"1\" " + ReviewMarkupRevision + "/>" +
+            "<w:tcPrChange w:id=\"2\" " + ReviewMarkupRevision + "><w:tcPr><w:cellDel w:id=\"3\" " + ReviewMarkupRevision + "/></w:tcPr></w:tcPrChange></w:tcPr>" +
             "<w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
         using WordDocument document = LoadReviewMarkupDocument(body);
 
-        using PdfPigDocument read = OpenReviewMarkupPdf(document, WordPdfMarkupView.AllMarkup);
+        using PdfPigDocument read = OpenReviewMarkupPdf(document, view);
 
-        // Nothing would be drawn in the pane, so the page keeps its full size.
-        Assert.InRange(Assert.Single(read.GetPage(1).GetWords(), word => word.Text == "Reviewed").BoundingBox.Left, 71D, 73D);
+        var words = read.GetPage(1).GetWords().ToList();
+        Assert.Equal(balloon ? 1 : 0, words.Count(word => word.Text == "Deleted"));
+        // The pane narrows the page; without it the text keeps its margin.
+        double left = Assert.Single(words, word => word.Text == "Reviewed").BoundingBox.Left;
+        if (balloon) Assert.True(left < 71D, $"Expected the page to be scaled for the markup pane, but the text starts at {left}.");
+        else Assert.InRange(left, 71D, 73D);
     }
 
     [Fact]
