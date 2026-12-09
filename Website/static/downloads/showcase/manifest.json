@@ -533,8 +533,8 @@
     {
       "id": "source-officeimo-examples-showcase-realworldworkflowshowcase-cs",
       "path": "/downloads/showcase/source/Showcase/RealWorldWorkflowShowcase.cs.txt",
-      "bytes": 18053,
-      "sha256": "42e9d516590a7f7f1767bff1a0d63c1e80f205bb7605d6b0c4ec860f112ffada",
+      "bytes": 18059,
+      "sha256": "f7f6ffed56039f13854f4283cbb218ea8119a808e9c6b33fc583964f683a34be",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -557,8 +557,8 @@
     {
       "id": "source-officeimo-tool-commands-reader-readercommand-cs",
       "path": "/downloads/showcase/source/OfficeIMO.Tool/Commands/Reader/ReaderCommand.cs.txt",
-      "bytes": 11329,
-      "sha256": "433123aca1525f445fadd716356a403ccd34dc50fe8d3bdd18fa97b6bc39244f",
+      "bytes": 11314,
+      "sha256": "93a6098745d346ca212be6613d8db1abb3e1c37246eccbff6d08b37c6bec308d",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -845,8 +845,8 @@
     {
       "id": "source-officeimo-examples-word-comparedocuments-comparedocuments-reports-cs",
       "path": "/downloads/showcase/source/Word/CompareDocuments/CompareDocuments.Reports.cs.txt",
-      "bytes": 7901,
-      "sha256": "27694021e8712e32556c93ff541f03ac3698e7652f4c4b9d0be4f60bdeaabd4d",
+      "bytes": 7664,
+      "sha256": "27b2773c03f89e558ac2c41c5fcf13265e4290c4c0afd6ff8249190dd2c17dc0",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -869,8 +869,8 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-excel-cs",
       "path": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.Excel.cs.txt",
-      "bytes": 8171,
-      "sha256": "3c54205c599fa01b9074e18ab9480eec34dc3e5b97dc5628c0a021511f3d1762",
+      "bytes": 8174,
+      "sha256": "96dad02762a7b2e7fc9b9f960bb922fc3d3cf9515d2934a9d4a426a4803d490a",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },

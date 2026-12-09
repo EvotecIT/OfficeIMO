@@ -56,12 +56,7 @@ namespace OfficeIMO.Examples.Word {
                 document.Save();
             }
 
-            WordComparisonResult result;
-            using (WordDocument source = WordDocument.Load(sourcePath))
-            using (WordDocument target = WordDocument.Load(targetPath)) {
-                result = WordDocumentComparer.CompareStructure(source, target,
-                    sourceLabel: Path.GetFileName(sourcePath), targetLabel: Path.GetFileName(targetPath));
-            }
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
             EnsureComparisonFinding(result, WordComparisonScope.Run, "Run formatting changed.");
             EnsureComparisonFinding(result, WordComparisonScope.Field, "Field changed.");
             EnsureComparisonFinding(result, WordComparisonScope.ContentControl, "Content control changed.");
@@ -73,26 +68,27 @@ namespace OfficeIMO.Examples.Word {
             File.WriteAllText(Path.Combine(folderPath, "ComparisonReportWorkflow.md"), result.ToMarkdown(), Encoding.UTF8);
             File.WriteAllText(Path.Combine(folderPath, "ComparisonReportWorkflow.txt"), result.ToTextSummary(), Encoding.UTF8);
 
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 redlinePath,
-                new WordComparisonRedlineOptions {
-                    Author = "OfficeIMO Examples",
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.Report,
+                    RevisionAuthor = "OfficeIMO Examples",
                     IncludeSummary = false,
-                    DateTime = new DateTime(2026, 6, 29, 12, 0, 0, DateTimeKind.Utc),
+                    RevisionDate = new DateTime(2026, 6, 29, 12, 0, 0, DateTimeKind.Utc),
                     TrackReviewFindings = false,
                     TrackFormattingFindings = false
                 });
 
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 inPlaceRedlinePath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Examples",
-                    DateTime = new DateTime(2026, 6, 29, 12, 0, 0, DateTimeKind.Utc),
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Examples",
+                    RevisionDate = new DateTime(2026, 6, 29, 12, 0, 0, DateTimeKind.Utc),
                     TrackReviewFindings = false,
                     TrackFormattingFindings = false
                 });

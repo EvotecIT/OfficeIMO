@@ -90,10 +90,10 @@ public partial class PdfTableStyle {
         return this;
     }
 
-    /// <summary>Sets or, with <see langword="null"/>, removes the tagged header scope of one cell.</summary>
+    /// <summary>Sets the tagged header scope of one cell or, with <see langword="null"/>, removes its override.</summary>
     /// <param name="row">Zero-based table row.</param>
     /// <param name="column">Zero-based table column.</param>
-    /// <param name="scope">Header scope, or <see langword="null"/> for an ordinary data cell.</param>
+    /// <param name="scope">Header scope, or <see langword="null"/> to remove the override so the cell takes its row's default semantics again (a cell in a header row stays a column header).</param>
     public PdfTableStyle SetCellHeaderScope(int row, int column, PdfCanvasTableHeaderScope? scope) {
         var key = CellKey(row, column, nameof(CellHeaderScopes));
         if (scope is { } value) {
