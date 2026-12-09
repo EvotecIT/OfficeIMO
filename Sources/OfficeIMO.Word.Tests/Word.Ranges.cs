@@ -288,6 +288,18 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_Range_ReplaceAllAcrossSmartTagReplacesTheWrappedText() {
+            using WordDocument document = LoadReviewMarkupDocument(
+                "<w:p><w:r><w:t>A</w:t></w:r><w:smartTag w:uri=\"urn:schemas-microsoft-com:office:smarttags\" w:element=\"place\"><w:r><w:t>B</w:t></w:r></w:smartTag><w:r><w:t>C</w:t></w:r></w:p>");
+
+            Assert.Equal(1, document.ReplaceAll(new Regex("ABC"), "X"));
+
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>());
+            Assert.Equal("X", paragraph.InnerText);
+            Assert.DoesNotContain("smartTag", paragraph.OuterXml, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void Test_Range_FieldResultSpanningParagraphsIsNotEditable() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Contents ").Edit(p => p.Append(
