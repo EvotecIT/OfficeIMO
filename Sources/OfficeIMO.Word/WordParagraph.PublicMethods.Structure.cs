@@ -86,7 +86,8 @@ namespace OfficeIMO.Word {
             OfficeXmlNode paragraph = ParagraphNode;
             if (paragraph.IsNone || paragraph.Parent.IsNone || !InlineControl.IsNone || !InlineEquationNode.IsNone) return false;
             List<OfficeXmlNode> runs = WordRevisionRecorder.LiveRuns(paragraph);
-            if (_ownedFieldProjection && Field is { } field && TryRecordFieldRemoval(field, runs)) {
+            if (_ownedFieldProjection && Field is { } field) {
+                if (!RecordFieldRemoval(field, runs)) return false;
                 MarkInlineEdit(paragraph);
                 return true;
             }
@@ -103,10 +104,11 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Records the removal of the field this paragraph projects, leaving the paragraph's other content as it is. A
-        /// simple field is first written as field characters, since a deletion can only hold runs. Returns false when
-        /// the field is all the paragraph holds, so the paragraph itself is removed.
+        /// simple field is first written as field characters, since a deletion can only hold runs. When the field is all
+        /// the paragraph holds, the paragraph and its mark are removed with it. Returns false when the paragraph is the
+        /// current author's own insertion, so it is removed without a revision.
         /// </summary>
-        private bool TryRecordFieldRemoval(WordField field, List<OfficeXmlNode> runs) {
+        private bool RecordFieldRemoval(WordField field, List<OfficeXmlNode> runs) {
             (OfficeXmlNode simple, List<OfficeXmlNode> fieldRuns) = field.CurrentNodes();
             if (!simple.Exists) {
                 // Content sharing a run with the field's markers gets a run of its own first, so it counts as content
@@ -115,10 +117,14 @@ namespace OfficeIMO.Word {
                 runs = WordRevisionRecorder.LiveRuns(ParagraphNode);
             }
             var content = new HashSet<OfficeXmlNode>(simple.Exists ? WordRevisionRecorder.LiveRuns(simple) : fieldRuns);
-            if (runs.All(content.Contains)) return false;
+            bool wholeParagraph = runs.All(content.Contains);
+            if (wholeParagraph && WordRevisionRecorder.IsOwnInsertedParagraph(_document, ParagraphNode)) return false;
             var otherContent = new List<OfficeXmlNode>();
             List<OfficeXmlNode> expanded = field.ExpandSimpleFieldToRuns(otherContent);
-            foreach (OfficeXmlNode fieldContent in expanded.Concat(otherContent).ToArray()) WordRevisionRecorder.MarkDeleted(_document, fieldContent);
+            foreach (OfficeXmlNode fieldContent in otherContent) WordRevisionRecorder.MarkDeleted(_document, fieldContent);
+            // The paragraph's runs now include the field's instruction, so recording the paragraph covers the whole field.
+            if (wholeParagraph) return WordRevisionRecorder.RecordRemovedParagraph(_document, ParagraphNode);
+            foreach (OfficeXmlNode fieldContent in expanded.ToArray()) WordRevisionRecorder.MarkDeleted(_document, fieldContent);
             return true;
         }
 

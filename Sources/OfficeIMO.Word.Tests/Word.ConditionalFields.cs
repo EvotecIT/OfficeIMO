@@ -151,14 +151,17 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void Test_IfFields_AdjacentNestedResultsFormOneOperand() {
+        [Theory]
+        [InlineData("")]
+        [InlineData("X")]
+        public void Test_IfFields_AdjacentNestedResultsFormOneOperand(string suffix) {
+            string comparison = suffix + " = \"New York" + suffix + "\" \"yes\" \"no\" ";
             using (WordDocument document = WordDocument.Create()) {
                 document.DocumentVariables["Left"] = "New ";
                 document.DocumentVariables["Right"] = "York";
                 WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] {
                     " IF ", ConditionalField(new object[] { " DOCVARIABLE Left " }, "stale"),
-                    ConditionalField(new object[] { " DOCVARIABLE Right " }, "stale"), " = \"New York\" \"yes\" \"no\" "
+                    ConditionalField(new object[] { " DOCVARIABLE Right " }, "stale"), comparison
                 }, "stale-if"))));
 
                 WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
@@ -169,13 +172,29 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create()) {
                 WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] {
                     " IF ", ConditionalField(new object[] { " MERGEFIELD Left " }, "«Left»"),
-                    ConditionalField(new object[] { " MERGEFIELD Right " }, "«Right»"), " = \"New York\" \"yes\" \"no\" "
+                    ConditionalField(new object[] { " MERGEFIELD Right " }, "«Right»"), comparison
                 }, "«IF»"))));
 
                 WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, new Dictionary<string, string> { ["Left"] = "New ", ["Right"] = "York" }, true);
 
                 Assert.Contains(report.Fields, field => field.Name == "IF" && field.Value == "yes");
             }
+        }
+
+        [Theory]
+        [InlineData("*abc", "*", "yes")]
+        [InlineData("abc", "*", "yes")]
+        [InlineData("abc", "a*c", "yes")]
+        [InlineData("abd", "a*c", "no")]
+        public void Test_IfFields_StarInThePatternIsAWildcardEvenWhereTheTextHasOne(string text, string pattern, string expected) {
+            using WordDocument document = WordDocument.Create();
+            WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] {
+                " IF \"" + text + "\" = \"" + pattern + "\" \"yes\" \"no\" "
+            }, "stale"))));
+
+            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+
+            Assert.Equal(expected, Assert.Single(report.Results, result => result.FieldType == WordFieldType.If).ResultText);
         }
 
         [Fact]

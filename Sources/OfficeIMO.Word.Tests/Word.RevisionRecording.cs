@@ -212,6 +212,7 @@ public class WordRevisionRecording {
     [InlineData("nested-simple")]
     [InlineData("field-data")]
     [InlineData("equation")]
+    [InlineData("hyperlink-equation")]
     public void RemovingAFieldKeepsContentOutsideTheFieldAndRestoresItsStructure(string shape) {
         const string complexEnd = "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> NUMPAGES </w:instrText></w:r>" +
             "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>3</w:t></w:r>" +
@@ -223,11 +224,12 @@ public class WordRevisionRecording {
             "hyperlink" => "<w:fldSimple w:instr=\" NUMPAGES \"><w:hyperlink w:anchor=\"Top\"><w:r><w:t>3</w:t></w:r></w:hyperlink></w:fldSimple>" + after,
             "nested-simple" => "<w:fldSimple w:instr=\" QUOTE \"><w:fldSimple w:instr=\" NUMPAGES \"><w:r><w:t>3</w:t></w:r></w:fldSimple></w:fldSimple>" + after,
             "field-data" => "<w:fldSimple w:instr=\" NUMPAGES \"><w:fldData xml:space=\"preserve\">AAAA</w:fldData><w:r><w:t>3</w:t></w:r></w:fldSimple>" + after,
+            "hyperlink-equation" => "<w:fldSimple w:instr=\" NUMPAGES \"><w:hyperlink w:anchor=\"Top\"><m:oMath><m:r><m:t>3</m:t></m:r></m:oMath></w:hyperlink></w:fldSimple>" + after,
             _ => "<w:fldSimple w:instr=\" NUMPAGES \"><m:oMath><m:r><m:t>3</m:t></m:r></m:oMath></w:fldSimple>" + after
         };
         byte[] source = RewriteDocumentXml(CreateDocument(document => document.AddParagraph("Before ")),
             xml => xml.Replace("<w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>", before + field));
-        string resultText = shape == "equation" ? string.Empty : "3";
+        string resultText = shape is "equation" or "hyperlink-equation" ? string.Empty : "3";
         string original = (shape == "shared-end-only" ? string.Empty : "Before ") + resultText + " after";
         Assert.Equal(new[] { original }, ParagraphTexts(source));
 
@@ -250,7 +252,37 @@ public class WordRevisionRecording {
         Assert.Equal(new[] { original }, ParagraphTexts(rejected));
         XDocument rejectedXml = ReadDocumentXml(rejected);
         if (shape == "hyperlink") Assert.Equal("3", Assert.Single(rejectedXml.Descendants(W + "hyperlink")).Value);
-        if (shape == "equation") Assert.Single(rejectedXml.Descendants().Where(element => element.Name.LocalName == "oMath"));
+        if (shape is "equation" or "hyperlink-equation") Assert.Single(rejectedXml.Descendants().Where(element => element.Name.LocalName == "oMath"));
+    }
+
+    [Theory]
+    [InlineData("<w:r><w:t>3</w:t></w:r>", "3")]
+    [InlineData("<m:oMath><m:r><m:t>3</m:t></m:r></m:oMath>", "")]
+    public void RemovingAParagraphHoldingOnlyASimpleFieldRemovesTheWholeField(string result, string resultText) {
+        byte[] source = RewriteDocumentXml(CreateDocument(document => {
+            document.AddParagraph("Field ");
+            document.AddParagraph("Next");
+        }), xml => xml.Replace("<w:r><w:t xml:space=\"preserve\">Field </w:t></w:r>", "<w:fldSimple w:instr=\" NUMPAGES \">" + result + "</w:fldSimple>"));
+        Assert.Equal(new[] { resultText, "Next" }, ParagraphTexts(source));
+
+        byte[] tracked = Edit(source, document => {
+            document.TrackChanges = true;
+            document.RevisionAuthor = Author;
+            document.Paragraphs.First(item => item.Field != null).Remove();
+        });
+        using (var package = WordprocessingDocument.Open(new MemoryStream(tracked), false)) {
+            Assert.Empty(new OpenXmlValidator().Validate(package));
+        }
+
+        byte[] accepted = Edit(tracked, document => document.AcceptRevisions());
+        Assert.Equal(new[] { "Next" }, ParagraphTexts(accepted));
+        XDocument acceptedXml = ReadDocumentXml(accepted);
+        Assert.Empty(acceptedXml.Descendants(W + "fldSimple"));
+        Assert.Empty(acceptedXml.Descendants(W + "instrText"));
+        Assert.Empty(acceptedXml.Descendants().Where(element => element.Name.LocalName == "oMath"));
+        byte[] rejected = Edit(tracked, document => document.RejectRevisions());
+        Assert.Equal(new[] { resultText, "Next" }, ParagraphTexts(rejected));
+        Assert.Contains(ReadDocumentXml(rejected).Descendants(W + "instrText"), text => text.Value.Contains("NUMPAGES"));
     }
 
     private static byte[] RewriteDocumentXml(byte[] source, Func<string, string> rewrite) {

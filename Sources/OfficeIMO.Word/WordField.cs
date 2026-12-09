@@ -481,6 +481,7 @@ namespace OfficeIMO.Word {
                         if (nested.Parent.Exists) ExpandSimpleField(nested, otherContent);
                     }
                     runs.AddRange(WordRevisionRecorder.LiveRuns(result));
+                    if (otherContent != null) CollectOtherContent(result, otherContent);
                 } else {
                     otherContent?.Add(result);
                 }
@@ -498,6 +499,20 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode run = NewRun();
                 run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", type);
                 return run;
+            }
+        }
+
+        /// <summary>
+        /// Adds the content of a WordprocessingML wrapper that isn't a run, such as an equation in a hyperlink, leaving
+        /// the wrapper in place. Content already deleted is skipped.
+        /// </summary>
+        private static void CollectOtherContent(OfficeXmlNode wrapper, List<OfficeXmlNode> otherContent) {
+            foreach (OfficeXmlNode child in wrapper.Children().ToList()) {
+                if (child.NamespaceId != W) {
+                    otherContent.Add(child);
+                } else if (!child.Is(W, "r") && child.LocalName is not ("del" or "moveFrom")) {
+                    CollectOtherContent(child, otherContent);
+                }
             }
         }
 

@@ -127,12 +127,12 @@ internal static class WordConditionalField {
         // Matches * and ? with backtracking over the last *, so the cost stays linear in practice and has no regex limits.
         int textIndex = 0, patternIndex = 0, starIndex = -1, resumeIndex = 0;
         while (textIndex < text.Length) {
-            if (patternIndex < pattern.Length && (pattern[patternIndex] == '?' || pattern[patternIndex] == text[textIndex])) {
-                textIndex++;
-                patternIndex++;
-            } else if (patternIndex < pattern.Length && pattern[patternIndex] == '*') {
+            if (patternIndex < pattern.Length && pattern[patternIndex] == '*') {
                 starIndex = patternIndex++;
                 resumeIndex = textIndex;
+            } else if (patternIndex < pattern.Length && (pattern[patternIndex] == '?' || pattern[patternIndex] == text[textIndex])) {
+                textIndex++;
+                patternIndex++;
             } else if (starIndex >= 0) {
                 patternIndex = starIndex + 1;
                 textIndex = ++resumeIndex;
@@ -224,8 +224,8 @@ internal static class WordConditionalField {
 
     /// <summary>
     /// Builds a field instruction from its literal text and the results of the fields nested in it. A result is
-    /// literal text: inside quotes its quotes and backslashes are escaped, and results that make up a token on their own
-    /// are quoted together as one operand, so a result never reads as field syntax. Quote and escape state carry across literal fragments, which
+    /// literal text: inside quotes its quotes and backslashes are escaped, and a token that starts with a result is quoted
+    /// as one operand, together with the results and literal text that complete it, so a result never reads as field syntax. Quote and escape state carry across literal fragments, which
     /// Word may split over several runs.
     /// </summary>
     internal sealed class InstructionBuilder {
@@ -236,7 +236,15 @@ internal static class WordConditionalField {
 
         internal void AppendLiteral(string text) {
             if (text.Length == 0) return;
-            if (_operand != null) FlushOperand(quoted: false);
+            if (_operand != null) {
+                // Literal text joined to the results stays part of their operand until the token ends.
+                int end = 0;
+                while (end < text.Length && !char.IsWhiteSpace(text[end]) && text[end] != '"') end++;
+                _operand.Append(text, 0, end);
+                if (end == text.Length) return;
+                FlushOperand();
+                text = text.Substring(end);
+            }
             foreach (char character in text) {
                 if (_escapePending) {
                     _escapePending = false;
@@ -263,19 +271,15 @@ internal static class WordConditionalField {
             } else if (_operand != null || _text.Length == 0 || char.IsWhiteSpace(_text[_text.Length - 1])) {
                 // Results that start a token are collected until the token ends, then quoted as one operand.
                 (_operand ??= new StringBuilder()).Append(value);
-                if (endsToken) FlushOperand(quoted: true);
+                if (endsToken) FlushOperand();
             } else {
                 _text.Append(value);
             }
         }
 
-        private void FlushOperand(bool quoted) {
+        private void FlushOperand() {
             string operand = _operand!.ToString();
             _operand = null;
-            if (!quoted) {
-                _text.Append(operand);
-                return;
-            }
             _text.Append('"');
             AppendEscaped(operand);
             _text.Append('"');
@@ -286,7 +290,7 @@ internal static class WordConditionalField {
             nextLiteral == null || nextLiteral.Length == 0 || char.IsWhiteSpace(nextLiteral[0]);
 
         public override string ToString() {
-            if (_operand != null) FlushOperand(quoted: true);
+            if (_operand != null) FlushOperand();
             return _text.ToString();
         }
 
