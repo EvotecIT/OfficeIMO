@@ -968,7 +968,7 @@
         {
           "does": "Report what is hidden",
           "powershell": [
-            "Get-OfficeHiddenData"
+            "Get-OfficeDocumentInfo"
           ],
           "dotnet": [
             "OfficeIMO.OfficeDocument.InspectHiddenData"

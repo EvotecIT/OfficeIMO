@@ -23,7 +23,7 @@ Groups columns into a collapsible outline, or clears grouping.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Budget-2027.xlsx {
     ExcelSheet 'Departments' {
-        ExcelColumnGroup B M
+        Set-OfficeExcelColumnGroup B M
     }
 }
 ```
@@ -34,10 +34,10 @@ Groups columns B to M, the monthly figures, next to the yearly total.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Forecast.xlsx {
     ExcelSheet 'Forecast' {
-        ExcelColumnGroup B D -Collapsed
-        ExcelColumnGroup F H -Collapsed
-        ExcelColumnGroup J L -Collapsed
-        ExcelColumnGroup N P -Collapsed
+        Set-OfficeExcelColumnGroup B D -Collapsed
+        Set-OfficeExcelColumnGroup F H -Collapsed
+        Set-OfficeExcelColumnGroup J L -Collapsed
+        Set-OfficeExcelColumnGroup N P -Collapsed
     }
 }
 ```

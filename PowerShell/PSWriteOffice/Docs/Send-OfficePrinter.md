@@ -20,7 +20,7 @@ Send-OfficePrinter -LiteralPath <string[]> -PrinterName <string> [-Page <OfficeP
 ```
 
 ## DESCRIPTION
-PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Send-OfficePdfPrinter remains an alias of this command. PrinterName accepts an installed queue name or an ipp:// or ipps:// printer URI.
+PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Send-OfficePrinter remains an alias of this command. PrinterName accepts an installed queue name or an ipp:// or ipps:// printer URI.
 
 Without PaperSize, sheets use the printer's default media. The returned receipt proves queue acceptance, not physical delivery. Follow it with Get-OfficePrintJob, and check the queue after an interrupted submission before retrying.
 

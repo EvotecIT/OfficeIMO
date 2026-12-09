@@ -226,7 +226,7 @@ Describe 'Expanded OfficeIMO support' {
 
         $excelPath = Join-Path $TestDrive 'extension-source.xlsx'
         $wrongOutput = Join-Path $TestDrive 'spreadsheet.odt'
-        New-OfficeExcel -Path $excelPath { ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Extension contract' } } | Out-Null
+        New-OfficeExcel -Path $excelPath { ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Extension contract' } } | Out-Null
         { Convert-OfficeDocument -Path $excelPath -To Ods -OutputPath $wrongOutput -ErrorAction Stop } |
             Should -Throw '*To and the OutputPath extension must name the same target format*'
         Test-Path -LiteralPath $wrongOutput | Should -BeFalse
@@ -325,7 +325,7 @@ Describe 'Expanded OfficeIMO support' {
         $powerPointPath = Join-Path $TestDrive 'images.pptx'
         $pdfPath = Join-Path $TestDrive 'images.pdf'
         New-OfficeWord -Path $wordPath { WordSection { WordParagraph -Text 'Word image' } } | Out-Null
-        New-OfficeExcel -Path $excelPath { ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Excel image' } } | Out-Null
+        New-OfficeExcel -Path $excelPath { ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Excel image' } } | Out-Null
         New-OfficePowerPoint -Path $powerPointPath { PowerPointSlide -Title 'PowerPoint image' } | Out-Null
         New-OfficePdf -Path $pdfPath { PdfParagraph 'PDF image' } | Out-Null
 
@@ -410,7 +410,7 @@ Describe 'Expanded OfficeIMO support' {
         New-OfficePowerPoint -Path $powerPointPath { PowerPointSlide -Title 'Transient' } | Out-Null
 
         Export-OfficeDocumentImage -Path $powerPointPath -OutputDirectory (Join-Path $TestDrive 'transient-images') -Format Svg | Out-Null
-        Test-OfficePowerPoint -Path $powerPointPath | Out-Null
+        Get-OfficeDocumentInfo -Path $powerPointPath -Detailed | Out-Null
 
         $renamedPath = Join-Path $TestDrive 'transient-renamed.pptx'
         Move-Item -LiteralPath $powerPointPath -Destination $renamedPath
@@ -422,7 +422,7 @@ Describe 'Expanded OfficeIMO support' {
         $excelPath = Join-Path $TestDrive 'convert.xlsx'
         $powerPointPath = Join-Path $TestDrive 'convert.pptx'
         New-OfficeWord -Path $wordPath { WordSection { WordParagraph -Text 'Convert' } } | Out-Null
-        New-OfficeExcel -Path $excelPath { ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Convert' } } | Out-Null
+        New-OfficeExcel -Path $excelPath { ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Convert' } } | Out-Null
         New-OfficePowerPoint -Path $powerPointPath { PowerPointSlide -Title 'Convert' } | Out-Null
 
         Convert-OfficeDocument -Path $wordPath -OutputPath (Join-Path $TestDrive 'convert.odt') | Out-Null
@@ -451,7 +451,7 @@ Describe 'Expanded OfficeIMO support' {
         $comparison.NativeReport.GetType().FullName | Should -Be 'OfficeIMO.Word.WordComparisonResult'
         Test-Path -LiteralPath $redline | Should -BeTrue
         (Get-OfficeWordReview -Path $redline).GetType().FullName | Should -Be 'OfficeIMO.Word.WordReviewReport'
-        (Test-OfficePowerPoint -Path $deck).GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointInspectionReport'
+        (Get-OfficeDocumentInfo -Path $deck -Detailed).Details.GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointInspectionReport'
     }
 
     It 'runs PDF sanitization, XFDF, interaction, overlay, comparison, and rewrite proof' {
@@ -471,8 +471,8 @@ Describe 'Expanded OfficeIMO support' {
         Test-Path -LiteralPath $overlayPath | Should -BeTrue
         (Compare-OfficeDocument -Visual -ReferencePath $pdfPath -DifferencePath $pdfPath).NativeReport.GetType().FullName |
             Should -Be 'OfficeIMO.Pdf.PdfVisualComparisonReport'
-        (Test-OfficePdfRewrite -ReferencePath $pdfPath -DifferencePath $safePath).GetType().FullName |
-            Should -Be 'OfficeIMO.Pdf.PdfRewritePreservationReport'
+        @((Test-OfficeDocument -Path $pdfPath -Check Structure -Options @{ DifferencePath = $safePath }).NativeReports | ForEach-Object { $_.GetType().FullName }) |
+            Should -Contain 'OfficeIMO.Pdf.PdfRewritePreservationReport'
 
         $formPdfPath = Join-Path $TestDrive 'advanced-form.pdf'
         New-OfficePdf -Path $formPdfPath {
@@ -519,10 +519,10 @@ Describe 'Expanded OfficeIMO support' {
         { Export-OfficePdfXfdf -Path $formPdfPath -ReadOptions $differenceReadOptions -ErrorAction Stop } |
             Should -Throw
 
-        $rewriteOptionsType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Pdf' -TypeName 'OfficeIMO.Pdf.PdfRewritePreservationOptions' -CommandName 'Test-OfficePdfRewrite'
+        $rewriteOptionsType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Pdf' -TypeName 'OfficeIMO.Pdf.PdfRewritePreservationOptions' -CommandName 'New-OfficePdfRewriteOptions'
         $rewriteOptions = [Activator]::CreateInstance($rewriteOptionsType)
-        $rewriteOptions.OriginalReadOptions = $differenceReadOptions
-        { Test-OfficePdfRewrite -ReferencePath $pdfPath -DifferencePath $safePath -Options $rewriteOptions -ErrorAction Stop } |
+        $rewriteOptions.RewrittenReadOptions = $differenceReadOptions
+        { Test-OfficeDocument -Path $pdfPath -Check Structure -Options $rewriteOptions, @{ DifferencePath = $safePath } -ErrorAction Stop } |
             Should -Throw
     }
 
@@ -530,7 +530,7 @@ Describe 'Expanded OfficeIMO support' {
         $wordPath = Join-Path $TestDrive 'google.docx'
         $excelPath = Join-Path $TestDrive 'google.xlsx'
         New-OfficeWord -Path $wordPath { WordSection { WordParagraph -Text 'Google plan' } } | Out-Null
-        New-OfficeExcel -Path $excelPath { ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Google plan' } } | Out-Null
+        New-OfficeExcel -Path $excelPath { ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Google plan' } } | Out-Null
 
         (Export-OfficeWordGoogleDocument -Path $wordPath -Mode Plan).GetType().FullName |
             Should -Be 'OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan'

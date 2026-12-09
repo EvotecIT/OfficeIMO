@@ -23,7 +23,7 @@ Writes values and applies row layout to a worksheet in a DSL block or through th
 ```powershell
 New-OfficeExcel -Path .\Rota.xlsx {
     ExcelSheet 'On call' {
-        ExcelRow 1 'Week', 'Primary', 'Secondary', 'Escalation' -Bold
+        Set-OfficeExcelRow 1 'Week', 'Primary', 'Secondary', 'Escalation' -Bold
     }
 }
 ```
@@ -34,8 +34,8 @@ Writes column labels across row 1 and makes them bold.
 ```powershell
 New-OfficeExcel -Path .\Reports\Budget-2027.xlsx {
     ExcelSheet 'Departments' {
-        ExcelCell A1 'Budget 2027 by department'
-        ExcelRow 3 'Department', 'Q1', 'Q2', 'Q3', 'Q4', 'Total' -Bold -BackgroundColor '#F1F5F9' -Height 22
+        Set-OfficeExcelCell A1 'Budget 2027 by department'
+        Set-OfficeExcelRow 3 'Department', 'Q1', 'Q2', 'Q3', 'Q4', 'Total' -Bold -BackgroundColor '#F1F5F9' -Height 22
     }
 }
 ```
@@ -46,7 +46,7 @@ Writes the quarter labels into row 3 below the sheet title, with a light fill an
 ```powershell
 Open-OfficeExcel -Path .\Finance\Budget-2027.xlsx {
     ExcelSheet 'Departments' {
-        ExcelRow 20 'Total', '=SUM(B4:B19)', '=SUM(C4:C19)', '=SUM(D4:D19)', '=SUM(E4:E19)' -Formula -Bold
+        Set-OfficeExcelRow 20 'Total', '=SUM(B4:B19)', '=SUM(C4:C19)', '=SUM(D4:D19)', '=SUM(E4:E19)' -Formula -Bold
     }
 }
 ```

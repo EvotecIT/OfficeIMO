@@ -23,7 +23,7 @@ Adds a styled rich-text run to the enclosing cell or comment.
 ```powershell
 New-OfficeExcel -Path .\Status.xlsx {
     ExcelSheet 'Summary' {
-        ExcelCell A1 {
+        Set-OfficeExcelCell A1 {
             ExcelText 'Owner: ' -Bold
             ExcelText 'Infrastructure team'
         }
@@ -37,12 +37,12 @@ Builds a cell value from a bold label and plain text.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Migration.xlsx {
     ExcelSheet 'Overview' {
-        ExcelCell B3 {
+        Set-OfficeExcelCell B3 {
             ExcelText 'Cutover risk: '
             ExcelText 'High' -Bold -Color Danger -Size 12pt
             ExcelText '1' -VerticalAlignment Superscript
         }
-        ExcelCell B20 '1 Vendor patch not yet certified for production.'
+        Set-OfficeExcelCell B20 '1 Vendor patch not yet certified for production.'
     }
 }
 ```

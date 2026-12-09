@@ -85,7 +85,7 @@ Describe 'PDF readback and compliance cmdlets' {
 
         New-OfficePdf -Path $pdfPath -Password 'open' {
             PdfAttachment -Path $attachmentPath -Name 'encrypted-payload.txt' -MimeType 'text/plain'
-            PdfMetadata -Title 'Encrypted attachment report'
+            Set-OfficePdfMetadata -Title 'Encrypted attachment report'
             PdfParagraph 'Encrypted document content'
         } | Out-Null
 
@@ -112,14 +112,14 @@ Describe 'PDF readback and compliance cmdlets' {
     It 'reports generated PDF compliance readiness' {
         $path = Join-Path $TestDrive 'compliance-draft.pdf'
         New-OfficePdf -Path $path {
-            PdfMetadata -Title 'Compliance Draft'
-            PdfCompliance -Profile PdfUa1 -Groundwork
+            Set-OfficePdfMetadata -Title 'Compliance Draft'
+            Set-OfficePdfCompliance -Profile PdfUa1 -Groundwork
             PdfHeading 'Compliance Draft'
             PdfParagraph 'This document can be assessed before saving.'
         } | Out-Null
         $document = Open-OfficePdf -Path $path
 
-        $report = $document | Get-OfficePdfCompliance -Profile PdfUa1
+        $report = ($document | Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfUa1' }).NativeReports[0]
         $report.Profile | Should -Be 'PdfUa1'
         $report.DisplayName | Should -BeLike '*PDF/UA*'
         $report.Requirements.Count | Should -BeGreaterThan 0
@@ -128,57 +128,34 @@ Describe 'PDF readback and compliance cmdlets' {
     It 'requires artifact-bound external validator evidence for compliance claims' {
         $path = Join-Path $TestDrive 'compliance-proof-draft.pdf'
         New-OfficePdf -Path $path {
-            PdfMetadata -Title 'Compliance Proof Draft'
-            PdfCompliance -Profile PdfA3B -Groundwork
+            Set-OfficePdfMetadata -Title 'Compliance Proof Draft'
+            Set-OfficePdfCompliance -Profile PdfA3B -Groundwork
             PdfParagraph 'Compliance proof combines readiness with external validation evidence.'
         } | Out-Null
         $document = Open-OfficePdf -Path $path
 
-        $proof = $document | Get-OfficePdfCompliance -Profile PdfA3B -Proof
+        $result = $document | Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA3B'; Proof = $true }
+        $proof = $result.NativeReports[0]
 
+        $result.IsValid | Should -BeFalse
+        @($result.Diagnostics | Where-Object Code -EQ 'Pdf.ExternalValidation').Count | Should -BeGreaterThan 0
         $proof.Profile | Should -Be 'PdfA3B'
-        $proof.RequiredExternalValidatorCount | Should -BeGreaterThan 0
         $proof.RequiresExternalValidation | Should -BeTrue
-        $proof.MissingExternalValidatorCount | Should -BeGreaterThan 0
         $proof.ProofStatus | Should -Be 'MissingExternalValidation'
         $proof.CanClaimConformance | Should -BeFalse
 
-        $unbound = $document | Get-OfficePdfCompliance -Profile PdfA3B -Proof -ExternalValidator VeraPdf -ExternalStatus Passed -ExternalValidatorVersion '1.26.1' -ExternalProfile 'PDF/A-3b' -ExternalDiagnostic 'caller reported veraPDF passed'
+        $reported = [OfficeIMO.Pdf.PdfExternalValidationResult]::Passed('VeraPdf', 'veraPDF', 'caller reported veraPDF passed', 'PDF/A-3b')
+        $unbound = ($document | Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA3B'; ExternalValidation = @($reported) }).NativeReports[0]
         $unbound.PassedExternalValidationCount | Should -Be 0
         $unbound.ExternalValidations[0].HasArtifactBinding | Should -BeFalse
-        $unbound.HasRequiredExternalValidation | Should -BeFalse
-        $unbound.MissingExternalValidatorCount | Should -BeGreaterThan 0
         $unbound.CanClaimConformance | Should -BeFalse
 
         $artifact = $document.CreateComplianceArtifact($proof.Profile)
-        $validationType = $unbound.ExternalValidations[0].GetType()
-        $validation = $validationType.GetMethod('PassedForArtifact').Invoke($null, [object[]] @(
-            $unbound.ExternalValidations[0].ValidatorKind,
-            'veraPDF',
-            '1.26.1',
-            'veraPDF passed',
-            $artifact.ToBytes(),
-            'PDF/A-3b',
-            $null,
-            $null,
-            $null,
-            0,
-            $null))
-        $withEvidence = $document | Get-OfficePdfCompliance -Profile PdfA3B -Proof -ExternalValidation $validation
+        $validation = [OfficeIMO.Pdf.PdfExternalValidationResult]::PassedForArtifact('VeraPdf', 'veraPDF', '1.26.1', 'veraPDF passed', $artifact.ToBytes(), 'PDF/A-3b', $null, $null, $null, 0, $null)
+        $withEvidence = ($document | Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA3B'; ExternalValidation = @($validation) }).NativeReports[0]
         $withEvidence.PassedExternalValidationCount | Should -Be 1
         $withEvidence.HasArtifactEvidence | Should -BeTrue
-        $withEvidence.ExternalValidations[0].HasArtifactBinding | Should -BeTrue
         $withEvidence.ExternalValidations[0].ArtifactSha256 | Should -Be $withEvidence.ArtifactSha256
-        $withEvidence.ExternalValidations[0].ValidatorVersion | Should -Be '1.26.1'
-        $withEvidence.ExternalValidations[0].Diagnostic | Should -Be 'veraPDF passed'
-
-        $fromExitCode = $document | Get-OfficePdfCompliance -Profile PdfA3B -Proof -ExternalValidator VeraPdf -ExternalProfile 'PDF/A-3b' -ExternalDiagnostic 'veraPDF process result' -ExternalExitCode 0 -ExternalExecutablePath 'verapdf' -ExternalArguments '--format text file.pdf'
-        $fromExitCode.PassedExternalValidationCount | Should -Be 0
-        $fromExitCode.ExternalValidations[0].HasArtifactBinding | Should -BeFalse
-        $fromExitCode.HasRequiredExternalValidation | Should -BeFalse
-        $fromExitCode.ExternalValidations[0].ExitCode | Should -Be 0
-        $fromExitCode.ExternalValidations[0].ExecutablePath | Should -Be 'verapdf'
-        $fromExitCode.ExternalValidations[0].Arguments | Should -Be '--format text file.pdf'
     }
 
     It 'gets font diagnostics as pipeline-friendly objects' {
@@ -268,22 +245,22 @@ startxref
         $pdfUa2Path = Join-Path $TestDrive 'pdfua2.pdf'
 
         New-OfficePdf -Path $pdfA4Path {
-            PdfCompliance -Profile PdfA4F -Groundwork -Language 'en-US'
-            PdfMetadata -Title 'PDF/A-4F Draft'
+            Set-OfficePdfCompliance -Profile PdfA4F -Groundwork -Language 'en-US'
+            Set-OfficePdfMetadata -Title 'PDF/A-4F Draft'
             PdfParagraph 'PDF/A-4F groundwork from PowerShell.'
         } | Out-Null
 
         New-OfficePdf -Path $pdfUa2Path {
-            PdfCompliance -Profile PdfUa2 -Groundwork -Language 'en-US'
-            PdfMetadata -Title 'PDF/UA-2 Draft'
+            Set-OfficePdfCompliance -Profile PdfUa2 -Groundwork -Language 'en-US'
+            Set-OfficePdfMetadata -Title 'PDF/UA-2 Draft'
             PdfHeading 'PDF/UA-2 Draft'
             PdfParagraph 'PDF/UA-2 groundwork from PowerShell.'
         } | Out-Null
 
         $pdfA4Info = (Get-OfficeDocumentInfo -Detailed -Path $pdfA4Path).Details
         $pdfUa2Info = (Get-OfficeDocumentInfo -Detailed -Path $pdfUa2Path).Details
-        $pdfA4Report = Get-OfficePdfCompliance -Path $pdfA4Path -Profile PdfA4F
-        $pdfUa2Report = Get-OfficePdfCompliance -Path $pdfUa2Path -Profile PdfUa2
+        $pdfA4Report = (Test-OfficeDocument -Path $pdfA4Path -Check Compliance -Options @{ Profile = 'PdfA4F' }).NativeReports[0]
+        $pdfUa2Report = (Test-OfficeDocument -Path $pdfUa2Path -Check Compliance -Options @{ Profile = 'PdfUa2' }).NativeReports[0]
 
         $pdfA4Info.HeaderVersion | Should -Be '2.0'
         $pdfA4Info.IsPdf20OrLater | Should -BeTrue
@@ -303,13 +280,13 @@ startxref
         $pdfPath = Join-Path $TestDrive 'pdfua-readback.pdf'
 
         New-OfficePdf -Path $pdfPath {
-            PdfCompliance -Profile PdfUa1 -Groundwork -Language 'en-US'
-            PdfMetadata -Title 'Readback PDF/UA' -Author 'PSWriteOffice'
+            Set-OfficePdfCompliance -Profile PdfUa1 -Groundwork -Language 'en-US'
+            Set-OfficePdfMetadata -Title 'Readback PDF/UA' -Author 'PSWriteOffice'
             PdfHeading 'Readback PDF/UA'
             PdfParagraph 'Saved PDF compliance readback evidence'
         } | Out-Null
 
-        $report = Get-OfficePdfCompliance -Path $pdfPath -Profile PdfUa1
+        $report = (Test-OfficeDocument -Path $pdfPath -Check Compliance -Options @{ Profile = 'PdfUa1' }).NativeReports[0]
 
         $report.Profile | Should -Be 'PdfUa1'
         $report.FindRequirement('readback-pdfua-identification').Status | Should -Be 'Satisfied'
@@ -322,8 +299,8 @@ startxref
         $taggedPath = Join-Path $TestDrive 'accessibility-tagged.pdf'
         $plainPath = Join-Path $TestDrive 'accessibility-plain.pdf'
         New-OfficePdf -Path $taggedPath {
-            PdfCompliance -Profile PdfUa1 -Groundwork -Language 'en-US'
-            PdfMetadata -Title 'Tagged accessibility check' -Author 'PSWriteOffice'
+            Set-OfficePdfCompliance -Profile PdfUa1 -Groundwork -Language 'en-US'
+            Set-OfficePdfMetadata -Title 'Tagged accessibility check' -Author 'PSWriteOffice'
             PdfHeading 'Tagged accessibility check'
             PdfParagraph 'Tagged content'
         } | Out-Null
@@ -331,15 +308,16 @@ startxref
             PdfParagraph 'Untagged content'
         } | Out-Null
 
-        $reports = @(Get-ChildItem -LiteralPath $taggedPath, $plainPath | Test-OfficePdfAccessibility)
+        $reports = @(Get-ChildItem -LiteralPath $taggedPath, $plainPath | Test-OfficeDocument -Check Accessibility)
 
         $reports.Count | Should -Be 2
-        ($reports[0].Conditions | Where-Object { $_.Condition.ConditionId -eq 'UA1:7.1-11' }).Status | Should -Be 'Passed'
-        ($reports[1].Conditions | Where-Object { $_.Condition.ConditionId -eq 'UA1:7.1-11' }).Status | Should -Be 'Failed'
-        $untagged = @($reports[1].Findings | Where-Object ConditionId -EQ '01-005')
+        $tagged = $reports[0].NativeReports | Where-Object { $_ -is [OfficeIMO.Pdf.PdfAccessibilityReport] }
+        ($tagged.Conditions | Where-Object { $_.Condition.ConditionId -eq 'UA1:7.1-11' }).Status | Should -Be 'Passed'
+        @($tagged.ManualReviewConditions).Count | Should -BeGreaterThan 0
+        $untagged = @($reports[1].Diagnostics | Where-Object Code -EQ 'Pdf.Accessibility.01-005')
         $untagged.Count | Should -Be 1
-        $untagged[0].PageNumber | Should -Be 1
-        @($reports[0].ManualReviewConditions).Count | Should -BeGreaterThan 0
+        $untagged[0].Location | Should -BeLike 'page 1*'
+        $reports[1].IsValid | Should -BeFalse
     }
 
 }

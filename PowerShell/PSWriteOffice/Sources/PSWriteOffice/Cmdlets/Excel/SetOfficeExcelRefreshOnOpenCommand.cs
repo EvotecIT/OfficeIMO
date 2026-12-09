@@ -14,19 +14,18 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <example>
 /// <summary>Refresh pivot tables on open</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Sales-2026.xlsx {
-///     ExcelRefreshOnOpen -PivotTables
+///     Set-OfficeExcelRefreshOnOpen -PivotTables
 /// }</code>
 /// <para>Makes Excel refresh every pivot cache when the workbook opens.</para>
 /// </example>
 /// <example>
 /// <summary>Stop refreshing before archiving</summary>
 /// <code>Open-OfficeExcel -Path .\Archive\Sales-2026-09.xlsx {
-///     ExcelRefreshOnOpen -PivotTables -Connections -Disable -PassThru
+///     Set-OfficeExcelRefreshOnOpen -PivotTables -Connections -Disable -PassThru
 /// }</code>
 /// <para>Turns off refresh-on-open for pivot tables and connections in a month-end copy, so the archived figures stay as they were.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelRefreshOnOpen", DefaultParameterSetName = "Default")]
-[Alias("ExcelRefreshOnOpen")]
 public sealed class SetOfficeExcelRefreshOnOpenCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

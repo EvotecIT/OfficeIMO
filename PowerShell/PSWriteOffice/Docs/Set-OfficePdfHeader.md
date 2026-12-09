@@ -31,7 +31,7 @@ Composes running PDF Header text, child runs or the native builder inside New-Of
 
 ### EXAMPLE 1
 ```powershell
-New-OfficePdf ./Report.pdf { PdfHeader { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }
+New-OfficePdf ./Report.pdf { Set-OfficePdfHeader { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }
 ```
 
 

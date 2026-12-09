@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Link a cell to a web page</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Status.xlsx {
 ///     ExcelSheet 'Summary' {
-///         ExcelHyperlink A2 'https://status.example.com' -Display 'Service status'
+///         Set-OfficeExcelHyperlink A2 'https://status.example.com' -Display 'Service status'
 ///     }
 /// }</code>
 /// <para>Turns A2 into a link to the status page with readable text.</para>
@@ -24,7 +24,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Link every ticket number to the helpdesk</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
 ///     ExcelSheet 'Tickets' {
-///         ExcelHyperlink -Header Ticket -Table Tickets -UrlScript { param($text) "https://helpdesk.example.com/tickets/$text" }
+///         Set-OfficeExcelHyperlink -Header Ticket -Table Tickets -UrlScript { param($text) "https://helpdesk.example.com/tickets/$text" }
 ///     }
 /// }</code>
 /// <para>Links each value in the Ticket column of the Tickets table to its page in the helpdesk system.</para>
@@ -34,18 +34,17 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>$servers = 'SQL01', 'SQL02', 'WEB01'
 /// Open-OfficeExcel -Path .\Reports\Disk-Capacity.xlsx {
 ///     ExcelSheet 'Summary' {
-///         ExcelHyperlink -Header Server -Internal
+///         Set-OfficeExcelHyperlink -Header Server -Internal
 ///     }
 ///     foreach ($server in $servers) {
 ///         ExcelSheet $server {
-///             ExcelHyperlink H1 -TargetSheet Summary -TargetAddress A1 -Display 'Back to summary'
+///             Set-OfficeExcelHyperlink H1 -TargetSheet Summary -TargetAddress A1 -Display 'Back to summary'
 ///         }
 ///     }
 /// }</code>
 /// <para>Links each server name in the Summary sheet to the sheet of the same name, and adds a link back to the summary on every server sheet.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelHyperlink", DefaultParameterSetName = "Url")]
-[Alias("ExcelHyperlink")]
 public sealed class SetOfficeExcelHyperlinkCommand : PSCmdlet {
     /// <summary>A1 address of the target cell.</summary>
     [Parameter(ParameterSetName = "Url", Mandatory = true, Position = 0)]

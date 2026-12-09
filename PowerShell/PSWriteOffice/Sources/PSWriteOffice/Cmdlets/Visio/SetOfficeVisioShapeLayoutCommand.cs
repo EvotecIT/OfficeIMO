@@ -14,13 +14,12 @@ namespace PSWriteOffice.Cmdlets.Visio;
 ///   <code>OfficeVisio -Path .\Layout.vsdx {
 ///     VisioRectangle -Key one -Text 'One'
 ///     VisioRectangle -Key two -Text 'Two'
-///     VisioLayout -ShapeId one,two -HorizontalStack -HorizontalSpacing 0.4in
+///     Set-OfficeVisioShapeLayout -ShapeId one,two -HorizontalStack -HorizontalSpacing 0.4in
 /// }</code>
 ///   <para>Resolves keyed shapes and applies a reusable OfficeIMO Visio layout operation.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeVisioShapeLayout", DefaultParameterSetName = "Alignment")]
 [OutputType(typeof(VisioShape))]
-[Alias("VisioLayout") ]
 public sealed class SetOfficeVisioShapeLayoutCommand : PSCmdlet
 {
     private readonly List<object> _input = new();

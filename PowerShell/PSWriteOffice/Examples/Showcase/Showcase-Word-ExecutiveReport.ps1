@@ -36,7 +36,7 @@ $actions = @(
 
 New-OfficeWord -Path $path {
     WordSection {
-        WordPageSetup -PageSize A4 -MarginTop 56.7pt -MarginBottom 56.7pt -MarginLeft 56.7pt -MarginRight 56.7pt
+        Set-OfficeWordPageSetup -PageSize A4 -MarginTop 56.7pt -MarginBottom 56.7pt -MarginLeft 56.7pt -MarginRight 56.7pt
         WordHeader {
             WordParagraph {
                 WordText -Bold 'PSWriteOffice Showcase'

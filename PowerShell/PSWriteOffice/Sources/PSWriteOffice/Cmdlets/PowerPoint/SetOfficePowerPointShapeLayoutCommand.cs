@@ -17,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePowerPointShapeLayout", DefaultParameterSetName = ParameterSetAlignment)]
 [OutputType(typeof(PowerPointShape))]
-[Alias("PowerPointShapeLayout") ]
 public sealed class SetOfficePowerPointShapeLayoutCommand : PSCmdlet
 {
     private const string ParameterSetAlignment = "Alignment";

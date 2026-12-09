@@ -28,7 +28,7 @@ Sets a cell value, formula, rich text, number format or fill.
 ```powershell
 New-OfficeExcel -Path .\Budget.xlsx {
     ExcelSheet 'Summary' {
-        ExcelCell A1 'Budget 2027'
+        Set-OfficeExcelCell A1 'Budget 2027'
     }
 }
 ```
@@ -39,12 +39,12 @@ Writes a heading into A1 of the Summary sheet.
 ```powershell
 New-OfficeExcel -Path .\Estimates\Migration-Cost.xlsx {
     ExcelSheet 'Estimate' {
-        ExcelCell A1 'Servers'
-        ExcelCell B1 42
-        ExcelCell A2 'Cost per server'
-        ExcelCell B2 1850 -NumberFormat '#,##0.00'
-        ExcelCell A3 'Total'
-        ExcelCell B3 -Formula '=B1*B2' -NumberFormat '#,##0.00' -BackgroundColor '#FEF3C7'
+        Set-OfficeExcelCell A1 'Servers'
+        Set-OfficeExcelCell B1 42
+        Set-OfficeExcelCell A2 'Cost per server'
+        Set-OfficeExcelCell B2 1850 -NumberFormat '#,##0.00'
+        Set-OfficeExcelCell A3 'Total'
+        Set-OfficeExcelCell B3 -Formula '=B1*B2' -NumberFormat '#,##0.00' -BackgroundColor '#FEF3C7'
     }
 }
 ```
@@ -55,7 +55,7 @@ Writes labels, inputs and formulas for a cost estimate, formatting the result as
 ```powershell
 Open-OfficeExcel -Path .\Reports\Status.xlsx {
     ExcelSheet 'Summary' {
-        ExcelCell B2 {
+        Set-OfficeExcelCell B2 {
             ExcelText 'Status: ' -Bold
             ExcelText 'On track' -Bold -Color Success
         }
@@ -69,10 +69,10 @@ Passes a block of text runs as the value, so one cell mixes bold and coloured te
 ```powershell
 New-OfficeExcel -Path .\Estimates\Quote.xlsx {
     ExcelSheet 'Quote' {
-        ExcelCell A1 'Quantity'
-        ExcelCell B1 10 -Unlocked -BackgroundColor '#FFF2CC'
-        ExcelCell A2 'Total'
-        ExcelCell B2 -Formula '=B1*125' -HideFormula
+        Set-OfficeExcelCell A1 'Quantity'
+        Set-OfficeExcelCell B1 10 -Unlocked -BackgroundColor '#FFF2CC'
+        Set-OfficeExcelCell A2 'Total'
+        Set-OfficeExcelCell B2 -Formula '=B1*125' -HideFormula
         Protect-OfficeExcelSheet
     }
 }

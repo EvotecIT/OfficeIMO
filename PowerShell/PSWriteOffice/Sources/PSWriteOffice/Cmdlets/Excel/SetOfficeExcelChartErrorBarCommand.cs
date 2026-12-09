@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Show a 5 percent margin</summary>
 /// <code>New-OfficeExcel -Path .\Reports\Latency.xlsx {
 ///     ExcelSheet 'Latency' {
-///         ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Latency.csv) -Category Day -Value Milliseconds -Type Column -Address A1 -PassThru | ExcelChartErrorBar -Index 1 -ValueType Percentage -Value 5
+///         ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Latency.csv) -Category Day -Value Milliseconds -Type Column -Address A1 -PassThru | Set-OfficeExcelChartErrorBar -Index 1 -ValueType Percentage -Value 5
 ///     }
 /// }</code>
 /// <para>Adds plus and minus error bars of 5 percent of each value to the first series.</para>
@@ -22,18 +22,17 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>New-OfficeExcel -Path .\Reports\Latency.xlsx {
 ///     ExcelSheet 'Latency' {
 ///         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Latency.csv) -Category Day -Value Milliseconds -Type Line -Address E1 -PassThru
-///         ExcelChartErrorBar -Chart $chart -Name Milliseconds -ValueType Custom -PlusRange 'C2:C8' -MinusRange 'D2:D8' -LineColor '#7F7F7F'
+///         Set-OfficeExcelChartErrorBar -Chart $chart -Name Milliseconds -ValueType Custom -PlusRange 'C2:C8' -MinusRange 'D2:D8' -LineColor '#7F7F7F'
 ///     }
 /// }</code>
 /// <para>Draws error bars whose plus and minus lengths come from columns C and D.</para>
 /// </example>
 /// <example>
 /// <summary>Remove error bars</summary>
-/// <code>$chart | ExcelChartErrorBar -Index 1 -Remove</code>
+/// <code>$chart | Set-OfficeExcelChartErrorBar -Index 1 -Remove</code>
 /// <para>Removes every error bar of the first series.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartErrorBar", DefaultParameterSetName = "Index")]
-[Alias("ExcelChartErrorBar")]
 public sealed class SetOfficeExcelChartErrorBarCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]

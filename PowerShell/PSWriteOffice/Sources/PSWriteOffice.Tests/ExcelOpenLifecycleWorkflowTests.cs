@@ -25,7 +25,7 @@ public sealed class ExcelOpenLifecycleWorkflowTests {
             shell.AddCommand("Open-OfficeExcel").AddParameter("LiteralPath", path)
                 .AddParameter("Password", password).AddParameter("PassThru")
                 .AddParameter("SaveOptions", new System.Collections.Hashtable { ["Validate"] = true })
-                .AddParameter("Content", ScriptBlock.Create("ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Reviewed' }"));
+                .AddParameter("Content", ScriptBlock.Create("ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Reviewed' }"));
             FileInfo result = Assert.IsType<FileInfo>(Assert.Single(shell.Invoke()).BaseObject);
             Assert.False(shell.HadErrors, Errors(shell));
             Assert.Equal(path, result.FullName);
@@ -38,7 +38,7 @@ public sealed class ExcelOpenLifecycleWorkflowTests {
             byte[] original = File.ReadAllBytes(path);
             shell.Commands.Clear();
             shell.AddCommand("Open-OfficeExcel").AddParameter("LiteralPath", path).AddParameter("Password", password)
-                .AddParameter("Content", ScriptBlock.Create("ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Discarded' }; throw 'authoring-failed'"));
+                .AddParameter("Content", ScriptBlock.Create("ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Discarded' }; throw 'authoring-failed'"));
             Exception? failure = Record.Exception(() => shell.Invoke());
             Assert.True(failure != null || shell.HadErrors);
             Assert.Contains("authoring-failed", failure?.Message ?? Errors(shell));

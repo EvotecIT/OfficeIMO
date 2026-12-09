@@ -8,7 +8,7 @@ Describe 'Cross-format document information' {
     It 'inspects literal paths and FileInfo pipelines without losing empty sheets' {
         $path = Join-Path $TestDrive 'inventory[1].xlsx'
         New-OfficeExcel -Path $path {
-            ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Inventory' }
+            ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Inventory' }
             ExcelSheet 'Empty' { }
         } | Out-Null
         $before = (Get-FileHash -LiteralPath $path).Hash

@@ -52,11 +52,11 @@ book.Save();
 ```powershell
 New-OfficeExcel -Path .\Budget.xlsx {
     ExcelSheet 'Budget' {
-        ExcelCell A1 'Item'
-        ExcelCell B1 'Cost'
-        ExcelCell A2 'Laptops'
-        ExcelCell B2 18500 -NumberFormat '#,##0.00'
-        ExcelColumn A -Width 24
+        Set-OfficeExcelCell A1 'Item'
+        Set-OfficeExcelCell B1 'Cost'
+        Set-OfficeExcelCell A2 'Laptops'
+        Set-OfficeExcelCell B2 18500 -NumberFormat '#,##0.00'
+        Set-OfficeExcelColumn A -Width 24
     }
 }
 ```
@@ -93,8 +93,8 @@ book.Save();
 ```powershell
 Open-OfficeExcel -Path .\Regions.xlsx {
     ExcelSheet 'Regions' {
-        ExcelColumn -Header Revenue -Table Regions -Style Currency -Decimals 0
-        ExcelColumn -Header Status -Table Regions -BackgroundByText @{ Overdue = '#FEE2E2'; Paid = '#DCFCE7' }
+        Set-OfficeExcelColumn -Header Revenue -Table Regions -Style Currency -Decimals 0
+        Set-OfficeExcelColumn -Header Status -Table Regions -BackgroundByText @{ Overdue = '#FEE2E2'; Paid = '#DCFCE7' }
     }
 }
 ```

@@ -5,7 +5,7 @@ order: 38
 packages:
   - OfficeIMO.PowerPoint
 cmdlets:
-  - Test-OfficePowerPoint
+  - Get-OfficeDocumentInfo
   - New-OfficePowerPointInspectionOptions
 search_terms:
   - powerpoint features
@@ -65,7 +65,7 @@ presentation.InspectPreflight(options).ThrowIfFindings(options.FailureSeverity);
 ### PowerShell
 
 ```powershell
-Get-ChildItem .\Publish -Filter *.pptx | Test-OfficePowerPoint
+Get-ChildItem .\Publish -Filter *.pptx | Get-OfficeDocumentInfo -Detailed | ForEach-Object Details
 ```
 
 ## Check an imported deck for features outside the editable model
@@ -88,7 +88,7 @@ foreach (PowerPointFeatureFinding finding in features.PreservedFeatures.Concat(f
 
 ```powershell
 $policy = New-OfficePowerPointInspectionOptions -Features -Visuals
-Test-OfficePowerPoint -Path .\imported.pptx -Options $policy
+(Get-OfficeDocumentInfo -Path .\imported.pptx -Detailed -Options $policy).Details
 ```
 
 ## Query PowerPoint 97-2003 support

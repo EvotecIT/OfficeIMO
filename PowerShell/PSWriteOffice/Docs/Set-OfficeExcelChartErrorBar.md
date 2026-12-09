@@ -28,7 +28,7 @@ Adds, replaces or removes series error bars.
 ```powershell
 New-OfficeExcel -Path .\Reports\Latency.xlsx {
     ExcelSheet 'Latency' {
-        ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Latency.csv) -Category Day -Value Milliseconds -Type Column -Address A1 -PassThru | ExcelChartErrorBar -Index 1 -ValueType Percentage -Value 5
+        ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Latency.csv) -Category Day -Value Milliseconds -Type Column -Address A1 -PassThru | Set-OfficeExcelChartErrorBar -Index 1 -ValueType Percentage -Value 5
     }
 }
 ```
@@ -40,7 +40,7 @@ Adds plus and minus error bars of 5 percent of each value to the first series.
 New-OfficeExcel -Path .\Reports\Latency.xlsx {
     ExcelSheet 'Latency' {
         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Latency.csv) -Category Day -Value Milliseconds -Type Line -Address E1 -PassThru
-        ExcelChartErrorBar -Chart $chart -Name Milliseconds -ValueType Custom -PlusRange 'C2:C8' -MinusRange 'D2:D8' -LineColor '#7F7F7F'
+        Set-OfficeExcelChartErrorBar -Chart $chart -Name Milliseconds -ValueType Custom -PlusRange 'C2:C8' -MinusRange 'D2:D8' -LineColor '#7F7F7F'
     }
 }
 ```
@@ -49,7 +49,7 @@ Draws error bars whose plus and minus lengths come from columns C and D.
 
 ### EXAMPLE 3
 ```powershell
-$chart | ExcelChartErrorBar -Index 1 -Remove
+$chart | Set-OfficeExcelChartErrorBar -Index 1 -Remove
 ```
 
 Removes every error bar of the first series.

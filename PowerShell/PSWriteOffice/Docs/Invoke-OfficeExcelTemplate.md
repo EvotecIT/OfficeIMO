@@ -37,7 +37,7 @@ Fills {{Marker}} placeholders, repeats template rows or sheets, and keeps or rem
 ### EXAMPLE 1
 ```powershell
 New-OfficeExcel -Path .\Reports\Service-Report-October.xlsx -Template .\Templates\Service-Report.xltx {
-    ExcelTemplate @{ Client = 'Northwind Traders'; Month = 'October 2026'; Availability = 0.9994 }
+    Invoke-OfficeExcelTemplate @{ Client = 'Northwind Traders'; Month = 'October 2026'; Availability = 0.9994 }
 }
 ```
 
@@ -52,10 +52,10 @@ $values = @{
     Availability = 0.9994
 }
 New-OfficeExcel -Path .\Reports\Service-Report-October.xlsx -Template .\Templates\Service-Report.xltx {
-    ExcelTemplate $values -Culture en-GB
+    Invoke-OfficeExcelTemplate $values -Culture en-GB
     ExcelSheet 'Report' {
-        ExcelTemplate -TemplateRow 12 -InputObject $incidents
-        ExcelTemplate -OptionalRow 18 -RowCount 3 -Remove
+        Invoke-OfficeExcelTemplate -TemplateRow 12 -InputObject $incidents
+        Invoke-OfficeExcelTemplate -OptionalRow 18 -RowCount 3 -Remove
     }
 }
 ```
@@ -66,7 +66,7 @@ Fills the header markers, repeats row 12 once per incident and removes the escal
 ```powershell
 $sites = Import-OfficeCsv -Path .\Facilities\Sites.csv
 Open-OfficeExcel -Path .\Facilities\Inspections-2026.xlsx {
-    ExcelTemplate -TemplateSheet Site -InputObject $sites -SheetNameProperty Name -ThrowOnMissing
+    Invoke-OfficeExcelTemplate -TemplateSheet Site -InputObject $sites -SheetNameProperty Name -ThrowOnMissing
 }
 ```
 

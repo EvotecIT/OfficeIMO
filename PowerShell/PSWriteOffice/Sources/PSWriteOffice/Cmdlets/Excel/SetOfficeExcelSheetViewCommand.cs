@@ -10,12 +10,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Omitted settings keep their values; explicitly false switches reverse their setting.
 /// Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes to zero to remove a split.</para>
 /// <example><summary>Keep report headers and labels visible.</summary>
-/// <code>ExcelSheet 'Dashboard' { ExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85 }</code></example>
+/// <code>ExcelSheet 'Dashboard' { Set-OfficeExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85 }</code></example>
 /// <example>
 /// <summary>Freeze the header row</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
 ///     ExcelSheet 'Orders' {
-///         ExcelSheetView -FreezeRows 1
+///         Set-OfficeExcelSheetView -FreezeRows 1
 ///     }
 /// }</code>
 /// <para>Keeps the first row visible while scrolling the Orders sheet.</para>
@@ -25,7 +25,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>New-OfficeExcel -Path .\Reports\Operations.xlsx {
 ///     ExcelSheet 'Dashboard' {
 ///         ExcelTable (Import-OfficeCsv -Path .\Data\Site-Kpis.csv) -Address A3
-///         ExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85
+///         Set-OfficeExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85
 ///     }
 /// }</code>
 /// <para>Hides gridlines, zooms out and freezes the title rows and the label column of the dashboard sheet.</para>
@@ -34,13 +34,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Split a long sheet into four panes</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
 ///     ExcelSheet 'Stock' {
-///         ExcelSheetView -SplitLeft 150pt -SplitTop 60pt -SplitTopLeftCell D5
+///         Set-OfficeExcelSheetView -SplitLeft 150pt -SplitTop 60pt -SplitTopLeftCell D5
 ///     }
 /// }</code>
 /// <para>Adds split bars 150 points from the left and 60 points from the top edge of the window, so each pane scrolls on its own.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelSheetView", DefaultParameterSetName = "Default")]
-[Alias("ExcelSheetView")]
 [OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelSheetViewCommand : OfficeDocumentCmdlet<ExcelDocument> {
     /// <summary>Gets or sets a worksheet name, one-based position or native worksheet.</summary>

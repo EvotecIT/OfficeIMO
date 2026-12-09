@@ -215,11 +215,16 @@ Describe 'Authenticated PDF automation' {
         $rewriteOptions.OriginalReadOptions = $referenceReadOptions
         $rewriteOptions.RewrittenReadOptions = $differenceReadOptions
 
-        $report = Test-OfficePdfRewrite -ReferencePath $reference -DifferencePath $difference `
-            -Options $rewriteOptions `
-            -Password 'reference-open' -IgnorePermissionRestrictions `
-            -DifferencePassword 'difference-open' -IgnoreDifferencePermissionRestrictions
+        $original = Open-OfficePdf -Path $reference -Password 'reference-open' -IgnorePermissionRestrictions
+        $rewritten = Open-OfficePdf -Path $difference -Password 'difference-open' -IgnorePermissionRestrictions
+        try {
+            $result = Test-OfficeDocument -Document $original -Check Structure -Options $rewriteOptions, @{ DifferenceDocument = $rewritten }
+        } finally {
+            Close-OfficePdf -Document $rewritten
+            Close-OfficePdf -Document $original
+        }
 
+        $report = $result.NativeReports | Where-Object { $_ -is [OfficeIMO.Pdf.PdfRewritePreservationReport] }
         $report.IsPreserved | Should -BeTrue
         [object]::ReferenceEquals($rewriteOptions.OriginalReadOptions, $referenceReadOptions) | Should -BeTrue
         [object]::ReferenceEquals($rewriteOptions.RewrittenReadOptions, $differenceReadOptions) | Should -BeTrue
@@ -380,11 +385,11 @@ Describe 'Composed generated-PDF headers and footers' {
         New-OfficePdf -Path $path {
             $headerLabel = 'Scoped header'
             $footerLabel = 'Scoped footer'
-            PdfHeader -Compose {
+            Set-OfficePdfHeader -Compose {
                 param($header)
                 $null = $header.Text($headerLabel)
             }
-            PdfFooter -Compose {
+            Set-OfficePdfFooter -Compose {
                 param($footer)
                 $null = $footer.Text($footerLabel)
             }
@@ -399,13 +404,13 @@ Describe 'Composed generated-PDF headers and footers' {
     It 'supports default, first-page, and even-page variants through the native composers' {
         $path = Join-Path $TestDrive 'header-footer-variants.pdf'
         New-OfficePdf -Path $path {
-            PdfHeader -Compose {
+            Set-OfficePdfHeader -Compose {
                 param($header)
                 $null = $header.Zones('Default header', 'Default center', 'Page {page}/{pages}')
                 $null = $header.FirstPageZones('First header', 'First center', 'First {page}')
                 $null = $header.EvenPagesZones('Even header', 'Even center', 'Even {page}/{pages}')
             }
-            PdfFooter -Compose {
+            Set-OfficePdfFooter -Compose {
                 param($footer)
                 $null = $footer.Zones('Default footer', 'Default center', '{page}/{pages}')
                 $null = $footer.FirstPageZones('First footer', 'First center', 'First {page}')
@@ -430,11 +435,11 @@ Describe 'Composed generated-PDF headers and footers' {
     It 'preserves styled header and footer runs with styled page tokens' {
         $path = Join-Path $TestDrive 'header-footer-rich-text.pdf'
         New-OfficePdf -Path $path {
-            PdfHeader {
+            Set-OfficePdfHeader {
                 PdfText 'Rich header ' -Bold
                 PdfPageNumber -Italic
             }
-            PdfFooter {
+            Set-OfficePdfFooter {
                 PdfText 'Rich footer ' -Underline Single
                 PdfPageNumber -IncludeTotal -Baseline Superscript
             }

@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Add a linear trendline</summary>
 /// <code>New-OfficeExcel -Path .\Reports\Growth.xlsx {
 ///     ExcelSheet 'Users' {
-///         ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Monthly-Users.csv) -Category Month -Value ActiveUsers -Type Line -Address A1 -PassThru | ExcelChartTrendline -Index 1 -Type Linear
+///         ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Monthly-Users.csv) -Category Month -Value ActiveUsers -Type Line -Address A1 -PassThru | Set-OfficeExcelChartTrendline -Index 1 -Type Linear
 ///     }
 /// }</code>
 /// <para>Adds a straight trendline to the first series.</para>
@@ -26,13 +26,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>New-OfficeExcel -Path .\Reports\Storage-Forecast.xlsx {
 ///     ExcelSheet 'Storage' {
 ///         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Storage-Used.csv) -Category Month -Value UsedTB -Type Line -Address A1 -Title 'Storage used (TB)' -PassThru
-///         ExcelChartTrendline -Chart $chart -Name UsedTB -Type Linear -Forward 3 -DisplayRSquared
+///         Set-OfficeExcelChartTrendline -Chart $chart -Name UsedTB -Type Linear -Forward 3 -DisplayRSquared
 ///     }
 /// }</code>
 /// <para>Fits a trendline to monthly storage use, projects it three months forward and shows the R-squared value on the chart.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartTrendline", DefaultParameterSetName = "Index")]
-[Alias("ExcelChartTrendline")]
 public sealed class SetOfficeExcelChartTrendlineCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]

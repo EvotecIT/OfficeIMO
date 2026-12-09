@@ -17,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>New-OfficeExcel -Path .\Reports\Regions.xlsx {
 ///     ExcelSheet 'Summary' {
 ///         ExcelTable (Import-OfficeCsv -Path .\Data\Region-Revenue.csv) -Name RegionSummary
-///         ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | ExcelChartDataLabel -ShowValue
+///         ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | Set-OfficeExcelChartDataLabel -ShowValue
 ///     }
 /// }</code>
 /// <para>Shows each bar's value on the chart.</para>
@@ -27,13 +27,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>New-OfficeExcel -Path .\Reports\Cloud-Spend.xlsx {
 ///     ExcelSheet 'Spend' {
 ///         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Spend-By-Service.csv) -Category Service -Value Cost -Address A1 -Type Pie -Title 'Cloud spend by service' -PassThru
-///         ExcelChartDataLabel -Chart $chart -ShowCategoryName -ShowPercent -Position OutsideEnd -NumberFormat '0%'
+///         Set-OfficeExcelChartDataLabel -Chart $chart -ShowCategoryName -ShowPercent -Position OutsideEnd -NumberFormat '0%'
 ///     }
 /// }</code>
 /// <para>Labels each slice of a pie chart with its category and percentage outside the slice.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartDataLabel", DefaultParameterSetName = "Default")]
-[Alias("ExcelChartDataLabel")]
 public sealed class SetOfficeExcelChartDataLabelCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]

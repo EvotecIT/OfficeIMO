@@ -169,7 +169,7 @@ The first command reports everything without changing the file. The second write
 ## PowerShell
 
 ```powershell
-Get-OfficeHiddenData -Path .\proposal.docx
+(Get-OfficeDocumentInfo -Path .\proposal.docx -HiddenData).HiddenData
 Remove-OfficeHiddenData -Path .\proposal.docx
 $options = New-OfficeHiddenDataOptions -Kind Default, Provenance -TrackedChanges AcceptAll
 Get-ChildItem .\Outgoing -File | Remove-OfficeHiddenData -OutputDirectory .\Share -Options $options

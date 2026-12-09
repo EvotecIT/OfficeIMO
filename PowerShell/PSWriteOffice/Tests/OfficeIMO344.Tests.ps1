@@ -14,10 +14,10 @@ Describe 'OfficeIMO 3.4.4 integration' {
         $values = @("First`rSecond", "First`r`nSecond", "First`nSecond")
         New-OfficeExcel -Path $path {
             ExcelSheet 'Text' {
-                ExcelCell -Address A1 -Value 'Text'
-                ExcelCell -Address A2 -Value $values[0]
-                ExcelCell -Address A3 -Value $values[1]
-                ExcelCell -Address A4 -Value $values[2]
+                Set-OfficeExcelCell -Address A1 -Value 'Text'
+                Set-OfficeExcelCell -Address A2 -Value $values[0]
+                Set-OfficeExcelCell -Address A3 -Value $values[1]
+                Set-OfficeExcelCell -Address A4 -Value $values[2]
             }
         } | Out-Null
 

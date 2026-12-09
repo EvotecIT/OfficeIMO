@@ -100,12 +100,12 @@ New-OfficePowerPoint -Path $path -Theme Boardroom -Accent '#008C95' -Purpose 'wo
     PowerPointSlide -Title 'Quarterly ticket demand' -Transition PushLeft {
         PowerPointSection 'Demand and actions'
         PowerPointChart -InputObject $chartData -Category Site -Value 'Previous quarter', 'Current quarter' -Type Column -Title "Tickets: $previous previous / $current current ($changeText)"
-        PowerPointNotes 'Both series are ticket counts. A change in demand alone does not establish improved service quality or its cause.'
+        Set-OfficePowerPointNotes 'Both series are ticket counts. A change in demand alone does not establish improved service quality or its cause.'
     }
 
     PowerPointSlide -Title 'Owners and review dates' {
         PowerPointTable $actions
-        PowerPointNotes 'Example actions for a proposed pilot. Agree actual owners and dates before using this brief.'
+        Set-OfficePowerPointNotes 'Example actions for a proposed pilot. Agree actual owners and dates before using this brief.'
     }
 }
 

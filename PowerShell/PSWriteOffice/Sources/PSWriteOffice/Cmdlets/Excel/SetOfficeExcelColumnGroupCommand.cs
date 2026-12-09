@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Group monthly columns</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Budget-2027.xlsx {
 ///     ExcelSheet 'Departments' {
-///         ExcelColumnGroup B M
+///         Set-OfficeExcelColumnGroup B M
 ///     }
 /// }</code>
 /// <para>Groups columns B to M, the monthly figures, next to the yearly total.</para>
@@ -24,16 +24,15 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Collapse quarters into their totals</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Forecast.xlsx {
 ///     ExcelSheet 'Forecast' {
-///         ExcelColumnGroup B D -Collapsed
-///         ExcelColumnGroup F H -Collapsed
-///         ExcelColumnGroup J L -Collapsed
-///         ExcelColumnGroup N P -Collapsed
+///         Set-OfficeExcelColumnGroup B D -Collapsed
+///         Set-OfficeExcelColumnGroup F H -Collapsed
+///         Set-OfficeExcelColumnGroup J L -Collapsed
+///         Set-OfficeExcelColumnGroup N P -Collapsed
 ///     }
 /// }</code>
 /// <para>Groups each quarter's three months and collapses them, so the sheet shows the quarterly totals first.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelColumnGroup", DefaultParameterSetName = "Default")]
-[Alias("ExcelColumnGroup")]
 public sealed class SetOfficeExcelColumnGroupCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

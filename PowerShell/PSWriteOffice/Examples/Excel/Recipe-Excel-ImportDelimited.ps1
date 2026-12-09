@@ -3,7 +3,7 @@ $workbook = '.\Regional-Sales.xlsx'
 
 New-OfficeExcel -Path $workbook {
     ExcelSheet 'Readme' {
-        ExcelCell -Address A1 -Value 'Imported from Regional-Sales.csv'
+        Set-OfficeExcelCell -Address A1 -Value 'Imported from Regional-Sales.csv'
     }
 }
 

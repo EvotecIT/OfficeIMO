@@ -144,23 +144,23 @@ Use the numeric objects for Excel. The table gives the buyer filters, while a fr
 ```powershell
 New-OfficeExcel -Path $xlsx {
     ExcelSheet 'Offers' {
-        ExcelSheetView -NoGridlines
-        ExcelCell -Address A1 -Value 'Supplier offers / USD per unit'
-        ExcelRow -Row 1 -Height 30 -Bold $true
-        ExcelCell -Address A2 -Value 'Freight and tax excluded. Compare delivery before ordering.'
+        Set-OfficeExcelSheetView -NoGridlines
+        Set-OfficeExcelCell -Address A1 -Value 'Supplier offers / USD per unit'
+        Set-OfficeExcelRow -Row 1 -Height 30 -Bold $true
+        Set-OfficeExcelCell -Address A2 -Value 'Freight and tax excluded. Compare delivery before ordering.'
         ExcelTable -InputObject $offers -StartRow 4 -Name SupplierOffers `
             -TableStyle TableStyleMedium2
         for ($row = 5; $row -lt 5 + $offers.Count; $row++) {
             $price = $offers[$row - 5].UnitPriceUsd
             $places = $price.ToString($priceFormat, $culture).Split('.')[1].Length
-            ExcelCell -Row $row -Column 3 -Value $price -NumberFormat ('0.' + ('0' * $places))
-            ExcelRow -Row $row -Height 24
+            Set-OfficeExcelCell -Row $row -Column 3 -Value $price -NumberFormat ('0.' + ('0' * $places))
+            Set-OfficeExcelRow -Row $row -Height 24
         }
-        ExcelColumn -Column 1 -Width 25
-        ExcelColumn -Column 2 -Width 22
-        ExcelColumn -Column 3 -AutoFit
-        ExcelColumn -Column 4 -Width 16
-        ExcelSheetView -FreezeRows 4
+        Set-OfficeExcelColumn -Column 1 -Width 25
+        Set-OfficeExcelColumn -Column 2 -Width 22
+        Set-OfficeExcelColumn -Column 3 -AutoFit
+        Set-OfficeExcelColumn -Column 4 -Width 16
+        Set-OfficeExcelSheetView -FreezeRows 4
     }
 }
 ```

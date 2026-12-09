@@ -11,21 +11,25 @@ Validates native document structure, schema, security, accessibility or complian
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Test-OfficeDocument [-Path] <string[]> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-Quiet] [<CommonParameters>]
+Test-OfficeDocument [-Path] <string[]> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [-Quiet] [-IncludeWarnings] [-Sarif] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Test-OfficeDocument -LiteralPath <string[]> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-Quiet] [<CommonParameters>]
+Test-OfficeDocument -LiteralPath <string[]> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [-Quiet] [-IncludeWarnings] [-Sarif] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Test-OfficeDocument [-Document] <Object> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Quiet] [<CommonParameters>]
+Test-OfficeDocument [-Document] <Object> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [-Quiet] [-IncludeWarnings] [-Sarif] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Unsupported checks are reported as not applicable. For Word, use Security to check a package or Accessibility to inspect document content. NativeReports retains native security, capability and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.
+Unsupported checks are reported as not applicable. For Word, use Security to check a package or Accessibility to inspect document content. NativeReports retains native security, capability, accessibility, rewrite and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.
+
+Accessibility runs the Office Accessibility Checker rules on Word, Excel and PowerPoint files (alternative text, table headers, document title and language, headings, link text, contrast, slide titles, merged cells, hidden sheets and blank spacing) and the PDF/UA-1 Matterhorn Protocol conditions on PDF files. PDF conditions that need a person's judgement are reported as warnings, never as passed.
+
+Compliance assesses a PDF against its formal profile (PDF/A, PDF/UA, PDF/X); set Profile, Proof and ExternalValidation through Options. A Structure check with a DifferencePath (and optional Rewrite policy) in Options proves which signals a PDF rewrite preserved.
 
 ## EXAMPLES
 
@@ -38,12 +42,57 @@ Returns the common report and the native workbook doctor findings.
 
 ### EXAMPLE 2
 ```powershell
+$failed = Get-ChildItem .\Docs -Include *.docx, *.xlsx, *.pptx, *.pdf -Recurse |
+    Test-OfficeDocument -Check Accessibility -AccessibilityProfile Strict | Where-Object { -not $_.IsValid }
+if ($failed) { throw "Accessibility errors in $($failed.Count) document(s)." }
+```
+
+Strict turns structural warnings into errors and requires a document title.
+
+### EXAMPLE 3
+```powershell
+Test-OfficeDocument -Path .\Deck.pptx -Check Accessibility -Sarif | Set-Content .\Deck.sarif
+```
+
+
+### EXAMPLE 4
+```powershell
+$verapdf = [OfficeIMO.Pdf.PdfExternalValidationResult]::new('VeraPdf', 'Passed', 'veraPDF', 'PDF/A-3B passed')
+Test-OfficeDocument -Path .\Invoice.pdf -Check Compliance -Options @{ Profile = 'PdfA3B'; Proof = $true; ExternalValidation = @($verapdf) }
+```
+
+
+### EXAMPLE 5
+```powershell
+Test-OfficeDocument -Path .\Original.pdf -Options @{ DifferencePath = '.\Optimized.pdf' } -Quiet
+```
+
+The PdfRewritePreservationReport is in NativeReports; pass New-OfficePdfRewriteOptions to choose the preserved signals.
+
+### EXAMPLE 6
+```powershell
 Test-OfficeDocument -LiteralPath .\Uploads\Proposal.docx -Check Security -Untrusted -Quiet
 ```
 
 Returns a Boolean after applying the untrusted package policy.
 
 ## PARAMETERS
+
+### -AccessibilityProfile
+Accessibility profile for formats whose accessibility options are not supplied. Strict turns structural warnings into errors and requires a document title.
+
+```yaml
+Type: OfficeAccessibilityPolicyProfile
+Parameter Sets: Path, LiteralPath, Document
+Aliases: None
+Possible values: Default, Strict
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Check
 Checks to perform. Defaults to Structure.
@@ -74,6 +123,22 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -IncludeWarnings
+With Quiet, warnings also make the result false.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -157,6 +222,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Sarif
+Returns the Word, Excel and PowerPoint accessibility findings as a SARIF 2.1.0 log string instead of the report. Requires the Accessibility check.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Untrusted
 Also applies the existing untrusted package-security policy.
 
@@ -185,6 +266,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 - `OfficeIMO.OfficeValidationReport`
 - `System.Boolean`
+- `System.String`
 
 ## RELATED LINKS
 

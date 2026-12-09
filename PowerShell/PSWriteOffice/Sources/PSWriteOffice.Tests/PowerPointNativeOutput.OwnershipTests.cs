@@ -13,7 +13,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         runspace.SessionStateProxy.SetVariable("wholeSlide", wholeSlide);
         Invoke(runspace, """
             $rejectedContent = {
-                $notes = PowerPointNotes 'Rejected first notes' -PassThru
+                $notes = Set-OfficePowerPointNotes 'Rejected first notes' -PassThru
                 $run = $notes.Notes.Paragraphs[0].Runs[0]
                 $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::ClickSound($run, [System.IO.MemoryStream]::new([byte[]](1,2,3,4)), 'rejected-click', 'audio/wav', '.wav')
                 $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::MouseOverSound($run, [System.IO.MemoryStream]::new([byte[]](5,6,7,8)), 'rejected-hover', 'audio/wav', '.wav')
@@ -64,7 +64,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         runspace.SessionStateProxy.SetVariable("audio", original);
         Invoke(runspace, """
             PowerPointSlide -Document $deck -Title 'Notes transaction' {
-                $notes = PowerPointNotes 'Original' -PassThru
+                $notes = Set-OfficePowerPointNotes 'Original' -PassThru
                 $run = $notes.Notes.Paragraphs[0].Runs[0]
                 $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($run, 'https://contoso.com/original', $null)
                 $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::ClickSound($run, [System.IO.MemoryStream]::new($audio), 'original', 'audio/wav', '.wav')

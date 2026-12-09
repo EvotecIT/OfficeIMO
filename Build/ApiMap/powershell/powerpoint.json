@@ -273,7 +273,7 @@
         {
           "title": "Build a quarterly review without coordinates",
           "description": "Builds a themed deck whose layouts are chosen from the content: a cover, a KPI slide, a two-chart slide and a table slide, with a deck footer and speaker notes.",
-          "code": "$sales = Import-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -Sheet 'By region'\n$priorities = Import-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -Sheet 'Priorities'\nNew-OfficePowerPoint -Path .\\Reports\\Q3-Review.pptx -Theme Boardroom -Show {\n    PowerPointFooter {\n        PowerPointText 'Contoso | Internal | Slide '\n        PowerPointSlideNumber\n    }\n    PowerPointSlide -Title 'Q3 business review' -Subtitle 'Performance, decisions and priorities'\n    PowerPointSlide -Title 'Quarter at a glance' {\n        PowerPointKpi '$4.2M' 'Revenue' -Change '+12% vs Q2' -Trend Up\n        PowerPointKpi '38%' 'Gross margin' -Change '+2 pt' -Trend Up\n        PowerPointKpi '1,284' 'New customers' -Change '+9%' -Trend Up\n    }\n    PowerPointSlide -Title 'Revenue and margin by region' {\n        PowerPointChart -InputObject $sales -Category Region -Value Revenue -Type Column -Title 'Revenue (USD k)'\n        PowerPointChart -InputObject $sales -Category Region -Value Margin -Type Line -Title 'Margin (%)'\n        PowerPointNotes 'Start with EMEA: margin grew faster than revenue.'\n    }\n    PowerPointSlide -Title 'Next-quarter priorities' {\n        PowerPointTable -InputObject $priorities -Property Priority, Owner, Due\n    }\n}"
+          "code": "$sales = Import-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -Sheet 'By region'\n$priorities = Import-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -Sheet 'Priorities'\nNew-OfficePowerPoint -Path .\\Reports\\Q3-Review.pptx -Theme Boardroom -Show {\n    PowerPointFooter {\n        PowerPointText 'Contoso | Internal | Slide '\n        PowerPointSlideNumber\n    }\n    PowerPointSlide -Title 'Q3 business review' -Subtitle 'Performance, decisions and priorities'\n    PowerPointSlide -Title 'Quarter at a glance' {\n        PowerPointKpi '$4.2M' 'Revenue' -Change '+12% vs Q2' -Trend Up\n        PowerPointKpi '38%' 'Gross margin' -Change '+2 pt' -Trend Up\n        PowerPointKpi '1,284' 'New customers' -Change '+9%' -Trend Up\n    }\n    PowerPointSlide -Title 'Revenue and margin by region' {\n        PowerPointChart -InputObject $sales -Category Region -Value Revenue -Type Column -Title 'Revenue (USD k)'\n        PowerPointChart -InputObject $sales -Category Region -Value Margin -Type Line -Title 'Margin (%)'\n        Set-OfficePowerPointNotes 'Start with EMEA: margin grew faster than revenue.'\n    }\n    PowerPointSlide -Title 'Next-quarter priorities' {\n        PowerPointTable -InputObject $priorities -Property Priority, Owner, Due\n    }\n}"
         },
         {
           "title": "Build a deck step by step and save it later",
@@ -1698,7 +1698,7 @@
         {
           "title": "Show patch compliance per server",
           "description": "Imports patch results and shows selected columns; a long table splits across slides with the header repeated.",
-          "code": "$patches = Import-Csv -Path .\\Data\\Patch-Compliance.csv\nNew-OfficePowerPoint -Path .\\Reports\\Patch-Compliance.pptx {\n    PowerPointSlide -Title 'Patch compliance' -Subtitle 'October maintenance window'\n    PowerPointSlide -Title 'Servers missing updates' {\n        PowerPointTable -InputObject ($patches | Where-Object Missing -gt 0) -Property Server, Role, Missing, LastPatched\n        PowerPointNotes 'Domain controllers are patched first in the next window.'\n    }\n}"
+          "code": "$patches = Import-Csv -Path .\\Data\\Patch-Compliance.csv\nNew-OfficePowerPoint -Path .\\Reports\\Patch-Compliance.pptx {\n    PowerPointSlide -Title 'Patch compliance' -Subtitle 'October maintenance window'\n    PowerPointSlide -Title 'Servers missing updates' {\n        PowerPointTable -InputObject ($patches | Where-Object Missing -gt 0) -Property Server, Role, Missing, LastPatched\n        Set-OfficePowerPointNotes 'Domain controllers are patched first in the next window.'\n    }\n}"
         },
         {
           "title": "Add an empty grid and fill it",
@@ -1882,7 +1882,7 @@
         {
           "title": "Compare monthly revenue and cost",
           "description": "Builds a slide with a two-series column chart next to a margin line chart; two blocks give the TwoContent layout.",
-          "code": "$months = Import-OfficeExcel -Path .\\Reports\\FY2026-Monthly.xlsx -Sheet 'Summary'\nNew-OfficePowerPoint -Path .\\Reports\\FY2026-Monthly.pptx -Theme Boardroom {\n    PowerPointSlide -Title 'FY2026 monthly results' -Subtitle 'Finance update'\n    PowerPointSlide -Title 'Revenue, cost and margin' {\n        PowerPointChart -InputObject $months -Category Month -Value Revenue, Cost -Type Column -Title 'USD k'\n        PowerPointChart -InputObject $months -Category Month -Value Margin -Type Line -Title 'Margin (%)'\n        PowerPointNotes 'Cost rose in March because of the data-center move.'\n    }\n}"
+          "code": "$months = Import-OfficeExcel -Path .\\Reports\\FY2026-Monthly.xlsx -Sheet 'Summary'\nNew-OfficePowerPoint -Path .\\Reports\\FY2026-Monthly.pptx -Theme Boardroom {\n    PowerPointSlide -Title 'FY2026 monthly results' -Subtitle 'Finance update'\n    PowerPointSlide -Title 'Revenue, cost and margin' {\n        PowerPointChart -InputObject $months -Category Month -Value Revenue, Cost -Type Column -Title 'USD k'\n        PowerPointChart -InputObject $months -Category Month -Value Margin -Type Line -Title 'Margin (%)'\n        Set-OfficePowerPointNotes 'Cost rose in March because of the data-center move.'\n    }\n}"
         },
         {
           "title": "Sketch a deck with a sample chart",
@@ -2122,7 +2122,7 @@
     },
     {
       "name": "Set-OfficePowerPointNotes",
-      "alias": "PowerPointNotes",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets the speaker notes of the current or given slide.",
       "outputType": "PowerPointSlide (with -PassThru)",
@@ -2158,12 +2158,12 @@
         {
           "title": "Add speaker notes to a slide",
           "description": "Sets the speaker notes of the current slide inside its block.",
-          "code": "PowerPointSlide -Title 'Budget' {\n    PowerPointChart -InputObject $budget -Category Department -Value Spend\n    PowerPointNotes 'Pause here for questions about the budget.'\n}"
+          "code": "PowerPointSlide -Title 'Budget' {\n    PowerPointChart -InputObject $budget -Category Department -Value Spend\n    Set-OfficePowerPointNotes 'Pause here for questions about the budget.'\n}"
         },
         {
           "title": "Write talking points for each region",
           "description": "Creates one slide per region with its numbers on the slide and its talking point in the notes.",
-          "code": "$regions = Import-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -Sheet 'By region'\nNew-OfficePowerPoint -Path .\\Reports\\Q3-Regions.pptx {\n    PowerPointSlide -Title 'Q3 regional results'\n    foreach ($region in $regions) {\n        PowerPointSlide -Title $region.Region {\n            PowerPointKpi $region.Revenue 'Revenue'\n            PowerPointKpi $region.Deals 'Deals closed'\n            PowerPointNotes $region.TalkingPoint\n        }\n    }\n}"
+          "code": "$regions = Import-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -Sheet 'By region'\nNew-OfficePowerPoint -Path .\\Reports\\Q3-Regions.pptx {\n    PowerPointSlide -Title 'Q3 regional results'\n    foreach ($region in $regions) {\n        PowerPointSlide -Title $region.Region {\n            PowerPointKpi $region.Revenue 'Revenue'\n            PowerPointKpi $region.Deals 'Deals closed'\n            Set-OfficePowerPointNotes $region.TalkingPoint\n        }\n    }\n}"
         },
         {
           "title": "Set notes on an existing slide",
@@ -2912,118 +2912,7 @@
         {
           "title": "Draw status lights for each service",
           "description": "Adds one named circle per service in its status color and spaces them evenly across the slide.",
-          "code": "$services = Import-OfficeExcel -Path .\\Reports\\Ops-October.xlsx -Sheet 'Status'\nNew-OfficePowerPoint -Path .\\Reports\\Status-Board.pptx {\n    PowerPointSlide -Title 'Service status board' {\n        $lights = foreach ($service in $services) {\n            $color = switch ($service.State) { 'Healthy' { 'Success' } 'Degraded' { 'Warning' } default { 'Danger' } }\n            PowerPointShape -Type Ellipse -Name \"Status-$($service.Name)\" -FillColor $color -X 2cm -Y 8cm -Width 2cm -Height 2cm -PassThru\n        }\n        $lights | PowerPointShapeLayout -Distribute Horizontal -ToSlide -Margin 2cm\n    }\n}"
-        }
-      ]
-    },
-    {
-      "name": "Set-OfficePowerPointPlaceholder",
-      "alias": "PowerPointPlaceholder",
-      "status": "new",
-      "synopsis": "Fills a template placeholder on the current or given slide with text or styled runs.",
-      "outputType": "PowerPointTextBox (with -PassThru)",
-      "parameterSets": [
-        {
-          "name": "Text",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Slide",
-              "type": "PowerPointSlideSelector",
-              "mandatory": false,
-              "pipeline": "value",
-              "notes": "A slide object, or a 1-based slide number in the enclosing document. Optional inside a slide block, where the current slide is used."
-            },
-            {
-              "name": "Type",
-              "type": "PowerPointPlaceholderType",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Index",
-              "type": "System.UInt32",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Placeholder idx from the layout."
-            },
-            {
-              "name": "Text",
-              "type": "string",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "IgnoreMissing",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "Content",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Slide",
-              "type": "PowerPointSlideSelector",
-              "mandatory": false,
-              "pipeline": "value",
-              "notes": "A slide object, or a 1-based slide number in the enclosing document. Optional inside a slide block, where the current slide is used."
-            },
-            {
-              "name": "Type",
-              "type": "PowerPointPlaceholderType",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Index",
-              "type": "System.UInt32",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Content",
-              "type": "scriptblock",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "IgnoreMissing",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "Renamed from Set-OfficePowerPointPlaceholderText; the main route for corporate templates with their own placeholders.",
-      "examples": [
-        {
-          "title": "Fill a template placeholder",
-          "description": "Writes text into the body placeholder of the current slide.",
-          "code": "PowerPointPlaceholder -Type Body 'Results, risks and decisions'"
-        },
-        {
-          "title": "Build a deck from a corporate template",
-          "description": "Copies a company .potx template and fills the placeholders of its own layouts by type.",
-          "code": "New-OfficePowerPoint -Path .\\Reports\\Q3-Partner-Update.pptx -Template .\\Templates\\Contoso-2026.potx {\n    PowerPointSlide -TemplateLayout 'Title Slide' {\n        PowerPointPlaceholder -Type CenteredTitle 'Partner update'\n        PowerPointPlaceholder -Type SubTitle 'Q3 2026'\n    }\n    PowerPointSlide -TemplateLayout 'Title and Content' {\n        PowerPointPlaceholder -Type Title 'Highlights'\n        PowerPointPlaceholder -Type Body {\n            PowerPointParagraph 'Three new regions live'\n            PowerPointParagraph 'Partner portal adoption at 74%'\n        }\n        PowerPointPlaceholder -Type Footer 'Partner confidential' -IgnoreMissing\n    }\n}"
+          "code": "$services = Import-OfficeExcel -Path .\\Reports\\Ops-October.xlsx -Sheet 'Status'\nNew-OfficePowerPoint -Path .\\Reports\\Status-Board.pptx {\n    PowerPointSlide -Title 'Service status board' {\n        $lights = foreach ($service in $services) {\n            $color = switch ($service.State) { 'Healthy' { 'Success' } 'Degraded' { 'Warning' } default { 'Danger' } }\n            PowerPointShape -Type Ellipse -Name \"Status-$($service.Name)\" -FillColor $color -X 2cm -Y 8cm -Width 2cm -Height 2cm -PassThru\n        }\n        $lights | Set-OfficePowerPointShapeLayout -Distribute Horizontal -ToSlide -Margin 2cm\n    }\n}"
         }
       ]
     },
@@ -3176,7 +3065,7 @@
     },
     {
       "name": "Set-OfficePowerPointShapeLayout",
-      "alias": "PowerPointShapeLayout",
+      "alias": null,
       "status": "existing",
       "synopsis": "Aligns, distributes or grids shapes.",
       "outputType": "PowerPointShape (with -PassThru)",
@@ -4440,6 +4329,92 @@
               "pipeline": "none"
             }
           ]
+        },
+        {
+          "name": "PlaceholderText",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Slide",
+              "type": "PowerPointSlideSelector",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "PowerPointPlaceholderType",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Index",
+              "type": "UInt32",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "IgnoreMissing",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "PlaceholderContent",
+          "default": false,
+          "parameters": [
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Content",
+              "type": "scriptblock",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "Slide",
+              "type": "PowerPointSlideSelector",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "PowerPointPlaceholderType",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Index",
+              "type": "UInt32",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "IgnoreMissing",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
         }
       ],
       "examples": [
@@ -5248,117 +5223,6 @@
       ]
     },
     {
-      "name": "Test-OfficePowerPoint",
-      "alias": null,
-      "status": "new",
-      "synopsis": "Runs package, preflight, accessibility, feature, review, animation, signature and visual inspections without changing the file.",
-      "outputType": "PowerPointInspectionReport",
-      "parameterSets": [
-        {
-          "name": "Path",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Path",
-              "type": "string[]",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "byValue",
-              "wildcards": true
-            },
-            {
-              "name": "Options",
-              "type": "object[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ThrottleLimit",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "LiteralPath",
-          "default": false,
-          "parameters": [
-            {
-              "name": "LiteralPath",
-              "type": "string[]",
-              "mandatory": true,
-              "pipeline": "property",
-              "aliases": [
-                "PSPath",
-                "FullName"
-              ]
-            },
-            {
-              "name": "Options",
-              "type": "object[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ThrottleLimit",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "Document",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Document",
-              "type": "PowerPointDocument",
-              "mandatory": false,
-              "pipeline": "value"
-            },
-            {
-              "name": "Options",
-              "type": "object[]",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "Renamed from Get-OfficePowerPointInspection. Test-OfficeDocument on a .pptx should return this same report (cross-format owner to confirm). Inside a New-/Open-OfficePowerPoint block -Document can be left out; the block's presentation is used. -Options takes New-OfficePowerPointInspectionOptions.",
-      "examples": [
-        {
-          "title": "Inspect a deck",
-          "description": "Runs the default package, preflight and accessibility inspections without changing the file.",
-          "code": "Test-OfficePowerPoint -Path .\\Reports\\Q3-Review.pptx"
-        },
-        {
-          "title": "Check every deck before publishing",
-          "description": "Inspects each deck in a folder, including visual checks, and lists the decks with package errors.",
-          "code": "Get-ChildItem -Path .\\Publish -Filter *.pptx | ForEach-Object {\n    $report = Test-OfficePowerPoint -LiteralPath $_.FullName -Options (New-OfficePowerPointInspectionOptions -Visuals)\n    if ($report.PackageErrors.Count -gt 0) {\n        [pscustomobject]@{ Deck = $_.Name; Errors = $report.PackageErrors.Count }\n    }\n}"
-        },
-        {
-          "title": "Inspect a deck before saving it",
-          "description": "Inspects a live presentation so accessibility findings can be fixed before the file is written.",
-          "code": "$report = Test-OfficePowerPoint -Document $deck\n$report.Accessibility"
-        }
-      ]
-    },
-    {
       "name": "New-OfficePowerPointInspectionOptions",
       "alias": null,
       "status": "new",
@@ -5438,12 +5302,12 @@
         {
           "title": "Run only the accessibility check",
           "description": "Skips package validation and preflight so the report covers accessibility alone.",
-          "code": "$accessibility = New-OfficePowerPointInspectionOptions -NoPackageValidation -NoPreflight\n(Test-OfficePowerPoint -Path .\\Reports\\Q3-Review.pptx -Options $accessibility).Accessibility"
+          "code": "$accessibility = New-OfficePowerPointInspectionOptions -NoPackageValidation -NoPreflight\n(Get-OfficeDocumentInfo -Path .\\Reports\\Q3-Review.pptx -Detailed -Options $accessibility).Details.Accessibility"
         },
         {
           "title": "Run every check before release",
           "description": "Adds the feature inventory, review comments, animations, signatures and visual proof to the default checks.",
-          "code": "$full = New-OfficePowerPointInspectionOptions -Features -ReviewComments -Animations -Signatures -Visuals\nGet-ChildItem -Path .\\Release -Filter *.pptx |\n    ForEach-Object { Test-OfficePowerPoint -LiteralPath $_.FullName -Options $full }"
+          "code": "$full = New-OfficePowerPointInspectionOptions -Features -ReviewComments -Animations -Signatures -Visuals\nGet-ChildItem -Path .\\Release -Filter *.pptx |\n    Get-OfficeDocumentInfo -Detailed -Options $full | ForEach-Object Details"
         }
       ]
     },
@@ -6404,13 +6268,10 @@
       "old": "Get-OfficePowerPointInspection",
       "kind": "cmdlet",
       "action": "rename",
-      "new": "Test-OfficePowerPoint",
+      "new": "Get-OfficeDocumentInfo",
       "parameterSet": "Path",
-      "parameters": {
-        "Presentation": "Document"
-      },
-      "hint": "Test-OfficePowerPoint -Path .\\Deck.pptx",
-      "reason": "Validation and preflight that never change the file use the Test- verb; -Document replaces -Presentation and -LiteralPath gets its own set."
+      "hint": "(Get-OfficeDocumentInfo -Path .\\Deck.pptx -Detailed).Details",
+      "reason": "Get-OfficeDocumentInfo -Detailed returns the presentation inspection in its Details property; -Document replaces -Presentation."
     },
     {
       "old": "Get-OfficePowerPointLayout",
@@ -6746,13 +6607,13 @@
       "old": "Set-OfficePowerPointPlaceholderText",
       "kind": "cmdlet",
       "action": "rename",
-      "new": "Set-OfficePowerPointPlaceholder",
-      "parameterSet": "Text",
+      "new": "Set-OfficePowerPointShapeText",
+      "parameterSet": "PlaceholderText",
       "parameters": {
         "PlaceholderType": "Type"
       },
-      "hint": "PowerPointPlaceholder -Type Body -Text 'Agenda'",
-      "reason": "Fills a placeholder with text or, through a content block, styled runs; -Type replaces -PlaceholderType."
+      "hint": "Set-OfficePowerPointShapeText -Slide $slide -Type Title -Text 'Quarterly review'",
+      "reason": "Set-OfficePowerPointShapeText -Type and -Index fill a placeholder with text or, through a content block, styled runs; -Type replaces -PlaceholderType and -Slide is passed by name."
     },
     {
       "old": "Set-OfficePowerPointShapeLayout",
@@ -6946,7 +6807,7 @@
       "kind": "alias",
       "action": "remove",
       "new": null,
-      "hint": "PowerPointShapeLayout -Alignment Left",
+      "hint": "Set-OfficePowerPointShapeLayout -Alignment Left",
       "reason": "Twin of PptShapeLayout; one alias per command."
     },
     {
@@ -7041,17 +6902,17 @@
       "old": "PptNotes",
       "kind": "alias",
       "action": "rename",
-      "new": "PowerPointNotes",
-      "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointNotes replaces PptNotes."
+      "new": "Set-OfficePowerPointNotes",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficePowerPointNotes replaces PptNotes."
     },
     {
       "old": "PptPlaceholderText",
       "kind": "alias",
       "action": "rename",
-      "new": "PowerPointPlaceholder",
-      "hint": "PowerPointPlaceholder -Type Body -Text 'Agenda'",
-      "reason": "Alias follows the renamed Set-OfficePowerPointPlaceholder."
+      "new": "Set-OfficePowerPointShapeText",
+      "hint": "Set-OfficePowerPointShapeText -Type Body -Text 'Agenda'",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "PptPlanCapability",
@@ -7129,9 +6990,9 @@
       "old": "PptShapeLayout",
       "kind": "alias",
       "action": "rename",
-      "new": "PowerPointShapeLayout",
-      "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointShapeLayout replaces PptShapeLayout."
+      "new": "Set-OfficePowerPointShapeLayout",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficePowerPointShapeLayout replaces PptShapeLayout."
     },
     {
       "old": "PptSlide",
@@ -7236,6 +7097,15 @@
       "new": null,
       "hint": "Update-OfficePowerPointText -Document $ppt -OldValue FY24 -NewValue FY25",
       "reason": "Verb-noun aliases with unapproved verbs are removed."
+    },
+    {
+      "old": "Set-OfficePowerPointPlaceholder",
+      "kind": "cmdlet",
+      "new": "Set-OfficePowerPointShapeText",
+      "action": "merge",
+      "parameterSet": "PlaceholderText",
+      "reason": "Set-OfficePowerPointShapeText -Type and -Index set placeholder text; -Slide is now passed by name.",
+      "hint": "Set-OfficePowerPointShapeText -Slide $slide -Type Title -Text 'Quarterly review'"
     }
   ]
 }

@@ -11,9 +11,9 @@ $path = Join-Path $documents 'Excel-AliasDsl.xlsx'
 
 New-OfficeExcel -Path $path {
     Add-OfficeExcelSheet -Name 'Inventory' -Content {
-        ExcelCell -Address 'A1' -Value 'Item'
-        ExcelCell -Address 'B1' -Value 'Qty'
-        ExcelCell -Address 'C1' -Value 'Status'
+        Set-OfficeExcelCell -Address 'A1' -Value 'Item'
+        Set-OfficeExcelCell -Address 'B1' -Value 'Qty'
+        Set-OfficeExcelCell -Address 'C1' -Value 'Status'
 
         ExcelTable -InputObject $orders -Name 'InventoryTable'
     }

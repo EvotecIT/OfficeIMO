@@ -221,7 +221,7 @@ Adds one list item, from -Text or from PdfText runs.
 Adds a page break to a PDF document.
 
 ### [Add-OfficePdfPageNumber](Add-OfficePdfPageNumber.md)
-Inserts a live page number (optionally 'of total') inside PdfHeader or PdfFooter.
+Inserts a live page number (optionally 'of total') inside Set-OfficePdfHeader or PdfFooter.
 
 ### [Add-OfficePdfPanel](Add-OfficePdfPanel.md)
 Adds a visually separated panel paragraph to a PDF document.
@@ -694,9 +694,6 @@ Lists template markers and, with -Value, which are bound.
 ### [Get-OfficeExcelValidation](Get-OfficeExcelValidation.md)
 Gets native data validation snapshots, with worksheet and source-path metadata.
 
-### [Get-OfficeHiddenData](Get-OfficeHiddenData.md)
-Reports the metadata and hidden data that would leave with a file. The file is never changed.
-
 ### [Get-OfficeMarkdownFrontMatter](Get-OfficeMarkdownFrontMatter.md)
 Gets top-level YAML or TOML front matter entries from a Markdown document as Key, Value, Node and SourceSpan objects.
 
@@ -720,9 +717,6 @@ Gets page annotations and action evidence from a PDF.
 
 ### [Get-OfficePdfAttachment](Get-OfficePdfAttachment.md)
 Lists embedded files, or extracts them with -OutputDirectory.
-
-### [Get-OfficePdfCompliance](Get-OfficePdfCompliance.md)
-Gets a generated PDF document compliance readiness report.
 
 ### [Get-OfficePdfDiagnostic](Get-OfficePdfDiagnostic.md)
 Returns native PDF structure, preflight, incremental, optimization or generated-text diagnostics.
@@ -770,7 +764,7 @@ Gets editable slides from a live document, or detached slide summaries from file
 Reads the selected slide master's theme, colors and fonts.
 
 ### [Get-OfficePrinter](Get-OfficePrinter.md)
-Lists system printer queues, or the paper sources or current state of a named queue. Requires PowerShell 7.6 or newer.
+Lists system printer queues, or the current state of a named queue. Requires PowerShell 7.6 or newer.
 
 ### [Get-OfficePrinterCapability](Get-OfficePrinterCapability.md)
 Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.
@@ -827,7 +821,7 @@ Gets images from a document, section or paragraph.
 Gets lists, optionally only those with an item matching a pattern.
 
 ### [Get-OfficeWordParagraph](Get-OfficeWordParagraph.md)
-Gets paragraphs from a document or section, optionally only those matching a pattern.
+Gets paragraphs from a document or section, optionally only those matching a pattern, or their text runs.
 
 ### [Get-OfficeWordReview](Get-OfficeWordReview.md)
 Reports comments, threads, tracked revisions and unsupported review metadata.
@@ -846,9 +840,6 @@ Gets cells from an OfficeIMO Word table.
 
 ### [Get-OfficeWordTableOfContents](Get-OfficeWordTableOfContents.md)
 Gets the table of contents of a document.
-
-### [Get-OfficeWordText](Get-OfficeWordText.md)
-Gets the text runs of paragraphs, sections or documents.
 
 ### [Get-OfficeYamlNode](Get-OfficeYamlNode.md)
 Gets nodes of a live YAML document by path, as Path, Value, Node, Line and Column objects.
@@ -1097,7 +1088,7 @@ Creates a detached native PDF read policy and optional OCR-review settings.
 Creates a redaction area for Remove-OfficePdfContent and Get-OfficePdfRedactionPlan -Area.
 
 ### [New-OfficePdfRewriteOptions](New-OfficePdfRewriteOptions.md)
-Creates native PDF rewrite preservation checks for Test-OfficePdfRewrite.
+Creates native PDF rewrite preservation checks for Test-OfficeDocument.
 
 ### [New-OfficePdfSignature](New-OfficePdfSignature.md)
 Prepare external PDF signature using native byte-range and signature-placeholder operations.
@@ -1513,14 +1504,11 @@ Updates a template layout placeholder's geometry, text margins and text style.
 ### [Set-OfficePowerPointNotes](Set-OfficePowerPointNotes.md)
 Sets speaker notes on a native slide or in the current slide content block.
 
-### [Set-OfficePowerPointPlaceholder](Set-OfficePowerPointPlaceholder.md)
-Replaces a native slide placeholder with plain text or rich paragraph content.
-
 ### [Set-OfficePowerPointShapeLayout](Set-OfficePowerPointShapeLayout.md)
 Aligns, distributes, or arranges PowerPoint shapes using OfficeIMO layout helpers.
 
 ### [Set-OfficePowerPointShapeText](Set-OfficePowerPointShapeText.md)
-Sets text on an existing PowerPoint text box.
+Sets text on an existing PowerPoint text box or slide placeholder.
 
 ### [Set-OfficePowerPointSlide](Set-OfficePowerPointSlide.md)
 Changes a selected slide's title, template layout, background or transition.
@@ -1579,9 +1567,6 @@ Splits PDF files into consecutive groups, selected ranges or top-level bookmarke
 ### [Stop-OfficePrintJob](Stop-OfficePrintJob.md)
 Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.
 
-### [Test-OfficeAccessibility](Test-OfficeAccessibility.md)
-Checks Word, Excel and PowerPoint files for accessibility issues. The input is never changed.
-
 ### [Test-OfficeDocument](Test-OfficeDocument.md)
 Validates native document structure, schema, security, accessibility or compliance without changing the input.
 
@@ -1590,15 +1575,6 @@ Reopens a published mailbox bundle and verifies its contents against the migrati
 
 ### [Test-OfficeExcelTemplate](Test-OfficeExcelTemplate.md)
 Tests whether supplied values bind every template marker.
-
-### [Test-OfficePdfAccessibility](Test-OfficePdfAccessibility.md)
-Checks a PDF against PDF/UA-1 using the Matterhorn Protocol failure conditions.
-
-### [Test-OfficePdfRewrite](Test-OfficePdfRewrite.md)
-Creates a proof report for user-visible signals preserved by a PDF rewrite.
-
-### [Test-OfficePowerPoint](Test-OfficePowerPoint.md)
-Inspects a live or saved presentation without changing or reopening a supplied document.
 
 ### [Test-OfficeToml](Test-OfficeToml.md)
 Tests whether TOML files or text load, without changing them.

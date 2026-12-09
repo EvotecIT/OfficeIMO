@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Set-OfficePowerPointShapeText
 ## SYNOPSIS
-Sets text on an existing PowerPoint text box.
+Sets text on an existing PowerPoint text box or slide placeholder.
 
 ## SYNTAX
 ### Text (Default)
@@ -19,11 +19,20 @@ Set-OfficePowerPointShapeText [-InputObject] <Object> [-Text] <string> [-PassThr
 Set-OfficePowerPointShapeText [-InputObject] <Object> [-Content] <scriptblock> [-PassThru] [<CommonParameters>]
 ```
 
+### PlaceholderText
+```powershell
+Set-OfficePowerPointShapeText [-Text] <string> -Type <PowerPointPlaceholderType> [-Slide <PowerPointSlideSelector>] [-Index <UInt32>] [-IgnoreMissing] [-PassThru] [<CommonParameters>]
+```
+
+### PlaceholderContent
+```powershell
+Set-OfficePowerPointShapeText [-Content] <scriptblock> -Type <PowerPointPlaceholderType> [-Slide <PowerPointSlideSelector>] [-Index <UInt32>] [-IgnoreMissing] [-PassThru] [<CommonParameters>]
+```
+
 ## DESCRIPTION
-Accepts either a PowerPointTextBox object or a PowerPointShapeInfo record
-returned by Get-OfficePowerPointShape. This is the direct
-object-editing counterpart to the creation DSL: locate the text box in an existing deck, replace its
-contents, then save or close the presentation.
+Accepts a PowerPointTextBox object or a PowerPointShapeInfo record returned by
+Get-OfficePowerPointShape, or selects a placeholder of a slide with -Type and -Index. The existing text box keeps
+its type, index and geometry. Use a New-OfficePowerPoint or Open-OfficePowerPoint content block to save completed edits atomically.
 
 ## EXAMPLES
 
@@ -46,6 +55,23 @@ Close-OfficePowerPoint -Document $ppt
 
 Searches the existing deck, edits the matched text box, and saves the presentation.
 
+### EXAMPLE 3
+```powershell
+PS> Set-OfficePowerPointShapeText -Type Title 'Quarterly review'
+```
+
+
+### EXAMPLE 4
+```powershell
+PS> Open-OfficePowerPoint -Path ./Review.pptx {
+    Set-OfficePowerPointShapeText -Slide 2 -Type Body {
+        PowerPointParagraph { PowerPointText 'Status: ' -Bold; PowerPointText 'Healthy' }
+        PowerPointParagraph 'All regions are operational.'
+    }
+}
+```
+
+
 ## PARAMETERS
 
 ### -Content
@@ -53,12 +79,44 @@ Replacement rich paragraphs and runs, using PowerPointParagraph and PowerPointTe
 
 ```yaml
 Type: ScriptBlock
-Parameter Sets: Content
+Parameter Sets: Content, PlaceholderContent
 Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -IgnoreMissing
+Leave the slide unchanged when the placeholder is absent; the content callback is not run.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: PlaceholderText, PlaceholderContent
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Index
+Optional native placeholder index within the selected type.
+
+```yaml
+Type: UInt32
+Parameter Sets: PlaceholderText, PlaceholderContent
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -85,7 +143,23 @@ Emit the updated text box so additional OfficeIMO operations can continue.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, Content
+Parameter Sets: Text, Content, PlaceholderText, PlaceholderContent
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Slide
+Native slide or one-based slide number holding the placeholder; omission uses the current slide block.
+
+```yaml
+Type: PowerPointSlideSelector
+Parameter Sets: PlaceholderText, PlaceholderContent
 Aliases: None
 Possible values:
 
@@ -97,16 +171,32 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Replacement text. A null value clears the text box.
+Replacement text. A null or empty value clears the text box.
 
 ```yaml
 Type: String
-Parameter Sets: Text
+Parameter Sets: Text, PlaceholderText
 Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Type
+Placeholder type to update.
+
+```yaml
+Type: PowerPointPlaceholderType
+Parameter Sets: PlaceholderText, PlaceholderContent
+Aliases: None
+Possible values: Title, Body, CenteredTitle, SubTitle, DateAndTime, SlideNumber, Footer, Header, Object, Chart, Table, ClipArt, Diagram, Media, SlideImage, Picture
+
+Required: True
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

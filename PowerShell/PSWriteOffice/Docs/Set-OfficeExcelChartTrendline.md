@@ -28,7 +28,7 @@ Adds or replaces a series trendline.
 ```powershell
 New-OfficeExcel -Path .\Reports\Growth.xlsx {
     ExcelSheet 'Users' {
-        ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Monthly-Users.csv) -Category Month -Value ActiveUsers -Type Line -Address A1 -PassThru | ExcelChartTrendline -Index 1 -Type Linear
+        ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Monthly-Users.csv) -Category Month -Value ActiveUsers -Type Line -Address A1 -PassThru | Set-OfficeExcelChartTrendline -Index 1 -Type Linear
     }
 }
 ```
@@ -40,7 +40,7 @@ Adds a straight trendline to the first series.
 New-OfficeExcel -Path .\Reports\Storage-Forecast.xlsx {
     ExcelSheet 'Storage' {
         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Storage-Used.csv) -Category Month -Value UsedTB -Type Line -Address A1 -Title 'Storage used (TB)' -PassThru
-        ExcelChartTrendline -Chart $chart -Name UsedTB -Type Linear -Forward 3 -DisplayRSquared
+        Set-OfficeExcelChartTrendline -Chart $chart -Name UsedTB -Type Linear -Forward 3 -DisplayRSquared
     }
 }
 ```

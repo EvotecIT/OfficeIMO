@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeOpenDocumentCell", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OdsCell))]
-[Alias("OpenDocumentCell") ]
 public sealed class SetOfficeOpenDocumentCellCommand : PSCmdlet {
     /// <summary>Worksheet target. Omit inside Add-OfficeOpenDocumentSheet -Content.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Default")]

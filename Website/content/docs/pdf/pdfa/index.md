@@ -5,7 +5,7 @@ layout: docs
 packages:
   - OfficeIMO.Pdf
 cmdlets:
-  - Get-OfficePdfCompliance
+  - Test-OfficeDocument
 limits: "OfficeIMO reports what it changed and what blocks conversion; it does not certify conformance on its own. Confirm the saved file with an independent PDF/A validator when compliance is a requirement. PDF/A-4e is not a conversion target."
 search_terms:
   - pdf/a
@@ -56,7 +56,7 @@ Console.WriteLine(readiness);
 ### PowerShell
 
 ```powershell
-Get-OfficePdfCompliance -Path .\contract.pdf -Profile PdfA3U
+Test-OfficeDocument -Path .\contract.pdf -Check Compliance -Options @{ Profile = 'PdfA3U' }
 ```
 
 ## Create a new PDF as PDF/A
