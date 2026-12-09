@@ -144,17 +144,32 @@ namespace OfficeIMO.Excel {
             // Every handle to a sheet is bound by now; the one that recorded first applies the sheet's changes. A sheet
             // whose changes fail does not stop the others from being applied; the first failure is raised after them.
             System.Runtime.ExceptionServices.ExceptionDispatchInfo? failure = null;
-            foreach (ExcelSheet sheet in sheets) {
-                ExcelDeferredCellStore? store = sheet.DeferredCellsForReplay;
-                sheet.DeferredCellsForReplay = null;
-                if (store == null) continue;
-                try {
-                    sheet.ReplayDeferredCells(store);
-                } catch (Exception exception) {
-                    failure ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception);
+            _replayedCellStyles = new ReplayedCellStyles();
+            try {
+                foreach (ExcelSheet sheet in sheets) {
+                    ExcelDeferredCellStore? store = sheet.DeferredCellsForReplay;
+                    sheet.DeferredCellsForReplay = null;
+                    if (store == null) continue;
+                    try {
+                        sheet.ReplayDeferredCells(store);
+                    } catch (Exception exception) {
+                        failure ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception);
+                    }
                 }
+            } finally {
+                _replayedCellStyles = null;
             }
             failure?.Throw();
+        }
+
+        // Replay applies the same few style changes to every recorded cell. The package is open under the write lock and
+        // no caller code runs, so the styles part cannot be replaced meanwhile, and a style the stylesheet derived keeps
+        // its index: each change is looked up once here instead of finding the styles part again for every cell.
+        private ReplayedCellStyles? _replayedCellStyles;
+
+        private sealed class ReplayedCellStyles {
+            internal readonly int Thread = Environment.CurrentManagedThreadId;
+            internal readonly Dictionary<(uint Style, ExcelStyleOperation Operation), uint> Derived = new();
         }
 
         /// <summary>Takes the recorded changes for a save; changes recorded while it runs start new stores.</summary>
