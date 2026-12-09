@@ -33,7 +33,7 @@ internal static partial class PdfWriter {
         string text,
         AutoFitTextProfile profile,
         Func<string, double> measure,
-        string[]? preparedSegments = null) {
+        List<string>? preparedSegments = null) {
         if (string.IsNullOrWhiteSpace(text)) {
             return 1D;
         }
@@ -41,7 +41,7 @@ internal static partial class PdfWriter {
         double fullWidth = measure(text);
         double segmentWidth = 0D;
         if (preparedSegments != null) {
-            for (int segmentIndex = 0; segmentIndex < preparedSegments.Length; segmentIndex++) {
+            for (int segmentIndex = 0; segmentIndex < preparedSegments.Count; segmentIndex++) {
                 segmentWidth = Math.Max(segmentWidth, measure(preparedSegments[segmentIndex]));
             }
         } else {
@@ -113,8 +113,8 @@ internal static partial class PdfWriter {
         return segments;
     }
 
-    private static string[] GetAutoFitMinimumWidthTokens(string text, bool splitCamelCase) =>
-        GetAutoFitPreferredWidthSegments(text, splitCamelCase).ToArray();
+    private static List<string> GetAutoFitMinimumWidthTokens(string text, bool splitCamelCase) =>
+        GetAutoFitPreferredWidthSegments(text, splitCamelCase);
 
     /// <summary>
     /// Camel-case splitting breaks before an upper-case letter that follows a lower-case one. Every token
@@ -128,6 +128,12 @@ internal static partial class PdfWriter {
     }
 
     private static void AddAutoFitTechnicalTokenParts(string token, bool splitCamelCase, List<string> parts) {
+        if (token.IndexOfAny(AutoFitTechnicalTokenSplitChars) < 0 && token.IndexOfAny(AutoFitKeyValuePartSplitChars) < 0) {
+            // Neither split applies, so the token is its own only part.
+            AddAutoFitPreferredValueParts(token, splitCamelCase, parts);
+            return;
+        }
+
         foreach (string commaPart in SplitAutoFitNonEmpty(token, AutoFitTechnicalTokenSplitChars)) {
             string trimmed = commaPart.Trim();
             if (trimmed.Length == 0) {
