@@ -40,7 +40,7 @@ MODIFIERS_BEFORE = re.compile(r"(?:\b(?:" + "|".join(MODIFIERS) + r")\s+)*$")
 TOKEN = re.compile(
     r"(?P<namespace>\bnamespace\s+(?P<ns>[\w.]+)\s*(?P<nsend>[;{]))"
     r"|(?P<using>\b(?P<global>global\s+)?using\s+(?!static\b)(?:(?P<alias>\w+)\s*=\s*)?(?P<target>[\w.:]+(?:<[^;]*>)?)\s*;)"
-    r"|(?P<type>\b(?P<kind>class|interface|struct|enum|record(?:\s+(?:class|struct))?)\s+(?P<name>@?\w+)"
+    r"|(?P<type>\b(?P<kind>class|interface|struct|enum|record(?:\s+(?:class|struct))?)\s+(?P<name>(?!where\b)@?\w+)"
     r"\s*(?P<generics><(?:[^<>]|<[^<>]*>)*>)?)"
     r"|(?P<open>\{)|(?P<close>\})"
 )
@@ -62,7 +62,7 @@ class TypeId:
 class Declaration:
     identity: TypeId
     modifiers: set[str]
-    effectively_public: bool
+    container_ids: tuple[TypeId, ...]
     is_class: bool
     path: Path
     line: int
@@ -87,8 +87,10 @@ class OpenClass:
 
 @dataclass
 class SourceFile:
+    project: Path
     declarations: list[Declaration] = field(default_factory=list)
     bases: list[BaseReference] = field(default_factory=list)
+    global_usings: set[str] = field(default_factory=set)
 
 
 def source_files(directory: Path):
@@ -187,61 +189,73 @@ def base_list(text: str, index: int) -> tuple[str, int]:
     return (header[1:] if header.startswith(":") else ""), end
 
 
-def parse(path: Path, global_usings: set[str]) -> SourceFile:
+def parse(path: Path, project: Path) -> SourceFile:
     text = mask(path.read_text(encoding="utf-8-sig", errors="ignore"))
-    result = SourceFile()
-    usings: set[str] = set()
-    aliases: dict[str, str] = {}
+    result = SourceFile(project)
+    file_usings: set[str] = set()
+    file_aliases: dict[str, str] = {}
     file_namespace = ""
-    stack: list[tuple[str, object]] = []  # ("namespace", name) / ("type", Declaration) / ("block", None)
-    pending: tuple[str, object] | None = None
-
-    def namespaces() -> list[str]:
-        names = [file_namespace] if file_namespace else []
-        names += [value for kind, value in stack if kind == "namespace"]
-        return names
+    # Frames: ("namespace", name, usings, aliases), ("type", Declaration) or ("block", None).
+    stack: list[tuple] = []
+    pending: tuple | None = None
 
     def current_namespace() -> str:
-        return ".".join(namespaces())
+        names = [file_namespace] if file_namespace else []
+        names += [frame[1] for frame in stack if frame[0] == "namespace"]
+        return ".".join(names)
 
-    def containers() -> list[Declaration]:
-        return [value for kind, value in stack if kind == "type"]
+    def namespace_frames():
+        return [frame for frame in stack if frame[0] == "namespace"]
 
-    for match in TOKEN.finditer(text):
+    position = 0
+    while True:
+        match = TOKEN.search(text, position)
+        if not match:
+            break
+        position = match.end()
         if match.group("namespace"):
             if match.group("nsend") == ";":
                 file_namespace = match.group("ns")
             else:
-                stack.append(("namespace", match.group("ns")))
+                stack.append(("namespace", match.group("ns"), set(), {}))
         elif match.group("using"):
             target = match.group("target").replace("global::", "")
+            frames = namespace_frames()
+            usings, aliases = (frames[-1][2], frames[-1][3]) if frames else (file_usings, file_aliases)
             if match.group("alias"):
                 aliases[match.group("alias")] = target
             elif match.group("global"):
-                global_usings.add(target)
+                result.global_usings.add(target)
             else:
                 usings.add(target)
         elif match.group("type"):
             modifiers = set(MODIFIERS_BEFORE.search(text, max(0, match.start() - 200), match.start()).group(0).split())
-            kind = match.group("kind").split()[0]
-            outer = containers()
-            visible = "public" in modifiers and all(item.effectively_public for item in outer)
+            outer = [frame[1] for frame in stack if frame[0] == "type"]
+            identity = TypeId(
+                current_namespace(),
+                tuple(f"{c.identity.name}`{c.identity.arity}" if c.identity.arity else c.identity.name for c in outer),
+                match.group("name").lstrip("@"), arity_of(match.group("generics")))
             declaration = Declaration(
-                TypeId(current_namespace(), tuple(f"{c.identity.name}`{c.identity.arity}" if c.identity.arity else c.identity.name for c in outer),
-                       match.group("name").lstrip("@"), arity_of(match.group("generics"))),
-                modifiers, visible, kind in ("class", "record") and "struct" not in match.group("kind"),
+                identity, modifiers, tuple(c.identity for c in outer),
+                match.group("kind").split()[0] in ("class", "record") and "struct" not in match.group("kind"),
                 path, text.count("\n", 0, match.start("name")) + 1)
             result.declarations.append(declaration)
+            # Skip the header (primary constructor, base list, constraints) so that a constraint
+            # such as "where T : class" is not read as a declaration.
+            bases, body = base_list(text, match.end())
             if declaration.is_class:
-                bases, _ = base_list(text, match.end())
                 scope = set()
-                parts = current_namespace().split(".") if current_namespace() else []
+                parts = identity.namespace.split(".") if identity.namespace else []
                 for size in range(len(parts) + 1):
                     scope.add(".".join(parts[:size]))
-                prefix = declaration.identity.prefix
-                scope.add(f"{prefix}.{declaration.identity.name}" if prefix else declaration.identity.name)
+                scope.add(f"{identity.prefix}.{identity.name}" if identity.prefix else identity.name)
                 for container in outer:
                     scope.add(".".join(p for p in (container.identity.prefix, container.identity.name) if p))
+                usings = set(file_usings)
+                aliases = dict(file_aliases)
+                for frame in namespace_frames():
+                    usings |= frame[2]
+                    aliases.update(frame[3])
                 for base in split_top_level(bases):
                     base = base.strip().replace("global::", "")
                     found = re.match(r"([\w.]+?)(?:\s*(<.*>))?\s*(?:\(.*)?$", base, re.DOTALL)
@@ -251,7 +265,11 @@ def parse(path: Path, global_usings: set[str]) -> SourceFile:
                     qualifier, _, name = qualified.rpartition(".")
                     result.bases.append(BaseReference(qualifier, name, arity_of(generics),
                                                       frozenset(scope | usings), tuple(aliases.items())))
-            pending = ("type", declaration)
+            if body < len(text) and text[body] == "{":
+                pending = ("type", declaration)
+                position = body
+            else:
+                position = body + 1
         elif match.group("open"):
             if pending is not None:
                 stack.append(pending)
@@ -292,39 +310,69 @@ def packable_projects(root: Path):
         yield project.stem, project.parent
 
 
-def open_classes(root: Path) -> list[OpenClass]:
-    global_usings: set[str] = set()
-    for pattern in ("Sources/**/*.csproj", "Sources/**/*.props", "*.props", "PowerShell/**/*.csproj"):
-        for project in root.glob(pattern):
-            if not SKIPPED_DIRECTORIES.intersection(project.relative_to(root).parts):
-                global_usings.update(m.group("name") for m in PROJECT_USING.finditer(project.read_text(encoding="utf-8-sig", errors="ignore")))
+def project_usings(path: Path) -> set[str]:
+    return {m.group("name") for m in PROJECT_USING.finditer(path.read_text(encoding="utf-8-sig", errors="ignore"))}
 
-    parsed: dict[Path, SourceFile] = {}
+
+def owning_project(path: Path, cache: dict[Path, Path]) -> Path:
+    directory = path.parent
+    walked = []
+    while directory not in cache:
+        walked.append(directory)
+        if any(directory.glob("*.csproj")) or directory.parent == directory:
+            cache[directory] = directory
+            break
+        directory = directory.parent
+    for item in walked:
+        cache[item] = cache[directory]
+    return cache[directory]
+
+
+def open_classes(root: Path) -> list[OpenClass]:
+    # Usings from Directory.Build.props files apply to every project below them; treat them as shared.
+    shared_usings: set[str] = set()
+    for props in [*root.glob("*.props"), *root.glob("Sources/**/*.props"), *root.glob("PowerShell/**/*.props")]:
+        if not SKIPPED_DIRECTORIES.intersection(props.relative_to(root).parts):
+            shared_usings |= project_usings(props)
+
+    cache: dict[Path, Path] = {}
+    parsed: list[SourceFile] = []
     for folder in ("Sources", "PowerShell"):
         if (root / folder).is_dir():
             for path in source_files(root / folder):
-                parsed[path] = parse(path, global_usings)
-    references = [reference for source in parsed.values() for reference in source.bases]
-    by_project: dict[str, list[SourceFile]] = {}
-    sources = root / "Sources"
-    for path, source in parsed.items():
-        if path.is_relative_to(sources):
-            by_project.setdefault(path.relative_to(sources).parts[0], []).append(source)
+                parsed.append(parse(path, owning_project(path, cache)))
+
+    by_project: dict[Path, list[SourceFile]] = {}
+    for source in parsed:
+        by_project.setdefault(source.project, []).append(source)
+    scoped_usings: dict[Path, set[str]] = {}
+    for project, sources in by_project.items():
+        usings = set(shared_usings)
+        for csproj in project.glob("*.csproj"):
+            usings |= project_usings(csproj)
+        for source in sources:
+            usings |= source.global_usings
+        scoped_usings[project] = usings
+    references = [(reference, scoped_usings[source.project]) for source in parsed for reference in source.bases]
 
     found: list[OpenClass] = []
     for project, directory in packable_projects(root):
-        declarations = [d for source in by_project.get(directory.name, []) for d in source.declarations]
+        declarations = [d for source in by_project.get(directory, []) for d in source.declarations]
         closed = {d.identity for d in declarations if d.modifiers & {"static", "sealed", "abstract"}}
+        # Partial declarations share accessibility: one public part makes the type public.
+        public = {d.identity for d in declarations if "public" in d.modifiers}
         allowed = OPEN_BY_DESIGN.get(project, {})
         seen: set[TypeId] = set()
         for declaration in declarations:
             identity = declaration.identity
-            if not declaration.is_class or not declaration.effectively_public or identity in closed or identity in seen:
+            if not declaration.is_class or identity in closed or identity in seen:
+                continue
+            if identity not in public or any(container not in public for container in declaration.container_ids):
                 continue
             seen.add(identity)
             if identity.name in allowed and not identity.containers:
                 continue
-            if any(derives(identity, reference, global_usings) for reference in references):
+            if any(derives(identity, reference, usings) for reference, usings in references):
                 continue
             found.append(OpenClass(project, declaration.path.relative_to(root).as_posix(), declaration.line, identity.name))
     return found

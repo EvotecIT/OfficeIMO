@@ -58,6 +58,20 @@ class SealedClassesTests(unittest.TestCase):
         self.write("Sources/Lib/C.cs", "namespace C;\npublic sealed class Other { }\n")
         self.assertEqual(self.names(), ["Options"])
 
+    def test_usings_stay_in_their_namespace_and_project(self):
+        self.write("Sources/Lib/A.cs", "namespace A { public class Options { } }\n")
+        self.write("Sources/Lib/B.cs", "namespace X { using A; }\nnamespace B { public class Options { } public sealed class Derived : Options { } }\n")
+        self.write("Sources/Other/Other.csproj", '<Project><ItemGroup><Using Include="A" /></ItemGroup></Project>\n')
+        self.write("Sources/Third/Third.csproj", PROJECT)
+        self.write("Sources/Third/Derived.cs", "namespace C;\nusing B;\npublic sealed class FromB : Options { }\n")
+        self.assertEqual(self.names(), ["Options"])
+
+    def test_nested_classes_follow_the_partial_container_and_skip_constraints(self):
+        self.write("Sources/Lib/Outer.cs", "namespace Lib;\npublic sealed partial class Outer { }\n")
+        self.write("Sources/Lib/Outer.Nested.cs", "namespace Lib;\npartial class Outer { public class Inner { } }\n")
+        self.write("Sources/Lib/Holder.cs", "namespace Lib;\npublic sealed class Holder<T, U> where T : class\n    where U : class { public class Item { } }\n")
+        self.assertEqual(sorted(self.names()), ["Inner", "Item"])
+
     def test_skips_test_and_non_packable_projects(self):
         self.write("Sources/Lib.Tests/Lib.Tests.csproj", PROJECT)
         self.write("Sources/Lib.Tests/Fixture.cs", "public class Fixture { }\n")
