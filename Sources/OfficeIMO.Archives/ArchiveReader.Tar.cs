@@ -62,9 +62,9 @@ public sealed partial class ArchiveReader {
         return new MemoryStream(bytes, writable: false);
     }
 
-    private void CopyTarMember(int ordinal, Stream destination, CancellationToken token) {
+    private void CopyTarMember(int ordinal, Stream destination, CancellationToken token, bool reserved = false) {
         ArchiveEntry entry = Entries[ordinal];
-        ReserveTarRead(entry);
+        if (!reserved) ReserveTarRead(entry);
         using var input = OpenTarPayload(entry, token);
         Copy(input, destination, token);
         if (input.Position != entry.Length) throw new ArchiveCorruptionException("Archive member ended before its declared size.");
@@ -119,7 +119,7 @@ public sealed partial class ArchiveReader {
         try {
             foreach (ArchiveEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
-                members.Add(new ArchiveReadMember(entry, OpenRead(entry.Ordinal, token)));
+                members.Add(new ArchiveReadMember(entry, OpenMember(entry.Ordinal, token, allowSpill: false)));
             }
             token.ThrowIfCancellationRequested();
             long work = _rarLegacy is { } legacy ? legacy.Work - legacyWorkBefore : plan.DecompressionWorkBytes;

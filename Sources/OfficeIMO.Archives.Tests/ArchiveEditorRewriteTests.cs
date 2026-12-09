@@ -4,9 +4,12 @@ public sealed class ArchiveEditorRewriteTests {
     [Theory]
     [InlineData("tar")]
     [InlineData("tar.xz")]
+    [InlineData("tar.br")]
     [InlineData("7z")]
     public void TarAndSevenZipEditsKeepFormatContentTimesAndExecuteBits(string name) {
-        ArchiveFormat format = name switch { "tar" => ArchiveFormat.Tar, "tar.xz" => ArchiveFormat.TarXz, _ => ArchiveFormat.SevenZip };
+        ArchiveFormat format = name switch {
+            "tar" => ArchiveFormat.Tar, "tar.xz" => ArchiveFormat.TarXz, "tar.br" => ArchiveFormat.TarBrotli, _ => ArchiveFormat.SevenZip
+        };
         var time = new DateTimeOffset(2021, 3, 4, 5, 6, 8, TimeSpan.Zero);
         using var fixture = new ArchiveFixtures();
         string path = Path.Combine(fixture.Root, "edit." + name);
@@ -55,5 +58,18 @@ public sealed class ArchiveEditorRewriteTests {
         using Stream member = reader.OpenRead(ordinal);
         using var text = new StreamReader(member);
         return text.ReadToEnd();
+    }
+
+    [Fact]
+    public void EncryptedSevenZipIsRefusedRatherThanRewrittenWithoutEncryption() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "secret.7z");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentSevenZipAes", "data-lzma.7z"), path);
+        byte[] original = File.ReadAllBytes(path);
+
+        Assert.Throws<NotSupportedException>(() => ArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.bin"),
+            readerOptions: new ArchiveReaderOptions { Password = "Orbit!Fixture" }));
+
+        Assert.Equal(original, File.ReadAllBytes(path));
     }
 }

@@ -145,6 +145,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
     internal long Expanded => _budget.Expanded;
     internal bool HasPassword => _limits.SevenZipPassword != null;
     internal SevenZipFolder Folder(int ordinal) => _folders[ordinal];
+    internal bool HasEncryptedFolders => _folders.Any(folder => folder.IsEncrypted);
     internal long MinimumReadWork(SevenZipFolder folder, ISet<(int Power, string Salt)>? plannedKeys = null) =>
         folder.MinimumReadWork(_budget, plannedKeys);
     public void Dispose() => _budget.ClearSevenZipKeys();

@@ -12,14 +12,15 @@ public static class ArchiveEditor {
     /// members may use ZipCrypto or WinZip AES. ZIPs with a central-directory digital signature or bytes after their
     /// comment are refused, and the archive comment is kept. TAR and 7z archives are rewritten in the same format: member
     /// content, names, modification times and execute bits are kept, while owners, other permission bits and extended
-    /// attributes are not, and archives holding links or special files are refused. Additions and replacements are
+    /// attributes are not, and archives holding links or special files, or encrypted 7z content, are refused. Additions and replacements are
     /// written with <paramref name="options"/>. Cancellation before publication leaves the original file in place.</remarks>
     /// <param name="archivePath">The archive to edit.</param>
     /// <param name="configure">Records the edits against <see cref="ArchiveEdits.Names"/>.</param>
     /// <param name="options">Settings for written members: shared options or the format's own options class.</param>
     /// <param name="readerOptions">Limits for reading the original archive.</param>
     /// <param name="cancellationToken">Cancels the edit before publication.</param>
-    /// <exception cref="NotSupportedException">The archive is not ZIP, TAR or 7z, or holds entries that cannot be kept.</exception>
+    /// <exception cref="NotSupportedException">The archive is not ZIP, TAR or 7z, holds entries that cannot be kept, or is an
+    /// encrypted 7z, which the 7z writer could not keep encrypted.</exception>
     /// <exception cref="IOException">The archive changed while it was being edited.</exception>
     public static void Update(string archivePath, Action<ArchiveEdits> configure,
         ArchiveWriterOptions? options = null, ArchiveReaderOptions? readerOptions = null,
@@ -42,9 +43,15 @@ public static class ArchiveEditor {
             using (Stream source = snapshot) {
                 originalHash = Hash(source, cancellationToken);
                 source.Position = 0;
-                ArchiveFormatKind kind = ArchiveExtractor.Detect(source, cancellationToken);
+                // Formats without a signature, such as Brotli-compressed TAR, are recognized from the file name instead.
+                bool zip;
+                try {
+                    zip = ArchiveExtractor.Detect(source, cancellationToken) == ArchiveFormatKind.Zip;
+                } catch (NotSupportedException) {
+                    zip = false;
+                }
                 source.Position = 0;
-                bool written = kind == ArchiveFormatKind.Zip
+                bool written = zip
                     ? UpdateZip(source, target, configure, options, limits, out temporaryPath, cancellationToken)
                     : Rewrite(source, target, Path.GetFileName(target), configure, options, readerOptions, out temporaryPath, cancellationToken);
                 if (!written) return;
@@ -120,6 +127,9 @@ public static class ArchiveEditor {
         ArchiveFormat format = reader.Format;
         if (format.Container is not (ArchiveContainer.Tar or ArchiveContainer.SevenZip))
             throw new NotSupportedException("ZIP, TAR and 7z archives can be edited, not " + format + ".");
+        // The 7z writer does not encrypt, so a rewrite would leave the protected content readable.
+        if (reader.HasEncryptedSevenZipFolders)
+            throw new NotSupportedException("Encrypted 7z archives cannot be edited, because the rewritten archive would not be encrypted.");
         IReadOnlyList<ArchiveEntry> entries = reader.Entries;
         ArchiveEntry? unsupported = entries.FirstOrDefault(entry => entry.Kind is not (ArchiveEntryKind.File or ArchiveEntryKind.Directory));
         if (unsupported != null)

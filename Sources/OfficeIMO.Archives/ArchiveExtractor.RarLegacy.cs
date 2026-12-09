@@ -65,8 +65,10 @@ internal static partial class ArchiveExtractor {
             var member = archive.Members[ordinal];
             using (FileStream output = OpenStagedArchiveFile(staging, member.RelativePath))
                 copy(output);
-            if (limits.RestoreUnixExecutePermissions && member.UnixMode is int mode)
-                ApplyFileMetadata(staging, member.RelativePath, null, mode, limits);
+            // The DOS modification time keeps the time in the low word and the date in the high word.
+            uint dos = member.Identity.Time;
+            ApplyFileMetadata(staging, member.RelativePath, ArchiveTimestamp.ReadZipDos((ushort)(dos >> 16), (ushort)dos),
+                member.UnixMode, limits);
         }
     }
 }

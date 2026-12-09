@@ -100,6 +100,22 @@ public sealed class ArchiveWriterContractTests {
         Assert.Equal(new[] { "a", "a/empty", "a/one.txt", "b", "b/two.txt" },
             ArchiveWriteEntry.FromDirectory(source).Select(entry => entry.Path));
     }
+
+    [Fact]
+    public async Task AFailedAsynchronousAddStopsTheArchiveFromBeingFinishedOrPublished() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "failed.zip");
+        ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip);
+        await writer.AddAsync(ArchiveWriteEntry.File("kept.txt", new byte[] { 1 }));
+
+        await Assert.ThrowsAsync<IOException>(() => writer.AddAsync(
+            ArchiveWriteEntry.File("broken.txt", () => throw new IOException("The source is unavailable."))));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => writer.FinishAsync());
+        Assert.Throws<InvalidOperationException>(() => writer.Add(ArchiveWriteEntry.File("late.txt", new byte[] { 2 })));
+        await writer.DisposeAsync();
+        Assert.False(File.Exists(path));
+    }
 }
 
 internal sealed class SynchronousProgress<T>(Action<T> report) : IProgress<T> {

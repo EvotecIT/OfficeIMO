@@ -62,14 +62,14 @@ namespace OfficeIMO.Archives {
 
         /// <summary>Decodes and verifies one member into a private temporary file charged to MaxTemporaryBytes and returns
         /// it positioned at the start. The caller disposes it, which deletes the file.</summary>
-        private Stream SpoolMember(ArchiveEntry entry, CancellationToken token) {
+        private Stream SpoolMember(ArchiveEntry entry, CancellationToken token, bool reserved = false) {
             if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
             long temporaryBytes = entry.Length;
             ArchiveLimits.Add(ref temporaryBytes, SpoolFolderTemporaryBytes(entry), _limits.TemporaryBytes,
                 nameof(ArchiveReaderOptions.MaxTemporaryBytes));
             Stream spool = ArchiveTemporaryFile.Create();
             try {
-                CopyMemberToPrivateSink(entry, entry.Length, spool, token);
+                CopyMemberToPrivateSink(entry, entry.Length, spool, token, reserved);
                 if (spool.Length != entry.Length) throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
                 spool.Position = 0;
                 return spool;
@@ -78,9 +78,10 @@ namespace OfficeIMO.Archives {
 
         // A grouped format verifies the full containing block through a single representative member.
         // selectedBytes counts all members requested from that block; only the representative's bytes reach the sink.
-        private void CopyMemberToPrivateSink(ArchiveEntry entry, long selectedBytes, Stream sink, CancellationToken token) {
+        private void CopyMemberToPrivateSink(ArchiveEntry entry, long selectedBytes, Stream sink, CancellationToken token,
+            bool reserved = false) {
             if (Kind == ArchiveFormatKind.Zip) VerifyZipMember(entry.Ordinal, sink, token);
-            else if (_tar != null) CopyTarMember(entry.Ordinal, sink, token);
+            else if (_tar != null) CopyTarMember(entry.Ordinal, sink, token, reserved);
             else if (_package != null) CopyPackageMember(entry.Ordinal, sink, token);
             else if (_rar5 != null) CopyRar5Member(entry, sink, token);
             else if (_rarLegacy != null) CopyRarLegacyMember(entry.Ordinal, sink, token);

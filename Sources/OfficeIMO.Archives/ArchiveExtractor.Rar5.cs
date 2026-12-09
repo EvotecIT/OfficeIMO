@@ -39,13 +39,15 @@ internal static partial class ArchiveExtractor {
     private static long StageRar5(Rar5Archive archive, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, CancellationToken token) {
         long staged = 0;
-        archive.CopySelection((path, length, copy) => {
+        archive.CopySelection((path, length, lastWriteTime, copy) => {
             limits.CheckEntry(length);
             ArchiveLimits.Add(ref staged, length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             using (FileStream output = OpenStagedArchiveFile(staging, path)) {
                 copy(output);
                 if (output.Length != length) throw new ArchiveCorruptionException("Archive member length differs from its declared size.");
             }
+            // The archived time lets OverwriteIfNewer compare against the member, not the extraction time.
+            ApplyFileMetadata(staging, path, lastWriteTime, null, limits);
             Record(files, new ExtractedArchiveFile(path, length), limits);
         }, path => {
             string target = Path.GetFullPath(Path.Combine(staging, path.Replace('/', Path.DirectorySeparatorChar)));

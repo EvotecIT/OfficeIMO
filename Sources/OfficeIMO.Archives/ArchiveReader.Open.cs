@@ -113,7 +113,7 @@ public sealed partial class ArchiveReader {
     }
 
     private static ArchiveReader Open(Stream source, ArchiveReaderOptions? options, CancellationToken cancellationToken,
-        string? sourceName, ArchiveFormatKind? formatHint) {
+        string? sourceName, ArchiveFormatKind? formatHint, bool inputAdmitted = false) {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(source));
         var requested = options ?? new ArchiveReaderOptions();
@@ -127,7 +127,8 @@ public sealed partial class ArchiveReader {
         try {
             long length = source.Length;
             ArchiveLimits.Check(length, limits.Input, nameof(requested.MaxInputBytes));
-            limits.Operation.AdmitInput(length);
+            // Input staged under the shared budget was charged as it was read.
+            limits.Operation.AdmitInput(inputAdmitted ? 0 : length);
             source.Position = 0;
             ArchiveFormatKind format = formatHint
                 ?? ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix);

@@ -14,7 +14,7 @@ public sealed partial class ArchiveReader {
         try {
             ArgumentNullException.ThrowIfNull(volumePaths);
             if (volumePaths.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumePaths));
-            if (volumePaths.Count == 1 && !IsNumberedSevenZipStart(volumePaths)) return Open(volumePaths[0], options, cancellationToken);
+            if (volumePaths.Count == 1 && !IsNumberedSevenZipStart(volumePaths)) return OpenSingleVolume(volumePaths[0], options, cancellationToken);
             return ArchiveVolumes.Detect(volumePaths, options?.MaxSevenZipPrefixBytes ?? 0, options?.MaxZipPrefixBytes ?? 0,
                 cancellationToken) switch {
                 ArchiveFormatKind.Zip => OpenZipVolumes(volumePaths, options, cancellationToken),
@@ -53,6 +53,17 @@ public sealed partial class ArchiveReader {
                 };
             } finally { ArchiveVolumes.Restore(volumes, positions); }
         } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
+
+    /// <summary>Opens one path given as an ordered volume set. Without a source name the format comes from the file's
+    /// signature first, and its name only selects formats that have none, such as Brotli.</summary>
+    private static ArchiveReader OpenSingleVolume(string path, ArchiveReaderOptions? options, CancellationToken token) {
+        if (options?.SourceName != null) return Open(path, options, token);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        ArchiveFormatKind? format = ArchiveExtractor.DetectSignature(source, token,
+            options?.MaxSevenZipPrefixBytes ?? 0, options?.MaxZipPrefixBytes ?? 0);
+        return Open(source, options, token, Path.GetFileName(path), format);
     }
 
     internal static bool IsNumberedSevenZipStart(IReadOnlyList<string> paths) =>

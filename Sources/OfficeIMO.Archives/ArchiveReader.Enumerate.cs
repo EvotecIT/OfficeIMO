@@ -26,43 +26,40 @@ public sealed partial class ArchiveReader {
             if (read == 0) break;
             length += read;
         }
-        bool plainTar = TarArchiveContent.IsHeader(prefix, length) && StreamCodecs.Detect(prefix, length) == StreamCodec.None;
-        if (plainTar) return EnumerateTar(new ArchiveForwardStream(source, prefix, length, options.MaxInputBytes), options, token);
-        return EnumerateStaged(source, prefix, length, options, token);
+        // A valid TAR header selects the forward path, as it does in Open, even when the first name looks like codec magic.
+        if (TarArchiveContent.IsHeader(prefix, length)) {
+            ArchiveLimits limits = CreateLimits(options);
+            return EnumerateTar(new ArchiveForwardStream(source, prefix, length, options.MaxInputBytes, limits.Operation), limits, token);
+        }
+        // Open snapshots the replayed prefix and the rest of the stream, charging the shared input allowance as it reads.
+        return EnumerateStaged(new ArchiveForwardStream(source, prefix, length, options.MaxInputBytes), options, token);
     }
 
-    private static IEnumerable<ArchiveStreamEntry> EnumerateTar(ArchiveForwardStream input, ArchiveReaderOptions options,
+    private static IEnumerable<ArchiveStreamEntry> EnumerateTar(ArchiveForwardStream input, ArchiveLimits limits,
         CancellationToken token) {
-        ArchiveLimits limits = CreateLimits(options);
-        limits.Operation.AdmitInput(0);
-        var headers = new TarArchiveContent.TarHeaderReader(input, limits);
-        long expanded = 0;
+        bool deferEntrySize = limits.DeferTarEntrySizeLimitUntilRead;
+        var headers = new TarArchiveContent.TarHeaderReader(input, limits, checkEntrySize: !deferEntrySize);
+        long expanded = 0, work = 0;
         while (headers.Next(token) is { } member) {
             if (member.Kind == ArchiveEntryKind.File)
                 ArchiveLimits.Add(ref expanded, member.Length, limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
             ArchiveEntry entry = TarEntry(member.Ordinal, member.Name, member.Length, member.Kind, member.LastWriteTime,
                 member.LinkTarget, member.Mode, member.BodySize);
-            var item = new ArchiveStreamEntry(entry, _ => input.OpenWindow(member.DataOffset, member.Length));
+            var item = new ArchiveStreamEntry(entry, _ => {
+                // Listing selects nothing; opening a member admits its payload like OpenRead on a staged reader.
+                limits.CheckEntry(member.Length);
+                ArchiveLimits.Add(ref work, member.Length, limits.DecompressionWork.MaximumBytes,
+                    nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
+                limits.Operation.ReserveRead(member.Length, member.Length, member.Length);
+                return input.OpenWindow(member.DataOffset, member.Length);
+            });
             yield return item;
             item.Retire();
         }
     }
 
-    private static IEnumerable<ArchiveStreamEntry> EnumerateStaged(Stream source, byte[] prefix, int length,
-        ArchiveReaderOptions options, CancellationToken token) {
-        using var staged = new ArchiveSpillStream();
-        if (length > options.MaxInputBytes) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), options.MaxInputBytes);
-        staged.Write(prefix, 0, length);
-        var buffer = new byte[81920];
-        int read;
-        while ((read = source.Read(buffer, 0, buffer.Length)) > 0) {
-            token.ThrowIfCancellationRequested();
-            if (staged.Length + read > options.MaxInputBytes)
-                throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), options.MaxInputBytes);
-            staged.Write(buffer, 0, read);
-        }
-        staged.Position = 0;
-        using ArchiveReader reader = Open(staged, options, token);
+    private static IEnumerable<ArchiveStreamEntry> EnumerateStaged(Stream source, ArchiveReaderOptions options, CancellationToken token) {
+        using ArchiveReader reader = Open(source, options, token);
         foreach (ArchiveEntry entry in reader.Entries) {
             var item = new ArchiveStreamEntry(entry, openToken => reader.OpenRead(entry.Ordinal, openToken));
             yield return item;

@@ -9,8 +9,12 @@ public sealed partial class ArchiveReader {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         if (source.CanSeek) return Open(source, options, cancellationToken);
-        using ArchiveSpillStream staged = await StageAsync(source, options ?? new ArchiveReaderOptions(), cancellationToken).ConfigureAwait(false);
-        return Open(staged, options, cancellationToken);
+        options ??= new ArchiveReaderOptions();
+        using ArchiveSpillStream staged = await StageAsync(source, options, cancellationToken).ConfigureAwait(false);
+        try {
+            return Open(staged, options, cancellationToken, options.SourceName == null ? null : Path.GetFileName(options.SourceName),
+                formatHint: null, inputAdmitted: options.OperationBudget != null);
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Extracts an archive read from a stream. A nonseekable source is read asynchronously into private staging
@@ -20,19 +24,29 @@ public sealed partial class ArchiveReader {
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         if (source.CanSeek) return Extract(source, destinationDirectory, options, cancellationToken);
-        using ArchiveSpillStream staged = await StageAsync(source, options ?? new ArchiveExtractionOptions(), cancellationToken).ConfigureAwait(false);
-        return Extract(staged, destinationDirectory, options, cancellationToken);
+        options ??= new ArchiveExtractionOptions();
+        using ArchiveSpillStream staged = await StageAsync(source, options, cancellationToken).ConfigureAwait(false);
+        return ArchiveExtractor.ExtractStaged(staged, destinationDirectory, options, options.OperationBudget != null, cancellationToken);
     }
 
     private static async Task<ArchiveSpillStream> StageAsync(Stream source, ArchiveReaderOptions options, CancellationToken token) {
         if (!source.CanRead) throw new ArgumentException("A readable stream is required.", nameof(source));
         long limit = options.MaxInputBytes;
+        // A shared budget is charged as each chunk arrives, so an exhausted allowance stops staging early and keeps its charges.
+        ArchiveOperationBudget? shared = options.OperationBudget;
+        shared?.AdmitInput(0);
         var staged = new ArchiveSpillStream();
         try {
             var buffer = new byte[81920];
-            int read;
-            while ((read = await source.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) > 0) {
-                if (staged.Length + read > limit) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), limit);
+            while (true) {
+                long remaining = limit - staged.Length;
+                long budget = shared == null ? remaining : Math.Min(remaining, shared.RemainingInputBytes);
+                // Read one byte past the allowance so that exceeding it is detected rather than truncated.
+                int count = budget >= buffer.Length ? buffer.Length : (int)budget + 1;
+                int read = await source.ReadAsync(buffer, 0, count, token).ConfigureAwait(false);
+                if (read == 0) break;
+                if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), limit);
+                shared?.AdmitInput(read);
                 staged.Write(buffer, 0, read);
             }
             staged.Position = 0;

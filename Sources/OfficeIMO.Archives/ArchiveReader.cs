@@ -137,7 +137,11 @@ public sealed partial class ArchiveReader : IDisposable {
     /// <exception cref="NotSupportedException">The entry's declared source or compression cannot be read.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="ArchiveCorruptionException">Decoded content is corrupt.</exception>
-    public Stream OpenRead(int ordinal, CancellationToken cancellationToken = default) {
+    public Stream OpenRead(int ordinal, CancellationToken cancellationToken = default) =>
+        OpenMember(ordinal, cancellationToken, allowSpill: true);
+
+    /// <summary>Opens one member. An in-memory batch passes <paramref name="allowSpill"/> false so its members stay in memory.</summary>
+    private Stream OpenMember(int ordinal, CancellationToken cancellationToken, bool allowSpill) {
         try {
             lock (_gate) {
                 ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
@@ -151,9 +155,12 @@ public sealed partial class ArchiveReader : IDisposable {
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                 // Large members go through a private temporary file instead of one array when MaxTemporaryBytes leaves room,
                 // so their size is bounded by MaxEntryBytes rather than by process memory or the 2 GB array limit.
-                if (entry.Length > ArchiveSpillStream.DefaultMemoryLimit && entry.Kind == ArchiveEntryKind.File
-                    && entry.Length + SpoolFolderTemporaryBytes(entry) <= _limits.TemporaryBytes)
-                    return new ArchiveReadOnlyStream(SpoolMember(entry, cancellationToken));
+                if (allowSpill && entry.Length > ArchiveSpillStream.DefaultMemoryLimit && entry.Kind == ArchiveEntryKind.File
+                    && entry.Length + SpoolFolderTemporaryBytes(entry) <= _limits.TemporaryBytes) {
+                    // A TAR member reserved with its selection is charged once, whichever way it is read.
+                    bool reserved = _tar != null && _reservedTarOrdinals?.Remove(ordinal) == true;
+                    return new ArchiveReadOnlyStream(SpoolMember(entry, cancellationToken, reserved));
+                }
                 if (Kind == ArchiveFormatKind.Zip) return OpenZipMember(ordinal, cancellationToken);
                 if (_tar != null) return OpenTarMember(ordinal, cancellationToken);
                 if (_package != null) return OpenPackageMember(ordinal, cancellationToken);
@@ -205,6 +212,9 @@ public sealed partial class ArchiveReader : IDisposable {
             }
         } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
+
+    /// <summary>Whether the archive holds 7z AES-encrypted folders, which a rewrite could not keep encrypted.</summary>
+    internal bool HasEncryptedSevenZipFolders => _sevenZip?.HasEncryptedFolders == true;
 
     /// <summary>Releases the input snapshot and indexes. Already returned member streams and immutable inventory metadata remain usable.</summary>
     public void Dispose() {

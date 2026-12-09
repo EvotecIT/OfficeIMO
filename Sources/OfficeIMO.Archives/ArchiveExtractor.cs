@@ -48,6 +48,42 @@ internal static partial class ArchiveExtractor {
         } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
+    /// <summary>Extracts a seekable stream staged from a caller's nonseekable source, without copying it again.</summary>
+    internal static ArchiveExtractionResult ExtractStaged(Stream staged, string destinationDirectory,
+        ArchiveExtractionOptions options, bool inputAdmitted, CancellationToken cancellationToken) {
+        try {
+            ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+            var limits = new ArchiveLimits(options);
+            cancellationToken.ThrowIfCancellationRequested();
+            var output = ResolveDestination(destinationDirectory, limits);
+            string? sourceName = options.SourceName == null ? null : Path.GetFileName(options.SourceName);
+            return Extract(staged, output, limits, sourceName, cancellationToken, inputAdmitted);
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
+
+    /// <summary>Extracts one path given as an ordered volume set. Without a source name the format comes from the file's
+    /// signature first, and its name only selects formats that have none, such as Brotli.</summary>
+    internal static ArchiveExtractionResult ExtractSingleVolume(string path, string destinationDirectory,
+        ArchiveExtractionOptions? options, CancellationToken cancellationToken) {
+        if (options?.SourceName != null) return Extract(path, destinationDirectory, options, cancellationToken);
+        try {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+            var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
+            cancellationToken.ThrowIfCancellationRequested();
+            var output = ResolveDestination(destinationDirectory, limits);
+            using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            ArchiveFormatKind? format = DetectSignature(source, cancellationToken, limits.SevenZipPrefix, limits.ZipPrefix);
+            return Extract(source, output, limits, Path.GetFileName(path), cancellationToken, formatHint: format);
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
+
+    /// <summary>Detects a seekable source from its content, or returns null when no supported signature is present.</summary>
+    internal static ArchiveFormatKind? DetectSignature(Stream source, CancellationToken token, int sevenZipPrefix, int zipPrefix) {
+        try { return Detect(source, token, null, sevenZipPrefix, zipPrefix); }
+        catch (NotSupportedException) { return null; }
+    }
+
     private static ArchiveExtractionResult Extract(Stream source, (string Destination, string Parent) output,
         ArchiveLimits limits, string? sourceName, CancellationToken cancellationToken, bool inputAdmitted = false,
         ArchiveFormatKind? formatHint = null, IReadOnlyList<long>? zipVolumeStarts = null) {

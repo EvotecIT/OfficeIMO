@@ -9,10 +9,14 @@ internal sealed class ArchiveForwardStream : Stream {
     private int _prefixOffset;
     private long _position;
     private readonly byte[] _skip = new byte[81920];
+    private readonly ArchiveOperationBudget? _operation;
 
-    internal ArchiveForwardStream(Stream source, byte[] prefix, int prefixLength, long limit) {
-        _source = source; _limit = limit;
+    /// <summary>Creates the stream. With <paramref name="operation"/>, the prefix and every byte read from the source are
+    /// charged to that shared input allowance once; replayed bytes are not charged again.</summary>
+    internal ArchiveForwardStream(Stream source, byte[] prefix, int prefixLength, long limit, ArchiveOperationBudget? operation = null) {
+        _source = source; _limit = limit; _operation = operation;
         _prefix = prefixLength == prefix.Length ? prefix : prefix.AsSpan(0, prefixLength).ToArray();
+        _operation?.AdmitInput(prefixLength);
     }
 
     public override bool CanRead => true;
@@ -78,9 +82,11 @@ internal sealed class ArchiveForwardStream : Stream {
         long remaining = _limit - _position;
         // Read one byte past the limit so that exceeding it is detected rather than truncated.
         int request = remaining >= count ? count : (int)Math.Max(1, remaining + 1);
+        if (_operation != null) request = (int)Math.Min(request, Math.Max(1, _operation.RemainingInputBytes + 1));
         int read = _source.Read(buffer, offset, request);
         _position += read;
         if (_position > _limit) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), _limit);
+        _operation?.AdmitInput(read);
         return read;
     }
 

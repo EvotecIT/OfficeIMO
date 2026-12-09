@@ -14,9 +14,9 @@ public sealed partial class ArchiveReader {
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
         ArchiveExtractor.Extract(archivePath, destinationDirectory, options, cancellationToken);
 
-    /// <summary>Extracts an archive read from a stream: seekable streams from their beginning, others from their current
-    /// position through EOF, under the input limit. The stream stays open. <see cref="ArchiveReaderOptions.SourceName"/>
-    /// names a stream whose format or extracted file name depends on its file name.</summary>
+    /// <summary>Extracts an archive read from a stream, from its current position through EOF, under the input limit.
+    /// The stream stays open. <see cref="ArchiveReaderOptions.SourceName"/> names a stream whose format or extracted file
+    /// name depends on its file name.</summary>
     /// <inheritdoc cref="Extract(string, string, ArchiveExtractionOptions?, CancellationToken)"/>
     public static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
@@ -31,7 +31,7 @@ public sealed partial class ArchiveReader {
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(volumePaths);
         return volumePaths.Count == 1 && !IsNumberedSevenZipStart(volumePaths)
-            ? ArchiveExtractor.Extract(volumePaths[0], destinationDirectory, options, cancellationToken)
+            ? ArchiveExtractor.ExtractSingleVolume(volumePaths[0], destinationDirectory, options, cancellationToken)
             : ArchiveExtractor.Extract(volumePaths, destinationDirectory, options, cancellationToken);
     }
 
@@ -42,8 +42,11 @@ public sealed partial class ArchiveReader {
     public static ArchiveExtractionResult Extract(IReadOnlyList<Stream> volumes, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(volumes);
-        return volumes.Count == 1
-            ? ArchiveExtractor.Extract(volumes[0], destinationDirectory, options, cancellationToken)
-            : ArchiveExtractor.Extract(volumes, destinationDirectory, options, cancellationToken);
+        if (volumes.Count != 1) return ArchiveExtractor.Extract(volumes, destinationDirectory, options, cancellationToken);
+        // A single stream keeps the volume contract: seekable from its beginning, with its position restored.
+        long[] positions = ArchiveVolumes.Rewind(volumes);
+        try {
+            return ArchiveExtractor.Extract(volumes[0], destinationDirectory, options, cancellationToken);
+        } finally { ArchiveVolumes.Restore(volumes, positions); }
     }
 }

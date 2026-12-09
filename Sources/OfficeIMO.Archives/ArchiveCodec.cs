@@ -105,25 +105,26 @@ public static class ArchiveCodec {
         CancellationToken cancellationToken = default) {
         CompressedInput.CheckStreams(source, destination);
         options ??= new ArchiveDecompressionOptions();
-        Stream? snapshot = null;
-        try {
-            Stream input = source;
-            ArchiveCompression method;
-            if (options.Method is { } named) {
-                method = named;
-            } else {
-                if (!source.CanSeek) input = snapshot = ArchiveFormatReader.Snapshot(source, options.Limits(), cancellationToken);
-                method = Detect(input);
-            }
-            if (options.ZstandardDictionary != null && method != ArchiveCompression.Zstandard)
-                throw new ArgumentException("A Zstandard dictionary applies to Zstandard streams only.", nameof(options));
-            Stream output = options.Progress == null ? destination : new ArchiveProgressStream(destination, options.Progress, leaveOpen: true);
-            ArchiveDecompressionResult result = Run(method, input, output, options, cancellationToken);
-            (output as ArchiveProgressStream)?.ReportFinal();
-            return result;
-        } finally {
-            snapshot?.Dispose();
+        Stream input = source;
+        ArchiveCompression method;
+        if (options.Method is { } named) {
+            method = named;
+        } else {
+            // Detection reads only the signature. A nonseekable source replays it to the decoder, which admits the input once.
+            var prefix = new byte[8];
+            long start = source.CanSeek ? source.Position : 0;
+            int length = 0, read;
+            while (length < prefix.Length && (read = source.Read(prefix, length, prefix.Length - length)) > 0) length += read;
+            if (source.CanSeek) source.Position = start;
+            else input = new ArchiveForwardStream(source, prefix, length, long.MaxValue);
+            method = Detect(prefix, length);
         }
+        if (options.ZstandardDictionary != null && method != ArchiveCompression.Zstandard)
+            throw new ArgumentException("A Zstandard dictionary applies to Zstandard streams only.", nameof(options));
+        Stream output = options.Progress == null ? destination : new ArchiveProgressStream(destination, options.Progress, leaveOpen: true);
+        ArchiveDecompressionResult result = Run(method, input, output, options, cancellationToken);
+        (output as ArchiveProgressStream)?.ReportFinal();
+        return result;
     }
 
     /// <summary>Decompresses one stream, reading and writing asynchronously. The destination receives output only after
@@ -185,12 +186,7 @@ public static class ArchiveCodec {
         }
     }
 
-    private static ArchiveCompression Detect(Stream source) {
-        long start = source.Position;
-        var prefix = new byte[8];
-        int length = 0, read;
-        while (length < prefix.Length && (read = source.Read(prefix, length, prefix.Length - length)) > 0) length += read;
-        source.Position = start;
+    private static ArchiveCompression Detect(byte[] prefix, int length) {
         return StreamCodecs.Detect(prefix, length) switch {
             StreamCodec.GZip => ArchiveCompression.GZip,
             StreamCodec.BZip2 => ArchiveCompression.BZip2,

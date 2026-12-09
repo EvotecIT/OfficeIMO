@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using System.Threading;
 using OfficeIMO.Archives;
+using OfficeIMO.Core.Internal;
 using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Archive;
@@ -166,8 +167,9 @@ internal static class OfficeCompressedFile {
         string staged = destination + ".officeimo-" + Guid.NewGuid().ToString("N") + ".tmp";
         try {
             using (var output = new FileStream(staged, FileMode.CreateNew, FileAccess.Write)) write(output);
-            if (File.Exists(destination)) File.Delete(destination);
-            File.Move(staged, destination);
+            // Without -Force a file created meanwhile is kept; with it the old file is replaced in one step.
+            OfficeFileCommit.CommitTemporaryFileAtomically(staged, destination,
+                force ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
         } finally {
             if (File.Exists(staged)) File.Delete(staged);
         }

@@ -143,6 +143,10 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
                 output?.EndBuffering();
             }
             if (output != null) await output.DrainAsync(cancellationToken).ConfigureAwait(false);
+        } catch {
+            // Reading the content or draining the output failed, so the archive is incomplete.
+            Faulted = true;
+            throw;
         } finally {
             staged?.Dispose();
         }
@@ -235,6 +239,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     private void ThrowIfClosed() {
         if (_disposed) throw new ObjectDisposedException(GetType().Name);
         if (_finished) throw new InvalidOperationException("The archive is already finished.");
+        if (Faulted || CoreFaulted) throw new InvalidOperationException("An earlier entry failed, so the archive cannot be extended or finished.");
     }
 
     internal static T Specific<T>(ArchiveWriterOptions options, ArchiveFormat format, Action<T>? adjust = null)

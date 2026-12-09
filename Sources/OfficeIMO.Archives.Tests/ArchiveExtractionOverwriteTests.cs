@@ -49,4 +49,28 @@ public sealed class ArchiveExtractionOverwriteTests {
             new ArchiveExtractionOptions { Overwrite = ArchiveExtractionOverwrite.Overwrite }));
         Assert.Equal("a file named like the folder", File.ReadAllText(Path.Combine(fixture.Destination, "docs")));
     }
+
+    [Theory]
+    [InlineData("IndependentRar5", "stored.rar", "notes/café.txt")]
+    [InlineData("IndependentRarLegacy", "executable-624.rar", "MODE.BIN")]
+    public void RarMembersMergeByTheirArchivedTimeNotTheExtractionTime(string folder, string name, string member) {
+        using var fixture = new ArchiveFixtures();
+        string archive = Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, name);
+        string reference = Path.Combine(fixture.Root, "reference");
+        ArchiveReader.Extract(archive, reference, new ArchiveExtractionOptions { IncludeFile = path => path == member });
+        DateTime archived = File.GetLastWriteTimeUtc(Path.Combine(reference, member));
+        Assert.True(archived < DateTime.UtcNow.AddDays(-1), "The extracted file keeps the archived modification time.");
+
+        string target = Path.Combine(fixture.Destination, member);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllText(target, "existing");
+        File.SetLastWriteTimeUtc(target, archived.AddDays(1));
+
+        ArchiveExtractionResult result = ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
+            Overwrite = ArchiveExtractionOverwrite.OverwriteIfNewer, IncludeFile = path => path == member
+        });
+
+        Assert.Contains(member, result.SkippedFiles);
+        Assert.Equal("existing", File.ReadAllText(target));
+    }
 }

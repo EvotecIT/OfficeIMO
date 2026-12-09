@@ -39,12 +39,12 @@ internal sealed partial class Rar5Archive {
     }
 
     /// <summary>Preflights the complete selection before asking the staging consumer to create files.</summary>
-    internal void CopySelection(Action<string, long, Action<Stream>> stage, Action<string> directory, CancellationToken token) {
+    internal void CopySelection(Action<string, long, DateTimeOffset?, Action<Stream>> stage, Action<string> directory, CancellationToken token) {
         ReadSelection plan = PlanSelectedMembers(_limits.Entry, token);
         AdmitSelection(plan, token);
         CopySelectedPayloads(plan, (ordinal, copy) => {
             Member member = _members[ordinal];
-            stage(member.Path, member.Fields.Size, copy);
+            stage(member.Path, member.Fields.Size, member.Extras.Times.Modified?.UtcTime, copy);
         }, token);
         if (_limits.Include == null) {
             foreach (Member member in _members) {
