@@ -370,6 +370,26 @@ public sealed class PowerPointConversionTests {
         Assert.Equal(40, legacy.EncryptionKeySizeBits);
     }
 
+    [Fact]
+    public void Convert_RefusesToCarryTheSourceBesideAPassword() {
+        using var files = new ConversionFiles();
+        string source = files.Path("chart.pptx");
+        string destination = files.Path("chart.ppt");
+        using (PowerPointDocument presentation = PowerPointDocument.Create(source)) {
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank).AddChart();
+            presentation.Save();
+        }
+
+        PowerPointDocumentConversionException error = Assert.Throws<PowerPointDocumentConversionException>(() =>
+            PowerPointDocument.Convert(source, destination, new PowerPointDocumentConversionOptions {
+                CompatibilityMode = OfficeCompatibilityMode.PreservationOnly,
+                SaveOptions = new PowerPointSaveOptions { Password = "convert-pass" }
+            }));
+
+        Assert.Equal(OfficeConversionFailureReason.DestinationFeatureUnsupported, error.Reason);
+        Assert.False(File.Exists(destination));
+    }
+
     private sealed class ConversionFiles : IDisposable {
         private readonly string _directory = System.IO.Path.Combine(
             System.IO.Path.GetTempPath(),

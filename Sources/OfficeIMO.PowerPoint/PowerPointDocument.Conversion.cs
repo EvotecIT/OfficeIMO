@@ -81,6 +81,14 @@ public sealed partial class PowerPointDocument {
                 $"The requested destination {destinationDescriptor.Id} is classified but is not a supported native write target. Inspect Result.Report.Compatibility for details.");
         }
 
+        if (embedSourceCarrier && !string.IsNullOrEmpty(options.SaveOptions?.Password)) {
+            // The source carrier is a clear-text compound stream, so it would expose the presentation the password protects.
+            throw new PowerPointDocumentConversionException(
+                OfficeConversionFailureReason.DestinationFeatureUnsupported,
+                assessment,
+                "A password-protected destination cannot carry the unencrypted source. Turn off EmbedSourceWhenLossy and PreservationOnly, or remove SaveOptions.Password.");
+        }
+
         if (File.Exists(paths.Destination)
             && options.FileConflictPolicy == OfficeConversionFileConflictPolicy.FailIfExists) {
             throw new PowerPointDocumentConversionException(
