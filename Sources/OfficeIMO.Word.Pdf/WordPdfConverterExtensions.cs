@@ -18,13 +18,13 @@ namespace OfficeIMO.Word.Pdf {
             WordPdfExportOptions operation = (options ?? new WordPdfExportOptions()).CloneForConversion();
             operation.CancellationToken = cancellationToken;
             operation.CancellationToken.ThrowIfCancellationRequested();
+            EnsureNativeParagraphBudget(document, operation);
+            // Rendering reads a snapshot so callers keep their editable Word story handles and field results.
+            WordDocument snapshot = document.CreateWritableSnapshot();
             if (operation.DateTimeFieldUpdateOptions != null) {
-                document.UpdateFields(operation.DateTimeFieldUpdateOptions);
+                snapshot.UpdateFields(operation.DateTimeFieldUpdateOptions);
                 operation.CancellationToken.ThrowIfCancellationRequested();
             }
-            EnsureNativeParagraphBudget(document, operation);
-            // Rendering reads a snapshot so callers keep their editable Word story handles.
-            WordDocument snapshot = document.CreateWritableSnapshot();
             operation.ConversionSource = document;
             snapshot.FilePath = document.FilePath;
             document = snapshot;
