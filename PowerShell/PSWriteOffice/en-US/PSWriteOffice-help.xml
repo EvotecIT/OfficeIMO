@@ -174682,7 +174682,13 @@ options retain their owner password, permission mask, algorithm, metadata settin
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Reads supported documents once and projects text, structure or ingestion views.</maml:para>
+      <maml:para>Archives are read without extracting their members to a folder. A compressed TAR is decoded to a private temporary file once
+the decoded TAR passes 8 MiB, and a stream input is copied to one when it is over 64 MiB or cannot report its length, so pass a path for large archives. ZIP, 7z, RAR, TAR and ISO paths are read in place; CAB and MSI
+files are read into memory. Documents inside ZIP, TAR and ISO archives are decoded one at a time; 7z, CAB, MSI and solid RAR
+archives decode all selected documents together. By default an archive above 512 MiB is refused before it is read, a member
+above 128 MiB is skipped with a warning (7z, CAB and MSI end the read instead), the read ends once the selected documents reach
+512 MiB (a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass ReaderArchiveOptions,
+with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options to raise these limits for archives you trust.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -176174,6 +176180,16 @@ options retain their owner password, permission mask, algorithm, metadata settin
         <maml:title>Reuse a read result without opening its source again.</maml:title>
         <dev:code>$document = Read-OfficeDocument ./Report.docx
             $document | Read-OfficeDocument -As Tables</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Read the documents inside a 1 GB ZIP.</maml:title>
+        <dev:code>$limits = [OfficeIMO.Archives.ArchiveOperationLimits]@{ MaxInputBytes = 2GB; MaxSelectedBytes = 4GB; MaxExpandedBytes = 4GB; MaxDecompressionWorkBytes = 12GB }
+            $archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits) }
+            $traversal = [OfficeIMO.Archives.ArchiveTraversalOptions]@{ MaxEntryBytes = 512MB; MaxExpandedBytes = 4GB }
+            Read-OfficeDocument ./exports.zip -Options $archive, $traversal -As Text</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -227576,7 +227592,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Refreshes page number fields and queues table-of-contents updates.</maml:para>
+      <maml:para>Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Locked fields and PAGE fields in headers and footers keep their stored results. Tables of contents are regenerated only with -TableOfContents; otherwise they are left as they are. A table of contents added with Add-OfficeWordTableOfContents asks Word to rebuild it on open. Regenerating with -TableOfContents clears that request, unless a table of contents is locked or the script turned UpdateFieldsOnOpen on itself; one in an opened document may not ask at all.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
@@ -227596,7 +227612,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LayoutOptions</maml:name>
           <maml:description>
-            <maml:para>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks. Implies a full refresh of supported fields.</maml:para>
+            <maml:para>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">WordPdfExportOptions</command:parameterValue>
           <dev:type>
@@ -227647,7 +227663,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>LayoutOptions</maml:name>
         <maml:description>
-          <maml:para>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks. Implies a full refresh of supported fields.</maml:para>
+          <maml:para>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">WordPdfExportOptions</command:parameterValue>
         <dev:type>
@@ -227712,7 +227728,7 @@ Preview selects diff output even when PassThru is also specified.</maml:para>
                 Update-OfficeWordField
             }</dev:code>
         <dev:remarks>
-          <maml:para>Updates PAGE and NUMPAGES fields and marks TOC fields as dirty before saving.</maml:para>
+          <maml:para>Refreshes the supported fields. Add-OfficeWordTableOfContents has already asked Word to rebuild the table of contents on open.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>

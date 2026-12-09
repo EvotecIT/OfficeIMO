@@ -148,6 +148,8 @@ namespace OfficeIMO.Word.Pdf {
             if (nativeDefaults.RunningContentContext == null) RenderNativeParagraphBookmarks(pdf, paragraph);
 
             List<WordTextBox> textBoxes = GetNativeVisibleTextBoxes(paragraph, runs);
+            if (textBoxes.Count > 0 && nativeDefaults.RunningContentContext != null &&
+                DrawsNativeRunningGroupTextBoxes(pdf.PageSize, paragraph, nativeDefaults.RunningContentSection, options)) textBoxes.Clear();
             List<OfficeDrawing> smartArtDrawings = PrepareNativeRunSmartArt(paragraph, runs, options,
                 nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt",
                 isHeaderFooter: nativeDefaults.RunningContentContext != null,
@@ -226,7 +228,7 @@ namespace OfficeIMO.Word.Pdf {
 
             int groupedImageCount = 0;
             bool renderedFlowObject = RenderNativeParagraphShapeGroups(pdf, paragraph, runs, objectAlign, options, style, ref groupedImageCount, objectSpacing,
-                runningStory);
+                runningStory, nativeDefaults.RunningContentSection);
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
                 bool renderedShape = RenderNativeShape(pdf, blockShape, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);
@@ -1376,8 +1378,8 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static OfficeTextDecorationStyle? MapNativeUnderlineStyle(OfficeXmlNode underline) {
-            if (underline.IsNone) return null;
-            string value = underline.WVal() ?? "single";
+            // Word draws no underline for a w:u without w:val (often written just to carry w:color).
+            if (underline.IsNone || underline.WVal() is not string value) return null;
             switch (value) {
                 case "none": return OfficeTextDecorationStyle.None;
                 case "words": return OfficeTextDecorationStyle.Words;

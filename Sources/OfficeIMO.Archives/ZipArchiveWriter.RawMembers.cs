@@ -99,7 +99,7 @@ public sealed partial class ZipArchiveWriter {
             int length = U16(extra, field + 2);
             int start = field + 4;
             if (id == UnicodeCommentExtra && length >= 5 && extra[start] == 1
-                && U32(extra, start + 1) == OfficePngCrc32.Compute(comment, 0, comment.Length)) {
+                && U32(extra, start + 1) == OfficeCrc32.Compute(comment, 0, comment.Length)) {
                 var encoded = new byte[length - 5];
                 Buffer.BlockCopy(extra, start + 5, encoded, 0, encoded.Length);
                 ArchiveZipNames.Decode(encoded, Utf8Flag, null, "comment");

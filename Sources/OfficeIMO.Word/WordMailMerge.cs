@@ -25,19 +25,11 @@ namespace OfficeIMO.Word {
         /// <param name="document">Document to update.</param>
         /// <param name="values">Dictionary with field names and values.</param>
         /// <param name="removeFields">Determines whether the field codes are removed after replacement.</param>
-        /// <remarks>The values are a single record, so fields after a <c>NEXT</c> field are left blank. Use
-        /// <see cref="ExecuteBatch"/> to merge several records.</remarks>
-        public static void Execute(WordDocument document, IDictionary<string, string> values, bool removeFields = true) {
-            ArgumentNullException.ThrowIfNull(document);
-            ArgumentNullException.ThrowIfNull(values);
-
-            MergeOutput(document, MergeRecordContext.ForValues(values), removeFields, null);
-        }
-
-        /// <summary>Replaces MERGEFIELD values, evaluates <c>IF</c> fields and returns per-occurrence missing-value and formatting diagnostics.</summary>
+        /// <returns>Per-occurrence results with missing-value and formatting diagnostics.</returns>
         /// <remarks>The values are a single record, so fields after a <c>NEXT</c> field are left blank.
-        /// <see cref="WordMailMergeExecutionReport.RecordSkipped"/> tells whether a <c>SKIPIF</c> condition held.</remarks>
-        public static WordMailMergeExecutionReport ExecuteWithReport(WordDocument document, IDictionary<string, string> values, bool removeFields = true) {
+        /// <see cref="WordMailMergeExecutionReport.RecordSkipped"/> tells whether a <c>SKIPIF</c> condition held. Use
+        /// <see cref="ExecuteBatch"/> to merge several records.</remarks>
+        public static WordMailMergeExecutionReport Execute(WordDocument document, IDictionary<string, string> values, bool removeFields = true) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(values);
 
@@ -55,48 +47,29 @@ namespace OfficeIMO.Word {
         /// <param name="outputPathFactory">Function that returns an output path from the zero-based index and values of
         /// the first record an output merges.</param>
         /// <param name="removeFields">Determines whether field codes are removed after replacement.</param>
-        /// <returns>Output document paths in generation order.</returns>
+        /// <returns>Each output path, in generation order, with its per-field execution report.</returns>
         /// <remarks>Like Word, a <c>NEXT</c> field merges the rest of the same output from the next record, and
         /// <c>NEXTIF</c> does so when its comparison holds, which fills label and directory layouts. When a
         /// <c>SKIPIF</c> comparison holds, the output is discarded and merging continues with the following record.
         /// Records are requested as the merge reaches them and each output is written before the next one starts. A
         /// destination that refers to the template or an earlier output is rejected before it is written. Previously
         /// written outputs remain on failure.</remarks>
-        public static IReadOnlyList<string> ExecuteBatch(string templatePath, IEnumerable<IDictionary<string, string>> records, Func<int, IDictionary<string, string>, string> outputPathFactory, bool removeFields = true) {
-            var outputPaths = new List<string>();
-            ExecuteBatchCore(templatePath, records, outputPathFactory, removeFields, outputPaths, items: null, skippedRecords: null);
-            return outputPaths;
-        }
-
-        /// <summary>Creates merged documents like <see cref="ExecuteBatch"/> and returns each output with its per-field execution report.</summary>
-        /// <remarks>A destination that refers to the template or an earlier output is rejected before it is written.
-        /// Previously written outputs remain on failure.</remarks>
-        public static WordMailMergeBatchResult ExecuteBatchWithReport(string templatePath, IEnumerable<IDictionary<string, string>> records, Func<int, IDictionary<string, string>, string> outputPathFactory, bool removeFields = true) {
-            var items = new List<WordMailMergeBatchItemResult>();
-            var skippedRecords = new List<int>();
-            ExecuteBatchCore(templatePath, records, outputPathFactory, removeFields, outputPaths: null, items, skippedRecords);
-            return new WordMailMergeBatchResult(items, skippedRecords);
-        }
-
-        /// <summary>
-        /// Runs a batch merge. Field results are collected only when <paramref name="items"/> is supplied, and records
-        /// are released once no later output reads them.
-        /// </summary>
-        private static void ExecuteBatchCore(string templatePath, IEnumerable<IDictionary<string, string>> records,
-            Func<int, IDictionary<string, string>, string> outputPathFactory, bool removeFields,
-            List<string>? outputPaths, List<WordMailMergeBatchItemResult>? items, List<int>? skippedRecords) {
+        public static WordMailMergeBatchResult ExecuteBatch(string templatePath, IEnumerable<IDictionary<string, string>> records, Func<int, IDictionary<string, string>, string> outputPathFactory, bool removeFields = true) {
             string fullTemplatePath = ResolveBatchTemplatePath(templatePath, records, outputPathFactory);
             var destinations = new BatchDestinations(fullTemplatePath);
+            var items = new List<WordMailMergeBatchItemResult>();
+            var skippedRecords = new List<int>();
+            // Records are released once no later output reads them.
             using var source = new MergeRecordSource(records, nameof(records));
             int index = 0;
             int merged = 0;
             while (source.TryGet(index, out IDictionary<string, string> first)) {
-                List<WordMailMergeFieldResult>? results = items != null ? new List<WordMailMergeFieldResult>() : null;
+                var results = new List<WordMailMergeFieldResult>();
                 MergeRecordContext context = MergeRecordContext.ForOutput(source, index, merged);
                 using (WordDocument document = WordDocument.Load(fullTemplatePath)) {
                     MergeOutput(document, context, removeFields, results);
                     if (context.Skipped) {
-                        for (int record = index; record <= context.Index && source.TryGet(record, out _); record++) skippedRecords?.Add(record);
+                        for (int record = index; record <= context.Index && source.TryGet(record, out _); record++) skippedRecords.Add(record);
                         index = context.Index + 1;
                         source.ReleaseBefore(index);
                         continue;
@@ -106,13 +79,13 @@ namespace OfficeIMO.Word {
                     string fullOutputPath = destinations.Validate(outputPath, index);
                     document.Save(fullOutputPath);
                     destinations.Remember(fullOutputPath, index);
-                    outputPaths?.Add(outputPath);
-                    items?.Add(new WordMailMergeBatchItemResult(index, context.RecordCount, outputPath, new WordMailMergeExecutionReport(results!, recordSkipped: false)));
+                    items.Add(new WordMailMergeBatchItemResult(index, context.RecordCount, outputPath, new WordMailMergeExecutionReport(results, recordSkipped: false)));
                 }
                 merged += context.RecordCount;
                 index += Math.Max(1, context.RecordCount);
                 source.ReleaseBefore(index);
             }
+            return new WordMailMergeBatchResult(items, skippedRecords);
         }
 
         private static string ResolveBatchTemplatePath(

@@ -1,8 +1,10 @@
 using System.IO.Compression;
 using System.Text;
 using OfficeIMO;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -128,6 +130,119 @@ public partial class Word {
 
         var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
         Assert.Equal(suggestsAllMarkup, omitted.Message.IndexOf("set Markup to AllMarkup", StringComparison.Ordinal) >= 0);
+    }
+
+    [Fact]
+    public void SaveAsPdf_LeavesOutTheBalloonOfACommentThatEnclosesATable() {
+        const string body =
+            "<w:p><w:commentRangeStart w:id=\"1\"/><w:r><w:t>Reviewed</w:t></w:r></w:p>" +
+            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
+            "<w:p><w:r><w:t>After</w:t></w:r><w:commentRangeEnd w:id=\"1\"/><w:r><w:commentReference w:id=\"1\"/></w:r></w:p>";
+        const string comments = "<w:comments " + ReviewMarkupWordNamespaces + "><w:comment w:id=\"1\" w:author=\"Anna Smith\" w:initials=\"AS\">" +
+            "<w:p><w:r><w:t>Spans the table.</w:t></w:r></w:p></w:comment></w:comments>";
+        using WordDocument document = LoadReviewMarkupDocument(body, comments);
+
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup }, out OfficeConversionReport report);
+        using PdfPigDocument read = PdfPigDocument.Open(pdf.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        var words = read.GetPage(1).GetWords().ToList();
+
+        // Word draws no balloon for it, so the page keeps its full size and no pane opens.
+        Assert.InRange(Assert.Single(words, word => word.Text == "Reviewed").BoundingBox.Left, 71D, 73D);
+        Assert.DoesNotContain(words, word => word.Text.StartsWith("[AS", StringComparison.Ordinal));
+        // All Markup is already selected, so the diagnostic names the table rather than suggesting that view.
+        var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
+        Assert.Contains("cross a table boundary", omitted.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("AllMarkup", omitted.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup)]
+    [InlineData(WordPdfMarkupView.Inline)]
+    [InlineData(WordPdfMarkupView.Final)]
+    public void SaveAsPdf_CountsOnlyOmittedCommentsAsCrossingATable(WordPdfMarkupView view) {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph reviewed = document.AddParagraph("Reviewed");
+        WordComment parent = reviewed.AddComment("Anna Smith", "AS", "Spans the table.");
+        document.AddTable(1, 1);
+        WordParagraph after = document.AddParagraph("After");
+        // The comment's range and mark now end after the table, so Word draws no balloon for it.
+        OfficeXmlNode end = reviewed.ParagraphNode.Child(WordXml.W, "commentRangeEnd");
+        OfficeXmlNode reference = end.NextSibling;
+        end.Remove();
+        reference.Remove();
+        after.ParagraphNode.Append(end);
+        after.ParagraphNode.Append(reference);
+        // A reply with its own range on plain text is still drawn. The markers that share the parent's range
+        // are taken out, so the reply keeps only its own.
+        WordComment reply = parent.AddReply("Bob Jones", "BJ", "Answered here.");
+        RemoveCommentMarkers(reviewed.ParagraphNode, reply.Id!);
+        RemoveCommentMarkers(after.ParagraphNode, reply.Id!);
+        WordParagraph answered = document.AddParagraph("Answered");
+        OfficeXmlNode answeredNode = answered.ParagraphNode;
+        OfficeXmlNode start = answeredNode.CreateElement(WordXml.W, "commentRangeStart");
+        start.SetAttribute(WordXml.W, "id", reply.Id);
+        answeredNode.InsertBefore(start, answeredNode.Child(WordXml.W, "r"));
+        OfficeXmlNode replyEnd = answeredNode.Append(answeredNode.CreateElement(WordXml.W, "commentRangeEnd"));
+        replyEnd.SetAttribute(WordXml.W, "id", reply.Id);
+        OfficeXmlNode referenceRun = answeredNode.Append(answeredNode.CreateElement(WordXml.W, "r"));
+        referenceRun.Append(referenceRun.CreateElement(WordXml.W, "commentReference")).SetAttribute(WordXml.W, "id", reply.Id);
+        document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Left out.");
+
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = view }, out OfficeConversionReport report);
+
+        // Only the parent crosses the table, in every view: All Markup draws the reply, so it is not counted with it.
+        var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
+        Assert.Contains(" 1 of them cross a table boundary", omitted.Message, StringComparison.Ordinal);
+        if (view == WordPdfMarkupView.AllMarkup) {
+            // The parent and the header comment are left out.
+            Assert.StartsWith("2 comment(s)", omitted.Message, StringComparison.Ordinal);
+            Assert.Contains("comments in headers, footers and notes are left out", omitted.Message, StringComparison.Ordinal);
+        } else {
+            // No balloon is drawn, and All Markup would show the reply.
+            Assert.StartsWith("3 comment(s)", omitted.Message, StringComparison.Ordinal);
+            Assert.Contains("set Markup to AllMarkup", omitted.Message, StringComparison.Ordinal);
+        }
+    }
+
+    private static void RemoveCommentMarkers(OfficeXmlNode paragraph, string id) {
+        var markers = new List<OfficeXmlNode>();
+        for (OfficeXmlNode child = paragraph.FirstChild; !child.IsNone; child = child.NextSibling) {
+            OfficeXmlNode marker = child.Is(WordXml.W, "r") ? child.Child(WordXml.W, "commentReference") : child;
+            if (marker.Is(WordXml.W, "commentRangeStart") || marker.Is(WordXml.W, "commentRangeEnd") || marker.Is(WordXml.W, "commentReference")) {
+                if (marker.WAttr("id") == id) markers.Add(child);
+            }
+        }
+        foreach (OfficeXmlNode marker in markers) marker.Remove();
+    }
+
+    [Fact]
+    public void SaveAsPdf_KeepsTheBalloonOfAPointCommentBeforeATable() {
+        // A start with its mark but no end is a point comment closed at the mark, so the later table does not drop it.
+        const string body =
+            "<w:p><w:commentRangeStart w:id=\"1\"/><w:r><w:t>Reviewed</w:t></w:r><w:r><w:commentReference w:id=\"1\"/></w:r></w:p>" +
+            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
+            "<w:p><w:r><w:t>After</w:t></w:r></w:p>";
+        const string comments = "<w:comments " + ReviewMarkupWordNamespaces + "><w:comment w:id=\"1\" w:author=\"Anna Smith\" w:initials=\"AS\">" +
+            "<w:p><w:r><w:t>Point comment.</w:t></w:r></w:p></w:comment></w:comments>";
+        using WordDocument document = LoadReviewMarkupDocument(body, comments);
+
+        using PdfPigDocument read = OpenReviewMarkupPdf(document, WordPdfMarkupView.AllMarkup);
+
+        Assert.Contains(read.GetPage(1).GetWords(), word => word.Text.StartsWith("[AS", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SaveAsPdf_OpensNoMarkupPaneForADeletedCellAlone() {
+        const string body =
+            "<w:p><w:r><w:t>Reviewed</w:t></w:r></w:p>" +
+            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:cellDel w:id=\"1\" " + ReviewMarkupRevision + "/></w:tcPr>" +
+            "<w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        using WordDocument document = LoadReviewMarkupDocument(body);
+
+        using PdfPigDocument read = OpenReviewMarkupPdf(document, WordPdfMarkupView.AllMarkup);
+
+        // Nothing would be drawn in the pane, so the page keeps its full size.
+        Assert.InRange(Assert.Single(read.GetPage(1).GetWords(), word => word.Text == "Reviewed").BoundingBox.Left, 71D, 73D);
     }
 
     [Fact]

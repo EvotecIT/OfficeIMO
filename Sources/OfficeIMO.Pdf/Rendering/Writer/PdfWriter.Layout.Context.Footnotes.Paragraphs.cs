@@ -9,7 +9,7 @@ internal static partial class PdfWriter {
             var frame = GetParagraphTextFrame(style, frameX, frameWidth);
             var wrapped = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, frame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
                 frame.FirstLineWidth, frame.FirstLineX - frame.X, GetParagraphTabStopWidth(style), currentOpts,
-                style?.TabStops.ToArray(), lineSpacing: style?.LineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.UseWordJustificationSpacing == true && paragraph.Align == OfficeAlignment.Justify ? style.JustificationMode : null, cancellationToken: cancellationToken);
+                style?.TabStops.ToArray(), lineSpacing: style?.LineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.WordCompressionMode(paragraph.Align), cancellationToken: cancellationToken);
             var captured = new RichParagraphBlock(paragraph.Runs, paragraph, style);
             // Resolved for the whole paragraph so a fragment continued on the next page keeps its direction.
             BidiParagraphLine?[] bidiLevels = ResolveRichParagraphBidiLevels(wrapped.Lines, captured.ExplicitBidiLevel);

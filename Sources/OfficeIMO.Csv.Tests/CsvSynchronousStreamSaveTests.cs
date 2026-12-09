@@ -11,8 +11,8 @@ public class CsvSynchronousStreamSaveTests
     [InlineData(CsvCompressionType.None)]
     [InlineData(CsvCompressionType.GZip)]
     [InlineData(CsvCompressionType.Deflate)]
-#if NET6_0_OR_GREATER
     [InlineData(CsvCompressionType.Brotli)]
+#if NET6_0_OR_GREATER
     [InlineData(CsvCompressionType.ZLib)]
 #endif
     public void Save_Replaces_Seekable_Stream_And_Rewinds(CsvCompressionType compression)

@@ -45,7 +45,7 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_HeaderWithAnOmittedFloatingGroupStillReservesItsParagraphLines() {
+    public void SaveAsPdf_HeaderWithAColumnRelativeFloatingGroupDrawsItAndKeepsItsParagraphLines() {
         double plain = BodyBaselineWithHeader(addGroup: false);
         double grouped = BodyBaselineWithHeader(addGroup: true);
 
@@ -80,7 +80,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
             });
-            if (addGroup) Assert.Contains(result.Warnings, warning => warning.Code == "native-header-footer-shape-group-unsupported");
+            Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-header-footer-shape-group-unsupported");
             using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new PdfSaveOptions { AllowLoss = true }));
             return Assert.Single(Assert.Single(pdf.GetPages()).GetWords(), word => word.Text == "Alpha").Letters[0].StartBaseLine.Y;
         }

@@ -120,6 +120,16 @@ public sealed class PdfParagraphStyle {
     /// <summary>Uses the imported Word ordinary-space resource when admitting justified lines.</summary>
     internal bool UseWordJustificationSpacing { get; set; }
 
+    /// <summary>
+    /// Lets Word-justified lines admit a word by compressing their spaces. Word 2013 and later layout does this;
+    /// earlier layout modes only ever stretch spaces.
+    /// </summary>
+    internal bool CompressJustifiedWordSpaces { get; set; } = true;
+
+    /// <summary>The justification mode line breaking compresses spaces with, or null when it keeps natural spaces.</summary>
+    internal PdfJustificationMode? WordCompressionMode(OfficeAlignment alignment) =>
+        UseWordJustificationSpacing && CompressJustifiedWordSpaces && alignment == OfficeAlignment.Justify ? JustificationMode : null;
+
     /// <summary>When true, the paragraph starts on a new page instead of splitting across pages.</summary>
     public bool KeepTogether { get; set; }
     /// <summary>Imported document policy when kept or minimum orphan lines exceed a complete continuation frame.</summary>
@@ -165,6 +175,7 @@ public sealed class PdfParagraphStyle {
             JustifyLastLine = JustifyLastLine,
             AlignJustifiedRemainderRight = AlignJustifiedRemainderRight,
             UseWordJustificationSpacing = UseWordJustificationSpacing,
+            CompressJustifiedWordSpaces = CompressJustifiedWordSpaces,
             FontSize = FontSize,
             LineSpacing = LineSpacing,
             LineHeight = LineHeight,

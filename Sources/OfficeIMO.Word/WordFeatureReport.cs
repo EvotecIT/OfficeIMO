@@ -339,7 +339,7 @@ namespace OfficeIMO.Word {
             Add(features, "Media", "Images", OfficeFeatureSupportLevel.PartiallyEditable, Images.Count, null,
                 "Images can be inserted and inspected in common document/header/footer scenarios; advanced drawing behaviors remain partial.");
             IReadOnlyList<WordFieldInfo> fieldInventory = InspectFields();
-            WordReviewInfo reviewInfo = InspectReview();
+            WordReviewReport reviewInfo = InspectReview();
             Add(features, "Content", "Fields", OfficeFeatureSupportLevel.PartiallyEditable, Math.Max(Fields.Count, fieldInventory.Count), null,
                 "Common field codes can be authored, updated, and inventoried with InspectFields(); full Word field evaluation remains partial.",
                 DescribeFieldInventory(fieldInventory));
@@ -680,7 +680,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static List<string> DescribeReviewComments(WordReviewInfo reviewInfo) {
+        private static List<string> DescribeReviewComments(WordReviewReport reviewInfo) {
             if (reviewInfo.CommentCount == 0) {
                 return new List<string>();
             }
@@ -714,7 +714,7 @@ namespace OfficeIMO.Word {
             return details;
         }
 
-        private static List<string> DescribeReviewRevisions(WordReviewInfo reviewInfo) {
+        private static List<string> DescribeReviewRevisions(WordReviewReport reviewInfo) {
             if (reviewInfo.RevisionCount == 0) {
                 return new List<string>();
             }

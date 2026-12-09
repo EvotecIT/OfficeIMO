@@ -14,7 +14,7 @@ internal static partial class ArchiveReaderAdapter {
     };
 
     private static readonly HashSet<string> ArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz", ".lz4", ".bz2", ".tbz", ".tbz2", ".z", ".taz", ".a", ".ar", ".deb", ".cpio"
+        ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz", ".lz4", ".bz2", ".br", ".tbz", ".tbz2", ".z", ".taz", ".a", ".ar", ".deb", ".cpio", ".iso"
     };
 
     /// <summary>Reads supported files from an archive and emits normalized chunks.</summary>
@@ -37,20 +37,29 @@ internal static partial class ArchiveReaderAdapter {
         var effectiveZipOptions = zipOptions ?? new ArchiveTraversalOptions();
         ReaderArchiveOptions archiveOptions = Normalize(readerArchiveOptions);
         ReaderInputLimits.EnforceFileSize(zipPath, effectiveReaderOptions.MaxInputBytes);
-        using var fs = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        Stream archiveStream = ReaderInputLimits.EnsureSeekableReadStream(fs, InputLimit(effectiveReaderOptions, archiveOptions),
-            cancellationToken, out bool ownsArchiveStream);
-        try {
-            var source = BuildArchiveSourceMetadataFromPath(zipPath, archiveStream, effectiveReaderOptions.ComputeHashes);
-            var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken);
-            foreach (var chunk in ReadContainer(archiveStream, source.Path, nestedDepth: 0,
-                         archiveOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
-                yield return chunk;
-            }
-            context.PublishSkippedMembers();
-        } finally {
-            if (ownsArchiveStream) archiveStream.Dispose();
+        // The archive is read in place, without a copy: only its directory and the selected members are read. Other
+        // processes may keep reading or writing the file, so a change in its length or write time during the read fails it.
+        using var archiveStream = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        ReaderInputLimits.EnforceSeekableStreamSize(archiveStream, InputLimit(effectiveReaderOptions, archiveOptions));
+        long length = archiveStream.Length;
+        DateTime lastWrite = File.GetLastWriteTimeUtc(zipPath);
+        var source = BuildArchiveSourceMetadataFromPath(zipPath, archiveStream, effectiveReaderOptions.ComputeHashes);
+        var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken) {
+            // The source path is resolved through symbolic links; format selection and member names use the name supplied.
+            TopLevelName = Path.GetFileName(zipPath)
+        };
+        foreach (var chunk in ReadContainer(archiveStream, source.Path, nestedDepth: 0,
+                     archiveOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
+            ThrowIfChanged(zipPath, archiveStream, length, lastWrite);
+            yield return chunk;
         }
+        ThrowIfChanged(zipPath, archiveStream, length, lastWrite);
+        context.PublishSkippedMembers();
+    }
+
+    private static void ThrowIfChanged(string path, FileStream stream, long length, DateTime lastWrite) {
+        if (stream.Length != length || File.GetLastWriteTimeUtc(path) != lastWrite)
+            throw new IOException($"Archive file '{path}' changed while it was being read.");
     }
 
     /// <summary>Reads supported files from an archive stream and emits normalized chunks.</summary>
@@ -98,11 +107,13 @@ internal static partial class ArchiveReaderAdapter {
         return readerOptions.MaxInputBytes.HasValue ? Math.Min(readerOptions.MaxInputBytes.Value, maximumArchiveBytes) : maximumArchiveBytes;
     }
 
-    /// <summary>Reads one container from a seekable snapshot, choosing the format from its content.</summary>
+    /// <summary>Reads one container from a seekable snapshot, choosing the format from its content or an explicit Brotli source name.</summary>
     private static IEnumerable<ReaderChunk> ReadContainer(Stream source, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         context.Token.ThrowIfCancellationRequested();
-        ArchiveFormatKind? format = DetectFormat(source, context.Token);
+        ArchiveFormatKind? named = StreamCodecs.FormatFromSourceName(SourceName(archivePath, nestedDepth, context));
+        ArchiveFormatKind? format = named is ArchiveFormatKind.Brotli or ArchiveFormatKind.TarBrotli
+            ? named : DetectFormat(source, context.Token);
         switch (format) {
             case ArchiveFormatKind.Tar:
             case ArchiveFormatKind.TarGZip:
@@ -111,6 +122,7 @@ internal static partial class ArchiveReaderAdapter {
             case ArchiveFormatKind.TarLzip:
             case ArchiveFormatKind.TarLz4:
             case ArchiveFormatKind.TarBZip2:
+            case ArchiveFormatKind.TarBrotli:
             case ArchiveFormatKind.TarUnixCompress:
             case ArchiveFormatKind.GZip:
             case ArchiveFormatKind.Zstandard:
@@ -118,6 +130,7 @@ internal static partial class ArchiveReaderAdapter {
             case ArchiveFormatKind.Lzip:
             case ArchiveFormatKind.Lz4:
             case ArchiveFormatKind.BZip2:
+            case ArchiveFormatKind.Brotli:
             case ArchiveFormatKind.UnixCompress:
             case ArchiveFormatKind.SevenZip:
             case ArchiveFormatKind.Rar5:
@@ -125,6 +138,7 @@ internal static partial class ArchiveReaderAdapter {
             case ArchiveFormatKind.Cab:
             case ArchiveFormatKind.Ar:
             case ArchiveFormatKind.Cpio:
+            case ArchiveFormatKind.Iso9660:
                 return ReadInspected(source, format.Value, archivePath, nestedDepth, budget, context);
             case ArchiveFormatKind.Msi:
                 return context.Archive.ReadInstallerPackages
@@ -366,7 +380,9 @@ internal static partial class ArchiveReaderAdapter {
         OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, Password = options.Password,
         MaxInputBytes = options.MaxInputBytes, MaxEntryCount = options.MaxEntryCount,
         // Inventory preserves oversized entries so ingestion policy can skip them with a warning.
-        MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue
+        MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue,
+        // Decompression work is bounded by the read's operation budget, the one setting callers can raise.
+        MaxDecompressionWorkBytes = long.MaxValue
     };
 
     /// <summary>State shared by every container and member of one read.</summary>
@@ -390,6 +406,7 @@ internal static partial class ArchiveReaderAdapter {
         internal ReaderArchiveOptions Archive { get; }
         internal WarningCounter Warnings { get; } = new WarningCounter();
         internal CancellationToken Token { get; }
+        internal string? TopLevelName { get; set; }
 
         internal void ReportSkippedMember(string archivePath, string name, string warning) {
             if (!_captureDiagnostics || _skippedMemberDiagnosticsTruncated) return;

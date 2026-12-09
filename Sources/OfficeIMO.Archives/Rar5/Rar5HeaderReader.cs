@@ -106,9 +106,9 @@ internal sealed class Rar5HeaderReader {
         for (int offset = 0; offset < input.Length;) {
             token.ThrowIfCancellationRequested();
             int count = Math.Min(65536, input.Length - offset);
-            crc = OfficePngCrc32.Append(crc, input, offset, count);
+            crc = OfficeCrc32.Append(crc, input, offset, count);
             offset += count;
         }
-        return OfficePngCrc32.Complete(crc);
+        return OfficeCrc32.Complete(crc);
     }
 }

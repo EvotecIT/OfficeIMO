@@ -19,7 +19,7 @@ namespace OfficeIMO.Word.Pdf {
             operation.CancellationToken = cancellationToken;
             operation.CancellationToken.ThrowIfCancellationRequested();
             if (operation.DateTimeFieldUpdateOptions != null) {
-                document.UpdateFieldsAndGetReport(operation.DateTimeFieldUpdateOptions);
+                document.UpdateFields(operation.DateTimeFieldUpdateOptions);
                 operation.CancellationToken.ThrowIfCancellationRequested();
             }
             EnsureNativeParagraphBudget(document, operation);

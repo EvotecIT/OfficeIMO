@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(new[] { "Table 1: Signals", "Figure 1: Network", "Figure 1: Latency", "Equation 1" }, CaptionTexts(document));
 
-                document.UpdateFieldsAndGetReport();
+                document.UpdateFields();
                 WordCaptionListRefreshReport list = figures.RefreshListOfFigures();
 
                 Assert.Equal(new[] { "Figure 1: Network", "Figure 2: Latency" }, list.Entries.Select(entry => entry.Text).ToArray());
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
                 document.AddCaption(second, options);
                 Assert.Equal(new[] { "Figure 1-1", "Figure 1-2", "Figure 2-1" }, CaptionTexts(document));
 
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+                WordFieldUpdateReport report = document.UpdateFields();
                 Assert.All(report.Results, result => Assert.Equal(WordFieldUpdateStatus.Updated, result.Status));
                 document.Save();
             }

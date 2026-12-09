@@ -320,13 +320,14 @@ internal static partial class OfficeArchiveSafety {
             if (centralDirectoryOffset > (ulong)archiveLength
                 || centralDirectorySize > (ulong)archiveLength - centralDirectoryOffset) {
                 return ZipCentralDirectoryScanResult.Invalid(
-                    "The ZIP central-directory bounds exceed the package.");
+                    "The ZIP central-directory bounds exceed the package.", originalPosition + endOfCentralDirectoryOffset);
             }
 
             long cursor = checked((long)centralDirectoryOffset);
             long end = checked(cursor + (long)centralDirectorySize);
             if (end > endOfCentralDirectoryOffset)
-                return ZipCentralDirectoryScanResult.Invalid("The ZIP central directory must precede its end record.");
+                return ZipCentralDirectoryScanResult.Invalid("The ZIP central directory must precede its end record.",
+                    originalPosition + endOfCentralDirectoryOffset);
             if (centralDirectorySize > (ulong)maximumMetadataBytes)
                 throw new OfficeInspectionResourceLimitException("archives", "MaxMetadataBytes", maximumMetadataBytes);
             // A list of records grows once to the declared count, which a file header of at least 46 bytes bounds by the
@@ -345,18 +346,18 @@ internal static partial class OfficeArchiveSafety {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (cursor > end - 4) {
                     return ZipCentralDirectoryScanResult.Invalid(
-                        "The ZIP central directory ends inside a record signature.");
+                        "The ZIP central directory ends inside a record signature.", originalPosition + cursor);
                 }
                 ReadExactlyAt(source, originalPosition + cursor, header, 4);
                 uint signature = ReadZipUInt32(header, 0);
                 if (signature == CentralDirectoryFileHeaderSignature) {
                     if (foundDigitalSignature) {
                         return ZipCentralDirectoryScanResult.Invalid(
-                            "The ZIP central directory contains a file header after its digital-signature record.");
+                            "The ZIP central directory contains a file header after its digital-signature record.", originalPosition + cursor);
                     }
                     if (cursor > end - 46) {
                         return ZipCentralDirectoryScanResult.Invalid(
-                            "A ZIP central-directory file header is truncated.");
+                            "A ZIP central-directory file header is truncated.", originalPosition + cursor);
                     }
                     ReadExactlyAt(source, originalPosition + cursor, header, header.Length);
                     long recordLength = 46L
@@ -365,7 +366,7 @@ internal static partial class OfficeArchiveSafety {
                         + ReadZipUInt16(header, 32);
                     if (recordLength > end - cursor) {
                         return ZipCentralDirectoryScanResult.Invalid(
-                            "A ZIP central-directory file header exceeds the declared directory bounds.");
+                            "A ZIP central-directory file header exceeds the declared directory bounds.", originalPosition + cursor);
                     }
                     ZipEntryCoordinates coordinates = default;
                     byte[] extra = Array.Empty<byte>();
@@ -373,9 +374,9 @@ internal static partial class OfficeArchiveSafety {
                         extra = new byte[ReadZipUInt16(header, 30)];
                         ReadExactlyAt(source, originalPosition + cursor + 46 + ReadZipUInt16(header, 28), extra, extra.Length);
                         if (!TryReadZipEntryCoordinates(header, 0, extra, 0, extra.Length, out coordinates) || coordinates.Disk != 0)
-                            return ZipCentralDirectoryScanResult.Invalid("Invalid or multi-disk ZIP member metadata.");
+                            return ZipCentralDirectoryScanResult.Invalid("Invalid or multi-disk ZIP member metadata.", originalPosition + cursor);
                     } else if (ReadZipUInt16(header, 34) != 0) {
-                        return ZipCentralDirectoryScanResult.Invalid("Multi-disk ZIP members are not supported.");
+                        return ZipCentralDirectoryScanResult.Invalid("Multi-disk ZIP members are not supported.", originalPosition + cursor);
                     }
                     actualEntries++;
                     if (actualEntries > entryLimit) {
@@ -394,36 +395,37 @@ internal static partial class OfficeArchiveSafety {
                 } else if (signature == CentralDirectoryDigitalSignature) {
                     if (foundDigitalSignature) {
                         return ZipCentralDirectoryScanResult.Invalid(
-                            "The ZIP central directory contains more than one digital-signature record.");
+                            "The ZIP central directory contains more than one digital-signature record.", originalPosition + cursor);
                     }
                     if (cursor > end - 6) {
                         return ZipCentralDirectoryScanResult.Invalid(
-                            "The ZIP central-directory digital signature is truncated.");
+                            "The ZIP central-directory digital signature is truncated.", originalPosition + cursor);
                     }
                     ReadExactlyAt(source, originalPosition + cursor, header, 6);
                     long recordLength = 6L + ReadZipUInt16(header, 4);
                     if (recordLength > end - cursor) {
                         return ZipCentralDirectoryScanResult.Invalid(
-                            "The ZIP central-directory digital signature exceeds the declared directory bounds.");
+                            "The ZIP central-directory digital signature exceeds the declared directory bounds.", originalPosition + cursor);
                     }
                     cursor += recordLength;
                     foundDigitalSignature = true;
                 } else {
                     return ZipCentralDirectoryScanResult.Invalid(
-                        $"The ZIP central directory contains unexpected signature 0x{signature:X8}.");
+                        $"The ZIP central directory contains unexpected signature 0x{signature:X8}.", originalPosition + cursor);
                 }
             }
 
             if (actualEntries != checked((long)declaredEntries)) {
                 return ZipCentralDirectoryScanResult.Invalid(
-                    $"The ZIP central directory declares {declaredEntries} entries but contains {actualEntries}.");
+                    $"The ZIP central directory declares {declaredEntries} entries but contains {actualEntries}.",
+                    originalPosition + endOfCentralDirectoryOffset);
             }
             // Readers that stop at the first non-file-header signature must not find more file headers here.
             if (end <= archiveLength - 4) {
                 ReadExactlyAt(source, originalPosition + end, header, 4);
                 if (ReadZipUInt32(header, 0) == CentralDirectoryFileHeaderSignature) {
                     return ZipCentralDirectoryScanResult.Invalid(
-                        "ZIP central-directory file headers continue beyond the declared directory size.");
+                        "ZIP central-directory file headers continue beyond the declared directory size.", originalPosition + end);
                 }
             }
             return ZipCentralDirectoryScanResult.Valid(actualEntries, hasEncryptedEntries,
@@ -693,6 +695,8 @@ internal static partial class OfficeArchiveSafety {
         internal bool LimitExceeded { get; }
         internal long EntryCount { get; }
         internal string? Error { get; }
+        /// <summary>Archive offset of the record that made the directory invalid, when known.</summary>
+        internal long? ErrorOffset { get; private init; }
         /// <summary>At least one file header sets the traditional or strong ZIP encryption flag.</summary>
         internal bool HasEncryptedEntries { get; }
         internal long CommentOffset { get; }
@@ -714,7 +718,7 @@ internal static partial class OfficeArchiveSafety {
             long entryCount) => new(true, true, entryCount, null);
 
         internal static ZipCentralDirectoryScanResult Invalid(
-            string error) => new(false, false, 0, error);
+            string error, long? errorOffset = null) => new(false, false, 0, error) { ErrorOffset = errorOffset };
     }
 
     private static bool ContainsNull(string value) {

@@ -215,7 +215,7 @@ public sealed partial class Rar5ArchiveTests {
         for (int offset = 8; offset < start; offset++) {
             int end = offset + 5 + source[offset + 4];
             if (end < start + replacement.Length || end > source.Length || (source[offset + 4] & 128) != 0) continue;
-            uint expected = OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), source, offset + 4, end - offset - 4));
+            uint expected = OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), source, offset + 4, end - offset - 4));
             if (Rar5HeaderReader.UInt32At(source, offset) != expected) continue;
             Buffer.BlockCopy(replacement, 0, source, start, replacement.Length);
             RefreshCrc(source, offset, end);
@@ -225,7 +225,7 @@ public sealed partial class Rar5ArchiveTests {
     }
 
     private static void RefreshCrc(byte[] source, int offset, int end) {
-        uint crc = OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), source, offset + 4, end - offset - 4));
+        uint crc = OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), source, offset + 4, end - offset - 4));
         for (int i = 0; i < 4; i++) source[offset + i] = (byte)(crc >> (8 * i));
     }
 }

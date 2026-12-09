@@ -186,6 +186,11 @@ public partial class Word {
         string text = pdf.GetPage(1).Text;
         Assert.Contains("Before unsupported image", text);
         Assert.Contains("After unsupported image", text);
+        // The picture is not drawn, but its 36pt line is kept, as Word keeps it.
+        var words = pdf.GetPage(1).GetWords().ToList();
+        double before = words.First(word => word.Text == "Before").BoundingBox.Bottom;
+        double after = words.First(word => word.Text == "After").BoundingBox.Bottom;
+        Assert.True(before - after > 36D, $"The gap between the lines is {before - after:0.##}pt.");
     }
 
     [Fact]

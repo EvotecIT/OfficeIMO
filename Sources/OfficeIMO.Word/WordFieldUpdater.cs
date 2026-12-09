@@ -41,6 +41,12 @@ namespace OfficeIMO.Word {
                 candidates[index].Index = index;
             }
 
+            // Without regeneration a table of contents is left as it is. Its PAGEREF entries are refreshed only from a
+            // real layout; estimated page numbers could overwrite numbers Word or an earlier layout pass wrote.
+            List<MutableFieldCandidate> keptTocFields = refreshToc || layOut
+                ? new List<MutableFieldCandidate>()
+                : candidates.Where(candidate => WordFieldInventory.ParseInstruction(candidate.InstructionText).FieldType == WordFieldType.TOC).ToList();
+
             IReadOnlyList<MutableFieldCandidate> ordered = SortFieldsForEvaluation(candidates);
             if (!layOut) {
                 foreach (MutableFieldCandidate candidate in ordered) Process(candidate);
@@ -86,9 +92,18 @@ namespace OfficeIMO.Word {
                     return;
                 }
 
-                if (IsInsideLockedToc(candidate, state.LockedTocFields)) {
+                if (IsInsideTocField(candidate, state.LockedTocFields)) {
                     WordFieldType? lockedType = WordFieldInventory.ParseInstruction(candidate.InstructionText).FieldType;
                     results.Add(candidate.ToResult(lockedType, WordFieldUpdateStatus.Skipped, null, "Field is inside a locked table of contents and was left unchanged."));
+                    return;
+                }
+
+                if (keptTocFields.Count != 0 && !keptTocFields.Contains(candidate) && IsInsideTocField(candidate, keptTocFields)) {
+                    results.Add(candidate.ToResult(
+                        WordFieldInventory.ParseInstruction(candidate.InstructionText).FieldType,
+                        WordFieldUpdateStatus.Skipped,
+                        null,
+                        "Field is inside a table of contents that was not regenerated and was left unchanged."));
                     return;
                 }
 
@@ -159,26 +174,6 @@ namespace OfficeIMO.Word {
                      current = current.InstructionParentSequence is int parent && bySequence.TryGetValue(parent, out MutableFieldCandidate? owner) ? owner : null) {
                 }
             }
-        }
-
-        internal static void UpdatePageCounters(WordDocument document) {
-            var state = new FieldEvaluationState();
-            List<MutableFieldCandidate> candidates = EnumerateFields(document);
-            state.LockedTocFields.AddRange(candidates.Where(IsLockedToc));
-            foreach (MutableFieldCandidate candidate in candidates) {
-                WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
-                if (parsed.Diagnostics.Count > 0 ||
-                    parsed.FieldType is not (WordFieldType.Page or WordFieldType.NumPages) ||
-                    candidate.IsLocked || IsInsideLockedToc(candidate, state.LockedTocFields)) {
-                    continue;
-                }
-
-                if (TryEvaluate(document, candidate, parsed, state, DateTime.Now, out string? value, out WordFieldUpdateStatus status, out _, out _) &&
-                    status == WordFieldUpdateStatus.Updated) {
-                    SetResultText(document, candidate, value!);
-                }
-            }
-
         }
 
         private static WordFieldUpdateResult UpdateField(

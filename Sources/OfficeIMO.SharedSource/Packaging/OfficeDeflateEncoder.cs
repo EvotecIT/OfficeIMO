@@ -364,7 +364,7 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
                 HistorySource = null;
             }
             int start = Start, end = End;
-            _crc = OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), _buffer, start, end - start));
+            _crc = OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), _buffer, start, end - start));
             _outputCount = 0;
             _bits = 0;
             _bitCount = 0;

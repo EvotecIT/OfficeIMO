@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph().Edit(p => p.Append(BuildSimpleField(" = 12.5 \\# \"0.00 €\" ", "preserved")));
 
-            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFields().Results);
 
             Assert.Equal(WordFieldUpdateStatus.Unsupported, result.Status);
             Assert.Equal("FieldLocaleProfileUnsupported", result.DiagnosticCode);
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
                             new Paragraph(new Run(new Text("99"))))))));
             table.Rows[0].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(LEFT) ", "preserved")));
 
-            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFields().Results);
 
             Assert.Equal(WordFieldUpdateStatus.Unsupported, result.Status);
             Assert.Equal("FieldComplexTableProfileUnsupported", result.DiagnosticCode);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
                                     new Paragraph(new Run(new Text("99"))))))))));
             table.Rows[0].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(LEFT) ", "preserved")));
 
-            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFields().Results);
 
             Assert.Equal(WordFieldUpdateStatus.Unsupported, result.Status);
             Assert.Equal("FieldComplexTableProfileUnsupported", result.DiagnosticCode);
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph().Edit(p => p.Append(outer));
 
             WordFieldUpdateResult nestedResult = Assert.Single(
-                document.UpdateFieldsAndGetReport().Results,
+                document.UpdateFields().Results,
                 result => result.InstructionText.Contains("12.5", StringComparison.Ordinal));
 
             Assert.Equal(WordFieldUpdateStatus.Unsupported, nestedResult.Status);
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
             _ = document.PageSetup.Header;
             document.PageSetup.Header!.Edit(document, header => header.Append(new Paragraph(BuildSimpleField(" PAGE ", "preserved"))));
 
-            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFields().Results);
 
             Assert.Equal(WordFieldUpdateStatus.Skipped, result.Status);
             Assert.Equal("FieldExternalLayoutRequired", result.DiagnosticCode);

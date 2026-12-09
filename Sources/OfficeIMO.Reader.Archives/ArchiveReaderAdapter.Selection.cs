@@ -6,13 +6,20 @@ internal static partial class ArchiveReaderAdapter {
     private static string ArchiveFileName(string archivePath) =>
         Path.GetFileName(archivePath.Replace('\\', '/').Split(new[] { "::" }, StringSplitOptions.None).Last());
 
-    private static T[] SelectMembers<T>(IEnumerable<T> source, Func<T, string> name, string archivePath,
+    /// <summary>The file name that selects a name-only format such as Brotli and names its single member.</summary>
+    private static string SourceName(string archivePath, int nestedDepth, ReadContext context) =>
+        nestedDepth == 0 && context.TopLevelName != null ? context.TopLevelName : ArchiveFileName(archivePath);
+
+    /// <summary>Selects members with the same rules and warnings as ZIP traversal. Members are skipped for their path, size or
+    /// compression ratio, and selection stops at the selected-entry count or the decoded total.</summary>
+    private static ArchiveEntry[] SelectMembers(IEnumerable<ArchiveEntry> source, Func<ArchiveEntry, string> name, string archivePath,
         SelectionWarnings warnings, ReadContext context) {
         int limit = Math.Max(1, context.Traversal.MaxSelectedEntryCount);
         int depthLimit = Math.Max(1, context.Traversal.MaxPathDepth);
-        var selected = new List<T>();
+        long? maxEntry = context.Traversal.MaxEntryBytes is { } entryLimit ? Math.Max(1, entryLimit) : null;
+        var selected = new List<ArchiveEntry>();
         if (context.Traversal.DeterministicOrder) source = source.OrderBy(name, StringComparer.Ordinal);
-        foreach (T entry in source) {
+        foreach (ArchiveEntry entry in source) {
             context.Token.ThrowIfCancellationRequested();
             string path = name(entry);
             if (string.IsNullOrEmpty(path) || ArchiveInspection.IsUnsafePath(path)) {
@@ -30,6 +37,11 @@ internal static partial class ArchiveReaderAdapter {
             if (selected.Count >= limit) {
                 warnings.Add(path, $"Stopped archive traversal because MaxSelectedEntryCount ({limit}) was reached.", context);
                 break;
+            }
+            long length = entry.Length;
+            if (maxEntry.HasValue && length > maxEntry.Value) {
+                warnings.Add(path, $"Skipped archive entry because its size {length} exceeds MaxEntryBytes ({maxEntry.Value}).", context);
+                continue;
             }
             selected.Add(entry);
         }

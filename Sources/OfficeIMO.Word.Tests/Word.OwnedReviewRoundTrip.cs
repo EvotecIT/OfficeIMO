@@ -12,7 +12,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
     public void ReviewInspectionAndThreadMetadataSurviveOwnedSave(string name) {
         using MemoryStream fixture = CopyFixture(Path.Combine("Word", "PremiumGaps", "ReviewRedline", name));
         using WordDocument document = WordDocument.Load(fixture);
-        WordReviewReport original = document.InspectReviewReport();
+        WordReviewReport original = document.InspectReview();
         Assert.NotEmpty(original.Comments);
         WordParagraph held = document.AddParagraph("A pending edit");
         document.AddSection();
@@ -21,7 +21,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         byte[] bytes = document.ToBytes();
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        Assert.Equal(original.ToJson(), reopened.InspectReviewReport().ToJson());
+        Assert.Equal(original.ToJson(), reopened.InspectReview().ToJson());
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Retained body edit");
     }
 
@@ -89,7 +89,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         });
 
         using WordDocument document = WordDocument.Load(fixture);
-        WordReviewInfo original = document.InspectReview();
+        WordReviewReport original = document.InspectReview();
         Assert.Equal("Word COM threaded comment target", Assert.Single(original.Comments, comment => comment.Id == "0").TargetText);
         Assert.DoesNotContain(original.Revisions, revision => revision.Id == "902");
         WordParagraph held = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "First insertion");

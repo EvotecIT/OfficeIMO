@@ -31,7 +31,7 @@ public sealed class WordAllSeverityBatch16SecurityTests {
             new Style { Type = StyleValues.Paragraph, StyleId = "duplicatestyle" }));
         document.AddParagraph("Reference: ").Edit(p => p.Append(BuildSimpleField(" REF Target \\n ", "stale")));
 
-        Exception? exception = Record.Exception(() => document.UpdateFieldsAndGetReport());
+        Exception? exception = Record.Exception(() => document.UpdateFields());
 
         Assert.Null(exception);
     }
@@ -49,7 +49,7 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         });
         document.AddParagraph("Reference: ").Edit(p => p.Append(BuildSimpleField(" REF Target \\n ", "stale")));
 
-        Exception? exception = Record.Exception(() => document.UpdateFieldsAndGetReport());
+        Exception? exception = Record.Exception(() => document.UpdateFields());
 
         Assert.Null(exception);
     }

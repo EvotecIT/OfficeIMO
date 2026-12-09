@@ -17,7 +17,6 @@ public sealed class DrawingWoff2FontTests {
         Assert.True(face.Program.HasGlyphs("OfficeIMO ffi"));
     }
 
-#if NET8_0_OR_GREATER
     [Fact]
     public void Woff2ContainerDecodesToUsableTrueTypeProgram() {
         byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "OpenSans-Regular.woff2"));
@@ -39,6 +38,7 @@ public sealed class DrawingWoff2FontTests {
         Assert.NotEmpty(font.GetTextContours("OfficeIMO", 0D, 0D, 24D));
     }
 
+#if NET8_0_OR_GREATER
     [Fact]
     public void Woff2CollectionMeasuresRasterizesAndHonorsOutlineBudgets() {
         byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "OpenSans-Regular.woff2"));

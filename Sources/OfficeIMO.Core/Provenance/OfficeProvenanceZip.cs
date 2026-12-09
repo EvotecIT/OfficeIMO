@@ -772,7 +772,7 @@ internal static class OfficeProvenanceZip {
         return decoded;
     }
 
-    private static uint ComputeCrc32(byte[] bytes) => OfficeIMO.Drawing.OfficePngCrc32.Compute(bytes, 0, bytes.Length);
+    private static uint ComputeCrc32(byte[] bytes) => OfficeIMO.Drawing.OfficeCrc32.Compute(bytes, 0, bytes.Length);
 
     private static bool BytesEqual(byte[] data, int offset, byte[] expected) {
         if (offset < 0 || offset > data.Length - expected.Length) return false;

@@ -1,10 +1,10 @@
+using OfficeIMO.Core.Internal;
 using System.IO.Compression;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.IWork.Internal;
 
 internal static class IWorkImageInfo {
-    private static readonly uint[] PngCrcTable = CreatePngCrcTable();
     internal static (int? Width, int? Height) Read(byte[] bytes, string mediaType,
         long maximumDecodedBytes) => Read(bytes, mediaType, maximumDecodedBytes, out _);
 
@@ -387,7 +387,9 @@ internal static class IWorkImageInfo {
         ref long decoded) {
         int value = stream.ReadByte();
         if (value < 0) return -1;
-        UpdateAdler((byte)value, ref first, ref second);
+        uint adler = OfficeAdler32.AppendByte((second << 16) | first, (byte)value);
+        first = adler & 0xFFFF;
+        second = adler >> 16;
         decoded++;
         return value;
     }
@@ -400,21 +402,13 @@ internal static class IWorkImageInfo {
             int requested = (int)Math.Min(buffer.Length, count);
             int read = stream.Read(buffer, 0, requested);
             if (read <= 0) return false;
-            for (int index = 0; index < read; index++) {
-                UpdateAdler(buffer[index], ref first, ref second);
-            }
+            uint adler = OfficeAdler32.Append((second << 16) | first, buffer, 0, read);
+            first = adler & 0xFFFF;
+            second = adler >> 16;
             decoded += read;
             count -= read;
         }
         return true;
-    }
-
-    private static void UpdateAdler(byte value, ref uint first, ref uint second) {
-        const uint modulus = 65521;
-        first += value;
-        if (first >= modulus) first -= modulus;
-        second += first;
-        if (second >= modulus) second -= modulus;
     }
 
     private sealed class ExactTailReadStream : Stream {
@@ -457,24 +451,13 @@ internal static class IWorkImageInfo {
 
     private static uint CalculatePngCrc(byte[] bytes, int offset, int length,
         CancellationToken cancellationToken) {
-        uint crc = uint.MaxValue;
-        for (int index = offset; index < offset + length; index++) {
-            if ((index & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-            crc = PngCrcTable[(int)((crc ^ bytes[index]) & 0xff)] ^ crc >> 8;
+        const int Chunk = 64 * 1024;
+        uint crc = OfficeCrc32.Begin();
+        for (int done = 0; done < length; done += Chunk) {
+            cancellationToken.ThrowIfCancellationRequested();
+            crc = OfficeCrc32.Append(crc, bytes, offset + done, Math.Min(Chunk, length - done));
         }
-        return crc ^ uint.MaxValue;
-    }
-
-    private static uint[] CreatePngCrcTable() {
-        var table = new uint[256];
-        for (uint value = 0; value < table.Length; value++) {
-            uint crc = value;
-            for (int bit = 0; bit < 8; bit++) {
-                crc = (crc & 1) != 0 ? 0xedb88320U ^ crc >> 1 : crc >> 1;
-            }
-            table[(int)value] = crc;
-        }
-        return table;
+        return OfficeCrc32.Complete(crc);
     }
 
     private static int ReadBigEndian32(byte[] bytes, int offset) =>

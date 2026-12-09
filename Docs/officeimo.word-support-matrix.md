@@ -82,7 +82,7 @@ Columns:
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Fields | Yes | Yes | Yes | Yes | `AddField` with `WordFieldType`, `WordFieldCode` or `WordFieldBuilder`; simple, complex, split and nested fields are read through `Fields` and `InspectFields`. Unknown field types are kept and reported. |
-| Field update | n/a | n/a | Yes | Yes | `UpdateFields` and `UpdateFieldsAndGetReport` evaluate page numbers, dates, document properties, `REF`, `PAGEREF`, `NOTEREF`, `SEQ`, `IF`, heading `STYLEREF`, formulas and statistics. `COMPARE`, `ASK` and `FILLIN` are reported, not evaluated. Exact page numbers need `UseLayoutPagination`, which uses the layout engine from `OfficeIMO.Word.Pdf`. |
+| Field update | n/a | n/a | Yes | Yes | `UpdateFields` evaluates page numbers, dates, document properties, `REF`, `PAGEREF`, `NOTEREF`, `SEQ`, `IF`, heading `STYLEREF`, formulas and statistics. `COMPARE`, `ASK` and `FILLIN` are reported, not evaluated. Exact page numbers need `UseLayoutPagination`, which uses the layout engine from `OfficeIMO.Word.Pdf`. |
 | Table of contents | Yes | Yes | Yes | Yes | `AddTableOfContent`, `RefreshEntries`, levels, regeneration with page numbers through field update. |
 | Table of figures and captions | Yes | Yes | Yes | Yes | `AddCaption` adds a caption to a table, picture or equation with its label, a `SEQ` field and optional chapter numbering through `STYLEREF`, in the built-in Caption style; `RefreshCaptionList` builds the list of figures from them. |
 | Index | Partial | Yes | Yes | Yes | `XE` entries, `RefreshIndex`, concordance files. Without layout pagination, page numbers are estimated from explicit breaks. |

@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.True(review.HasReviewMetadata);
                 Assert.Equal(2, review.CommentCount);
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.Equal(3, review.RevisionCount);
                 Assert.Single(review.GetRevisionsByAuthor("alice"));
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             CreateImportedReviewContainerDocument(filePath, "Imported", "Alice Reviewer");
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.Equal(2, review.CommentCount);
                 Assert.Equal(2, review.RevisionCount);
@@ -146,7 +146,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(textBoxRevision.IsInContentControl);
                 Assert.True(textBoxRevision.IsInTextBox);
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 string json = report.ToJson();
                 Assert.Contains("\"isInContentControl\": true", json, StringComparison.Ordinal);
                 Assert.Contains("\"isInTextBox\": true", json, StringComparison.Ordinal);
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
             CreateImportedMoveAndFormattingRevisionDocument(filePath, "Imported", "Alice Reviewer");
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.Equal(5, review.RevisionCount);
 
@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(cellFormatting.IsInTable);
                 Assert.Contains("Imported cell formatting target", cellFormatting.LocationText, StringComparison.Ordinal);
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 string json = report.ToJson();
                 Assert.Contains("\"revisionType\": \"MoveFrom\"", json, StringComparison.Ordinal);
                 Assert.Contains("\"revisionType\": \"MoveTo\"", json, StringComparison.Ordinal);
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
             Assert.True(File.Exists(filePath), $"Missing imported related-part review fixture: {filePath}");
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.Equal(4, review.CommentCount);
                 Assert.Equal(4, review.RevisionCount);
@@ -219,7 +219,7 @@ namespace OfficeIMO.Tests {
                 AssertReviewRevisionLocation(review, WordReviewLocationKind.Footnote, "Imported corpus footnote insertion");
                 AssertReviewRevisionLocation(review, WordReviewLocationKind.Endnote, "Imported corpus endnote insertion");
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 string json = report.ToJson();
                 Assert.Contains("\"targetLocationKind\": \"Header\"", json, StringComparison.Ordinal);
                 Assert.Contains("\"targetLocationKind\": \"Footer\"", json, StringComparison.Ordinal);
@@ -253,7 +253,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 WordCommentInfo comment = Assert.Single(review.Comments);
                 Assert.Equal("Classic comment remains readable.", comment.Text);
@@ -263,7 +263,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("preserved", detail, StringComparison.OrdinalIgnoreCase);
                 Assert.Contains("not yet parsed", detail, StringComparison.OrdinalIgnoreCase);
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 Assert.Equal(1, report.UnsupportedMetadataCount);
 
                 string json = report.ToJson();
@@ -282,7 +282,7 @@ namespace OfficeIMO.Tests {
             Assert.True(File.Exists(filePath), $"Missing Word-authored review fixture: {filePath}");
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.True(review.HasReviewMetadata);
 
@@ -309,7 +309,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(review.UnsupportedMetadata, metadata => metadata.Contains("people", StringComparison.OrdinalIgnoreCase));
                 Assert.Contains(review.UnsupportedMetadata, metadata => metadata.Contains("commentsExtensible", StringComparison.OrdinalIgnoreCase));
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 Assert.Equal(1, report.CommentCount);
                 Assert.True(report.RevisionCount >= 2);
                 Assert.True(report.UnsupportedMetadataCount >= 3);
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests {
             Assert.True(File.Exists(filePath), $"Missing Word COM-authored review fixture: {filePath}");
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.True(review.HasReviewMetadata);
                 Assert.Equal(2, review.CommentCount);
@@ -360,7 +360,7 @@ namespace OfficeIMO.Tests {
                     revision.Author == "OfficeIMO Word COM Fixture" &&
                     revision.AffectedText == "Word COM deletion target");
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 Assert.Equal(2, report.CommentCount);
                 Assert.True(report.RevisionCount >= 2);
 
@@ -384,7 +384,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.True(review.HasReviewMetadata);
                 Assert.Equal(3, review.CommentCount);
@@ -409,7 +409,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(unresolved.IsResolved);
                 Assert.Equal("Word COM unresolved comment target", unresolved.TargetText);
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 WordCommentThreadInfo thread = Assert.Single(report.CommentThreads, item =>
                     item.Parent.Text == "Word COM parent comment for threaded corpus.");
                 Assert.Single(thread.Replies);
@@ -433,7 +433,7 @@ namespace OfficeIMO.Tests {
             Assert.True(File.Exists(filePath), $"Missing Word COM-authored related-part review fixture: {filePath}");
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.True(review.HasReviewMetadata);
                 Assert.Equal(0, review.CommentCount);
@@ -449,7 +449,7 @@ namespace OfficeIMO.Tests {
                 AssertReviewRevisionLocation(review, WordReviewLocationKind.Endnote, "Word COM endnote deletion target", WordReviewRevisionType.Deletion);
                 Assert.Contains(review.Revisions, revision => revision.Author == "OfficeIMO Word COM Fixture");
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 Assert.True(report.RevisionCount >= 8);
 
                 string json = report.ToJson();
@@ -470,7 +470,7 @@ namespace OfficeIMO.Tests {
             Assert.True(File.Exists(filePath), $"Missing Word-authored move/formatting fixture: {filePath}");
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.True(review.HasReviewMetadata);
 
@@ -505,7 +505,7 @@ namespace OfficeIMO.Tests {
                     revision.RevisionType == WordReviewRevisionType.TableFormatting &&
                     revision.ElementName == "tblGridChange");
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 Assert.True(report.RevisionCount >= 7);
 
                 string json = report.ToJson();
@@ -529,7 +529,7 @@ namespace OfficeIMO.Tests {
             Assert.True(File.Exists(filePath), $"Missing Word-authored paragraph/section formatting fixture: {filePath}");
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.True(review.HasReviewMetadata);
 
@@ -542,7 +542,7 @@ namespace OfficeIMO.Tests {
                     revision.Author == "OfficeIMO Word Fixture" &&
                     revision.LocationText.Contains("Word-authored section formatting anchor", StringComparison.Ordinal));
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 Assert.True(report.RevisionCount >= 2);
 
                 string json = report.ToJson();
@@ -572,7 +572,7 @@ namespace OfficeIMO.Tests {
             ReverseCommentsExOnly(filePath);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 WordCommentInfo parent = Assert.Single(review.Comments, comment => comment.Author == "Alice Reviewer");
                 Assert.True(parent.IsResolved);
@@ -586,7 +586,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(other.IsResolved.GetValueOrDefault());
                 Assert.False(other.IsReply);
 
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 WordCommentThreadInfo thread = Assert.Single(report.CommentThreads, item => item.Parent.Author == "Alice Reviewer");
                 Assert.Equal("Reply comment.", Assert.Single(thread.Replies).Text);
                 Assert.Equal(2, report.CommentThreadCount);
@@ -631,7 +631,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 WordCommentInfo comment = Assert.Single(review.Comments);
 
                 Assert.True(comment.IsResolved);
@@ -789,7 +789,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 WordCommentInfo remaining = Assert.Single(review.Comments);
 
                 Assert.Equal("Carol Reviewer", remaining.Author);
@@ -835,7 +835,7 @@ namespace OfficeIMO.Tests {
                     RevisionType = WordReviewRevisionType.Insertion
                 });
 
-                WordReviewReport report = document.InspectReviewReport(action);
+                WordReviewReport report = document.InspectReview(action);
 
                 Assert.Equal(2, report.CommentCount);
                 Assert.Equal(1, report.CommentThreadCount);
@@ -974,7 +974,7 @@ namespace OfficeIMO.Tests {
             document.Save();
         }
 
-        private static void AssertReviewCommentLocation(WordReviewInfo review, WordReviewLocationKind locationKind, string targetText, string commentText) {
+        private static void AssertReviewCommentLocation(WordReviewReport review, WordReviewLocationKind locationKind, string targetText, string commentText) {
             WordCommentInfo comment = Assert.Single(review.Comments, item =>
                 item.TargetLocationKind == locationKind &&
                 item.Text == commentText);
@@ -983,7 +983,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(locationKind.ToString(), comment.TargetPartUri ?? string.Empty, StringComparison.OrdinalIgnoreCase);
         }
 
-        private static void AssertReviewRevisionLocation(WordReviewInfo review, WordReviewLocationKind locationKind, string affectedText, WordReviewRevisionType revisionType = WordReviewRevisionType.Insertion) {
+        private static void AssertReviewRevisionLocation(WordReviewReport review, WordReviewLocationKind locationKind, string affectedText, WordReviewRevisionType revisionType = WordReviewRevisionType.Insertion) {
             WordRevisionInfo revision = Assert.Single(review.Revisions, item =>
                 item.LocationKind == locationKind &&
                 item.AffectedText == affectedText);

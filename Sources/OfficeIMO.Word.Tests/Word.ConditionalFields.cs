@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
                     body.Append(FieldParagraph(ConditionalField(new object[] { " IF \"a\" ~ \"b\" \"x\" \"y\" " }, "stale-if")));
                 });
 
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+                WordFieldUpdateReport report = document.UpdateFields();
 
                 WordFieldUpdateResult[] ifResults = report.Results.Where(result => result.FieldType == WordFieldType.If).ToArray();
                 Assert.Equal(new[] { "ON TRACK", "numeric", "different", null }, ifResults.Select(result => result.ResultText).ToArray());
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
                     " >= 100 \"Gold for ", ConditionalField(new object[] { " MERGEFIELD Name " }, "«Name»"), "\" \"Standard\" "
                 }, "«IF»"))));
 
-                WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, values, removeFields);
+                WordMailMergeExecutionReport report = WordMailMerge.Execute(document, values, removeFields);
 
                 Assert.True(report.IsComplete);
                 Assert.Contains(report.Fields, field => field.Name == "IF" && field.Value == "Gold for Alice");
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                 }, "«IF»")));
             });
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, values);
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(document, values);
 
             Assert.True(report.IsComplete);
             Assert.Equal(new[] { @"\\server\docs", "Dear Ann \"Bee\" Lee", "match", "Say \" Ann \"Bee\" Lee" },
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
                 }, "stale-if")));
             });
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateReport report = document.UpdateFields();
 
             Assert.Equal(new[] { @"\\server\docs", "Dear Ann \"Bee\" Lee", "match" },
                 report.Results.Where(result => result.FieldType == WordFieldType.If).Select(result => result.ResultText).ToArray());
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
                     ConditionalField(new object[] { " DOCVARIABLE Right " }, "stale"), " = 12 \"yes\" \"no\" "
                 }, "stale-if"))));
 
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+                WordFieldUpdateReport report = document.UpdateFields();
 
                 Assert.Equal("yes", Assert.Single(report.Results, result => result.FieldType == WordFieldType.If).ResultText);
             }
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                     ConditionalField(new object[] { " MERGEFIELD B " }, "«B»"), " = 12 \"yes\" \"no\" "
                 }, "«IF»"))));
 
-                WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, new Dictionary<string, string> { ["A"] = "1", ["B"] = "2" }, true);
+                WordMailMergeExecutionReport report = WordMailMerge.Execute(document, new Dictionary<string, string> { ["A"] = "1", ["B"] = "2" }, true);
 
                 Assert.Contains(report.Fields, field => field.Name == "IF" && field.Value == "yes");
             }
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
                     ConditionalField(new object[] { " DOCVARIABLE Right " }, "stale"), comparison
                 }, "stale-if"))));
 
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+                WordFieldUpdateReport report = document.UpdateFields();
 
                 Assert.Equal("yes", Assert.Single(report.Results, result => result.FieldType == WordFieldType.If).ResultText);
             }
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
                     ConditionalField(new object[] { " MERGEFIELD Right " }, "«Right»"), comparison
                 }, "«IF»"))));
 
-                WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, new Dictionary<string, string> { ["Left"] = "New ", ["Right"] = "York" }, true);
+                WordMailMergeExecutionReport report = WordMailMerge.Execute(document, new Dictionary<string, string> { ["Left"] = "New ", ["Right"] = "York" }, true);
 
                 Assert.Contains(report.Fields, field => field.Name == "IF" && field.Value == "yes");
             }
@@ -192,7 +192,7 @@ namespace OfficeIMO.Tests {
                 " IF \"" + text + "\" = \"" + pattern + "\" \"yes\" \"no\" "
             }, "stale"))));
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateReport report = document.UpdateFields();
 
             Assert.Equal(expected, Assert.Single(report.Results, result => result.FieldType == WordFieldType.If).ResultText);
         }
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests {
                 ConditionalField(new object[] { " MERGEFIELD Name " }, "«Name»"), "\" \"none\" "
             }, "«IF»"))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, new Dictionary<string, string> { ["Name"] = "Alice" });
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(document, new Dictionary<string, string> { ["Name"] = "Alice" });
 
             Assert.False(report.IsComplete);
             Assert.Equal(2, report.Fields.Count(field => field.Name == "IF" && field.Status == WordMailMergeFieldStatus.MalformedField));
@@ -253,7 +253,7 @@ namespace OfficeIMO.Tests {
                 " IF 1 ~ 1 \"", ConditionalField(new object[] { " MERGEFIELD Name " }, "«Name»"), "\" \"x\" "
             }, "«IF»"))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, new Dictionary<string, string> { ["Name"] = "Alice" });
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(document, new Dictionary<string, string> { ["Name"] = "Alice" });
 
             Assert.Contains(report.Fields, field => field.Name == "IF" && field.Status == WordMailMergeFieldStatus.MalformedField);
             Assert.Single(report.Fields, field => field.Name == "Name" && field.Status == WordMailMergeFieldStatus.Merged);
@@ -282,7 +282,7 @@ namespace OfficeIMO.Tests {
             var records = new[] { ("A", "US"), ("B", "US"), ("C", "EU"), ("D", "CA"), ("E", "US") }
                 .Select(record => (IDictionary<string, string>)new Dictionary<string, string> { ["Name"] = record.Item1, ["Region"] = record.Item2 })
                 .ToList();
-            WordMailMergeBatchResult result = WordMailMerge.ExecuteBatchWithReport(templatePath, records,
+            WordMailMergeBatchResult result = WordMailMerge.ExecuteBatch(templatePath, records,
                 (index, values) => Path.Combine(_directoryWithFiles, "MailMergeRecordControl-" + values["Name"] + ".docx"));
 
             Assert.Equal(new[] { 0, 3, 4 }, result.Items.Select(item => item.RecordIndex).ToArray());
