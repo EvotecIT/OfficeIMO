@@ -238,7 +238,10 @@ everywhere, plus the concrete changes listed after them.
 
 ### Bugs found along the way
 
-These are wrong today, whatever the naming. Each one gets a regression test.
+These were wrong whatever the naming. The first change fixes each one with a
+regression test, except where a note says the behaviour is documented: those are
+naming or duplication problems, and the family change that owns them resolves
+them.
 
 - Word to PDF: `WordPdfExportOptions.Clone()` drops `FailOnLoss`, so
   `SaveAsPdf(path)`, `ToPdfAsync` and both `SaveAsPdfAsync` overloads never fail
@@ -249,43 +252,68 @@ These are wrong today, whatever the naming. Each one gets a regression test.
   default `FailIfExists` policy.
 - The converter router drops `PowerPointSave.Password` and
   `SignatureMutationPolicy` on native routes. `OfficeConversionOptions.CsvSave`
-  is never read. Setting any per-route option drops `OutputProfile`.
+  is never read. Setting any per-route option replaces `OutputProfile`
+  completely, as documented; 4.0 makes the profile a preset that the route
+  options refine field by field.
 - Several page setups are ignored:
   - The page size and margins in a nested `PdfOptions` are ignored by Word,
-    PowerPoint and HTML to PDF; Excel honours them.
+    PowerPoint and HTML to PDF; Excel honours them. Word now uses them when its
+    own `PageSize` and `Margins` are unset, PowerPoint notes and handout pages
+    use the page size, and the cases that can't apply them throw.
   - `MarkdownPdfExportOptions.ShowPageNumbers` is ignored whenever `PdfOptions`
-    is set.
+    is set, as documented; 4.0 moves page numbers into one footer setting.
 - The default changes with the overload:
   - `SaveAsHtml(path, null)` writes a full document titled from the first
     heading, while the stream overload and `ToHtml(null)` write a fragment
-    titled "Document".
+    titled "Document". Every `SaveAsHtml` overload now writes the document;
+    `ToHtml` keeps returning a fragment.
   - `WordDocument.SaveAsMarkdown(path, null)` switches images to files, while
-    `new()` embeds them.
+    `new()` embeds them. File saves writing images beside the file is intended;
+    the Markdown family change gives the shared `ImageExportMode` a
+    destination-based default so `null` and `new()` agree.
   - `CsvDocument.Save` with any options object resets the loaded dialect
-    (delimiter, culture, encoding) to comma, invariant culture and UTF-8.
+    (delimiter, culture, encoding) to comma, invariant culture and UTF-8. The
+    writers family change makes the dialect settings nullable, with unset
+    meaning the loaded document's dialect.
 - Converters change their input or the caller's options:
-  - Word to PDF runs `UpdateFields` on the caller's document.
-  - Markdown to Word writes into the caller's `Template` document.
+  - Word to PDF runs `UpdateFields` on the caller's document. It now refreshes
+    the rendered copy only.
+  - Markdown to Word writes into the caller's `Template` document. That is the
+    documented purpose of the option, so the Markdown family change moves it
+    to an explicit target parameter instead of an option.
   - The public `OfficeImageExportOptions.EnsureAccepted` rewrites `Scale`,
-    encoding resolution and shaping language.
+    encoding resolution and shaping language. It now validates a copy.
   - Visio validates one shared options instance per page while pages render in
-    parallel.
+    parallel. Validation now writes nothing to an already resolved snapshot,
+    and Visio validates once per call.
 - Options that are never read: `MarkdownHtmlExportOptions.InjectToc*` (six
   properties), `RtfMarkdownExportOptions.InlineReaderOptions`,
   `VisioImageExportOptions.SvgTextAsPaths` and Excel image `SvgTextAsPaths`.
+  The first two are removed (`MarkdownDocument.TocAtTop` is the TOC entry
+  point). Excel range SVG now draws chart text as paths; cell text and Visio
+  keep SVG text, and the image family change moves `SvgTextAsPaths` to the
+  formats that can honour it.
   `PdfPageRenderOptions` also ignores about ten inherited options, including
-  `PageSelector`, `FailOnLoss`, `Progress` and the output limits.
-- Options honoured on one path only:
+  `PageSelector`, `FailOnLoss`, `Progress` and the output limits; the image
+  family change merges it into `PdfImageExportOptions`, which reads them.
+- Options honoured on one path only. Each of these is documented as scoped to
+  one path, so they are naming problems rather than bugs: the family changes
+  move each one to the options of the path that reads it.
   - `JupyterMarkdownExportOptions.PreserveMarkdownSource` is ignored by
-    `ToMarkdown`.
-  - `MarkdownSaveOptions.AllowLoss` is ignored by `ToMarkdown`, RTF and CHM.
-  - Mbox mailbox conversion ignores `WriteManifest`.
-  - CHM to EPUB forces image embedding off.
+    `ToMarkdown` (typed projections stay normalized).
+  - `MarkdownSaveOptions.AllowLoss` is ignored by `ToMarkdown`, RTF and CHM;
+    `LossPolicy` replaces it on every path.
+  - Mbox mailbox conversion ignores `WriteManifest` (Maildir only).
+  - CHM to EPUB forces image embedding off, because EPUB stores images as
+    package resources.
   - `PdfWordExportOptions.MaxPages` applies only in the visual lane.
-- Switches that are OR'd or min'd together, so one can never turn the other off:
+- Switches that are OR'd or min'd together, so one can never turn the other off.
+  Each pair is a duplicate, so the family changes remove one side rather than
+  pick a precedence now:
   - OneNote `EmbedImages` with its projection's flag, and Jupyter's two
     `FailOnLoss` flags.
-  - Markdown to Word's `RemoteImageResolver` bypasses `AllowRemoteImages`.
+  - Markdown to Word's `RemoteImageResolver` bypasses `AllowRemoteImages`
+    (documented: a caller resolver owns its own I/O policy).
   - The Excel formula-cache booleans exist on both save and calculation options.
 
 ### Rules
