@@ -3005,6 +3005,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/MoveOfficePdfPageCommand.cs#L11"
     },
     {
+      "name": "Move-OfficePowerPointSection",
+      "kind": "Cmdlet",
+      "synopsis": "Moves the first section matching the supplied name, with its slides, to a new position.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/MoveOfficePowerPointSectionCommand.cs",
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/MoveOfficePowerPointSectionCommand.cs#L14"
+    },
+    {
       "name": "New-OfficeAccess",
       "kind": "Cmdlet",
       "synopsis": "Creates a native Access database without a provider, seed file or execution.",
@@ -4065,8 +4074,8 @@
       "synopsis": "Reads supported documents once and projects text, structure or ingestion views.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Reader/ReadOfficeDocumentCommand.cs",
-      "sourceLine": 22,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/ReadOfficeDocumentCommand.cs#L22"
+      "sourceLine": 34,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/ReadOfficeDocumentCommand.cs#L34"
     },
     {
       "name": "Remove-OfficeConfluencePage",
@@ -4148,6 +4157,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/RemoveOfficePdfPageCommand.cs",
       "sourceLine": 16,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/RemoveOfficePdfPageCommand.cs#L16"
+    },
+    {
+      "name": "Remove-OfficePowerPointSection",
+      "kind": "Cmdlet",
+      "synopsis": "Removes the first section matching the supplied name.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/RemoveOfficePowerPointSectionCommand.cs",
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/RemoveOfficePowerPointSectionCommand.cs#L14"
     },
     {
       "name": "Remove-OfficePowerPointSlide",

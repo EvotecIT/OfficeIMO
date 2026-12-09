@@ -364,6 +364,28 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
+        ///     Gets or sets how many columns the text flows in, from 1 to 16. Null leaves it to the placeholder or
+        ///     layout, which is one column unless they set more.
+        /// </summary>
+        public int? TextColumnCount {
+            get => BodyPropertiesElement.Int32Attribute("numCol");
+            set {
+                if (value is < 1 or > 16) throw new ArgumentOutOfRangeException(nameof(value), "A text box has 1 to 16 columns.");
+                SetBodyAttribute("numCol", value?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
+        /// <summary>Gets or sets the space between text columns. Null leaves it to the placeholder or layout.</summary>
+        public OfficeLength? TextColumnSpacing {
+            get => BodyPropertiesElement.Int64Attribute("spcCol") is long spacing ? OfficeLength.Emus(spacing) : null;
+            set {
+                long? emus = value?.ToEmus();
+                if (emus is < 0 or > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(value), "Column spacing can't be negative or above 2147483647 EMUs.");
+                SetBodyAttribute("spcCol", emus?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
+        /// <summary>
         ///     Gets or sets the text direction (horizontal/vertical).
         /// </summary>
         public PowerPointTextDirection? TextDirection {
@@ -520,6 +542,8 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode created = shape.CreateElement(OfficeXmlNamespaces.PresentationML, "txBody");
             created.Append(created.CreateElement(OfficeXmlNamespaces.DrawingML, "bodyPr"));
             created.Append(created.CreateElement(OfficeXmlNamespaces.DrawingML, "lstStyle"));
+            // A text body holds at least one paragraph.
+            created.Append(created.CreateElement(OfficeXmlNamespaces.DrawingML, "p"));
             body = shape.InsertOrdered(created, PShapeView.Order);
             MarkEdited();
             return body;

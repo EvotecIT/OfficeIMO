@@ -143,6 +143,31 @@ namespace OfficeIMO.PowerPoint {
             MarkPackageEdited();
         }
 
+        /// <summary>
+        /// Whether the slides at <paramref name="indexes"/>, highest first, can all be removed: the removal runs on a copy
+        /// of the current package first, since removing one slide can change what removing the next one needs, such as a
+        /// comment author or a custom show the slides share.
+        /// </summary>
+        private bool CanRemovePackageSlides(IReadOnlyList<int> indexes) {
+            using var package = new MemoryStream();
+            CapturePackage(package);
+            package.Position = 0;
+            // The copy opens with the same compatibility settings, so it sees the same slides at the same indexes.
+            OfficeOpenXmlLoadSettings settings = _deferredOpenSettings?.Snapshot() ?? new OfficeOpenXmlLoadSettings();
+            settings.MaxCharactersInPart = _maximumSlideXmlCharacters;
+            using PowerPointDocument copy = Load(package, new PowerPointLoadOptions {
+                MaxInputBytes = package.Length,
+                OpenSettings = settings,
+                PersistenceMode = DocumentPersistenceMode.Explicit
+            });
+            try {
+                foreach (int index in indexes) copy.RemoveSlide(index);
+                return true;
+            } catch (InvalidDataException) {
+                return false;
+            }
+        }
+
         /// <summary>Removes a slide from the package, or returns false, having changed nothing, for the model to remove it.</summary>
         private bool TryRemovePackageSlide(int index) {
             if (GetPackage(edit: true) is not { } package) return false;

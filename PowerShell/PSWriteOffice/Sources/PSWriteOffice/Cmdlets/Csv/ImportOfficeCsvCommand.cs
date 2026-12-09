@@ -362,7 +362,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
     public Encoding? Encoding { get; set; }
 
-    /// <summary>How malformed records are handled. With <c>SkipRow</c>, each skipped record is written as a non-terminating error; capture them with <c>-ErrorVariable</c>.</summary>
+    /// <summary>How malformed records are handled. With <c>SkipRow</c>, each file's skipped records are written as non-terminating errors once that file has been read; capture them with <c>-ErrorVariable</c>. When parsing a file stops at <c>-MaxParseErrors</c>, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]

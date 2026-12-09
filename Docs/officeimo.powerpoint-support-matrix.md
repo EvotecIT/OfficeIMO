@@ -1,6 +1,6 @@
 # OfficeIMO PowerPoint support matrix
 
-Last reviewed: 2026-12-04
+Last reviewed: 2026-12-08
 
 This matrix lists what `OfficeIMO.PowerPoint` does with each PresentationML capability in `.pptx`, `.pptm` and `.potx` presentations. It covers the engine's own package layer; no Open XML SDK or Office installation is involved. A cell reads `Yes` only when a test or a runnable example exercises that operation. The [legacy PPT contract](Compatibility/generated/powerpoint-legacy-ppt.md) covers `.ppt`, and the [PowerPoint guide](officeimo.powerpoint-guide.md) shows the APIs with examples.
 
@@ -23,7 +23,7 @@ Columns:
 | Duplicate and reorder slides | Yes | n/a | Yes | Yes | `DuplicateSlide`, `MoveSlide`; charts and their workbooks are copied with the slide. |
 | Hide slides | Yes | Yes | Yes | Yes | `Hide`, `Show`, `Hidden`. |
 | Copy slides between presentations | Yes | n/a | Yes | Yes | `ImportSlide`, `AddSlides`, `ExportSlide`; a layout with no match in the target brings its master and theme along. |
-| Sections | Yes | Yes | Partial | Yes | `AddSection`, `RenameSection`, `GetSections`; sections follow slide moves. Sections can't be removed. |
+| Sections | Yes | Yes | Yes | Yes | `AddSection`, `RenameSection`, `RemoveSection`, `MoveSection`, `GetSections`; sections follow slide moves, and a removed section's slides join the neighbouring section unless they are deleted with it. |
 | Custom shows | Yes | Yes | Yes | Yes | `AddCustomShow`, rename, remove, and add, insert, move or remove slides in a show. |
 | Templates | Yes | Yes | Yes | Yes | `PowerPointTemplate.CreateDocument` and `Inspect` turn a `.potx` into an editable presentation; saving to a `.potx` path writes a template. |
 
@@ -37,16 +37,16 @@ Columns:
 | Theme colours and fonts | Yes | Yes | Yes | Yes | `SetThemeColor`, `SetThemeFonts` per master or for all masters, by script. |
 | Applying a theme | Yes | Yes | Yes | Yes | `ApplyTheme` with an `OfficeTheme` keeps master and layout content. Importing a `.thmx` file isn't supported. |
 | Backgrounds | Yes | Yes | Yes | Yes | Solid colour, two-stop linear gradient, picture and no fill; `GetBackground`, `ClearBackground`. Pattern backgrounds are reported as an unsupported kind. |
-| Headers and footers | Partial | Partial | Partial | Yes | Footer, date and slide number placeholders can be created on layouts and filled with slide-number and date fields. The per-slide and whole-presentation header and footer settings can't be read or switched on and off. |
+| Headers and footers | Yes | Yes | Yes | Yes | `ApplyHeaderFooter` for every slide (optionally skipping title slides), `PowerPointSlide.HeaderFooter` for one slide, and `NotesHeaderFooter` and `HandoutHeaderFooter` read and switch the footer, date, slide number and header with their text. Footer, date and slide number placeholders can also be created on layouts. |
 
 ## Shapes and text
 
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Preset shapes | Yes | Yes | Yes | Yes | `AddShape` with any preset geometry, `AddRectangle`, `AddEllipse`, `AddLine`. Adjustment handles have no typed API. |
-| Custom geometry | Yes | Partial | No | Yes | `AddCustomGeometry`; on a loaded shape only the presence of custom geometry is reported. Gradient fills and filled even-odd paths are rejected. |
+| Custom geometry | Yes | Partial | Partial | Yes | `AddCustomGeometry`, `CustomGeometry` (arcs read as curves) and `SetCustomGeometry`; `AdjustmentValues` and `SetAdjustmentValue` for preset shapes. Gradient fills and filled even-odd paths of more than one contour are rejected. `CustomGeometry`, and the fluent edit that starts from it, throws `NotSupportedException` for an outline of several paths, one positioned by guides rather than plain coordinates, or a path that isn't filled and stroked; `SetCustomGeometry` replaces any outline. |
 | Solid fill and transparency | Yes | Yes | Yes | Yes | `FillColor`, `FillTransparency`. |
-| Gradient, picture and pattern fill | No | No | Partial | Yes | Existing fills are kept, and their transparency can be changed; they can't be authored or read. |
+| Gradient, picture and pattern fill | Yes | Partial | Yes | Yes | `Fill` on shapes, text boxes and table cells takes `PowerPointGradientFill` (linear, circular, rectangular and shape-following), `PowerPointPictureFill` (stretched or tiled) and `PowerPointPatternFill`, and reads them back. A fill the model can't describe exactly, such as a pattern or gradient in a transformed theme colour or a picture with colour effects or several transparencies, reads as `PowerPointFillKind.Unsupported`: its colours can't be inspected or edited, and assigning it back within its own slide, layout or master keeps it unchanged. |
 | Outline | Yes | Yes | Yes | Yes | Colour, width, dash, transparency and arrowheads. Compound lines, caps and joins have no typed API. |
 | Effects | Yes | Partial | Yes | Yes | Shadow, glow, soft edges, blur and reflection can be set and cleared; their parameters aren't readable. 3-D bevel and rotation aren't exposed. |
 | Rotation and flip | Yes | Yes | Yes | Yes | `Rotation`, `HorizontalFlip`, `VerticalFlip`. |
@@ -59,7 +59,7 @@ Columns:
 | Bullets and numbering | Yes | Yes | Yes | Yes | Bullets, numbering schemes, start values, bullet size and font. Picture bullets aren't authored. |
 | Autofit, insets and anchoring | Yes | Yes | Yes | Yes | `SetTextAutoFit`, `SetTextMargins`, `TextVerticalAlignment`. The engine doesn't compute the shrink-on-overflow scale; PowerPoint recalculates it. |
 | Vertical text | Partial | Partial | Partial | Yes | `TextDirection` writes and reads every vertical mode. Only the legacy `.ppt` path has tests for it. |
-| Text columns | No | No | No | No | Not exposed and not covered by a round-trip test. |
+| Text columns | Yes | Yes | Yes | Yes | `TextColumnCount` and `TextColumnSpacing` on text boxes. |
 | Find and replace | n/a | Yes | Yes | Yes | `ReplaceText` and `ReplaceAll` across text boxes, tables and runs, with match-case options. |
 
 ## Tables, charts and SmartArt
@@ -81,11 +81,11 @@ Columns:
 | Pictures | Yes | Yes | Yes | Yes | `AddImage` from files, streams and shared assets; SVG with a PNG fallback; `UpdateImage` replaces the bytes. WebP isn't accepted. |
 | Crop and picture adjustments | Yes | Yes | Yes | Yes | Crop by ratio, `FitToBox`, `ResetCrop`, greyscale, black and white, luminance and recolour. |
 | Extract pictures | n/a | Yes | n/a | Yes | `GetImageBytes`, content type. |
-| Video and audio | Yes | Yes | Yes | Yes | Embedded and linked media with playback options; `GetData`, `UpdateData`, `UpdateLink`. A poster frame can be supplied when adding a video but not read or changed later. |
+| Video and audio | Yes | Yes | Yes | Yes | Embedded and linked media with playback options; `GetData`, `UpdateData`, `UpdateLink`. `GetImageBytes` and `UpdateImage` read and replace a video's poster frame. |
 | Hyperlinks | Yes | Yes | Yes | Yes | External URLs and jumps to slides on shapes and text runs, with tooltips; links follow slide moves. |
-| Other click actions | Partial | Partial | Partial | Yes | Custom-show jumps and click sounds can be set. Next, previous, first and last slide, end show, run program and run macro actions are read and kept but can't be authored. |
-| OLE objects | Partial | Yes | Yes | Yes | `AddOleObject`, `AddLinkedOleObject`, `OleObjects`, `GetData`, `UpdateData`, `UpdateLink`. Linked objects are covered by a PPTX round trip; embedded objects are covered only when saved as `.ppt`. |
-| Embedded fonts | No | No | No | Yes | Kept unchanged; fonts can't be embedded, listed or removed. |
+| Other click actions | Yes | Yes | Yes | Yes | `ClickAction` and `HoverAction` take `PowerPointAction`: next, previous, first, last and last viewed slide, end show, run program, run macro, a slide or a URL. Custom-show jumps and click sounds can be set. |
+| OLE objects | Yes | Yes | Yes | Yes | `AddOleObject`, `AddLinkedOleObject`, `OleObjects`, `GetData`, `UpdateData`, `UpdateLink`, `PreviewImage` and `SetPreviewImage`. Embedded and linked objects are covered by a PPTX round trip. |
+| Embedded fonts | Yes | Yes | Yes | Yes | `EmbedFont`, `EmbeddedFonts` and `RemoveEmbeddedFont`. Faces are written uncompressed; faces PowerPoint stored compressed or obfuscated are listed and kept, but `GetFontData` returns null for them. Fonts whose licence forbids embedding are refused. |
 
 ## Notes, review and playback
 
@@ -95,16 +95,16 @@ Columns:
 | Classic comments | Yes | Yes | Yes | Yes | `AddClassicComment`, `GetClassicComments`, author, text, position and removal. |
 | Modern comments | Yes | Yes | Yes | Yes | `AddModernComment`, replies, status and removal. Comments are anchored to the slide, not to a shape or text range. |
 | Transitions | Yes | Yes | Yes | Yes | About 60 transitions including Morph, with speed, duration, advance on click or after a time, and sounds. Newer transitions outside the enumeration are preserved. |
-| Animations | Partial | Yes | Partial | Yes | Classic entrance effects (fade, wipe, zoom, blinds, dissolve and others) with build order and after-effects, motion paths, rotation and commands can be added, timed and removed; `InspectAnimations` reads the full timeline. Emphasis and exit effects, triggers and other sequences are preserved but not authored. |
+| Animations | Yes | Yes | Yes | Yes | Classic entrance effects (fade, wipe, zoom, blinds, dissolve and others) with build order and after-effects, emphasis effects (spin, grow and shrink, transparency, pulse), exit effects (disappear, fade, wipe, dissolve, zoom), motion paths, rotation and commands can be added, timed and removed. Emphasis and exit effects join the main sequence, or a trigger shape's sequence through `PowerPointTimelineOptions.Trigger`, and PowerPoint's animation pane lists them. Classic entrance effects and motion, rotation and command actions without a trigger stay under the timeline root: they play, but the animation pane doesn't list them. `InspectAnimations` reads the full timeline. |
 
 ## Protection, macros and properties
 
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Password to open | Yes | Yes | Yes | Yes | `PowerPointSaveOptions.Password` and `PowerPointLoadOptions.Password`. A presentation loaded with a password stays encrypted with it when `Password` is left unset on save; set it to `null` to remove encryption or to another value to change it. |
-| Password to modify | No | No | No | Yes | Kept unchanged; it can't be set, read or removed. |
+| Password to modify | Yes | Yes | Yes | Yes | `SetModifyPassword` (SHA-512, or `null` to remove), `HasModifyPassword` and `VerifyModifyPassword`. This isn't encryption; PowerPoint still opens the presentation read-only. |
 | Macros | Yes | Yes | Yes | Yes | `.pptm` round trips; `ReadVbaProject`, `SetVbaProject`, `RemoveVbaProject`, `SignVbaProject`. Macros are never executed. |
-| Document properties | Yes | Yes | Yes | Yes | Core and extended properties. Custom properties have no API. |
+| Document properties | Yes | Yes | Yes | Yes | Core and extended properties, and `CustomProperties` for text, number, date and Boolean custom properties. |
 
 ## Output
 

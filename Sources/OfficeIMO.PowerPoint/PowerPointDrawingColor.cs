@@ -99,7 +99,13 @@ internal static partial class PowerPointDrawingColor {
         var transforms = new OfficeDrawingColorTransforms(color.Value);
         foreach (OfficeXmlNode transform in element.Children()) {
             string name = transform.LocalName;
-            transforms.Apply(name, OfficeDrawingColorTransforms.TakesValue(name) ? transform.Attribute("val") : null);
+            // A transform the arithmetic doesn't apply, such as an absolute luminance or a gamma, or one whose value
+            // can't be read, leaves no exact colour: the colour reads as absent rather than as the untransformed one.
+            if (transform.NamespaceId != OfficeXmlNamespaces.DrawingML || !OfficeDrawingColorTransforms.IsKnown(name)) return null;
+            string? value = OfficeDrawingColorTransforms.TakesValue(name) ? transform.Attribute("val") : null;
+            if (value != null && !OfficeDrawingColorTransforms.TryReadValue(value, out _)
+                || value == null && OfficeDrawingColorTransforms.TakesValue(name)) return null;
+            transforms.Apply(name, value);
         }
         return transforms.Result;
     }

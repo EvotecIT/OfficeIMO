@@ -4056,6 +4056,120 @@
       "notes": "Inside a New-/Open-OfficePowerPoint block -Document can be left out; the block's presentation is used."
     },
     {
+      "name": "Move-OfficePowerPointSection",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Moves a section, with its slides, to a new position.",
+      "outputType": "PowerPointSectionInfo (with -PassThru)",
+      "parameterSets": [
+        {
+          "name": "Document",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "PowerPointDocument",
+              "mandatory": false,
+              "pipeline": "value"
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "Index",
+              "type": "int",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Make a section the first one",
+          "description": "Moves the Summary section and its slides to the start of the deck.",
+          "code": "Move-OfficePowerPointSection -Document $deck -Name 'Summary' -Index 0"
+        },
+        {
+          "title": "Move a section while editing a deck",
+          "description": "Moves a section inside an Open-OfficePowerPoint block, which saves the deck when it ends.",
+          "code": "Open-OfficePowerPoint -Path .\\Reports\\Q3-Review.pptx {\n    Move-OfficePowerPointSection -Name 'Appendix' -Index 3\n}"
+        }
+      ],
+      "notes": "Inside a New-/Open-OfficePowerPoint block -Document can be left out; the block's presentation is used."
+    },
+    {
+      "name": "Remove-OfficePowerPointSection",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Removes a section, keeping its slides in the neighbouring section or deleting them with -RemoveSlides.",
+      "outputType": "None",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "Document",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "PowerPointDocument",
+              "mandatory": false,
+              "pipeline": "value"
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "RemoveSlides",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Remove a section and keep its slides",
+          "description": "The Appendix slides join the section before it.",
+          "code": "Remove-OfficePowerPointSection -Document $deck -Name 'Appendix'"
+        },
+        {
+          "title": "Remove a section with its slides",
+          "description": "Deletes the Drafts section and every slide in it.",
+          "code": "Remove-OfficePowerPointSection -Document $deck -Name 'Drafts' -RemoveSlides"
+        }
+      ],
+      "notes": "Inside a New-/Open-OfficePowerPoint block -Document can be left out; the block's presentation is used."
+    },
+    {
       "name": "Get-OfficePowerPointNotes",
       "alias": null,
       "status": "existing",

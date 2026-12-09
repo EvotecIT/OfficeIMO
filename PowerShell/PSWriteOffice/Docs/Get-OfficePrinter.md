@@ -46,7 +46,7 @@ PS> Get-OfficePrinter -Name 'Office printer' -Status
 ## PARAMETERS
 
 ### -Credential
-User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.
+User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.
 
 ```yaml
 Type: PSCredential
@@ -62,7 +62,7 @@ Accept wildcard characters: False
 ```
 
 ### -Name
-Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.
+Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.
 
 ```yaml
 Type: String[]

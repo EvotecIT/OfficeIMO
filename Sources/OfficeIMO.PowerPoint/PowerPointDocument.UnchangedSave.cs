@@ -194,6 +194,11 @@ namespace OfficeIMO.PowerPoint {
 
             // Slides removed or moved since the load changed the slide list in the pending package, which is read instead.
             OfficeXmlTree? presentationTree = parsed?.GetParsedXml(main);
+            // A presentation part replaced as bytes is read from the replacement, which the save writes.
+            if (presentationTree == null && parsed?.GetPartContentState(main, out _) is byte[]) {
+                byte[] replaced = parsed.ReadPartBytesForSave(main);
+                presentationTree = OfficeXmlTree.Parse(replaced, replaced.Length, parsed.Namespaces);
+            }
             var slideIds = new List<string>();
             HashSet<string>? legacyHiddenIds = null;
             bool hasLegacySlideVisibility = false;

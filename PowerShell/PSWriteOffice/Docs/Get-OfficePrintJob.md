@@ -35,7 +35,7 @@ PS> Get-OfficePrintJob -PrinterName 'Office printer' -JobId 'Office_printer-42'
 ## PARAMETERS
 
 ### -Credential
-User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.
+User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.
 
 ```yaml
 Type: PSCredential

@@ -913,6 +913,9 @@ Moves a cell within a live notebook while keeping its identity and saved content
 ### [Move-OfficePdfPage](Move-OfficePdfPage.md)
 Move PDF pages through the native PDF engine.
 
+### [Move-OfficePowerPointSection](Move-OfficePowerPointSection.md)
+Moves the first section matching the supplied name, with its slides, to a new position.
+
 ### [New-OfficeAccess](New-OfficeAccess.md)
 Creates a native Access database without a provider, seed file or execution.
 
@@ -1293,6 +1296,9 @@ Permanently removes (redacts) text, pattern matches or areas from a PDF and writ
 
 ### [Remove-OfficePdfPage](Remove-OfficePdfPage.md)
 Removes selected pages from a live PDF or writes edited file copies.
+
+### [Remove-OfficePowerPointSection](Remove-OfficePowerPointSection.md)
+Removes the first section matching the supplied name.
 
 ### [Remove-OfficePowerPointSlide](Remove-OfficePowerPointSlide.md)
 Removes selected native slides or one-based slide positions.
