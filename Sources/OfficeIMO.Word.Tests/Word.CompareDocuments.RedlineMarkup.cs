@@ -551,6 +551,18 @@ namespace OfficeIMO.Tests {
             }
 
             AssertValidRedline(outputPath);
+
+            // Rejecting gives the original paragraph back with its pictures in their order.
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                rejected.Save();
+            }
+            using (var restored = WordprocessingDocument.Open(outputPath, false)) {
+                List<long> widths = restored.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Extent>()
+                    .Select(extent => extent.Cx!.Value).ToList();
+                Assert.Equal(2, widths.Count);
+                Assert.True(widths[0] > widths[1], "The wider first picture should come first after rejecting.");
+            }
         }
 
         [Fact]
