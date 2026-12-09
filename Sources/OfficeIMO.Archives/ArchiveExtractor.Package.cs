@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     private static void ExtractPackage(Stream source, ArchiveFormatKind format, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, ref long total, CancellationToken token) {
         var index = PackageArchiveIndex.Open(source, limits, format, boundDeclaredMembers: false, token);

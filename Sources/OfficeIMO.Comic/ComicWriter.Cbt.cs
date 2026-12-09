@@ -75,7 +75,7 @@ public static partial class ComicWriter {
     }
 
     internal static void VerifyStagedCbz(Stream output, long maximumOutputBytes, bool allowLargeComic, CancellationToken token) {
-        var options = new ArchiveInspectionOptions {
+        var options = new ArchiveReaderOptions {
             MaxInputBytes = allowLargeComic ? maximumOutputBytes : Math.Min(ComicReader.MaximumInputBytes, maximumOutputBytes),
             MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveReadOptions.DefaultMaxEntryBytes,
             MaxExpandedBytes = allowLargeComic ? Math.Max(StandardComicExpandedBytes, maximumOutputBytes) : StandardComicExpandedBytes,
@@ -86,7 +86,7 @@ public static partial class ComicWriter {
             long work = output.Length > long.MaxValue / 3 ? long.MaxValue : 3 * output.Length;
             options.MaxDecompressionWorkBytes = Math.Max(options.MaxDecompressionWorkBytes, work);
         }
-        using var inspection = ArchiveInspector.OpenZipSnapshot(output, options, token, leaveOpen: true);
+        using var inspection = ArchiveReader.OpenZipSnapshot(output, options, token, leaveOpen: true);
         if (inspection.Entries.Count == 0 ||
             inspection.Verify(cancellationToken: token).Members.Any(member => member.Status != ArchiveVerificationStatus.Verified))
             throw new InvalidDataException("The staged CBZ failed ZIP integrity verification.");

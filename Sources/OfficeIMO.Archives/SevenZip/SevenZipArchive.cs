@@ -150,7 +150,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
     public void Dispose() => _budget.ClearSevenZipKeys();
 
     internal byte[] DecodeFolder(int ordinal, long maximum, CancellationToken token, string subject) =>
-        _folders[ordinal].Decode(_source, maximum, nameof(ArchiveInspectionOptions.MaxExpandedBytes), _budget, token, subject);
+        _folders[ordinal].Decode(_source, maximum, nameof(ArchiveReaderOptions.MaxExpandedBytes), _budget, token, subject);
 
     /// <summary>Checks the whole folder and copies one member to private staging owned by the caller.</summary>
     internal void CopyVerifiedMemberTo(int ordinal, Stream privateSink, long maximum, CancellationToken token) {

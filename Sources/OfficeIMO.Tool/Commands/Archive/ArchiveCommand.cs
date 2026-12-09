@@ -49,13 +49,13 @@ internal static class ArchiveCommand {
     }
 
     private static int Inspect(Request request, string? password, Stream output, CancellationToken token) {
-        var options = new ArchiveInspectionOptions {
+        var options = new ArchiveReaderOptions {
             MaxZipPrefixBytes = request.MaxZipPrefixBytes,
             Password = password
         };
-        using ArchiveInspection inspection = request.Paths.Count > 1
-            ? ArchiveInspector.OpenVolumes(request.Paths, options, token)
-            : ArchiveInspector.Open(request.Paths[0], options, token);
+        using ArchiveReader inspection = request.Paths.Count > 1
+            ? ArchiveReader.Open(request.Paths, options, token)
+            : ArchiveReader.Open(request.Paths[0], options, token);
         ArchiveVerificationResult? verification = request.Action == "verify"
             ? inspection.Verify(request.Ordinals.Count == 0
                 ? inspection.Entries.Where(entry => inspection.Format == ArchiveFormat.Zip || !entry.IsDirectory)
@@ -111,8 +111,8 @@ internal static class ArchiveCommand {
             Password = password
         };
         ArchiveExtractionResult result = request.Paths.Count > 1
-            ? ArchiveExtractor.ExtractVolumes(request.Paths, request.Destination!, options, token)
-            : ArchiveExtractor.Extract(request.Paths[0], request.Destination!, options, token);
+            ? ArchiveReader.Extract(request.Paths, request.Destination!, options, token)
+            : ArchiveReader.Extract(request.Paths[0], request.Destination!, options, token);
         using var json = new Utf8JsonWriter(output);
         json.WriteStartObject();
         json.WriteString("format", result.Format.ToString());

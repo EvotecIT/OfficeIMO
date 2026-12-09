@@ -21,7 +21,7 @@ internal static class ArchiveScenario {
     }
 
     private static void Check(Stream archive, ArchiveFormat expectedFormat, byte[] content) {
-        using var inspection = ArchiveInspector.Open(archive);
+        using var inspection = ArchiveReader.Open(archive);
         ArchiveEntry entry = inspection.Entries.Single();
         if (inspection.Format != expectedFormat || entry.AuthoredPath != "archive/żółć.txt" ||
             inspection.PlanRead(new[] { entry.Ordinal }).SelectedBytes != content.Length ||

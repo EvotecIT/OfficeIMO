@@ -40,7 +40,7 @@ public sealed class ZipEncryptionTests {
 
     [Fact]
     public void InspectionListsEncryptedMembersAndOpensThemOnlyWithThePassword() {
-        using (ArchiveInspection locked = ArchiveInspector.Open(new MemoryStream(ReadFixture("aes128-7zip.zip")))) {
+        using (ArchiveReader locked = ArchiveReader.Open(new MemoryStream(ReadFixture("aes128-7zip.zip")))) {
             ArchiveEntry text = locked.Entries.Single(entry => entry.RawName == "text.txt");
             Assert.Equal("ZIP_PASSWORD", text.Diagnostic?.Code);
             Assert.Equal(ArchiveCompression.Deflate, text.Compression);
@@ -52,8 +52,8 @@ public sealed class ZipEncryptionTests {
             Assert.Equal(0, destination.Length);
         }
 
-        using ArchiveInspection open = ArchiveInspector.Open(new MemoryStream(ReadFixture("aes128-7zip.zip")),
-            new ArchiveInspectionOptions { Password = Password });
+        using ArchiveReader open = ArchiveReader.Open(new MemoryStream(ReadFixture("aes128-7zip.zip")),
+            new ArchiveReaderOptions { Password = Password });
         Assert.All(open.Entries, entry => Assert.Null(entry.Diagnostic));
         Assert.All(open.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
         ArchiveEntry mixed = open.Entries.Single(entry => entry.RawName == "mixed.bin");
@@ -70,7 +70,7 @@ public sealed class ZipEncryptionTests {
             string package = Path.Combine(root, "package.zip");
             Directory.CreateDirectory(root);
             File.WriteAllBytes(package, ReadFixture("zipcrypto-7zip.zip"));
-            ArchiveExtractor.Extract(package, Path.Combine(root, "out"), new ArchiveExtractionOptions { Password = Password });
+            ArchiveReader.Extract(package, Path.Combine(root, "out"), new ArchiveExtractionOptions { Password = Password });
             foreach (string member in Members) Assert.Equal(ReadInput(member), File.ReadAllBytes(Path.Combine(root, "out", member)));
         } finally {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
@@ -134,7 +134,7 @@ public sealed class ZipEncryptionTests {
         ZipMember member = FindMember(archive, "text.txt");
         archive[member.Central + 8] |= 0x40;
         archive[member.Local + 6] |= 0x40;
-        using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(archive), new ArchiveInspectionOptions { Password = Password });
+        using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { Password = Password });
         Assert.Equal("ZIP_ENCRYPTION", inspection.Entries.Single(entry => entry.RawName == "text.txt").Diagnostic?.Code);
         Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
     }

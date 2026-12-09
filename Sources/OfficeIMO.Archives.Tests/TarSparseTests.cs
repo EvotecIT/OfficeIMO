@@ -30,7 +30,7 @@ public sealed class TarSparseTests {
         string path = Fixture("native-1.0-multiblock-map.tar");
         const int logical = 909329;
         const string expected = "aa56e7d93aa0f9c770f1875471fef4fb806a93f650d77f841440b45abc657803";
-        using var inspection = ArchiveInspector.Open(path);
+        using var inspection = ArchiveReader.Open(path);
         var plan = inspection.PlanRead(new[] { 1, 0 });
         Assert.Equal(logical + 24, plan.SelectedBytes);
         Assert.Equal(450560 + 1536 + 24, plan.CompressedPayloadBytes);
@@ -39,7 +39,7 @@ public sealed class TarSparseTests {
         Assert.Equal(expected, Digest(copy.ToArray()));
 
         using var output = new ArchiveFixtures();
-        ArchiveExtractor.Extract(path, output.Destination, new() { IncludeFile = name => name == "docs/many.bin", MaxExpandedBytes = logical });
+        ArchiveReader.Extract(path, output.Destination, new() { IncludeFile = name => name == "docs/many.bin", MaxExpandedBytes = logical });
         Assert.Equal(expected, Digest(File.ReadAllBytes(Path.Combine(output.Destination, "docs", "many.bin"))));
         Assert.False(File.Exists(Path.Combine(output.Destination, "tail.txt")));
     }
@@ -93,7 +93,7 @@ public sealed class TarSparseTests {
         const long storedTar = 30720, logical = 37007, holes = logical - 12288;
         string path = Fixture("native-1.0-wrapped.tar.gz");
         var budget = new ArchiveOperationBudget(new() { MaxExpandedBytes = storedTar + holes });
-        using var inspection = ArchiveInspector.Open(path, new() { OperationBudget = budget });
+        using var inspection = ArchiveReader.Open(path, new() { OperationBudget = budget });
         Assert.Equal(ArchiveFormat.TarGZip, inspection.Format);
         Assert.Equal(storedTar, budget.Usage.ExpandedBytes);
         var plan = inspection.PlanRead(new[] { 0 });
@@ -110,7 +110,7 @@ public sealed class TarSparseTests {
     [Fact]
     public void TheInBodyMapIsChargedToTheMetadataLimit() {
         using var source = File.OpenRead(Fixture("native-1.0-multiblock-map.tar"));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, new() { MaxMetadataBytes = 1100 }));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, new() { MaxMetadataBytes = 1100 }));
     }
 
     [Theory]

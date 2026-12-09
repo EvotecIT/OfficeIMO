@@ -9,7 +9,7 @@ namespace OfficeIMO.Archives.Qualification {
             if (args.Length != 1) throw new ArgumentException("Expected: <existing CAB>");
             var before = Directory.GetDirectories(Path.GetTempPath(), "officeimo-archive-*").ToHashSet(StringComparer.Ordinal);
             using var source = File.OpenRead(args[0]); source.Position = 13;
-            using var inspection = ArchiveInspector.Open(source);
+            using var inspection = ArchiveReader.Open(source);
             using var cancellation = new CancellationTokenSource();
             using var destination = new DigestSink("CopyTo", cancellation, before);
             try {
@@ -54,7 +54,7 @@ namespace OfficeIMO.Archives.Qualification {
             foreach (string operation in new[] { "OpenRead", "CopyTo", "DestinationFailure", "DestinationCancellation" }) {
                 var before = Directory.GetDirectories(Path.GetTempPath(), "officeimo-archive-*").ToHashSet(StringComparer.Ordinal);
                 using var source = File.OpenRead(inputPath); source.Position = 13;
-                using var inspection = ArchiveInspector.Open(source);
+                using var inspection = ArchiveReader.Open(source);
                 format = inspection.Format;
                 ordinal = selectedOrdinal ?? inspection.Entries.OrderByDescending(e => e.Length).First().Ordinal;
                 long selectedLength = inspection.Entries[ordinal].Length;
@@ -92,7 +92,7 @@ namespace OfficeIMO.Archives.Qualification {
             File.WriteAllText(reportPath, JsonSerializer.Serialize(new {
                 format = format.ToString(), ordinal,
                 runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-                assembly = typeof(ArchiveInspector).Assembly.GetName().Version?.ToString(),
+                assembly = typeof(ArchiveReader).Assembly.GetName().Version?.ToString(),
                 inputBytes = input.Length, inputSha256 = Convert.ToHexString(SHA256.HashData(input)).ToLowerInvariant(), results,
                 skippedOperations,
                 boundary = "Per-thread managed allocation excludes input inventory. Complete reads are checked by SHA-256. Allocation is distinct from peak process memory."

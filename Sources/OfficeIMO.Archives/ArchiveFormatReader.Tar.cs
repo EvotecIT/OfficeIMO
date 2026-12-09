@@ -167,7 +167,7 @@ internal sealed class TarSource : IDisposable {
                 bool entryLimit = !namedBrotliTar && limits.Entry <= limits.Expanded;
                 long maximum = namedBrotliTar ? cap : Math.Min(limits.Entry, limits.Expanded);
                 BrotliArchive.Decode(source, staged, maximum,
-                    entryLimit ? nameof(ArchiveInspectionOptions.MaxEntryBytes) : nameof(ArchiveInspectionOptions.MaxExpandedBytes),
+                    entryLimit ? nameof(ArchiveReaderOptions.MaxEntryBytes) : nameof(ArchiveReaderOptions.MaxExpandedBytes),
                     limits, budget, select: false, token);
                 staged.Position = 0;
                 return new TarSource(staged, staged, isTar: namedBrotliTar, codec, decodeWork: budget.Work);

@@ -54,7 +54,7 @@ public sealed class BZip2ArchiveTests {
     [InlineData("legacy-randomized-bzip2.zip")]
     [InlineData("legacy-randomized-bzip2.7z")]
     public void LegacyRandomizationIsReportedAsAnUnsupportedMember(string file) {
-        using var archive = ArchiveInspector.Open(Fixture(file));
+        using var archive = ArchiveReader.Open(Fixture(file));
         ArchiveMemberVerification result = Assert.Single(archive.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Unsupported, result.Status);
         Assert.Equal("BZIP2_RANDOMIZED", result.Code);
@@ -90,7 +90,7 @@ public sealed class BZip2ArchiveTests {
         string path = Fixture(file);
         byte[] expected = File.ReadAllBytes(Fixture("payload.bin"));
         using var output = new ArchiveFixtures();
-        using var archive = ArchiveInspector.Open(path);
+        using var archive = ArchiveReader.Open(path);
         Assert.Equal(format, archive.Format);
         ArchiveEntry entry = Assert.Single(archive.Entries);
         Assert.Equal(name, entry.RawName);
@@ -101,13 +101,13 @@ public sealed class BZip2ArchiveTests {
         using var copy = new MemoryStream();
         archive.CopyTo(entry.Ordinal, copy);
         Assert.Equal(expected, copy.ToArray());
-        Assert.Equal(format, ArchiveExtractor.Extract(path, output.Destination).Format);
+        Assert.Equal(format, ArchiveReader.Extract(path, output.Destination).Format);
         Assert.Equal(expected, File.ReadAllBytes(Path.Combine(output.Destination, name)));
     }
 
     [Fact]
     public void IndependentSolidFolderSharesDecodedWorkInRequestedOrder() {
-        using var archive = ArchiveInspector.Open(Fixture("reference-solid-bzip2.7z"));
+        using var archive = ArchiveReader.Open(Fixture("reference-solid-bzip2.7z"));
         int second = archive.Entries.Single(entry => entry.RawName == "second.bin").Ordinal;
         int first = archive.Entries.Single(entry => entry.RawName == "payload.bin").Ordinal;
         int[] ordinals = { second, first };
@@ -122,7 +122,7 @@ public sealed class BZip2ArchiveTests {
 
     [Fact]
     public void FilteredBZip2FolderReportsTheUnsupportedCoderChain() {
-        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(Fixture("reference-delta-bzip2.7z")));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(Fixture("reference-delta-bzip2.7z")));
     }
 
     [Theory]
@@ -131,7 +131,7 @@ public sealed class BZip2ArchiveTests {
     [InlineData("truncated-first.7z")]
     public void LateEnvelopeErrorsNeverPublishAnExtractionDirectory(string file) {
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(Fixture(file), output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(Fixture(file), output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 
@@ -187,7 +187,7 @@ public sealed class BZip2ArchiveTests {
         string path = Path.Combine(output.Root, "payload.tar.bz2");
         TarArchiveWriter.Create(path, new[] { ArchiveWriteEntry.File("payload.bin", payload) },
             new TarArchiveWriterOptions { Compression = ArchiveCompression.BZip2 });
-        Assert.Equal(ArchiveFormat.TarBZip2, ArchiveExtractor.Extract(path, output.Destination).Format);
+        Assert.Equal(ArchiveFormat.TarBZip2, ArchiveReader.Extract(path, output.Destination).Format);
         Assert.Equal(payload, File.ReadAllBytes(Path.Combine(output.Destination, "payload.bin")));
     }
 

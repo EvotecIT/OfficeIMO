@@ -1,9 +1,9 @@
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveInspector {
+public sealed partial class ArchiveReader {
     /// <summary>Reads the authored Property table and optionally the summary and CustomAction rows of an MSI.
     /// This operation reads the database as data without opening external media or invoking Windows Installer.</summary>
-    public static MsiPackageMetadata ReadMsiMetadata(string packagePath, ArchiveInspectionOptions? options = null,
+    public static MsiPackageMetadata ReadMsiMetadata(string packagePath, ArchiveReaderOptions? options = null,
         bool includeSummary = true, bool includeCustomActions = true, CancellationToken cancellationToken = default) {
         try {
             ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
@@ -16,12 +16,12 @@ public static partial class ArchiveInspector {
     /// <summary>Reads inert metadata without decoding CAB payloads. Seekable inputs are read from their beginning
     /// and restored to their original position. Nonseekable inputs are snapshotted from their current position.</summary>
     /// <remarks>The source remains open. Keep seekable input bytes unchanged for the duration of this call.</remarks>
-    public static MsiPackageMetadata ReadMsiMetadata(Stream source, ArchiveInspectionOptions? options = null,
+    public static MsiPackageMetadata ReadMsiMetadata(Stream source, ArchiveReaderOptions? options = null,
         bool includeSummary = true, bool includeCustomActions = true, CancellationToken cancellationToken = default) {
         try {
             ArgumentNullException.ThrowIfNull(source);
             if (!source.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(source));
-            ArchiveInspectionOptions requested = options ?? new ArchiveInspectionOptions();
+            ArchiveReaderOptions requested = options ?? new ArchiveReaderOptions();
             ArchiveLimits limits = CreateLimits(requested);
             int directoryRecords = Math.Min(65536, requested.MaxDirectoryRecords);
             cancellationToken.ThrowIfCancellationRequested();
@@ -31,7 +31,7 @@ public static partial class ArchiveInspector {
             }
 
             long length = source.Length;
-            ArchiveLimits.Check(length, limits.Input, nameof(ArchiveInspectionOptions.MaxInputBytes));
+            ArchiveLimits.Check(length, limits.Input, nameof(ArchiveReaderOptions.MaxInputBytes));
             limits.Operation.AdmitInput(length);
             long position = source.Position;
             try { return Read(source); }

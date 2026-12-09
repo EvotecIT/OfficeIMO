@@ -13,7 +13,7 @@ public sealed class SevenZipDeflateTests {
         Assert.Equal(names, members.Select(member => member.RelativePath));
 
         using var stream = new MemoryStream(source, writable: false);
-        using var inspection = ArchiveInspector.Open(stream);
+        using var inspection = ArchiveReader.Open(stream);
         Assert.All(inspection.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
         for (int index = 0; index < names.Length; index++) {
             byte[] expected = Fixture("native-" + names[index]);
@@ -75,7 +75,7 @@ public sealed class SevenZipDeflateTests {
         var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadSevenZip(source));
         Assert.Equal(32, failure.Offset);
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(output.Package(source), output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(output.Package(source), output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 
@@ -94,7 +94,7 @@ public sealed class SevenZipDeflateTests {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { IncludeFile = path => path == selected };
         var error = Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveExtractor.Extract(output.Package(Fixture(name)), output.Destination, options));
+            ArchiveReader.Extract(output.Package(Fixture(name)), output.Destination, options));
         Assert.Contains(scope + " checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(output.Destination));
     }

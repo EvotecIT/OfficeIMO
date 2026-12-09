@@ -41,8 +41,8 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     public int[]? Ordinal { get; set; }
 
     /// <summary>Finite inspection limits, an optional password, and opt-in passive prefix limits.</summary>
-    [Parameter, OfficeOptionsTransformation(typeof(ArchiveInspectionOptions))]
-    public ArchiveInspectionOptions? Options { get; set; }
+    [Parameter, OfficeOptionsTransformation(typeof(ArchiveReaderOptions))]
+    public ArchiveReaderOptions? Options { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -52,9 +52,7 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
         }
         try {
             string[] paths = ResolveVolumes(this, LiteralPath, AdditionalVolume);
-            using ArchiveInspection inspection = paths.Length == 1
-                ? ArchiveInspector.Open(paths[0], Options, _stop.Token)
-                : ArchiveInspector.OpenVolumes(paths, Options, _stop.Token);
+            using ArchiveReader inspection = ArchiveReader.Open(paths, Options, _stop.Token);
             if (Verify) WriteObject(inspection.Verify(Ordinal, _stop.Token).Members, enumerateCollection: true);
             else WriteObject(inspection.Entries, enumerateCollection: true);
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {

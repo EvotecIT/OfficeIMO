@@ -94,16 +94,16 @@ public sealed partial class Rar5ArchiveTests {
         string[] paths = SolidSplitPaths();
         long length = paths.Sum(path => new FileInfo(path).Length);
         Stream[] volumes = paths.Select(path => (Stream)File.OpenRead(path)).ToArray();
-        ArchiveInspection opened;
+        ArchiveReader opened;
         try {
             foreach (Stream volume in volumes) volume.Position = 1;
-            opened = ArchiveInspector.OpenRar5Volumes(volumes);
+            opened = ArchiveReader.OpenRar5Volumes(volumes);
             Assert.All(volumes, volume => Assert.Equal(1, volume.Position));
         } finally {
             foreach (Stream volume in volumes) volume.Dispose();
         }
 
-        using ArchiveInspection inspection = opened;
+        using ArchiveReader inspection = opened;
         Assert.Equal(8, inspection.VolumeCount);
         Assert.Equal(length, inspection.InputLength);
         Assert.Equal(length, inspection.ResourceUsage.InputBytes);
@@ -120,7 +120,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.All(proof.Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
         Assert.Equal(18050, inspection.ReadBytes);
 
-        using ArchiveReadBatch staged = inspection.ReadMembersToTemporaryStorage(ordinals, plan.SelectedBytes);
+        using ArchiveReadBatch staged = inspection.ReadMembers(ordinals, plan.SelectedBytes, ArchiveMemberStorage.TemporaryFile);
         Assert.Equal(ordinals, staged.Members.Select(member => member.Entry.Ordinal));
         Assert.Equal(18050, staged.DecodedBytes);
         Assert.Equal("45f8d230a2c3eccf39d3c7cb4f55ea41e56a4d6ff8c825a9c19b4cf1e42faa34", Sha256(staged.Members[0].Content));
@@ -135,14 +135,14 @@ public sealed partial class Rar5ArchiveTests {
     public void OrderedVolumeInspectionEnforcesAggregateInputAndVolumeOrder() {
         string[] paths = CompressedSplitPaths("crc");
         long size = paths.Sum(path => new FileInfo(path).Length);
-        using ArchiveInspection inspection = ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { MaxInputBytes = size });
+        using ArchiveReader inspection = ArchiveReader.OpenRar5Volumes(paths, new ArchiveReaderOptions { MaxInputBytes = size });
         Assert.Equal(size, inspection.InputLength);
         Assert.Equal(4, inspection.VolumeCount);
         Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { MaxInputBytes = size - 1 }));
+            ArchiveReader.OpenRar5Volumes(paths, new ArchiveReaderOptions { MaxInputBytes = size - 1 }));
 
         (paths[1], paths[2]) = (paths[2], paths[1]);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenRar5Volumes(paths));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenRar5Volumes(paths));
         Assert.Contains("volume number", error.Message, StringComparison.Ordinal);
     }
 

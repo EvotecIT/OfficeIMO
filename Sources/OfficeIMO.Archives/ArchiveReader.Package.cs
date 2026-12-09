@@ -1,9 +1,9 @@
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
+public sealed partial class ArchiveReader {
     private Stream OpenPackageMember(int ordinal, CancellationToken token) {
         ArchiveEntry entry = Entries[ordinal];
-        ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveInspectionOptions.MaxEntryBytes));
+        ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveReaderOptions.MaxEntryBytes));
         ReservePackageMember(ordinal, token);
         var bytes = new byte[(int)entry.Length];
         using var output = new MemoryStream(bytes, writable: true);
@@ -19,7 +19,7 @@ public sealed partial class ArchiveInspection {
     private void ReservePackageMember(int ordinal, CancellationToken token) {
         long bytes = Entries[ordinal].Length;
         _limits.CheckEntry(bytes);
-        ArchiveLimits.Check(bytes, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        ArchiveLimits.Check(bytes, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
         _package!.ReservePayload(ordinal, token);
         _readBytes += bytes;
     }

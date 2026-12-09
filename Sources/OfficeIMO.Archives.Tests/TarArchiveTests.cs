@@ -24,7 +24,7 @@ public sealed class TarArchiveTests {
             });
         }
         Assert.True(destination.CanWrite);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(destination));
     }
 
     [Theory]
@@ -41,7 +41,7 @@ public sealed class TarArchiveTests {
                 return new MemoryStream(new byte[] { 42 });
             })
         }, new() { Compression = compression });
-        using var archive = ArchiveInspector.Open(destination);
+        using var archive = ArchiveReader.Open(destination);
         Assert.Equal(format, archive.Format);
         using var member = archive.OpenRead(0);
         Assert.Equal(42, member.ReadByte());
@@ -83,7 +83,7 @@ public sealed class TarArchiveTests {
         Assert.Equal("needs a pax path", Encoding.UTF8.GetString(files.Single(file => file.RelativePath == VeryLongName).Data));
 
         using var fixture = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(fixture.Package(tar), fixture.Destination);
+        var result = ArchiveReader.Extract(fixture.Package(tar), fixture.Destination);
         Assert.Equal(format, result.Format);
         Assert.Equal(6, result.Files.Count);
         Assert.Equal("Zażółć gęślą jaźń.\n", File.ReadAllText(Path.Combine(fixture.Destination, "docs", "zażółć-gęślą-jaźń.txt")));
@@ -99,7 +99,7 @@ public sealed class TarArchiveTests {
         Assert.Equal(1, result.BlockCount);
         Assert.Equal(new byte[10240], plainTar.ToArray());
         Assert.Empty(ArchiveFormatReader.ReadTar(wrapped));
-        using var inspection = ArchiveInspector.Open(new MemoryStream(wrapped));
+        using var inspection = ArchiveReader.Open(new MemoryStream(wrapped));
         Assert.Equal(ArchiveFormat.TarXz, inspection.Format);
     }
 
@@ -202,7 +202,7 @@ public sealed class TarArchiveTests {
         byte[] tar = Write(new[] { ArchiveWriteEntry.File("docs/a.txt", new byte[] { 1, 2, 3 }) });
         byte[] joined = GZip(Array.Empty<byte>()).Concat(GZip(tar)).ToArray();
         using var fixture = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(fixture.Package(joined), fixture.Destination);
+        var result = ArchiveReader.Extract(fixture.Package(joined), fixture.Destination);
         Assert.Equal(ArchiveFormat.TarGZip, result.Format);
         Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(Path.Combine(fixture.Destination, "docs", "a.txt")));
     }
@@ -214,19 +214,19 @@ public sealed class TarArchiveTests {
         // These leading zero blocks resemble an empty TAR until the following file content is decoded.
         byte[] content = new byte[2048].Concat(new byte[] { 1, 2 }).ToArray();
         File.WriteAllBytes(named, GZip(content, new GZipWriterOptions { FileName = "inner.bin" }));
-        var result = ArchiveExtractor.Extract(named, fixture.Destination);
+        var result = ArchiveReader.Extract(named, fixture.Destination);
         Assert.Equal(ArchiveFormat.GZip, result.Format);
         Assert.Equal("inner.bin", Assert.Single(result.Files).RelativePath);
         Assert.Equal(content, File.ReadAllBytes(Path.Combine(fixture.Destination, "inner.bin")));
 
         string unnamed = Path.Combine(fixture.Root, "notes.txt.gz");
         File.WriteAllBytes(unnamed, GZip(new byte[] { 3 }));
-        Assert.Equal("notes.txt", Assert.Single(ArchiveExtractor.Extract(unnamed, Path.Combine(fixture.Root, "second")).Files).RelativePath);
+        Assert.Equal("notes.txt", Assert.Single(ArchiveReader.Extract(unnamed, Path.Combine(fixture.Root, "second")).Files).RelativePath);
 
         string hostile = Path.Combine(fixture.Root, "hostile.gz");
         File.WriteAllBytes(hostile, GZip(new byte[] { 4 }, new GZipWriterOptions { FileName = "../evil" }));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(hostile, Path.Combine(fixture.Root, "third")));
-        using ArchiveInspection inspection = ArchiveInspector.Open(hostile);
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(hostile, Path.Combine(fixture.Root, "third")));
+        using ArchiveReader inspection = ArchiveReader.Open(hostile);
         Assert.Equal("../evil", Assert.Single(inspection.Entries).RawName);
     }
 
@@ -256,7 +256,7 @@ public sealed class TarArchiveTests {
         if (fixture == "python-gnu.tar") Assert.Equal("docs/hello.txt", listing.Single(entry => entry.Kind == ArchiveEntryKind.HardLink).LinkTarget);
 
         using var output = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(path, output.Destination,
+        var result = ArchiveReader.Extract(path, output.Destination,
             new ArchiveExtractionOptions { IncludeFile = name => !name.Contains("link") });
         Assert.Equal(format, result.Format);
         Assert.Equal(files.Count, result.Files.Count);
@@ -280,7 +280,7 @@ public sealed class TarArchiveTests {
     [InlineData("gnu-pax.tar", "docs/zażółć.txt", "Polish filename.\n", 123)]
     public void NativeTarProducerPreservesPathPayloadAndTimestamp(string fixture, string name, string expected, int milliseconds) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTar", fixture);
-        using var archive = ArchiveInspector.Open(path);
+        using var archive = ArchiveReader.Open(path);
         Assert.Equal(name, Assert.Single(archive.GetPortablePaths()));
         using var source = File.OpenRead(path);
         var entry = Assert.Single(ArchiveFormatReader.ListTar(source));

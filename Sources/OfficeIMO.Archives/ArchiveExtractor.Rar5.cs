@@ -2,7 +2,7 @@ using OfficeIMO.Archives.Rar5;
 
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     /// <summary>Verifies and extracts a complete RAR5 set supplied in volume order. Publishes only after all selected
     /// supported members pass integrity and path checks. Archive links and ownership are not applied on disk.</summary>
     internal static ArchiveExtractionResult ExtractRar5Volumes(IReadOnlyList<string> volumePaths, string destinationDirectory,

@@ -22,7 +22,7 @@ internal static partial class ArchiveReaderAdapter {
         foreach (ArchiveEntry entry in source) {
             context.Token.ThrowIfCancellationRequested();
             string path = name(entry);
-            if (string.IsNullOrEmpty(path) || ArchiveInspection.IsUnsafePath(path)) {
+            if (string.IsNullOrEmpty(path) || ArchiveReader.IsUnsafePath(path)) {
                 warnings.Add(path, "Skipped archive entry because its relative path is unsafe.", context);
                 continue;
             }

@@ -2,15 +2,20 @@ using OfficeIMO.Core.Internal.Cabinet;
 
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
+public sealed partial class ArchiveReader {
     /// <summary>Reads selected complete members in request order, decoding each selected CAB or 7z folder
     /// and each required RAR solid prefix once.
     /// Raw duplicate names and MSI aliases remain separate. Selected payload size, ordinals and source support are checked
     /// before decoding. A corruption, limit or cancellation failure returns no batch or partial member.
     /// The inspection's cumulative expansion and frame-processing work limits also apply. A batch owns its read-only streams
-    /// independently of this inspection. Memory includes retained selected bytes, input and decoder buffers; limits are not a peak-RSS guarantee.</summary>
+    /// independently of this reader. With <see cref="ArchiveMemberStorage.Memory"/>, memory includes retained selected bytes,
+    /// input and decoder buffers; limits are not a peak-RSS guarantee. With <see cref="ArchiveMemberStorage.TemporaryFile"/>
+    /// the members are staged to one private temporary file owned by the batch, and
+    /// <see cref="ArchiveReaderOptions.MaxTemporaryBytes"/> covers the peak combined size of that file and the active folder's
+    /// BCJ2 intermediate files.</summary>
     /// <param name="ordinals">Distinct source ordinals from Entries. Their order determines the returned member order.</param>
     /// <param name="maxSelectedBytes">Finite maximum aggregate selected payload bytes retained in this batch; zero permits only empty members.</param>
+    /// <param name="storage">Where the selected members are held.</param>
     /// <param name="cancellationToken">Cancellation for preflight, folder decoding and selected payload copies.</param>
     /// <exception cref="OfficeInspectionResourceLimitException">The selected payload or remaining expansion/work allowance is exhausted.</exception>
     /// <exception cref="ArgumentException">An ordinal is repeated or the request exceeds the inventory count.</exception>
@@ -18,7 +23,12 @@ public sealed partial class ArchiveInspection {
     /// <exception cref="NotSupportedException">A selected source or compression cannot be read.</exception>
     /// <exception cref="ArchiveCorruptionException">Selected payloads exceed their limit, decoded content is corrupt or a cumulative inspection limit is exceeded.</exception>
     public ArchiveReadBatch ReadMembers(IReadOnlyList<int> ordinals, long maxSelectedBytes,
-        CancellationToken cancellationToken = default) {
+        ArchiveMemberStorage storage = ArchiveMemberStorage.Memory, CancellationToken cancellationToken = default) {
+        if (storage == ArchiveMemberStorage.TemporaryFile) {
+            try { return ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes, cancellationToken, skipUnsupportedLegacyProfiles: false); }
+            catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        }
+        if (storage != ArchiveMemberStorage.Memory) throw new ArgumentOutOfRangeException(nameof(storage));
         try {
             lock (_gate) {
                 ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();

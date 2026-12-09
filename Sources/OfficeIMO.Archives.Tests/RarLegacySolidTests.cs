@@ -25,8 +25,8 @@ public sealed class RarLegacySolidTests {
             MaxSelectedBytes = selectedBytes,
             MaxExpandedBytes = decodedBytes
         });
-        using var inspection = ArchiveInspector.Open(Fixture("independent-direct-chain-next-reset-00"),
-            new ArchiveInspectionOptions { OperationBudget = budget });
+        using var inspection = ArchiveReader.Open(Fixture("independent-direct-chain-next-reset-00"),
+            new ArchiveReaderOptions { OperationBudget = budget });
         int[] ordinals = { 2, 3, 1 };
         long workBefore = budget.Usage.DecompressionWorkBytes;
 
@@ -40,7 +40,7 @@ public sealed class RarLegacySolidTests {
         Assert.Equal(0, budget.Usage.ExpandedBytes);
         Assert.Equal(workBefore, budget.Usage.DecompressionWorkBytes);
 
-        using var batch = inspection.ReadMembersToTemporaryStorage(ordinals, selectedBytes);
+        using var batch = inspection.ReadMembers(ordinals, selectedBytes, ArchiveMemberStorage.TemporaryFile);
 
         Assert.Equal(selectedBytes, batch.SelectedBytes);
         Assert.Equal(decodedBytes, batch.DecodedBytes);
@@ -60,7 +60,7 @@ public sealed class RarLegacySolidTests {
     public void PreflightsTheUnselectedSolidPredecessorBeforeChargingTheRead(bool limitWork, string limitName) {
         string path = Fixture("native-s2-groups");
         int[] ordinals = { 3 };
-        using var reference = ArchiveInspector.Open(path);
+        using var reference = ArchiveReader.Open(path);
         ArchiveReadPlan plan = reference.PlanRead(ordinals);
         Assert.Equal("D-NEXT.BIN", Assert.Single(plan.Entries).RawName);
         Assert.Equal(NativeMemberLength, plan.SelectedBytes);
@@ -74,11 +74,11 @@ public sealed class RarLegacySolidTests {
         else
             limits.MaxExpandedBytes--;
         var budget = new ArchiveOperationBudget(limits);
-        using var limited = ArchiveInspector.Open(path, new ArchiveInspectionOptions { OperationBudget = budget });
+        using var limited = ArchiveReader.Open(path, new ArchiveReaderOptions { OperationBudget = budget });
         long openingWork = budget.Usage.DecompressionWorkBytes;
 
         var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
-            using var batch = limited.ReadMembersToTemporaryStorage(ordinals, plan.SelectedBytes);
+            using var batch = limited.ReadMembers(ordinals, plan.SelectedBytes, ArchiveMemberStorage.TemporaryFile);
         });
 
         Assert.Equal("Operation." + limitName, failure.LimitName);
@@ -89,7 +89,7 @@ public sealed class RarLegacySolidTests {
 
     [Fact]
     public void VerifyPreservesEarlierSuccessAndContinuesAfterASolidMemberChecksumFailure() {
-        using var inspection = ArchiveInspector.Open(Fixture("control-dependent-data-crc"));
+        using var inspection = ArchiveReader.Open(Fixture("control-dependent-data-crc"));
 
         ArchiveVerificationResult report = inspection.Verify(new[] { 1, 0, 2 });
 
@@ -102,7 +102,7 @@ public sealed class RarLegacySolidTests {
 
     [Fact]
     public void InvalidSolidPredecessorPreventsPublicationAndLeavesTheNextGroupReadable() {
-        using var inspection = ArchiveInspector.Open(Fixture("control-first-data-crc"));
+        using var inspection = ArchiveReader.Open(Fixture("control-first-data-crc"));
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
 
@@ -116,14 +116,14 @@ public sealed class RarLegacySolidTests {
 
     [Fact]
     public void BypassesUnselectedStoreAndRejectsItsInvalidChecksumWhenSelected() {
-        using var inspection = ArchiveInspector.Open(Fixture("control-opaque-store-data-crc"));
+        using var inspection = ArchiveReader.Open(Fixture("control-opaque-store-data-crc"));
         int[] continuation = { 2 };
         ArchiveReadPlan plan = inspection.PlanRead(continuation);
         Assert.Equal(29, plan.SelectedBytes);
         Assert.Equal(1_065 + 29, plan.DecodedBytes);
         Assert.Equal(1_206 + 23, plan.CompressedPayloadBytes);
 
-        using var batch = inspection.ReadMembersToTemporaryStorage(continuation, 29);
+        using var batch = inspection.ReadMembers(continuation, 29, ArchiveMemberStorage.TemporaryFile);
 
         Assert.Equal(1_065 + 29, batch.DecodedBytes);
         AssertContent(Assert.Single(batch.Members), "C-RESET.BIN", 29, SolidContinuationHash);

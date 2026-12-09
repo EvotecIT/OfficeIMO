@@ -13,7 +13,7 @@ public sealed class ZipZstandardTests {
         Assert.Empty(read.Single(member => member.RelativePath == "empty.txt").Data);
 
         var budget = new ArchiveOperationBudget();
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip), new ArchiveInspectionOptions { OperationBudget = budget });
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip), new ArchiveReaderOptions { OperationBudget = budget });
         Assert.All(inspection.Entries, entry => {
             Assert.Equal(ArchiveCompression.Zstandard, entry.Compression);
             Assert.True(entry.CanRead);
@@ -37,14 +37,14 @@ public sealed class ZipZstandardTests {
         try {
             string output = Path.Combine(root, "extracted");
             using var input = new MemoryStream(zip);
-            ArchiveExtractor.Extract(input, output);
+            ArchiveReader.Extract(input, output);
             Assert.Equal(PayloadSha256, Sha256(File.ReadAllBytes(Path.Combine(output, "compressed.txt"))));
             Assert.Empty(File.ReadAllBytes(Path.Combine(output, "empty.txt")));
 
             string edited = Path.Combine(root, "edited.zip");
             File.WriteAllBytes(edited, zip);
             ZipArchiveEditor.Update(edited, edits => edits.Rename(0, "renamed.txt"));
-            using var reopened = ArchiveInspector.Open(edited);
+            using var reopened = ArchiveReader.Open(edited);
             Assert.Equal("renamed.txt", reopened.Entries[0].RawName);
             Assert.Equal(ArchiveCompression.Zstandard, reopened.Entries[0].Compression);
             using var renamed = new MemoryStream();
@@ -65,7 +65,7 @@ public sealed class ZipZstandardTests {
         string root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-zstd-rollback-" + Guid.NewGuid().ToString("N"))).FullName;
         try {
             using var input = new MemoryStream(zip);
-            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(input, Path.Combine(root, "extracted")));
+            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(input, Path.Combine(root, "extracted")));
             Assert.Contains("empty.txt", error.Message, StringComparison.Ordinal);
             Assert.Contains("checksum", error.Message, StringComparison.Ordinal);
             Assert.Empty(Directory.EnumerateFileSystemEntries(root));
@@ -84,7 +84,7 @@ public sealed class ZipZstandardTests {
         } else {
             zip[FindSignature(zip, new byte[] { 0x28, 0xB5, 0x2F, 0xFD })] ^= 1;
         }
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         Assert.True(inspection.Entries[0].CanRead);
         using var destination = new MemoryStream();
         destination.WriteByte(42);
@@ -102,15 +102,15 @@ public sealed class ZipZstandardTests {
     public void ZstandardDecoderUsesTheRemainingZipWorkAllowance() {
         byte[] zip = ReadFixture();
         long declaredWork;
-        using (var metadata = ArchiveInspector.Open(new MemoryStream(zip)))
+        using (var metadata = ArchiveReader.Open(new MemoryStream(zip)))
             declaredWork = metadata.PlanRead(new[] { 0 }).DecompressionWorkBytes;
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip), new ArchiveInspectionOptions {
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip), new ArchiveReaderOptions {
             MaxDecompressionWorkBytes = declaredWork
         });
 
         var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
 
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes), failure.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), failure.LimitName);
         Assert.Equal(declaredWork, inspection.DecompressionWorkBytes);
     }
 

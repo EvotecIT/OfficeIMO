@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
+public sealed partial class ArchiveReader {
     private TarSource? _tar;
     private List<TarArchiveEntry>? _tarMembers;
     private long _tarWorkBytes;
@@ -28,7 +28,7 @@ public sealed partial class ArchiveInspection {
         foreach (TarArchiveEntry member in listing) {
             token.ThrowIfCancellationRequested();
             if (boundDeclaredMembers)
-                ArchiveLimits.Add(ref expanded, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+                ArchiveLimits.Add(ref expanded, member.Length, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
             entries[member.Ordinal] = TarEntry(member.Ordinal, member.Name, member.Length, member.Kind,
                 member.LastWriteTime, member.LinkTarget, member.Mode, source.Compressed ? null : member.BodySize);
         }
@@ -54,7 +54,7 @@ public sealed partial class ArchiveInspection {
 
     private Stream OpenTarMember(int ordinal, CancellationToken token) {
         ArchiveEntry entry = Entries[ordinal];
-        ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveInspectionOptions.MaxEntryBytes));
+        ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveReaderOptions.MaxEntryBytes));
         if (_reservedTarOrdinals?.Remove(ordinal) != true) ReserveTarRead(entry);
         var bytes = new byte[entry.Length];
         using var payload = OpenTarPayload(entry, token);
@@ -82,11 +82,11 @@ public sealed partial class ArchiveInspection {
                 token.ThrowIfCancellationRequested();
                 if (!entry.CanRead || !ordinals.Add(entry.Ordinal)) continue;
                 _limits.CheckEntry(entry.Length);
-                ArchiveLimits.Add(ref selected, entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+                ArchiveLimits.Add(ref selected, entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
                 expanded += TarReadExpansion(entry);
             }
             ArchiveLimits.Check(selected, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
-                nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
+                nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
             token.ThrowIfCancellationRequested();
             _limits.Operation.ReserveRead(selected, expanded, selected);
             _readBytes += selected;
@@ -97,9 +97,9 @@ public sealed partial class ArchiveInspection {
 
     private void ReserveTarRead(ArchiveEntry entry) {
         _limits.CheckEntry(entry.Length);
-        ArchiveLimits.Check(entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        ArchiveLimits.Check(entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
         ArchiveLimits.Check(entry.Length, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
-            nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
+            nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.ReserveRead(entry.Length, TarReadExpansion(entry), entry.Length);
         _readBytes += entry.Length;
         _tarWorkBytes += entry.Length;
@@ -109,9 +109,9 @@ public sealed partial class ArchiveInspection {
         ArgumentOutOfRangeException.ThrowIfNegative(maximum);
         ArchiveReadPlan plan = PlanRead(ordinals, token);
         ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
-        ArchiveLimits.Check(plan.SelectedBytes, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        ArchiveLimits.Check(plan.SelectedBytes, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
         ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - (_rarLegacy?.Work ?? _package?.Work ?? _tarWorkBytes),
-            nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
+            nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 
         var members = new List<ArchiveReadMember>(plan.Entries.Count);

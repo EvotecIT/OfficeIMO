@@ -12,7 +12,7 @@ public sealed class ZipDeflate64Tests {
     [Fact]
     public void NativeMethod9SupportsInventoryPlanningAndAllVerifiedReadRoutes() {
         byte[] zip = Fixture(NativeZip);
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         var entry = Assert.Single(inspection.Entries);
         Assert.True(entry.CanRead);
         Assert.Equal(NativePayload, entry.RawName);
@@ -40,7 +40,7 @@ public sealed class ZipDeflate64Tests {
         Assert.Equal(NativeHash, Hash(Assert.Single(ArchiveFormatReader.ReadZip(zip)).Data));
 
         using var fixture = new ArchiveFixtures();
-        var extracted = Assert.Single(ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination).Files);
+        var extracted = Assert.Single(ArchiveReader.Extract(fixture.Package(zip), fixture.Destination).Files);
         Assert.Equal(NativePayload, extracted.RelativePath);
         Assert.Equal(NativeHash, Hash(File.ReadAllBytes(Path.Combine(fixture.Destination, extracted.RelativePath))));
     }
@@ -121,7 +121,7 @@ public sealed class ZipDeflate64Tests {
     [Fact]
     public void Deflate64DescriptorCanEndAtTheNextLocalHeaderInReverseCentralOrder() {
         byte[] zip = WithFollowingLocalMember(Fixture("empty-encoded-descriptor.zip"));
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         Assert.Equal(new[] { "żółć.bin", NativePayload }, inspection.Entries.Select(entry => entry.RawName));
         using var first = inspection.OpenRead(1);
         Assert.Equal(-1, first.ReadByte());
@@ -149,7 +149,7 @@ public sealed class ZipDeflate64Tests {
     [InlineData("trailing-zero.zip")]
     [InlineData("truncated-last-packed-byte.zip")]
     public void Deflate64CopyRejectsIntegrityFailuresBeforeTouchingTheDestination(string name) {
-        using var inspection = ArchiveInspector.Open(new MemoryStream(Fixture(name)));
+        using var inspection = ArchiveReader.Open(new MemoryStream(Fixture(name)));
         Assert.True(Assert.Single(inspection.Entries).CanRead);
         using var destination = new MemoryStream();
         destination.WriteByte(0xa5);
@@ -163,7 +163,7 @@ public sealed class ZipDeflate64Tests {
     public void Deflate64ExtractionLeavesNoPublishedDirectoryOnPackedExtentFailure() {
         using var fixture = new ArchiveFixtures();
         byte[] zip = Fixture("trailing-junk-descriptor.zip");
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
     }
@@ -196,7 +196,7 @@ public sealed class ZipDeflate64Tests {
     [InlineData("reserved-bit15.zip")]
     public void UnsupportedDeflate64FlagsStayVisibleAndUnusable(string name) {
         byte[] zip = Fixture(name);
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         var entry = Assert.Single(inspection.Entries);
         Assert.False(entry.CanRead);
         Assert.Equal("ZIP_FLAGS", entry.Diagnostic?.Code);
@@ -222,7 +222,7 @@ public sealed class ZipDeflate64Tests {
         int centralOffset = (int)BitConverter.ToUInt32(zip, zip.Length - 6);
         zip[6] |= 1;
         zip[centralOffset + 8] |= 1;
-        using var encrypted = ArchiveInspector.Open(new MemoryStream(zip), new() { Password = "unused" });
+        using var encrypted = ArchiveReader.Open(new MemoryStream(zip), new() { Password = "unused" });
         Assert.Equal("ZIP_COMPRESSION", Assert.Single(encrypted.Entries).Diagnostic?.Code);
         Assert.Throws<NotSupportedException>(() => encrypted.OpenRead(0));
     }

@@ -18,7 +18,7 @@ public sealed class SevenZipArchiveWriterTests {
         Assert.Equal(first.ToArray(), second.ToArray());
         Assert.True(first.CanWrite);
 
-        using var inspection = ArchiveInspector.Open(first);
+        using var inspection = ArchiveReader.Open(first);
         Assert.Equal(ArchiveFormat.SevenZip, inspection.Format);
         Assert.Collection(inspection.Entries,
             entry => {
@@ -44,7 +44,7 @@ public sealed class SevenZipArchiveWriterTests {
 
         using var fixtures = new ArchiveFixtures();
         first.Position = 0;
-        ArchiveExtractor.Extract(first, fixtures.Destination, new() { RestoreUnixExecutePermissions = true });
+        ArchiveReader.Extract(first, fixtures.Destination, new() { RestoreUnixExecutePermissions = true });
         string emptyDirectory = Path.Combine(fixtures.Destination, "tree", "empty-dir");
         string file = Path.Combine(fixtures.Destination, "tree", "café.bin");
         Assert.True(Directory.Exists(emptyDirectory));

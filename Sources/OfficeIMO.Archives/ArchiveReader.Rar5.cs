@@ -2,7 +2,7 @@ using OfficeIMO.Archives.Rar5;
 
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
+public sealed partial class ArchiveReader {
     private const string Rar5StructuralDiagnostic = "RAR5_STRUCTURE";
     private Rar5VolumeSnapshots? _rar5VolumeSnapshots;
     private Rar5ArchiveInfo? _rar5Info;
@@ -11,7 +11,7 @@ public sealed partial class ArchiveInspection {
     /// <exception cref="Rar5CompressionNotSupportedException">The RAR5 comment is compressed.</exception>
     public string? Comment => _rar5Info?.Comment;
 
-    internal ArchiveInspection(Rar5VolumeSnapshots snapshots, ArchiveLimits limits, CancellationToken token) {
+    internal ArchiveReader(Rar5VolumeSnapshots snapshots, ArchiveLimits limits, CancellationToken token) {
         _limits = limits;
         _rar5VolumeSnapshots = snapshots;
         Kind = ArchiveFormatKind.Rar5;
@@ -36,7 +36,7 @@ public sealed partial class ArchiveInspection {
         foreach (Rar5ArchiveEntry member in _rar5Info.Entries) {
             token.ThrowIfCancellationRequested();
             if (!_limits.DeferRar5EntrySizeLimitUntilRead) _limits.CheckEntry(member.Length);
-            ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+            ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
             ArchiveInspectionDiagnostic? diagnostic = null;
             if (archive.StructuralIssue(member.Ordinal) is { } problem)
                 diagnostic = new ArchiveInspectionDiagnostic(Rar5StructuralDiagnostic, problem + " " + member.Name);

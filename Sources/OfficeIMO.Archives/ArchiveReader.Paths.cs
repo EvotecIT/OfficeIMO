@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
+public sealed partial class ArchiveReader {
     /// <summary>Validates authored paths for portable output and returns normalized names indexed by source ordinal.
     /// An explicit TAR or cpio root directory and an ISO 9660 associated file have no output path. Links are checked by name only, and no content is read.
     /// MSI target aliases retain their own extraction contract.</summary>

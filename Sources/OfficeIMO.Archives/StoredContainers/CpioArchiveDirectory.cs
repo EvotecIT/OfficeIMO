@@ -163,7 +163,7 @@ internal static class CpioArchiveDirectory {
         archive.CheckSpan(offset, length);
         // Names may carry extra terminal NUL bytes to align payloads.
         ArchiveLimits.Check(length, Math.Min(int.MaxValue, 4L * Math.Max(archive.PathLength, Trailer.Length) + 4),
-            nameof(ArchiveInspectionOptions.MaxPathLength));
+            nameof(ArchiveReaderOptions.MaxPathLength));
         archive.ChargeMetadata(length);
         archive.ChargeWork(length);
         var buffer = new byte[checked((int)length)];
@@ -182,7 +182,7 @@ internal static class CpioArchiveDirectory {
 
     private static string ReadLink(PackageArchiveIndex archive, long length, CancellationToken token) {
         long offset = archive.Position;
-        ArchiveLimits.Check(length, Math.Min(int.MaxValue, 4L * archive.PathLength), nameof(ArchiveInspectionOptions.MaxPathLength));
+        ArchiveLimits.Check(length, Math.Min(int.MaxValue, 4L * archive.PathLength), nameof(ArchiveReaderOptions.MaxPathLength));
         archive.ChargeMetadata(length);
         archive.ChargeWork(length);
         var target = new byte[checked((int)length)];

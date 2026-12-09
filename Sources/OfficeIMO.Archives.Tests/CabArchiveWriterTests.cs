@@ -34,7 +34,7 @@ public sealed class CabArchiveWriterTests {
         Assert.Equal(0x2904, Read16(cabinet, 56));
         Assert.Equal(0xA0, Read16(cabinet, 58));
 
-        using var inspection = ArchiveInspector.Open(new MemoryStream(cabinet));
+        using var inspection = ArchiveReader.Open(new MemoryStream(cabinet));
         Assert.Equal(ArchiveFormat.Cab, inspection.Format);
         Assert.Equal(new[] { "dir\\żółć.txt", "data.bin", "empty" }, inspection.Entries.Select(entry => entry.RawName));
         Assert.All(inspection.Entries, entry => {
@@ -62,7 +62,7 @@ public sealed class CabArchiveWriterTests {
         Assert.Equal(original, File.ReadAllBytes(path));
 
         string extracted = Path.Combine(fixture.Destination, "extracted");
-        var result = ArchiveExtractor.Extract(path, extracted);
+        var result = ArchiveReader.Extract(path, extracted);
         Assert.Equal(ArchiveFormat.Cab, result.Format);
         Assert.Equal("CAB content", File.ReadAllText(Path.Combine(extracted, "docs", "readme.txt")));
         Assert.Empty(File.ReadAllBytes(Path.Combine(extracted, "empty.txt")));
@@ -107,7 +107,7 @@ public sealed class CabArchiveWriterTests {
     [Fact]
     public void EmptyFilesCanMakeUpTheEntireCabinet() {
         byte[] content = Write(new[] { ArchiveWriteEntry.File("empty", Array.Empty<byte>()) });
-        using var inspection = ArchiveInspector.Open(new MemoryStream(content));
+        using var inspection = ArchiveReader.Open(new MemoryStream(content));
         Assert.Equal(0, Assert.Single(inspection.Entries).FolderFrameCount);
         using var member = inspection.OpenRead(0);
         Assert.Equal(-1, member.ReadByte());
@@ -118,7 +118,7 @@ public sealed class CabArchiveWriterTests {
         string name = "a/" + new string('é', 126) + "x";
         Assert.Equal(255, Encoding.UTF8.GetByteCount(name));
         byte[] content = Write(ArchiveWriteEntry.File(name, new byte[] { 17 }));
-        using var inspection = ArchiveInspector.Open(new MemoryStream(content));
+        using var inspection = ArchiveReader.Open(new MemoryStream(content));
         Assert.Equal(name.Replace('/', '\\'), Assert.Single(inspection.Entries).RawName);
     }
 

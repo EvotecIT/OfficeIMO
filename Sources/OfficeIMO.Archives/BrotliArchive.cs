@@ -62,7 +62,7 @@ public static class BrotliArchive {
         long metadata = 0;
         using var decoder = new ManagedBrotliReadStream(source, maximumOutput, limits.Window, leaveOpen: true,
             chargeWork: work => budget.Charge(0, work),
-            chargeMetadata: size => ArchiveLimits.Add(ref metadata, size, limits.Metadata, nameof(ArchiveInspectionOptions.MaxMetadataBytes)),
+            chargeMetadata: size => ArchiveLimits.Add(ref metadata, size, limits.Metadata, nameof(ArchiveReaderOptions.MaxMetadataBytes)),
             chargeOutput: bytes => budget.Charge(bytes, bytes),
             cancellationToken: token);
         var buffer = new byte[65536];

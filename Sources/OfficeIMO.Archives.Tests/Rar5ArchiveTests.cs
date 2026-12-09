@@ -89,7 +89,7 @@ public sealed partial class Rar5ArchiveTests {
         };
         string expected = string.Concat(Enumerable.Repeat("The north quay.\n", 80));
         using var good = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(good.Package(bytes), good.Destination, options);
+        ArchiveExtractionResult result = ArchiveReader.Extract(good.Package(bytes), good.Destination, options);
         Assert.Equal(ArchiveFormat.Rar5, result.Format);
         Assert.Equal(expected, File.ReadAllText(Path.Combine(good.Destination, Assert.Single(result.Files).RelativePath)));
 
@@ -98,7 +98,7 @@ public sealed partial class Rar5ArchiveTests {
             .Single(offset => bytes.Skip(offset).Take(stored.Length).SequenceEqual(stored));
         bytes[start] ^= 1;
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(bad.Package(bytes), bad.Destination, options));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination, options));
         Assert.Contains("file checksum", error.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));

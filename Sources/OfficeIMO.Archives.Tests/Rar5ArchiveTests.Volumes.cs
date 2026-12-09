@@ -4,7 +4,7 @@ public sealed partial class Rar5ArchiveTests {
     [Fact]
     public void PublishesExplicitEmptyDirectoriesAndSplitFilesThroughTheStagingExtractor() {
         using var standalone = new ArchiveFixtures();
-        ArchiveExtractor.Extract(standalone.Package(Fixture("directories.rar")), standalone.Destination);
+        ArchiveReader.Extract(standalone.Package(Fixture("directories.rar")), standalone.Destination);
         Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(standalone.Destination, "empty-directory")));
         Assert.Equal("The lighthouse is open.\n", File.ReadAllText(Path.Combine(standalone.Destination, "notes", "señal.txt")));
 

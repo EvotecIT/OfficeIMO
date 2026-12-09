@@ -45,19 +45,18 @@ public static partial class ComicReader {
     /// The caller's streams stay open and seekable volume positions are restored.</summary>
     public static OfficeConversionResult<EpubPublication> ImportRar5Volumes(IReadOnlyList<Stream> volumes,
         string sourceName = "comic.cbr", long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
-        using var inspection = ArchiveInspector.OpenRar5Volumes(volumes,
+        using var inspection = ArchiveReader.OpenRar5Volumes(volumes,
             ComicInspectionOptions(Math.Min(maximumInputBytes, MaximumInputBytes), StandardComicExpandedBytes), cancellationToken);
         return ImportSelectedVolumes(inspection, sourceName, cancellationToken);
     }
 
-    private static OfficeConversionResult<EpubPublication> ImportSelectedVolumes(ArchiveInspection inspection, string sourceName,
+    private static OfficeConversionResult<EpubPublication> ImportSelectedVolumes(ArchiveReader inspection, string sourceName,
         CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         var diagnostics = new List<OfficeDiagnostic>();
         var (pages, metadata) = SelectComicMembers(inspection, "CBR", diagnostics, token);
         var requested = pages.Concat(metadata).ToArray();
-        using ArchiveReadBatch batch = inspection.ReadMembersToTemporaryStorage(requested.Select(item => item.Entry.Ordinal).ToArray(),
-            StandardComicExpandedBytes, token);
+        using ArchiveReadBatch batch = inspection.ReadMembers(requested.Select(item => item.Entry.Ordinal).ToArray(), StandardComicExpandedBytes, ArchiveMemberStorage.TemporaryFile, cancellationToken: token);
         var pageData = new ArchiveMemberData[pages.Length];
         for (int index = 0; index < pageData.Length; index++) pageData[index] = ReadComicMember(batch.Members[index],
             pages[index].Path, token);
@@ -127,7 +126,7 @@ public static partial class ComicReader {
                 return ProbeContainer(source, maximumInputBytes, ArchiveFormatKind.Rar5, sourcePassword: null, token);
         }
         try {
-            using var archive = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
+            using var archive = ArchiveReader.Open(source, new ArchiveReaderOptions {
                 MaxInputBytes = maximumInputBytes, MaxEntryCount = 2_000, MaxEntryBytes = 16L * 1024 * 1024
             }, token);
             return archive.Kind == expected && archive.Entries.Any(entry =>

@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
+public sealed partial class ArchiveReader {
     /// <summary>Applies an ingestion selection policy to the inventory without reading member content. Members with unsafe paths,
     /// unreadable profiles, excessive depth, size or compression ratio are skipped with a warning; limits on the accepted count
     /// and combined size stop traversal. Use <see cref="OpenRead"/> or <see cref="ReadMembers"/> for the accepted payloads.</summary>
@@ -97,7 +97,7 @@ public sealed partial class ArchiveInspection {
                 ordinals.Add(entry.Ordinal);
             }
             if (ordinals.Count == 0) return Array.Empty<ArchiveEntryData>();
-            using ArchiveReadBatch batch = ReadMembers(ordinals, _limits.Expanded, cancellationToken);
+            using ArchiveReadBatch batch = ReadMembers(ordinals, _limits.Expanded, cancellationToken: cancellationToken);
             var files = new ArchiveEntryData[batch.Members.Count];
             for (int index = 0; index < files.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();

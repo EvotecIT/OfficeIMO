@@ -4,7 +4,7 @@ using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
 
-    public sealed partial class ArchiveInspection {
+    public sealed partial class ArchiveReader {
         /// <summary>Copies one complete verified member to a writable caller-owned stream at its current position.
         /// Members spool to a private temporary file and are fully verified before the destination receives bytes.
         /// MaxTemporaryBytes covers that file and any BCJ2 intermediate files. CAB, MSI and 7z verify the complete
@@ -30,7 +30,7 @@ namespace OfficeIMO.Archives {
                     long temporaryBytes = entry.Length;
                     long folderTemporary = entry.FolderOrdinal is int folder ? _sevenZip?.Folder(folder).TemporaryBytes ?? 0 : 0;
                     ArchiveLimits.Add(ref temporaryBytes, folderTemporary, _limits.TemporaryBytes,
-                        nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
+                        nameof(ArchiveReaderOptions.MaxTemporaryBytes));
                     using var spool = ArchiveTemporaryFile.Create();
                     CopyMemberToPrivateSink(entry, entry.Length, spool, cancellationToken);
                     if (spool.Length != entry.Length) throw new ArchiveCorruptionException("Member length differs from its declared complete size.");

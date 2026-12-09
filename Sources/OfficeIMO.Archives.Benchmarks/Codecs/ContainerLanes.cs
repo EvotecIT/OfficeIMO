@@ -45,7 +45,7 @@ internal static class ContainerLanes {
         ArchiveCodecs.AddLz4();
     }
 
-    private static ArchiveInspectionOptions OfficeInspection => new();
+    private static ArchiveReaderOptions OfficeInspection => new();
 
     private static ArchiveOpenOptions OneOpen => new() {
         Limits = new ArchiveLimits { MaxTotalSize = 4L * 1024 * 1024 * 1024, MaxEntryCount = 1_000_000, MaxExpansionRatio = long.MaxValue }
@@ -115,7 +115,7 @@ internal static class ContainerLanes {
         var lanes = new List<ListLane>();
         foreach (string format in new[] { "rar5", "cab" }) {
             lanes.Add(new(format, "OfficeIMO", static data => {
-                using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(data, writable: false), OfficeInspection);
+                using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(data, writable: false), OfficeInspection);
                 return inspection.Entries.Where(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static entry => (entry.Path, entry.Length)).ToList();
             }));
             lanes.Add(new(format, "OneArchive", static data => {
@@ -155,7 +155,7 @@ internal static class ContainerLanes {
     }
 
     private static IReadOnlyList<(string, byte[])> OfficeRead(byte[] data) {
-        using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(data, writable: false), OfficeInspection);
+        using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(data, writable: false), OfficeInspection);
         return inspection.ReadFiles(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static file => (file.Entry.Path, file.Data.ToArray())).ToList();
     }
 

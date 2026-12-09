@@ -13,7 +13,7 @@ public sealed class ZipVolumePrefixTests {
         string[] paths = FiveTrueParts("native-classic", "classic");
         long length = paths.Sum(path => new FileInfo(path).Length);
 
-        using var inspection = ArchiveInspector.OpenZipVolumes(paths, new ArchiveInspectionOptions { MaxInputBytes = length });
+        using var inspection = ArchiveReader.OpenZipVolumes(paths, new ArchiveReaderOptions { MaxInputBytes = length });
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
         Assert.Equal(paths.Length, inspection.VolumeCount);
         Assert.Equal(length, inspection.InputLength);
@@ -23,7 +23,7 @@ public sealed class ZipVolumePrefixTests {
         ArchiveReadPlan plan = inspection.PlanRead(selected);
         Assert.Equal(334322L, plan.SelectedBytes);
         Assert.Equal(selected, plan.Entries.Select(member => member.Ordinal));
-        using (ArchiveReadBatch staged = inspection.ReadMembersToTemporaryStorage(selected, plan.SelectedBytes)) {
+        using (ArchiveReadBatch staged = inspection.ReadMembers(selected, plan.SelectedBytes, ArchiveMemberStorage.TemporaryFile)) {
             Assert.Equal(selected, staged.Members.Select(member => member.Entry.Ordinal));
             AssertPayload(staged.Members[0].Content, 6642, LateSha256);
             AssertPayload(staged.Members[1].Content, 327680, LargeSha256);
@@ -44,7 +44,7 @@ public sealed class ZipVolumePrefixTests {
     [InlineData("native-stream", "stream", "-")]
     [InlineData("descriptor-cross", "paused", "large.bin")]
     public void ResolvesStreamedZip64AndSignedDescriptorSeams(string profile, string file, string memberName) {
-        using var inspection = ArchiveInspector.OpenZipVolumes(FiveTrueParts(profile, file));
+        using var inspection = ArchiveReader.OpenZipVolumes(FiveTrueParts(profile, file));
         Assert.Equal(5, inspection.VolumeCount);
         ArchiveEntry member = Assert.Single(inspection.Entries);
         Assert.Equal(memberName, member.RawName);
@@ -56,7 +56,7 @@ public sealed class ZipVolumePrefixTests {
 
     [Fact]
     public void CountsCompleteCentralRecordsOnBothDisksAndRejectsAnInteriorRecordSeam() {
-        using var inspection = ArchiveInspector.OpenZipVolumes(CentralParts("native-central"));
+        using var inspection = ArchiveReader.OpenZipVolumes(CentralParts("native-central"));
         Assert.Equal(3, inspection.VolumeCount);
         Assert.Equal(400, inspection.Entries.Count);
         Assert.Equal(Enumerable.Range(0, 400).Select(index => FormattableString.Invariant($"entry-{index:0000}-") + new string('L', 165)),
@@ -65,7 +65,7 @@ public sealed class ZipVolumePrefixTests {
         Assert.All(inspection.Verify(selected).Members, AssertVerified);
 
         Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveInspector.OpenZipVolumes(CentralParts("central-record-cross-control")));
+            ArchiveReader.OpenZipVolumes(CentralParts("central-record-cross-control")));
     }
 
     [Theory]
@@ -76,7 +76,7 @@ public sealed class ZipVolumePrefixTests {
         if (masked) source.AsSpan(source.Length - 22 + 4, 16).Fill(byte.MaxValue);
 
         using var input = new MemoryStream(source, writable: false);
-        using var inspection = ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+        using var inspection = ArchiveReader.Open(input, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes });
         Assert.Equal(1, inspection.VolumeCount);
         ArchiveEntry member = Assert.Single(inspection.Entries);
         AssertVerified(Assert.Single(inspection.Verify().Members));
@@ -85,7 +85,7 @@ public sealed class ZipVolumePrefixTests {
 
         input.Position = 0;
         Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
+            ArchiveReader.Open(input, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
     }
 
     [Theory]
@@ -94,7 +94,7 @@ public sealed class ZipVolumePrefixTests {
     [InlineData("relative-plus-invalid-nested-locator.zip")]
     public void ReadsUniformlyRelativeZip64AtItsExactPrefixLimit(string fixture) {
         string path = Fixture("zip64-relative", fixture);
-        using var inspection = ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+        using var inspection = ArchiveReader.Open(path, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes });
         Assert.Equal(new[] { "audit-member.txt", "second.txt" }, inspection.Entries.Select(member => member.RawName));
         Assert.All(inspection.Verify().Members, AssertVerified);
         using var first = inspection.OpenRead(0);
@@ -103,7 +103,7 @@ public sealed class ZipVolumePrefixTests {
         AssertPayload(second, 329, "ee73f73dd71a16b36cbf2dcbaf473caa8689cbe236f34cb39e133cb09f0fd44a");
 
         Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
+            ArchiveReader.Open(path, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
     }
 
     [Theory]
@@ -113,8 +113,8 @@ public sealed class ZipVolumePrefixTests {
     [InlineData("offsets-count-part-of-prefix.zip")]
     [InlineData("two-terminal-relative-and-absolute.zip")]
     public void RejectsMixedZip64CoordinatesAndConflictingTerminalDirectories(string fixture) {
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(Fixture("zip64-relative", fixture),
-            new ArchiveInspectionOptions { MaxZipPrefixBytes = 1024 }));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(Fixture("zip64-relative", fixture),
+            new ArchiveReaderOptions { MaxZipPrefixBytes = 1024 }));
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class ZipVolumePrefixTests {
         gzip.CopyTo(input);
         input.Position = 0;
 
-        using var inspection = ArchiveInspector.Open(input, new ArchiveInspectionOptions {
+        using var inspection = ArchiveReader.Open(input, new ArchiveReaderOptions {
             MaxZipPrefixBytes = PrefixBytes, MaxEntryCount = 48, MaxMetadataBytes = 4 * 1024 * 1024
         });
         Assert.Equal(48, inspection.Entries.Count);
@@ -142,7 +142,7 @@ public sealed class ZipVolumePrefixTests {
 
         using var input = new MemoryStream(source, writable: false);
         Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes }));
+            ArchiveReader.Open(input, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes }));
     }
 
     [Theory]
@@ -153,7 +153,7 @@ public sealed class ZipVolumePrefixTests {
     public void ResolvesQualifiedZip64OverridesInTrueSplitArchives(string finalDisk) {
         string[] paths = FiveTrueParts("native-stream", "stream");
         paths[paths.Length - 1] = Fixture("zip64-split", finalDisk);
-        using var inspection = ArchiveInspector.OpenZipVolumes(paths);
+        using var inspection = ArchiveReader.OpenZipVolumes(paths);
 
         Assert.Equal(5, inspection.VolumeCount);
         ArchiveEntry member = Assert.Single(inspection.Entries);
@@ -166,13 +166,13 @@ public sealed class ZipVolumePrefixTests {
     public void ResolvesTheZip64MemberOffsetRelativeToItsReplacementDisk() {
         string[] paths = FiveTrueParts("native-classic", "classic");
         paths[paths.Length - 1] = Fixture("zip64-split", "later-member.zip");
-        using var inspection = ArchiveInspector.OpenZipVolumes(paths);
+        using var inspection = ArchiveReader.OpenZipVolumes(paths);
         ArchiveEntry later = Assert.Single(inspection.Entries, entry => entry.RawName == "late.bin");
         using var decoded = inspection.OpenRead(later.Ordinal);
         AssertPayload(decoded, 6642, LateSha256);
 
         paths[paths.Length - 1] = Fixture("zip64-split", "later-wrong-disk.zip");
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenZipVolumes(paths));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipVolumes(paths));
     }
 
     [Theory]
@@ -186,7 +186,7 @@ public sealed class ZipVolumePrefixTests {
         paths[3] = Fixture("zip64-split", finalDiskStem + ".z04");
         paths[4] = Fixture("zip64-split", finalDiskStem + ".zip");
 
-        using var inspection = ArchiveInspector.OpenZipVolumes(paths);
+        using var inspection = ArchiveReader.OpenZipVolumes(paths);
         ArchiveEntry member = Assert.Single(inspection.Entries);
         AssertVerified(Assert.Single(inspection.Verify().Members));
         using var decoded = inspection.OpenRead(member.Ordinal);
@@ -195,7 +195,7 @@ public sealed class ZipVolumePrefixTests {
 
     [Fact]
     public void AOneDiskArchiveCanStartWithTheSplitMarker() {
-        using var inspection = ArchiveInspector.OpenZipVolumes(new[] { Fixture("native-classic", "small.zip") });
+        using var inspection = ArchiveReader.OpenZipVolumes(new[] { Fixture("native-classic", "small.zip") });
         Assert.Equal(1, inspection.VolumeCount);
         ArchiveEntry member = Assert.Single(inspection.Entries);
         Assert.Equal("late.bin", member.RawName);
@@ -224,7 +224,7 @@ public sealed class ZipVolumePrefixTests {
 
         var parts = paths.Select(path => new MemoryStream(File.ReadAllBytes(path)) { Position = 3 }).ToArray();
         try {
-            using var inspection = ArchiveInspector.OpenZipVolumes(parts);
+            using var inspection = ArchiveReader.OpenZipVolumes(parts);
             Assert.Equal(5, inspection.VolumeCount);
             Assert.Equal(new[] { "large.bin", "late.bin" }, inspection.Entries.Select(member => member.RawName));
             using var copied = new MemoryStream();
@@ -241,7 +241,7 @@ public sealed class ZipVolumePrefixTests {
     public void ReorderedByteSlicesWithValidInventoryDoNotPublishPartialOutput() {
         string[] paths = ByteParts();
         (paths[1], paths[2]) = (paths[2], paths[1]);
-        using var inspection = ArchiveInspector.OpenZipVolumes(paths);
+        using var inspection = ArchiveReader.OpenZipVolumes(paths);
         int first = Assert.Single(inspection.Entries, x => x.RawName == "large.bin").Ordinal;
         int last = Assert.Single(inspection.Entries, x => x.RawName == "late.bin").Ordinal;
         ArchiveVerificationResult proof = inspection.Verify(new[] { last, first });
@@ -258,7 +258,7 @@ public sealed class ZipVolumePrefixTests {
     public void RejectsAMissingTrueSplitDiskAndEnforcesTheAggregateInputLimit() {
         string[] paths = FiveTrueParts("native-classic", "classic");
         string[] missing = { paths[0], paths[2], paths[3], paths[4] };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenZipVolumes(missing));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipVolumes(missing));
 
         using var output = new ArchiveFixtures();
         long length = paths.Sum(path => new FileInfo(path).Length);
@@ -284,15 +284,15 @@ public sealed class ZipVolumePrefixTests {
         BinaryPrimitives.WriteUInt32LittleEndian(archive.AsSpan(fakeEnd + 12), fakeDirectoryLength);
         BinaryPrimitives.WriteUInt32LittleEndian(archive.AsSpan(fakeEnd + 16), endLength);
 
-        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes, MaxEntryCount = 1 };
+        var options = new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes, MaxEntryCount = 1 };
         using var source = new MemoryStream(archive, writable: false);
-        using var inspection = ArchiveInspector.Open(source, options);
+        using var inspection = ArchiveReader.Open(source, options);
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
         Assert.Empty(inspection.Entries);
 
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(
-            () => ArchiveInspector.OpenZipVolumes(FiveTrueParts("native-classic", "classic"), options));
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryCount), error.LimitName);
+            () => ArchiveReader.OpenZipVolumes(FiveTrueParts("native-classic", "classic"), options));
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryCount), error.LimitName);
     }
 
     [Theory]
@@ -300,10 +300,10 @@ public sealed class ZipVolumePrefixTests {
     [InlineData("decoy-prefix-adjusted.zip")]
     public void ReadsAnInertPrefixAtTheExactOptInBoundWithEitherOffsetConvention(string file) {
         string path = Fixture("prefix", file);
-        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(path));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(path));
         Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
-        using var inspection = ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+            ArchiveReader.Open(path, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
+        using var inspection = ArchiveReader.Open(path, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes });
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
         Assert.Equal(1, inspection.VolumeCount);
         ArchiveEntry member = Assert.Single(inspection.Entries);
@@ -313,7 +313,7 @@ public sealed class ZipVolumePrefixTests {
 
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { MaxZipPrefixBytes = PrefixBytes };
-        ArchiveExtractionResult extraction = ArchiveExtractor.Extract(path, output.Destination, options);
+        ArchiveExtractionResult extraction = ArchiveReader.Extract(path, output.Destination, options);
         Assert.Equal("late.bin", Assert.Single(extraction.Files).RelativePath);
         using var extracted = File.OpenRead(Path.Combine(output.Destination, "late.bin"));
         AssertPayload(extracted, 6642, LateSha256);
@@ -338,7 +338,7 @@ public sealed class ZipVolumePrefixTests {
         BinaryPrimitives.WriteUInt32LittleEndian(withComment.AsSpan(end + 12), (uint)(directorySize + commentLength));
 
         using var source = new MemoryStream(withComment, writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes });
         ArchiveEntry member = Assert.Single(inspection.Entries);
         Assert.Equal("late.bin", member.RawName);
         using var decoded = inspection.OpenRead(member.Ordinal);
@@ -352,7 +352,7 @@ public sealed class ZipVolumePrefixTests {
         marker.CopyTo(bytes, 80);
 
         using var source = new MemoryStream(bytes, writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes });
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes });
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
         AssertVerified(Assert.Single(inspection.Verify().Members));
 
@@ -372,7 +372,7 @@ public sealed class ZipVolumePrefixTests {
         BinaryPrimitives.WriteUInt32LittleEndian(empty.AsSpan(end), 0x06054b50U);
 
         using var source = new MemoryStream(empty, writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxZipPrefixBytes = end });
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxZipPrefixBytes = end });
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
         Assert.Empty(inspection.Entries);
     }
@@ -381,7 +381,7 @@ public sealed class ZipVolumePrefixTests {
     [InlineData("invalid-decoy-in-comment.zip")]
     [InlineData("maximum-comment.zip")]
     public void FindsTheUniqueValidEndingWithAFalseCandidateOrMaximumComment(string file) {
-        using var inspection = ArchiveInspector.Open(Fixture("prefix", file), new ArchiveInspectionOptions { MaxZipPrefixBytes = 4096 });
+        using var inspection = ArchiveReader.Open(Fixture("prefix", file), new ArchiveReaderOptions { MaxZipPrefixBytes = 4096 });
         ArchiveEntry member = Assert.Single(inspection.Entries);
         Assert.Equal("late.bin", member.RawName);
         using var decoded = inspection.OpenRead(member.Ordinal);
@@ -393,8 +393,8 @@ public sealed class ZipVolumePrefixTests {
     [InlineData("decoy-prefix-mixed.zip")]
     public void RejectsAmbiguousEndingsAndMixedPrefixOffsets(string file) {
         string path = Fixture("prefix", file);
-        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = 4096 };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(path, options));
+        var options = new ArchiveReaderOptions { MaxZipPrefixBytes = 4096 };
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(path, options));
     }
 
     [Fact]
@@ -408,8 +408,8 @@ public sealed class ZipVolumePrefixTests {
         BinaryPrimitives.WriteUInt32LittleEndian(sourceBytes.AsSpan(central + 42), partOfPrefix);
 
         using var source = new MemoryStream(sourceBytes, writable: false);
-        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = PrefixBytes };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source, options));
+        var options = new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes };
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(source, options));
     }
 
     [Theory]
@@ -419,7 +419,7 @@ public sealed class ZipVolumePrefixTests {
     public void StrictCodecDescriptorsMustReachTheNextPhysicalRecord(string folder, string file) {
         byte[] original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, file));
         using var originalStream = new MemoryStream(original, writable: false);
-        using var control = ArchiveInspector.OpenZipVolumes(new[] { originalStream });
+        using var control = ArchiveReader.OpenZipVolumes(new[] { originalStream });
         AssertVerified(Assert.Single(control.Verify().Members));
 
         int end = original.Length - 22;
@@ -430,7 +430,7 @@ public sealed class ZipVolumePrefixTests {
         BinaryPrimitives.WriteUInt32LittleEndian(withGap.AsSpan(end + 1 + 16), (uint)(central + 1));
 
         using var source = new MemoryStream(withGap, writable: false);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenZipVolumes(new[] { source }));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipVolumes(new[] { source }));
     }
 
     private static string[] FiveTrueParts(string profile, string name) =>

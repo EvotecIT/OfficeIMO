@@ -23,7 +23,7 @@ public sealed class ReaderArchivesModularTests {
                 WriteTextEntry(archive, "deep/a/b/c/d.txt", "deep");
             }
 
-            using ArchiveInspection inspection = ArchiveInspector.Open(zipPath);
+            using ArchiveReader inspection = ArchiveReader.Open(zipPath);
             ArchiveTraversalResult result = inspection.Traverse(new ArchiveTraversalOptions {
                 MaxSelectedEntryCount = 2,
                 MaxPathDepth = 3,
@@ -54,7 +54,7 @@ public sealed class ReaderArchivesModularTests {
                 WriteTextEntry(archive, "safe.md", "# Accepted");
             }
 
-            using (ArchiveInspection inspection = ArchiveInspector.Open(zipPath, new ArchiveInspectionOptions { MaxEntryCount = 3 })) {
+            using (ArchiveReader inspection = ArchiveReader.Open(zipPath, new ArchiveReaderOptions { MaxEntryCount = 3 })) {
                 ArchiveTraversalResult accepted = inspection.Traverse(new ArchiveTraversalOptions {
                     MaxSelectedEntryCount = 1, DeterministicOrder = false
                 });
@@ -63,7 +63,7 @@ public sealed class ReaderArchivesModularTests {
             }
 
             var limit = Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(
-                () => ArchiveInspector.Open(zipPath, new ArchiveInspectionOptions { MaxEntryCount = 2 }));
+                () => ArchiveReader.Open(zipPath, new ArchiveReaderOptions { MaxEntryCount = 2 }));
             Assert.Contains("MaxEntryCount", limit.LimitName, StringComparison.Ordinal);
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
@@ -74,13 +74,13 @@ public sealed class ReaderArchivesModularTests {
     public void ZipInspectionBoundsNonSeekableSourceBeforeMetadataMaterialization() {
         byte[] source = BuildSimpleZipBytes();
         using (var accepted = new NonSeekableReadStream(source))
-        using (ArchiveInspection inspection = ArchiveInspector.Open(accepted)) {
+        using (ArchiveReader inspection = ArchiveReader.Open(accepted)) {
             Assert.Single(inspection.Traverse().Entries);
         }
 
         using var oversized = new NonSeekableReadStream(source);
         var limit = Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() =>
-            ArchiveInspector.Open(oversized, new ArchiveInspectionOptions { MaxInputBytes = source.Length - 1 }));
+            ArchiveReader.Open(oversized, new ArchiveReaderOptions { MaxInputBytes = source.Length - 1 }));
         Assert.Contains("MaxInputBytes", limit.LimitName, StringComparison.Ordinal);
     }
 
@@ -98,7 +98,7 @@ public sealed class ReaderArchivesModularTests {
         }
 
         using var source = new SwitchAfterFullReadStream(small, replacement);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxEntryCount = 1 });
+        using ArchiveReader inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxEntryCount = 1 });
         ArchiveTraversalResult result = inspection.Traverse();
 
         Assert.True(source.Switched);
@@ -116,7 +116,7 @@ public sealed class ReaderArchivesModularTests {
         }
         source.Position = 0;
 
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         ArchiveTraversalResult result = inspection.Traverse(new ArchiveTraversalOptions {
             MaxWarnings = 2, DeterministicOrder = false
         });
@@ -170,7 +170,7 @@ public sealed class ReaderArchivesModularTests {
                 WriteTextEntry(archive, "bomb.txt", new string('A', 25_000));
             }
 
-            using ArchiveInspection inspection = ArchiveInspector.Open(zipPath);
+            using ArchiveReader inspection = ArchiveReader.Open(zipPath);
             ArchiveTraversalResult result = inspection.Traverse(new ArchiveTraversalOptions { MaxCompressionRatio = 2 });
 
             Assert.Empty(result.Entries);
@@ -193,7 +193,7 @@ public sealed class ReaderArchivesModularTests {
                 WriteTextEntry(archive, "safe/../parent.txt", "bad");
             }
 
-            using ArchiveInspection inspection = ArchiveInspector.Open(zipPath);
+            using ArchiveReader inspection = ArchiveReader.Open(zipPath);
             ArchiveTraversalResult result = inspection.Traverse();
 
             Assert.Equal(

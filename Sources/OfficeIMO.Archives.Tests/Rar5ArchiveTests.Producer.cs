@@ -44,7 +44,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("zero-prefixed.sfx")]
     public void ExtractsRar5BehindTheProducerSfxPrefix(string name) {
         using var files = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(files.Package(Fixture(name)), files.Destination);
+        var result = ArchiveReader.Extract(files.Package(Fixture(name)), files.Destination);
         Assert.Equal(ArchiveFormat.Rar5, result.Format);
         Assert.Equal("notes/señal.txt", Assert.Single(result.Files).RelativePath);
     }
@@ -111,7 +111,7 @@ public sealed partial class Rar5ArchiveTests {
         byte[] unsafePath = Fixture("plain.rar");
         ReplaceNameAndRefreshHeader(unsafePath, Find(unsafePath, old), old, "../bad/file.txtq");
         using var files = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(files.Package(unsafePath), files.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(files.Package(unsafePath), files.Destination));
         Assert.False(Directory.Exists(files.Destination));
     }
 
@@ -180,7 +180,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.False(junction.CanRead);
 
         using var files = new ArchiveFixtures();
-        Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(files.Package(data), files.Destination));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(files.Package(data), files.Destination));
         Assert.False(Directory.Exists(files.Destination));
     }
 

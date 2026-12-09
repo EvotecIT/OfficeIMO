@@ -19,7 +19,7 @@ public sealed class ZipXzTests {
     [InlineData("authored-multiblock")]
     public void VerifiesAndCopiesIndependentXzMembers(string fixture) {
         using var source = new MemoryStream(Fixture(fixture + ".zip"), writable: false);
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         string[] names = fixture switch {
             "native-seek" => new[] { "following.bin", "member.bin" },
             "native-stream-utf8" => new[] { "żółć.txt" },
@@ -60,14 +60,14 @@ public sealed class ZipXzTests {
     [InlineData("truncated-xz")]
     public void ReportsInconsistentZipOrXzFraming(string control) {
         using var source = new MemoryStream(Fixture("control-" + control + ".zip"), writable: false);
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(inspection.Verify().Members).Status);
     }
 
     [Fact]
     public void LzmaFlagsDoNotSelectACompatibleXzMember() {
         using var source = new MemoryStream(Fixture("control-lzma-flag-bit1.zip"), writable: false);
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         var outcome = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Unsupported, outcome.Status);
         Assert.Equal("ZIP_FLAGS", outcome.Code);
@@ -76,7 +76,7 @@ public sealed class ZipXzTests {
     [Fact]
     public void LateOuterCrcFailureDoesNotPublishVerifiedCopy() {
         using var source = new MemoryStream(Fixture("control-bad-outer-crc.zip"), writable: false);
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         using var destination = new MemoryStream();
         destination.WriteByte(0x5b);
         Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
@@ -95,7 +95,7 @@ public sealed class ZipXzTests {
         Assert.Equal(95, BitConverter.ToUInt16(archive, 8));
 
         using var source = new MemoryStream(archive, writable: false);
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         Assert.Equal(new[] { ArchiveCompression.Xz, ArchiveCompression.Stored, ArchiveCompression.Stored },
             inspection.Entries.Select(entry => entry.Compression));
         Assert.Equal(new[] { (long)plain.Length, 0, 0 }, inspection.Entries.Select(entry => entry.Length));
@@ -109,7 +109,7 @@ public sealed class ZipXzTests {
     [Fact]
     public void UnsupportedXzProfileLeavesTheStoredSiblingVerifiable() {
         using var source = new MemoryStream(Fixture("control-powerpc-profile.zip"), writable: false);
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         Assert.Collection(inspection.Verify().Members,
             unsupported => {
                 Assert.Equal("member.bin", unsupported.Entry.RawName);
@@ -126,15 +126,15 @@ public sealed class ZipXzTests {
     [Fact]
     public void XzVerificationHonorsTheDecoderWindowLimit() {
         using var source = new MemoryStream(Fixture("native-seek.zip"), writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxWindowBytes = 1 });
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxWindowBytes = 1 });
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify());
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxWindowBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), error.LimitName);
     }
 
     [Fact]
     public void NativeEmptyZipMemberUsesStore() {
         using var source = new MemoryStream(Fixture("native-empty-store.zip"), writable: false);
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         Assert.Equal(ArchiveCompression.Stored, Assert.Single(inspection.Entries).Compression);
         Assert.Equal(Fixture("empty.bin"), Assert.Single(ArchiveFormatReader.ReadZip(Fixture("native-empty-store.zip"))).Data);
     }

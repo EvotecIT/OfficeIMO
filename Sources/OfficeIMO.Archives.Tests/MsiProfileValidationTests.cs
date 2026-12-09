@@ -11,7 +11,7 @@ public sealed class MsiProfileValidationTests {
         object?[][] rows = { new object?[] { key, null, definition } };
         byte[] package = ArchiveFixtures.Msi(directoryRows: rows, firstDirectory: key);
         ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
+            ArchiveReader.Extract(fixture.Package(package), fixture.Destination));
         Assert.Contains("TARGETDIR", error.Message);
         AssertNoOutput(fixture);
     }
@@ -22,7 +22,7 @@ public sealed class MsiProfileValidationTests {
     public void CanonicalRootAcceptsNullOrSelfParentWithoutAddingSourceDirToOutput(bool selfParent) {
         using var fixture = new ArchiveFixtures();
         object?[][] rows = { new object?[] { "TARGETDIR", selfParent ? "TARGETDIR" : null, "SourceDir" } };
-        var result = ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(directoryRows: rows,
+        var result = ArchiveReader.Extract(fixture.Package(ArchiveFixtures.Msi(directoryRows: rows,
             firstDirectory: "TARGETDIR")), fixture.Destination);
         Assert.Equal("Template.adml", Assert.Single(result.Files).RelativePath);
         Assert.Equal("hello", File.ReadAllText(Path.Combine(fixture.Destination, "Template.adml")));
@@ -41,7 +41,7 @@ public sealed class MsiProfileValidationTests {
         if (hasStream) replacements.Add("ZCustomization/Metadata", new byte[] { 1, 2, 3 });
         byte[] package = OfficeCompoundFileWriter.Rewrite(source, replacements);
         NotSupportedException unsupported = Assert.Throws<NotSupportedException>(() =>
-            ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
+            ArchiveReader.Extract(fixture.Package(package), fixture.Destination));
         Assert.Contains("substorage", unsupported.Message);
         AssertNoOutput(fixture);
     }

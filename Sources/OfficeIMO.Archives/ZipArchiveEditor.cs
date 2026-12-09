@@ -13,20 +13,20 @@ public static class ZipArchiveEditor {
     /// workflow. The editor preserves the declared archive comment and refuses to rewrite ZIPs with bytes after it.
     /// Cancellation before publication leaves the original file available.</summary>
     public static void Update(string archivePath, Action<ZipArchiveEdits> configure,
-        ZipArchiveWriterOptions? options = null, ArchiveInspectionOptions? inputOptions = null,
+        ZipArchiveWriterOptions? options = null, ArchiveReaderOptions? inputOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(archivePath);
         ArgumentNullException.ThrowIfNull(configure);
         cancellationToken.ThrowIfCancellationRequested();
         string target = Path.GetFullPath(archivePath);
         ArchivePaths.RejectLinks(target);
-        ArchiveLimits limits = ArchiveInspector.CreateLimits(inputOptions ?? new ArchiveInspectionOptions());
+        ArchiveLimits limits = ArchiveReader.CreateLimits(inputOptions ?? new ArchiveReaderOptions());
         string temporaryPath = string.Empty;
         try {
             byte[] originalHash;
             Stream snapshot;
             using (var input = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read)) {
-                ArchiveLimits.Check(input.Length, limits.Input, nameof(ArchiveInspectionOptions.MaxInputBytes));
+                ArchiveLimits.Check(input.Length, limits.Input, nameof(ArchiveReaderOptions.MaxInputBytes));
                 snapshot = ArchiveFormatReader.Snapshot(input, limits, cancellationToken);
             }
             using (Stream source = snapshot) {
@@ -49,7 +49,7 @@ public static class ZipArchiveEditor {
                 if (directory.CommentOffset + directory.CommentLength != source.Length)
                     throw new NotSupportedException("A ZIP with bytes after its end record and comment cannot be updated.");
                 int resultCount = records.Count - edits.Changes.Values.Count(change => change.Remove) + edits.Additions.Count;
-                ArchiveLimits.Check(resultCount, limits.Entries, nameof(ArchiveInspectionOptions.MaxEntryCount));
+                ArchiveLimits.Check(resultCount, limits.Entries, nameof(ArchiveReaderOptions.MaxEntryCount));
 
                 using var destination = OfficeFileCommit.CreateTemporaryFile(target, FileOptions.SequentialScan, out temporaryPath);
                 using var writer = new ZipArchiveWriter(destination, options, leaveOpen: true);

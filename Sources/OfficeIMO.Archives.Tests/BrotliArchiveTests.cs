@@ -113,7 +113,7 @@ public sealed class BrotliArchiveTests {
         Check(new() { OperationBudget = new(new() { MaxSelectedBytes = 10 }) }, "Operation.MaxSelectedBytes");
         using var metadata = new MemoryStream(encoded);
         var metadataError = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveInspector.Open(metadata, new() { MaxMetadataBytes = 3 }, default, "member.txt.br"));
+            ArchiveReader.Open(metadata, new() { MaxMetadataBytes = 3 }, default, "member.txt.br"));
         Assert.Equal("MaxMetadataBytes", metadataError.LimitName);
 
         var operation = new ArchiveOperationBudget();
@@ -174,9 +174,9 @@ public sealed class BrotliArchiveTests {
             new() { Compression = ArchiveCompression.Brotli });
 
         packed.Position = 1;
-        Assert.Null(ArchiveInspector.Detect(packed));
-        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(packed));
-        using var inspection = ArchiveInspector.Open(packed, null, default, archiveName);
+        Assert.Null(ArchiveReader.Detect(packed));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(packed));
+        using var inspection = ArchiveReader.Open(packed, null, default, archiveName);
         Assert.Equal(1, packed.Position);
         Assert.Equal(ArchiveFormat.TarBrotli, inspection.Format);
         ArchiveEntry entry = Assert.Single(inspection.Entries);
@@ -196,10 +196,10 @@ public sealed class BrotliArchiveTests {
         using var directories = new ArchiveFixtures();
         string path = Path.Combine(directories.Root, archiveName);
         File.WriteAllBytes(path, packed.ToArray());
-        Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(path, directories.Destination,
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(path, directories.Destination,
             new() { AllowedFormats = new[] { ArchiveFormat.Brotli } }));
         Assert.False(Directory.Exists(directories.Destination));
-        var extracted = ArchiveExtractor.Extract(path, directories.Destination,
+        var extracted = ArchiveReader.Extract(path, directories.Destination,
             new() { AllowedFormats = new[] { ArchiveFormat.TarBrotli } });
         Assert.Equal(ArchiveFormat.TarBrotli, extracted.Format);
         Assert.Equal(plain, File.ReadAllBytes(Path.Combine(directories.Destination, member)));
@@ -215,21 +215,21 @@ public sealed class BrotliArchiveTests {
     public void NamedSingleFileUsesTheInnerNameAndTarSuffixRequiresTar() {
         const string name = "notes.txt.br";
         using var source = new ShortReads(Fixture("dictionary.br"));
-        using var inspection = ArchiveInspector.Open(source, null, default, name);
+        using var inspection = ArchiveReader.Open(source, null, default, name);
         Assert.Equal(ArchiveFormat.Brotli, inspection.Format);
         Assert.Equal("notes.txt", Assert.Single(inspection.Entries).RawName);
 
         byte[] bytes = Fixture("dictionary.br");
         using var directories = new ArchiveFixtures();
         using (var input = new MemoryStream(bytes)) {
-            var extraction = ArchiveExtractor.Extract(input, directories.Destination,
-                new() { AllowedFormats = new[] { ArchiveFormat.Brotli } }, sourceName: name);
+            var extraction = ArchiveReader.Extract(input, directories.Destination,
+                new() { AllowedFormats = new[] { ArchiveFormat.Brotli }, SourceName = name });
             Assert.Equal(ArchiveFormat.Brotli, extraction.Format);
             Assert.Equal("internationalization", File.ReadAllText(Path.Combine(directories.Destination, "notes.txt")));
         }
 
         using var mismatch = new MemoryStream(bytes);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(mismatch, null, default, "notes.tar.br"));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(mismatch, null, default, "notes.tar.br"));
 
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
         using var packed = new MemoryStream(bytes);
@@ -241,10 +241,10 @@ public sealed class BrotliArchiveTests {
         using var zeros = new MemoryStream(new byte[512]);
         using var compressedZeros = new MemoryStream();
         BrotliArchive.Compress(zeros, compressedZeros);
-        using var zeroFile = ArchiveInspector.Open(compressedZeros, null, default, "zeros.bin.br");
+        using var zeroFile = ArchiveReader.Open(compressedZeros, null, default, "zeros.bin.br");
         Assert.Equal(ArchiveFormat.Brotli, zeroFile.Format);
         Assert.Equal(512, Assert.Single(zeroFile.Entries).Length);
-        using var emptyTar = ArchiveInspector.Open(compressedZeros, null, default, "empty.tar.br");
+        using var emptyTar = ArchiveReader.Open(compressedZeros, null, default, "empty.tar.br");
         Assert.Equal(ArchiveFormat.TarBrotli, emptyTar.Format);
         Assert.Empty(emptyTar.Entries);
     }

@@ -78,7 +78,7 @@ public sealed class Lz4ArchiveTests {
     public void InspectionDetectsTarLz4AfterSharedSkippableMagicAndReturnsVerifiedMembers() {
         byte[] fixture = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTarWrappers", "archive.tar.lz4"));
         using var input = new MemoryStream(SkippableFrame.Concat(fixture).ToArray());
-        using ArchiveInspection archive = ArchiveInspector.Open(input);
+        using ArchiveReader archive = ArchiveReader.Open(input);
         Assert.Equal(ArchiveFormat.TarLz4, archive.Format);
 
         ArchiveEntry member = Assert.Single(archive.Entries, entry => entry.RawName == "docs/text.txt");
@@ -107,11 +107,11 @@ public sealed class Lz4ArchiveTests {
         using var output = new ArchiveFixtures();
 
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
-            if (extracting) ArchiveExtractor.Extract(input, output.Destination, new() {
+            if (extracting) ArchiveReader.Extract(input, output.Destination, new() {
                 OperationBudget = budget, MaxDecompressionWorkBytes = localMaximum
             });
             else {
-                using var archive = ArchiveInspector.Open(input, new() {
+                using var archive = ArchiveReader.Open(input, new() {
                     OperationBudget = budget, MaxDecompressionWorkBytes = localMaximum
                 });
             }

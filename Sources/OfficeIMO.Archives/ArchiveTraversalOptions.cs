@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>Selection policy for ingesting the members of an opened archive. Input limits, passwords and name decoding
-/// belong to <see cref="ArchiveInspectionOptions"/>; these settings only decide which inventoried members are accepted.</summary>
+/// belong to <see cref="ArchiveReaderOptions"/>; these settings only decide which inventoried members are accepted.</summary>
 public sealed class ArchiveTraversalOptions {
     /// <summary>Maximum accepted members. Traversal stops with a warning when it is reached.</summary>
     public int MaxSelectedEntryCount { get; set; } = 5000;

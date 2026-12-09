@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives {
 
-    public sealed partial class ArchiveInspection {
+    public sealed partial class ArchiveReader {
         private Stream? _zipSource;
         private List<OfficeArchiveSafety.ZipCentralDirectoryRecord>? _zipRecords;
         private long _zipWorkBytes;
@@ -84,7 +84,7 @@ namespace OfficeIMO.Archives {
             }
             ArchiveLimits.Check(bytes, _limits.Expanded - _readBytes, "MaxExpandedBytes");
             ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _zipWorkBytes,
-                nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
+                nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
             _limits.Operation.CheckRead(bytes, bytes, work);
             long before = _readBytes;
             long workBefore = _zipWorkBytes;

@@ -21,7 +21,7 @@ public sealed partial class Rar5ArchiveTests {
     public void PlansAndDecodesASharedSolidPrefixOnceWhileReturningRequestedOrder() {
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 22, MaxSelectedBytes = 22 });
         using var source = new MemoryStream(Fixture("solid-tables-and-state.rar"), writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { OperationBudget = budget });
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { OperationBudget = budget });
         int[] ordinals = { 1, 0 };
         ArchiveReadPlan plan = inspection.PlanRead(ordinals);
         Assert.Equal(11, plan.SelectedBytes);
@@ -48,7 +48,7 @@ public sealed partial class Rar5ArchiveTests {
     public void ChargesUnselectedPredecessorsToExpansionBeforeCopying() {
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 10, MaxSelectedBytes = 3 });
         using var source = new MemoryStream(Fixture("solid-tables-and-state.rar"), writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { OperationBudget = budget });
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { OperationBudget = budget });
         ArchiveReadPlan plan = inspection.PlanRead(new[] { 1 });
         Assert.Equal(3, plan.SelectedBytes);
         Assert.Equal(11, plan.DecodedBytes);
@@ -66,11 +66,11 @@ public sealed partial class Rar5ArchiveTests {
     public void DeferredEntryLimitStillDecodesAndChargesAnOversizedSolidPredecessor() {
         using var source = new MemoryStream(Fixture("solid-tables-and-state.rar"), writable: false);
         var strict = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxEntryBytes = 3 }));
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), strict.LimitName);
+            ArchiveReader.Open(source, new ArchiveReaderOptions { MaxEntryBytes = 3 }));
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), strict.LimitName);
 
         var budget = new ArchiveOperationBudget();
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions {
             MaxEntryBytes = 3,
             MaxExpandedBytes = 11,
             DeferRar5EntrySizeLimitUntilRead = true,
@@ -83,7 +83,7 @@ public sealed partial class Rar5ArchiveTests {
             () => inspection.CopyTo(0, Stream.Null)
         }) {
             var error = Assert.Throws<OfficeInspectionResourceLimitException>(readOversized);
-            Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), error.LimitName);
+            Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), error.LimitName);
         }
 
         ArchiveReadPlan plan = inspection.PlanRead(new[] { 1 });
@@ -92,7 +92,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(0, budget.Usage.ExpandedBytes);
         long workBefore = budget.Usage.DecompressionWorkBytes;
 
-        using ArchiveReadBatch result = inspection.ReadMembersToTemporaryStorage(new[] { 1 }, 3);
+        using ArchiveReadBatch result = inspection.ReadMembers(new[] { 1 }, 3, ArchiveMemberStorage.TemporaryFile);
 
         AssertSolidMember(Assert.Single(result.Members), "z.bin", "fdZ");
         Assert.Equal(3, budget.Usage.SelectedBytes);
@@ -103,7 +103,7 @@ public sealed partial class Rar5ArchiveTests {
     [Fact]
     public void CorruptPredecessorStopsDependentPublication() {
         using var source = new MemoryStream(Fixture("unfinished-filter-before-member-boundary.rar"), writable: false);
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         using var output = new MemoryStream();
         Assert.True(inspection.Entries[1].CanRead);
 
@@ -134,7 +134,7 @@ public sealed partial class Rar5ArchiveTests {
         var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(bytes));
         Assert.Contains("no preceding compressed group", error.Message, StringComparison.Ordinal);
         source.Position = 0;
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         ArchiveMemberVerification outcome = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
         Assert.Equal("RAR5_STRUCTURE", outcome.Code);
@@ -150,7 +150,7 @@ public sealed partial class Rar5ArchiveTests {
         byte[] bytes = Fixture("solid-tables-and-state.rar");
         CorruptSolidTailChecksum(bytes);
         using var source = new MemoryStream(bytes, writable: false);
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         int[] ordinals = { 1, 0 };
         ArchiveVerificationResult report = inspection.Verify(ordinals);
         Assert.Collection(report.Members, last => {

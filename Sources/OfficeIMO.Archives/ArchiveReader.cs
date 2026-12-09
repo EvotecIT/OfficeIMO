@@ -7,7 +7,7 @@ using OfficeIMO.Core.Internal.Cabinet;
 namespace OfficeIMO.Archives;
 
 /// <summary>An immutable passive inventory with serialized, bounded member reads. Dispose releases its input and decoder indexes.</summary>
-public sealed partial class ArchiveInspection : IDisposable {
+public sealed partial class ArchiveReader : IDisposable {
     private Stream? _snapshot;
     private SevenZipArchive? _sevenZip;
     private Rar5Archive? _rar5;
@@ -24,7 +24,7 @@ public sealed partial class ArchiveInspection : IDisposable {
     private bool _disposed;
     private long _retiredContainerWork;
 
-    internal ArchiveInspection(byte[] input, ArchiveLimits limits, int directoryRecords, CancellationToken token, ArchiveFormatKind format) {
+    internal ArchiveReader(byte[] input, ArchiveLimits limits, int directoryRecords, CancellationToken token, ArchiveFormatKind format) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = input.LongLength;
         Kind = format;
         StorageStreams = Array.Empty<ArchiveStorageStream>();
@@ -39,7 +39,7 @@ public sealed partial class ArchiveInspection : IDisposable {
         catch { Dispose(); throw; }
     }
 
-    internal ArchiveInspection(IReadOnlyList<byte[]> volumes, long inputLength, ArchiveLimits limits,
+    internal ArchiveReader(IReadOnlyList<byte[]> volumes, long inputLength, ArchiveLimits limits,
         int directoryRecords, CancellationToken token) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = inputLength;
         Kind = ArchiveFormatKind.Cab;
@@ -72,7 +72,7 @@ public sealed partial class ArchiveInspection : IDisposable {
         format is not (ArchiveFormatKind.Cab or ArchiveFormatKind.Msi);
 
     /// <summary>Takes ownership of an immutable, seekable snapshot without rematerializing its bytes.</summary>
-    internal ArchiveInspection(Stream snapshot, ArchiveLimits limits, int directoryRecords, CancellationToken token,
+    internal ArchiveReader(Stream snapshot, ArchiveLimits limits, int directoryRecords, CancellationToken token,
         ArchiveFormatKind format = ArchiveFormatKind.Zip, string? sourceName = null, bool boundDeclaredTarMembers = true,
         IReadOnlyList<long>? zipVolumeStarts = null, int volumeCount = 1) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = snapshot.Length;
@@ -220,7 +220,7 @@ public sealed partial class ArchiveInspection : IDisposable {
             (_snapshot ?? _zipSource)?.Dispose(); _snapshot = null; _zipSource = null; _zipRecords = null;
         }
     }
-    private void ThrowIfDisposed() { if (_disposed) throw new ObjectDisposedException(nameof(ArchiveInspection)); }
+    private void ThrowIfDisposed() { if (_disposed) throw new ObjectDisposedException(nameof(ArchiveReader)); }
     private static ArchiveEntry Entry(OfficeCabinetMemberInfo member, int ordinal, string? rawFileName,
         string? path, string? cabinet, int? sequence) {
         int method = member.Compression & 15;

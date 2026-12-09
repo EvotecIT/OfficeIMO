@@ -4,7 +4,7 @@ using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
 
-    public sealed partial class ArchiveInspection {
+    public sealed partial class ArchiveReader {
         /// <summary>Verifies selected members, or all members when ordinals is null, without extracting files.
         /// CAB and 7z folders and required RAR solid prefixes are decoded once per selection.
         /// Unsupported sources and corrupt groups receive structured outcomes.

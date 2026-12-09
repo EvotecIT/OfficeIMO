@@ -10,7 +10,7 @@ namespace OfficeIMO.Archives.Qualification {
             var results = new List<object>();
             string[]? singleHashes = null;
             foreach (bool grouped in new[] { false, true }) {
-                using var inspection = ArchiveInspector.Open(args[0], new() {
+                using var inspection = ArchiveReader.Open(args[0], new() {
                     MaxExpandedBytes = 512L * 1024 * 1024, MaxDecompressionWorkBytes = 1024L * 1024 * 1024
                 });
                 if (inspection.Format == ArchiveFormat.Zip) throw new ArgumentException("Use a CAB or MSI input.");
@@ -38,7 +38,7 @@ namespace OfficeIMO.Archives.Qualification {
             using var input = File.OpenRead(args[0]);
             File.WriteAllText(args[1], JsonSerializer.Serialize(new {
                 runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-                assembly = typeof(ArchiveInspector).Assembly.GetName().Version?.ToString(),
+                assembly = typeof(ArchiveReader).Assembly.GetName().Version?.ToString(),
                 inputSha256 = Hash(input), inputBytes = input.Length, results,
                 boundary = "Per-thread read allocation excludes input inventory; not peak/RSS or timing qualification"
             }, new JsonSerializerOptions { WriteIndented = true }));

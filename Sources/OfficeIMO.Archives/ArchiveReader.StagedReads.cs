@@ -4,19 +4,7 @@ using OfficeIMO.Core.Internal.Cabinet;
 
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
-    /// <summary>Stages complete selected members to a private temporary file and returns them in request order
-    /// only after the entire selection verifies. Shared folders and RAR solid predecessors are processed once.
-    /// MaxTemporaryBytes covers the peak combined size of the output file and the active folder's BCJ2 intermediate files.
-    /// The batch owns its read-only streams and temporary file independently of this inspection.</summary>
-    /// <param name="ordinals">Distinct source ordinals from the inventory.</param>
-    /// <param name="maxSelectedBytes">Maximum aggregate selected output. The inspection's MaxTemporaryBytes also applies.</param>
-    /// <param name="cancellationToken">Cancellation for planning, decoding and verification.</param>
-    public ArchiveReadBatch ReadMembersToTemporaryStorage(IReadOnlyList<int> ordinals, long maxSelectedBytes,
-        CancellationToken cancellationToken = default) {
-        try { return ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes, cancellationToken, skipUnsupportedLegacyProfiles: false); } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
-    }
-
+public sealed partial class ArchiveReader {
     /// <summary>Stages discovered legacy RAR members once, omitting only deferred unsupported codec profiles.</summary>
     internal ArchiveReadBatch ReadDiscoveredLegacyRarMembersToTemporaryStorage(IReadOnlyList<int> ordinals, long maxSelectedBytes,
         CancellationToken cancellationToken) =>
@@ -31,15 +19,15 @@ public sealed partial class ArchiveInspection {
             ArchiveReadPlan plan = PlanRead(ordinals, cancellationToken, out Rar5Archive.ReadSelection? rar5Plan,
                 out RarLegacyArchive.ReadSelection? rarLegacyPlan);
             ArchiveLimits.Check(plan.SelectedBytes, maxSelectedBytes, nameof(maxSelectedBytes));
-            ArchiveLimits.Check(plan.SelectedBytes, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
+            ArchiveLimits.Check(plan.SelectedBytes, _limits.TemporaryBytes, nameof(ArchiveReaderOptions.MaxTemporaryBytes));
             var sevenZipFolders = _sevenZip is { } sevenZip
                 ? PlanSevenZipStaging(sevenZip, plan.Entries, cancellationToken)
                 : null;
             long remainingExpansion = _limits.Expanded - _readBytes;
             ArchiveLimits.Check(_tar != null ? plan.SelectedBytes : plan.DecodedBytes, remainingExpansion,
-                nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+                nameof(ArchiveReaderOptions.MaxExpandedBytes));
             ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - DecompressionWorkBytes,
-                nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
+                nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
             _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
             cancellationToken.ThrowIfCancellationRequested();
             if (plan.Entries.Count == 0) return new ArchiveReadBatch(new List<ArchiveReadMember>(), 0, 0, 0);
@@ -141,7 +129,7 @@ public sealed partial class ArchiveInspection {
             outputExtent = Math.Max(outputExtent, folder.OutputEnd);
             long temporaryBytes = outputExtent;
             ArchiveLimits.Add(ref temporaryBytes, archive.Folder(folder.Ordinal).TemporaryBytes, _limits.TemporaryBytes,
-                nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
+                nameof(ArchiveReaderOptions.MaxTemporaryBytes));
         }
         return folders;
     }
@@ -174,7 +162,7 @@ public sealed partial class ArchiveInspection {
                 ArchiveEntry first = group.First();
                 long remaining = _limits.Expanded - _readBytes;
                 ArchiveLimits.Add(ref _readBytes, first.FolderExpandedBytes!.Value, _limits.Expanded,
-                    nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+                    nameof(ArchiveReaderOptions.MaxExpandedBytes));
                 string cabinet = first.CabinetName == null ? string.Empty : first.CabinetName.Substring(1);
                 _cabinets[cabinet].CopyFolderMembers(group.Select(entry => entry.CabinetOrdinal!.Value).ToArray(),
                     group.Select(entry => spool.Destination(entry.Ordinal)).ToArray(), remaining, _limits.DecompressionWork, token);

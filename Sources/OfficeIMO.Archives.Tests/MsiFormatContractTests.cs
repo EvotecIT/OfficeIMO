@@ -131,13 +131,13 @@ public sealed class MsiFormatContractTests {
 
     private static void AssertValid(byte[] package) {
         using var fixture = new ArchiveFixtures();
-        Assert.Single(ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination).Files);
+        Assert.Single(ArchiveReader.Extract(fixture.Package(package), fixture.Destination).Files);
         Assert.Equal("hello", File.ReadAllText(Path.Combine(fixture.Destination, "PolicyDefinitions/en-US/Template.adml")));
     }
 
     private static void AssertInvalid(byte[] package) {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(package), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 }

@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal.Cabinet;
 
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
+public sealed partial class ArchiveReader {
     private IReadOnlyList<ArchiveEntry> ReadMsiInventory(byte[] input, OfficeCabinetDirectoryBudget budget,
         int directoryRecords, CancellationToken token) {
         _databaseSource = new MemoryStream(input, writable: false);

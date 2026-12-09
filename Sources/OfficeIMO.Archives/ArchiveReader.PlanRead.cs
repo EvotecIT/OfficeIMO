@@ -3,7 +3,7 @@ using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
-    public sealed partial class ArchiveInspection {
+    public sealed partial class ArchiveReader {
         /// <summary>Plans a grouped read from immutable inventory without decoding, checking payload checksums,
         /// consuming quotas or reserving future capacity. Shared CAB and 7z folders and required RAR solid prefixes
         /// count once each. Separate OpenRead calls repeat their processing cost. Ordinals must be distinct and readable.

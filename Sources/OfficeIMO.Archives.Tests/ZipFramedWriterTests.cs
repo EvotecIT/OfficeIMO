@@ -116,7 +116,7 @@ public sealed class ZipFramedWriterTests {
             writer.AddFile("store.bin", new byte[] { 7, 8, 9 }, compression: ArchiveCompression.Stored);
         }
         output.Position = 0;
-        using var inspection = ArchiveInspector.Open(output);
+        using var inspection = ArchiveReader.Open(output);
         Assert.Equal(new[] { "tree/", "known.bin", "unknown.bin", "tree/framed.bin", "deflate.bin", "store.bin" },
             inspection.Entries.Select(member => member.RawName));
         Assert.Equal(ArchiveEntryKind.Directory, inspection.Entries[0].Kind);
@@ -144,7 +144,7 @@ public sealed class ZipFramedWriterTests {
             Assert.Equal(0, output.Length);
             writer.AddFile("member.bin", new byte[] { 1, 2, 3 });
         }
-        using var inspection = ArchiveInspector.Open(output, new() { Password = "zip-test" });
+        using var inspection = ArchiveReader.Open(output, new() { Password = "zip-test" });
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
     }
 

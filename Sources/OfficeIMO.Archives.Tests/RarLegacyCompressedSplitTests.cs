@@ -16,8 +16,8 @@ public sealed class RarLegacyCompressedSplitTests {
     [InlineData("native-old", 4)]
     public void ReadsAndVerifiesLogicalCompressedMembersInTheRequestedOrder(string fixture, int volumeCount) {
         string[] paths = fixture == "native-new" ? NewVolumePaths() : OldVolumePaths();
-        var options = new ArchiveInspectionOptions { MaxEntryCount = 3 };
-        using var inspection = ArchiveInspector.OpenVolumes(paths, options);
+        var options = new ArchiveReaderOptions { MaxEntryCount = 3 };
+        using var inspection = ArchiveReader.Open(paths, options);
         Assert.Equal(ArchiveFormat.RarLegacy, inspection.Format);
         Assert.Equal(volumeCount, inspection.VolumeCount);
         Assert.Equal(new[] { "A-FIRST.BIN", "B-SECOND.BIN", "C-TAIL.BIN" }, inspection.Entries.Select(entry => entry.RawName));
@@ -62,7 +62,7 @@ public sealed class RarLegacyCompressedSplitTests {
         using var second = new ForwardOnlyVolume(File.ReadAllBytes(paths[1]));
         using var last = new ForwardOnlyVolume(File.ReadAllBytes(paths[2]));
         Stream[] volumes = { first, second, last };
-        using var inspection = ArchiveInspector.OpenRarLegacyVolumes(volumes);
+        using var inspection = ArchiveReader.OpenRarLegacyVolumes(volumes);
         int[] ordinals = { 0 };
         long workBefore = inspection.DecompressionWorkBytes;
         ArchiveReadPlan plan = inspection.PlanRead(ordinals);
@@ -83,7 +83,7 @@ public sealed class RarLegacyCompressedSplitTests {
     public void PreservesRetainedTableStateAcrossATwoByteMiddleVolume() {
         const int length = 1_039;
         string[] paths = AuthoredVolumePaths("authored-retained-table-seam");
-        using var inspection = ArchiveInspector.OpenVolumes(paths);
+        using var inspection = ArchiveReader.Open(paths);
 
         using var batch = inspection.ReadMembers(new[] { 0 }, length);
 
@@ -94,7 +94,7 @@ public sealed class RarLegacyCompressedSplitTests {
     [Fact]
     public void RecheckedPackedBytesStillRequireDecodedIntegrityAndAllowIndependentExtraction() {
         string[] paths = WithSecondVolumeControl("damaged-part-rechecked");
-        using var inspection = ArchiveInspector.OpenVolumes(paths);
+        using var inspection = ArchiveReader.Open(paths);
 
         Assert.All(inspection.Entries, entry => Assert.True(entry.CanRead));
         ArchiveVerificationResult report = inspection.Verify(new[] { 2, 0, 1 });
@@ -104,11 +104,11 @@ public sealed class RarLegacyCompressedSplitTests {
         Assert.Equal("ARCHIVE_INTEGRITY", report.Members[1].Code);
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.ExtractVolumes(paths, output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(paths, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
         Assert.Empty(Directory.EnumerateFileSystemEntries(output.Root));
 
-        ArchiveExtractionResult extraction = ArchiveExtractor.ExtractVolumes(paths, output.Destination,
+        ArchiveExtractionResult extraction = ArchiveReader.Extract(paths, output.Destination,
             new ArchiveExtractionOptions { IncludeFile = path => path == "C-TAIL.BIN" });
         Assert.Equal("C-TAIL.BIN", Assert.Single(extraction.Files).RelativePath);
         using var tail = File.OpenRead(Path.Combine(output.Destination, "C-TAIL.BIN"));
@@ -119,7 +119,7 @@ public sealed class RarLegacyCompressedSplitTests {
     [Fact]
     public void RejectsWrongInterimPackedChecksumWithIntactDecodedPayload() {
         string[] paths = WithSecondVolumeControl("wrong-interim-crc");
-        using var inspection = ArchiveInspector.OpenVolumes(paths);
+        using var inspection = ArchiveReader.Open(paths);
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
 
@@ -137,7 +137,7 @@ public sealed class RarLegacyCompressedSplitTests {
             (volumes[1], volumes[2]) = (volumes[2], volumes[1]);
 
             var failure = Assert.Throws<ArchiveCorruptionException>(() => {
-                using var inspection = ArchiveInspector.OpenRarLegacyVolumes(volumes);
+                using var inspection = ArchiveReader.OpenRarLegacyVolumes(volumes);
             });
 
             Assert.Contains("volume number", failure.Message, StringComparison.OrdinalIgnoreCase);
@@ -161,8 +161,8 @@ public sealed class RarLegacyCompressedSplitTests {
             MaxSelectedBytes = selectedBytes,
             MaxExpandedBytes = decodedBytes
         });
-        using var inspection = ArchiveInspector.OpenVolumes(paths,
-            new ArchiveInspectionOptions { OperationBudget = budget });
+        using var inspection = ArchiveReader.Open(paths,
+            new ArchiveReaderOptions { OperationBudget = budget });
         int[] ordinals = { 2, 1 };
         long workBefore = budget.Usage.DecompressionWorkBytes;
 
@@ -194,7 +194,7 @@ public sealed class RarLegacyCompressedSplitTests {
         string directory = Path.Combine("combined", "controls", control);
         if (control == "changed-history-rechecked") paths[0] = Fixture(directory, "set.part1.rar");
         paths[1] = Fixture(directory, "set.part2.rar");
-        using var inspection = ArchiveInspector.OpenVolumes(paths);
+        using var inspection = ArchiveReader.Open(paths);
 
         ArchiveVerificationResult report = inspection.Verify(new[] { 1, 0, 2 });
 
@@ -217,7 +217,7 @@ public sealed class RarLegacyCompressedSplitTests {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { IncludeFile = path => path is "B-SECOND.BIN" or "C-TAIL.BIN" };
 
-        ArchiveExtractionResult result = ArchiveExtractor.ExtractVolumes(paths, output.Destination, options);
+        ArchiveExtractionResult result = ArchiveReader.Extract(paths, output.Destination, options);
 
         Assert.Equal(new[] { "B-SECOND.BIN", "C-TAIL.BIN" }, result.Files.Select(member => member.RelativePath));
         Assert.Equal(SecondLength + TailLength, result.TotalBytes);

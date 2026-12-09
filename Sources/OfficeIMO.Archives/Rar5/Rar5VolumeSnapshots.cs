@@ -16,7 +16,7 @@ internal sealed class Rar5VolumeSnapshots : IDisposable {
             string path = paths[index];
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (source.Length > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveInspectionOptions.MaxInputBytes), limits.Input);
+            if (source.Length > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), limits.Input);
             return ArchiveFormatReader.Snapshot(source, limits, token, remaining, memoryLimit);
         });
     }
@@ -31,7 +31,7 @@ internal sealed class Rar5VolumeSnapshots : IDisposable {
             long originalPosition = source.Position;
             Stream? snapshot = null;
             try {
-                if (source.Length > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveInspectionOptions.MaxInputBytes), limits.Input);
+                if (source.Length > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), limits.Input);
                 source.Position = 0;
                 snapshot = ArchiveFormatReader.Snapshot(source, limits, token, remaining, memoryLimit);
                 return snapshot;

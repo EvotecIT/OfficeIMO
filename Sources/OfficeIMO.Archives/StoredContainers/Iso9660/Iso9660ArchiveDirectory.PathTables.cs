@@ -47,10 +47,10 @@ internal sealed partial class Iso9660ArchiveDirectory {
             } else {
                 if (parent == 0 || parent > table.Count) throw Corrupt(position + 6, "an earlier parent in the path table");
                 PathRecord parentRow = table[parent - 1];
-                ArchiveLimits.Check(parentRow.Depth + 1L, _index.PathDepth, nameof(ArchiveInspectionOptions.MaxPathDepth));
+                ArchiveLimits.Check(parentRow.Depth + 1L, _index.PathDepth, nameof(ArchiveReaderOptions.MaxPathDepth));
                 row = new PathRecord(Name(name.AsSpan(0, length), descriptor.Joliet, position + 8), target, parentRow.Block, parentRow.Depth + 1);
             }
-            ArchiveLimits.Check(table.Count, _index.EntryLimit, nameof(ArchiveInspectionOptions.MaxEntryCount));
+            ArchiveLimits.Check(table.Count, _index.EntryLimit, nameof(ArchiveReaderOptions.MaxEntryCount));
             _index.ChargeMetadata(96 + 2L * row.Name.Length);
             if (expected != null && (table.Count == expected.Count || expected[table.Count] != row))
                 throw Corrupt(position, "matching path table occurrences");

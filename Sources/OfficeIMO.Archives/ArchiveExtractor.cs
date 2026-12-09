@@ -7,7 +7,7 @@ using OfficeIMO.Core.Internal.Cabinet;
 namespace OfficeIMO.Archives;
 
 /// <summary>Extracts one managed archive container into a fresh directory without executing its contents.</summary>
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     private const int StagingCopyBufferSize = 81920;
     /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar,
     /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone or Brotli stream.
@@ -18,7 +18,7 @@ public static partial class ArchiveExtractor {
     /// <exception cref="ArchiveCorruptionException">The input is corrupt, unsafe or conflicting.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported format or extraction feature.</exception>
     /// <exception cref="IOException">The destination is occupied, contains links, or cannot be published.</exception>
-    public static ArchiveExtractionResult Extract(string packagePath, string destinationDirectory,
+    internal static ArchiveExtractionResult Extract(string packagePath, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         try {
             ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
@@ -27,15 +27,16 @@ public static partial class ArchiveExtractor {
             cancellationToken.ThrowIfCancellationRequested();
             var output = ResolveDestination(destinationDirectory);
             using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return Extract(source, output, limits, Path.GetFileName(packagePath), cancellationToken);
+            return Extract(source, output, limits, Path.GetFileName(options?.SourceName ?? packagePath), cancellationToken);
         } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Extracts a bounded snapshot from the stream's current position through EOF, leaving it open.
     /// The operation admits input as it is copied, before the format is known. Supply a source name to name a
     /// standalone compressed file that carries no member name. A .lzma source name selects LZMA-alone. A .br or .tar.br source name selects Brotli.</summary>
-    public static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
-        ArchiveExtractionOptions? options = null, string? sourceName = null, CancellationToken cancellationToken = default) {
+    internal static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
+        string? sourceName = options?.SourceName;
         try {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);

@@ -2,7 +2,7 @@ using OfficeIMO.Archives.RarLegacy;
 
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     /// <summary>Verifies and extracts a complete legacy RAR set supplied in contiguous volume order. Accepts authored
     /// .partNN.rar or .rar/.rNN filenames. Each source file closes after copying to the private input snapshot.
     /// Extracted files are published only after selected data verifies.</summary>

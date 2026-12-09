@@ -2,7 +2,7 @@ using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
+public sealed partial class ArchiveReader {
     private static IReadOnlyList<ArchiveEntry> ReadSevenZipInventory(SevenZipArchive archive, CancellationToken token) {
         var entries = new List<ArchiveEntry>();
         foreach (SevenZipArchiveEntry member in archive.List()) {
@@ -26,7 +26,7 @@ public sealed partial class ArchiveInspection {
         ArgumentOutOfRangeException.ThrowIfNegative(maximum);
         ArchiveReadPlan plan = PlanRead(ordinals, token);
         ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
-        ArchiveLimits.Check(plan.DecodedBytes, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        ArchiveLimits.Check(plan.DecodedBytes, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
         _limits.Operation.Select(plan.SelectedBytes);
         long before = _sevenZip!.Work;
@@ -88,7 +88,7 @@ public sealed partial class ArchiveInspection {
 
         long remaining = _limits.Expanded - _readBytes;
         var block = _sevenZip!.Folder(folder);
-        ArchiveLimits.Check(block.Size, remaining, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        ArchiveLimits.Check(block.Size, remaining, nameof(ArchiveReaderOptions.MaxExpandedBytes));
         _limits.Operation.CheckRead(selectedBytes, block.Size, _sevenZip.MinimumReadWork(block));
         _limits.Operation.Select(selectedBytes);
         long before = _sevenZip.Expanded;

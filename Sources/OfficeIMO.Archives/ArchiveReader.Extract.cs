@@ -1,0 +1,49 @@
+namespace OfficeIMO.Archives;
+
+public sealed partial class ArchiveReader {
+    /// <summary>Verifies and extracts the selected files of an archive into a new or empty directory without executing anything.
+    /// ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 and TAR archives are supported, as are gzip,
+    /// Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone, Unix compress and Brotli streams, which extract to one file under their
+    /// stored name or the archive name without its compression suffix. TAR and cpio links and device records are never
+    /// created; selecting one fails the extraction. Files are staged beside the destination and published together.</summary>
+    /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
+    /// <exception cref="ArchiveCorruptionException">The input is corrupt, unsafe or conflicting.</exception>
+    /// <exception cref="NotSupportedException">The input uses an unsupported format or extraction feature.</exception>
+    /// <exception cref="IOException">The destination is occupied, contains links, or cannot be published.</exception>
+    public static ArchiveExtractionResult Extract(string archivePath, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ArchiveExtractor.Extract(archivePath, destinationDirectory, options, cancellationToken);
+
+    /// <summary>Extracts an archive read from a stream: seekable streams from their beginning, others from their current
+    /// position through EOF, under the input limit. The stream stays open. <see cref="ArchiveReaderOptions.SourceName"/>
+    /// names a stream whose format or extracted file name depends on its file name.</summary>
+    /// <inheritdoc cref="Extract(string, string, ArchiveExtractionOptions?, CancellationToken)"/>
+    public static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ArchiveExtractor.Extract(source, destinationDirectory, options, cancellationToken);
+
+    /// <summary>Extracts one ordered ZIP, 7z, CAB, legacy RAR or RAR5 volume set. The format is detected from the first volume,
+    /// or from a signature within the configured 7z or ZIP prefix allowance. Only the supplied paths are opened, except that a
+    /// single <c>.7z.001</c> path also opens its consecutively numbered siblings. A single other path is extracted as one
+    /// archive of any supported format.</summary>
+    /// <inheritdoc cref="Extract(string, string, ArchiveExtractionOptions?, CancellationToken)"/>
+    public static ArchiveExtractionResult Extract(IReadOnlyList<string> volumePaths, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(volumePaths);
+        return volumePaths.Count == 1 && !IsNumberedSevenZipStart(volumePaths)
+            ? ArchiveExtractor.Extract(volumePaths[0], destinationDirectory, options, cancellationToken)
+            : ArchiveExtractor.Extract(volumePaths, destinationDirectory, options, cancellationToken);
+    }
+
+    /// <summary>Extracts one ordered volume set from caller-owned streams. Seekable streams are read from their beginning and
+    /// their positions restored; nonseekable streams are consumed from their current positions. A single stream is extracted
+    /// as one archive of any supported format. All streams remain open.</summary>
+    /// <inheritdoc cref="Extract(string, string, ArchiveExtractionOptions?, CancellationToken)"/>
+    public static ArchiveExtractionResult Extract(IReadOnlyList<Stream> volumes, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(volumes);
+        return volumes.Count == 1
+            ? ArchiveExtractor.Extract(volumes[0], destinationDirectory, options, cancellationToken)
+            : ArchiveExtractor.Extract(volumes, destinationDirectory, options, cancellationToken);
+    }
+}

@@ -2,7 +2,7 @@ using OfficeIMO.Archives.RarLegacy;
 
 namespace OfficeIMO.Archives;
 
-public sealed partial class ArchiveInspection {
+public sealed partial class ArchiveReader {
     private static void ThrowIfRarLegacyStructureInvalid(ArchiveEntry entry) {
         if (entry.Diagnostic is { Code: RarLegacyArchive.StructuralDiagnostic } issue)
             throw new ArchiveCorruptionException(issue.Message);
@@ -20,7 +20,7 @@ public sealed partial class ArchiveInspection {
         return group < 0 ? null : group;
     }
 
-    internal ArchiveInspection(RarLegacyVolumeSources snapshots, ArchiveLimits limits, int directoryRecords, CancellationToken token) {
+    internal ArchiveReader(RarLegacyVolumeSources snapshots, ArchiveLimits limits, int directoryRecords, CancellationToken token) {
         _limits = limits;
         _directoryRecords = directoryRecords;
         _rarLegacySnapshots = snapshots;

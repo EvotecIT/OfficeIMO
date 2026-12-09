@@ -205,7 +205,7 @@ internal sealed class SevenZipFolder {
     internal void DecodeTo(Stream source, long maximum, ArchiveBlockBudget budget, Func<int, Stream?> openOutput,
         bool leaveOutputOpen, CancellationToken token, string subject = "7z folder") {
         token.ThrowIfCancellationRequested();
-        ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), nameof(ArchiveReaderOptions.MaxExpandedBytes));
         if (Compression == ArchiveCompression.Unknown)
             throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
         if (_bcj2 is { } bcj2) {

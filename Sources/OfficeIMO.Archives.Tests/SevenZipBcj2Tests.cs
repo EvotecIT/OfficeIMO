@@ -29,7 +29,7 @@ public sealed class SevenZipBcj2Tests {
     public void SelectedSolidMemberContinuesAnOperandFromItsUnselectedSibling() {
         byte[] expected = Fixture("graph-all-lzma.bin");
         using var stream = new MemoryStream(Fixture("solid-split-3.7z"), writable: false);
-        using var inspection = ArchiveInspector.Open(stream);
+        using var inspection = ArchiveReader.Open(stream);
         var selected = Assert.Single(inspection.Entries, entry => entry.RawName == "b.bin");
         using var destination = new MemoryStream();
 
@@ -58,7 +58,7 @@ public sealed class SevenZipBcj2Tests {
     [InlineData(false, "N3q8ryccAAQ3aoazCwAAAAAAAABBAAAAAAAAAGJRnzyQkJCQkJAAAAAAAAEEBgAECQYAAAUKABAd9yLGAAcLAQABFAMDARsEAQABAgMMBgAIAAAFARETAGQAYQB0AGEALgBiAGkAbgAAAAAA")]
     public void OnlyNonemptyPackedLanesNeedChecksumsForCompleteCoverage(bool checkMain, string archive) {
         using var stream = new MemoryStream(Convert.FromBase64String(archive), writable: false);
-        using var inspection = ArchiveInspector.Open(stream);
+        using var inspection = ArchiveReader.Open(stream);
 
         var verification = Assert.Single(inspection.Verify().Members);
 
@@ -83,7 +83,7 @@ public sealed class SevenZipBcj2Tests {
     [Fact]
     public void UnselectedSiblingChecksumFailureLeavesCallerDestinationUntouched() {
         using var stream = new MemoryStream(Fixture("solid-split-3-bad-second-crc.7z"), writable: false);
-        using var inspection = ArchiveInspector.Open(stream);
+        using var inspection = ArchiveReader.Open(stream);
         var selected = Assert.Single(inspection.Entries, entry => entry.RawName == "a.bin");
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
@@ -120,27 +120,27 @@ public sealed class SevenZipBcj2Tests {
     [Fact]
     public void BoundsTheUpstreamHistoryBeforeChargingFolderExpansion() {
         using var stream = new MemoryStream(Fixture("graph-all-lzma.7z"), writable: false);
-        using var inspection = ArchiveInspector.Open(stream, new ArchiveInspectionOptions { MaxWindowBytes = 10 });
+        using var inspection = ArchiveReader.Open(stream, new ArchiveReaderOptions { MaxWindowBytes = 10 });
         var entry = Assert.Single(inspection.Entries);
 
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(entry.Ordinal));
 
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxWindowBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), error.LimitName);
         Assert.Equal(0, inspection.ResourceUsage.ExpandedBytes);
     }
 
     [Fact]
     public void AdmitsLaneAndMemberSpillsTogetherBeforeCopyTo() {
         using var stream = new MemoryStream(Fixture("native-main-lzma2-spill.7z"), writable: false);
-        using var inspection = ArchiveInspector.Open(stream,
-            new ArchiveInspectionOptions { MaxTemporaryBytes = 12L * 1024 * 1024 });
+        using var inspection = ArchiveReader.Open(stream,
+            new ArchiveReaderOptions { MaxTemporaryBytes = 12L * 1024 * 1024 });
         var entry = Assert.Single(inspection.Entries);
         Assert.Equal(9L * 1024 * 1024, entry.Length);
         using var destination = new MemoryStream();
 
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(entry.Ordinal, destination));
 
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxTemporaryBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxTemporaryBytes), error.LimitName);
         Assert.Equal(0, inspection.ResourceUsage.ExpandedBytes);
         Assert.Equal(0, destination.Length);
     }
@@ -150,20 +150,20 @@ public sealed class SevenZipBcj2Tests {
         const long size = 9L * 1024 * 1024;
         byte[] archive = Fixture("native-main-lzma2-spill.7z");
         using var tooSmallSource = new MemoryStream(archive, writable: false);
-        using var tooSmall = ArchiveInspector.Open(tooSmallSource,
-            new ArchiveInspectionOptions { MaxTemporaryBytes = 2 * size - 1 });
+        using var tooSmall = ArchiveReader.Open(tooSmallSource,
+            new ArchiveReaderOptions { MaxTemporaryBytes = 2 * size - 1 });
         int[] selection = { Assert.Single(tooSmall.Entries).Ordinal };
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
-            using var batch = tooSmall.ReadMembersToTemporaryStorage(selection, size);
+            using var batch = tooSmall.ReadMembers(selection, size, ArchiveMemberStorage.TemporaryFile);
         });
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxTemporaryBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxTemporaryBytes), error.LimitName);
         Assert.Equal(0, tooSmall.ResourceUsage.SelectedBytes);
         Assert.Equal(0, tooSmall.ResourceUsage.ExpandedBytes);
 
         using var exactSource = new MemoryStream(archive, writable: false);
-        using var exact = ArchiveInspector.Open(exactSource,
-            new ArchiveInspectionOptions { MaxTemporaryBytes = 2 * size });
-        using ArchiveReadBatch result = exact.ReadMembersToTemporaryStorage(selection, size);
+        using var exact = ArchiveReader.Open(exactSource,
+            new ArchiveReaderOptions { MaxTemporaryBytes = 2 * size });
+        using ArchiveReadBatch result = exact.ReadMembers(selection, size, ArchiveMemberStorage.TemporaryFile);
         var member = Assert.Single(result.Members);
         using SHA256 sha256 = SHA256.Create();
         Assert.Equal(size, member.Content.Length);
@@ -179,22 +179,22 @@ public sealed class SevenZipBcj2Tests {
         const long size = 9L * 1024 * 1024;
         byte[] archive = Fixture("native-spill-then-lzma2.7z");
         using var tooSmallSource = new MemoryStream(archive, writable: false);
-        using var tooSmall = ArchiveInspector.Open(tooSmallSource,
-            new ArchiveInspectionOptions { MaxTemporaryBytes = peakMembers * size - 1 });
+        using var tooSmall = ArchiveReader.Open(tooSmallSource,
+            new ArchiveReaderOptions { MaxTemporaryBytes = peakMembers * size - 1 });
         int spill = tooSmall.Entries.Single(entry => entry.RawName == "large.bin").Ordinal;
         int later = tooSmall.Entries.Single(entry => entry.RawName == "later.bin").Ordinal;
         int[] selection = spillLast ? new[] { later, spill } : new[] { spill, later };
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
-            using var batch = tooSmall.ReadMembersToTemporaryStorage(selection, 2 * size);
+            using var batch = tooSmall.ReadMembers(selection, 2 * size, ArchiveMemberStorage.TemporaryFile);
         });
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxTemporaryBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxTemporaryBytes), error.LimitName);
         Assert.Equal(0, tooSmall.ResourceUsage.SelectedBytes);
         Assert.Equal(0, tooSmall.ResourceUsage.ExpandedBytes);
 
         using var exactSource = new MemoryStream(archive, writable: false);
-        using var exact = ArchiveInspector.Open(exactSource,
-            new ArchiveInspectionOptions { MaxTemporaryBytes = peakMembers * size });
-        using ArchiveReadBatch result = exact.ReadMembersToTemporaryStorage(selection, 2 * size);
+        using var exact = ArchiveReader.Open(exactSource,
+            new ArchiveReaderOptions { MaxTemporaryBytes = peakMembers * size });
+        using ArchiveReadBatch result = exact.ReadMembers(selection, 2 * size, ArchiveMemberStorage.TemporaryFile);
         Assert.Equal(selection, result.Members.Select(member => member.Entry.Ordinal));
         using SHA256 sha256 = SHA256.Create();
         foreach (var member in result.Members) {
@@ -212,7 +212,7 @@ public sealed class SevenZipBcj2Tests {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { MaxExpandedBytes = expected.Length };
 
-        var extraction = ArchiveExtractor.Extract(output.Package(Fixture("solid-split-3.7z")), output.Destination, options);
+        var extraction = ArchiveReader.Extract(output.Package(Fixture("solid-split-3.7z")), output.Destination, options);
 
         Assert.Equal(2, extraction.Files.Count);
         Assert.Equal(expected.Take(3).ToArray(), File.ReadAllBytes(Path.Combine(output.Destination, "a.bin")));
@@ -225,8 +225,8 @@ public sealed class SevenZipBcj2Tests {
     public void ReadsAStandaloneSpillWithinTheExactTemporaryLimit() {
         const long size = 9L * 1024 * 1024;
         using var stream = new MemoryStream(Fixture("native-main-lzma2-spill.7z"), writable: false);
-        using var inspection = ArchiveInspector.Open(stream,
-            new ArchiveInspectionOptions { MaxTemporaryBytes = size, MaxExpandedBytes = size });
+        using var inspection = ArchiveReader.Open(stream,
+            new ArchiveReaderOptions { MaxTemporaryBytes = size, MaxExpandedBytes = size });
         using Stream decoded = inspection.OpenRead(Assert.Single(inspection.Entries).Ordinal);
         using SHA256 sha256 = SHA256.Create();
 

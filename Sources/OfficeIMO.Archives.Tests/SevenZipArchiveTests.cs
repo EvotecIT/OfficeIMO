@@ -64,7 +64,7 @@ public sealed class SevenZipArchiveTests {
     public void ExtractsStoredDataAndRefusesToPublishAFileWithAnInvalidChecksum() {
         byte[] bytes = ReadFixture("stored.7z");
         using var good = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(good.Package(bytes), good.Destination,
+        ArchiveExtractionResult result = ArchiveReader.Extract(good.Package(bytes), good.Destination,
             new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.SevenZip } });
         Assert.Equal(ArchiveFormat.SevenZip, result.Format);
         string relative = Assert.Single(result.Files).RelativePath;
@@ -74,7 +74,7 @@ public sealed class SevenZipArchiveTests {
 
         bytes[32] ^= 1;
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(bad.Package(bytes), bad.Destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination));
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
@@ -93,7 +93,7 @@ public sealed class SevenZipArchiveTests {
             MaxExpandedBytes = folderLength
         };
 
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(good.Package(archive), good.Destination, options);
+        ArchiveExtractionResult result = ArchiveReader.Extract(good.Package(archive), good.Destination, options);
 
         ExtractedArchiveFile file = Assert.Single(result.Files);
         Assert.Equal("a-small.bin", file.RelativePath);
@@ -112,7 +112,7 @@ public sealed class SevenZipArchiveTests {
         using var bad = new ArchiveFixtures();
 
         var error = Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveExtractor.Extract(bad.Package(archive), bad.Destination, options));
+            ArchiveReader.Extract(bad.Package(archive), bad.Destination, options));
 
         Assert.Contains("member checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(bad.Destination));
@@ -204,7 +204,7 @@ public sealed class SevenZipArchiveTests {
     [Fact]
     public void ExtractionBoundsTheRetainedPathIndexBeforePublishingFiles() {
         using var fixture = new ArchiveFixtures();
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(
             fixture.Package(ReadFixture("copy.7z")), fixture.Destination,
             new ArchiveExtractionOptions { MaxMetadataBytes = 100 }));
 

@@ -49,14 +49,17 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
             string destination = ResolveOutputDirectory(Destination);
             if (!ShouldProcess(destination, "Extract verified archive members")) return;
             var options = Options ?? new ArchiveExtractionOptions();
+            // The caller's options object is restored after the call, so -Entry never changes it.
+            Func<string, bool>? includeFile = options.IncludeFile;
             if (Entry.Length > 0) {
                 var names = new HashSet<string>(Entry, StringComparer.Ordinal);
-                Func<string, bool>? includeFile = options.IncludeFile;
-                options = options.WithFileSelection(path => names.Contains(path) && (includeFile == null || includeFile(path)));
+                options.IncludeFile = path => names.Contains(path) && (includeFile == null || includeFile(path));
             }
-            WriteObject(paths.Length == 1
-                ? ArchiveExtractor.Extract(paths[0], destination, options, _stop.Token)
-                : ArchiveExtractor.ExtractVolumes(paths, destination, options, _stop.Token));
+            try {
+                WriteObject(ArchiveReader.Extract(paths, destination, options, _stop.Token));
+            } finally {
+                options.IncludeFile = includeFile;
+            }
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException) {
             ItemError(error, "archive-extraction-failed", LiteralPath);

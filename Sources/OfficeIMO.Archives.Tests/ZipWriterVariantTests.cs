@@ -13,7 +13,7 @@ public sealed partial class ZipExtractionTests {
 
         Assert.True(OfficeArchiveSafety.ScanZipCentralDirectory(zip, 10).IsValid);
         Assert.Equal("A", File.ReadAllText(Path.Combine(fixture.Destination, Assert.Single(
-            ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination).Files).RelativePath)));
+            ArchiveReader.Extract(fixture.Package(zip), fixture.Destination).Files).RelativePath)));
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed partial class ZipExtractionTests {
         using var fixture = new ArchiveFixtures();
         byte[] zip = StoredMember("a.txt", "Hello", localFlags: 8, centralFlags: 8, descriptor: Descriptor(signed, wide: true, "Hello"));
 
-        var result = ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination);
+        var result = ArchiveReader.Extract(fixture.Package(zip), fixture.Destination);
         Assert.Equal("Hello", File.ReadAllText(Path.Combine(fixture.Destination, Assert.Single(result.Files).RelativePath)));
     }
 
@@ -41,7 +41,7 @@ public sealed partial class ZipExtractionTests {
         byte[] descriptor = Descriptor(signed: true, wide: true, "Hello");
         descriptor[16]++; // expanded size
 
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
             fixture.Package(StoredMember("a.txt", "Hello", localFlags: 8, centralFlags: 8, descriptor: descriptor)), fixture.Destination));
     }
 
@@ -53,10 +53,10 @@ public sealed partial class ZipExtractionTests {
         byte[] zip = StoredMember(name, "Hello", localFlags: 0, centralFlags: 0x0800, descriptor: Array.Empty<byte>());
 
         if (accepted) {
-            var result = ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination);
+            var result = ArchiveReader.Extract(fixture.Package(zip), fixture.Destination);
             Assert.Equal("Hello", File.ReadAllText(Path.Combine(fixture.Destination, Assert.Single(result.Files).RelativePath)));
         } else {
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         }
     }
 

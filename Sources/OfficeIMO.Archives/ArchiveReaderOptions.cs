@@ -1,7 +1,12 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>Finite limits for one passive archive inspection and all member reads from its snapshot.</summary>
-public sealed class ArchiveInspectionOptions {
+/// <summary>Finite limits and settings for reading an archive: opening it, reading members from it and, through
+/// <see cref="ArchiveExtractionOptions"/>, extracting it.</summary>
+public class ArchiveReaderOptions {
+    /// <summary>The archive's file name, used when a stream carries no name of its own. A .br or .tar.br name selects Brotli,
+    /// a .lzma name selects LZMA-alone, and a single compressed file is extracted under this name without its compression
+    /// suffix when the stream stores no name. Paths set it from the file name automatically.</summary>
+    public string? SourceName { get; set; }
     /// <summary>Optional cumulative budget shared with related and nested archive operations.</summary>
     public ArchiveOperationBudget? OperationBudget { get; set; }
     /// <summary>Explicit code page for unflagged non-ASCII ZIP names. Null retains strict ASCII/UTF-8 admission;

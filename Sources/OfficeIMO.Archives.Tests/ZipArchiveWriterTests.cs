@@ -32,7 +32,7 @@ public sealed class ZipArchiveWriterTests {
         }
 
         using var fixture = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination);
+        var result = ArchiveReader.Extract(fixture.Package(zip), fixture.Destination);
         Assert.Equal(ArchiveFormat.Zip, result.Format);
         Assert.Equal(Text, File.ReadAllBytes(Path.Combine(fixture.Destination, "docs", "readme.txt")));
     }
@@ -124,7 +124,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Equal(0x07064b50u, BitConverter.ToUInt32(zip, end - 20));
         using var runtime = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
         Assert.Equal(65_600, runtime.Entries.Count);
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip), new ArchiveInspectionOptions { MaxEntryCount = 70_000 });
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip), new ArchiveReaderOptions { MaxEntryCount = 70_000 });
         Assert.Equal(65_600, inspection.Entries.Count);
     }
 

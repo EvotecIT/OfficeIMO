@@ -42,7 +42,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("filter-order-reverse", "out of order")]
     public void RejectsMalformedCompressedMembersBeforeWritingToTheCaller(string fixture, string reason) {
         using var input = new MemoryStream(Fixture(fixture + ".rar"), writable: false);
-        using var archive = ArchiveInspector.Open(input);
+        using var archive = ArchiveReader.Open(input);
         Assert.True(Assert.Single(archive.Entries).CanRead);
         using var output = new MemoryStream();
         output.WriteByte(42);
@@ -58,7 +58,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("observe-unpacked-too-large.rar", "length differs from its declared size")]
     public void EnforcesBothDeclaredUnpackedSizeBoundsWithoutAPayloadChecksum(string fixture, string reason) {
         using var input = new MemoryStream(Fixture(fixture), writable: false);
-        using var archive = ArchiveInspector.Open(input);
+        using var archive = ArchiveReader.Open(input);
         Assert.True(Assert.Single(archive.Entries).CanRead);
         using var output = new MemoryStream();
         var error = Assert.Throws<ArchiveCorruptionException>(() => archive.CopyTo(0, output));
@@ -93,7 +93,7 @@ public sealed partial class Rar5ArchiveTests {
         source[39] = 0x53; // Preserve method 3 and declare a 128 MiB dictionary.
         RefreshCrc(source, 16, 105);
         using var input = new MemoryStream(source, writable: false);
-        using var inspection = ArchiveInspector.Open(input);
+        using var inspection = ArchiveReader.Open(input);
         ArchiveEntry member = Assert.Single(inspection.Entries);
 
         Assert.Equal("RAR5_MEMBER", member.Diagnostic?.Code);

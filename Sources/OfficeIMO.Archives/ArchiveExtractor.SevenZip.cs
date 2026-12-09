@@ -2,7 +2,7 @@ using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     /// <summary>Extracts a bounded sequence of numeric 7z volumes starting with the .7z.001 path.</summary>
     internal static ArchiveExtractionResult ExtractSevenZipVolumes(string firstVolumePath, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {

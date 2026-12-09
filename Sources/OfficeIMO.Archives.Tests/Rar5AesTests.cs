@@ -45,7 +45,7 @@ public sealed class Rar5AesTests {
             _ => throw new ArgumentOutOfRangeException(nameof(credentialCase))
         };
         using var source = new MemoryStream(Fixture(archive + ".rar"), writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = password });
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { Password = password });
         var entry = Assert.Single(inspection.Entries, item => item.RawName == name);
 
         ArchiveMemberVerification outcome = Assert.Single(inspection.Verify(new[] { entry.Ordinal }).Members);
@@ -58,7 +58,7 @@ public sealed class Rar5AesTests {
     [Fact]
     public void VerificationReportsStructureAndChecksumForAKeyedBlakeMember() {
         using var source = new MemoryStream(Fixture("data-blake-store.rar"), writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = Password });
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { Password = Password });
         var entry = Assert.Single(inspection.Entries, item => item.RawName == "block-edge.bin");
 
         ArchiveMemberVerification outcome = Assert.Single(inspection.Verify(new[] { entry.Ordinal }).Members);
@@ -103,13 +103,13 @@ public sealed class Rar5AesTests {
     [Fact]
     public void CountsSelectedMemberKeyDerivationAgainstTheDecompressionBudget() {
         using var source = new MemoryStream(Fixture("control-data-exponent-16.rar"), writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions {
             Password = UnicodePassword, MaxDecompressionWorkBytes = 32 * 1024
         });
         var entry = Assert.Single(inspection.Entries);
 
         var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify(new[] { entry.Ordinal }));
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes), failure.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), failure.LimitName);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class Rar5AesTests {
             IncludeFile = path => path == "aligned.bin"
         };
 
-        ArchiveExtractionResult extraction = ArchiveExtractor.Extract(
+        ArchiveExtractionResult extraction = ArchiveReader.Extract(
             output.Package(Fixture("headers-crc-store.rar")), output.Destination, options);
 
         Assert.Equal("aligned.bin", Assert.Single(extraction.Files).RelativePath);
@@ -136,7 +136,7 @@ public sealed class Rar5AesTests {
         var options = new ArchiveExtractionOptions { Password = UnicodePassword };
 
         Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveExtractor.Extract(output.Package(Fixture("control-data-damaged-ciphertext.rar")), output.Destination, options));
+            ArchiveReader.Extract(output.Package(Fixture("control-data-damaged-ciphertext.rar")), output.Destination, options));
         Assert.False(Directory.Exists(output.Destination));
         Assert.Empty(Directory.GetDirectories(output.Root, ".officeimo-archive-*"));
     }

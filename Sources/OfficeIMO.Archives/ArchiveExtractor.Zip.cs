@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     /// <summary>Extracts ZIP parts in the given stream order. Each part is consumed from its current position and left open.</summary>
     internal static ArchiveExtractionResult ExtractZipVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>

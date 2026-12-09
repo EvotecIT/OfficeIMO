@@ -8,9 +8,9 @@ public static partial class ComicReader {
     internal const int ComicEntryCount = 2_000;
     internal const int ComicPathDepth = 16;
 
-    internal static ArchiveInspectionOptions ComicInspectionOptions(long maximumInput, long maximumExpanded, string? sourcePassword = null) {
+    internal static ArchiveReaderOptions ComicInspectionOptions(long maximumInput, long maximumExpanded, string? sourcePassword = null) {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumInput, 1);
-        return new ArchiveInspectionOptions {
+        return new ArchiveReaderOptions {
             MaxInputBytes = maximumInput, MaxExpandedBytes = maximumExpanded, MaxTemporaryBytes = maximumExpanded,
             MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveReadOptions.DefaultMaxEntryBytes, MaxPathDepth = ComicPathDepth,
             Password = sourcePassword
@@ -18,7 +18,7 @@ public static partial class ComicReader {
     }
 
     internal static ((ArchiveEntry Entry, string Path)[] Pages, (ArchiveEntry Entry, string Path)[] Metadata)
-        SelectComicMembers(ArchiveInspection inspection, string format, List<OfficeDiagnostic> diagnostics, CancellationToken token,
+        SelectComicMembers(ArchiveReader inspection, string format, List<OfficeDiagnostic> diagnostics, CancellationToken token,
             bool reportHiddenMembers = false) {
         IReadOnlyList<string?> paths = inspection.GetPortablePaths(token);
         var omitted = new List<string>();

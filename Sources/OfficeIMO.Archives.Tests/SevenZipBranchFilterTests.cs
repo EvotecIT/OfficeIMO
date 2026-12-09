@@ -21,7 +21,7 @@ public sealed class SevenZipBranchFilterTests {
         Assert.Equal(expected, Assert.Single(ArchiveFormatReader.ReadSevenZip(wire)).Data);
 
         using var stream = new MemoryStream(wire, writable: false);
-        using var inspection = ArchiveInspector.Open(stream);
+        using var inspection = ArchiveReader.Open(stream);
         ArchiveEntry member = Assert.Single(inspection.Entries);
         Assert.Equal(source, member.RawName);
         Assert.Equal(compression, member.Compression);
@@ -41,7 +41,7 @@ public sealed class SevenZipBranchFilterTests {
         var options = new ArchiveExtractionOptions { IncludeFile = path => path == "b-end.bin" };
         using var output = new ArchiveFixtures();
 
-        ArchiveExtractionResult extraction = ArchiveExtractor.Extract(output.Package(wire), output.Destination, options);
+        ArchiveExtractionResult extraction = ArchiveReader.Extract(output.Package(wire), output.Destination, options);
 
         Assert.Equal("b-end.bin", Assert.Single(extraction.Files).RelativePath);
         Assert.Equal(expected, File.ReadAllBytes(Path.Combine(output.Destination, "b-end.bin")));
@@ -57,7 +57,7 @@ public sealed class SevenZipBranchFilterTests {
         var options = new ArchiveExtractionOptions { IncludeFile = path => path == "a-start.bin" };
 
         var error = Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveExtractor.Extract(output.Package(wire), output.Destination, options));
+            ArchiveReader.Extract(output.Package(wire), output.Destination, options));
 
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(output.Destination));

@@ -10,7 +10,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("known-size-with-crc32.rar", ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum)]
     public void VerifiesKnownSizeCompressedMembersAndReportsOnlyChecksTheyDeclare(string fixture, ArchiveIntegrityChecks checks) {
         using var input = new MemoryStream(Fixture(fixture), writable: false);
-        using var archive = ArchiveInspector.Open(input);
+        using var archive = ArchiveReader.Open(input);
         Assert.True(Assert.Single(archive.Entries).CanRead);
         var verified = Assert.Single(archive.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Verified, verified.Status);
@@ -86,7 +86,7 @@ public sealed partial class Rar5ArchiveTests {
         byte[] data = Fixture("producer-delta-blake2sp.rar");
         using var input = new MemoryStream(data, writable: false);
         input.Position = 7;
-        using var archive = ArchiveInspector.Open(input);
+        using var archive = ArchiveReader.Open(input);
         var entry = Assert.Single(archive.Entries);
         Assert.Equal(7, input.Position);
         Assert.True(entry.CanRead);
@@ -131,7 +131,7 @@ public sealed partial class Rar5ArchiveTests {
     public void ExtractsFilteredBytesAndDiscardsStagingWhenTheProducerBlake2spFails() {
         byte[] data = Fixture("producer-delta-blake2sp.rar");
         using var good = new ArchiveFixtures();
-        ArchiveExtractionResult extraction = ArchiveExtractor.Extract(good.Package(data), good.Destination);
+        ArchiveExtractionResult extraction = ArchiveReader.Extract(good.Package(data), good.Destination);
         Assert.Equal(ArchiveFormat.Rar5, extraction.Format);
         ExtractedArchiveFile file = Assert.Single(extraction.Files);
         Assert.Equal(24576, file.Length);
@@ -144,7 +144,7 @@ public sealed partial class Rar5ArchiveTests {
         // Corrupt the authored BLAKE2sp extra and make the enclosing file header CRC valid again.
         ReplaceAndRefreshHeader(data, 52, new[] { (byte)(data[52] ^ 1) });
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(bad.Package(data), bad.Destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(bad.Package(data), bad.Destination));
         Assert.Contains("BLAKE2sp", error.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
@@ -155,19 +155,19 @@ public sealed partial class Rar5ArchiveTests {
         byte[] data = Fixture("producer-delta-blake2sp.rar");
         using var input = new MemoryStream(data, writable: false);
         using var output = new MemoryStream();
-        using (var windowLimited = ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxWindowBytes = 131071 })) {
+        using (var windowLimited = ArchiveReader.Open(input, new ArchiveReaderOptions { MaxWindowBytes = 131071 })) {
             Assert.Equal(24576, windowLimited.PlanRead(new[] { 0 }).SelectedBytes);
             AssertLimit("MaxWindowBytes", () => windowLimited.CopyTo(0, output));
             Assert.Equal(0, windowLimited.ResourceUsage.SelectedBytes);
             Assert.Equal(0, windowLimited.ResourceUsage.ExpandedBytes);
         }
         long minimumWork;
-        using (var spoolLimited = ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxTemporaryBytes = 24575 })) {
+        using (var spoolLimited = ArchiveReader.Open(input, new ArchiveReaderOptions { MaxTemporaryBytes = 24575 })) {
             AssertLimit("MaxTemporaryBytes", () => spoolLimited.CopyTo(0, output));
             Assert.Equal(0, spoolLimited.ResourceUsage.SelectedBytes);
             minimumWork = spoolLimited.DecompressionWorkBytes + spoolLimited.PlanRead(new[] { 0 }).DecompressionWorkBytes;
         }
-        using var workLimited = ArchiveInspector.Open(input, new ArchiveInspectionOptions { MaxDecompressionWorkBytes = minimumWork });
+        using var workLimited = ArchiveReader.Open(input, new ArchiveReaderOptions { MaxDecompressionWorkBytes = minimumWork });
         AssertLimit("MaxDecompressionWorkBytes", () => workLimited.CopyTo(0, output));
         Assert.Equal(24576, workLimited.ResourceUsage.ExpandedBytes);
         Assert.Equal(24576, workLimited.ResourceUsage.SelectedBytes);

@@ -27,7 +27,7 @@ public sealed class PackageContainerWriterTests {
         using var output = new MemoryStream();
         byte[] bytes = Encoding.ASCII.GetBytes(Payload);
         ArArchiveWriter.Create(output, new[] { ArchiveWriteEntry.File("#1", bytes) });
-        using var archive = ArchiveInspector.Open(output);
+        using var archive = ArchiveReader.Open(output);
         Assert.Equal("#1", Assert.Single(archive.Entries).RawName);
         using var content = new StreamReader(archive.OpenRead(0));
         Assert.Equal(Payload, content.ReadToEnd());
@@ -94,7 +94,7 @@ public sealed class PackageContainerWriterTests {
         }
 
         destination.Position = 0;
-        using ArchiveInspection inspection = ArchiveInspector.Open(destination);
+        using ArchiveReader inspection = ArchiveReader.Open(destination);
         Assert.All(inspection.ReadFiles(), file => Assert.Equal(Payload, Encoding.ASCII.GetString(file.Data.ToArray())));
         Assert.Equal(2, inspection.ReadFiles().Count);
     }

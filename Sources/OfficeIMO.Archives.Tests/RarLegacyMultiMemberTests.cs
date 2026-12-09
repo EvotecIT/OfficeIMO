@@ -14,12 +14,12 @@ public sealed class RarLegacyMultiMemberTests {
     [InlineData("native-explicit-time-64k", 99)]
     [InlineData("native-empty-store", 0)]
     public void ReadsIndependentlyCompressedAndStoredSiblingsInTheRequestedOrder(string fixture, int storedLength) {
-        using var inspection = ArchiveInspector.Open(Fixture(fixture));
+        using var inspection = ArchiveReader.Open(Fixture(fixture));
         Assert.Equal(new[] { "A-FIRST.BIN", "B-MIDDLE.STO", "C-SECOND.BIN" }, inspection.Entries.Select(entry => entry.RawName));
         Assert.Equal(new[] { ArchiveCompression.RarLegacy, ArchiveCompression.Stored, ArchiveCompression.RarLegacy },
             inspection.Entries.Select(entry => entry.Compression));
 
-        using var batch = inspection.ReadMembersToTemporaryStorage(new[] { 2, 0, 1 }, 16412 + 1028 + storedLength);
+        using var batch = inspection.ReadMembers(new[] { 2, 0, 1 }, 16412 + 1028 + storedLength, ArchiveMemberStorage.TemporaryFile);
         Assert.Equal(new[] { 2, 0, 1 }, batch.Members.Select(member => member.Entry.Ordinal));
         Assert.Equal(storedLength, batch.Members[2].Content.Length);
         Assert.Equal(NativeLastHash, Digest(batch.Members[0].Content));
@@ -31,7 +31,7 @@ public sealed class RarLegacyMultiMemberTests {
     [Fact]
     public void ExtractsTheChildBeforeItsExplicitDirectoryRecord() {
         using var output = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(Fixture("native-nested"), output.Destination);
+        ArchiveExtractionResult result = ArchiveReader.Extract(Fixture("native-nested"), output.Destination);
         Assert.Equal(new[] { "A-FIRST.BIN", "B-MIDDLE.STO", "C-SECOND.BIN", "D-DOCS/PAGE.BIN" },
             result.Files.Select(member => member.RelativePath));
         using var child = File.OpenRead(Path.Combine(output.Destination, "D-DOCS", "PAGE.BIN"));
@@ -44,7 +44,7 @@ public sealed class RarLegacyMultiMemberTests {
     [InlineData("authored-method35-neighbor", ArchiveVerificationStatus.Unsupported)]
     [InlineData("control-supported-neighbor-data-crc", ArchiveVerificationStatus.Invalid)]
     public void VerifiesIndependentSiblingsBesideAnUnavailableMember(string fixture, ArchiveVerificationStatus middleStatus) {
-        using var inspection = ArchiveInspector.Open(Fixture(fixture));
+        using var inspection = ArchiveReader.Open(Fixture(fixture));
         Assert.Equal(new[] { ArchiveVerificationStatus.Verified, middleStatus, ArchiveVerificationStatus.Verified },
             inspection.Verify().Members.Select(member => member.Status));
         using var batch = inspection.ReadMembers(new[] { 2, 0 }, 41 + 1065);
@@ -58,7 +58,7 @@ public sealed class RarLegacyMultiMemberTests {
     [InlineData("control-carryover-last", ArchiveVerificationStatus.Invalid)]
     [InlineData("control-carryover-window", ArchiveVerificationStatus.Invalid)]
     public void DoesNotInheritAnyStateFromThePreviousMember(string fixture, ArchiveVerificationStatus nextStatus) {
-        using var inspection = ArchiveInspector.Open(Fixture(fixture));
+        using var inspection = ArchiveReader.Open(Fixture(fixture));
         Assert.Equal(new[] { ArchiveVerificationStatus.Verified, nextStatus }, inspection.Verify().Members.Select(member => member.Status));
     }
 
@@ -81,26 +81,26 @@ public sealed class RarLegacyMultiMemberTests {
     [InlineData("control-neighbor-packed-extent", "packed member extends")]
     [InlineData("control-neighbor-split-flag", "outside a volume set")]
     public void RefusesToGuessAnotherHeaderAfterOuterDamage(string fixture, string message) {
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(Fixture(fixture)));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(Fixture(fixture)));
         Assert.Contains(message, error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void ADeclaredDependencyOnAnyMemberKeepsTheIndependentCodecOut() {
-        using var inspection = ArchiveInspector.Open(Fixture("control-neighbor-solid-flag"));
+        using var inspection = ArchiveReader.Open(Fixture("control-neighbor-solid-flag"));
         Assert.Equal(3, inspection.Entries.Count);
         Assert.All(inspection.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Unsupported, member.Status));
     }
 
     [Fact]
     public void ChargesRetainedTablesAgainstTheArchiveMetadataLimit() {
-        var options = new ArchiveInspectionOptions { MaxMetadataBytes = 4500 };
+        var options = new ArchiveReaderOptions { MaxMetadataBytes = 4500 };
         string standalone = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "general-v29", "native-short-256.rar");
-        using var single = ArchiveInspector.Open(standalone, options);
+        using var single = ArchiveReader.Open(standalone, options);
         Assert.True(Assert.Single(single.Entries).CanRead);
 
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(Fixture("native-mixed"), options));
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxMetadataBytes), limit.LimitName);
+        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(Fixture("native-mixed"), options));
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxMetadataBytes), limit.LimitName);
     }
 
     [Fact]
@@ -111,14 +111,14 @@ public sealed class RarLegacyMultiMemberTests {
         // The fixed-size source main and footer are excluded. The known file record and its checked packed extent are unchanged.
         byte[] combined = mixed.Take(boundaryBeforeLast).Concat(vm.Skip(20).Take(vm.Length - 27)).Concat(mixed.Skip(boundaryBeforeLast)).ToArray();
         int[] ordinals = { 3, 2, 0 };
-        using var strict = ArchiveInspector.Open(new MemoryStream(combined, writable: false));
+        using var strict = ArchiveReader.Open(new MemoryStream(combined, writable: false));
         Assert.True(strict.Entries[2].CanRead);
-        Assert.Throws<RarLegacy.Rar29Decoder.UnsupportedProfileException>(() => strict.ReadMembersToTemporaryStorage(ordinals, long.MaxValue));
+        Assert.Throws<RarLegacy.Rar29Decoder.UnsupportedProfileException>(() => strict.ReadMembers(ordinals, long.MaxValue, ArchiveMemberStorage.TemporaryFile));
 
         long planned = strict.PlanRead(ordinals).SelectedBytes;
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = planned });
-        using var inspection = ArchiveInspector.Open(new MemoryStream(combined, writable: false),
-            new ArchiveInspectionOptions { OperationBudget = budget });
+        using var inspection = ArchiveReader.Open(new MemoryStream(combined, writable: false),
+            new ArchiveReaderOptions { OperationBudget = budget });
         using var batch = inspection.ReadDiscoveredLegacyRarMembersToTemporaryStorage(ordinals, planned, default);
         Assert.Equal(new[] { 3, 0 }, batch.Members.Select(member => member.Entry.Ordinal));
         Assert.Equal(16412 + 1028, batch.SelectedBytes);
@@ -130,11 +130,11 @@ public sealed class RarLegacyMultiMemberTests {
     [Fact]
     public void DiscoveryPropagatesCorruptionAndExtractionRemainsAtomic() {
         string path = Fixture("control-supported-neighbor-data-crc");
-        using var inspection = ArchiveInspector.Open(path);
+        using var inspection = ArchiveReader.Open(path);
         Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadDiscoveredLegacyRarMembersToTemporaryStorage(new[] { 0, 1, 2 }, long.MaxValue, default));
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(path, output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 

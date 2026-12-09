@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal.Cabinet;
 
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     /// <summary>Verifies a complete, explicitly ordered cabinet set and publishes selected portable members together.
     /// Streams are consumed from their current positions and left open. Embedded links never select other sources.</summary>
     internal static ArchiveExtractionResult ExtractCabinetVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
@@ -20,7 +20,7 @@ public static partial class ArchiveExtractor {
         RequireAllowedFormat(limits, ArchiveFormatKind.Cab);
         var output = ResolveDestination(destinationDirectory);
         byte[][] volumes = snapshot(limits);
-        const int directoryRecords = ArchiveInspectionOptions.DefaultMaxDirectoryRecords;
+        const int directoryRecords = ArchiveReaderOptions.DefaultMaxDirectoryRecords;
         var directoryBudget = new OfficeCabinetDirectoryBudget(directoryRecords);
         OfficeCabinetArchiveReader.SetInspection cabinet;
         try {
