@@ -94,7 +94,7 @@ namespace OfficeIMO.Word {
                     new XAttribute(XNamespace.Xmlns + "ds", DataStoreNs.NamespaceName),
                     new XAttribute(DataStoreNs + "itemID", CoverPagePropsStoreItemId));
                 EnsureCoverPageSchema(store);
-                main.AddCoverPageDataPart(WriteXml(data), WriteXml(new XDocument(store)));
+                main.AddCustomXmlPart(WriteXml(data), WriteXml(new XDocument(store)));
             }
 
             // Encourage Word to refresh data-bound cover controls when it opens the document.

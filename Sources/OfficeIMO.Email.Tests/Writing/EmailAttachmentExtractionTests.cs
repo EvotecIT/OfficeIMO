@@ -161,7 +161,8 @@ public sealed class EmailAttachmentExtractionTests {
             Assert.Equal(15, result.BytesRead);
             Assert.Equal(names.Length, result.Entries.Select(item => item.OutputPath).Distinct().Count());
             foreach (var entry in result.Entries) {
-                Assert.Equal(root, Path.GetDirectoryName(entry.OutputPath));
+                // The extractor reports the resolved path, which can differ from root by a symbolic link (/var on macOS).
+                Assert.True(File.Exists(Path.Combine(root, Path.GetFileName(entry.OutputPath)!)));
                 Assert.True(Encoding.UTF8.GetByteCount(Path.GetFileName(entry.OutputPath)!) < 218);
                 Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(entry.OutputPath!));
                 using var hash = SHA256.Create();

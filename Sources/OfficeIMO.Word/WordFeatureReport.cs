@@ -339,7 +339,7 @@ namespace OfficeIMO.Word {
             Add(features, "Media", "Images", OfficeFeatureSupportLevel.PartiallyEditable, Images.Count, null,
                 "Images can be inserted and inspected in common document/header/footer scenarios; advanced drawing behaviors remain partial.");
             IReadOnlyList<WordFieldInfo> fieldInventory = InspectFields();
-            WordReviewInfo reviewInfo = InspectReview();
+            WordReviewReport reviewInfo = InspectReview();
             Add(features, "Content", "Fields", OfficeFeatureSupportLevel.PartiallyEditable, Math.Max(Fields.Count, fieldInventory.Count), null,
                 "Common field codes can be authored, updated, and inventoried with InspectFields(); full Word field evaluation remains partial.",
                 DescribeFieldInventory(fieldInventory));
@@ -398,8 +398,8 @@ namespace OfficeIMO.Word {
                 DescribeReviewRevisions(reviewInfo));
 
             int protectionCount = CountDescendantsByLocalName(mainPart.FirstPart(WordPackageView.SettingsRelationshipType)?.Root ?? default, "documentProtection");
-            Add(features, "Protection", "Document protection", OfficeFeatureSupportLevel.PartiallyEditable, protectionCount, null,
-                "Document protection metadata can be inspected through settings; complete protection workflows remain partial.");
+            Add(features, "Protection", "Document protection", OfficeFeatureSupportLevel.Editable, protectionCount, null,
+                "Editing restrictions, SHA-512 restriction passwords and editable regions are read and written through settings and ranges.");
 
             var vbaDetails = DescribePartsByUriOrContentType(allParts, "vbaProject");
             var legacyDocPreservedDetails = LegacyDocPreservedFeatures
@@ -680,7 +680,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static List<string> DescribeReviewComments(WordReviewInfo reviewInfo) {
+        private static List<string> DescribeReviewComments(WordReviewReport reviewInfo) {
             if (reviewInfo.CommentCount == 0) {
                 return new List<string>();
             }
@@ -714,7 +714,7 @@ namespace OfficeIMO.Word {
             return details;
         }
 
-        private static List<string> DescribeReviewRevisions(WordReviewInfo reviewInfo) {
+        private static List<string> DescribeReviewRevisions(WordReviewReport reviewInfo) {
             if (reviewInfo.RevisionCount == 0) {
                 return new List<string>();
             }

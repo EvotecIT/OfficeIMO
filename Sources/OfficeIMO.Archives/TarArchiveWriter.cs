@@ -9,7 +9,8 @@ namespace OfficeIMO.Archives;
 public sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>Compression wrapped around the whole archive: <see cref="ArchiveCompression.Stored"/> (plain TAR, the default),
     /// <see cref="ArchiveCompression.GZip"/> (no file name, zero MTIME), <see cref="ArchiveCompression.Zstandard"/>,
-    /// <see cref="ArchiveCompression.Lz4"/>, <see cref="ArchiveCompression.BZip2"/> or <see cref="ArchiveCompression.Xz"/>.</summary>
+    /// <see cref="ArchiveCompression.Lz4"/>, <see cref="ArchiveCompression.BZip2"/>, <see cref="ArchiveCompression.Xz"/>,
+    /// <see cref="ArchiveCompression.Lzip"/> or <see cref="ArchiveCompression.Brotli"/>.</summary>
     public ArchiveCompression Compression { get; set; } = ArchiveCompression.Stored;
 }
 
@@ -47,9 +48,11 @@ public sealed class TarArchiveWriter : ArchiveWriter {
             ArchiveCompression.Zstandard => ZstandardArchive.CreateWriter(destination, _options.CompressionLevel, leaveOpen: true),
             ArchiveCompression.Lz4 => Lz4Archive.CreateWriter(destination, _options.CompressionLevel, leaveOpen: true),
             ArchiveCompression.BZip2 => BZip2Archive.CreateWriter(destination, _options.CompressionLevel, leaveOpen: true),
+            ArchiveCompression.Brotli => BrotliArchive.CreateWriter(destination, _options.CompressionLevel, leaveOpen: true),
             ArchiveCompression.Xz => XzArchive.CreateWriter(destination, _options.CompressionLevel, leaveOpen: true),
+            ArchiveCompression.Lzip => LzipArchive.CreateWriter(destination, _options.CompressionLevel, leaveOpen: true),
             _ => throw new ArgumentOutOfRangeException(nameof(options),
-                "TAR writing supports Stored, GZip, Zstandard, Lz4, BZip2 and Xz compression.")
+                "TAR writing supports Stored, GZip, Zstandard, Lz4, BZip2, Xz, Lzip and Brotli compression.")
         };
     }
 

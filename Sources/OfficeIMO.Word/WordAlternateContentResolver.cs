@@ -63,6 +63,31 @@ internal static class WordAlternateContentResolver {
     internal static bool Understands(string? namespaceUri) =>
         namespaceUri != null && (OfficeMarkupCompatibility.IsEcma376(namespaceUri) || SupportedNamespaces.Contains(namespaceUri));
 
+    // The Office 2016 chart namespaces Word writes in the Requires of a ChartEx drawing's choice.
+    private static readonly HashSet<string> ChartExNamespaces = new(System.StringComparer.Ordinal) {
+        "http://schemas.microsoft.com/office/drawing/2014/chartex",
+        "http://schemas.microsoft.com/office/drawing/2015/9/8/chartex",
+        "http://schemas.microsoft.com/office/drawing/2015/10/21/chartex",
+        "http://schemas.microsoft.com/office/drawing/2016/5/9/chartex",
+        "http://schemas.microsoft.com/office/drawing/2016/5/10/chartex",
+        "http://schemas.microsoft.com/office/drawing/2016/5/11/chartex",
+        "http://schemas.microsoft.com/office/drawing/2016/5/12/chartex",
+        "http://schemas.microsoft.com/office/drawing/2016/5/13/chartex",
+        "http://schemas.microsoft.com/office/drawing/2016/5/14/chartex"
+    };
+
+    /// <summary>
+    /// Selects a branch as <see cref="SelectBranch"/> does, also reading choices that require the Office 2016 chart
+    /// namespaces. Chart listings use it so ChartEx charts are found; rendering keeps the fallback, which for files Word
+    /// saved holds a picture of the chart.
+    /// </summary>
+    internal static OfficeXmlNode SelectChartBranch(OfficeXmlNode alternateContent) =>
+        alternateContent.Tree is { } tree
+            ? new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternateContent.Node,
+                namespaceUri => Understands(namespaceUri) || namespaceUri != null && ChartExNamespaces.Contains(namespaceUri),
+                ConventionalPrefixNamespace))
+            : default;
+
     /// <summary>Returns the first supported <c>mc:Choice</c>, or the <c>mc:Fallback</c> when no choice can be interpreted.</summary>
     internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternateContent) =>
         alternateContent.Tree is { } tree

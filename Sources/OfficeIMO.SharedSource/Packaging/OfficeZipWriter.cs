@@ -84,7 +84,7 @@ internal sealed class OfficeZipWriter : IDisposable {
         var part = (Part)prefix.Entry;
         if (bytes.Length != prefix.Length || !_parts.Contains(part)) throw new InvalidOperationException("The prefix must keep its length and belong to a completed entry.");
         Overwrite(prefix.Offset, bytes);
-        uint prefixCrc = OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), bytes, 0, bytes.Length));
+        uint prefixCrc = OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), bytes, 0, bytes.Length));
         part.Crc = OfficeCrc32Combine.Combine(prefixCrc, part.RestCrc, part.RestSize);
         byte[] crc = new byte[4];
         WriteUInt32(crc, 0, part.Crc);
@@ -591,7 +591,7 @@ internal sealed class OfficeZipWriter : IDisposable {
         private OfficeDeflateEncoder? _encoder;
 #endif
         private DeflateStream? _deflate;
-        private uint _crc = OfficePngCrc32.Begin();
+        private uint _crc = OfficeCrc32.Begin();
         private long _size;
         private long _contentStart;
         private bool _failed;
@@ -617,7 +617,7 @@ internal sealed class OfficeZipWriter : IDisposable {
                 owner._sink.Write(header, 0, header.Length);
                 long offset = owner._offset;
                 owner._sink.Write(bytes, 0, bytes.Length);
-                _prefixCrc = OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), bytes, 0, bytes.Length));
+                _prefixCrc = OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), bytes, 0, bytes.Length));
                 _prefixLength = bytes.Length;
                 // The encoder continues byte-aligned after the stored block and never refers back into it.
                 _encoder = new OfficeDeflateEncoder(owner._sink, background);
@@ -646,7 +646,7 @@ internal sealed class OfficeZipWriter : IDisposable {
                     _encoder.Write(buffer);
                     return;
                 }
-                _crc = OfficePngCrc32.Append(_crc, buffer);
+                _crc = OfficeCrc32.Append(_crc, buffer);
                 _size += buffer.Length;
                 if (_deflate != null) _deflate.Write(buffer);
                 else owner._sink.Write(buffer);
@@ -668,7 +668,7 @@ internal sealed class OfficeZipWriter : IDisposable {
                     return;
                 }
 #endif
-                _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+                _crc = OfficeCrc32.Append(_crc, buffer, offset, count);
                 _size += count;
                 if (_deflate != null) _deflate.Write(buffer, offset, count);
                 else owner._sink.Write(buffer, offset, count);
@@ -719,7 +719,7 @@ internal sealed class OfficeZipWriter : IDisposable {
                     throw;
                 }
 #if !OFFICEIMO_CORE_PORTABLE_ZIP
-                part.Crc = _encoder?.Crc ?? OfficePngCrc32.Complete(_crc);
+                part.Crc = _encoder?.Crc ?? OfficeCrc32.Complete(_crc);
                 part.Size = _encoder?.Size ?? _size;
                 if (_prefixLength >= 0) {
                     part.RestCrc = part.Crc;
@@ -728,7 +728,7 @@ internal sealed class OfficeZipWriter : IDisposable {
                     part.Size += _prefixLength;
                 }
 #else
-                part.Crc = OfficePngCrc32.Complete(_crc);
+                part.Crc = OfficeCrc32.Complete(_crc);
                 part.Size = _size;
 #endif
                 part.CompressedSize = owner._offset - _contentStart;

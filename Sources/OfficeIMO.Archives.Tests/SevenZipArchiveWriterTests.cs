@@ -95,6 +95,33 @@ public sealed class SevenZipArchiveWriterTests {
     }
 
     [Theory]
+    [InlineData(ArchiveCompression.Stored, false)]
+    [InlineData(ArchiveCompression.Lzma, false)]
+    [InlineData(ArchiveCompression.Lzma2, true)]
+    public void CompressedHeadersRoundTripAndShrinkRepeatedNames(ArchiveCompression method, bool solid) {
+        ArchiveWriteEntry[] entries = Enumerable.Range(0, 200)
+            .Select(index => ArchiveWriteEntry.File($"reports/2026/quarterly/region-{index:D3}.txt", Encoding.ASCII.GetBytes("r" + index),
+                new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)))
+            .Append(ArchiveWriteEntry.Directory("reports/empty")).ToArray();
+        byte[] plain = Write(entries, new() { Compression = method, Solid = solid });
+        byte[] coded = Write(entries, new() { Compression = method, Solid = solid, CompressHeader = true });
+
+        Assert.Equal(coded, Write(entries, new() { Compression = method, Solid = solid, CompressHeader = true }));
+        Assert.True(coded.Length < plain.Length / 2, $"{coded.Length} bytes with a coded header, {plain.Length} without.");
+        long nextHeader = 32 + BitConverter.ToInt64(coded, 12);
+        Assert.Equal(0x17, coded[nextHeader]);
+        var members = ArchiveReader.ReadSevenZip(coded);
+        Assert.Equal(200, members.Count);
+        Assert.Equal(Encoding.ASCII.GetBytes("r57"), members.Single(member => member.RelativePath == "reports/2026/quarterly/region-057.txt").Data);
+    }
+
+    private static byte[] Write(ArchiveWriteEntry[] entries, SevenZipArchiveWriterOptions options) {
+        using var output = new MemoryStream();
+        SevenZipArchiveWriter.Create(output, entries, options);
+        return output.ToArray();
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void FailedEntrySourceLeavesBothDestinationsUnpublished(bool solid) {

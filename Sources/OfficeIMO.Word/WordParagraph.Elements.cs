@@ -37,7 +37,9 @@ namespace OfficeIMO.Word {
             WordOwnedEdits.PrepareBodyEdit(model);
             int properties = tree.GetOrInsertChild(_ownedParagraphNode, W, "pPr", WPView.Order);
             model.MarkChanged();
-            return new OfficeXmlNode(tree, properties);
+            var edited = new OfficeXmlNode(tree, properties);
+            if (_document.RecordsRevisions) WordRevisionRecorder.RecordParagraphFormatting(_document, edited);
+            return edited;
         }
 
         /// <summary>
@@ -70,6 +72,7 @@ namespace OfficeIMO.Word {
             OfficeXmlTree tree = _ownedTree!;
             WordOwnedEdits.PrepareBodyEdit(model);
             OfficeXmlNode target = OwnedFormattingRun(hyperlinkInContentControl);
+            bool newRun = target.IsNone;
             if (target.IsNone) {
                 OfficeXmlNode control = OwnedControlContent;
                 if (!control.IsNone && (!hyperlinkInContentControl || _ownedHyperlink.IsNone))
@@ -86,7 +89,9 @@ namespace OfficeIMO.Word {
                 tree.InsertBefore(run, properties, tree.FirstChildOf(run));
             }
             model.MarkChanged();
-            return new OfficeXmlNode(tree, properties);
+            var edited = new OfficeXmlNode(tree, properties);
+            if (!newRun && _document.RecordsRevisions) WordRevisionRecorder.RecordRunFormatting(_document, edited);
+            return edited;
         }
 
         internal OfficeXmlNode InlineRunNode => OwnedModel != null

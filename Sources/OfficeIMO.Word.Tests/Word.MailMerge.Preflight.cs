@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "Name" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" });
 
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "Value" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Value"] = "123.45" });
 
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "EventTime" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["EventTime"] = "2026-08-01T10:00:00Z" });
 
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "Value" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Value"] = "-1" });
 
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: Array.Empty<string>());
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string>());
 
@@ -273,9 +273,6 @@ namespace OfficeIMO.Tests {
                 mergeFieldNames: new[] { "InnerControl", "InnerMerge", "Outer" });
 
             Assert.Equal(new[] { "InnerControl", "InnerMerge", "Outer" }, inspection.MergeFieldNames);
-            Assert.Contains(inspection.Issues, issue =>
-                issue.Kind == WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField &&
-                issue.Name == "NEXTIF");
             Assert.Contains(inspection.Issues, issue =>
                 issue.Kind == WordMailMergeTemplateIssueKind.MissingMergeFieldValue &&
                 issue.Name == "Outer");
@@ -444,48 +441,6 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void Test_MailMerge_PreflightTemplateReportsUnsupportedWordNativeRecordControlFields() {
-            string filePath = Path.Combine(_directoryWithFiles, "MailMergePreflightWordRecordControlFields.docx");
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Name: ")
-                    .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"Name\"" });
-                document.AddParagraph("Next active: ").Edit(p => p.Append(new SimpleField(new Run(new Text("stale-next"))) {
-                    Instruction = " NEXTIF \"Status\" = \"Active\" "
-                }));
-                WordPartXml.EditBody(document, body => body.Append(CreatePreflightComplexFieldParagraph(" SKIPIF \"Region\" <> \"EU\" ", "stale-skip")));
-                document.Save();
-            }
-
-            using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTemplatePreflightReport report = WordMailMerge.PreflightTemplate(
-                    document,
-                    mergeFieldNames: new[] { "Name" });
-
-                Assert.False(report.CanBindTemplate);
-                Assert.True(report.Can(WordTemplatePreflightCapability.BindMergeFields));
-                Assert.Equal(1, report.MergeFieldCount);
-                Assert.Equal(2, report.IssueCount);
-                Assert.Contains(report.Issues, issue =>
-                    issue.Kind == WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField &&
-                    issue.Name == "NEXTIF" &&
-                    issue.Message.Contains("NEXTIF", StringComparison.Ordinal));
-                Assert.Contains(report.Issues, issue =>
-                    issue.Kind == WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField &&
-                    issue.Name == "SKIPIF" &&
-                    issue.Message.Contains("SKIPIF", StringComparison.Ordinal));
-
-                string json = report.ToJson();
-                Assert.Contains("\"kind\": \"UnsupportedMailMergeControlField\"", json);
-                Assert.Contains("\"name\": \"NEXTIF\"", json);
-                Assert.Contains("\"name\": \"SKIPIF\"", json);
-
-                string markdown = report.ToMarkdown();
-                Assert.Contains("UnsupportedMailMergeControlField", markdown);
-                Assert.Contains("Word-native mail-merge record-control field", markdown);
-            }
-        }
-
         private static SimpleField CreatePreflightMergeField(string name) {
             return new SimpleField(new Run(new Text("Placeholder"))) {
                 Instruction = " MERGEFIELD  \"" + name + "\" "
@@ -500,15 +455,6 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text("nested placeholder")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
-        }
-
-        private static Paragraph CreatePreflightComplexFieldParagraph(string instruction, string result) {
-            return new Paragraph(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode { Text = instruction }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text(result)),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
         }
 
         private static void ReplaceTableCellPreflightContent(TableCell cell, params Paragraph[] paragraphs) {

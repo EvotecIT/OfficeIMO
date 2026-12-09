@@ -300,6 +300,7 @@ namespace OfficeIMO.Word.Pdf {
             style.JustifyLastLine = justification.JustifyLastLine;
             style.AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight;
             style.UseWordJustificationSpacing = justification.UseWordJustificationSpacing;
+            style.CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces;
         }
 
         private static PdfCore.PdfListStyle? ApplyNativeListContextualItemSpacing(PdfCore.PdfListStyle? style, IReadOnlyList<WordParagraph> paragraphs) {

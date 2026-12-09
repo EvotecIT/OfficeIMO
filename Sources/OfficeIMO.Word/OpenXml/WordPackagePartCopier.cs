@@ -57,6 +57,15 @@ internal sealed class WordPackagePartCopier {
         return links;
     }
 
+    private const string ChartExRelationshipType = "http://schemas.microsoft.com/office/2014/relationships/chartEx";
+
+    /// <summary>
+    /// Whether a copy of content that refers to a part through <paramref name="relationshipType"/> needs its own copy of
+    /// the part: a chart's markup and embedded workbook change when one copy's data does, while a picture never changes.
+    /// </summary>
+    internal static bool IsCopiedWithContent(string relationshipType) =>
+        relationshipType == OfficeOpcRelationshipTypes.Chart || relationshipType == ChartExRelationshipType;
+
     /// <summary>A target relative to the source part's folder when the part is under it, and the absolute part name otherwise.</summary>
     internal static string RelationshipTarget(string sourcePart, string part) {
         string folder = sourcePart.Substring(0, sourcePart.LastIndexOf('/') + 1);

@@ -180,6 +180,18 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// Adds WordArt: an inline text box with no fill or border whose letters carry text effects.
+        /// </summary>
+        /// <param name="text">The WordArt text.</param>
+        /// <param name="options">Fill, outline, shadow, warp and font settings. Null uses the defaults.</param>
+        public WordTextBox AddWordArt(string text, WordArtOptions? options = null) {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            WordTextBox box = new WordTextBox(this._document, this, text, WordImageTextWrapping.InLineWithText);
+            box.ApplyWordArt(options ?? new WordArtOptions());
+            return box;
+        }
+
+        /// <summary>
         /// Adds a legacy VML text box to the paragraph.
         /// </summary>
         public WordTextBox AddTextBoxVml(string text) {

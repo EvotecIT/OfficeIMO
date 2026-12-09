@@ -1,0 +1,176 @@
+{
+  "producer": "brotli 1.2.1",
+  "fixtures": [
+    {
+      "file": "q2-w10.br",
+      "command": "brotli -q 2 -w 10 -c",
+      "windowBits": 10,
+      "profile": "multilingual records",
+      "sha256": "c9dc487909b23baa4d497427f95553ceed34d8e01f59a158fdb1dbc8d50a0eef",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q3-w11.br",
+      "command": "brotli -q 3 -w 11 -c",
+      "windowBits": 11,
+      "profile": "multilingual records",
+      "sha256": "2512a114657bf3c034a0242065f0bdb7d43fd17a1bc65a726198018ce56006b7",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q4-w12.br",
+      "command": "brotli -q 4 -w 12 -c",
+      "windowBits": 12,
+      "profile": "multilingual records",
+      "sha256": "aae483421d7053b9085e572027061c4236b22c2324f0cc15afa5ae8a9cdc180b",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q5-w13.br",
+      "command": "brotli -q 5 -w 13 -c",
+      "windowBits": 13,
+      "profile": "multilingual records",
+      "sha256": "43a3b5e437a8daa40f9984f8d518e7d28655cb61721038db3e5ed990029c71b7",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q6-w14.br",
+      "command": "brotli -q 6 -w 14 -c",
+      "windowBits": 14,
+      "profile": "multilingual records",
+      "sha256": "081606f75a54ff382e6887a490c4d7f3803f1d86ad268b6c8d00a1248a93f3db",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q7-w15.br",
+      "command": "brotli -q 7 -w 15 -c",
+      "windowBits": 15,
+      "profile": "multilingual records",
+      "sha256": "d28fc8fa9fae78ffcf89e7eac359138930880574aa96d4b81d701be20baf2a0c",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q8-w16.br",
+      "command": "brotli -q 8 -w 16 -c",
+      "windowBits": 16,
+      "profile": "multilingual records",
+      "sha256": "4f782f38e7f722dfb15966104bdcf748b8c42248e562fcee6cdd836659d6ced6",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q9-w17.br",
+      "command": "brotli -q 9 -w 17 -c",
+      "windowBits": 17,
+      "profile": "multilingual records",
+      "sha256": "3b5e36913ed453e8f7e1a461efb0a1754b204668825584ae5b31ef5a45b5c815",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q0-w18.br",
+      "command": "brotli -q 0 -w 18 -c",
+      "windowBits": 18,
+      "profile": "multilingual records",
+      "sha256": "e6323fe3a95af38790f78781ab784eee04bc00663e135bedfab1c25035653aa1",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q1-w19.br",
+      "command": "brotli -q 1 -w 19 -c",
+      "windowBits": 19,
+      "profile": "multilingual records",
+      "sha256": "4641dc5f262ed4a24d259c81f9b4f0ed60e626f80139754813c6eb37da7b112b",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q10-w20.br",
+      "command": "brotli -q 10 -w 20 -c",
+      "windowBits": 20,
+      "profile": "multilingual records",
+      "sha256": "1da72a2ef6aff6ea4f6f017dd384ffd645f4675d31e4c017bce5e0b1d73acc73",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q11-w21.br",
+      "command": "brotli -q 11 -w 21 -c",
+      "windowBits": 21,
+      "profile": "multilingual records",
+      "sha256": "7a7de24bcf44b0247f3023acb1e783e99022695499f3b1fedcaae86a285a831b",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q6-w22.br",
+      "command": "brotli -q 6 -w 22 -c",
+      "windowBits": 22,
+      "profile": "multilingual records",
+      "sha256": "c4ce88490ae9ca0f24c0389b04c559593314a01acdb41b6ec3114d188b1e338b",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q7-w23.br",
+      "command": "brotli -q 7 -w 23 -c",
+      "windowBits": 23,
+      "profile": "multilingual records",
+      "sha256": "3b0c77e7cff0327dabf1dd9a32855847949177ca96df6faa20155a498bdaab13",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "q8-w24.br",
+      "command": "brotli -q 8 -w 24 -c",
+      "windowBits": 24,
+      "profile": "multilingual records",
+      "sha256": "cf8e86bdedf7f7e5cbd44ee7807d29c2816202ddec887a44756b9d738db09dee",
+      "expandedBytes": 584120,
+      "expandedSha256": "3ef9cdb77e454228186b326ba091596c0ab4831927c3397b28dcd2fa603171f8"
+    },
+    {
+      "file": "dictionary.br",
+      "command": "brotli -q 11 -w 22 -c",
+      "windowBits": 22,
+      "profile": "static dictionary word",
+      "sha256": "e45d680322d4b516ed174023593c43983b8929aaf67c3a42561fea5083f0c8cf",
+      "expandedBytes": 20,
+      "expandedSha256": "108d75196e7de3ea52d8695e3f26bb3af054b7c71c7776c82db14811fcb23715"
+    },
+    {
+      "file": "uncompressed.br",
+      "command": "brotli -q 2 -w 16 -c",
+      "windowBits": 16,
+      "profile": "uncompressed meta-block",
+      "sha256": "fc52dbdb0df76a745537745c45b02630dc48863c64b9b0bc1a01233d5a6776fd",
+      "expandedBytes": 2048,
+      "expandedSha256": "1b1eb41f62db5cd134f93f97a8177508aa047b0e4e17ac297090244075d53607"
+    },
+    {
+      "file": "metadata.br",
+      "command": "brotli -q 6 -w 22 -C b2ZmaWNlaW1vIGJyb3RsaQ== -c",
+      "windowBits": 22,
+      "profile": "metadata before content",
+      "sha256": "39cd2f3b8f3f2a5e4b84691aa7181fd69820979a57264bc0b1b190500c1c75ba",
+      "expandedBytes": 19,
+      "expandedSha256": "d7bfe0ea50821ba6bf2ad343bd22af2533351d7efbd389ac4594203ee7082268"
+    },
+    {
+      "file": "empty.br",
+      "command": "brotli -q 11 -w 22 -c",
+      "windowBits": 22,
+      "profile": "empty stream",
+      "sha256": "41b805ea7ac014e23556e98bb374702a08344268f92489a02f0880849394a1e4",
+      "expandedBytes": 0,
+      "expandedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ namespace OfficeIMO.Archives.SevenZip;
 internal sealed partial class SevenZipArchive {
     private static Member[] ReadMembers(SevenZipInput input, SevenZipFolder[] folders, ArchiveLimits limits, CancellationToken token, bool validatePaths) {
         int count = input.Count(limits.Entries, nameof(ArchiveExtractionOptions.MaxEntryCount));
-        if (count > input.Remaining / 2) throw SevenZipInput.Invalid("The 7z file name table is truncated.");
+        if (count > input.Remaining / 2) throw input.Corrupt("The 7z file name table is truncated.");
         limits.Operation.AdmitEntries(count);
         var properties = new Dictionary<byte, SevenZipInput>();
         while (true) {
@@ -14,7 +14,7 @@ internal sealed partial class SevenZipArchive {
             switch (type) {
                 case 0x18: throw new NotSupportedException("7z file start positions for split members are unsupported.");
                 case 0x0e: case 0x0f: case 0x10: case 0x11: case 0x14: case 0x15:
-                    if (properties.ContainsKey(type)) throw SevenZipInput.Invalid("The 7z file table contains duplicate metadata.");
+                    if (properties.ContainsKey(type)) throw input.Corrupt("The 7z file table contains duplicate metadata.");
                     properties.Add(type, field);
                     break;
             }
@@ -26,16 +26,16 @@ internal sealed partial class SevenZipArchive {
             throw new NotSupportedException("7z anti-items are unsupported.");
         if (!properties.TryGetValue(0x11, out SevenZipInput? names)) {
             if (count == 0) return Array.Empty<Member>();
-            throw SevenZipInput.Invalid("The 7z file table has no names.");
+            throw input.Corrupt("The 7z file table has no names.");
         }
         names.RequireInline("name");
-        if (count > names.Remaining / 2) throw SevenZipInput.Invalid("The 7z file name table is truncated.");
+        if (count > names.Remaining / 2) throw input.Corrupt("The 7z file name table is truncated.");
         DateTimeOffset?[]? stamps = properties.TryGetValue(0x14, out SevenZipInput? times)
             ? ReadTimes(times, count, token) : null;
         uint[]? attributes = properties.TryGetValue(0x15, out SevenZipInput? attrs)
             ? ReadAttributes(attrs, count, token) : null;
         long availableFiles = folders.Sum(folder => (long)folder.Extents.Length);
-        if (availableFiles != count - emptyCount) throw SevenZipInput.Invalid("The 7z file table and unpack stream counts disagree.");
+        if (availableFiles != count - emptyCount) throw input.Corrupt("The 7z file table and unpack stream counts disagree.");
 
         var paths = validatePaths ? new ArchivePaths(limits, limits.Metadata) : null;
         var members = new Member[count];

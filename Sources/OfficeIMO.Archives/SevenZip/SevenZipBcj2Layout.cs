@@ -42,7 +42,7 @@ internal sealed class SevenZipBcj2Layout {
             long output = input.Size();
             if (target >= totalInputs || output >= coders.Length ||
                 inputs[(int)target] != -1 || boundOutputs[(int)output])
-                throw SevenZipInput.Invalid("The 7z BCJ2 graph has an invalid or repeated bind index.");
+                throw input.Corrupt("The 7z BCJ2 graph has an invalid or repeated bind index.");
             if (target < firstInput[bcj] || target >= firstInput[bcj] + Bcj2Decoder.LaneCount || output == bcj)
                 throw new NotSupportedException("The 7z BCJ2 graph must end at the BCJ2 coder without nested upstream coders.");
             inputs[(int)target] = (int)output;
@@ -54,7 +54,7 @@ internal sealed class SevenZipBcj2Layout {
         for (int packed = 0; packed < Bcj2Decoder.LaneCount; packed++) {
             long target = input.Size();
             if (target >= totalInputs || inputs[(int)target] != -1 || physicalByInput[(int)target] != -1)
-                throw SevenZipInput.Invalid("The 7z BCJ2 graph has an invalid or repeated packed input index.");
+                throw input.Corrupt("The 7z BCJ2 graph has an invalid or repeated packed input index.");
             physicalByInput[(int)target] = packed;
         }
 

@@ -28,7 +28,7 @@ namespace OfficeIMO.Word {
             return last;
         }
 
-        private IEnumerable<OfficeXmlNode> EnumerateBookmarkStoryRoots() {
+        internal IEnumerable<OfficeXmlNode> EnumerateBookmarkStoryRoots() {
             if (WordPackageView.For(this).Main is not { } main) yield break;
             yield return main.Root.Child(WordXml.W, "body");
             foreach (string relationship in new[] {

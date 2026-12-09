@@ -8,10 +8,12 @@ using ArmCrc32 = System.Runtime.Intrinsics.Arm.Crc32;
 
 namespace OfficeIMO.Drawing;
 
-/// <summary>The CRC-32 shared by PNG chunks and ZIP entries: reflected polynomial 0xEDB88320.</summary>
+/// <summary>The CRC-32 of ZIP, gzip, PNG and most other formats: reflected polynomial 0xEDB88320 (ISO-HDLC).</summary>
 /// <remarks><see cref="Append(uint, byte[], int, int)"/> takes and returns the running register; start from
-/// <see cref="Begin"/> and finish with <see cref="Complete"/>.</remarks>
-internal static class OfficePngCrc32 {
+/// <see cref="Begin"/> and finish with <see cref="Complete"/>. Formats that define a seed-zero CRC without the final
+/// inversion (MS-OXMSG named properties, compressed RTF, PST blocks) call <c>Append(0, data)</c> and use the register
+/// as it is.</remarks>
+internal static class OfficeCrc32 {
     private const uint ReflectedPolynomial = 0xEDB88320U;
     private static readonly uint[] Table = CreateTable();
 
@@ -43,6 +45,9 @@ internal static class OfficePngCrc32 {
         return crc;
 #endif
     }
+
+    /// <summary>Advances the register by one byte, for ciphers that mix a CRC step into their key schedule.</summary>
+    internal static uint AppendByte(uint crc, byte value) => Table[(crc ^ value) & 0xFF] ^ (crc >> 8);
 
     // Eight successive reflected CRC steps can be evaluated together.
     // Explicit byte assembly retains the same ordering on every target.

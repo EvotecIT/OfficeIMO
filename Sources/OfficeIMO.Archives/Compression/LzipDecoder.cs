@@ -105,7 +105,7 @@ internal sealed class LzipDecoder {
         private readonly Stream _destination;
         private readonly CompressedStreamSettings _settings;
         private readonly long _before;
-        private uint _crc = OfficePngCrc32.Begin();
+        private uint _crc = OfficeCrc32.Begin();
 
         internal LzipSink(Stream destination, CompressedStreamSettings settings, long before) {
             _destination = destination;
@@ -113,7 +113,7 @@ internal sealed class LzipDecoder {
             _before = before;
         }
 
-        internal uint Crc => OfficePngCrc32.Complete(_crc);
+        internal uint Crc => OfficeCrc32.Complete(_crc);
 
         internal override long MaximumTotal => _settings.MaximumOutput - _before;
 
@@ -126,7 +126,7 @@ internal sealed class LzipDecoder {
             _settings.CancellationToken.ThrowIfCancellationRequested();
             // Decode work and expansion were charged as the bytes were decoded; publishing selects them.
             _settings.Select?.Invoke(count);
-            _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+            _crc = OfficeCrc32.Append(_crc, buffer, offset, count);
             WriteDestination(_destination, buffer, offset, count, _settings.CancellationToken);
         }
     }

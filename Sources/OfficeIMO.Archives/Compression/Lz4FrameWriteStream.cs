@@ -99,7 +99,7 @@ internal sealed class Lz4FrameWriteStream : Stream {
             _token.ThrowIfCancellationRequested();
             if (_buffered > 0) WriteBlock();
             WriteField(0);
-            WriteField(_contentHash.Finish());
+            WriteField(_contentHash.GetCurrentHash());
             _destination.Flush();
             _finished = true;
         } catch {

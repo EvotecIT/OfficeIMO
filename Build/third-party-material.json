@@ -32,6 +32,19 @@
       "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/Unicode-LICENSE.txt": "Licenses/Unicode-LICENSE.txt"}
     },
     {
+      "id": "core-brotli-rfc7932-data",
+      "title": "Brotli RFC 7932 format data",
+      "kind": "data",
+      "license": "BSD-3-Clause",
+      "source": "https://www.rfc-editor.org/rfc/rfc7932.txt",
+      "project": "OfficeIMO.Core",
+      "files": [
+        "Sources/OfficeIMO.Core/Compression/Brotli/Dictionary.deflate",
+        "Sources/OfficeIMO.Core/Compression/Brotli/ManagedBrotliData.Generated.cs"
+      ],
+      "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/RFC7932-LICENSE.txt": "Licenses/RFC7932-LICENSE.txt"}
+    },
+    {
       "id": "core-thai-line-break-dictionary",
       "title": "PyThaiNLP word list",
       "kind": "data",

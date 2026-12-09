@@ -1,0 +1,87 @@
+namespace OfficeIMO.Compression;
+
+internal sealed class ManagedBrotliFormatException : IOException {
+    internal ManagedBrotliFormatException(long offset, string expected)
+        : base($"Invalid Brotli data at byte {offset}: expected {expected}.") {
+        Offset = offset;
+        Expected = expected;
+    }
+
+    internal long Offset { get; }
+    internal string Expected { get; }
+}
+
+/// <summary>Buffers input while keeping offsets relative to the first stream byte.</summary>
+internal sealed class ManagedBrotliBitReader {
+    private readonly Stream _source;
+    private readonly byte[] _buffer = new byte[8192];
+    private int _start, _end;
+    private ulong _bits;
+    private int _available;
+    private long _loaded;
+    internal CancellationToken? AsyncInputToken { get; set; }
+
+    internal ManagedBrotliBitReader(Stream source) => _source = source;
+
+    internal long Offset => _loaded - ((_available + 7) >> 3);
+    internal long LastByteOffset => _loaded - (_available >> 3) - 1;
+
+    internal ManagedBrotliFormatException Invalid(string expected) => new(Offset, expected);
+
+    internal int Read(int count) {
+        int value = Peek(count);
+        Drop(count);
+        return value;
+    }
+
+    // Prefix lookups may peek past the final byte. Drop checks the actual code length.
+    internal int Peek(int count) {
+        while (_available < count && Refill()) {
+            _bits |= (ulong)_buffer[_start++] << _available;
+            _available += 8;
+            _loaded++;
+        }
+        return (int)(_bits & ((1u << count) - 1));
+    }
+
+    internal void Drop(int count) {
+        if (count > _available) throw new ManagedBrotliFormatException(_loaded, "more compressed input");
+        _bits >>= count;
+        _available -= count;
+    }
+
+    internal void Align() {
+        int padding = _available & 7;
+        long offset = Offset;
+        if (Read(padding) != 0) throw new ManagedBrotliFormatException(offset, "zero alignment bits");
+    }
+
+    internal void RequireEnd() {
+        Align();
+        if (_available != 0 || Refill()) throw Invalid("end of stream");
+    }
+
+    // Aligned reads serve both the raw output path and metadata skipping.
+    internal int ReadAligned(byte[]? output, int offset, int count) {
+        if (_available != 0) {
+            if (output != null) output[offset] = (byte)_bits;
+            Drop(8);
+            return 1;
+        }
+        if (!Refill()) throw Invalid("more compressed input");
+        int take = Math.Min(count, _end - _start);
+        if (output != null) Buffer.BlockCopy(_buffer, _start, output, offset, take);
+        _start += take;
+        _loaded += take;
+        return take;
+    }
+
+    private bool Refill() {
+        if (_start < _end) return true;
+        _start = 0;
+        _end = AsyncInputToken is { } token
+            ? _source.ReadAsync(_buffer, 0, _buffer.Length, token).GetAwaiter().GetResult()
+            : _source.Read(_buffer, 0, _buffer.Length);
+        return _end != 0;
+    }
+}

@@ -202,7 +202,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Word justification also chooses line breaks, so list text wraps with the policy it paints with.</summary>
         private static PdfJustificationMode? GetListWordJustificationMode(PdfListStyle? style, OfficeAlignment align) =>
-            style?.UseWordJustificationSpacing == true && align == OfficeAlignment.Justify ? style.JustificationMode : null;
+            style?.UseWordJustificationSpacing == true && style.CompressJustifiedWordSpaces && align == OfficeAlignment.Justify ? style.JustificationMode : null;
 
         /// <summary>The document paragraph default with the list's justification policy, so list text justifies like a paragraph.</summary>
         private static PdfParagraphStyle? CreateListTextStyle(PdfListStyle? style, PdfCreateOptions options) {
@@ -213,6 +213,7 @@ internal static partial class PdfWriter {
             text.JustifyLastLine = style.JustifyLastLine;
             text.AlignJustifiedRemainderRight = style.AlignJustifiedRemainderRight;
             text.UseWordJustificationSpacing = style.UseWordJustificationSpacing;
+            text.CompressJustifiedWordSpaces = style.CompressJustifiedWordSpaces;
             return text;
         }
     }

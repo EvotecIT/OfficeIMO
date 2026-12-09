@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
             chunk[0] = (byte)(text.Length >> 24); chunk[1] = (byte)(text.Length >> 16); chunk[2] = (byte)(text.Length >> 8); chunk[3] = (byte)text.Length;
             Encoding.ASCII.GetBytes("tEXt").CopyTo(chunk, 4);
             text.CopyTo(chunk, 8);
-            uint crc = OfficePngCrc32.Compute(chunk, 4, text.Length + 4);
+            uint crc = OfficeCrc32.Compute(chunk, 4, text.Length + 4);
             int crcOffset = chunk.Length - 4;
             chunk[crcOffset] = (byte)(crc >> 24); chunk[crcOffset + 1] = (byte)(crc >> 16); chunk[crcOffset + 2] = (byte)(crc >> 8); chunk[crcOffset + 3] = (byte)crc;
             File.WriteAllBytes(imagePath, Join(source.Take(33).ToArray(), chunk, source.Skip(33).ToArray()));

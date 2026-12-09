@@ -23,6 +23,9 @@ public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>Groups all nonempty files, in input order, into one folder of at most 256 MiB of decoded data.
     /// Defaults to false, which gives each nonempty file its own folder.</summary>
     public bool Solid { get; set; }
+    /// <summary>Stores the archive header (names, sizes, times and attributes) LZMA-compressed, as 7-Zip does by default.
+    /// The output stays deterministic. Defaults to false, which keeps the header readable without decoding.</summary>
+    public bool CompressHeader { get; set; }
 }
 
 /// <summary>Creates single-volume 7z archives with independent or solid Copy, LZMA and LZMA2 streams.</summary>
@@ -113,13 +116,38 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
         using var encoder = method != SevenZipCompressionMethod.Copy
             ? new LzmaArchiveEncoder(level, lzma1: method == SevenZipCompressionMethod.Lzma) : null;
         var (members, solidFolder) = Stage(entries, options, payloads, encoder, cancellationToken);
-        using MemoryStream nextHeader = SevenZipWriterHeader.Create(members, method, encoder, solidFolder, cancellationToken);
+        using MemoryStream plainHeader = SevenZipWriterHeader.Create(members, method, encoder, solidFolder, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
+        int headerDictionary = 0;
+        using MemoryStream? codedHeader = options.CompressHeader && plainHeader.Length != 0
+            ? EncodeHeader(plainHeader, out headerDictionary, cancellationToken) : null;
+        using MemoryStream? encodedHeader = codedHeader == null ? null : SevenZipWriterHeader.CreateEncoded(payloads.Length,
+            codedHeader.Length, plainHeader.Length, OfficeCrc32.Compute(plainHeader.GetBuffer(), 0, (int)plainHeader.Length),
+            headerDictionary);
+        MemoryStream nextHeader = encodedHeader ?? plainHeader;
 
-        SevenZipWriterHeader.WriteSignature(destination, payloads.Length, nextHeader);
+        SevenZipWriterHeader.WriteSignature(destination, payloads.Length + (codedHeader?.Length ?? 0), nextHeader);
         payloads.CopyTo(destination, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
+        codedHeader?.WriteTo(destination);
         nextHeader.WriteTo(destination);
+    }
+
+    /// <summary>Codes the plain header as one size-delimited LZMA stream. The level is fixed, independent of the payload
+    /// level: headers are small and their gain comes from repeated name prefixes, which a 1 MiB dictionary covers.</summary>
+    private static MemoryStream EncodeHeader(MemoryStream plain, out int dictionaryBytes, CancellationToken token) {
+        var output = new MemoryStream();
+        using var encoder = new LzmaArchiveEncoder(ArchiveCompressionLevel.Fast, lzma1: true);
+        dictionaryBytes = encoder.DictionaryBytes;
+        byte[] bytes = plain.GetBuffer();
+        var chunk = new byte[encoder.ChunkBytes];
+        for (int offset = 0; offset < plain.Length; offset += chunk.Length) {
+            int count = (int)Math.Min(chunk.Length, plain.Length - offset);
+            Buffer.BlockCopy(bytes, offset, chunk, 0, count);
+            encoder.WriteChunk(output, chunk, count, token);
+        }
+        encoder.Finish(output);
+        return output;
     }
 
     /// <summary>Atomically writes the supplied entry sequence to a new 7z path. An existing destination causes an I/O error.</summary>
@@ -141,7 +169,7 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
         long expandedLimit = solid ? SevenZipFolder.MaximumFolderBytes : MaxPayloadBytes;
         long names = 0, expanded = 0;
         int buffered = 0;
-        uint folderCrc = OfficePngCrc32.Begin();
+        uint folderCrc = OfficeCrc32.Begin();
         token.ThrowIfCancellationRequested();
         foreach (ArchiveWriteEntry entry in entries) {
             token.ThrowIfCancellationRequested();
@@ -165,7 +193,7 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
         if (!solid || expanded == 0) return (members, null);
         if (encoder != null) FinishFolder(payloads, encoder, buffer, ref buffered, token);
         ArchiveLimits.Check(payloads.Length, MaxPayloadBytes, "MaxPackedBytes");
-        uint decodedCrc = OfficePngCrc32.Complete(folderCrc);
+        uint decodedCrc = OfficeCrc32.Complete(folderCrc);
         uint packedCrc = encoder == null ? decodedCrc : ComputePackedCrc(payloads, buffer, token);
         return (members, new SevenZipWriterHeader.SolidFolder(expanded, payloads.Length, decodedCrc, packedCrc));
     }
@@ -180,15 +208,15 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
 
         using Stream source = entry.OpenContent();
         if (!source.CanRead) throw new ArgumentException("A readable entry stream is required.", nameof(entry));
-        uint crc = OfficePngCrc32.Begin();
+        uint crc = OfficeCrc32.Begin();
         while (true) {
             token.ThrowIfCancellationRequested();
             int count = source.Read(buffer, buffered, buffer.Length - buffered);
             if (count == 0) break;
             ArchiveLimits.Add(ref length, count, MaxMemberBytes, "MaxEntryBytes");
             ArchiveLimits.Check(length, aggregateRemaining, "MaxExpandedBytes");
-            crc = OfficePngCrc32.Append(crc, buffer, buffered, count);
-            if (solid) folderCrc = OfficePngCrc32.Append(folderCrc, buffer, buffered, count);
+            crc = OfficeCrc32.Append(crc, buffer, buffered, count);
+            if (solid) folderCrc = OfficeCrc32.Append(folderCrc, buffer, buffered, count);
             if (encoder == null) destination.Write(buffer, 0, count);
             else {
                 buffered += count;
@@ -198,7 +226,7 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
                 }
             }
         }
-        return (length, OfficePngCrc32.Complete(crc));
+        return (length, OfficeCrc32.Complete(crc));
     }
 
     private static void FinishFolder(Stream destination, LzmaArchiveEncoder encoder, byte[] buffer, ref int buffered,
@@ -212,12 +240,12 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
         long position = payloads.Position;
         payloads.Position = 0;
         try {
-            uint crc = OfficePngCrc32.Begin();
+            uint crc = OfficeCrc32.Begin();
             while (true) {
                 token.ThrowIfCancellationRequested();
                 int count = payloads.Read(buffer, 0, buffer.Length);
-                if (count == 0) return OfficePngCrc32.Complete(crc);
-                crc = OfficePngCrc32.Append(crc, buffer, 0, count);
+                if (count == 0) return OfficeCrc32.Complete(crc);
+                crc = OfficeCrc32.Append(crc, buffer, 0, count);
             }
         } finally {
             payloads.Position = position;

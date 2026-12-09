@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             CreateReviewedDocumentViaWordCom(filePath);
 
             using WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            WordReviewInfo review = document.InspectReview();
+            WordReviewReport review = document.InspectReview();
 
             Assert.True(review.HasReviewMetadata);
             Assert.Contains(review.Comments, comment =>
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 revision.RevisionType == WordReviewRevisionType.Deletion
                 && revision.AffectedText.Contains("Word COM deletion target", StringComparison.Ordinal));
 
-            WordReviewReport report = document.InspectReviewReport();
+            WordReviewReport report = document.InspectReview();
             string json = report.ToJson();
             string markdown = report.ToMarkdown();
             Assert.Contains("Word COM body comment", json, StringComparison.Ordinal);

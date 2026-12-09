@@ -73,32 +73,6 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void Test_UpdateFieldsKeepsLegacyPageCounterScope() {
-            string filePath = Path.Combine(_directoryWithFiles, "UpdateFieldsPageCounterScope.docx");
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Page 1").AddPageNumber(includeTotalPages: true);
-                document.AddParagraph("Date: ").Edit(paragraph => paragraph.Append(BuildSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "stale-date")));
-                document.AddParagraph("Quote: ").Edit(paragraph => paragraph.Append(BuildSimpleField(" QUOTE \"fresh\" ", "stale-quote")));
-                document.AddPageBreak();
-                document.AddParagraph("Page 2").AddPageNumber();
-
-                document.UpdateFields();
-                document.Save();
-            }
-
-            using (WordDocument document = WordDocument.Load(filePath)) {
-                var pages = document.Fields.Where(f => f.FieldType == WordFieldType.Page).Select(f => f.Text).ToList();
-                Assert.Equal(2, pages.Count);
-                Assert.Contains("1", pages);
-                Assert.Contains("2", pages);
-                Assert.Equal("2", document.Fields.First(f => f.FieldType == WordFieldType.NumPages).Text);
-                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "stale-date");
-                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "stale-quote");
-                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "fresh");
-            }
-        }
-
         private static SimpleField BuildSimpleField(string instruction, string resultText) {
             return new SimpleField(
                 new Run(

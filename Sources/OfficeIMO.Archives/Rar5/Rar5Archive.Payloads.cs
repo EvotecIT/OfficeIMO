@@ -203,7 +203,7 @@ internal sealed partial class Rar5Archive {
         private readonly Integrity _expected;
         private readonly Blake2s.TreeHasher? _tree;
         private readonly byte[]? _checksumKey;
-        private uint _crc = OfficePngCrc32.Begin();
+        private uint _crc = OfficeCrc32.Begin();
 
         internal PayloadVerification(Integrity expected, byte[]? checksumKey = null) {
             _expected = expected;
@@ -214,14 +214,14 @@ internal sealed partial class Rar5Archive {
         internal void Append(byte[] buffer, int count) => Append(buffer, 0, count);
 
         internal void Append(byte[] buffer, int offset, int count) {
-            if (_expected.Crc.HasValue) _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+            if (_expected.Crc.HasValue) _crc = OfficeCrc32.Append(_crc, buffer, offset, count);
             _tree?.Append(buffer, offset, count);
         }
 
         internal void Check(string name, long offset, CancellationToken token, int? volume = null) {
             token.ThrowIfCancellationRequested();
             if (_expected.Crc is uint crc) {
-                uint actual = OfficePngCrc32.Complete(_crc);
+                uint actual = OfficeCrc32.Complete(_crc);
                 if (_checksumKey != null) actual = Rar5EncryptionRecord.KeyedCrc(actual, _checksumKey);
                 if (actual != crc) RejectChecksum("file checksum (CRC-32)", name, offset, volume);
             }
@@ -236,14 +236,14 @@ internal sealed partial class Rar5Archive {
 
     private static void Verify(byte[] bytes, int start, int length, Integrity check, string name, long offset, CancellationToken token) {
         if (check.Crc is uint expected) {
-            uint crc = OfficePngCrc32.Begin();
+            uint crc = OfficeCrc32.Begin();
             for (int position = 0; position < length;) {
                 token.ThrowIfCancellationRequested();
                 int count = Math.Min(65536, length - position);
-                crc = OfficePngCrc32.Append(crc, bytes, start + position, count);
+                crc = OfficeCrc32.Append(crc, bytes, start + position, count);
                 position += count;
             }
-            if (OfficePngCrc32.Complete(crc) != expected)
+            if (OfficeCrc32.Complete(crc) != expected)
                 RejectChecksum("file checksum (CRC-32)", name, offset);
         }
         if (check.Hash != null && !Blake2s.TreeDigest(bytes, start, length, token).SequenceEqual(check.Hash))
