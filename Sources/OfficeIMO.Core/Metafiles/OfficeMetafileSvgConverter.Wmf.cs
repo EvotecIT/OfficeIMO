@@ -28,7 +28,6 @@ internal static partial class OfficeMetafileSvgConverter {
         if (unitsPerInch <= 0) unitsPerInch = 1440;
 
         int headerWords = ReadUInt16(data, header + 2);
-        int objectCount = ReadUInt16(data, header + 10);
         var canvas = new SvgCanvas(1, 1);
         DeviceContext state = canvas.State;
         // The picture frame is the viewport; records place their logical window onto it.
@@ -37,8 +36,7 @@ internal static partial class OfficeMetafileSvgConverter {
         state.ViewportExtent = (right - left, bottom - top);
         state.WindowOrigin = (left, top);
         state.WindowExtent = (right - left, bottom - top);
-        var objects = new List<object?>(Math.Min(objectCount, 4096));
-        for (int index = 0; index < objectCount && index < 4096; index++) objects.Add(null);
+        var objects = new WmfObjectTable();
 
         int offset = header + headerWords * 2;
         int records = 0;
@@ -84,17 +82,32 @@ internal static partial class OfficeMetafileSvgConverter {
         return true;
     }
 
-    private static void AddWmfObject(List<object?> objects, object value) {
-        for (int index = 0; index < objects.Count; index++) {
-            if (objects[index] == null) {
-                objects[index] = value;
-                return;
+    /// <summary>The WMF object table: a new object takes the lowest free index, and deleting one frees its index.</summary>
+    private sealed class WmfObjectTable {
+        private const int MaximumObjects = 65535;
+        private readonly List<object?> _slots = new();
+        private readonly SortedSet<int> _free = new();
+
+        internal object? this[int index] => index >= 0 && index < _slots.Count ? _slots[index] : null;
+
+        internal void Add(object value) {
+            if (_free.Count > 0) {
+                int index = _free.Min;
+                _free.Remove(index);
+                _slots[index] = value;
+            } else if (_slots.Count < MaximumObjects) {
+                _slots.Add(value);
             }
         }
-        if (objects.Count < 65535) objects.Add(value);
+
+        internal void Delete(int index) {
+            if (index < 0 || index >= _slots.Count || _slots[index] == null) return;
+            _slots[index] = null;
+            _free.Add(index);
+        }
     }
 
-    private static void PlayWmfRecord(SvgCanvas canvas, List<object?> objects, byte[] data, int offset, int size, int function) {
+    private static void PlayWmfRecord(SvgCanvas canvas, WmfObjectTable objects, byte[] data, int offset, int size, int function) {
         DeviceContext state = canvas.State;
         int parameters = offset + 6;
         int end = offset + size;
@@ -112,39 +125,37 @@ internal static partial class OfficeMetafileSvgConverter {
             case 0x02FA: { // CREATEPENINDIRECT
                 int style = ReadUInt16(data, parameters);
                 int width = ReadInt16(data, parameters + 2);
-                AddWmfObject(objects, new MetafilePen {
+                objects.Add(new MetafilePen {
                     Style = style, Width = width, Cosmetic = width == 0, Color = ReadInt32(data, parameters + 6) & 0xFFFFFF
                 });
                 break;
             }
             case 0x02FC: { // CREATEBRUSHINDIRECT
                 int style = ReadUInt16(data, parameters);
-                AddWmfObject(objects, new MetafileBrush { Color = ReadInt32(data, parameters + 2) & 0xFFFFFF, IsNull = style == 1 });
+                objects.Add(new MetafileBrush { Color = ReadInt32(data, parameters + 2) & 0xFFFFFF, IsNull = style == 1 });
                 break;
             }
-            case 0x02FB: AddWmfObject(objects, ReadWmfFont(data, parameters, end)); break;
+            case 0x02FB: objects.Add(ReadWmfFont(data, parameters, end)); break;
             case 0x01F9: // CREATEPATTERNBRUSH
             case 0x0142: // DIBCREATEPATTERNBRUSH
-                AddWmfObject(objects, new MetafileBrush { Color = 0x808080 });
+                objects.Add(new MetafileBrush { Color = 0x808080 });
                 break;
             case 0x00F7: // CREATEPALETTE
             case 0x06FF: // CREATEREGION
-                AddWmfObject(objects, new object());
+                objects.Add(new object());
                 break;
             case 0x012D: {
                 int index = ReadUInt16(data, parameters);
-                if (index < objects.Count) {
-                    switch (objects[index]) {
-                        case MetafilePen pen: state.Pen = pen; break;
-                        case MetafileBrush brush: state.Brush = brush; break;
-                        case MetafileFont font: state.Font = font; break;
-                    }
+                switch (objects[index]) {
+                    case MetafilePen pen: state.Pen = pen; break;
+                    case MetafileBrush brush: state.Brush = brush; break;
+                    case MetafileFont font: state.Font = font; break;
                 }
                 break;
             }
             case 0x01F0: {
                 int index = ReadUInt16(data, parameters);
-                if (index < objects.Count) objects[index] = null;
+                objects.Delete(index);
                 break;
             }
             case 0x0324: // POLYGON

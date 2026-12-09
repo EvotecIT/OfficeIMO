@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using Xunit;
 
@@ -325,6 +326,80 @@ public partial class DrawingTests {
         Assert.DoesNotContain("data:image", Encoding.UTF8.GetString(svg));
         Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out _));
         Assert.NotNull(drawing);
+    }
+
+    [Fact]
+    public void MetafileSvgConverterLeavesOutAPngBitmapWhoseScanlinesEndEarlyAndKeepsTheShapes() {
+        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 1, OfficeColor.SteelBlue));
+        int idatOffset = FindPngChunk(png, "IDAT");
+        int idatLength = ReadBigEndianInt32(png, idatOffset);
+        // Valid chunks whose image data holds the filter byte and one pixel of a two-pixel row.
+        byte[] idat = CreatePngChunk("IDAT", OfficeZlibCodec.Compress(new byte[] { 0, 1, 2, 3, 255 }));
+        var truncated = new MemoryStream();
+        truncated.Write(png, 0, idatOffset);
+        truncated.Write(idat, 0, idat.Length);
+        truncated.Write(png, idatOffset + idatLength + 12, png.Length - idatOffset - idatLength - 12);
+        byte[] payload = truncated.ToArray();
+        Assert.True(OfficeImageReader.TryIdentifyByContent(payload, null, out OfficeImageInfo? info));
+        Assert.Equal(OfficeImageFormat.Png, info!.Format);
+
+        var records = new List<byte[]> {
+            StretchDibRecord(10, 10, 20, 10, payload, compression: 5),   // BI_PNG
+            EmfRecord(43, 10, 10, 90, 90)                                // RECTANGLE
+        };
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
+        Assert.Empty(document.Descendants(SvgNamespace + "image"));
+        Assert.Single(document.Descendants(SvgNamespace + "path"));
+    }
+
+    [Fact]
+    public void MetafileSvgConverterGivesANewWmfObjectTheLowestFreedIndex() {
+        var records = new List<byte[]> {
+            WmfRecord(0x020B, 0, 0),                            // SETWINDOWORG
+            WmfRecord(0x020C, 200, 400),                        // SETWINDOWEXT (y, x)
+            WmfRecord(0x02FC, 0, 0x00FF, 0x0000, 0),            // CREATEBRUSHINDIRECT red -> 0
+            WmfRecord(0x02FC, 0, 0xFF00, 0x0000, 0),            // CREATEBRUSHINDIRECT green -> 1
+            WmfRecord(0x02FC, 0, 0x0000, 0x00FF, 0),            // CREATEBRUSHINDIRECT blue -> 2
+            WmfRecord(0x01F0, 1),                               // DELETEOBJECT 1
+            WmfRecord(0x01F0, 0),                               // DELETEOBJECT 0
+            WmfRecord(0x02FC, 0, 0xFFFF, 0x0000, 0),            // CREATEBRUSHINDIRECT yellow -> 0
+            WmfRecord(0x02FC, 0, 0xFFFF, 0x00FF, 0),            // CREATEBRUSHINDIRECT white -> 1
+            WmfRecord(0x02FC, 0, 0x00FF, 0x00FF, 0),            // CREATEBRUSHINDIRECT magenta -> 3
+            WmfRecord(0x012D, 0),                               // SELECTOBJECT 0
+            WmfRecord(0x0324, 3, 0, 0, 100, 0, 50, 50),         // POLYGON
+            WmfRecord(0x012D, 1),                               // SELECTOBJECT 1
+            WmfRecord(0x0324, 3, 100, 0, 200, 0, 150, 50),      // POLYGON
+            WmfRecord(0x012D, 3),                               // SELECTOBJECT 3
+            WmfRecord(0x0324, 3, 200, 0, 300, 0, 250, 50)       // POLYGON
+        };
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, records), out byte[] svg));
+        string[] fills = XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "path")
+            .Select(path => (string?)path.Attribute("fill") ?? string.Empty).ToArray();
+        Assert.Equal(new[] { "#ffff00", "#ffffff", "#ff00ff" }, fills);
+    }
+
+    [Fact]
+    public void MetafileSvgConverterBoundsNestedClipIntersections() {
+        var records = new List<byte[]>();
+        for (int index = 0; index < 100; index++) {
+            records.Add(EmfRecord(59));                         // BEGINPATH
+            records.Add(EmfRecord(27, 0, 0));                   // MOVETOEX
+            records.Add(EmfRecord(54, 100, 0));                 // LINETO
+            records.Add(EmfRecord(54, 50, 100));                // LINETO
+            records.Add(EmfRecord(61));                         // CLOSEFIGURE
+            records.Add(EmfRecord(60));                         // ENDPATH
+            records.Add(EmfRecord(67, 1));                      // SELECTCLIPPATH RGN_AND
+        }
+        records.Add(EmfRecord(43, 0, 0, 100, 100));             // RECTANGLE
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
+        Assert.Equal(64, document.Descendants(SvgNamespace + "g").Count(group => group.Attribute("clip-path") != null));
+        Assert.Equal(64, document.Descendants(SvgNamespace + "clipPath").Count());
+        Assert.Single(document.Descendants(SvgNamespace + "path").Where(path => path.Parent?.Name != SvgNamespace + "clipPath"));
     }
 
     [Fact]

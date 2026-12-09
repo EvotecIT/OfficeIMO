@@ -18,6 +18,10 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeMetafileSvgConverter {
     private const int MaximumRecordCount = 2_000_000;
     private const int MaximumSvgCharacters = 64 * 1024 * 1024;
+    // Deeper intersections keep the current clip, so each element carries a bounded number of clip groups.
+    private const int MaximumClipDepth = 64;
+    // The root element, its attributes and the definitions wrapper written around the collected output.
+    private const int SvgFrameCharacters = 512;
 
     /// <summary>Converts EMF or WMF bytes to UTF-8 SVG bytes.</summary>
     /// <returns><c>true</c> when the data is a metafile that drew at least one element.</returns>
@@ -143,6 +147,7 @@ internal static partial class OfficeMetafileSvgConverter {
         internal Matrix World { get; set; } = Matrix.Identity;
         // Space-separated clip ids, outermost first; an intersection adds one more clipped group around each element.
         internal string? ClipIds { get; set; }
+        internal int ClipDepth { get; set; }
         internal (double Left, double Top, double Right, double Bottom)? ClipRectangle { get; set; }
         internal (double X, double Y) Position { get; set; }
 
@@ -156,6 +161,7 @@ internal static partial class OfficeMetafileSvgConverter {
         private readonly Stack<DeviceContext> _saved = new();
         private int _clipCount;
         private int _elementCount;
+        private long _outputCharacters = SvgFrameCharacters;
 
         internal SvgCanvas(double pixelsPerMillimeterX, double pixelsPerMillimeterY) {
             PixelsPerMillimeterX = pixelsPerMillimeterX > 0 ? pixelsPerMillimeterX : 96D / 25.4D;
@@ -251,9 +257,18 @@ internal static partial class OfficeMetafileSvgConverter {
             Path.Append(data);
         }
 
+        /// <summary>Counts output against the SVG budget before it is appended.</summary>
+        private void Charge(long characters) {
+            _outputCharacters += characters;
+            if (_outputCharacters > MaximumSvgCharacters) throw new InvalidDataException("The metafile is too large to convert.");
+        }
+
         internal void AddElement(string element) {
-            if (_body.Length + element.Length > MaximumSvgCharacters) throw new InvalidDataException("The metafile is too large to convert.");
-            string[] clips = State.ClipIds?.Split(' ') ?? Array.Empty<string>();
+            string? clipIds = State.ClipIds;
+            int depth = clipIds == null ? 0 : State.ClipDepth;
+            // Each clip adds '<g clip-path="url(#' + id + ')">' and '</g>'; the ids and their separators make up the id string.
+            Charge(element.Length + 1L + (clipIds == null ? 0 : clipIds.Length - (depth - 1) + depth * 26L));
+            string[] clips = clipIds?.Split(' ') ?? Array.Empty<string>();
             foreach (string clip in clips) _body.Append("<g clip-path=\"url(#").Append(clip).Append(")\">");
             _body.Append(element);
             for (int index = 0; index < clips.Length; index++) _body.Append("</g>");
@@ -277,16 +292,20 @@ internal static partial class OfficeMetafileSvgConverter {
         internal void SetClip(string? pathData, (double Left, double Top, double Right, double Bottom)? rectangle, bool nested, bool evenOdd = false) {
             if (pathData == null) {
                 State.ClipIds = null;
+                State.ClipDepth = 0;
                 State.ClipRectangle = null;
                 return;
             }
 
+            bool extend = nested && State.ClipIds != null;
+            if (extend && State.ClipDepth >= MaximumClipDepth) return;
             string id = "c" + (++_clipCount).ToString(CultureInfo.InvariantCulture);
-            _definitions.Append("<clipPath id=\"").Append(id).Append("\" clipPathUnits=\"userSpaceOnUse\"");
-            _definitions.Append("><path d=\"").Append(pathData).Append('"');
-            if (evenOdd) _definitions.Append(" clip-rule=\"evenodd\"");
-            _definitions.Append("/></clipPath>\n");
-            State.ClipIds = nested && State.ClipIds != null ? State.ClipIds + " " + id : id;
+            string definition = "<clipPath id=\"" + id + "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"" + pathData + '"' +
+                (evenOdd ? " clip-rule=\"evenodd\"" : string.Empty) + "/></clipPath>\n";
+            Charge(definition.Length);
+            _definitions.Append(definition);
+            State.ClipIds = extend ? State.ClipIds + " " + id : id;
+            State.ClipDepth = extend ? State.ClipDepth + 1 : 1;
             State.ClipRectangle = nested ? null : rectangle;
         }
 
@@ -469,11 +488,13 @@ internal static partial class OfficeMetafileSvgConverter {
 
         DeviceContext state = canvas.State;
         string? clipIds = state.ClipIds;
+        int clipDepth = state.ClipDepth;
         (double Left, double Top, double Right, double Bottom)? clipRectangle = state.ClipRectangle;
         canvas.IntersectClip(MappedRectanglePath(canvas, rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom),
             MappedAxisRectangle(canvas, rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom));
         DrawText(canvas, x, y, text, advances, verticalAdvances);
         state.ClipIds = clipIds;
+        state.ClipDepth = clipDepth;
         state.ClipRectangle = clipRectangle;
     }
 
@@ -639,6 +660,14 @@ internal static partial class OfficeMetafileSvgConverter {
             OfficeImageFormat expected = compression == 4 ? OfficeImageFormat.Jpeg : OfficeImageFormat.Png;
             if (!OfficeImageReader.TryIdentifyByContent(image, null, out OfficeImageInfo? info) || info == null || info.Format != expected ||
                 !OfficeRasterGuards.TryEnsurePixelCount(info.Width, info.Height, out _)) return;
+            // Valid chunks or markers can still carry pixel data that ends early, which later image preparation rejects.
+            try {
+                OfficeRasterImage? pixels;
+                bool decodable = compression == 4 ? OfficeJpegCodec.TryDecode(image, out pixels) : OfficePngReader.TryDecode(image, out pixels);
+                if (!decodable || pixels == null) return;
+            } catch (Exception exception) when (exception is NotSupportedException or InvalidOperationException or InvalidDataException) {
+                return;
+            }
             mediaType = compression == 4 ? "image/jpeg" : "image/png";
         } else {
             var bitmap = new byte[14 + infoSize + bitsSize];
