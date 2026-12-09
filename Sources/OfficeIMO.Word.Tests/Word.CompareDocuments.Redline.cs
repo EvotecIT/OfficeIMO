@@ -1817,6 +1817,9 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual(
                 deletedImage.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single().Embed?.Value,
                 insertedImage.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single().Embed?.Value);
+            // As in Word's compare, the new picture comes before the one it replaces.
+            Assert.Same(insertedImage.Parent, deletedImage.Parent);
+            Assert.True(insertedImage.Parent!.ChildElements.ToList().IndexOf(insertedImage) < deletedImage.Parent!.ChildElements.ToList().IndexOf(deletedImage));
             Assert.DoesNotContain(body.Elements<Paragraph>().SelectMany(paragraph => paragraph.Elements<Run>()), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             Assert.True(WordPartXml.MainPart(redline).Parts(WordPackageView.ImageRelationshipType).Count() >= 2);
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));

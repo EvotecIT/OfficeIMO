@@ -1,4 +1,8 @@
 #nullable enable
+*REMOVED*OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string!
+OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string?
+*REMOVED*static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string! value) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string? value) -> OfficeIMO.Word.WordComparisonOptions!
 OfficeIMO.Word.WordDocument.PackageParts.get -> OfficeIMO.Word.WordPackageParts!
 OfficeIMO.Word.WordPackageParts
 OfficeIMO.Word.WordPackageParts.Add(string! uri, string! contentType, byte[]! content, string! relationshipType, string? sourceUri = null) -> OfficeIMO.Word.WordPackageRelationship!

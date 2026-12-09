@@ -171,9 +171,10 @@ namespace OfficeIMO.Word {
         public WordComparisonOutputMode OutputMode { get; set; } = WordComparisonOutputMode.TrackedChanges;
 
         /// <summary>
-        /// Author recorded on the tracked insertions and deletions in the output document.
+        /// Author recorded on the tracked insertions and deletions in the output document. Null, the default, uses the
+        /// edited document's last author, or "Comparison" when it records none, as Word's own compare does.
         /// </summary>
-        public string RevisionAuthor { get; set; } = "OfficeIMO";
+        public string? RevisionAuthor { get; set; }
 
         /// <summary>
         /// Timestamp recorded on the tracked insertions and deletions in the output document. Null uses the current date and time.
@@ -217,5 +218,11 @@ namespace OfficeIMO.Word {
         /// (<c>w:moveFrom</c> and <c>w:moveTo</c>), as Word's Compare does, rather than as a deletion and an insertion.
         /// </summary>
         public bool DetectMoves { get; set; } = true;
-    }
+    
+        internal WordComparisonOptions WithRevisionAuthor(string author) {
+            var copy = (WordComparisonOptions)MemberwiseClone();
+            copy.RevisionAuthor = author;
+            return copy;
+        }
+}
 }

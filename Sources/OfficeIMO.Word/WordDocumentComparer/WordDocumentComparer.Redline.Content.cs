@@ -26,8 +26,8 @@ namespace OfficeIMO.Word {
         private static readonly HashSet<string> DeletedCopyDroppedControlProperties = new(StringComparer.Ordinal) { "id", "dataBinding" };
 
         // Run content that stands for something kept elsewhere (a picture, a note, a comment). It is left out of deleted
-        // copies, whose references would name the source document's notes and comments; a moved picture is kept, with
-        // its image copied.
+        // copies, whose references would name the source document's notes and comments. A picture is kept, with the
+        // parts it uses copied, when it moved or when its whole paragraph was deleted.
         private static readonly HashSet<string> AnchoredRunContent = new(StringComparer.Ordinal) {
             "drawing", "pict", "object", "footnoteReference", "endnoteReference", "commentReference", "annotationRef"
         };
@@ -80,12 +80,20 @@ namespace OfficeIMO.Word {
             WordPartView? targetPart = WordPackageView.OwnedPartContaining(context);
             var holder = context.CreateElement(W, "p");
             foreach (OfficeXmlNode child in sourceNodes) {
-                if (child.NamespaceId == W && DeletedCopyDroppedElements.Contains(child.LocalName)) continue;
+                if (child.NamespaceId == W && DeletedCopyDroppedElements.Contains(child.LocalName) &&
+                    child.LocalName is not ("bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd")) {
+                    continue;
+                }
                 holder.Append(ImportWordDiffElement(holder, child));
             }
 
             PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del", RedlineStories.Active, keepPictures);
             WrapTrackedContent(holder, revisionName, options, date);
+            // A kept text box holds deleted text too: Word can't open deleted text outside a revision, so its paragraphs'
+            // runs are wrapped as well.
+            foreach (OfficeXmlNode box in holder.Descendants(W, "txbxContent").ToList()) {
+                foreach (OfficeXmlNode paragraph in box.Children(W, "p").ToList()) WrapTrackedContent(paragraph, revisionName, options, date);
+            }
             if (keepPictures) WrapUntrackedRuns(holder, revisionName, options, date);
             KeepOnlyTrackedContent(holder, revisionName);
             List<OfficeXmlNode> content = holder.Children().ToList();
@@ -110,6 +118,11 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode element in holder.DescendantElements(excludeUnknownContent: false).ToArray()) {
                 // The holder is detached, so check that the element is still in it rather than attached to a part.
                 if (!element.IsInside(holder)) continue;
+                if (element.NamespaceId == W && element.LocalName is "bookmarkStart" or "bookmarkEnd" &&
+                    CarryDeletedBookmark(element, sourcePart, targetPart)) {
+                    continue;
+                }
+                if (IsCommentMarker(element) && CarryCommentMarker(element, targetPart)) continue;
                 if (element.NamespaceId == W && DeletedCopyDroppedElements.Contains(element.LocalName)) {
                     element.Remove();
                 } else if (element.Parent.Is(W, "sdtPr") && DeletedCopyDroppedControlProperties.Contains(element.LocalName) &&
@@ -137,24 +150,40 @@ namespace OfficeIMO.Word {
             }
 
             // Hyperlinks and other relationship references point at the source part's relationships: copy each one to
-            // the target part, or drop the reference when it can't be copied (a hyperlink then keeps its text).
+            // the target part, or drop the reference when it can't be copied (a hyperlink then keeps its text, and a
+            // picture whose part can't be copied is left out).
             foreach (OfficeXmlNode element in holder.DescendantElements(excludeUnknownContent: false).ToArray()) {
+                if (!element.IsInside(holder)) continue;
                 foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                     if (!string.Equals(attribute.NamespaceUri, OfficeRelationshipNamespace, StringComparison.Ordinal)) continue;
                     string? copied = sourcePart != null && targetPart != null && !string.IsNullOrWhiteSpace(attribute.Value)
                         ? CopyRelationship(sourcePart, targetPart, attribute.Value)
                         : null;
+                    if (copied == null && PictureRunOf(element) is { Exists: true } pictureRun) {
+                        pictureRun.Remove();
+                        break;
+                    }
                     element.RemoveAttribute(OfficeXmlNamespaces.Relationships, attribute.LocalName);
                     if (copied != null) element.SetAttribute(OfficeXmlNamespaces.Relationships, attribute.LocalName, copied);
                 }
             }
+
+            // Kept pictures are copies of drawings the source still holds; give them ids the target doesn't use.
+            // A part found from its node reads the package on its own, without the document, so the redline's target is used.
+            if (keepPictures && (stories?.Target ?? targetPart?.Package) is { } package) {
+                if (package.Document is { } document) WordDrawingIdAllocator.Reassign(document, holder);
+                RefreshClonedVmlIds(package, holder);
+            }
         }
 
-        /// <summary>
-        /// Wraps each stretch of runs (and math) directly in <paramref name="container"/>, or inside its hyperlinks,
-        /// fields and custom markup, in a <c>w:ins</c> or <c>w:del</c>. Runs that only anchor a picture, note or
-        /// comment, and content already tracked, are left as they are.
-        /// </summary>
+        /// <summary>The run holding the picture, chart or embedded object <paramref name="element"/> is part of, if any.</summary>
+        private static OfficeXmlNode PictureRunOf(OfficeXmlNode element) {
+            for (OfficeXmlNode node = element; node.Exists; node = node.Parent) {
+                if (node.NamespaceId == W && PictureRunContent.Contains(node.LocalName) && node.Parent.Is(W, "r")) return node.Parent;
+            }
+            return default;
+        }
+
         /// <summary>
         /// Rewrites simple fields as complex fields, so the instruction sits in a run that is tracked with the result:
         /// a simple field only tracks its result, and resolving the revision would leave its instruction to be updated.
@@ -193,6 +222,11 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>
+        /// Wraps each stretch of runs (and math) directly in <paramref name="container"/>, or inside its hyperlinks,
+        /// fields and custom markup, in a <c>w:ins</c> or <c>w:del</c>. Runs that only anchor a picture, note or
+        /// comment, and content already tracked, are left as they are.
+        /// </summary>
         private static void WrapTrackedContent(OfficeXmlNode container, string revisionName, WordComparisonOptions options, DateTime date) {
             OfficeXmlNode wrapper = default;
             foreach (OfficeXmlNode child in container.Children().ToList()) {
@@ -217,7 +251,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static void KeepOnlyTrackedContent(OfficeXmlNode container, string revisionName) {
             foreach (OfficeXmlNode child in container.Children().ToList()) {
-                if (child.Is(W, revisionName)) continue;
+                if (child.Is(W, revisionName) || child.Is(W, "bookmarkStart") || child.Is(W, "bookmarkEnd") ||
+                    child.Is(W, "commentRangeStart") || child.Is(W, "commentRangeEnd") || IsCommentReferenceRun(child)) {
+                    continue;
+                }
                 // Compatibility markup holds tracked runs too when a copy keeps its pictures: it stays while a branch does.
                 if (child.Is(Mc, "AlternateContent")) {
                     KeepOnlyTrackedContent(child, revisionName);
