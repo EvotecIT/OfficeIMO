@@ -152,6 +152,19 @@ namespace OfficeIMO.Word {
             return new WordRevisionOperationReport(operation, matchedInfo);
         }
 
+        /// <summary>Whether any part that can hold a tracked change holds one.</summary>
+        internal bool HasTrackedRevisions() {
+            WordPartView? mainPart = WordPackageView.For(this).Main;
+            if (mainPart == null) return false;
+            foreach (RevisionStory story in EnumerateRevisionStories(mainPart)) {
+                foreach (OfficeXmlNode element in story.Root.DescendantElements(excludeUnknownContent: true)) {
+                    if (TryGetResolvableRevision(element, out _)) return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Every tracked change in the parts that can hold one: the body, headers, footers, notes, comments, style
         /// definitions and numbering definitions. Previous properties stored inside a property change are not live

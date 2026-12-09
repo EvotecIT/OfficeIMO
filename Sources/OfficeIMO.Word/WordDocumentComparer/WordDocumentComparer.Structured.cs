@@ -67,7 +67,25 @@ namespace OfficeIMO.Word {
             string? outputPath, WordComparisonOptions? options) {
             options ??= WordComparisonOptions.Default;
             WordComparisonResult result = CompareStructureCore(source, target, sourceLabel, targetLabel, options);
-            if (outputPath != null) WriteOutputDocument(source, target, outputPath, result, options);
+            if (outputPath == null) return result;
+            if (options.OutputMode != WordComparisonOutputMode.TrackedChanges || !(source.HasTrackedRevisions() || target.HasTrackedRevisions())) {
+                WriteOutputDocument(source, target, outputPath, result, options);
+                return result;
+            }
+
+            // Like Word's compare, the tracked-changes document compares the two documents as if their own tracked changes
+            // were accepted, so every revision in it is one of this comparison's. The result still reports both as loaded.
+            using WordDocument acceptedSource = source.CreateWritableSnapshot();
+            using WordDocument acceptedTarget = target.CreateWritableSnapshot();
+            acceptedSource.AcceptRevisions();
+            acceptedTarget.AcceptRevisions();
+            WordComparisonResult accepted = CompareStructureCore(acceptedSource, acceptedTarget, sourceLabel, targetLabel, options);
+            WriteOutputDocument(acceptedSource, acceptedTarget, outputPath, accepted, options);
+            foreach (WordComparisonLimitation limitation in accepted.Limitations) {
+                if (!result.Limitations.Any(existing => existing.Code == limitation.Code)) result.AddLimitation(limitation);
+            }
+            AddReportOnlyFindingsLimitation(result, result.Findings.Where(finding => finding.Scope == WordComparisonScope.Revision && ShouldTrackFinding(finding, options)));
+
             return result;
         }
 

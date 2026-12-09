@@ -422,13 +422,16 @@ namespace OfficeIMO.Word {
         /// compared document, so they stay in the comparison result only.
         /// </summary>
         private static void AddReportOnlyFindingsLimitation(WordComparisonResult result, HashSet<WordComparisonFinding> trackedHyperlinks, WordComparisonOptions options) {
-            List<WordComparisonFinding> reportOnly = result.Findings.Where(finding =>
+            AddReportOnlyFindingsLimitation(result, result.Findings.Where(finding =>
                 ShouldTrackFinding(finding, options) &&
                 (IsReviewFinding(finding) ||
                  finding.Scope is WordComparisonScope.Field or WordComparisonScope.Bookmark or WordComparisonScope.List ||
-                 finding.Scope == WordComparisonScope.Hyperlink && !trackedHyperlinks.Contains(finding)))
-                .ToList();
-            if (reportOnly.Count == 0) return;
+                 finding.Scope == WordComparisonScope.Hyperlink && !trackedHyperlinks.Contains(finding))));
+        }
+
+        private static void AddReportOnlyFindingsLimitation(WordComparisonResult result, IEnumerable<WordComparisonFinding> findings) {
+            List<WordComparisonFinding> reportOnly = findings.ToList();
+            if (reportOnly.Count == 0 || result.Limitations.Any(limitation => limitation.Code == OfficeDiagnosticCodes.RedlineReportOnlyFindings)) return;
 
             result.AddLimitation(new WordComparisonLimitation(
                 OfficeDiagnosticCodes.RedlineReportOnlyFindings,

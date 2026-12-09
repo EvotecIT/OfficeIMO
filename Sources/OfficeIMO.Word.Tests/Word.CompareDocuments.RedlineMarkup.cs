@@ -411,6 +411,45 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineComparesDocumentsAsIfTheirTrackedChangesWereAccepted() {
+            var date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_accepted_inputs_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Intro");
+                document.AddParagraph("Budget ").AddInsertedText("approved", "Alice Reviewer", date);
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_accepted_inputs_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Intro");
+                document.AddParagraph("Budget approved");
+                document.AddParagraph("Closing ").AddDeletedText("note", "Bob Reviewer", date);
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_accepted_inputs_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "Redline Bot" });
+
+            // Every revision is the comparison's own, and it takes the accepted source to the accepted target.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                Assert.All(body.Descendants<InsertedRun>(), run => Assert.Equal("Redline Bot", run.Author?.Value));
+                Assert.All(body.Descendants<DeletedRun>(), run => Assert.Equal("Redline Bot", run.Author?.Value));
+            }
+
+            Assert.Equal(new[] { "Intro", "Budget approved", "Closing " }, ResolvedParagraphs(outputPath, accept: true));
+            Assert.Equal(new[] { "Intro", "Budget approved" }, ResolvedParagraphs(outputPath, accept: false));
+            AssertValidRedline(outputPath);
+
+            string[] ResolvedParagraphs(string path, bool accept) {
+                using WordDocument document = WordDocument.Load(path);
+                if (accept) document.AcceptRevisions(); else document.RejectRevisions();
+                return document.Paragraphs.Select(paragraph => paragraph.Text).Where(text => text.Length > 0).ToArray();
+            }
+        }
+
+        [Fact]
         public void CompareStructureRedlinePutsAPictureRemovedFromTheLastParagraphIntoTheEditedLastParagraph() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_last_picture_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
