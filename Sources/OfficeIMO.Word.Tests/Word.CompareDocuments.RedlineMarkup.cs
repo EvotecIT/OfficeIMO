@@ -444,37 +444,104 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
-        [Fact]
-        public void CompareStructureRedlinePutsTheEditedLastParagraphIntoTheRemovedParagraphAfterIt() {
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_last_into_removed_source.docx");
+        [Theory]
+        [InlineData("body")]
+        [InlineData("body_with_bookmark")]
+        [InlineData("header")]
+        public void CompareStructureRedlinePutsTheEditedLastParagraphIntoTheRemovedParagraphAfterIt(string story) {
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_last_into_removed_{story}_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Kept");
-                document.AddParagraph("Alpha beta gamma");
-                document.AddParagraph("Delta epsilon zeta");
-                document.AddParagraph("Eta theta iota");
+                Func<string, WordParagraph> add = story == "header" ? document.PageSetup.Header!.AddParagraph : document.AddParagraph;
+                if (story == "header") document.AddParagraph("Body");
+                add("Kept");
+                add("Alpha beta gamma");
+                add("Delta epsilon zeta");
+                add("Eta theta iota");
                 document.Save();
             }
 
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_last_into_removed_target.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_last_into_removed_{story}_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Kept");
-                document.AddParagraph("Small fonts are used in footnotes.");
+                Func<string, WordParagraph> add = story == "header" ? document.PageSetup.Header!.AddParagraph : document.AddParagraph;
+                if (story == "header") document.AddParagraph("Body");
+                add("Kept");
+                WordParagraph last = add("Small fonts are used in footnotes.");
+                if (story == "body_with_bookmark") last.AddBookmark("Fonts");
                 document.Save();
             }
 
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_last_into_removed_output.docx");
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_last_into_removed_{story}_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
             // As in Word's compare, the new text starts a removed paragraph rather than standing alone in a paragraph whose
             // mark is removed, which rejecting would leave behind empty.
             using (var redline = WordprocessingDocument.Open(outputPath, false)) {
-                List<Paragraph> paragraphs = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                OpenXmlElement container = story == "header"
+                    ? Assert.Single(redline.MainDocumentPart!.HeaderParts, part => part.Header.InnerText.Contains("Kept", StringComparison.Ordinal)).Header
+                    : redline.MainDocumentPart!.Document.Body!;
+                List<Paragraph> paragraphs = container.Elements<Paragraph>().ToList();
                 Paragraph edited = Assert.Single(paragraphs, paragraph => paragraph.Elements<InsertedRun>().Any());
                 Assert.StartsWith("Small fonts are used in footnotes.", edited.InnerText, StringComparison.Ordinal);
                 Assert.NotEmpty(edited.Descendants<DeletedText>());
             }
 
             AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlinePutsPicturesRemovedFromTheStartOfTheLastParagraphInTheirOrder() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_leading_pictures_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = document.AddParagraph();
+                paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                paragraph.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(60), OfficeIMO.OfficeLength.Pixels(60));
+                paragraph.AddText("Keep");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_leading_pictures_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Title");
+                document.AddParagraph("Keep");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_leading_pictures_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph last = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Last();
+                List<long> widths = last.Elements<DeletedRun>().SelectMany(run => run.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Extent>())
+                    .Select(extent => extent.Cx!.Value).ToList();
+                Assert.Equal(2, widths.Count);
+                Assert.True(widths[0] > widths[1], "The wider first picture should come first.");
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineReportsBothDocumentsWhenEachHasReportOnlyFindings() {
+            var date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_report_only_sides_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Budget ").AddInsertedText("approved", "Alice Reviewer", date);
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_report_only_sides_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Budget approved").AddBookmark("Budget");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_report_only_sides_output.docx");
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "Redline Bot" });
+
+            // The source's revision and the target's bookmark are both report-only, so the limitation names both documents.
+            WordComparisonLimitation limitation = Assert.Single(result.Limitations, item => item.Code == "redline-report-only-findings");
+            Assert.True(limitation.SourceContainsShape);
+            Assert.True(limitation.TargetContainsShape);
         }
 
         [Fact]

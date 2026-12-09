@@ -192,6 +192,19 @@ namespace OfficeIMO.Word {
             _limitations.Add(limitation);
         }
 
+        /// <summary>Adds the limitation, or widens the one with its code to the documents either of them affects.</summary>
+        internal void MergeLimitation(WordComparisonLimitation limitation) {
+            int index = _limitations.FindIndex(existing => string.Equals(existing.Code, limitation.Code, StringComparison.Ordinal));
+            if (index < 0) {
+                _limitations.Add(limitation);
+                return;
+            }
+
+            WordComparisonLimitation existing = _limitations[index];
+            _limitations[index] = new WordComparisonLimitation(existing.Code, existing.Message,
+                existing.SourceContainsShape || limitation.SourceContainsShape, existing.TargetContainsShape || limitation.TargetContainsShape);
+        }
+
         internal void RemoveWhere(Predicate<WordComparisonFinding> predicate) {
             for (int i = _findings.Count - 1; i >= 0; i--) {
                 WordComparisonFinding finding = _findings[i];

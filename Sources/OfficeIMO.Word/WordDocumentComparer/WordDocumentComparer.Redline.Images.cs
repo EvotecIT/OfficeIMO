@@ -284,7 +284,7 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
-            if (TryInsertDeletedImageAtSourceParagraphGap(sourceEntry, targetContainer, deleted)) {
+            if (TryInsertDeletedImageAtSourceParagraphGap(sourceEntry, targetContainer, deleted, insertedBeforeImageAnchors)) {
                 return true;
             }
 
@@ -294,16 +294,26 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        // The runs of the paragraph before the run (or its revision wrapper), in order.
-        private static IEnumerable<OfficeXmlNode> RunsBefore(OfficeXmlNode run) {
-            OfficeXmlNode paragraph = AncestorW(run, "p");
-            foreach (OfficeXmlNode other in paragraph.DescendantElements(W, "r")) {
-                if (other == run) yield break;
-                yield return other;
+        // Whether the paragraph has text before the picture: in earlier runs, or earlier in the picture's own run.
+        private static bool HasTextBeforeImage(RedlineImageEntry entry) {
+            OfficeXmlNode paragraph = AncestorW(entry.Run, "p");
+            foreach (OfficeXmlNode run in paragraph.DescendantElements(W, "r")) {
+                if (run == entry.Run) break;
+                if (run.Children(W, "t").ToList().Any(text => text.InnerText.Length > 0)) return true;
             }
+
+            OfficeXmlNode imageChild = entry.ImageElement;
+            while (imageChild.Exists && imageChild.Parent != entry.Run) imageChild = imageChild.Parent;
+            foreach (OfficeXmlNode child in entry.Run.Children().ToList()) {
+                if (child == imageChild) break;
+                if (child.Is(W, "t") && child.InnerText.Length > 0) return true;
+            }
+
+            return false;
         }
 
-        private static bool TryInsertDeletedImageAtSourceParagraphGap(RedlineImageEntry sourceEntry, RedlineImageContainer targetContainer, OfficeXmlNode deleted) {
+        private static bool TryInsertDeletedImageAtSourceParagraphGap(RedlineImageEntry sourceEntry, RedlineImageContainer targetContainer, OfficeXmlNode deleted,
+            Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeImageAnchors) {
             OfficeXmlNode sourceParagraph = AncestorW(sourceEntry.Run, "p");
             if (sourceParagraph.IsNone) {
                 return false;
@@ -320,10 +330,15 @@ namespace OfficeIMO.Word {
             // picture of the source's last paragraph goes into the target's, before its text when it came before any text.
             if (sourceParagraphIndex == sourceParagraphs.Count - 1 && sourceParagraph.Parent == sourceEntry.Container &&
                 targetParagraphs[targetParagraphs.Count - 1] is { } lastParagraph && lastParagraph.Parent == targetContainer.Container) {
-                bool before = !RunsBefore(sourceEntry.Run).Any(run => run.Children(W, "t").ToList().Any(text => text.InnerText.Length > 0));
+                // Pictures that led the paragraph keep their order: each goes after the one placed before it.
                 OfficeXmlNode firstContent = lastParagraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
-                if (before && firstContent.Exists) lastParagraph.InsertBefore(deleted, firstContent);
-                else lastParagraph.Append(deleted);
+                if (HasTextBeforeImage(sourceEntry) || firstContent.IsNone) {
+                    lastParagraph.Append(deleted);
+                } else if (insertedBeforeImageAnchors.TryGetValue(lastParagraph, out OfficeXmlNode previous) && previous.IsAttached) {
+                    insertedBeforeImageAnchors[lastParagraph] = previous.InsertAfterSelf(deleted);
+                } else {
+                    insertedBeforeImageAnchors[lastParagraph] = lastParagraph.InsertBefore(deleted, firstContent);
+                }
                 return true;
             }
 

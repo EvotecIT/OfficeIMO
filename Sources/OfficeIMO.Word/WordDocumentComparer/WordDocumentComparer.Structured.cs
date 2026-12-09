@@ -82,9 +82,12 @@ namespace OfficeIMO.Word {
             WordComparisonResult accepted = CompareStructureCore(acceptedSource, acceptedTarget, sourceLabel, targetLabel, options);
             WriteOutputDocument(acceptedSource, acceptedTarget, outputPath, accepted, options);
             foreach (WordComparisonLimitation limitation in accepted.Limitations) {
-                if (!result.Limitations.Any(existing => existing.Code == limitation.Code)) result.AddLimitation(limitation);
+                result.MergeLimitation(limitation);
             }
-            AddReportOnlyFindingsLimitation(result, result.Findings.Where(finding => finding.Scope == WordComparisonScope.Revision && ShouldTrackFinding(finding, options)));
+            // Findings of the documents as loaded that the redline never tracks; whether a hyperlink was tracked is known
+            // only for the accepted copies, so their hyperlink findings stand.
+            AddReportOnlyFindingsLimitation(result, result.Findings.Where(finding => ShouldTrackFinding(finding, options) &&
+                (IsReviewFinding(finding) || finding.Scope is WordComparisonScope.Field or WordComparisonScope.Bookmark or WordComparisonScope.List)));
 
             return result;
         }

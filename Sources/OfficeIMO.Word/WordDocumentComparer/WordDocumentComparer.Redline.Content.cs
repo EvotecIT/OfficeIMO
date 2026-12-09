@@ -431,9 +431,9 @@ namespace OfficeIMO.Word {
 
         private static void AddReportOnlyFindingsLimitation(WordComparisonResult result, IEnumerable<WordComparisonFinding> findings) {
             List<WordComparisonFinding> reportOnly = findings.ToList();
-            if (reportOnly.Count == 0 || result.Limitations.Any(limitation => limitation.Code == OfficeDiagnosticCodes.RedlineReportOnlyFindings)) return;
+            if (reportOnly.Count == 0) return;
 
-            result.AddLimitation(new WordComparisonLimitation(
+            result.MergeLimitation(new WordComparisonLimitation(
                 OfficeDiagnosticCodes.RedlineReportOnlyFindings,
                 "Comment, revision, bookmark, list and field findings, and hyperlink changes that couldn't be tracked in place, are reported in the comparison result only; the tracked-changes document has no revisions or added text for them.",
                 reportOnly.Any(finding => finding.ChangeKind != WordComparisonChangeKind.Inserted),
