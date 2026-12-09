@@ -89,7 +89,7 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
     /// <summary>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</summary>
     [Parameter] public SwitchParameter UsePrintQueue { get; set; }
 
-    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>
+    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</summary>
     [Parameter] [System.Management.Automation.Credential] public PSCredential? Credential { get; set; }
 
     /// <summary>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</summary>

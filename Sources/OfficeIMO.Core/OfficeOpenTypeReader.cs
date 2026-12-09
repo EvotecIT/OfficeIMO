@@ -362,8 +362,8 @@ internal sealed class OfficeOpenTypeReader {
         int count = ReadUInt16(name.Offset + 2);
         int storage = name.Offset + ReadUInt16(name.Offset + 4);
         if (count < 0 || name.Length < 6 + count * 12 || storage < name.Offset || storage > name.Offset + name.Length) return null;
-        // Unicode records come first, US English before other languages, then Macintosh Roman ones, which older fonts
-        // also carry and which hold only the first 256 characters of a name's spelling.
+        // English names come first, as embedded font headers need them: US English Unicode records, then English
+        // Macintosh Roman ones, which older fonts carry and which hold only 256 characters; other languages follow.
         string? best = null;
         int bestRank = 0;
         for (int index = 0; index < count; index++) {
@@ -379,13 +379,13 @@ internal sealed class OfficeOpenTypeReader {
             string value;
             if (platform == 0 || platform == 3) {
                 if ((length & 1) != 0) continue;
-                rank = language == 0x0409 || platform == 0 ? 4 : 3;
+                rank = language == 0x0409 || platform == 0 ? 4 : 2;
                 if (rank <= bestRank) continue;
                 var chars = new char[length / 2];
                 for (int character = 0; character < chars.Length; character++) chars[character] = (char)ReadUInt16(storage + offset + character * 2);
                 value = new string(chars);
             } else if (platform == 1 && encoding == 0) {
-                rank = language == 0 ? 2 : 1;
+                rank = language == 0 ? 3 : 1;
                 if (rank <= bestRank) continue;
                 var chars = new char[length];
                 for (int character = 0; character < length; character++) chars[character] = MacRoman(_data[storage + offset + character]);

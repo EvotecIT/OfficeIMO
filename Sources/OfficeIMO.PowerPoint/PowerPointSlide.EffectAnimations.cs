@@ -116,7 +116,7 @@ namespace OfficeIMO.PowerPoint {
             uint? triggerId = ValidateTimelineTrigger(resolved);
 
             PowerPointPartRef part = PartRef;
-            uint firstId = GetNextTimingId(part.Root);
+            uint firstId = ReserveEffectTimingIds(part.Root);
             uint nextId = firstId;
             OfficeXmlNode actions = AppendTimelineOwner(part.Root, resolved, triggerId, ref nextId, preset);
             var ids = new TimingIds(firstId, nextId);

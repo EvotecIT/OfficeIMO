@@ -177,9 +177,13 @@ namespace OfficeIMO.PowerPoint {
             int position = FindSectionIndex(sections, name, ignoreCase);
             if (position < 0) return false;
             ArgumentOutOfRangeException.ThrowIfNegative(newIndex);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(newIndex, sections.Count);
-            EnsureWritableForSave();
             List<OfficeXmlNode> slideIds = SlidesForSections(root);
+            // The section list is checked as it will be once every slide belongs to one section, before anything changes:
+            // a section left with no slide is dropped then, and a default section may come first.
+            int planned = PlanSectionCoverage(sections, slideIds, position, out bool kept);
+            if (!kept) throw new ArgumentException("The section '" + name + "' has none of the presentation's slides, so it can't be moved.", nameof(name));
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(newIndex, planned);
+            EnsureWritableForSave();
             EnsureSectionCoverage(sectionList, slideIds);
             sections = SectionChildren(sectionList, "section").ToList();
             position = FindSectionIndex(sections, name, ignoreCase);
@@ -195,13 +199,15 @@ namespace OfficeIMO.PowerPoint {
             }
             OfficeXmlNode slideList = root.Child(SectionPresentationNamespace, "sldIdLst");
             OfficeXmlNode tail = slideList.Child(SectionPresentationNamespace, "extLst");
+            OfficeXmlTree tree = slideList.Tree!;
             foreach (OfficeXmlNode section in sections) {
                 OfficeXmlNode members = section.Child(PowerPointTreeSections.P14Namespace, "sldIdLst");
                 if (members.IsNone) continue;
                 foreach (OfficeXmlNode member in SectionChildren(members, "sldId")) {
                     if (member.UInt32Attribute("id") is not uint id || !byId.TryGetValue(id, out OfficeXmlNode entry)) continue;
-                    entry.Remove();
-                    slideList.InsertBefore(entry, tail);
+                    // Comments and other markup between the entries stay in the slide list.
+                    tree.RemoveKeepingAdjacentMarkup(entry.Node);
+                    tree.InsertAfterAdjacentMarkup(slideList.Node, entry.Node, tail.Node);
                 }
             }
             RemoveSectionChildren(sectionList, "section");
@@ -210,6 +216,37 @@ namespace OfficeIMO.PowerPoint {
             MarkPackageEdited();
             presentation.MarkEdited();
             return true;
+        }
+
+        // How many sections the list has once coverage is repaired, as EnsureSectionCoverage repairs it, and whether the
+        // section at position is still among them.
+        private static int PlanSectionCoverage(IReadOnlyList<OfficeXmlNode> sections, IReadOnlyList<OfficeXmlNode> slideIds,
+            int position, out bool kept) {
+            Dictionary<uint, int> slideIndexMap = BuildSlideIndexMap(slideIds);
+            var assigned = new HashSet<uint>();
+            int surviving = 0;
+            bool anyWithSlides = false;
+            kept = false;
+            for (int index = 0; index < sections.Count; index++) {
+                OfficeXmlNode list = sections[index].Child(PowerPointTreeSections.P14Namespace, "sldIdLst");
+                List<OfficeXmlNode> entries = list.IsNone ? new List<OfficeXmlNode>() : SectionChildren(list, "sldId").ToList();
+                bool hasSlides = false;
+                foreach (OfficeXmlNode entry in entries) {
+                    if (entry.UInt32Attribute("id") is uint id && slideIndexMap.ContainsKey(id) && assigned.Add(id)) hasSlides = true;
+                }
+                if (entries.Count != 0 && !hasSlides) continue;
+                surviving++;
+                anyWithSlides |= hasSlides;
+                if (index == position) kept = true;
+            }
+            int slides = slideIds.Count(entry => entry.UInt32Attribute("id") != null);
+            if (surviving == 0) {
+                kept = false;
+                return slides == 0 ? 0 : 1;
+            }
+            // Slides no section holds join the last section with slides, or a new default section put first.
+            if (!anyWithSlides && slides > assigned.Count) surviving++;
+            return surviving;
         }
 
         private static int FindSectionIndex(IReadOnlyList<OfficeXmlNode> sections, string name, bool ignoreCase) {

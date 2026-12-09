@@ -380,7 +380,7 @@ namespace OfficeIMO.PowerPoint {
             get => BodyPropertiesElement.Int64Attribute("spcCol") is long spacing ? OfficeLength.Emus(spacing) : null;
             set {
                 long? emus = value?.ToEmus();
-                if (emus is < 0 or > 20116800L) throw new ArgumentOutOfRangeException(nameof(value), "Column spacing is between 0 and 1584 points.");
+                if (emus is < 0 or > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(value), "Column spacing can't be negative or above 2147483647 EMUs.");
                 SetBodyAttribute("spcCol", emus?.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
         }

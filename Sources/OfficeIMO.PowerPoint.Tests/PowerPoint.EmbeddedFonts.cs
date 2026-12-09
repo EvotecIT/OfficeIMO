@@ -62,7 +62,8 @@ public class PowerPointEmbeddedFontTests {
         Assert.Null(cleaned.PresentationPart.Presentation.EmbeddedFontList);
     }
 
-    // The face is told apart by the style flags, not by weight, and a Macintosh Roman family name keeps its accents.
+    // The face is told apart by the style flags, not by weight, and a Macintosh Roman family name keeps its accents and
+    // comes before a name in another language.
     [Fact]
     public void Embedded_faces_take_style_from_the_style_flags_and_names_from_their_encoding() {
         byte[] font = Font("Regular");
@@ -80,6 +81,12 @@ public class PowerPointEmbeddedFontTests {
         font[record + 2] = 0; font[record + 3] = 0;
         font[record + 4] = 0; font[record + 5] = 0;
         font[record + 8] = 0; font[record + 9] = (byte)family.Length;
+        // A Japanese Windows family record, made from the style name's, doesn't take the place of the English one.
+        int japanese = name + 6;
+        while (Read(font, japanese + 6) != 2) japanese += 12;
+        Assert.Equal(3, Read(font, japanese));
+        font[japanese + 4] = 0x04; font[japanese + 5] = 0x11;
+        font[japanese + 6] = 0; font[japanese + 7] = 1;
 
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         presentation.AddSlide();

@@ -218,6 +218,9 @@ public class PowerPointActionsPropertiesSectionsTests {
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             PowerPointTextBox box = presentation.AddSlide().AddTextBox("Columns");
             box.TextColumnCount = 3;
+            // Column spacing has no upper bound short of the attribute's range: 24 inches is valid on a wide slide.
+            box.TextColumnSpacing = OfficeLength.Emus(21945600);
+            Assert.Equal(21945600L, box.TextColumnSpacing!.Value.ToEmus());
             box.TextColumnSpacing = OfficeLength.Points(18);
             Assert.Throws<ArgumentOutOfRangeException>(() => box.TextColumnCount = 17);
             presentation.Save();
@@ -265,6 +268,31 @@ public class PowerPointActionsPropertiesSectionsTests {
         using PresentationDocument oracle = PresentationDocument.Open(stream, false);
         Assert.Equal(3, oracle.PresentationPart!.SlideParts.Count());
         Assert.Equal(3, oracle.PresentationPart.Presentation.SlideIdList!.Elements<P.SlideId>().Count());
+    }
+
+    // A section whose only entry names no slide would be dropped rather than moved, so the move is refused before the
+    // section list changes; a move keeps comments between the slide entries.
+    [Fact]
+    public void Moving_a_section_keeps_slide_list_markup_and_refuses_a_section_with_no_slides() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        for (int index = 0; index < 3; index++) presentation.AddSlide().AddTextBox("S" + index);
+        presentation.AddSection("First", 0);
+        presentation.AddSection("Drafts", 1);
+        presentation.AddSection("Last", 2);
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/presentation.xml")!;
+        string xml = part.ReadXml();
+        string drafts = System.Text.RegularExpressions.Regex.Match(xml, "<(\\w+:)?section [^>]*name=\"Drafts\".*?</\\1section>").Value;
+        string stale = System.Text.RegularExpressions.Regex.Replace(drafts, "(<(\\w+:)?sldId [^>]*id=\")\\d+", "${1}999");
+        string slideEntry = System.Text.RegularExpressions.Regex.Matches(xml, "<p:sldId [^>]*/>")[1].Value;
+        part.ReplaceXml(xml.Replace(drafts, stale).Replace(slideEntry, "<!--second slide-->" + slideEntry));
+
+        Assert.Throws<ArgumentException>(() => presentation.MoveSection("Drafts", 0));
+        Assert.Contains("name=\"Drafts\"", part.ReadXml());
+
+        // Moving another section first gives the unsectioned slide to the last section that has slides.
+        Assert.True(presentation.MoveSection("Last", 0));
+        Assert.Equal(new[] { "S2", "S1", "S0" }, presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
+        Assert.Contains("<!--second slide-->", part.ReadXml());
     }
 
     // A slide listed twice in a section is removed once, leaving the next slide, which another section holds, in place.

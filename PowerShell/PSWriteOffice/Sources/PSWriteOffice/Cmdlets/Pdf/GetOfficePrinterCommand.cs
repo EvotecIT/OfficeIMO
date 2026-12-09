@@ -19,7 +19,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(PdfPrinterInfo), typeof(PdfPaperSourceInfo), typeof(PdfPrinterStatus))]
 #endif
 public sealed class GetOfficePrinterCommand : AsyncPSCmdlet {
-    /// <summary>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</summary>
+    /// <summary>Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.</summary>
     [Parameter(Position = 0, ParameterSetName = "Printer")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "PaperSource")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Status")]
@@ -43,7 +43,7 @@ public sealed class GetOfficePrinterCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Status")] [ValidateRange(1, 3600)]
     public int PollSeconds { get; set; } = 5;
 
-    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>
+    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</summary>
     [Parameter(ParameterSetName = "PaperSource")] [Parameter(ParameterSetName = "Status")] [System.Management.Automation.Credential]
     public PSCredential? Credential { get; set; }
 

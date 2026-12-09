@@ -70167,7 +70167,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -70567,7 +70567,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -70943,7 +70943,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -71367,7 +71367,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ParseErrorAction</maml:name>
         <maml:description>
-          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
         <command:parameterValueGroup>
@@ -108847,7 +108847,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</maml:para>
+            <maml:para>Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -108862,7 +108862,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -108874,7 +108874,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</maml:para>
+            <maml:para>Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -108913,7 +108913,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -108925,7 +108925,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</maml:para>
+            <maml:para>Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -108988,7 +108988,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -109000,7 +109000,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:parameter required="false" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
-          <maml:para>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</maml:para>
+          <maml:para>Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -109143,7 +109143,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -109182,7 +109182,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -109268,7 +109268,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -109343,7 +109343,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -115726,7 +115726,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -116221,7 +116221,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -116718,7 +116718,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -117203,7 +117203,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -117664,7 +117664,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -118161,7 +118161,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -118565,7 +118565,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -118969,7 +118969,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -119409,7 +119409,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -119930,7 +119930,7 @@ whole file into memory default to 256 MiB.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ParseErrorAction</maml:name>
         <maml:description>
-          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
         <command:parameterValueGroup>
@@ -182342,7 +182342,7 @@ are always refused.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>The section's slides join the section before it, or the one after it when it's the first. Use -RemoveSlides to delete them with the section.</maml:para>
+      <maml:para>The section's slides join the section before it, or the one after it when it's the first. Removing the only section keeps its slides without a section. Use -RemoveSlides to delete them with the section.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
@@ -189123,7 +189123,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -189498,7 +189498,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -189873,7 +189873,7 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -220947,7 +220947,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -221020,7 +221020,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>

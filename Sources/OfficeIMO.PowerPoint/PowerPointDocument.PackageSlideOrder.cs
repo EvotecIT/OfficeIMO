@@ -152,9 +152,12 @@ namespace OfficeIMO.PowerPoint {
             using var package = new MemoryStream();
             CapturePackage(package);
             package.Position = 0;
+            // The copy opens with the same compatibility settings, so it sees the same slides at the same indexes.
+            OfficeOpenXmlLoadSettings settings = _deferredOpenSettings?.Snapshot() ?? new OfficeOpenXmlLoadSettings();
+            settings.MaxCharactersInPart = _maximumSlideXmlCharacters;
             using PowerPointDocument copy = Load(package, new PowerPointLoadOptions {
                 MaxInputBytes = package.Length,
-                OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = _maximumSlideXmlCharacters },
+                OpenSettings = settings,
                 PersistenceMode = DocumentPersistenceMode.Explicit
             });
             try {

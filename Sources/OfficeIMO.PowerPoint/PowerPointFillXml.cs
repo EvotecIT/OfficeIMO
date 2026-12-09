@@ -145,7 +145,8 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidOperationException("The picture fill image could not be added.");
             }
             OfficeXmlNode element = context.CreateElement(D, "blipFill");
-            element.SetBooleanAttribute("rotWithShape", true);
+            // A picture read from the presentation keeps whether it turns with the shape; a new one turns with it.
+            element.SetBooleanAttribute("rotWithShape", picture.Source.BooleanAttribute("rotWithShape") ?? true);
             OfficeXmlNode blip = element.Append(element.CreateElement(D, "blip"));
             blip.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", id);
             if (picture.Transparency > 0D) {
@@ -183,7 +184,7 @@ namespace OfficeIMO.PowerPoint {
         private static PowerPointFill? ReadGradient(OfficeXmlNode element) {
             var stops = new List<PowerPointGradientStop>();
             foreach (OfficeXmlNode gs in element.Child(D, "gsLst").Children(D, "gs")) {
-                int position = gs.Int32Attribute("pos") ?? 0;
+                int position = OfficeDrawingColorTransforms.ParsePercentage(gs.Attribute("pos")) ?? 0;
                 if (PowerPointDrawingColor.Read(gs) is not { } color) return null;
                 stops.Add(new PowerPointGradientStop(Math.Max(0D, Math.Min(1D, position / 100000D)), color));
             }
@@ -229,11 +230,12 @@ namespace OfficeIMO.PowerPoint {
             if (id == null || !part.TryGetRelationship(id, out PowerPointRelationship relationship) || relationship.TargetPart.IsNone) return null;
             byte[] bytes = relationship.TargetPart.ReadBytes();
             string contentType = relationship.TargetPart.ContentType ?? "application/octet-stream";
-            // Colour effects on the picture, such as greyscale or a duotone, are beyond this model.
+            // Colour effects on the picture, such as greyscale or a duotone, and extensions, such as an SVG version of
+            // the picture, are beyond this model; the fill is kept as it is.
             foreach (OfficeXmlNode effect in blip.Children()) {
-                if (effect.NamespaceId == D && effect.LocalName is not ("alphaModFix" or "extLst")) return null;
+                if (!effect.Is(D, "alphaModFix")) return null;
             }
-            int amount = blip.Child(D, "alphaModFix").Int32Attribute("amt") ?? 100000;
+            int amount = OfficeDrawingColorTransforms.ParsePercentage(blip.Child(D, "alphaModFix").Attribute("amt")) ?? 100000;
             return new PowerPointPictureFill(bytes, contentType, !element.Child(D, "tile").IsNone,
                 Math.Max(0D, Math.Min(1D, 1D - amount / 100000D)), element.Clone(preserveMarkup: true));
         }

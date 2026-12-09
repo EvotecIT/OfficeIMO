@@ -146,7 +146,8 @@ namespace OfficeIMO.PowerPoint {
         private static void RetimePresetEffect(OfficeXmlNode changed, uint previous, uint duration) {
             OfficeXmlNode owner = changed.Parent.Parent.Parent.Parent;
             if (!owner.Is(TimingNamespace, "cTn") || owner.Attribute("presetClass") is not ("exit" or "emph")) return;
-            uint fixedDuration = Math.Max(2U, duration);
+            // The hide step sits one millisecond before the end, on a duration of at least 2 ms.
+            uint fixedDuration = Math.Max(2U, duration), previousFixed = Math.Max(2U, previous);
             foreach (OfficeXmlNode node in TimingNodesNamed(owner.Child(TimingNamespace, "childTnLst"), "cTn")) {
                 if (node == changed) continue;
                 OfficeXmlNode condition = node.Child(TimingNamespace, "stCondLst").Child(TimingNamespace, "cond");
@@ -155,7 +156,7 @@ namespace OfficeIMO.PowerPoint {
                 } else if (node.UInt32Attribute("dur") == previous && condition.UInt32Attribute("delay") is null or 0U) {
                     node.SetUInt32Attribute("dur", duration);
                 }
-                if (previous > 1U && condition.UInt32Attribute("delay") == previous - 1U) {
+                if (condition.UInt32Attribute("delay") == previousFixed - 1U) {
                     condition.SetUInt32Attribute("delay", fixedDuration - 1U);
                 }
             }
@@ -260,7 +261,7 @@ namespace OfficeIMO.PowerPoint {
             uint? triggerId = ValidateTimelineTrigger(resolved);
 
             PowerPointPartRef part = PartRef;
-            uint actionId = GetNextTimingId(part.Root);
+            uint actionId = ReserveEffectTimingIds(part.Root);
             uint nextId = actionId;
             OfficeXmlNode actions = AppendTimelineOwner(part.Root, resolved, triggerId, ref nextId, effect: null);
             OfficeXmlNode action = AppendTimingChild(actions, actionName);
@@ -489,6 +490,17 @@ namespace OfficeIMO.PowerPoint {
             uint maxId = MaximumTimingId(slide);
             if (maxId == uint.MaxValue) throw TimingIdsExhausted();
             return maxId + 1;
+        }
+
+        // The most ids one effect takes: the root, a sequence, a click group, an after group, its owner and its actions.
+        private const uint MaximumEffectTimingIds = 8U;
+
+        // The first id of a new effect, once every id it may need is known to be free, so a full id space fails before
+        // any timing node is added.
+        private static uint ReserveEffectTimingIds(OfficeXmlNode slide) {
+            uint first = GetNextTimingId(slide);
+            if (uint.MaxValue - first < MaximumEffectTimingIds - 1U) throw TimingIdsExhausted();
+            return first;
         }
 
         private static uint MaximumTimingId(OfficeXmlNode slide, OfficeXmlNode omittedTiming = default) {

@@ -161,6 +161,40 @@ public class PowerPointFillAndHeaderFooterTests {
         Assert.Throws<NotSupportedException>(() => elsewhere.Fill = saved);
     }
 
+    // Values the model reads must be the values the markup holds, and markup it can't hold stays when a fill is assigned back.
+    [Fact]
+    public void Fills_read_percent_values_and_keep_colour_transforms_rotation_and_extensions_they_cant_model() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle).Fill = new PowerPointSolidFill(OfficeColor.Parse("FF0000"));
+        presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle).Fill =
+            PowerPointGradientFill.Linear(OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
+        presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle).Fill =
+            new PowerPointPictureFill(PdfPngTestImages.CreateRgbPng(255, 0, 0), OfficeImageFormat.Png) { Transparency = 0.5D };
+
+        // An absolute luminance makes the red black; the colour can't be modelled, so the fill is kept as written.
+        Edit(presentation, 1, "<a:srgbClr val=\"FF0000\"\\s*/>", "<a:srgbClr val=\"FF0000\"><a:lum val=\"0\"/></a:srgbClr>");
+        Assert.Equal(PowerPointFillKind.Unsupported, Shape(presentation, 0).Fill!.Kind);
+        Shape(presentation, 0).Fill = Shape(presentation, 0).Fill;
+        Assert.Contains("<a:lum val=\"0\"", Xml(presentation, 1));
+
+        Edit(presentation, 2, "pos=\"100000\"", "pos=\"100%\"");
+        Assert.Equal(1D, Assert.IsType<PowerPointGradientFill>(Shape(presentation, 1).Fill).Stops[1].Position);
+
+        Edit(presentation, 3, "amt=\"50000\"", "amt=\"50%\"");
+        Edit(presentation, 3, " rotWithShape=\"(1|true)\"", " rotWithShape=\"0\"");
+        PowerPointPictureFill picture = Assert.IsType<PowerPointPictureFill>(Shape(presentation, 2).Fill);
+        Assert.Equal(0.5D, picture.Transparency, 3);
+        picture.Transparency = 0.25D;
+        Shape(presentation, 2).Fill = picture;
+        Assert.Matches("rotWithShape=\"(0|false)\"", Xml(presentation, 3));
+
+        // A picture with an extension, such as its SVG version, keeps it.
+        Edit(presentation, 3, "</a:blip>", "<a:extLst><a:ext uri=\"{96DAC541-7B7A-43D3-8B79-37D633B846F1}\"/></a:extLst></a:blip>");
+        Assert.Equal(PowerPointFillKind.Unsupported, Shape(presentation, 2).Fill!.Kind);
+        Shape(presentation, 2).Fill = Shape(presentation, 2).Fill;
+        Assert.Contains("96DAC541", Xml(presentation, 3));
+    }
+
     private static PowerPointAutoShape Shape(PowerPointDocument presentation, int slide) =>
         presentation.Slides[slide].Shapes.OfType<PowerPointAutoShape>().Single();
 

@@ -40,7 +40,7 @@ namespace OfficeIMO.PowerPoint {
         public byte[] ReadBytes() {
             OfficeOpcEditablePackage package = _document.RequireReadablePackage();
             RequireExists(package);
-            return package.ReadPartBytes(Name);
+            return package.ReadPartBytesForSave(Name);
         }
 
         /// <summary>The part's XML as a save would write it now.</summary>

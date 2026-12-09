@@ -125,6 +125,8 @@ public class PowerPointEffectAnimationTests {
             PowerPointAutoShape target = slide.AddShape(OfficePresetShapeType.Rectangle);
             PowerPointAutoShape button = slide.AddShape(OfficePresetShapeType.Ellipse);
             PowerPointTimelineAction fade = slide.AddExitAnimation(target, PowerPointExitEffect.Fade);
+            // A duration below the 2 ms minimum and back keeps the hide step at the end.
+            Assert.True(slide.SetAnimationDuration(fade.TimingId, 1));
             Assert.True(slide.SetAnimationDuration(fade.TimingId, 2000));
             slide.AddEmphasisAnimation(target, PowerPointEmphasisEffect.Transparency);
             PowerPointTimelineAction rotation = slide.AddRotationAnimation(target, 90, new PowerPointTimelineOptions { Trigger = button });
@@ -144,6 +146,24 @@ public class PowerPointEffectAnimationTests {
         Assert.Equal(P.TimeNodeFillValues.Remove, opacity.CommonBehavior!.CommonTimeNode!.Fill!.Value);
         Assert.All(slidePart.Descendants<P.ChildTimeNodeList>(), list => Assert.True(list.HasChildren));
         Assert.Single(slidePart.Descendants<P.AnimateRotation>());
+    }
+
+    // An effect that can't get every timing id it needs is refused before any of its timing nodes is added.
+    [Fact]
+    public void An_effect_without_enough_timing_ids_leaves_the_timing_unchanged() {
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = presentation.AddSlide();
+        PowerPointAutoShape target = slide.AddShape(OfficePresetShapeType.Rectangle);
+        slide.AddRotationAnimation(target, 90);
+        PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+        string xml = System.Text.RegularExpressions.Regex.Replace(part.ReadXml(), "<p:cTn id=\"1\"", "<p:cTn id=\"4294967294\"");
+        part.ReplaceXml(xml);
+
+        PowerPointSlide edited = presentation.Slides[0];
+        PowerPointAutoShape shape = edited.Shapes.OfType<PowerPointAutoShape>().Single();
+        Assert.Throws<InvalidOperationException>(() => edited.AddRotationAnimation(shape, 45));
+        Assert.Throws<InvalidOperationException>(() => edited.AddExitAnimation(shape, PowerPointExitEffect.Fade));
+        Assert.Equal(xml, part.ReadXml());
     }
 
     private static P.ParallelTimeNode FadeGroup(PowerPointDocument presentation) {

@@ -87,6 +87,8 @@ namespace OfficeIMO.PowerPoint {
             (bool bold, bool italic) = font.ReadStyleLinking();
             var style = (PowerPointFontStyle)((bold ? 1 : 0) + (italic ? 2 : 0));
 
+            // The face is wrapped first: a name it can't hold fails before the presentation changes.
+            byte[] embedded = PowerPointFontData.WriteEmbeddedOpenType(font, fontData);
             PowerPointPartRef presentation = PresentationPartRef;
             OfficeXmlNode root = presentation.Root;
             OfficeXmlNode list = root.GetOrAddChild(OfficeXmlNamespaces.PresentationML, "embeddedFontLst", PPresentationView.Order);
@@ -99,7 +101,7 @@ namespace OfficeIMO.PowerPoint {
             RemoveEmbeddedFace(presentation, entry, style);
 
             string partName = NextPartName(package, FontContentType, "/ppt/fonts/font", ".fntdata");
-            package.CreateBinaryPart(partName, FontContentType, PowerPointFontData.WriteEmbeddedOpenType(font, fontData));
+            package.CreateBinaryPart(partName, FontContentType, embedded);
             string id = package.AddRelationship(presentation.Name, FontRelationshipType, OfficeOpcPartNames.GetRelativeTarget(presentation.Name, partName));
             OfficeXmlNode faceElement = entry.CreateElement(OfficeXmlNamespaces.PresentationML, FontStyleElements[(int)style]);
             faceElement.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
@@ -183,6 +185,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (ushort nameId in new ushort[] { 1, 2, 5, 4 }) {
                 writer.Write((ushort)0); // Padding.
                 byte[] name = Encoding.Unicode.GetBytes(font.ReadFirstName(nameId) ?? string.Empty);
+                if (name.Length > ushort.MaxValue) throw new ArgumentException("The font's name " + nameId + " is too long to embed.", "fontData");
                 writer.Write((ushort)name.Length);
                 writer.Write(name);
             }

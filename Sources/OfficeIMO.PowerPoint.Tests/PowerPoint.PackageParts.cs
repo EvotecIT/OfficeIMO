@@ -155,6 +155,37 @@ public class PowerPointPackagePartTests {
     }
 
     // Adding a part and its relationship changes no slide content, so slides and shapes a caller holds keep working.
+    // Raw reads return what a save writes: the compatibility branches a load projected for the model, and the slide count
+    // of a presentation part replaced after a slide was added.
+    [Fact]
+    public void Raw_reads_and_saved_properties_follow_the_content_a_save_writes() {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        source.AddSlide().Transition = PowerPointSlideTransition.Morph;
+        using (PowerPointDocument projected = PowerPointDocument.Load(new MemoryStream(source.ToBytes()), new PowerPointLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings {
+                MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
+                MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2013
+            }
+        })) {
+            Assert.Equal(PowerPointSlideTransition.Fade, projected.Slides[0].Transition);
+            Assert.Contains("AlternateContent", projected.GetPackagePart("/ppt/slides/slide1.xml")!.ReadXml());
+        }
+
+        using var stream = new MemoryStream();
+        stream.Write(source.ToBytes());
+        stream.Position = 0;
+        using (PowerPointDocument presentation = PowerPointDocument.Load(stream)) {
+            presentation.AddSlide();
+            PowerPointPackagePart part = presentation.GetPackagePart("/ppt/presentation.xml")!;
+            part.ReplaceXml(part.ReadXml());
+            presentation.Save();
+        }
+        stream.Position = 0;
+        using PresentationDocument oracle = PresentationDocument.Open(stream, false);
+        Assert.Equal(2, oracle.PresentationPart!.SlideParts.Count());
+        Assert.Equal("2", oracle.ExtendedFilePropertiesPart!.Properties.Slides!.Text);
+    }
+
     [Fact]
     public void Slides_held_by_a_caller_keep_working_after_a_part_is_added() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
