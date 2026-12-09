@@ -1888,6 +1888,8 @@
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -2109,6 +2111,8 @@
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -2342,6 +2346,8 @@
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -2611,6 +2617,8 @@
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -10095,6 +10103,8 @@
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -10256,6 +10266,8 @@
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -25768,6 +25780,8 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -25955,6 +25969,8 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -26142,6 +26158,8 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -39664,6 +39682,8 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -39855,6 +39875,8 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -40058,6 +40080,8 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -54198,6 +54222,8 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -54444,6 +54470,8 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -54690,6 +54718,8 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -54948,6 +54978,8 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -67314,6 +67346,221 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Compress-OfficeArchive</command:name>
+      <command:verb>Compress</command:verb>
+      <command:noun>OfficeArchive</command:noun>
+      <maml:description>
+        <maml:para>Creates an archive from files and folders.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>A file is stored under its name and a folder under its own name, with everything beneath it. The format follows the
+destination's extension (.zip, .7z, .tar, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar.bz2, .tar.lz4, .tar.lz, .cpio, .a,
+.iso or .cab) unless -Format names one. The archive is written beside the destination and published only when complete,
+and an existing destination is never replaced.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Compress-OfficeArchive</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CompressionLevel</maml:name>
+          <maml:description>
+            <maml:para>Encoder effort.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompressionLevel</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>DestinationPath</maml:name>
+          <maml:description>
+            <maml:para>The archive to create. It must not exist.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Format</maml:name>
+          <maml:description>
+            <maml:para>The archive format, such as Zip, TarGZip or SevenZip. Defaults to the one the destination's extension names.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveFormat</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName,PSPath,LiteralPath">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Literal paths of files and folders to archive. Binds from FullName and PSPath on pipeline input.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreserveFileTimes</maml:name>
+          <maml:description>
+            <maml:para>Records each file's last write time. Off by default so the same files always give the same archive bytes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CompressionLevel</maml:name>
+        <maml:description>
+          <maml:para>Encoder effort.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompressionLevel</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>DestinationPath</maml:name>
+        <maml:description>
+          <maml:para>The archive to create. It must not exist.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Format</maml:name>
+        <maml:description>
+          <maml:para>The archive format, such as Zip, TarGZip or SevenZip. Defaults to the one the destination's extension names.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveFormat</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName,PSPath,LiteralPath">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Literal paths of files and folders to archive. Binds from FullName and PSPath on pipeline input.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PreserveFileTimes</maml:name>
+        <maml:description>
+          <maml:para>Records each file's last write time. Off by default so the same files always give the same archive bytes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Archive a folder and a file as .tar.gz.</maml:title>
+        <dev:code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Archive the files Get-ChildItem returns, at the smallest size.</maml:title>
+        <dev:code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Convert-OfficeDocument</command:name>
       <command:verb>Convert</command:verb>
       <command:noun>OfficeDocument</command:noun>
@@ -71015,6 +71262,353 @@ and item limit match the original migration.</maml:para>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>ConvertFrom-OfficeCompressedData</command:name>
+      <command:verb>ConvertFrom</command:verb>
+      <command:noun>OfficeCompressedData</command:noun>
+      <maml:description>
+        <maml:para>Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The method is detected from the content; Brotli and LZMA-alone have no signature and need -Method. The whole stream
+is decoded and its checksums verified before anything is returned or published. With -LiteralPath, the result is written
+to -DestinationPath.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Data">
+        <maml:name>ConvertFrom-OfficeCompressedData</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AsString</maml:name>
+          <maml:description>
+            <maml:para>Returns text instead of bytes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Encoding</maml:name>
+          <maml:description>
+            <maml:para>The text encoding name for -AsString. Defaults to UTF-8; a byte order mark selects its own encoding.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>InputObject</maml:name>
+          <maml:description>
+            <maml:para>The compressed bytes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Byte[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Byte[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Method</maml:name>
+          <maml:description>
+            <maml:para>The method, when it cannot be detected: Brotli or Lzma.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Stored</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Deflate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Deflate64</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BZip2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzma</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzma2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Xz</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Zstandard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lz4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">UnixCompress</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Quantum</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bcj2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompression</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite limits for the decoded size and decoder memory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveDecompressionOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveDecompressionOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="File">
+        <maml:name>ConvertFrom-OfficeCompressedData</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DestinationPath</maml:name>
+          <maml:description>
+            <maml:para>The file to create. It must not exist unless -Force is given.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Replaces an existing destination file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>The compressed file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Method</maml:name>
+          <maml:description>
+            <maml:para>The method, when it cannot be detected: Brotli or Lzma.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Stored</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Deflate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Deflate64</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BZip2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzma</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzma2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Xz</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Zstandard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lz4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">UnixCompress</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Quantum</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bcj2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompression</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite limits for the decoded size and decoder memory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveDecompressionOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveDecompressionOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AsString</maml:name>
+        <maml:description>
+          <maml:para>Returns text instead of bytes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DestinationPath</maml:name>
+        <maml:description>
+          <maml:para>The file to create. It must not exist unless -Force is given.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Encoding</maml:name>
+        <maml:description>
+          <maml:para>The text encoding name for -AsString. Defaults to UTF-8; a byte order mark selects its own encoding.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Replaces an existing destination file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>InputObject</maml:name>
+        <maml:description>
+          <maml:para>The compressed bytes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Byte[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Byte[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>The compressed file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Method</maml:name>
+        <maml:description>
+          <maml:para>The method, when it cannot be detected: Brotli or Lzma.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Stored</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Deflate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Deflate64</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BZip2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzma</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzma2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Xz</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Zstandard</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lz4</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GZip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">UnixCompress</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Quantum</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Bcj2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompression</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Options</maml:name>
+        <maml:description>
+          <maml:para>Finite limits for the decoded size and decoder memory.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveDecompressionOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveDecompressionOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.Byte[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Byte[]</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Decompress bytes to text and a file to a file.</maml:title>
+        <dev:code>ConvertFrom-OfficeCompressedData -InputObject $bytes -AsString
+            ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>ConvertFrom-OfficeCsv</command:name>
       <command:verb>ConvertFrom</command:verb>
       <command:noun>OfficeCsv</command:noun>
@@ -73131,6 +73725,344 @@ nesting accepted (the engine default is 256).</maml:para>
         <maml:title>Read every manifest in a multi-document stream as hashtables.</maml:title>
         <dev:code>Get-Content ./manifests.yaml | ConvertFrom-OfficeYaml -AllDocuments -AsHashtable |
                 ForEach-Object { '{0}/{1}' -f $_.kind, $_.metadata.name }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>ConvertTo-OfficeCompressedData</command:name>
+      <command:verb>ConvertTo</command:verb>
+      <command:noun>OfficeCompressedData</command:noun>
+      <maml:description>
+        <maml:para>Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Strings are encoded as UTF-8 unless -Encoding names another encoding. With -LiteralPath, the file is compressed into
+-DestinationPath, which is published only when complete.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Data">
+        <maml:name>ConvertTo-OfficeCompressedData</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CompressionLevel</maml:name>
+          <maml:description>
+            <maml:para>Encoder effort.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompressionLevel</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Encoding</maml:name>
+          <maml:description>
+            <maml:para>The text encoding name for a string. Defaults to UTF-8 without a byte order mark.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>InputObject</maml:name>
+          <maml:description>
+            <maml:para>A string or byte array to compress.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Method</maml:name>
+          <maml:description>
+            <maml:para>GZip, Zstandard, Xz, BZip2, Lz4, Lzip or Brotli.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Stored</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Deflate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Deflate64</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BZip2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzma</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzma2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Xz</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Zstandard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lz4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">UnixCompress</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Quantum</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bcj2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompression</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="File">
+        <maml:name>ConvertTo-OfficeCompressedData</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CompressionLevel</maml:name>
+          <maml:description>
+            <maml:para>Encoder effort.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompressionLevel</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DestinationPath</maml:name>
+          <maml:description>
+            <maml:para>The compressed file to create. It must not exist unless -Force is given.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Replaces an existing destination file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>The file to compress.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Method</maml:name>
+          <maml:description>
+            <maml:para>GZip, Zstandard, Xz, BZip2, Lz4, Lzip or Brotli.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Stored</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Deflate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Deflate64</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BZip2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzma</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzma2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Xz</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Zstandard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lz4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">UnixCompress</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Quantum</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bcj2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompression</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CompressionLevel</maml:name>
+        <maml:description>
+          <maml:para>Encoder effort.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompressionLevel</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DestinationPath</maml:name>
+        <maml:description>
+          <maml:para>The compressed file to create. It must not exist unless -Force is given.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Encoding</maml:name>
+        <maml:description>
+          <maml:para>The text encoding name for a string. Defaults to UTF-8 without a byte order mark.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Replaces an existing destination file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>InputObject</maml:name>
+        <maml:description>
+          <maml:para>A string or byte array to compress.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+        <dev:type>
+          <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>The file to compress.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Method</maml:name>
+        <maml:description>
+          <maml:para>GZip, Zstandard, Xz, BZip2, Lz4, Lzip or Brotli.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Stored</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Deflate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Deflate64</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BZip2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzma</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzma2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Xz</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Zstandard</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lz4</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GZip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">UnixCompress</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Quantum</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Bcj2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Rar5</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompression</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.Object</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Byte[]</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Compress text to gzip bytes and a file to Zstandard.</maml:title>
+        <dev:code>$bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
+            ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -78852,7 +79784,7 @@ the returned worksheet's Document with Close-OfficeExcel when finished.</maml:pa
       <command:verb>Expand</command:verb>
       <command:noun>OfficeArchive</command:noun>
       <maml:description>
-        <maml:para>Extracts verified archive members to a new or empty directory.</maml:para>
+        <maml:para>Extracts verified archive members to a directory.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -78878,7 +79810,7 @@ The result's Files collection lists the files that were published.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Destination</maml:name>
           <maml:description>
-            <maml:para>Path to a directory that does not exist or is empty. Extraction rejects a nonempty directory.</maml:para>
+            <maml:para>Path to the destination directory. Unless -Overwrite says otherwise, it must not exist or be empty.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -78928,6 +79860,25 @@ list the regular files explicitly.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Overwrite</maml:name>
+          <maml:description>
+            <maml:para>What to do when the destination already holds files: Fail (the default) requires an absent or empty folder;
+Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveExtractionOverwrite</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Overwrite</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OverwriteIfNewer</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveExtractionOverwrite</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>WhatIf</maml:name>
           <maml:description>
             <maml:para>Shows what would happen if the command runs.</maml:para>
@@ -78967,7 +79918,7 @@ list the regular files explicitly.</maml:para>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Destination</maml:name>
         <maml:description>
-          <maml:para>Path to a directory that does not exist or is empty. Extraction rejects a nonempty directory.</maml:para>
+          <maml:para>Path to the destination directory. Unless -Overwrite says otherwise, it must not exist or be empty.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -79016,6 +79967,25 @@ list the regular files explicitly.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Overwrite</maml:name>
+        <maml:description>
+          <maml:para>What to do when the destination already holds files: Fail (the default) requires an absent or empty folder;
+Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveExtractionOverwrite</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Overwrite</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OverwriteIfNewer</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveExtractionOverwrite</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -79040,6 +80010,13 @@ list the regular files explicitly.</maml:para>
       <command:example>
         <maml:title>Extract two named ZIP members to a new folder.</maml:title>
         <dev:code>Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'one.txt','notes/two.txt'</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Merge an archive into an existing folder, keeping newer local files.</maml:title>
+        <dev:code>Expand-OfficeArchive -LiteralPath ./update.tar.gz -Destination ./site -Overwrite OverwriteIfNewer</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -90850,6 +91827,8 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -91147,6 +92126,8 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -94900,12 +95881,13 @@ and Set-OfficeYamlNode instead.</maml:para>
       <command:verb>Get</command:verb>
       <command:noun>OfficeArchive</command:noun>
       <maml:description>
-        <maml:para>Lists archive members or runs the available integrity checks on their payloads.</maml:para>
+        <maml:para>Summarizes an archive or runs the available integrity checks on its members.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Inventory preserves source order and does not extract files. With -Verify, the result reports the checks that
-passed and any unsupported or unreadable members. Supply additional volumes in their original order.</maml:para>
+      <maml:para>The summary reports the detected format, volume count, input size and the number and total size of its members,
+without extracting anything. Use Get-OfficeArchiveEntry to list the members. With -Verify, the result reports the checks
+that passed and any unsupported or unreadable members. Supply additional volumes in their original order.</maml:para>
       <maml:para>Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</maml:para>
     </maml:description>
     <command:syntax>
@@ -94940,9 +95922,9 @@ passed and any unsupported or unreadable members. Supply additional volumes in t
           <maml:description>
             <maml:para>Finite inspection limits, an optional password, and opt-in passive prefix limits.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">ArchiveInspectionOptions</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
           <dev:type>
-            <maml:name>ArchiveInspectionOptions</maml:name>
+            <maml:name>ArchiveReaderOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -95005,9 +95987,9 @@ Verified with only Structure checks.</maml:para>
         <maml:description>
           <maml:para>Finite inspection limits, an optional password, and opt-in passive prefix limits.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">ArchiveInspectionOptions</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
         <dev:type>
-          <maml:name>ArchiveInspectionOptions</maml:name>
+          <maml:name>ArchiveReaderOptions</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -95060,7 +96042,7 @@ Verified with only Structure checks.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Archives.ArchiveEntry</maml:name>
+          <maml:name>System.Management.Automation.PSObject</maml:name>
         </dev:type>
       </command:returnValue>
       <command:returnValue>
@@ -95076,7 +96058,7 @@ Verified with only Structure checks.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Inspect a ZIP and verify one source ordinal.</maml:title>
+        <maml:title>Summarize a ZIP and verify one source ordinal.</maml:title>
         <dev:code>Get-OfficeArchive -LiteralPath ./documents.zip
             Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</dev:code>
         <dev:remarks>
@@ -95086,6 +96068,596 @@ Verified with only Structure checks.</maml:para>
       <command:example>
         <maml:title>Verify an ordered split ZIP.</maml:title>
         <dev:code>Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Verify</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Get-OfficeArchiveEntry</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>OfficeArchiveEntry</command:noun>
+      <maml:description>
+        <maml:para>Lists the members of an archive.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Members are returned in stored order without extracting anything. Path is the portable member path with forward
+slashes; directory paths end in a slash. Supply additional volumes in their original order.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Get-OfficeArchiveEntry</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AdditionalVolume</maml:name>
+          <maml:description>
+            <maml:para>Additional volume paths in archive order.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Kind</maml:name>
+          <maml:description>
+            <maml:para>Returns only members of these kinds.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveEntryKind[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">File</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Directory</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SymbolicLink</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HardLink</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Special</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveEntryKind[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the archive or its first volume. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite inspection limits and an optional password.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveReaderOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Member path patterns with wildcards, matched case-insensitively against the path without a directory's trailing slash.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AdditionalVolume</maml:name>
+        <maml:description>
+          <maml:para>Additional volume paths in archive order.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Kind</maml:name>
+        <maml:description>
+          <maml:para>Returns only members of these kinds.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveEntryKind[]</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">File</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Directory</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SymbolicLink</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HardLink</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Special</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveEntryKind[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path to the archive or its first volume. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Options</maml:name>
+        <maml:description>
+          <maml:para>Finite inspection limits and an optional password.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveReaderOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Member path patterns with wildcards, matched case-insensitively against the path without a directory's trailing slash.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>A file from Get-Item supplies FullName to LiteralPath.</maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Archives.ArchiveEntry</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>List the PDF files in a TAR.</maml:title>
+        <dev:code>Get-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Path '*.pdf'</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Get-OfficeArchiveEntryContent</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>OfficeArchiveEntryContent</command:noun>
+      <maml:description>
+        <maml:para>Reads one archive member's content as text, as bytes, or into a file.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The member is decoded and verified before anything is returned or written. Text uses UTF-8 unless -Encoding names
+another encoding. -Destination writes the member to a new file; add -Force to replace an existing one.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Text">
+        <maml:name>Get-OfficeArchiveEntryContent</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AdditionalVolume</maml:name>
+          <maml:description>
+            <maml:para>Additional volume paths in archive order.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Encoding</maml:name>
+          <maml:description>
+            <maml:para>The text encoding name, such as utf-8 or utf-16. Defaults to UTF-8.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="Path">
+          <maml:name>Entry</maml:name>
+          <maml:description>
+            <maml:para>The member's path with forward slashes, matched exactly. A name shared by several members must be selected with -Ordinal.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the archive or its first volume.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite inspection limits and an optional password.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveReaderOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Ordinal</maml:name>
+          <maml:description>
+            <maml:para>The member's zero-based source ordinal, as Get-OfficeArchiveEntry reports it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Bytes">
+        <maml:name>Get-OfficeArchiveEntryContent</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AdditionalVolume</maml:name>
+          <maml:description>
+            <maml:para>Additional volume paths in archive order.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AsByteStream</maml:name>
+          <maml:description>
+            <maml:para>Returns the content as one byte array.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="Path">
+          <maml:name>Entry</maml:name>
+          <maml:description>
+            <maml:para>The member's path with forward slashes, matched exactly. A name shared by several members must be selected with -Ordinal.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the archive or its first volume.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite inspection limits and an optional password.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveReaderOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Ordinal</maml:name>
+          <maml:description>
+            <maml:para>The member's zero-based source ordinal, as Get-OfficeArchiveEntry reports it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="File">
+        <maml:name>Get-OfficeArchiveEntryContent</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AdditionalVolume</maml:name>
+          <maml:description>
+            <maml:para>Additional volume paths in archive order.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Destination</maml:name>
+          <maml:description>
+            <maml:para>Writes the content to this file instead of returning it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="Path">
+          <maml:name>Entry</maml:name>
+          <maml:description>
+            <maml:para>The member's path with forward slashes, matched exactly. A name shared by several members must be selected with -Ordinal.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Replaces an existing destination file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the archive or its first volume.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite inspection limits and an optional password.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveReaderOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Ordinal</maml:name>
+          <maml:description>
+            <maml:para>The member's zero-based source ordinal, as Get-OfficeArchiveEntry reports it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AdditionalVolume</maml:name>
+        <maml:description>
+          <maml:para>Additional volume paths in archive order.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AsByteStream</maml:name>
+        <maml:description>
+          <maml:para>Returns the content as one byte array.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Destination</maml:name>
+        <maml:description>
+          <maml:para>Writes the content to this file instead of returning it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Encoding</maml:name>
+        <maml:description>
+          <maml:para>The text encoding name, such as utf-8 or utf-16. Defaults to UTF-8.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="Path">
+        <maml:name>Entry</maml:name>
+        <maml:description>
+          <maml:para>The member's path with forward slashes, matched exactly. A name shared by several members must be selected with -Ordinal.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Replaces an existing destination file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path to the archive or its first volume.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Options</maml:name>
+        <maml:description>
+          <maml:para>Finite inspection limits and an optional password.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveReaderOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Ordinal</maml:name>
+        <maml:description>
+          <maml:para>The member's zero-based source ordinal, as Get-OfficeArchiveEntry reports it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Byte[]</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Read a text member and save a binary one.</maml:title>
+        <dev:code>Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'docs/readme.md'
+            Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -Destination ./logo.png</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -175824,7 +177396,13 @@ options retain their owner password, permission mask, algorithm, metadata settin
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Reads supported documents once and projects text, structure or ingestion views.</maml:para>
+      <maml:para>Archives are read without extracting their members to a folder. A compressed TAR is decoded to a private temporary file once
+the decoded TAR passes 8 MiB, and a stream input is copied to one when it is over 64 MiB or cannot report its length, so pass a path for large archives. ZIP, 7z, RAR, TAR and ISO paths are read in place; CAB and MSI
+files are read into memory. Documents inside ZIP, TAR and ISO archives are decoded one at a time; 7z, CAB, MSI and solid RAR
+archives decode all selected documents together. By default an archive above 512 MiB is refused before it is read, a member
+above 128 MiB is skipped with a warning (7z, CAB and MSI end the read instead), the read ends once the selected documents reach
+512 MiB (a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass ReaderArchiveOptions,
+with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options to raise these limits for archives you trust.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -177316,6 +178894,192 @@ options retain their owner password, permission mask, algorithm, metadata settin
         <maml:title>Reuse a read result without opening its source again.</maml:title>
         <dev:code>$document = Read-OfficeDocument ./Report.docx
             $document | Read-OfficeDocument -As Tables</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Read the documents inside a 1 GB ZIP.</maml:title>
+        <dev:code>$limits = [OfficeIMO.Archives.ArchiveOperationLimits]@{ MaxInputBytes = 2GB; MaxSelectedBytes = 4GB; MaxExpandedBytes = 4GB; MaxDecompressionWorkBytes = 12GB }
+            $archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits) }
+            $traversal = [OfficeIMO.Archives.ArchiveTraversalOptions]@{ MaxEntryBytes = 512MB; MaxExpandedBytes = 4GB }
+            Read-OfficeDocument ./exports.zip -Options $archive, $traversal -As Text</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Remove-OfficeArchiveEntry</command:name>
+      <command:verb>Remove</command:verb>
+      <command:noun>OfficeArchiveEntry</command:noun>
+      <maml:description>
+        <maml:para>Removes members from a ZIP, TAR or 7z archive.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Every named member must exist. Removing a directory record leaves the members beneath it. The archive is replaced
+only when the new one is complete.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Remove-OfficeArchiveEntry</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CompressionLevel</maml:name>
+          <maml:description>
+            <maml:para>Encoder effort for rewritten content.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompressionLevel</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Entry</maml:name>
+          <maml:description>
+            <maml:para>Member paths with forward slashes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the ZIP, TAR or 7z archive to change.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite limits and an optional password for reading the existing archive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveReaderOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CompressionLevel</maml:name>
+        <maml:description>
+          <maml:para>Encoder effort for rewritten content.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompressionLevel</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Entry</maml:name>
+        <maml:description>
+          <maml:para>Member paths with forward slashes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path to the ZIP, TAR or 7z archive to change.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Options</maml:name>
+        <maml:description>
+          <maml:para>Finite limits and an optional password for reading the existing archive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveReaderOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues />
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Remove two members.</maml:title>
+        <dev:code>Remove-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'drafts/old.md','notes.txt'</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -183749,6 +185513,206 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
       <command:example>
         <maml:title>Remove a sequence item if it is there.</maml:title>
         <dev:code>Remove-OfficeYamlNode -Document $document -Select 'spec.ports[1]' -ErrorAction SilentlyContinue</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Rename-OfficeArchiveEntry</command:name>
+      <command:verb>Rename</command:verb>
+      <command:noun>OfficeArchiveEntry</command:noun>
+      <maml:description>
+        <maml:para>Renames one member of a ZIP, TAR or 7z archive.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>ZIP members keep their compressed bytes. Renaming a directory record leaves the names beneath it unchanged. The
+archive is replaced only when the new one is complete.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Rename-OfficeArchiveEntry</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CompressionLevel</maml:name>
+          <maml:description>
+            <maml:para>Encoder effort for rewritten content.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompressionLevel</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Entry</maml:name>
+          <maml:description>
+            <maml:para>The member's current path with forward slashes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the ZIP, TAR or 7z archive to change.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+          <maml:name>NewName</maml:name>
+          <maml:description>
+            <maml:para>The member's new path with forward slashes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite limits and an optional password for reading the existing archive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveReaderOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CompressionLevel</maml:name>
+        <maml:description>
+          <maml:para>Encoder effort for rewritten content.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompressionLevel</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Entry</maml:name>
+        <maml:description>
+          <maml:para>The member's current path with forward slashes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path to the ZIP, TAR or 7z archive to change.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+        <maml:name>NewName</maml:name>
+        <maml:description>
+          <maml:para>The member's new path with forward slashes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Options</maml:name>
+        <maml:description>
+          <maml:para>Finite limits and an optional password for reading the existing archive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveReaderOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues />
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Rename a member.</maml:title>
+        <dev:code>Rename-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'readme.txt' -NewName 'README.md'</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -191099,6 +193063,337 @@ document through the writer.</maml:para>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
         <dev:code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Set-OfficeArchiveEntry</command:name>
+      <command:verb>Set</command:verb>
+      <command:noun>OfficeArchiveEntry</command:noun>
+      <maml:description>
+        <maml:para>Adds or replaces one member of a ZIP, TAR or 7z archive.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The member takes the content of -Value (a string, written as UTF-8 unless -Encoding names another encoding, or a byte
+array) or of the file at -Path. A member with the same path is replaced in place; otherwise the member is added at
+the end. ZIP members that do not change keep their compressed bytes; TAR and 7z archives are rewritten. The archive is
+replaced only when the new one is complete.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Value">
+        <maml:name>Set-OfficeArchiveEntry</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CompressionLevel</maml:name>
+          <maml:description>
+            <maml:para>Encoder effort for rewritten content.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompressionLevel</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Encoding</maml:name>
+          <maml:description>
+            <maml:para>The text encoding name for a string value. Defaults to UTF-8 without a byte order mark.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Entry</maml:name>
+          <maml:description>
+            <maml:para>The member's path with forward slashes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the ZIP, TAR or 7z archive to change.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite limits and an optional password for reading the existing archive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveReaderOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+          <maml:name>Value</maml:name>
+          <maml:description>
+            <maml:para>The new content: a string or a byte array.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="File">
+        <maml:name>Set-OfficeArchiveEntry</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CompressionLevel</maml:name>
+          <maml:description>
+            <maml:para>Encoder effort for rewritten content.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompressionLevel</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Entry</maml:name>
+          <maml:description>
+            <maml:para>The member's path with forward slashes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the ZIP, TAR or 7z archive to change.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite limits and an optional password for reading the existing archive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveReaderOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Literal path of a file whose content becomes the member's.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CompressionLevel</maml:name>
+        <maml:description>
+          <maml:para>Encoder effort for rewritten content.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompressionLevel</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Encoding</maml:name>
+        <maml:description>
+          <maml:para>The text encoding name for a string value. Defaults to UTF-8 without a byte order mark.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Entry</maml:name>
+        <maml:description>
+          <maml:para>The member's path with forward slashes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path to the ZIP, TAR or 7z archive to change.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Options</maml:name>
+        <maml:description>
+          <maml:para>Finite limits and an optional password for reading the existing archive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveReaderOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveReaderOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Literal path of a file whose content becomes the member's.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+        <maml:name>Value</maml:name>
+        <maml:description>
+          <maml:para>The new content: a string or a byte array.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+        <dev:type>
+          <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues />
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Replace a configuration file and add a new one.</maml:title>
+        <dev:code>Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'config/app.json' -Value '{ "debug": false }'
+            Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
