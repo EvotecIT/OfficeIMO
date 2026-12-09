@@ -8715,7 +8715,7 @@
             },
             {
               "name": "Ordinal",
-              "type": "int?"
+              "type": "int"
             },
             {
               "name": "Encoding",
@@ -8756,7 +8756,7 @@
             },
             {
               "name": "Ordinal",
-              "type": "int?"
+              "type": "int"
             },
             {
               "name": "AsByteStream",
@@ -8798,7 +8798,7 @@
             },
             {
               "name": "Ordinal",
-              "type": "int?"
+              "type": "int"
             },
             {
               "name": "Destination",
@@ -8860,7 +8860,7 @@
             },
             {
               "name": "Format",
-              "type": "ArchiveFormat?"
+              "type": "ArchiveFormat"
             },
             {
               "name": "CompressionLevel",
@@ -9250,7 +9250,7 @@
             },
             {
               "name": "Method",
-              "type": "ArchiveCompression?"
+              "type": "ArchiveCompression"
             },
             {
               "name": "AsString",
@@ -9285,7 +9285,7 @@
             },
             {
               "name": "Method",
-              "type": "ArchiveCompression?"
+              "type": "ArchiveCompression"
             },
             {
               "name": "Options",

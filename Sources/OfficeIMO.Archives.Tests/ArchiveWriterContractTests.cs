@@ -85,8 +85,8 @@ public sealed class ArchiveWriterContractTests {
         var options = new ArchiveWriterOptions { Progress = new SynchronousProgress<ArchiveProgress>(reports.Add) };
         TestArchives.Write(ArchiveFormat.Tar, new MemoryStream(), Entries("tar"), options);
         Assert.Equal(new[] { 1, 2, 3 }, reports.Select(report => report.EntriesProcessed));
-        Assert.Equal("docs/b.bin", reports[^1].EntryPath);
-        Assert.Equal(6 + 300_000, reports[^1].BytesProcessed);
+        Assert.Equal("docs/b.bin", reports[reports.Count - 1].EntryPath);
+        Assert.Equal(6 + 300_000, reports[reports.Count - 1].BytesProcessed);
     }
 
     [Fact]

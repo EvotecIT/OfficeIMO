@@ -54,8 +54,8 @@ public sealed class ArchiveCodecContractTests {
         using var packed = new MemoryStream();
         ArchiveCodec.Compress(new MemoryStream(Content), packed, ArchiveCompression.GZip,
             new ArchiveCompressionOptions { Progress = new SynchronousProgress<ArchiveProgress>(reports.Add) });
-        Assert.Equal(Content.LongLength, reports[^1].BytesProcessed);
-        Assert.Equal(Content.LongLength, reports[^1].TotalBytes);
+        Assert.Equal(Content.LongLength, reports[reports.Count - 1].BytesProcessed);
+        Assert.Equal(Content.LongLength, reports[reports.Count - 1].TotalBytes);
     }
 
     [Fact]

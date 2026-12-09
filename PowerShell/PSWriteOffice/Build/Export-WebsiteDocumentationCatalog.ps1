@@ -203,7 +203,7 @@ $familyDefinitions = @(
 # New-*Options and New-*Filter commands only build settings for other commands.
 # A verb that is in no group stops the build, so it is placed deliberately.
 $groupDefinitions = @(
-    [ordered]@{ id = 'create'; title = 'Create, open and save'; verbs = @('New', 'Open', 'Save', 'Close') }
+    [ordered]@{ id = 'create'; title = 'Create, open and save'; verbs = @('New', 'Open', 'Save', 'Close', 'Compress') }
     [ordered]@{ id = 'add'; title = 'Add content'; verbs = @('Add') }
     [ordered]@{ id = 'read'; title = 'Read and inspect'; verbs = @('Get', 'Find', 'Search', 'Read', 'Import', 'ConvertFrom') }
     [ordered]@{ id = 'extract'; title = 'Extract files'; verbs = @('Expand') }
