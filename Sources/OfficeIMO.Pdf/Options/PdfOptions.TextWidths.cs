@@ -13,7 +13,14 @@ public sealed partial class PdfCreateOptions {
     /// </remarks>
     internal bool TryGetRememberedTextWidth(string text, PdfStandardFont font, double fontSize, OfficeTextFeatureSettings? features, out double width) {
         TextWidthMemo? memo = Volatile.Read(ref _textWidths);
-        if (memo != null && memo.Matches(this)) return memo.Widths.TryGetValue(new TextWidthKey(text, font, fontSize, features), out width);
+        if (memo != null && memo.Matches(this)) {
+            var key = new TextWidthKey(text, font, fontSize, features);
+            if (memo.Widths.TryGetValue(key, out width)) return true;
+            if (memo.Previous == null || !memo.Previous.TryGetValue(key, out width)) return false;
+            // A word still in use moves forward, so it survives the next turnover.
+            RememberTextWidth(text, font, fontSize, features, width);
+            return true;
+        }
         width = 0D;
         return false;
     }
@@ -22,7 +29,8 @@ public sealed partial class PdfCreateOptions {
         if (text.Length > TextWidthMemo.MaximumTextLength || _textShapingProvider != null) return;
         TextWidthMemo? memo = Volatile.Read(ref _textWidths);
         if (memo == null || !memo.Matches(this) || memo.IsFull) {
-            memo = new TextWidthMemo(this);
+            // A full memo stays as the previous generation, so the words a document keeps repeating are not measured again.
+            memo = new TextWidthMemo(this, memo != null && memo.Matches(this) ? memo.Widths : null);
             Volatile.Write(ref _textWidths, memo);
         }
         memo.Add(new TextWidthKey(text, font, fontSize, features), width);
@@ -59,7 +67,9 @@ public sealed partial class PdfCreateOptions {
     /// <summary>Remembered widths with the option values that decide every measurement they hold.</summary>
     private sealed class TextWidthMemo {
         internal const int MaximumTextLength = 256;
-        private const int MaximumEntries = 16384;
+        // Each generation is sized up front for this count, so its bucket array never regrows onto the large object
+        // heap, which would cost full collections in every document that measures this many distinct words.
+        private const int MaximumEntries = 4096;
 
         private readonly long _fontConfigurationVersion;
         private readonly long _embeddedFontsStamp;
@@ -71,7 +81,8 @@ public sealed partial class PdfCreateOptions {
         private readonly PdfConversionReport? _report;
         private int _count;
 
-        internal TextWidthMemo(PdfCreateOptions options) {
+        internal TextWidthMemo(PdfCreateOptions options, System.Collections.Concurrent.ConcurrentDictionary<TextWidthKey, double>? previous = null) {
+            Previous = previous;
             _fontConfigurationVersion = options._fontConfigurationAssignmentVersion;
             _embeddedFontsStamp = options._embeddedFonts?.Stamp ?? 0;
             _embeddedFontFallbacks = options._embeddedFontFallbacks;
@@ -82,7 +93,10 @@ public sealed partial class PdfCreateOptions {
             _report = options.DiagnosticsReport;
         }
 
-        internal System.Collections.Concurrent.ConcurrentDictionary<TextWidthKey, double> Widths { get; } = new();
+        internal System.Collections.Concurrent.ConcurrentDictionary<TextWidthKey, double> Widths { get; } = new(Environment.ProcessorCount, MaximumEntries);
+
+        /// <summary>The full generation this memo replaced, read until the next turnover.</summary>
+        internal System.Collections.Concurrent.ConcurrentDictionary<TextWidthKey, double>? Previous { get; }
 
         // ConcurrentDictionary.Count takes every lock, so the memo counts its own additions.
         internal bool IsFull => Volatile.Read(ref _count) >= MaximumEntries;
