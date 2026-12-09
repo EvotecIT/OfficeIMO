@@ -91,8 +91,10 @@ internal static partial class PdfWriter {
             }
 
             PdfGlyphRun glyphRun = fontProgram.ShapeText(text, renderOptions);
-            // This text passed the check above, so its cached run can skip it next time.
-            options.RememberVerifiedGlyphRun(glyphRun, font);
+            // This text passed the check above, so its cached run can skip it next time. Only runs the glyph-run
+            // cache can hold are remembered; a longer run is never looked up again.
+            if (PdfShortTextCache<PdfGlyphRun>.IsEligible(text, renderOptions.ForText(text)))
+                options.RememberVerifiedGlyphRun(glyphRun, font);
             options.AddTextShapingDiagnostics(shapingDiagnostics, text, fontProgram.FontName, isOpenTypeCff: false);
             PdfTextShowCommand command = fontProgram.ToTextShowCommand(text, glyphRun, fontMetricScale);
             return options.UseFontUnitTextLayout ? command.SetFontUnitLayoutAdvance(

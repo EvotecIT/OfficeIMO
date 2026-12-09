@@ -44,7 +44,13 @@ internal sealed class PdfPageContentStore : IDisposable {
     internal PdfPageContentHandle Store(System.Text.StringBuilder content, string? compressedPrefix) {
         PdfPageContentHandle handle = Store(content);
         if (compressedPrefix != null && Environment.ProcessorCount > 1 && _entries[handle.Index].Bytes is { } bytes) {
-            var compression = new PageCompression(compressedPrefix, bytes);
+            // The compressed copy counts against the memory limit until the save takes it. Deflate output stays
+            // below this bound, so a page whose copy would not fit is left to the save.
+            long reserve = bytes.LongLength + compressedPrefix.Length + (bytes.LongLength >> 10) + 64L;
+            if (_memoryBytes + reserve > _memoryLimitBytes) return handle;
+            _memoryBytes += reserve;
+            _peakMemoryBytes = Math.Max(_peakMemoryBytes, _memoryBytes);
+            var compression = new PageCompression(compressedPrefix, bytes, reserve);
             _compressionTail = (_compressionTail ?? Task.CompletedTask).ContinueWith(
                 static (_, state) => ((PageCompression)state!).Run(), compression, CancellationToken.None,
                 TaskContinuationOptions.DenyChildAttach, TaskScheduler.Default);
@@ -64,21 +70,38 @@ internal sealed class PdfPageContentStore : IDisposable {
         if (handle.Index < 0 || handle.Index >= _entries.Count) return false;
         PageCompression? compression = _entries[handle.Index].Compression;
         if (compression == null || !string.Equals(compression.Prefix, prefix, StringComparison.Ordinal)) return false;
-        compressed = compression.Run();
+        byte[]? result = compression.Run();
+        if (result == null) return false;
+        compressed = result;
+        _entries[handle.Index] = _entries[handle.Index].WithoutCompression();
+        _memoryBytes -= compression.Reserve;
         return true;
+    }
+
+    // Queued work for discarded pages skips its compression and drops its input; nothing waits for it.
+    private void DiscardCompressions() {
+        for (int i = 0; i < _entries.Count; i++) _entries[i].Compression?.Discard();
     }
 
     private sealed class PageCompression {
         private readonly object _gate = new object();
         private byte[]? _content;
         private byte[]? _compressed;
+        private volatile bool _discarded;
 
-        internal PageCompression(string prefix, byte[] content) { Prefix = prefix; _content = content; }
+        internal PageCompression(string prefix, byte[] content, long reserve) { Prefix = prefix; _content = content; Reserve = reserve; }
 
         internal string Prefix { get; }
+        internal long Reserve { get; }
 
-        internal byte[] Run() {
+        internal void Discard() => _discarded = true;
+
+        internal byte[]? Run() {
             lock (_gate) {
+                if (_discarded) {
+                    _content = null;
+                    return null;
+                }
                 if (_compressed == null) {
                     byte[] content = _content!;
                     if (Prefix.Length > 0) {
@@ -142,6 +165,7 @@ internal sealed class PdfPageContentStore : IDisposable {
     public void Dispose() {
         if (_disposed) return;
         _disposed = true;
+        DiscardCompressions();
         _entries.Clear();
         _memoryBytes = 0L;
         _peakMemoryBytes = 0L;
@@ -159,6 +183,7 @@ internal sealed class PdfPageContentStore : IDisposable {
         _spillPath = path;
         _spillLength = 0L;
         _spillAtEnd = true;
+        DiscardCompressions();
         for (int i = 0; i < _entries.Count; i++) {
             Entry entry = _entries[i];
             if (entry.Bytes != null) _entries[i] = AppendToSpill(entry.Bytes);
@@ -200,6 +225,7 @@ internal sealed class PdfPageContentStore : IDisposable {
         internal byte[]? Bytes { get; }
         internal PageCompression? Compression { get; }
         internal Entry WithCompression(PageCompression compression) => new Entry(Bytes, Offset, Length, compression);
+        internal Entry WithoutCompression() => new Entry(Bytes, Offset, Length);
         internal long Offset { get; }
         internal int Length { get; }
         internal static Entry InMemory(byte[] bytes) => new Entry(bytes, 0L, bytes.Length);
