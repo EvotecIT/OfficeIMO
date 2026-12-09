@@ -43,6 +43,8 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Compare-Documents.ps1](https://
 ### C#
 
 ```csharp
+using OfficeIMO.Word;
+
 WordComparisonResult comparison = WordDocumentComparer.Compare("Contract-v1.docx", "Contract-v2.docx", "Contract-redline.docx");
 Console.WriteLine($"{comparison.Findings.Count} differences");
 ```

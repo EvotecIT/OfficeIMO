@@ -47,6 +47,9 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Protect-Pdf.ps1](https://github
 ### C#
 
 ```csharp
+using OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
+
 PdfSecurityMutationResult protectedPdf = PdfDocument.Load("Service-review.pdf")
     .Security.Encrypt(new PdfStandardEncryptionOptions("open-password") {
         OwnerPassword = "owner-password"

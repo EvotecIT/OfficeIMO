@@ -1,6 +1,6 @@
 ---
 title: "Archives: cmdlets and APIs"
-description: "Inspect, verify, extract and create ZIP, 7z, RAR, TAR, gzip, CAB and MSI files. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
+description: "Inspect, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files; create ZIP, 7z, TAR, gzip and CAB. PSWriteOffice cmdlets and .NET APIs by task."
 meta.seo_title: "Archives in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Archives"

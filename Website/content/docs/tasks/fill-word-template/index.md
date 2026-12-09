@@ -60,6 +60,8 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Fill-WordTemplate.ps1](https://
 ### C#
 
 ```csharp
+using OfficeIMO.Word;
+
 using (WordDocument offer = WordDocument.Load("Offer-template.docx")) {
     WordTemplateResult filled = WordTemplate.Apply(offer, new Dictionary<string, object?> {
         ["Customer"] = "Northwind Traders",

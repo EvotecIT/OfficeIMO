@@ -36,8 +36,7 @@ Use inspection before a workflow assumes that a PDF can be read, searched, or re
 ```csharp
 using OfficeIMO.Pdf;
 
-byte[] input = File.ReadAllBytes("document.pdf");
-PdfDocumentPreflight report = PdfInspector.Preflight(input);
+PdfDocumentPreflight report = PdfDocument.Load("document.pdf").Analyze().Preflight;
 
 Console.WriteLine($"Readable: {report.CanRead}");
 Console.WriteLine($"Rewritable: {report.CanRewrite}");
@@ -46,6 +45,8 @@ foreach (string diagnostic in report.Diagnostics) {
     Console.WriteLine(diagnostic);
 }
 ```
+
+`PdfDocument.Load` opens the file before the report is built, so this path covers PDFs OfficeIMO can read; a file it cannot open throws instead of returning a report.
 
 Inspection reports page count, encryption, forms, annotations, attachments, tagged content, active content, signature markers, and the current capability gates. A signature marker is evidence that signing structures exist; it is not by itself a trust decision or certificate validation result.
 

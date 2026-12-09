@@ -65,7 +65,7 @@ Start with these types: [`VisioDocument`](/api/visio/officeimo-visio-visiodocume
 | Convert, export and publish | [`ConvertTo-OfficeVisioVisual`](/api/powershell/convertto-officevisiovisual/) | Converts CFX semantic visual-artifact input into a native editable OfficeIMO.Visio document. |
 | Convert, export and publish | [`Export-OfficeVisioStencilPreviewGallery`](/api/powershell/export-officevisiostencilpreviewgallery/) | Exports preview artwork from a Visio stencil package into a browsable HTML gallery. |
 | Convert, export and publish | [`Export-OfficeVisioVisual`](/api/powershell/export-officevisiovisual/) | Exports CFX semantic visual-artifact input as a native editable VSDX diagram. |
-| Settings for other commands | [`New-OfficeVisioImageOptions`](/api/powershell/new-officevisioimageoptions/) | Creates discoverable page and rendering settings for Export-OfficeVisioImage. |
+| Settings for other commands | [`New-OfficeVisioImageOptions`](/api/powershell/new-officevisioimageoptions/) | Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams. |
 
 ## Related
 

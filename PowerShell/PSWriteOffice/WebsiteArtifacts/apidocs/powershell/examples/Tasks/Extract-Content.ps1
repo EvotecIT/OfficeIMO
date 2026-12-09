@@ -1,7 +1,7 @@
-New-OfficeWord -Path .\Offer.docx {
-    Add-OfficeWordParagraph -Style Heading1 -Text 'Offer'
+New-OfficeWord -Path .\Payment-terms.docx {
+    Add-OfficeWordParagraph -Style Heading1 -Text 'Payment terms'
     Add-OfficeWordParagraph -Text 'Payment is due within 14 days.'
 }
 
-Read-OfficeDocument -Path .\Offer.docx | Select-Object -ExpandProperty Markdown
+Read-OfficeDocument -Path .\Payment-terms.docx | Select-Object -ExpandProperty Markdown
 Search-OfficeDocument -Path . -Pattern 'Payment' -Recurse

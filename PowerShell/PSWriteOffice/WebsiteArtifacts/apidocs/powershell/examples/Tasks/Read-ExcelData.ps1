@@ -1,4 +1,4 @@
-New-OfficeExcel -Path .\Orders.xlsx {
+New-OfficeExcel -Path .\Order-totals.xlsx {
     Add-OfficeExcelSheet -Name 'Orders' {
         Add-OfficeExcelTable -InputObject @(
             [pscustomobject]@{ Customer = 'Contoso'; Total = 1200 }
@@ -7,4 +7,4 @@ New-OfficeExcel -Path .\Orders.xlsx {
     }
 }
 
-Import-OfficeExcel -Path .\Orders.xlsx -Sheet 'Orders' | Where-Object Total -gt 1000
+Import-OfficeExcel -Path .\Order-totals.xlsx -Sheet 'Orders' | Where-Object Total -gt 1000

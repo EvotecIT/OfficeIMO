@@ -54,6 +54,8 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Remove-HiddenData.ps1](https://
 ### C#
 
 ```csharp
+using OfficeIMO;
+
 // The default categories keep tracked changes, hidden content, attachments and provenance; select them explicitly.
 var hiddenDataOptions = new OfficeHiddenDataOptions {
     Kinds = OfficeHiddenDataKind.All,
@@ -69,7 +71,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 
 ## Formats and platforms
 
-- **Formats:** DOC, DOCM, DOCX, DOTM, DOTX, Email, EPUB, Excel, PDF, Plain text, POT, POTM, POTX, PowerPoint, PPAM, PPS, PPSM, PPSX, PPT, PPTM, PPTX, Visio, Word, Word XML, XLAM, XLS, XLSB, XLSM, XLSX, XLTM, XLTX, XML Spreadsheet 2003
+- **Formats:** DOCX, DOCM, DOTX, DOTM, XLSX, XLSM, XLTX, XLTM, PPTX, PPTM, POTX, POTM, PPSX, PPSM, VSDX, VSDM, VSTX, VSTM, VSSX, VSSM, ODT, ODS, ODP, ODG, OTT, OTS, OTP, OTG, EPUB, PDF, JPEG, PNG, WebP, GIF, TIFF
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
 - **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
 - **Support matrix:** [OfficeIMO support](/compatibility/#package-officeimo)

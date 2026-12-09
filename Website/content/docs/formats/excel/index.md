@@ -48,7 +48,7 @@ search_terms:
 
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
-| `OfficeIMO.Excel` | [OfficeIMO.Excel API](/api/excel/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Excel, Excel workbook package, HEIC, JPEG, PNG, SVG, TIFF, WebP, XLS, XLSX |
+| `OfficeIMO.Excel` | [OfficeIMO.Excel API](/api/excel/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Excel, Excel workbook package, HEIC, JPEG, PNG, SVG, TIFF, WebP, XLS, XLSB, XLSX |
 | `OfficeIMO.Excel.Pdf` | [OfficeIMO.Excel.Pdf API](/api/excel-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, XLS, XLSB, XLSX |
 | `OfficeIMO.Excel.Html` | [OfficeIMO.Excel.Html API](/api/excel-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | HTML, XLSX |
 | `OfficeIMO.Excel.Csv` | [OfficeIMO.Excel.Csv API](/api/excel-csv/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | CSV, XLSX |

@@ -92,7 +92,7 @@ Source: [Build/DocumentationExamples/Excel/Program.cs](https://github.com/Evotec
 
 ## Formats and platforms
 
-- **Formats:** Excel, Excel workbook package, HEIC, JPEG, PNG, SVG, TIFF, WebP, XLS, XLSX
+- **Formats:** Excel, Excel workbook package, HEIC, JPEG, PNG, SVG, TIFF, WebP, XLS, XLSB, XLSX
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
 - **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
 - **Support matrix:** [OfficeIMO.Excel support](/compatibility/#package-excel)

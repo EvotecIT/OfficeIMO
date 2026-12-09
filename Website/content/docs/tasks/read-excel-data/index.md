@@ -35,7 +35,7 @@ search_terms:
 ### PowerShell
 
 ```powershell
-New-OfficeExcel -Path .\Orders.xlsx {
+New-OfficeExcel -Path .\Order-totals.xlsx {
     Add-OfficeExcelSheet -Name 'Orders' {
         Add-OfficeExcelTable -InputObject @(
             [pscustomobject]@{ Customer = 'Contoso'; Total = 1200 }
@@ -44,7 +44,7 @@ New-OfficeExcel -Path .\Orders.xlsx {
     }
 }
 
-Import-OfficeExcel -Path .\Orders.xlsx -Sheet 'Orders' | Where-Object Total -gt 1000
+Import-OfficeExcel -Path .\Order-totals.xlsx -Sheet 'Orders' | Where-Object Total -gt 1000
 ```
 
 Source: [PowerShell/PSWriteOffice/Examples/Tasks/Read-ExcelData.ps1](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Tasks/Read-ExcelData.ps1)
@@ -52,10 +52,16 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Read-ExcelData.ps1](https://git
 ### C#
 
 ```csharp
+using OfficeIMO.Excel;
+
 using (ExcelDocument workbook = ExcelDocument.Load("Orders.xlsx")) {
     foreach (Order order in workbook.Sheets[0].RowsAs<Order>()) {
         Console.WriteLine($"{order.Customer}: {order.Total}");
     }
+}
+
+record Order(string Customer, decimal Total) {
+    public Order() : this("", 0m) { }
 }
 ```
 
@@ -63,7 +69,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 
 ## Formats and platforms
 
-- **Formats:** Excel, Excel workbook package, HEIC, JPEG, PNG, SVG, TIFF, WebP, XLS, XLSX
+- **Formats:** Excel, Excel workbook package, HEIC, JPEG, PNG, SVG, TIFF, WebP, XLS, XLSB, XLSX
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
 - **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
 - **Support matrix:** [OfficeIMO.Excel support](/compatibility/#package-excel)

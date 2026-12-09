@@ -116,6 +116,22 @@ function Format-Command([string] $Name, [string] $Context) {
 #region .NET references
 $xrefPath = Join-Path $SiteRoot 'data/xrefmap.json'
 $xref = @{}
+# The names each namespace makes available: its types, and the methods of its extension classes
+# (AddAllOfficeIMOHandlers needs OfficeIMO.Reader.All although no type from it is written out).
+$namespaceNames = @{}
+function Add-NamespaceName([string] $Uid) {
+    if ($Uid -match '^[MPFE]:(?<name>[^(]+)') {
+        $parts = $Matches['name'].Split('.')
+        if ($parts.Count -lt 3 -or $parts[-2] -notlike '*Extensions') { return }
+        $namespace = $parts[0..($parts.Count - 3)] -join '.'
+    } elseif ($Uid -notmatch '^\w:') {
+        $parts = $Uid.Split('.')
+        if ($parts.Count -lt 2) { return }
+        $namespace = $parts[0..($parts.Count - 2)] -join '.'
+    } else { return }
+    if (-not $namespaceNames.ContainsKey($namespace)) { $namespaceNames[$namespace] = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal) }
+    [void] $namespaceNames[$namespace].Add(($parts[-1] -replace '`+\d+$', ''))
+}
 $stream = [System.IO.File]::OpenRead($xrefPath)
 try {
     $document = [System.Text.Json.JsonDocument]::Parse($stream)
@@ -123,6 +139,7 @@ try {
         $href = $reference.GetProperty('href').GetString()
         if ($href -notlike '/api/*' -or $href -like '/api/powershell/*') { continue }
         $uid = $reference.GetProperty('uid').GetString()
+        Add-NamespaceName $uid
         $keys = [System.Collections.Generic.List[string]]::new()
         $keys.Add($uid)
         [System.Text.Json.JsonElement] $aliasElement = [System.Text.Json.JsonElement]::new()
@@ -191,16 +208,41 @@ function Assert-Package([string] $Package, [string] $Context) {
     $component
 }
 
+# File extensions the capability catalog knows, so a codec id such as Excel.Xlsb can name its file type.
+$knownExtensions = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+foreach ($match in [regex]::Matches((Get-Content -LiteralPath (Join-Path $SiteRoot 'data/office_capabilities.json') -Raw), '"\.(?<ext>[A-Za-z0-9]+)"')) {
+    [void] $knownExtensions.Add($match.Groups['ext'].Value)
+}
+
 function Get-FormatNames([string[]] $Packages) {
     $names = [System.Collections.Generic.List[string]]::new()
     foreach ($package in $Packages) {
         foreach ($format in @($packageFormats[$package].formats)) {
-            # Codec ids (Word.Doc) and family groupings (DOCX/DOCM/...) describe the engine, not a file type to pick.
-            if (-not $format -or $format.Contains('.') -or $format.Contains('/') -or $format.Contains(' families')) { continue }
+            if (-not $format -or $format.Contains('/') -or $format.Contains(' families')) { continue }
+            # Codec ids (Excel.Xlsb) name a file type when their last part is a known extension; the rest
+            # (Excel.OpenXml) describe the engine, not a file type to pick.
+            if ($format.Contains('.')) {
+                $extension = $format.Split('.')[-1]
+                if (-not $knownExtensions.Contains($extension)) { continue }
+                $format = $extension.ToUpperInvariant()
+            }
             if (-not $names.Contains($format)) { $names.Add($format) }
         }
     }
     @($names | Sort-Object)
+}
+
+# A task names its own file types when the package-wide list would overstate it: either explicitly
+# (fileFormats) or as every source format with a conversion route to one target (conversionTarget).
+$conversionRoutes = (Read-Json 'data/office_conversion_routes.json').routes
+function Get-TaskFormatNames($Task) {
+    if (@($Task.fileFormats | Where-Object { $_ }).Count -gt 0) { return @($Task.fileFormats) }
+    if ($Task.conversionTarget) {
+        $sources = @($conversionRoutes | Where-Object target -eq $Task.conversionTarget | ForEach-Object source | Sort-Object -Unique)
+        if ($sources.Count -eq 0) { $problems.Add("Task '$($Task.id)' converts to '$($Task.conversionTarget)', which no route in data/office_conversion_routes.json produces.") }
+        return $sources
+    }
+    Get-FormatNames @($Task.packages)
 }
 
 $frameworkLabels = @{ 'net10.0' = '.NET 10'; 'net9.0' = '.NET 9'; 'net8.0' = '.NET 8'; 'netstandard2.0' = '.NET Standard 2.0'; 'netstandard2.1' = '.NET Standard 2.1'; 'net472' = '.NET Framework 4.7.2'; 'net48' = '.NET Framework 4.8' }
@@ -229,6 +271,27 @@ function Get-Example([string] $RelativePath, [string] $Region, [string] $Context
     }
     $code = ($lines -join "`n").Trim("`n")
     if ([string]::IsNullOrWhiteSpace($code)) { $problems.Add("$Context example '$RelativePath' is empty."); return $null }
+    $code
+}
+
+# A C# region is shown with the using directives it needs from its file, so it compiles when copied
+# into a new project. Types it declares after the top-level statements go in a '<Region>.Types' region.
+function Get-CSharpExample([string] $RelativePath, [string] $Region, [string] $Context) {
+    $code = Get-Example $RelativePath $Region $Context
+    if (-not $code) { return $null }
+    $source = (Get-Content -LiteralPath (Join-Path $repoRoot $RelativePath) -Raw) -replace "`r`n", "`n"
+    if ($source -match "(?m)^\s*#region $([regex]::Escape($Region)).Types\s*$") {
+        $code = $code + "`n`n" + (Get-Example $RelativePath "$Region.Types" $Context)
+    }
+    $identifiers = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($match in [regex]::Matches($code, '\b[A-Za-z_][A-Za-z0-9_]*\b')) { [void] $identifiers.Add($match.Value) }
+    $usings = foreach ($match in [regex]::Matches($source, '(?m)^using (?<namespace>[A-Za-z0-9_.]+);\s*$')) {
+        $namespace = $match.Groups['namespace'].Value
+        if ($code -match "(?m)^using $([regex]::Escape($namespace));") { continue }
+        if (-not $namespaceNames.ContainsKey($namespace)) { continue }
+        if ($namespaceNames[$namespace].Overlaps($identifiers)) { "using $namespace;" }
+    }
+    if (@($usings).Count -gt 0) { $code = (@($usings) -join "`n") + "`n`n" + $code }
     $code
 }
 
@@ -349,7 +412,7 @@ foreach ($task in $navigation.tasks) {
 
     $psCode = Get-Example $task.examples.powershell $null $context
     if ($psCode) { Test-PowerShellExample $psCode $context }
-    $csCode = Get-Example $task.examples.csharp.path $task.examples.csharp.region $context
+    $csCode = Get-CSharpExample $task.examples.csharp.path $task.examples.csharp.region $context
     $body.Add('## Example')
     $body.Add('')
     $body.Add('### PowerShell')
@@ -371,7 +434,7 @@ foreach ($task in $navigation.tasks) {
 
     $body.Add('## Formats and platforms')
     $body.Add('')
-    $formatNames = Get-FormatNames @($task.packages)
+    $formatNames = @(Get-TaskFormatNames $task)
     if ($formatNames.Count -gt 0) { $body.Add("- **Formats:** $($formatNames -join ', ')") }
     $frameworkText = Get-FrameworkText @($task.packages)
     if ($frameworkText) { $body.Add("- **.NET:** $frameworkText") }

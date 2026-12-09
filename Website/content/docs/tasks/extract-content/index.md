@@ -42,12 +42,12 @@ search_terms:
 ### PowerShell
 
 ```powershell
-New-OfficeWord -Path .\Offer.docx {
-    Add-OfficeWordParagraph -Style Heading1 -Text 'Offer'
+New-OfficeWord -Path .\Payment-terms.docx {
+    Add-OfficeWordParagraph -Style Heading1 -Text 'Payment terms'
     Add-OfficeWordParagraph -Text 'Payment is due within 14 days.'
 }
 
-Read-OfficeDocument -Path .\Offer.docx | Select-Object -ExpandProperty Markdown
+Read-OfficeDocument -Path .\Payment-terms.docx | Select-Object -ExpandProperty Markdown
 Search-OfficeDocument -Path . -Pattern 'Payment' -Recurse
 ```
 
@@ -56,6 +56,9 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Extract-Content.ps1](https://gi
 ### C#
 
 ```csharp
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.All;
+
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
 foreach (ReaderChunk chunk in reader.Enumerate("Offer-Northwind.pdf")) {
     Console.WriteLine(chunk.Markdown ?? chunk.Text);

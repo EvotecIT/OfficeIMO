@@ -53,6 +53,9 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Merge-SplitPdf.ps1](https://git
 ### C#
 
 ```csharp
+using OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
+
 PdfDocument.Load("Service-review.pdf")
     .Append("Appendix.pdf")
     .Pages.Rotate(90, "2")

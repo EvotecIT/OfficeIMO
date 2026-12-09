@@ -106,6 +106,8 @@ foreach (OfficeHiddenDataFinding finding in cleaned.Findings.Where(finding => fi
 }
 #endregion
 
+#region ReadExcel.Types
 record Order(string Customer, decimal Total) {
     public Order() : this("", 0m) { }
 }
+#endregion

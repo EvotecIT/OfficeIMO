@@ -143,7 +143,7 @@ Start with these types: [`WordDocument`](/api/word/officeimo-word-worddocument/)
 | Convert, export and publish | [`Export-OfficeWord`](/api/powershell/export-officeword/) | Exports PowerShell objects to a Word document containing an editable table. |
 | Settings for other commands | [`New-OfficeWordComparisonOptions`](/api/powershell/new-officewordcomparisonoptions/) | Creates discoverable structural comparison settings for Compare-OfficeDocument. |
 | Settings for other commands | [`New-OfficeWordHtmlOptions`](/api/powershell/new-officewordhtmloptions/) | Creates native Word-to-HTML options for Convert-OfficeDocument. |
-| Settings for other commands | [`New-OfficeWordImageOptions`](/api/powershell/new-officewordimageoptions/) | Creates discoverable page and rendering settings for Export-OfficeWordImage. |
+| Settings for other commands | [`New-OfficeWordImageOptions`](/api/powershell/new-officewordimageoptions/) | Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents. |
 | Settings for other commands | [`New-OfficeWordMarkdownOptions`](/api/powershell/new-officewordmarkdownoptions/) | Creates native Word-to-Markdown options for Convert-OfficeDocument. |
 | Settings for other commands | [`New-OfficeWordOpenDocumentOptions`](/api/powershell/new-officewordopendocumentoptions/) | Creates Word/OpenDocument conversion settings. |
 | Settings for other commands | [`New-OfficeWordPdfOptions`](/api/powershell/new-officewordpdfoptions/) | Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument. |

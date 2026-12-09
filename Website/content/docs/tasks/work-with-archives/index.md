@@ -63,6 +63,8 @@ Compress-Archive -Path .\Site\* -DestinationPath .\Site.zip -Force
 
 Get-OfficeArchive -LiteralPath .\Site.zip -Verify |
     Select-Object @{ Name = 'Path'; Expression = { $_.Entry.Path } }, @{ Name = 'Length'; Expression = { $_.Entry.Length } }, Status, IntegrityChecks
+# Expand-OfficeArchive needs a new or empty destination, so a rerun starts from a clean folder.
+Remove-Item -LiteralPath .\Site-copy -Recurse -Force -ErrorAction SilentlyContinue
 Expand-OfficeArchive -LiteralPath .\Site.zip -Destination .\Site-copy
 ```
 
@@ -71,6 +73,8 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Work-WithArchives.ps1](https://
 ### C#
 
 ```csharp
+using OfficeIMO.Archives;
+
 ZipArchiveWriter.CreateFromDirectory("site", "site.zip");
 
 using (ArchiveInspection archive = ArchiveInspector.Open("site.zip")) {

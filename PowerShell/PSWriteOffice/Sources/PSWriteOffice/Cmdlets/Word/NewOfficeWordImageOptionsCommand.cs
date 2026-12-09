@@ -5,7 +5,7 @@ using PSWriteOffice.Cmdlets.Imaging;
 
 namespace PSWriteOffice.Cmdlets.Word;
 
-/// <summary>Creates discoverable page and rendering settings for Export-OfficeWordImage.</summary>
+/// <summary>Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents.</summary>
 /// <example><summary>Render two pages with bounded raster output.</summary>
 /// <code>$options = New-OfficeWordImageOptions -MaximumRasterPixelCount 10000000
 /// Export-OfficeDocumentImage -Path ./Report.docx -Page 1-2 -Dpi 144 -OutputDirectory ./Pages -Options $options</code></example>

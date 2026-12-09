@@ -494,6 +494,7 @@
       "packages": [
         "OfficeIMO"
       ],
+      "conversionTarget": "PDF",
       "examples": {
         "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Convert-ToPdf.ps1",
         "csharp": {
@@ -995,6 +996,7 @@
       "packages": [
         "OfficeIMO"
       ],
+      "fileFormats": ["DOCX", "DOCM", "DOTX", "DOTM", "XLSX", "XLSM", "XLTX", "XLTM", "PPTX", "PPTM", "POTX", "POTM", "PPSX", "PPSM", "VSDX", "VSDM", "VSTX", "VSTM", "VSSX", "VSSM", "ODT", "ODS", "ODP", "ODG", "OTT", "OTS", "OTP", "OTG", "EPUB", "PDF", "JPEG", "PNG", "WebP", "GIF", "TIFF"],
       "examples": {
         "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Remove-HiddenData.ps1",
         "csharp": {
@@ -1438,7 +1440,7 @@
     {
       "id": "archives",
       "title": "Archives",
-      "summary": "Inspect, verify, extract and create ZIP, 7z, RAR, TAR, gzip, CAB and MSI files.",
+      "summary": "Inspect, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files; create ZIP, 7z, TAR, gzip and CAB.",
       "guide": "/docs/archives/",
       "commandFamilies": [
         "archives"
