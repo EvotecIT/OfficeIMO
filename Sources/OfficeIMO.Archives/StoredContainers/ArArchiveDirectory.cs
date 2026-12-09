@@ -63,7 +63,7 @@ internal static class ArArchiveDirectory {
             long length = archive.Number(header, 3, count - 3, 10, offset + 3);
             if (length == 0 || length > end - archive.Position) throw archive.Corrupt(offset, "the BSD name inside its ar member");
             // UTF-8 name and optional NUL padding are part of the member size.
-            ArchiveLimits.Check(length, Math.Min(int.MaxValue, 4L * archive.PathLength + 8), nameof(ArchiveInspectionOptions.MaxPathLength));
+            ArchiveLimits.Check(length, Math.Min(int.MaxValue, 4L * archive.PathLength + 8), nameof(ArchiveReaderOptions.MaxPathLength));
             archive.ChargeMetadata(length);
             archive.ChargeWork(length);
             long nameOffset = archive.Position;
@@ -85,7 +85,7 @@ internal static class ArArchiveDirectory {
 
     private static Dictionary<int, string> ReadNames(PackageArchiveIndex archive, long size, CancellationToken token) {
         long offset = archive.Position;
-        ArchiveLimits.Check(size, int.MaxValue, nameof(ArchiveInspectionOptions.MaxMetadataBytes));
+        ArchiveLimits.Check(size, int.MaxValue, nameof(ArchiveReaderOptions.MaxMetadataBytes));
         archive.ChargeMetadata(size);
         archive.ChargeWork(size);
         var data = new byte[(int)size];
@@ -99,7 +99,7 @@ internal static class ArArchiveDirectory {
             int newline = Array.IndexOf(data, (byte)'\n', start);
             if (newline < start + 2 || data[newline - 1] != '/') throw archive.Corrupt(offset + start, "a GNU ar name terminated by slash and newline");
             int count = newline - start - 1;
-            ArchiveLimits.Check(count, 4L * archive.PathLength, nameof(ArchiveInspectionOptions.MaxPathLength));
+            ArchiveLimits.Check(count, 4L * archive.PathLength, nameof(ArchiveReaderOptions.MaxPathLength));
             archive.ChargeMetadata(96 + 2L * count);
             result.Add(start, archive.DecodeName(data, start, count, offset + start));
             start = newline + 1;

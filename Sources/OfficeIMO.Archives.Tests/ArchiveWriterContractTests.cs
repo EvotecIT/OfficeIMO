@@ -1,0 +1,123 @@
+namespace OfficeIMO.Archives.Tests;
+
+public sealed class ArchiveWriterContractTests {
+    public static TheoryData<string> Formats() => new() { "zip", "tar", "tar.gz", "tar.zst", "7z", "cpio", "ar", "iso" };
+
+    private static ArchiveFormat Format(string name) => name switch {
+        "zip" => ArchiveFormat.Zip, "tar" => ArchiveFormat.Tar, "tar.gz" => ArchiveFormat.TarGZip, "tar.zst" => ArchiveFormat.TarZstandard,
+        "7z" => ArchiveFormat.SevenZip, "cpio" => ArchiveFormat.Cpio, "ar" => ArchiveFormat.Ar, _ => ArchiveFormat.Iso9660
+    };
+
+    private static ArchiveWriteEntry[] Entries(string name) {
+        byte[] large = new byte[300_000];
+        new Random(7).NextBytes(large);
+        var files = new List<ArchiveWriteEntry> {
+            ArchiveWriteEntry.File(name == "ar" ? "a.txt" : "docs/a.txt", Encoding.UTF8.GetBytes("first\n")),
+            ArchiveWriteEntry.File(name == "ar" ? "b.bin" : "docs/b.bin", () => new MemoryStream(large))
+        };
+        if (name != "ar") files.Insert(0, ArchiveWriteEntry.Directory("docs"));
+        return files.ToArray();
+    }
+
+    [Theory]
+    [MemberData(nameof(Formats))]
+    public async Task AsynchronousWritingProducesTheSameBytesAsSynchronousWriting(string name) {
+        ArchiveFormat format = Format(name);
+        using var expected = new MemoryStream();
+        TestArchives.Write(format, expected, Entries(name));
+
+        using var actual = new MemoryStream();
+        await using (ArchiveWriter writer = ArchiveWriter.Create(actual, format, leaveOpen: true)) {
+            foreach (ArchiveWriteEntry entry in Entries(name)) await writer.AddAsync(entry);
+            await writer.FinishAsync();
+        }
+
+        Assert.Equal(expected.ToArray(), actual.ToArray());
+        actual.Position = 0;
+        using ArchiveReader reader = ArchiveReader.Open(actual);
+        Assert.Equal(format, reader.Format);
+    }
+
+    [Fact]
+    public void PathWriterPublishesOnlyAFinishedArchive() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "out", "archive.zip");
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip)) {
+            writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+            Assert.False(File.Exists(path));
+        }
+        Assert.True(File.Exists(path));
+        Assert.Throws<IOException>(() => ArchiveWriter.Create(path, ArchiveFormat.Zip));
+
+        string failed = Path.Combine(fixture.Root, "out", "failed.zip");
+        using (ArchiveWriter writer = ArchiveWriter.Create(failed, ArchiveFormat.Zip)) {
+            Assert.Throws<InvalidOperationException>(() => writer.Add(ArchiveWriteEntry.File("bad.txt", () => throw new InvalidOperationException())));
+        }
+        Assert.False(File.Exists(failed));
+        Assert.Equal(new[] { "archive.zip" }, Directory.GetFiles(Path.Combine(fixture.Root, "out")).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void CreateRejectsSingleStreamsMismatchedOptionsAndForeignEntryCompression() {
+        Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.GZip));
+        Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar, new ZipArchiveWriterOptions()));
+        using ArchiveWriter tar = ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar);
+        Assert.Throws<NotSupportedException>(() =>
+            tar.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }, compression: ArchiveCompression.Deflate)));
+    }
+
+    [Fact]
+    public void ZipHonoursPerEntryCompressionAndSharedOptions() {
+        using var stream = new MemoryStream();
+        TestArchives.Write(ArchiveFormat.Zip, stream, new[] {
+            ArchiveWriteEntry.File("packed.txt", ZipArchiveWriterTests.Text),
+            ArchiveWriteEntry.File("stored.txt", ZipArchiveWriterTests.Text, compression: ArchiveCompression.Stored)
+        }, new ArchiveWriterOptions { CompressionLevel = ArchiveCompressionLevel.Fastest });
+        stream.Position = 0;
+        using ArchiveReader reader = ArchiveReader.Open(stream);
+        Assert.Equal(ArchiveCompression.Deflate, reader.Entries.Single(entry => entry.Path == "packed.txt").Compression);
+        Assert.Equal(ArchiveCompression.Stored, reader.Entries.Single(entry => entry.Path == "stored.txt").Compression);
+    }
+
+    [Fact]
+    public void ProgressCountsEntriesAndBytes() {
+        var reports = new List<ArchiveProgress>();
+        var options = new ArchiveWriterOptions { Progress = new SynchronousProgress<ArchiveProgress>(reports.Add) };
+        TestArchives.Write(ArchiveFormat.Tar, new MemoryStream(), Entries("tar"), options);
+        Assert.Equal(new[] { 1, 2, 3 }, reports.Select(report => report.EntriesProcessed));
+        Assert.Equal("docs/b.bin", reports[reports.Count - 1].EntryPath);
+        Assert.Equal(6 + 300_000, reports[reports.Count - 1].BytesProcessed);
+    }
+
+    [Fact]
+    public void FromDirectoryListsFilesAndFoldersInOrdinalOrder() {
+        using var fixture = new ArchiveFixtures();
+        string source = Path.Combine(fixture.Root, "source");
+        Directory.CreateDirectory(Path.Combine(source, "b"));
+        Directory.CreateDirectory(Path.Combine(source, "a", "empty"));
+        File.WriteAllBytes(Path.Combine(source, "b", "two.txt"), new byte[] { 2 });
+        File.WriteAllBytes(Path.Combine(source, "a", "one.txt"), new byte[] { 1 });
+        Assert.Equal(new[] { "a", "a/empty", "a/one.txt", "b", "b/two.txt" },
+            ArchiveWriteEntry.FromDirectory(source).Select(entry => entry.Path));
+    }
+
+    [Fact]
+    public async Task AFailedAsynchronousAddStopsTheArchiveFromBeingFinishedOrPublished() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "failed.zip");
+        ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip);
+        await writer.AddAsync(ArchiveWriteEntry.File("kept.txt", new byte[] { 1 }));
+
+        await Assert.ThrowsAsync<IOException>(() => writer.AddAsync(
+            ArchiveWriteEntry.File("broken.txt", () => throw new IOException("The source is unavailable."))));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => writer.FinishAsync());
+        Assert.Throws<InvalidOperationException>(() => writer.Add(ArchiveWriteEntry.File("late.txt", new byte[] { 2 })));
+        await writer.DisposeAsync();
+        Assert.False(File.Exists(path));
+    }
+}
+
+internal sealed class SynchronousProgress<T>(Action<T> report) : IProgress<T> {
+    public void Report(T value) => report(value);
+}

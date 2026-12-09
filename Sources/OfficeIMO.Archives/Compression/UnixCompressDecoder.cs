@@ -20,7 +20,7 @@ internal static class UnixCompressDecoder {
 
         int capacity = 1 << maximumWidth;
         // A two-byte prefix, byte suffix, four-byte length and one expansion byte per slot.
-        ArchiveLimits.Check(capacity * 8L, settings.MaximumWindow, nameof(ArchiveReadOptions.MaxWindowBytes));
+        ArchiveLimits.Check(capacity * 8L, settings.MaximumWindow, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
         var prefixes = new ushort[capacity];
         var suffixes = new byte[capacity];
         var lengths = new int[capacity];

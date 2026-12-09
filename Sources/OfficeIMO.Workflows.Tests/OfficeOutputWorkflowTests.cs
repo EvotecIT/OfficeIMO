@@ -1212,11 +1212,9 @@ public sealed partial class OfficeOutputWorkflowTests {
             ArchiveWriteEntry.File("notes.bin", sevenZip ? new byte[maximumEntryBytes + 1] : [1, 2, 3])
         ];
         if (sevenZip) {
-            SevenZipArchiveWriter.Create(archive, entries, new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 });
+            TestArchives.Write(ArchiveFormat.SevenZip, archive, entries, new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 });
         } else {
-            TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions {
-                Compression = bzip2 ? ArchiveCompression.BZip2 : ArchiveCompression.Zstandard
-            });
+            TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, bzip2 ? ArchiveCompression.BZip2 : ArchiveCompression.Zstandard), archive, entries);
         }
         string output = Path.Combine(scope.Path, "assembled.pdf");
         var options = new PdfAssemblyOptions { MaximumArchiveEntryBytes = maximumEntryBytes };
@@ -1248,12 +1246,10 @@ public sealed partial class OfficeOutputWorkflowTests {
         using var scope = new TestDirectory();
         byte[] report = File.ReadAllBytes(CreatePdf(scope.Path, "report.pdf", "Selected report"));
         string archive = Path.Combine(scope.Path, "bundle" + suffix);
-        TarArchiveWriter.Create(archive, [
+        TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, suffix == ".tar.bz2" ? ArchiveCompression.BZip2 : ArchiveCompression.Stored), archive, [
             ArchiveWriteEntry.File("ignored.bin", new byte[report.Length + 1]),
             ArchiveWriteEntry.File("report.pdf", report)
-        ], new TarArchiveWriterOptions {
-            Compression = suffix == ".tar.bz2" ? ArchiveCompression.BZip2 : ArchiveCompression.Stored
-        });
+        ]);
         string output = Path.Combine(scope.Path, "assembled.pdf");
 
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {

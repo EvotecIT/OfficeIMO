@@ -46,7 +46,7 @@ internal sealed partial class Iso9660ArchiveDirectory {
                     }
                     continue;
                 }
-                ArchiveLimits.Check(depth + 1L, _index.PathDepth, nameof(ArchiveInspectionOptions.MaxPathDepth));
+                ArchiveLimits.Check(depth + 1L, _index.PathDepth, nameof(ArchiveReaderOptions.MaxPathDepth));
                 Directory? child = null;
                 if (rr?.Child is uint target) {
                     if (!tree.Directories.TryGetValue(target, out child) || child.Reference.RockRidge?.Relocated != true ||
@@ -152,7 +152,7 @@ internal sealed partial class Iso9660ArchiveDirectory {
             if (name.Length == 0 || name is "." or ".." || name.IndexOf('/') >= 0 || name.IndexOf('\\') >= 0)
                 throw Corrupt(member.Record.Offset, "one nonempty path component without path separators");
             ArchiveLimits.Check(parent.Length + (long)name.Length + (node.Directory == null ? 0 : 1), _index.PathLength,
-                nameof(ArchiveInspectionOptions.MaxPathLength));
+                nameof(ArchiveReaderOptions.MaxPathLength));
             string path = parent + name;
             ArchiveEntryKind kind = MemberKind(node);
             string? link = kind == ArchiveEntryKind.SymbolicLink ? rr?.Link : null;

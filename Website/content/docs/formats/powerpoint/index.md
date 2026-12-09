@@ -50,7 +50,7 @@ Start with these types: [`PowerPointDocument`](/api/powerpoint/officeimo-powerpo
 
 ## PowerShell cmdlets
 
-54 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+56 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
@@ -89,6 +89,8 @@ Start with these types: [`PowerPointDocument`](/api/powerpoint/officeimo-powerpo
 | Read and inspect | [`Get-OfficePowerPointTheme`](/api/powershell/get-officepowerpointtheme/) | Reads the selected slide master's theme, colors and fonts. |
 | Read and inspect | [`Import-OfficePowerPointSlide`](/api/powershell/import-officepowerpointslide/) | Imports selected slides from a file or live document, preserving native relationships. |
 | Edit and organize | [`Copy-OfficePowerPointSlide`](/api/powershell/copy-officepowerpointslide/) | Copies a native slide within its document, preserving its content and relationships. |
+| Edit and organize | [`Move-OfficePowerPointSection`](/api/powershell/move-officepowerpointsection/) | Moves the first section matching the supplied name, with its slides, to a new position. |
+| Edit and organize | [`Remove-OfficePowerPointSection`](/api/powershell/remove-officepowerpointsection/) | Removes the first section matching the supplied name. |
 | Edit and organize | [`Remove-OfficePowerPointSlide`](/api/powershell/remove-officepowerpointslide/) | Removes selected native slides or one-based slide positions. |
 | Edit and organize | [`Rename-OfficePowerPointSection`](/api/powershell/rename-officepowerpointsection/) | Renames the first section matching the supplied name. |
 | Edit and organize | [`Set-OfficePowerPointLayoutPlaceholder`](/api/powershell/set-officepowerpointlayoutplaceholder/) | Updates a template layout placeholder's geometry, text margins and text style. |

@@ -144,7 +144,7 @@ internal sealed partial class Rar29Decoder {
             long available = _history?.ValidHistory ?? _produced;
             if (match.Distance < 1 || match.Distance > WindowSize || match.Distance > available)
                 throw Invalid("A legacy RAR match distance exceeds the available history.");
-            ArchiveLimits.Check(match.Distance, _window, nameof(ArchiveReadOptions.MaxWindowBytes));
+            ArchiveLimits.Check(match.Distance, _window, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
             byte[] history = _history?.Bytes ?? _buffer;
             int source = (_history?.Next ?? _next) - match.Distance;
             if (source < 0) source += history.Length;

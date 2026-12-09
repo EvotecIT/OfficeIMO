@@ -36,7 +36,8 @@ internal static class CodecLanes {
         ["System.IO.Compression"] = "native zlib-ng in the .NET runtime"
     };
 
-    private static ArchiveReadOptions OfficeReadOptions => new() {
+    private static ArchiveDecompressionOptions OfficeReadOptions(ArchiveCompression method) => new() {
+        Method = method,
         MaxInputBytes = 512L * 1024 * 1024,
         MaxEntryBytes = 512L * 1024 * 1024,
         MaxExpandedBytes = 512L * 1024 * 1024
@@ -88,30 +89,30 @@ internal static class CodecLanes {
     private static IEnumerable<EncodeLane> OfficeimoEncoders() {
         foreach (ArchiveCompressionLevel level in OfficeimoLevels) {
             string name = level.ToString().ToLowerInvariant();
-            yield return new("gzip", "OfficeIMO", name, data => Officeimo(data, (s, d) => GZipArchive.Compress(s, d, new GZipWriterOptions { CompressionLevel = level })));
-            yield return new("zstd", "OfficeIMO", name, data => Officeimo(data, (s, d) => ZstandardArchive.Compress(s, d, level, default)));
-            yield return new("xz", "OfficeIMO", name, data => Officeimo(data, (s, d) => XzArchive.Compress(s, d, level, default)));
-            yield return new("lz4", "OfficeIMO", name, data => Officeimo(data, (s, d) => Lz4Archive.Compress(s, d, level, default)));
-            yield return new("bzip2", "OfficeIMO", name, data => Officeimo(data, (s, d) => BZip2Archive.Compress(s, d, level, default)));
+            yield return new("gzip", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.GZip, new ArchiveCompressionOptions { CompressionLevel = level })));
+            yield return new("zstd", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.Zstandard, new ArchiveCompressionOptions { CompressionLevel = level })));
+            yield return new("xz", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.Xz, new ArchiveCompressionOptions { CompressionLevel = level })));
+            yield return new("lz4", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.Lz4, new ArchiveCompressionOptions { CompressionLevel = level })));
+            yield return new("bzip2", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.BZip2, new ArchiveCompressionOptions { CompressionLevel = level })));
         }
     }
 
     internal static IReadOnlyList<DecodeLane> Decoders() => new DecodeLane[] {
-        new("gzip", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => GZipArchive.Decompress(s, d, OfficeReadOptions))),
+        new("gzip", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.GZip)))),
         new("gzip", "System.IO.Compression", static (data, length) => ReadAll(new GZipStream(new MemoryStream(data), CompressionMode.Decompress), length)),
         new("gzip", "SharpCompress", static (data, length) => ReadAll(new ScGZipStream(new MemoryStream(data), ScCompressionMode.Decompress), length)),
         new("gzip", "SharpZipLib", static (data, length) => ReadAll(new SzlGZipInput(new MemoryStream(data)), length)),
         new("gzip", "OneCompress", static (data, _) => OneDeflate.GZip.Decompress(data, new OneDeflate.DeflateDecompressionOptions { MaxOutputSize = long.MaxValue })),
 
-        new("zstd", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ZstandardArchive.Decompress(s, d, OfficeReadOptions))),
+        new("zstd", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.Zstandard)))),
         new("zstd", "ZstdSharp", static (data, length) => ZstdSharpDecode(data, length)),
         new("zstd", "OneCompress", static (data, _) => OneZstd.Zstd.Decompress(data, new OneZstd.ZstdDecompressionOptions { MaxOutputSize = long.MaxValue })),
 
-        new("xz", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => XzArchive.Decompress(s, d, OfficeReadOptions))),
+        new("xz", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.Xz)))),
         new("xz", "SharpCompress", static (data, length) => ReadAll(new ScXzStream(new MemoryStream(data)), length)),
         new("xz", "OneCompress", static (data, _) => OneXz.Xz.Decompress(data, new OneXz.XzDecompressionOptions { MaxOutputSize = long.MaxValue })),
 
-        new("lz4", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => Lz4Archive.Decompress(s, d, OfficeReadOptions))),
+        new("lz4", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.Lz4)))),
         new("lz4", "K4os.Compression.LZ4", static (data, length) => {
             var writer = new ArrayBufferWriter<byte>(length);
             LZ4Frame.Decode(data.AsSpan(), writer, 0);
@@ -119,7 +120,7 @@ internal static class CodecLanes {
         }),
         new("lz4", "OneCompress", static (data, _) => OneLz4.Lz4.Decompress(data, new OneLz4.Lz4DecompressionOptions { MaxOutputSize = long.MaxValue })),
 
-        new("bzip2", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => BZip2Archive.Decompress(s, d, OfficeReadOptions))),
+        new("bzip2", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.BZip2)))),
         new("bzip2", "SharpCompress", static (data, length) => ReadAll(new ScBZip2Stream(new MemoryStream(data), ScCompressionMode.Decompress, false), length)),
         new("bzip2", "SharpZipLib", static (data, length) => ReadAll(new BZip2InputStream(new MemoryStream(data)), length)),
         new("bzip2", "OneCompress", static (data, _) => OneBZip2.BZip2.Decompress(data, new OneBZip2.BZip2DecompressionOptions { MaxOutputSize = long.MaxValue }))

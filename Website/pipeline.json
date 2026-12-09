@@ -293,22 +293,6 @@
       "workingDirectory": "."
     },
     {
-      "task": "exec",
-      "id": "sync-reference-navigation",
-      "dependsOn": [
-        "sync-pswriteoffice-content",
-        "build-documentation-catalog"
-      ],
-      "command": "pwsh",
-      "argsList": [
-        "-NoLogo",
-        "-NoProfile",
-        "-File",
-        "./scripts/Sync-ReferenceNavigation.ps1"
-      ],
-      "workingDirectory": "."
-    },
-    {
       "task": "dotnet-build",
       "id": "build-api-net10-0-optional",
       "projects": [
@@ -835,7 +819,6 @@
       "id": "build-site",
       "dependsOn": [
         "test-documentation-contracts",
-        "sync-reference-navigation",
         "update-cli-catalog",
         "build-api-net10-0-optional",
         "build-release-hub",
@@ -3499,10 +3482,28 @@
       "maxDuplicates": 100
     },
     {
+      "task": "exec",
+      "id": "sync-reference-navigation",
+      "dependsOn": [
+        "sync-pswriteoffice-content",
+        "build-documentation-catalog",
+        "merge-xref"
+      ],
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "./scripts/Sync-ReferenceNavigation.ps1"
+      ],
+      "workingDirectory": "."
+    },
+    {
       "task": "build",
       "id": "build-site-xref-refresh",
       "dependsOn": [
         "merge-xref",
+        "sync-reference-navigation",
         "deploy-theme-css"
       ],
       "config": "./site.json",

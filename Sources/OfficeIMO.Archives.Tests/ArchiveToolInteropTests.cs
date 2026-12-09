@@ -17,9 +17,9 @@ public sealed class ArchiveToolInteropTests {
         string gz = Path.Combine(fixture.Root, "readme.txt.gz");
         ArchiveWriteEntry[] entries = ZipArchiveWriterTests.SampleEntries().Append(
             ArchiveWriteEntry.File("docs/" + new string('n', 160) + ".txt", Encoding.UTF8.GetBytes("pax path"))).ToArray();
-        ZipArchiveWriter.Create(zip, entries);
-        TarArchiveWriter.Create(tar, entries);
-        TarArchiveWriter.Create(tgz, entries, new TarArchiveWriterOptions { Compression = ArchiveCompression.GZip });
+        TestArchives.Write(ArchiveFormat.Zip, zip, entries);
+        TestArchives.Write(ArchiveFormat.Tar, tar, entries);
+        TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, ArchiveCompression.GZip), tgz, entries);
         using (var output = File.Create(gz)) GZipArchive.Compress(new MemoryStream(ZipArchiveWriterTests.Text), output);
 
         Run("unzip", "-t", zip);
@@ -45,11 +45,8 @@ public sealed class ArchiveToolInteropTests {
             string zip = Path.Combine(fixture.Root, level + ".zip");
             string tgz = Path.Combine(fixture.Root, level + ".tar.gz");
             string gzip = Path.Combine(fixture.Root, level + ".gz");
-            ZipArchiveWriter.Create(zip, entries, new() { CompressionLevel = level });
-            TarArchiveWriter.Create(tgz, entries, new() {
-                Compression = ArchiveCompression.GZip,
-                CompressionLevel = level
-            });
+            TestArchives.Write(ArchiveFormat.Zip, zip, entries, new() { CompressionLevel = level });
+            TestArchives.Write(ArchiveFormat.TarGZip, tgz, entries, new() { CompressionLevel = level });
             using (var input = new MemoryStream(expected, writable: false))
             using (var output = File.Create(gzip)) GZipArchive.Compress(input, output, new() { CompressionLevel = level });
             Assert.Equal(expectedText, Run("unzip", "-p", zip, member));
@@ -68,9 +65,9 @@ public sealed class ArchiveToolInteropTests {
         string name = "docs/" + new string('n', 155) + "ą.txt";
         using (var input = new MemoryStream(expected, writable: false))
         using (var output = File.Create(compressed)) ZstandardArchive.Compress(input, output);
-        TarArchiveWriter.Create(tar, new[] {
+        TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, ArchiveCompression.Zstandard), tar, new[] {
             ArchiveWriteEntry.File(name, Encoding.UTF8.GetBytes("Zstandard and pax.\n"))
-        }, new TarArchiveWriterOptions { Compression = ArchiveCompression.Zstandard });
+        });
 
         Run("zstd", "-q", "-d", "-o", decoded, compressed);
         Assert.Equal(expected, File.ReadAllBytes(decoded));
@@ -113,7 +110,7 @@ public sealed class ArchiveToolInteropTests {
         string archive = Path.Combine(fixture.Root, "payload.tar.br");
         string tar = Path.Combine(fixture.Root, "payload.tar");
         var files = new[] { ArchiveWriteEntry.File("docs/note.txt", Encoding.UTF8.GetBytes("Brotli TAR\n")) };
-        TarArchiveWriter.Create(archive, files, new() { Compression = ArchiveCompression.Brotli });
+        TestArchives.Write(ArchiveFormat.TarBrotli, archive, files);
         Run(tool, "-d", "-o", tar, archive);
         Assert.Equal("Brotli TAR\n", Run("tar", "-xOf", tar, "docs/note.txt"));
     }
@@ -145,7 +142,7 @@ public sealed class ArchiveToolInteropTests {
                 string profile = method + (solid ? "-solid" : "") + (header ? "-header" : "");
                 string archive = Path.Combine(fixture.Root, profile + ".7z");
                 string destination = Path.Combine(fixture.Root, profile);
-                SevenZipArchiveWriter.Create(archive, entries, new() { Compression = method, Solid = solid, CompressHeader = header });
+                TestArchives.Write(ArchiveFormat.SevenZip, archive, entries, new SevenZipArchiveWriterOptions { Compression = method, Solid = solid, CompressHeader = header });
                 Run(tool, "t", archive);
                 Run(tool, "x", "-y", "-o" + destination, archive);
                 Assert.Equal(prefix, File.ReadAllBytes(Path.Combine(destination, prefixName)));
@@ -163,7 +160,7 @@ public sealed class ArchiveToolInteropTests {
         string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
         foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
             string cabinet = Path.Combine(fixture.Root, level + ".cab");
-            CabArchiveWriter.Create(cabinet, new[] { ArchiveWriteEntry.File("input.txt", expected) },
+            TestArchives.Write(ArchiveFormat.Cab, cabinet, new[] { ArchiveWriteEntry.File("input.txt", expected) },
                 new() { CompressionLevel = level });
             Assert.Equal(Encoding.UTF8.GetString(expected), Run(tool, "x", "-so", cabinet, "input.txt"));
         }
@@ -178,10 +175,10 @@ public sealed class ArchiveToolInteropTests {
             foreach (ArchiveCompression method in new[] { ArchiveCompression.Lzma, ArchiveCompression.Lzma2 }) {
                 string archive = Path.Combine(fixture.Root, level + "-" + method + ".7z");
                 const string second = "Second nonempty folder.\n";
-                SevenZipArchiveWriter.Create(archive, new[] {
+                TestArchives.Write(ArchiveFormat.SevenZip, archive, new[] {
                     ArchiveWriteEntry.File("input.txt", input),
                     ArchiveWriteEntry.File("second.txt", Encoding.UTF8.GetBytes(second))
-                }, new() { Compression = method, CompressionLevel = level });
+                }, new SevenZipArchiveWriterOptions { Compression = method, CompressionLevel = level });
                 Assert.Equal(Encoding.UTF8.GetString(input), Run(tool, "x", "-so", archive, "input.txt"));
                 Assert.Equal(second, Run(tool, "x", "-so", archive, "second.txt"));
             }
@@ -213,7 +210,7 @@ public sealed class ArchiveToolInteropTests {
             Assert.Equal(input, File.ReadAllBytes(Path.Combine(fixture.Root, level.ToString())));
         }
         string tarLz = Path.Combine(fixture.Root, "out.tar.lz");
-        TarArchiveWriter.Create(tarLz, ZipArchiveWriterTests.SampleEntries(), new TarArchiveWriterOptions { Compression = ArchiveCompression.Lzip });
+        TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, ArchiveCompression.Lzip), tarLz, ZipArchiveWriterTests.SampleEntries());
         Run("lzip", "-d", "-k", tarLz);
         Assert.Equal(Encoding.UTF8.GetString(ZipArchiveWriterTests.Text), Run("tar", "-xOf", Path.Combine(fixture.Root, "out.tar"), "docs/readme.txt"));
     }
@@ -229,12 +226,12 @@ public sealed class ArchiveToolInteropTests {
     public void GnuArAndCpioReadTheManagedWriterArtifacts() {
         using var fixture = new ArchiveFixtures();
         string ar = Path.Combine(fixture.Root, "out.a");
-        ArArchiveWriter.Create(ar, PackageContainerWriterTests.ArEntries());
+        TestArchives.Write(ArchiveFormat.Ar, ar, PackageContainerWriterTests.ArEntries());
         Assert.Contains(PackageContainerWriterTests.ArLongName, Run("ar", "t", ar));
         Assert.Equal(PackageContainerWriterTests.Payload, Run("ar", "p", ar, PackageContainerWriterTests.ArLongName));
         foreach (CpioArchiveFormat format in Enum.GetValues<CpioArchiveFormat>()) {
             string cpio = Path.Combine(fixture.Root, format + ".cpio");
-            CpioArchiveWriter.Create(cpio, PackageContainerWriterTests.CpioEntries(), new() { Format = format });
+            TestArchives.Write(ArchiveFormat.Cpio, cpio, PackageContainerWriterTests.CpioEntries(), new CpioArchiveWriterOptions { Format = format });
             Assert.Contains(PackageContainerWriterTests.CpioName, Run("cpio", "-it", "--quiet", "-F", cpio));
             Assert.Equal(PackageContainerWriterTests.Payload,
                 Run("cpio", "-i", "--to-stdout", "--quiet", "-F", cpio, PackageContainerWriterTests.CpioName));
@@ -271,8 +268,8 @@ public sealed class ArchiveToolInteropTests {
         string archive = Path.Combine(fixture.Root, "member.tar.lz4");
         string tar = Path.Combine(fixture.Root, "member.tar");
         byte[] expected = Encoding.UTF8.GetBytes("TAR with an explicit compression level.\n");
-        TarArchiveWriter.Create(archive, new[] { ArchiveWriteEntry.File("member.txt", expected) },
-            new() { Compression = ArchiveCompression.Lz4, CompressionLevel = ArchiveCompressionLevel.Fastest });
+        TestArchives.Write(ArchiveFormat.TarLz4, archive, new[] { ArchiveWriteEntry.File("member.txt", expected) },
+            new() { CompressionLevel = ArchiveCompressionLevel.Fastest });
         Run("lz4", "-q", "-d", archive, tar);
         Assert.Equal(Encoding.UTF8.GetString(expected), Run("tar", "-xOf", tar, "member.txt"));
     }
@@ -281,7 +278,7 @@ public sealed class ArchiveToolInteropTests {
     public void BsdtarAndAppleDiskImagesReadTheWrittenIsoViews() {
         using var fixture = new ArchiveFixtures();
         string image = Path.Combine(fixture.Root, "officeimo.iso");
-        Iso9660ArchiveWriter.Create(image, Iso9660Tests.WriterEntries());
+        TestArchives.Write(ArchiveFormat.Iso9660, image, Iso9660Tests.WriterEntries());
         string rr = Run("bsdtar", "-tf", image).Normalize(NormalizationForm.FormC);
         Assert.Contains(new string('n', 248) + "é.txt", rr);
         Assert.Equal("ISO interop\n", Run("bsdtar", "-xOf", image, "docs/Résumé.txt"));

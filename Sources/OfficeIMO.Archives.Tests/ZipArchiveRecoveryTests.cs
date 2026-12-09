@@ -29,11 +29,11 @@ public sealed class ZipArchiveRecoveryTests {
         throw new InvalidOperationException(name);
     }
 
-    private static (ZipRecoveryReport Report, Dictionary<string, byte[]> Files, ArchiveInspection Inspection) Recover(byte[] damaged) {
+    private static (ZipRecoveryReport Report, Dictionary<string, byte[]> Files, ArchiveReader Inspection) Recover(byte[] damaged) {
         var repaired = new MemoryStream();
         ZipRecoveryReport report = ZipArchiveRecovery.Recover(new MemoryStream(damaged), repaired);
         repaired.Position = 0;
-        ArchiveInspection inspection = ArchiveInspector.Open(repaired);
+        ArchiveReader inspection = ArchiveReader.Open(repaired);
         var files = inspection.ReadFiles().ToDictionary(file => file.Entry.Path, file => file.Data.ToArray());
         return (report, files, inspection);
     }

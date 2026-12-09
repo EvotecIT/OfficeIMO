@@ -11,7 +11,7 @@ namespace OfficeIMO.Archives.Tests {
                 ? ArchiveFixtures.MsZipFrame(b) : ArchiveFixtures.LzxRawFrame(b, i == 0)).ToArray();
             byte[] input = ArchiveFixtures.FramedCab((ushort)compression, frames, new[] { 32768, 32768 },
                 ("cross", 32760, 33), ("empty", 65536, 0));
-            using var inspection = ArchiveInspector.Open(new MemoryStream(input));
+            using var inspection = ArchiveReader.Open(new MemoryStream(input));
             var plan = inspection.PlanRead(new[] { 0 });
             using var destination = new MemoryStream(); destination.WriteByte(42);
             inspection.CopyTo(0, destination);
@@ -34,8 +34,8 @@ namespace OfficeIMO.Archives.Tests {
             byte[] input = format == ArchiveFormat.Zip ? ArchiveZipInspectionTests.Zip(("member", "complete"))
                 : format == ArchiveFormat.Cab ? ArchiveFixtures.StoredCab("member", Encoding.UTF8.GetBytes("complete"))
                 : ArchiveFixtures.Msi();
-            var options = new ArchiveInspectionOptions { MaxTemporaryBytes = 0 };
-            using var inspection = ArchiveInspector.Open(new MemoryStream(input), options);
+            var options = new ArchiveReaderOptions { MaxTemporaryBytes = 0 };
+            using var inspection = ArchiveReader.Open(new MemoryStream(input), options);
             options.MaxTemporaryBytes = long.MaxValue;
             using var destination = new MemoryStream(); destination.WriteByte(42);
             var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(0, destination));
@@ -49,11 +49,11 @@ namespace OfficeIMO.Archives.Tests {
         public void MsiCopyMatchesItsVerifiedMemberAndChargesOneFolder() {
             byte[] input = ArchiveFixtures.Msi();
             byte[] expected;
-            using (var baseline = ArchiveInspector.Open(new MemoryStream(input))) {
+            using (var baseline = ArchiveReader.Open(new MemoryStream(input))) {
                 using var member = baseline.OpenRead(0); using var bytes = new MemoryStream();
                 member.CopyTo(bytes); expected = bytes.ToArray();
             }
-            using var inspection = ArchiveInspector.Open(new MemoryStream(input));
+            using var inspection = ArchiveReader.Open(new MemoryStream(input));
             var plan = inspection.PlanRead(new[] { 0 });
             using var destination = new MemoryStream();
             inspection.CopyTo(0, destination);
@@ -65,7 +65,7 @@ namespace OfficeIMO.Archives.Tests {
 
         [Fact]
         public void EmptyMemberCanBeVerifiedWithZeroSpoolAllowance() {
-            using var inspection = ArchiveInspector.Open(new MemoryStream(ArchiveFixtures.EmptyStoredCab("empty")),
+            using var inspection = ArchiveReader.Open(new MemoryStream(ArchiveFixtures.EmptyStoredCab("empty")),
                 new() { MaxTemporaryBytes = 0 });
             using var destination = new MemoryStream();
             inspection.CopyTo(0, destination);
@@ -78,7 +78,7 @@ namespace OfficeIMO.Archives.Tests {
         public void DestinationFailureOrCancellationKeepsDestinationOwnedAndAllowsAnotherRead(bool cancel) {
             byte[] expected = Enumerable.Repeat((byte)7, 100000).ToArray();
             byte[][] frames = Enumerable.Range(0, 4).Select(i => expected.Skip(i * 32768).Take(32768).ToArray()).ToArray();
-            using var inspection = ArchiveInspector.Open(new MemoryStream(ArchiveFixtures.FramedCab(0, frames,
+            using var inspection = ArchiveReader.Open(new MemoryStream(ArchiveFixtures.FramedCab(0, frames,
                 frames.Select(f => f.Length).ToArray(), ("member", 0, expected.Length))));
             using var cancellation = new CancellationTokenSource();
             using var destination = new InterruptedDestination(cancel ? cancellation : null);
@@ -92,7 +92,7 @@ namespace OfficeIMO.Archives.Tests {
 
         [Fact]
         public void NegativeSpoolAllowanceFailsAtOpen() {
-            Assert.Throws<ArgumentOutOfRangeException>(() => ArchiveInspector.Open(new MemoryStream(
+            Assert.Throws<ArgumentOutOfRangeException>(() => ArchiveReader.Open(new MemoryStream(
                 ArchiveFixtures.EmptyStoredCab("empty")), new() { MaxTemporaryBytes = -1 }));
         }
 

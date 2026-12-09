@@ -1,8 +1,9 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>Settings shared by the archive writers. The defaults produce identical bytes for identical input
-/// on every platform and target framework.</summary>
-public abstract class ArchiveWriterOptions {
+/// <summary>Settings for <see cref="ArchiveWriter.Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>. The defaults
+/// produce identical bytes for identical input on every platform and target framework. ZIP, 7z, cpio and ISO 9660 have
+/// their own options classes for the settings only they use.</summary>
+public class ArchiveWriterOptions {
     private ArchiveCompressionLevel _compressionLevel;
 
     /// <summary>Encoder effort for compressed output. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
@@ -18,15 +19,24 @@ public abstract class ArchiveWriterOptions {
     /// <summary>When true and <see cref="Timestamp"/> is set, only entry times later than it are replaced, matching the
     /// reproducible-builds clamping convention. Entries without a time still get <see cref="Timestamp"/>.</summary>
     public bool ClampToTimestamp { get; set; }
-    /// <summary>When true, the directory helpers record each file's last write time. Defaults to false so that
-    /// checkout and copy times do not change the archive bytes.</summary>
-    public bool PreserveFileTimes { get; set; }
-    /// <summary>Records source file execute bits when creating from a directory on supported .NET Unix hosts.</summary>
-    public bool PreserveUnixExecutePermissions { get; set; }
     /// <summary>Maximum path segments per member. Defaults to 64, the extraction default.</summary>
     public int MaxPathDepth { get; set; } = 64;
     /// <summary>Maximum characters per member path. Defaults to 1024, the extraction default.</summary>
     public int MaxPathLength { get; set; } = 1024;
+
+    /// <summary>Receives progress after each added entry.</summary>
+    public IProgress<ArchiveProgress>? Progress { get; set; }
+
+    /// <summary>Copies the shared settings into a format's own options.</summary>
+    internal T CopySharedTo<T>(T target) where T : ArchiveWriterOptions {
+        target.CompressionLevel = CompressionLevel;
+        target.Timestamp = Timestamp;
+        target.ClampToTimestamp = ClampToTimestamp;
+        target.MaxPathDepth = MaxPathDepth;
+        target.MaxPathLength = MaxPathLength;
+        target.Progress = Progress;
+        return target;
+    }
 
     internal DateTimeOffset? Resolve(DateTimeOffset? entryTime) {
         if (!Timestamp.HasValue) return entryTime;

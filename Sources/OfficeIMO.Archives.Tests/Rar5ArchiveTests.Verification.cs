@@ -18,7 +18,7 @@ public sealed partial class Rar5ArchiveTests {
         ReplaceAndRefreshHeader(bytes, checkOffset, verifier);
 
         using var source = new MemoryStream(bytes, writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = SolidAesPassword });
+        using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { Password = SolidAesPassword });
         ArchiveVerificationResult result = inspection.Verify(new[] { 1, 0, 2 });
 
         Assert.Collection(result.Members,

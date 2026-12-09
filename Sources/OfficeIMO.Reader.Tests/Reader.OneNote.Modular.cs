@@ -685,7 +685,7 @@ public sealed class ReaderOneNoteModularTests {
         byte[] notebook = CreateOneNotePackage();
         byte[] genericCabinet = WithoutNotebookTableName((byte[])notebook.Clone());
         using var outer = new MemoryStream();
-        OfficeIMO.Archives.ZipArchiveWriter.Create(outer, new[] {
+        TestArchives.Write(ArchiveFormat.Zip, outer, new[] {
             OfficeIMO.Archives.ArchiveWriteEntry.File("notebook.cab", notebook),
             OfficeIMO.Archives.ArchiveWriteEntry.File("ordinary.cab", genericCabinet)
         });

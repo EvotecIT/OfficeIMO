@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     private static string StagingPath(string staging, string path) {
         string target = Path.GetFullPath(Path.Combine(staging, path.Replace('/', Path.DirectorySeparatorChar)));
         ArchivePaths.RejectLinks(target, staging);

@@ -44,7 +44,7 @@ public sealed class ArchiveReservedDeviceTests {
         using var fixture = new ArchiveFixtures();
         int selectionCalls = 0;
         // The predicate excludes every file, so the RED run never attempts device I/O.
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Utf8Cabinet(name)), fixture.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(ArchiveFixtures.Utf8Cabinet(name)), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => { selectionCalls++; return false; } }));
         Assert.Equal(0, selectionCalls);
         Assert.False(Directory.Exists(fixture.Destination));
@@ -71,7 +71,7 @@ public sealed class ArchiveReservedDeviceTests {
                     : new MsiFixtureFile(name, parent: "templates"))
                 : ArchiveFixtures.StoredCab(authored, new byte[] { 1 });
             int selectionCalls = 0;
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination,
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(package), fixture.Destination,
                 new ArchiveExtractionOptions { IncludeFile = _ => { selectionCalls++; return selected; } }));
             Assert.Equal(0, selectionCalls);
             Assert.False(Directory.Exists(fixture.Destination));

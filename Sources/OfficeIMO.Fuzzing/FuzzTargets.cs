@@ -33,16 +33,16 @@ internal static class FuzzTargets {
         new("msg", "EmailDocument.Load on Outlook MSG compound files", [], LoadEmail, SeedGenerator.Msg),
         new("pst", "EmailStoreSession.Open on PST stores, reading every item", [], OpenEmailStore, SeedGenerator.Pst),
         new("mbox", "EmailMailbox.Load on mbox files", [".mbox"], bytes => _ = EmailMailbox.Load(bytes).Messages.Count, SeedGenerator.Mbox),
-        new("zip", "ArchiveInspector.Open on ZIP archives, then every member", [".zip"], InspectArchive),
-        new("7z", "ArchiveInspector.Open on 7z archives, then every member", [".7z"], InspectArchive),
-        new("rar", "ArchiveInspector.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], InspectArchive),
-        new("tar", "ArchiveInspector.Open on tar archives, then every member", [".tar"], InspectArchive),
-        new("cab-cpio-ar", "ArchiveInspector.Open on CAB, cpio and ar archives, then every member", [".cab", ".cpio", ".ar", ".a", ".deb"], InspectArchive),
-        new("gzip", "GZipArchive.Decompress", [".gz"], bytes => GZipArchive.Decompress(new MemoryStream(bytes), Stream.Null)),
-        new("zstd", "ZstandardArchive.Decompress", [".zst"], bytes => ZstandardArchive.Decompress(new MemoryStream(bytes), Stream.Null)),
-        new("xz", "XzArchive.Decompress and LzipArchive.Decompress", [".xz", ".lz"], DecompressXz),
-        new("bzip2", "BZip2Archive.Decompress", [".bz2"], bytes => BZip2Archive.Decompress(new MemoryStream(bytes), Stream.Null)),
-        new("lz4", "Lz4Archive.Decompress", [".lz4"], bytes => Lz4Archive.Decompress(new MemoryStream(bytes), Stream.Null)),
+        new("zip", "ArchiveReader.Open on ZIP archives, then every member", [".zip"], InspectArchive),
+        new("7z", "ArchiveReader.Open on 7z archives, then every member", [".7z"], InspectArchive),
+        new("rar", "ArchiveReader.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], InspectArchive),
+        new("tar", "ArchiveReader.Open on tar archives, then every member", [".tar"], InspectArchive),
+        new("cab-cpio-ar", "ArchiveReader.Open on CAB, cpio and ar archives, then every member", [".cab", ".cpio", ".ar", ".a", ".deb"], InspectArchive),
+        new("gzip", "ArchiveCodec.Decompress for gzip", [".gz"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.GZip))),
+        new("zstd", "ArchiveCodec.Decompress for Zstandard", [".zst"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Zstandard))),
+        new("xz", "ArchiveCodec.Decompress for xz and lzip", [".xz", ".lz"], DecompressXz),
+        new("bzip2", "ArchiveCodec.Decompress for bzip2", [".bz2"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.BZip2))),
+        new("lz4", "ArchiveCodec.Decompress for LZ4", [".lz4"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Lz4))),
         new("html", "HtmlConversionDocument.Parse", [".html", ".htm", ".xhtml"], bytes => HtmlConversionDocument.Parse(Text(bytes)), MaxSeedBytes: 64 * 1024),
         new("markdown", "MarkdownDocument.Parse and HTML rendering", [".md"], ParseMarkdown, MaxSeedBytes: 32 * 1024),
         new("epub", "EpubDocument.Load", [".epub"], bytes => _ = EpubDocument.Load(new MemoryStream(bytes)).Chapters.Count, SeedGenerator.Epub),
@@ -106,7 +106,7 @@ internal static class FuzzTargets {
     }
 
     private static void InspectArchive(byte[] bytes) {
-        using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(bytes));
+        using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(bytes));
         for (int ordinal = 0; ordinal < inspection.Entries.Count && ordinal < 64; ordinal++) {
             if (inspection.Entries[ordinal].IsDirectory) continue;
             using Stream member = inspection.OpenRead(ordinal);
@@ -114,11 +114,13 @@ internal static class FuzzTargets {
         }
     }
 
+    private static ArchiveDecompressionOptions Method(ArchiveCompression method) => new() { Method = method };
+
     private static void DecompressXz(byte[] bytes) {
         if (bytes.Length >= 4 && bytes[0] == (byte)'L' && bytes[1] == (byte)'Z' && bytes[2] == (byte)'I' && bytes[3] == (byte)'P') {
-            LzipArchive.Decompress(new MemoryStream(bytes), Stream.Null);
+            ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Lzip));
         } else {
-            XzArchive.Decompress(new MemoryStream(bytes), Stream.Null);
+            ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Xz));
         }
     }
 

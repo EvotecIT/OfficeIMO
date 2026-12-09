@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -10,7 +10,7 @@ dotnet add package OfficeIMO.Archives
 
 ## Inspect and read a member without extraction
 
-Open an archive with `ArchiveInspector.Open` and select entries by source ordinal. The same `PlanRead`, `OpenRead`, `ReadMembers`, `Verify` and `CopyTo` operations cover the supported containers. Plain TAR inventory checks headers and member boundaries. Compressed TAR and standalone wrappers decode and validate the stream into bounded private storage before inventory. 7z may decode an encoded file table.
+Open an archive with `ArchiveReader.Open` (or `ArchiveReader.OpenAsync` for a stream) and select entries by source ordinal. The same `PlanRead`, `OpenRead`, `ReadMembers`, `Verify` and `CopyTo` operations cover the supported containers. Plain TAR inventory checks headers and member boundaries. Compressed TAR and standalone wrappers decode and validate the stream into bounded private storage before inventory. 7z may decode an encoded file table.
 
 `Verify` reports the checks established for each member in `IntegrityChecks`. Plain TAR has structural verification. ZIP CRC, WinZip AES authentication and the available checksums of other formats are reported according to the source. See the [support matrix](SUPPORT.md).
 
@@ -18,14 +18,14 @@ Open an archive with `ArchiveInspector.Open` and select entries by source ordina
 using OfficeIMO.Archives;
 using System.Linq;
 
-using var inspection = ArchiveInspector.Open("AdministrativeTemplates.msi",
-    new ArchiveInspectionOptions {
+using var reader = ArchiveReader.Open("AdministrativeTemplates.msi",
+    new ArchiveReaderOptions {
         MaxInputBytes = 128L * 1024 * 1024,
         MaxEntryBytes = 16L * 1024 * 1024,
         MaxExpandedBytes = 256L * 1024 * 1024
     });
 
-foreach (var entry in inspection.Entries) {
+foreach (var entry in reader.Entries) {
     Console.WriteLine($"{entry.Ordinal}: {entry.RawName}, {entry.Length} bytes, {entry.Compression}");
     if (!entry.CanRead) {
         Console.WriteLine(entry.Diagnostic?.Message);
@@ -33,25 +33,25 @@ foreach (var entry in inspection.Entries) {
     }
 }
 
-var ordinals = inspection.Entries
+var ordinals = reader.Entries
     .Where(entry => entry.CanRead && entry.AuthoredPath?.EndsWith(".admx", StringComparison.OrdinalIgnoreCase) == true)
     .Select(entry => entry.Ordinal).ToArray();
-var plan = inspection.PlanRead(ordinals);
+var plan = reader.PlanRead(ordinals);
 Console.WriteLine($"Selected: {plan.SelectedBytes} bytes; decoding: {plan.DecodedBytes} bytes; work: {plan.DecompressionWorkBytes}");
-using var batch = inspection.ReadMembers(ordinals, maxSelectedBytes: 64L * 1024 * 1024);
+using var batch = reader.ReadMembers(ordinals, maxSelectedBytes: 64L * 1024 * 1024);
 foreach (var member in batch.Members) {
     // Each stream contains a complete length-validated member for parsing or hashing.
     Console.WriteLine($"Read {member.Content.Length} bytes from {member.Entry.AuthoredPath}");
 }
 ```
 
-`Entries` preserves ZIP central-directory order, CAB CFFILE order or MSI File-table row order. ZIP entries retain raw decoded paths, compressed lengths, compression methods, directory flags and DOS timestamps. `RawName` retains the ZIP/CAB member name or MSI File identifier. MSI entries also retain the unmodified `FileName` field, File sequence, Media cabinet reference and assembled authored target path. Aliases and duplicate CAB names stay separate and are selected by ordinal. Inspection preserves names such as traversal paths because it never uses member names to write files. The filesystem safety checks below apply to extraction.
+`Entries` preserves ZIP central-directory order, CAB CFFILE order or MSI File-table row order. ZIP entries retain raw decoded paths, compressed lengths, compression methods, directory flags and DOS timestamps. `RawName` retains the ZIP/CAB member name or MSI File identifier. MSI entries also retain the unmodified `FileName` field, File sequence, Media cabinet reference and assembled authored target path. Aliases and duplicate CAB names stay separate and are selected by ordinal. Reading preserves names such as traversal paths because it never uses member names to write files. The filesystem safety checks below apply to extraction.
 
 ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar, cpio and ISO 9660 inventory checks structure and declared member bounds without decoding file payloads. For compressed TAR and standalone wrappers, inventory decodes the stream and checks the wrapper's available checksums. `CanRead` means the declared source and compression are supported. `OpenRead` checks member length and applicable integrity before returning a read-only stream. CAB/MSI reads also check the complete containing folder. `FolderFrameCount` and `FolderChecksumFrameCount` describe that folder and its nonzero checksum declarations. A successful read checks those nonzero frame checksums. A caller can hash the complete returned stream.
 
-`ReadMembers(ordinals, maxSelectedBytes, cancellationToken)` reads selected members together. It decodes each selected cabinet folder once, including its gaps and unselected siblings, and preserves the requested ordinal order. The selected payload byte sum, distinct ordinals, supported sources and remaining expansion allowance are checked before decoding. Duplicate names and aliases retain their separate inventory identities; repeating the same ordinal in a request is an error. A corruption, cancellation or work-limit failure returns no batch or partial member. Each call retains its complete selected payloads in memory under the explicit `maxSelectedBytes` bound. `SelectedBytes`, `DecodedBytes` and `DecompressionWorkBytes` report retained payload, complete folder expansion and charged frame-processing work respectively. These limits bound parser buffers and retained payloads; they do not establish a hard process peak-memory limit.
+`ReadMembers(ordinals, maxSelectedBytes, storage, cancellationToken)` reads selected members together. It decodes each selected cabinet folder once, including its gaps and unselected siblings, and preserves the requested ordinal order. The selected payload byte sum, distinct ordinals, supported sources and remaining expansion allowance are checked before decoding. Duplicate names and aliases retain their separate inventory identities; repeating the same ordinal in a request is an error. A corruption, cancellation or work-limit failure returns no batch or partial member. With the default `ArchiveMemberStorage.Memory`, each call retains its complete selected payloads in memory under the explicit `maxSelectedBytes` bound. `SelectedBytes`, `DecodedBytes` and `DecompressionWorkBytes` report retained payload, complete folder expansion and charged frame-processing work respectively. These limits bound parser buffers and retained payloads; they do not establish a hard process peak-memory limit.
 
-`PlanRead(ordinals, cancellationToken)` estimates one grouped read from the inventory. It reports selected bytes, complete decoded bytes, compressed payload bytes, processing-work units and distinct CAB folder/frame counts. A shared folder counts once, including unselected siblings and gaps; separate `OpenRead` calls repeat that cost. ZIP members are independent. Planning preserves request order and rejects duplicate, out-of-range or unsupported selections. It does not decode, verify checksums, charge budgets or reserve future capacity. The detached result remains usable after disposal; actual reads still enforce their current allowances. Compressed payload totals exclude headers and are not an I/O or memory estimate.
+`PlanRead(ordinals, cancellationToken)` estimates one grouped read from the inventory. It reports selected bytes, complete decoded bytes, compressed payload bytes, processing-work units and distinct CAB folder/frame counts. A shared folder counts once, including unselected siblings and gaps; separate `OpenRead` calls repeat that cost. `OpenRead` stages a member above 8 MiB in a private temporary file when `MaxTemporaryBytes` leaves room for it, and in memory otherwise. ZIP members are independent. Planning preserves request order and rejects duplicate, out-of-range or unsupported selections. It does not decode, verify checksums, charge budgets or reserve future capacity. The detached result remains usable after disposal; actual reads still enforce their current allowances. Compressed payload totals exclude headers and are not an I/O or memory estimate.
 
 CAB folders decode frame by frame. Store uses the input frame directly, MSZIP retains at most 32 KiB of dictionary history, and LZX retains its configured window (up to 2 MiB) plus a reusable output frame. Small LZX folders use a smaller history buffer. Selected complete member arrays and frame metadata coexist with the bounded input snapshot. Every frame of a selected folder is still verified before any member or batch is returned, including frames after the last selected byte. No lazy or partially verified stream is exposed.
 
@@ -59,18 +59,18 @@ External Media cabinet references and loose MSI source rows remain visible with 
 
 For MSI, `StorageStreams` exposes exact raw compound names and declared sizes, including metadata, Binary content and embedded cabinets. `OpenStorageStream(ordinal)` reads a complete inert raw stream under the same per-member and cumulative byte limits. It does not decode an embedded cabinet or interpret Binary content. Encoded MSI compound names remain encoded in this raw inventory.
 
-Inspection snapshots a bounded readable input. Stream-backed input above 64 MiB spills to private temporary storage. Smaller snapshots remain in memory. CAB/MSI inputs and complete selected members retain managed-array limits; decoded folder expansion is not retained as a whole. For seekable streams it reads from the beginning, restores the caller's position on success or failure, and leaves the source open. Nonseekable streams are consumed from their current position through EOF under the same input limit and are left open. Subsequent reads use the immutable snapshot and their own cancellation tokens. Dispose the inspection to release its input and indexes; already returned streams remain caller-owned and usable. Calls on one inspection are serialized. The caller also owns memory held by returned streams.
+Opening snapshots a bounded readable input. Stream-backed input above 64 MiB spills to private temporary storage. Smaller snapshots remain in memory. CAB/MSI inputs and complete selected members retain managed-array limits; decoded folder expansion is not retained as a whole. For seekable streams it reads from the beginning, restores the caller's position on success or failure, and leaves the source open. Nonseekable streams are consumed from their current position through EOF under the same input limit and are left open. Subsequent reads use the immutable snapshot and their own cancellation tokens. Dispose the reader to release its input and indexes; already returned streams remain caller-owned and usable. Calls on one reader are serialized. The caller also owns memory held by returned streams.
 
-Dispose a returned batch to close all its member streams and release its member collection. Its streams remain usable after inspection disposal and may also be closed individually. Captured inventory records and batch byte/work totals remain available after disposal. Reading the same folder in another batch consumes expansion and work again; there is no retained decoded-folder cache.
+Dispose a returned batch to close all its member streams and release its member collection. Its streams remain usable after the reader is disposed and may also be closed individually. Captured inventory records and batch byte/work totals remain available after disposal. Reading the same folder in another batch consumes expansion and work again; there is no retained decoded-folder cache.
 
-`ArchiveInspectionOptions` bounds input, entries, cabinets, individual member bytes, declared aggregate expansion, MSI metadata, table rows, string-pool entries, path structure and CAB directory records. `MaxDirectoryRecords` defaults to 1,000,000 and covers CAB folder, file and CFDATA records across all inventoried cabinets; MSI compound storage additionally retains its 65,536-slot and 32,768-stream bounds. Inventory checks file-byte and folder-byte sums separately against `MaxExpandedBytes`. Subsequent reads share a fresh cumulative expansion allowance of that size and one `MaxDecompressionWorkBytes` allowance. Each `OpenRead` charges its entire folder again; each batch charges each selected folder once, including gaps and sibling files. Raw storage reads charge their complete stream length. Failed attempted decodes retain their folder charge, while pre-canceled or preflight-rejected reads do not consume bytes. `ReadBytes` reports that cumulative charge; inspection `DecompressionWorkBytes` reports frame work actually charged, including attempts that fail after charging. Compressed wrappers can use private decoding storage during inventory.
+`ArchiveReaderOptions` bounds input, entries, cabinets, individual member bytes, declared aggregate expansion, MSI metadata, table rows, string-pool entries, path structure and CAB directory records. `MaxDirectoryRecords` defaults to 1,000,000 and covers CAB folder, file and CFDATA records across all inventoried cabinets; MSI compound storage additionally retains its 65,536-slot and 32,768-stream bounds. Inventory checks file-byte and folder-byte sums separately against `MaxExpandedBytes`. Subsequent reads share a fresh cumulative expansion allowance of that size and one `MaxDecompressionWorkBytes` allowance. Each `OpenRead` charges its entire folder again; each batch charges each selected folder once, including gaps and sibling files. Raw storage reads charge their complete stream length. Failed attempted decodes retain their folder charge, while pre-canceled or preflight-rejected reads do not consume bytes. `ReadBytes` reports that cumulative charge; the reader's `DecompressionWorkBytes` reports frame work actually charged, including attempts that fail after charging. Compressed wrappers can use private decoding storage during inventory.
 
 ## Extract policy files
 
 ```csharp
 using OfficeIMO.Archives;
 
-var result = ArchiveExtractor.Extract(
+var result = ArchiveReader.Extract(
     "AdministrativeTemplates.msi",
     "extracted-templates",
     new ArchiveExtractionOptions {
@@ -84,9 +84,13 @@ foreach (var file in result.Files)
     Console.WriteLine($"{file.RelativePath}: {file.Length} bytes");
 ```
 
+`ArchiveReader.ExtractAsync` takes a stream and reads a nonseekable source asynchronously into private staging before extraction. Set `Progress` to an `IProgress<ArchiveProgress>` to receive the running file count and byte total after each extracted file.
+
 `AllowedFormats` restricts the detected format. A null allow-list permits every supported format. A gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress wrapper is declined before decoding when both the standalone and corresponding TAR formats are disallowed. Otherwise its content is decoded once within the caller's limits, and the classified format is checked before publication. A `.lzma` input uses `ArchiveFormat.LzmaAlone`. A `.br` source name selects one file. A `.tar.br` source name requires a TAR archive.
 
-The destination must be absent or empty. Member paths are checked before files are written. The extractor writes selected files into a fresh sibling staging directory, verifies complete lengths, applicable checksums and MSI alias equality, then moves the completed directory into place. A failure or cancellation removes staging and alias-comparison files and preserves an occupied destination.
+By default (`Overwrite = ArchiveExtractionOverwrite.Fail`) the destination must be absent or empty. Member paths are checked before files are written. Extraction writes selected files into a fresh sibling staging directory, verifies complete lengths, applicable checksums and MSI alias equality, then moves the completed directory into place. A failure or cancellation removes staging and alias-comparison files and preserves an occupied destination.
+
+To merge into a folder that already holds files, set `Overwrite` to `Skip` (keep existing files), `Overwrite` (replace them) or `OverwriteIfNewer` (replace a file only when the archived one is newer; a member without a stored time counts as newer). `ArchiveExtractionResult.SkippedFiles` lists the files that were kept.
 
 Results preserve filename case and use forward slashes. MSI directory and file names use their Windows-installed spelling: trailing ASCII spaces and dots are removed before validation, selection and collision checks. A directory authored as `.` still means its parent; names that normalize entirely away are rejected. Authored long names are limited to 255 characters, short/long pairs to 511, and target/source directory definitions to 1,023 before splitting or trimming, including when the MSI schema permits unbounded strings.
 
@@ -94,9 +98,9 @@ MSI files that share a normalized target or differ only by ASCII letter case in 
 
 MSI results describe the target layout with installed name spelling; standard Windows folder properties and installation conditions are not evaluated. For example, a package may expose `PFiles/Product/Templates/en-US/Example.adml`. The caller chooses any application-specific root or layout after extraction. MSI source compression follows the Word Count Summary property and each File row's compressed or noncompressed override. Loose source files remain unsupported, including when excluded by the caller.
 
-Required MSI tables may contain additional persistent columns; extraction projects the required fields while accounting for the complete row layout. Each call opens one container and normally uses its bytes to detect the format. A final `.lzma` suffix on the source path or name selects [LZMA-alone](#read-lzma-alone-and-zip-lzma) before byte detection. A nested archive remains a file in that result. The caller owns any deliberate nesting and overall collection limits. Use `ArchiveReader.TraverseZip` for ZIP metadata and `ArchiveExtractor` when ZIP members must be written to disk.
+Required MSI tables may contain additional persistent columns; extraction projects the required fields while accounting for the complete row layout. Each call opens one container and normally uses its bytes to detect the format. A final `.lzma` suffix on the source path or name selects [LZMA-alone](#read-lzma-alone-and-zip-lzma) before byte detection. A nested archive remains a file in that result. The caller owns any deliberate nesting and overall collection limits. Use `Traverse` on an open reader for metadata selection and `ArchiveReader.Extract` when members must be written to disk.
 
-ZIP extraction accepts single-disk archives with stored, Deflate, or unencrypted Deflate64 (method 9), bzip2 (method 12), LZMA (method 14), Zstandard (method 93), or XZ (method 95) members and a ZIP signature at byte zero. For split ZIP sets, pass the ordered volume paths or streams to `ArchiveInspector.OpenVolumes` or `ArchiveExtractor.ExtractVolumes`. Set `MaxZipPrefixBytes` to read qualified single-disk ZIPs with prepended bytes. The input snapshot includes the opaque prefix bytes. The archive reader never interprets or executes them. See the [supported layouts](SUPPORT.md#split-zip-and-passive-prefixes). The central directory is scanned with bounded reads before any member is opened: the member count, multi-disk layout, encryption and compression method are checked first. Layouts that different ZIP readers could resolve to different directories fail: an end-of-central-directory signature inside the comment, ZIP64 values that disagree with unmasked classic fields, file headers beyond the declared directory size, and a classic 65,535-entry archive containing an earlier ZIP64 locator that .NET Framework could follow. ZIP64 member sizes, local-header offsets and disk numbers are resolved before extraction. Every local header must match the central name, flags and compression method, including excluded files. Selected payloads are read through bounded compressed windows so the declared-length check observes the actual decoded end of the stream. Deflate data must contain a final block and end exactly at that block; truncated streams and trailing compressed bytes fail. Every member name, including directory records, passes the same path, device-name, portable-segment and collision checks as CAB and MSI members; unfiltered extraction publishes explicit empty directories. Duplicate or case-colliding names fail instead of overwriting. Selected declared lengths are charged against the expansion limits before writing; no member writes more than its declared length, a shorter member fails, and every published file matches its CRC-32, except WinZip AE-2 members, which store no CRC and are verified by their authentication code instead. By default, names containing non-ASCII characters must carry the UTF-8 flag and be valid UTF-8. Set `ZipLegacyCodePage` explicitly on inspection, read, extraction or traversal options to admit unflagged legacy names, for example `1250` for a known Windows Central European producer or `65001` for known unflagged UTF-8. The UTF-8 flag always takes precedence. No host-locale guessing or global encoding-provider registration occurs; decoded extraction paths still undergo collision and portable-name checks. Patched data sets, PKWARE strong encryption and other compression methods raise `NotSupportedException`. Encrypted members are covered in [Read encrypted ZIP members](#read-encrypted-zip-members).
+ZIP extraction accepts single-disk archives with stored, Deflate, or unencrypted Deflate64 (method 9), bzip2 (method 12), LZMA (method 14), Zstandard (method 93), or XZ (method 95) members and a ZIP signature at byte zero. For split ZIP sets, pass the ordered volume paths or streams to the volume overloads of `ArchiveReader.Open` or `ArchiveReader.Extract`. Set `MaxZipPrefixBytes` to read qualified single-disk ZIPs with prepended bytes. The input snapshot includes the opaque prefix bytes. The archive reader never interprets or executes them. See the [supported layouts](SUPPORT.md#split-zip-and-passive-prefixes). The central directory is scanned with bounded reads before any member is opened: the member count, multi-disk layout, encryption and compression method are checked first. Layouts that different ZIP readers could resolve to different directories fail: an end-of-central-directory signature inside the comment, ZIP64 values that disagree with unmasked classic fields, file headers beyond the declared directory size, and a classic 65,535-entry archive containing an earlier ZIP64 locator that .NET Framework could follow. ZIP64 member sizes, local-header offsets and disk numbers are resolved before extraction. Every local header must match the central name, flags and compression method, including excluded files. Selected payloads are read through bounded compressed windows so the declared-length check observes the actual decoded end of the stream. Deflate data must contain a final block and end exactly at that block; truncated streams and trailing compressed bytes fail. Every member name, including directory records, passes the same path, device-name, portable-segment and collision checks as CAB and MSI members; unfiltered extraction publishes explicit empty directories. Duplicate or case-colliding names fail instead of overwriting. Selected declared lengths are charged against the expansion limits before writing; no member writes more than its declared length, a shorter member fails, and every published file matches its CRC-32, except WinZip AE-2 members, which store no CRC and are verified by their authentication code instead. By default, names containing non-ASCII characters must carry the UTF-8 flag and be valid UTF-8. Set `ZipLegacyCodePage` explicitly on reader or extraction options to admit unflagged legacy names, for example `1250` for a known Windows Central European producer or `65001` for known unflagged UTF-8. The UTF-8 flag always takes precedence. No host-locale guessing or global encoding-provider registration occurs; decoded extraction paths still undergo collision and portable-name checks. Patched data sets, PKWARE strong encryption and other compression methods raise `NotSupportedException`. Encrypted members are covered in [Read encrypted ZIP members](#read-encrypted-zip-members).
 
 `ArchiveExtractionOptions` bounds input bytes, member count, per-file and aggregate expansion, CAB decompression work, MSI metadata bytes, per-table rows and string-pool entries, embedded cabinet count, and path length/depth. `MaxTableRows` and `MaxStringPoolEntries` are independent limits, each defaulting to 200,000. Compound structure has separate bounds of 65,536 directory slots and 32,768 streams. MSI extraction indexes compound storage once, checks disjoint regular and mini-sector allocation with exact chain termination for every declared stream, and accepts at most 256 embedded cabinets by default, including cabinets with empty or unselected files. `IncludeFile` receives each normalized relative file path, once per logical target for MSI aliases. Every mapped CAB member length is checked against MSI FileSize even when excluded. Alias payloads are compared even when their logical file is excluded; every source row, member, cabinet and decoded byte retains its original resource charge. Results count only unique published files and their bytes.
 
@@ -106,25 +110,27 @@ CAB folder decompression counts toward expansion and work bounds even when its f
 
 See [SUPPORT.md](SUPPORT.md) for supported compression and MSI profiles. There are no native archive executables to install or download.
 
-Pass a readable stream to `ArchiveExtractor.Extract` to extract content from its current position through EOF. The stream stays open. Supply `sourceName` to name a standalone compressed file when the wrapper carries no name.
+Pass a readable stream to `ArchiveReader.Extract` to extract content from its current position through EOF. The stream stays open. Set `SourceName` on the options to name a standalone compressed file when the wrapper carries no name.
 
 Unfiltered ZIP and TAR extraction preserves explicit directories, including empty ones, and restores representable file and directory modification times. When a file selector is set, extraction creates the directories needed by selected files. Set `RestoreUnixExecutePermissions` to restore archived execute bits on a supported Unix runtime.
 
 ## Read and write ISO 9660 images
 
-Use `ArchiveInspector.Open("disc.iso")` to list files with Joliet and Rock Ridge
-names. Use the existing ordinal-based read methods to copy files directly, or
-`ArchiveExtractor.Extract("disc.iso", "disc")` to extract a regular-file image.
+Use `ArchiveReader.Open("disc.iso")` to list files with Joliet and Rock Ridge
+names. Use the ordinal-based read methods to copy files directly, or
+`ArchiveReader.Extract("disc.iso", "disc")` to extract a regular-file image.
 Rock Ridge links and devices appear in the inventory as metadata.
 
 ```csharp
 using OfficeIMO.Archives;
 using System;
 
-Iso9660ArchiveWriter.CreateFromDirectory("disc", "disc.iso",
-    new Iso9660ArchiveWriterOptions {
-        Timestamp = DateTimeOffset.FromUnixTimeSeconds(0)
-    });
+using (ArchiveWriter writer = ArchiveWriter.Create("disc.iso", ArchiveFormat.Iso9660,
+    new Iso9660ArchiveWriterOptions { Timestamp = DateTimeOffset.FromUnixTimeSeconds(0) })) {
+    foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("disc"))
+        writer.Add(entry);
+    writer.Finish();
+}
 ```
 
 Joliet and Rock Ridge are enabled by default. The primary view uses Level 1
@@ -132,68 +138,77 @@ Joliet and Rock Ridge are enabled by default. The primary view uses Level 1
 writer accepts regular files smaller than 4 GiB and directories. See
 [ISO 9660 support](SUPPORT.md#iso-9660-images) for naming limits and profiles.
 
-## Create ZIP archives
+## Create archives
+
+`ArchiveWriter.Create` starts a writer for ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio or ISO 9660. Add entries in order with `Add` or `AddAsync`, then call `Finish` or `FinishAsync`. A path writer stages the archive beside the target and moves it into place only when it is finished, so the path never holds a partial archive; an existing target is refused. A writer disposed without finishing, or after a failed entry, leaves no file. A stream writer writes from the stream's current position; pass `leaveOpen: true` to keep the stream open.
 
 ```csharp
 using OfficeIMO.Archives;
+using System.Text;
 
-// A folder, in ordinal path order. File times are not recorded unless PreserveFileTimes is set.
-ZipArchiveWriter.CreateFromDirectory("site", "site.zip");
+// A folder, in ordinal path order. File times are recorded only when preserveFileTimes is true.
+using (ArchiveWriter writer = ArchiveWriter.Create("site.zip", ArchiveFormat.Zip)) {
+    foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site", preserveFileTimes: true))
+        writer.Add(entry);
+    writer.Finish();
+}
 
-// Explicit entries, in the order given.
-ZipArchiveWriter.Create("report.zip", new[] {
-    ArchiveWriteEntry.File("mimetype", Encoding.ASCII.GetBytes("application/example")),
-    ArchiveWriteEntry.Directory("data"),
-    ArchiveWriteEntry.File("data/summary.csv", () => File.OpenRead("summary.csv"))
-}, new ZipArchiveWriterOptions { Timestamp = ArchiveTimestamp.FromSourceDateEpoch() });
-
-// Streaming: one member at a time.
-using var output = File.Create("log.zip");
-using var writer = new ZipArchiveWriter(output);
-using (Stream entry = writer.CreateEntry("logs/today.txt"))
-    entry.Write(bytes, 0, bytes.Length);
-writer.AddFile("logs/raw.bin", File.OpenRead("raw.bin"), compression: ArchiveCompression.Stored);
+// Explicit entries, in the order given, with one member stored instead of deflated.
+using (ArchiveWriter writer = ArchiveWriter.Create("report.zip", ArchiveFormat.Zip,
+    new ZipArchiveWriterOptions { Timestamp = ArchiveTimestamp.FromSourceDateEpoch() })) {
+    writer.Add(ArchiveWriteEntry.File("mimetype", Encoding.ASCII.GetBytes("application/example"),
+        compression: ArchiveCompression.Stored));
+    writer.Add(ArchiveWriteEntry.Directory("data"));
+    writer.Add(ArchiveWriteEntry.File("data/summary.csv", () => File.OpenRead("summary.csv")));
+    writer.Finish();
+}
 ```
 
-`ZipArchiveWriter` defaults to Deflate, with Stored, unencrypted bzip2, Zstandard and XZ available through `ArchiveCompression`. Select `ArchiveCompression.BZip2`, `ArchiveCompression.Zstandard` or `ArchiveCompression.Xz` as a writer default or for an individual file. Method 12 writes one bzip2 stream with the selected block size. Method 93 writes one checksummed, dictionary-free Zstandard frame. Method 95 writes one CRC-32 checked XZ stream with a level-selected LZMA2 dictionary and stores all empty members. All three write a ZIP CRC-32 and support staged output and signed data descriptors. Inputs known to be empty when added are stored. An unknown-length bzip2 or Zstandard member that turns out empty writes a complete empty stream. Names are written as UTF-8 and set general purpose bit 11 when they contain non-ASCII characters. ZIP64 fields are added to members whose sizes reach 4 GiB and to central-directory records whose offsets do. Direct streaming can declare ZIP64 early for a known length close to 4 GiB. For bzip2, the writer also reserves ZIP64 if its conservative packed-size bound reaches the ZIP32 limit. The end records use ZIP64 when there are 65,535 or more members or the directory crosses 4 GiB.
+`ArchiveWriteEntry.File` takes the content as a byte array or as a callback that opens a stream when the writer reaches the entry. `ArchiveWriteEntry.FromDirectory(sourceDirectory, preserveFileTimes, preserveUnixExecutePermissions, archiveDirectory)` lists a folder's files and subfolders in ordinal path order and refuses symbolic links and reparse points; `archiveDirectory` places the contents under a folder inside the archive. Per-entry compression applies to ZIP only. `ArchiveFormat.FromFileName("site.tar.gz")` returns the format a file name conventionally names, or null, and `ArchiveFormat.Parse("TarGZip")` returns a format by name. Set `Progress` on the writer options to receive the running entry count and byte total.
 
-Set `CompressionLevel` to choose the Deflate encoder effort for ZIP, gzip, TAR with gzip wrapping, or CAB MSZIP. `Fastest` and `Fast` shorten the search for matches. `Best` and `Smallest` search further and consider additional block boundaries. `Default` balances search and size. For the same ordered input, metadata, and options, the managed encoder produces the same compressed bytes on every target framework and OS. Timestamps default to 1980-01-01 (the DOS epoch); set `Timestamp` to fix another time, or add `ClampToTimestamp` to cap only newer times as the reproducible-builds `SOURCE_DATE_EPOCH` convention describes. `ArchiveTimestamp.FromSourceDateEpoch()` reads that variable. Attributes are constant (Unix 0644 for files, 0755 for directories) and no varying extra fields are written. `CreateFromDirectory` orders entries by ordinal path, ignores file times unless `PreserveFileTimes` is set, and rejects symbolic links and reparse points.
+ZIP defaults to Deflate (`ZipArchiveWriterOptions.Compression`), with Stored, unencrypted bzip2, Zstandard and XZ available through `ArchiveCompression`. Select `ArchiveCompression.BZip2`, `ArchiveCompression.Zstandard` or `ArchiveCompression.Xz` as a writer default or for an individual file. Method 12 writes one bzip2 stream with the selected block size. Method 93 writes one checksummed, dictionary-free Zstandard frame. Method 95 writes one CRC-32 checked XZ stream with a level-selected LZMA2 dictionary and stores all empty members. All three write a ZIP CRC-32 and support staged output and signed data descriptors. Inputs known to be empty when added are stored. An unknown-length bzip2 or Zstandard member that turns out empty writes a complete empty stream. Names are written as UTF-8 and set general purpose bit 11 when they contain non-ASCII characters. ZIP64 fields are added to members whose sizes reach 4 GiB and to central-directory records whose offsets do. Direct streaming can declare ZIP64 early for a known length close to 4 GiB. For bzip2, the writer also reserves ZIP64 if its conservative packed-size bound reaches the ZIP32 limit. The end records use ZIP64 when there are 65,535 or more members or the directory crosses 4 GiB.
+
+Set `CompressionLevel` to choose the Deflate encoder effort for ZIP, gzip, TAR with gzip wrapping, or CAB MSZIP. `Fastest` and `Fast` shorten the search for matches. `Best` and `Smallest` search further and consider additional block boundaries. `Default` balances search and size. For the same ordered input, metadata, and options, the managed encoder produces the same compressed bytes on every target framework and OS. Timestamps default to 1980-01-01 (the DOS epoch); set `Timestamp` to fix another time, or add `ClampToTimestamp` to cap only newer times as the reproducible-builds `SOURCE_DATE_EPOCH` convention describes. `ArchiveTimestamp.FromSourceDateEpoch()` reads that variable. Attributes are constant (Unix 0644 for files, 0755 for directories) and no varying extra fields are written. `FromDirectory` orders entries by ordinal path, ignores file times unless `preserveFileTimes` is true, and rejects symbolic links and reparse points.
 
 Each member is compressed into a staging buffer first (memory up to 8 MiB, then a private temporary file) so its local header carries the exact sizes and CRC-32, and the destination does not need to be seekable. `UseDataDescriptors` writes members straight to the destination with data descriptors instead; members of unknown length are then limited to 4 GiB. Member names pass the same checks as extraction: no absolute paths, traversal, empty or nonportable segments, reserved device names, or case and Unicode-normalization collisions. If a source stream fails mid-member, the writer stops without a central directory, so readers reject the incomplete archive instead of accepting a truncated member.
 
 The [ZIP writer replay](../../Build/Archives/ZipFramedWriting/README.md) verifies bzip2 and Zstandard output with independent readers.
 
-### Update an existing ZIP
+### Update an existing archive
 
 ```csharp
-ZipArchiveEditor.Update("bundle.zip", edits => {
+using System.Linq;
+
+ArchiveEditor.Update("bundle.zip", edits => {
     int oldIndex = edits.Names.ToList().IndexOf("old-name.txt");
     edits.Rename(oldIndex, "notes.txt");
     edits.Add(ArchiveWriteEntry.File("manifest.txt", manifestBytes));
 });
 ```
 
-The callback sees the source central-directory order. Use `Remove` or `Replace` with an original ordinal. Renaming or removing a directory record leaves its descendants' names unchanged. Retained entries use supported ZIP flags and stored, Deflate, or unencrypted bzip2 or Zstandard compression. Stored and Deflate entries may use ZipCrypto or WinZip AES. They keep their compressed payloads, descriptors and entry metadata. Editing adjusts names and ZIP64 coordinates and preserves the declared archive comment. An update refuses to rewrite a ZIP with bytes after the end record and comment. A central-directory signed ZIP requires a separate signing workflow.
+`ArchiveEditor.Update` edits ZIP, TAR (plain or compressed) and 7z files in place. The result is built beside the archive and replaces it only if the original is unchanged by then; cancellation before that leaves the original in place. Additions and replacements are written with the optional `ArchiveWriterOptions` (or the format's own options class), and the optional `ArchiveReaderOptions` bounds reading the original. TAR and 7z archives are rewritten in the same format: member content, names, modification times and execute bits are kept, while owners, other permission bits and extended attributes are not, and archives holding links or special files, or encrypted 7z content (the 7z writer does not encrypt), are refused.
 
-Set `ZipArchiveWriterOptions.Password` to create AES-256 AE-2 Stored or Deflate files or to encrypt those files when added or replaced during an update. Directory records remain clear. A fresh salt per file makes encrypted output vary between runs. Set `Password` on the inspection or extraction options for decryption.
+For ZIP, the callback sees the source central-directory order. Use `Remove` or `Replace` with an original ordinal. Renaming or removing a directory record leaves its descendants' names unchanged. Retained entries use supported ZIP flags and stored, Deflate, or unencrypted bzip2, Zstandard or XZ compression. Stored and Deflate entries may use ZipCrypto or WinZip AES. They keep their compressed payloads, descriptors and entry metadata. Editing adjusts names and ZIP64 coordinates and preserves the declared archive comment. An update refuses to rewrite a ZIP with bytes after the end record and comment. A central-directory signed ZIP requires a separate signing workflow.
+
+Set `ZipArchiveWriterOptions.Password` to create AES-256 AE-2 Stored or Deflate files or to encrypt those files when added or replaced during an update. Directory records remain clear. A fresh salt per file makes encrypted output vary between runs. Set `Password` on the reader or extraction options for decryption.
 
 ## Read and extract cabinet sets
 
 Pass the complete set in cabinet order, starting with cabinet index zero.
-`OpenVolumes` inventories each logical member once. Use `PlanRead`,
-`Verify`, `ReadMembers`, `ReadMembersToTemporaryStorage`, or `CopyTo` on the returned inspection. A continued
+`ArchiveReader.Open` with a list of volumes inventories each logical member once. Use `PlanRead`,
+`Verify`, `ReadMembers` or `CopyTo` on the returned reader. A continued
 folder keeps its decoder history across cabinet boundaries and verifies the
 available checksums on every physical piece.
 
 ```csharp
 using var first = File.OpenRead("part1.cab");
 using var second = File.OpenRead("part2.cab");
-using var inspection = ArchiveInspector.OpenVolumes(new Stream[] { first, second });
-var verification = inspection.Verify();
+using var reader = ArchiveReader.Open(new Stream[] { first, second });
+var verification = reader.Verify();
 ```
 
-Use `ArchiveExtractor.ExtractVolumes` with fresh streams to publish
-selected files into an absent or empty directory. Both APIs read seekable
+Use the volume overload of `ArchiveReader.Extract` with fresh streams to publish
+selected files into a directory. Both overloads read seekable
 streams from their beginning, restore their positions and leave them open.
 Nonseekable streams are consumed from their current positions. Embedded link names are
 inert. Supply every cabinet explicitly. The qualified set profile covers
@@ -203,22 +218,22 @@ for the profile and limits.
 ## Write MSZIP cabinets
 
 ```csharp
-CabArchiveWriter.CreateFromDirectory("site", "site.cab");
-CabArchiveWriter.Create("report.cab", new[] {
-    ArchiveWriteEntry.File("docs/report.txt", reportBytes),
-    ArchiveWriteEntry.File("empty.txt", Array.Empty<byte>())
-});
+using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.Cab)) {
+    writer.Add(ArchiveWriteEntry.File("docs/report.txt", reportBytes));
+    writer.Add(ArchiveWriteEntry.File("empty.txt", Array.Empty<byte>()));
+    writer.Finish();
+}
 ```
 
-`CabArchiveWriter` creates one self-contained CAB with one MSZIP folder. Files may share 32 KiB compression frames, and each frame carries its CAB checksum. Portable member names can use Unicode and contain up to 255 UTF-8 bytes. Nested paths and empty files are preserved. Directory input records files in ordinal path order and omits empty directories. CAB stores DOS timestamps with two-second precision, starting at 1980-01-01 UTC by default.
+The CAB writer creates one self-contained CAB with one MSZIP folder. Files may share 32 KiB compression frames, and each frame carries its CAB checksum. Portable member names can use Unicode and contain up to 255 UTF-8 bytes. Nested paths and empty files are preserved. Directory input records files in ordinal path order and omits empty directories. CAB stores DOS timestamps with two-second precision, starting at 1980-01-01 UTC by default.
 
 The writer stages compressed data in memory and spills to a private temporary file above 8 MiB. File destinations are published atomically, and an existing path is preserved. Stream destinations may be nonseekable and remain caller-owned. Cancellation before final publication leaves the stream untouched. Once publication begins, a destination I/O failure can leave a partial write on that stream.
 
 ## Read and extract 7z archives
 
-`ArchiveInspector.Open` lists a 7z archive in file-table order with validated paths and
-folder ordinals. `ReadFiles` and `ReadMembers` on the inspection return complete verified files.
-`ArchiveExtractor.Extract` publishes the verified files to a fresh directory.
+`ArchiveReader.Open` lists a 7z archive in file-table order with validated paths and
+folder ordinals. `ReadFiles` and `ReadMembers` on the reader return complete verified files.
+`ArchiveReader.Extract` publishes the verified files to a fresh directory.
 The managed reader supports Copy, LZMA, LZMA2, BZip2, Deflate, Deflate64, and
 branch filters including BCJ2 in solid folders.
 See [7z limits and codec coverage](SUPPORT.md#7z-reading).
@@ -228,66 +243,94 @@ See [7z limits and codec coverage](SUPPORT.md#7z-reading).
 ```csharp
 using OfficeIMO.Archives;
 
-TarArchiveWriter.CreateFromDirectory("site", "site.tar.gz",
-    new TarArchiveWriterOptions { Compression = ArchiveCompression.GZip });
+using (ArchiveWriter writer = ArchiveWriter.Create("site.tar.gz", ArchiveFormat.TarGZip)) {
+    foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site"))
+        writer.Add(entry);
+    writer.Finish();
+}
 
-using (ArchiveInspection tar = ArchiveInspector.Open("site.tar.gz")) {
+using (ArchiveReader tar = ArchiveReader.Open("site.tar.gz")) {
     foreach (ArchiveEntry entry in tar.Entries)
         Console.WriteLine($"{entry.Kind} {entry.Path} {entry.Length} {entry.LinkTarget}");
     IReadOnlyList<ArchiveEntryData> files = tar.ReadFiles();
 }
-ArchiveExtractor.Extract("site.tar.gz", "site-copy");
+ArchiveReader.Extract("site.tar.gz", "site-copy");
 
 using (var source = File.OpenRead("data.csv"))
 using (var target = File.Create("data.csv.gz"))
-    GZipArchive.Compress(source, target, new GZipWriterOptions { FileName = "data.csv" });
+    ArchiveCodec.Compress(source, target, ArchiveCompression.GZip, new ArchiveCompressionOptions { FileName = "data.csv" });
 ```
 
-`TarArchiveWriter` writes POSIX ustar headers and adds a pax extended header only when a name is longer than ustar can split, contains non-ASCII characters, a size reaches 8 GiB or a time falls outside the ustar range. Owner and group are 0 with empty names, files are 0644 and directories 0755, times follow the same `Timestamp` rules as ZIP with the Unix epoch as default, and the archive ends with two zero blocks padded to a 10,240-byte record. With `Compression = ArchiveCompression.GZip` the archive is wrapped in one gzip member with no file name and a zero MTIME. The output is identical on every platform and target framework.
+The TAR writer writes POSIX ustar headers and adds a pax extended header only when a name is longer than ustar can split, contains non-ASCII characters, a size reaches 8 GiB or a time falls outside the ustar range. Owner and group are 0 with empty names, files are 0644 and directories 0755, times follow the same `Timestamp` rules as ZIP with the Unix epoch as default, and the archive ends with two zero blocks padded to a 10,240-byte record. TAR compression comes from the format: `ArchiveFormat.TarGZip` wraps the archive in one gzip member with no file name and a zero MTIME. The output is identical on every platform and target framework.
 
-`ArchiveInspector.Open` and `ArchiveExtractor.Extract` accept plain TAR and TAR compressed with gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress (.tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2, .tar.Z), detected from content. `ArchiveExtractor.Extract` also writes out a single Zstandard, xz or lzip file under the package name without its suffix (`.zst`, `.xz` or `.lz`), or as `content` when the package name has no such suffix, since those formats store no name. Decoded content is a TAR when its first header is checksum-valid, or when it is made only of zero blocks; a file that merely starts with zero blocks stays a file; the windows those streams declare are bounded by `MaxWindowBytes` (default 64 MiB). They read ustar, pax (`x` and `g` headers with `path`, `linkpath`, `size` and `mtime`), GNU (`L` and `K` long names, base-256 numbers) and v7 headers, check every header checksum, and require each member's content to lie inside the input. An empty pax value deletes the field: a deleted `mtime` is reported as unknown and a deleted `path` is rejected. Leading `./` segments are removed. Symbolic links, hard links and device or FIFO records are listed with their authored targets but never created: extraction fails if one is selected, so exclude them with `IncludeFile`. `ReadFiles` returns only regular files. GNU sparse PAX 0.0, 0.1 and 1.0 are supported. Old GNU sparse, multi-volume and non-UTF-8 pax members are rejected. The entry count, per-member and aggregate expansion, path depth and path length limits apply as they do to ZIP. A .tar.gz is decompressed into private staging bounded by `MaxExpandedBytes` plus 8 KiB per permitted entry and 1 MiB.
+`ArchiveReader.Open` and `ArchiveReader.Extract` accept plain TAR and TAR compressed with gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress (.tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2, .tar.Z), detected from content. `ArchiveReader.Extract` also writes out a single Zstandard, xz or lzip file under the package name without its suffix (`.zst`, `.xz` or `.lz`), or as `content` when the package name has no such suffix, since those formats store no name. Decoded content is a TAR when its first header is checksum-valid, or when it is made only of zero blocks; a file that merely starts with zero blocks stays a file; the windows those streams declare are bounded by `MaxWindowBytes` (default 64 MiB). They read ustar, pax (`x` and `g` headers with `path`, `linkpath`, `size` and `mtime`), GNU (`L` and `K` long names, base-256 numbers) and v7 headers, check every header checksum, and require each member's content to lie inside the input. An empty pax value deletes the field: a deleted `mtime` is reported as unknown and a deleted `path` is rejected. Leading `./` segments are removed. Symbolic links, hard links and device or FIFO records are listed with their authored targets but never created: extraction fails if one is selected, so exclude them with `IncludeFile`. `ReadFiles` returns only regular files. GNU sparse PAX 0.0, 0.1 and 1.0 are supported. Old GNU sparse, multi-volume and non-UTF-8 pax members are rejected. The entry count, per-member and aggregate expansion, path depth and path length limits apply as they do to ZIP. A .tar.gz is decompressed into private staging bounded by `MaxExpandedBytes` plus 8 KiB per permitted entry and 1 MiB.
 
-`GZipArchive` writes RFC 1952 members with the same managed Deflate encoder and reads concatenated members, verifying each member's CRC-32 and length, an optional header CRC, and that nothing but zero padding follows the last member. `ArchiveExtractor.Extract` writes a single-file gzip under its stored name, or the package name without `.gz`; the name passes the usual path checks.
+The gzip writer writes RFC 1952 members with the same managed Deflate encoder, and the reader reads concatenated members, verifying each member's CRC-32 and length, an optional header CRC, and that nothing but zero padding follows the last member. `ArchiveReader.Extract` writes a single-file gzip under its stored name, or the package name without `.gz`; the name passes the usual path checks.
+
+## Read archives forward
+
+```csharp
+using var input = await httpClient.GetStreamAsync(url);
+foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input)) {
+    if (item.Entry.Kind != ArchiveEntryKind.File) continue;
+    using Stream content = item.OpenRead();
+    // Read the content before the enumeration moves to the next member.
+}
+```
+
+`ArchiveReader.Enumerate` lists members in stored order while reading the stream forward from its current position. A plain TAR stream is read as it arrives: only the current header is held, so archives of any size stream in bounded memory, and each member's content is readable until the enumeration moves on. Every other format, compressed TAR included, is first staged in private storage (memory up to 8 MiB, then a temporary file) within `MaxInputBytes`. Sparse TAR members are refused on the streaming path. The stream stays open.
+
+## Compress and decompress single streams
+
+`ArchiveCodec` handles one compressed stream at a time. `Compress` and `CompressAsync` write gzip, bzip2, xz, lzip, LZ4, Zstandard and Brotli, and `CreateCompressionStream` returns a stream that compresses what is written to it and finishes the stream when disposed. `Decompress` and `DecompressAsync` also read LZMA-alone and Unix compress, detect the method from the content, verify every checksum the format carries, and return an `ArchiveDecompressionResult` with the `Method`, decoded `Length`, `MemberCount` and, for gzip, the stored `FileName` and `ModificationTime`. Brotli and LZMA-alone have no signature: set `ArchiveDecompressionOptions.Method` for them. `Decompress` writes output as it is decoded, so a failure can leave partial output; `DecompressAsync` writes to the destination only after the whole stream is decoded and verified.
+
+```csharp
+using (var source = File.OpenRead("logs.xz"))
+using (var target = File.Create("logs")) {
+    ArchiveDecompressionResult result = ArchiveCodec.Decompress(source, target);
+    Console.WriteLine($"{result.Method}: {result.Length} bytes");
+}
+```
 
 ## Read LZMA-alone and ZIP LZMA
 
-`ArchiveInspector.Open("file.txt.lzma")` inventories one file named `file.txt`. A path or extraction stream's `sourceName` selects LZMA-alone by its final `.lzma` suffix, in any case. The stream header has no magic signature. A name such as `site.tar.lzma` yields one file named `site.tar`.
+`ArchiveReader.Open("file.txt.lzma")` inventories one file named `file.txt`. A path's file name or the `SourceName` option selects LZMA-alone by its final `.lzma` suffix, in any case. The stream header has no magic signature. A name such as `site.tar.lzma` yields one file named `site.tar`.
 
-Call `LzmaAloneArchive.Decompress(source, destination)` to select the format explicitly for an unnamed stream. The complete input runs from the source's current position through EOF. The decoder verifies the framing and applies input, dictionary, output, and work limits before publishing decoded bytes. Both streams remain open. LZMA-alone carries no checksum, so inspection verification reports structural integrity.
+Call `ArchiveCodec.Decompress(source, destination, new ArchiveDecompressionOptions { Method = ArchiveCompression.Lzma })` to select the format explicitly for an unnamed stream. The complete input runs from the source's current position through EOF. The decoder verifies the framing and applies input, dictionary, output, and work limits before publishing decoded bytes. Both streams remain open. LZMA-alone carries no checksum, so verification reports structural integrity.
 
-ZIP method 14 is available through the normal ZIP read, inspection, verification and extraction APIs. The member's marker flag must match its actual finish, the compressed extent must be consumed completely, and the decoded length and CRC must match. See the [supported layouts and limits](SUPPORT.md).
+ZIP method 14 is available through the normal read, verification and extraction APIs. The member's marker flag must match its actual finish, the compressed extent must be consumed completely, and the decoded length and CRC must match. See the [supported layouts and limits](SUPPORT.md).
 
 ## Read and write bzip2
 
 ```csharp
 using var source = File.OpenRead("reports.tar");
 using var destination = File.Create("reports.tar.bz2");
-BZip2Archive.Compress(source, destination);
+ArchiveCodec.Compress(source, destination, ArchiveCompression.BZip2);
 ```
 
-`BZip2Archive.Decompress` accepts concatenated members and verifies their
-block and combined checksums. `ArchiveCompression.BZip2` writes directly from
-`TarArchiveWriter`. The archive engine also reads unencrypted ZIP method 12
+`ArchiveCodec.Decompress` accepts concatenated bzip2 members and verifies their
+block and combined checksums. `ArchiveFormat.TarBZip2` writes a .tar.bz2 directly
+through `ArchiveWriter`. The archive engine also reads unencrypted ZIP method 12
 members and 7z BZip2 folders, including solid folders. ZIP and 7z verify the
 complete packed window and the container's own member checksums. For decoding
 limits and the supported profiles, see [Archive support](SUPPORT.md).
 
 ## Read and write Brotli
 
-Use `BrotliArchive.Decompress` for one complete RFC 7932 stream, including streams with the
-built-in dictionary or metadata blocks. The method returns the decoded byte count. It checks
+Use `ArchiveCodec.Decompress` with `Method = ArchiveCompression.Brotli` for one complete RFC 7932 stream,
+including streams with the built-in dictionary or metadata blocks. The result's `Length` is the decoded byte count. It checks
 block lengths, padding and exact EOF. Brotli provides no content checksum. Archive verification
-reports structural checks for Brotli-wrapped content. `ArchiveReadOptions` bounds input,
+reports structural checks for Brotli-wrapped content. `ArchiveDecompressionOptions` bounds input,
 output, declared history and decompression work. The RFC's windows range from 1 KiB minus
 16 bytes to 16 MiB minus 16 bytes. The large-window extension is unsupported.
 
-Use `BrotliArchive.Compress` or `CreateWriter` for deterministic output. Disposing the writer
-finishes the stream. `Fastest`, `Fast`, `Default`, `Best` and `Smallest` declare 16, 17, 18,
-19 and 20 window bits respectively. `TarArchiveWriterOptions.Compression = ArchiveCompression.Brotli`
+Use `ArchiveCodec.Compress` or `CreateCompressionStream` with `ArchiveCompression.Brotli` for deterministic
+output. Disposing the compression stream finishes it. `Fastest`, `Fast`, `Default`, `Best` and `Smallest` declare 16, 17, 18,
+19 and 20 window bits respectively. `ArchiveFormat.TarBrotli`
 writes a `.tar.br` with that encoder.
 
-`ArchiveInspector.Open`, `ArchiveExtractor.Extract` and the Reader adapter select Brotli from a
-`.br` or `.tar.br` source name. Supply the original name when opening a stream. Brotli has no
+`ArchiveReader.Open`, `ArchiveReader.Extract` and the Reader adapter select Brotli from a
+`.br` or `.tar.br` source name. Set `SourceName` on the options when opening a stream. Brotli has no
 magic signature, so signature-only detection cannot identify it.
 
 ## Decompress Zstandard
@@ -297,17 +340,17 @@ using OfficeIMO.Archives;
 
 using (var source = File.OpenRead("events.json.zst"))
 using (var target = File.Create("events.json"))
-    ZstandardArchive.Decompress(source, target);
+    ArchiveCodec.Decompress(source, target);
 
 ZstandardDictionary dictionary = ZstandardDictionary.Load(File.ReadAllBytes("messages.dict"));
 using (var source = File.OpenRead("message.zst"))
 using (var target = File.Create("message.txt"))
-    ZstandardArchive.DecompressWithDictionary(source, target, dictionary);
+    ArchiveCodec.Decompress(source, target, new ArchiveDecompressionOptions { ZstandardDictionary = dictionary });
 ```
 
-`ZstandardArchive` writes one checksummed frame. The five compression levels select windows of 64 KiB, 256 KiB, 2 MiB, 4 MiB and 8 MiB from Fastest through Smallest. The encoder can match across blocks, reuse recent distances, and build Huffman and FSE tables from the observed symbols. ZIP members and compressed TAR streams use the same encoder.
+The Zstandard writer writes one checksummed frame. The five compression levels select windows of 64 KiB, 256 KiB, 2 MiB, 4 MiB and 8 MiB from Fastest through Smallest. The encoder can match across blocks, reuse recent distances, and build Huffman and FSE tables from the observed symbols. ZIP members and compressed TAR streams use the same encoder.
 
-`ZstandardArchive` decodes RFC 8878 frames in managed code on every target framework. It reads concatenated frames as one stream, passes over skippable frames, and verifies declared content sizes and XXH64 content checksums. Dictionaries written by `zstd --train` and raw-content dictionaries are supported, and `ZstandardDictionary.LoadRaw` keeps content that starts with the dictionary magic number as raw content; a frame that names a different dictionary ID is rejected. Windows are limited by `MaxWindowBytes` (64 MiB by default, enough for zstd levels up to 19; `--ultra` levels 20 to 22 need up to 128 MiB) and each frame starts with a buffer for its dictionary and two blocks; history grows towards the window only as output is produced. Single-segment frames have no window descriptor, so their declared content size is their window and is held to the same limit, as zstd does; so is the content of a supplied dictionary. Output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. Malformed input raises `ArchiveCorruptionException` with the byte offset and the structure expected there. Output is written block by block, so a failure can leave partial output in the destination.
+The Zstandard decoder reads RFC 8878 frames in managed code on every target framework. It reads concatenated frames as one stream, passes over skippable frames, and verifies declared content sizes and XXH64 content checksums. Dictionaries written by `zstd --train` and raw-content dictionaries are supported, and `ZstandardDictionary.LoadRaw` keeps content that starts with the dictionary magic number as raw content; a frame that names a different dictionary ID is rejected. Windows are limited by `MaxWindowBytes` (64 MiB by default, enough for zstd levels up to 19; `--ultra` levels 20 to 22 need up to 128 MiB) and each frame starts with a buffer for its dictionary and two blocks; history grows towards the window only as output is produced. Single-segment frames have no window descriptor, so their declared content size is their window and is held to the same limit, as zstd does; so is the content of a supplied dictionary. Output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. Malformed input raises `ArchiveCorruptionException` with the byte offset and the structure expected there. Output is written block by block, so a failure can leave partial output in the destination.
 
 ## Work with xz and lzip
 
@@ -316,33 +359,29 @@ using OfficeIMO.Archives;
 
 using (var source = File.OpenRead("report.txt"))
 using (var target = File.Create("report.txt.xz"))
-    XzArchive.Compress(source, target);
-
-using (var source = File.OpenRead("logs.xz"))
-using (var target = File.Create("logs"))
-    XzArchive.Decompress(source, target);
+    ArchiveCodec.Compress(source, target, ArchiveCompression.Xz);
 
 using (var source = File.OpenRead("notes.lz"))
 using (var target = File.Create("notes"))
-    LzipArchive.Decompress(source, target);
+    ArchiveCodec.Decompress(source, target);
 ```
 
-`XzArchive` reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, ARM or ARM64 filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters raise `NotSupportedException`. `LzipArchive` reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
+The xz reader reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, ARM or ARM64 filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters raise `NotSupportedException`. The lzip reader reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
 
 Both readers stream the decoded payload through a sliding dictionary and fixed working buffers. The XZ reader also keeps per-block records and buffers the index for verification. `MaxWindowBytes` defaults to 64 MiB, which fits `xz -9` and `lzip -9`. The output is limited by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` covers decoded bytes, each block or member, and each xz inverse filter pass. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
 
-`XzArchive.Compress` and `CreateWriter` write a deterministic xz stream with a CRC-32 Block Check. Nonempty input uses one Block and keeps the dictionary across its LZMA2 chunks. The levels use dictionaries of 64 KiB, 1 MiB, 8 MiB, 32 MiB and 64 MiB from Fastest through Smallest. The higher levels use a binary-tree match finder and bounded minimum-cost parsing. The 7z writer uses the same encoder for LZMA and LZMA2 folders. Empty input produces a valid zero-Block stream. Both APIs support nonseekable destinations. Dispose the stream from `CreateWriter` to append its Index and Footer.
+`ArchiveCodec.Compress` and `CreateCompressionStream` write a deterministic xz stream with a CRC-32 Block Check. Nonempty input uses one Block and keeps the dictionary across its LZMA2 chunks. The levels use dictionaries of 64 KiB, 1 MiB, 8 MiB, 32 MiB and 64 MiB from Fastest through Smallest. The higher levels use a binary-tree match finder and bounded minimum-cost parsing. The 7z writer uses the same encoder for LZMA and LZMA2 folders. Empty input produces a valid zero-Block stream. Both APIs support nonseekable destinations. Dispose the stream from `CreateCompressionStream` to append its Index and Footer.
 
-`LzipArchive.Compress` and `CreateWriter` write one lzip member with the same LZMA encoder (literal context 3, position bits 2), an end-of-stream marker and the CRC-32, data size and member size trailer. The dictionary size follows the level, as for xz. The output is the same for the same input and level on every target framework and OS, and `lzip -t` accepts it. Dispose the stream from `CreateWriter` to write the end marker and trailer.
+For lzip, they write one member with the same LZMA encoder (literal context 3, position bits 2), an end-of-stream marker and the CRC-32, data size and member size trailer. The dictionary size follows the level, as for xz. The output is the same for the same input and level on every target framework and OS, and `lzip -t` accepts it. Dispose the stream from `CreateCompressionStream` to write the end marker and trailer.
 
 ## Read ZIP content in memory
 
-`ReadFiles` on an inspection returns complete selected files after validating their lengths, framing and checksums, for every supported format. It creates no filesystem output and executes no content.
+`ReadFiles` on a reader returns complete selected files after validating their lengths, framing and checksums, for every supported format. It creates no filesystem output and executes no content.
 
 ```csharp
 using OfficeIMO.Archives;
 
-using var package = ArchiveInspector.Open(new MemoryStream(packageBytes), new ArchiveInspectionOptions {
+using var package = ArchiveReader.Open(new MemoryStream(packageBytes), new ArchiveReaderOptions {
     MaxInputBytes = 32L * 1024 * 1024,
     MaxEntryBytes = 8L * 1024 * 1024,
     MaxExpandedBytes = 64L * 1024 * 1024
@@ -352,45 +391,45 @@ foreach (ArchiveEntryData file in files)
     Console.WriteLine($"{file.Entry.Path}: {file.Data.Length} bytes");
 ```
 
-Each `Data` is a `ReadOnlyMemory<byte>` that stays usable after the inspection is disposed. A failure returns no partial result. Limits bound logical input and decoded content; buffers and result copies add managed-memory overhead.
+Each `Data` is a `ReadOnlyMemory<byte>` that stays usable after the reader is disposed. A failure returns no partial result. Limits bound logical input and decoded content; buffers and result copies add managed-memory overhead.
 
 ## Read ordered volumes and prefixed ZIPs
 
-Supply every volume in archive order. `OpenVolumes` and `ExtractVolumes` read ZIP, 7z, CAB, legacy RAR and RAR5 sets and detect the format from the leading bytes of the set. ZIP accepts both disk-relative sets and byte-sliced sets. A single `.7z.001` path also opens its consecutively numbered siblings.
+Supply every volume in archive order. The volume overloads of `ArchiveReader.Open` and `ArchiveReader.Extract` take a list of paths or streams and read ZIP, 7z, CAB, legacy RAR and RAR5 sets and detect the format from the leading bytes of the set. ZIP accepts both disk-relative sets and byte-sliced sets. A single `.7z.001` path also opens its consecutively numbered siblings.
 
 ```csharp
-using var split = ArchiveInspector.OpenVolumes(new[] {
+using var split = ArchiveReader.Open(new[] {
     "backup.z01", "backup.z02", "backup.zip"
 });
 var verification = split.Verify();
 
-using var prefixed = ArchiveInspector.Open("backup.sfx", new ArchiveInspectionOptions {
+using var prefixed = ArchiveReader.Open("backup.sfx", new ArchiveReaderOptions {
     MaxZipPrefixBytes = 256 * 1024
 });
 ```
 
-Use `ExtractVolumes` to publish a verified extraction to a new or empty directory.
+Pass the same list to `ArchiveReader.Extract` to publish a verified extraction.
 
 For legacy RAR, pass the first `.rar` and its `.r00`, `.r01` and later paths, or `.part01.rar`, `.part02.rar` and later paths. See the [legacy RAR support matrix](SUPPORT.md#legacy-rar-reading) for the compressed and solid profiles.
 
 ## Read encrypted ZIP members
 
-Set `Password` on inspection or extraction options to open members encrypted with traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys). The password is encoded as UTF-8; ASCII passwords match every producer. Unencrypted members in the same archive read as before.
+Set `Password` on reader or extraction options to open members encrypted with traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys). The password is encoded as UTF-8; ASCII passwords match every producer. Unencrypted members in the same archive read as before.
 
 ```csharp
 using OfficeIMO.Archives;
 
-using var package = ArchiveInspector.Open(new MemoryStream(packageBytes), new ArchiveInspectionOptions { Password = password });
+using var package = ArchiveReader.Open(new MemoryStream(packageBytes), new ArchiveReaderOptions { Password = password });
 var files = package.ReadFiles();
 ```
 
-A missing password, or one that fails the member's password check, raises `ArchivePasswordException`; `PasswordSupplied` tells the two apart. The password checks are short (two bytes for WinZip AES, one for ZipCrypto), so a wrong password occasionally passes them: for WinZip AES it then fails the authentication code and raises `ArchiveCorruptionException`, and for an empty ZipCrypto member, which has no data to fail a CRC, it goes undetected. Inspection without a password still lists encrypted members, with the `ZIP_PASSWORD` diagnostic and their real compression method. WinZip AES members are authenticated before any plaintext is returned: a changed ciphertext or authentication-code byte raises `ArchiveCorruptionException` at the offset of the authentication code. A changed salt or password-verifier byte usually fails the password check first and raises `ArchivePasswordException`. AE-2 members store no CRC, so the authentication code is their only integrity check; AE-1 members check both. Traditional ZipCrypto has a one-byte password check, so a wrong password can also surface as a Deflate or CRC failure after decoding; that case is reported as `ArchivePasswordException` too, since it cannot be told apart from a damaged member. ZipCrypto is weak encryption and only keeps out casual readers. WinZip AES uses the platform's AES, HMAC-SHA1 and PBKDF2, which browser WebAssembly does not provide.
+A missing password, or one that fails the member's password check, raises `ArchivePasswordException`; `PasswordSupplied` tells the two apart. The password checks are short (two bytes for WinZip AES, one for ZipCrypto), so a wrong password occasionally passes them: for WinZip AES it then fails the authentication code and raises `ArchiveCorruptionException`, and for an empty ZipCrypto member, which has no data to fail a CRC, it goes undetected. Opening without a password still lists encrypted members, with the `ZIP_PASSWORD` diagnostic and their real compression method. WinZip AES members are authenticated before any plaintext is returned: a changed ciphertext or authentication-code byte raises `ArchiveCorruptionException` at the offset of the authentication code. A changed salt or password-verifier byte usually fails the password check first and raises `ArchivePasswordException`. AE-2 members store no CRC, so the authentication code is their only integrity check; AE-1 members check both. Traditional ZipCrypto has a one-byte password check, so a wrong password can also surface as a Deflate or CRC failure after decoding; that case is reported as `ArchivePasswordException` too, since it cannot be told apart from a damaged member. ZipCrypto is weak encryption and only keeps out casual readers. WinZip AES uses the platform's AES, HMAC-SHA1 and PBKDF2, which browser WebAssembly does not provide.
 
-For metadata selection with ingestion warnings, call `Traverse` with `ArchiveTraversalOptions` on any inspection. Traversal skips individual entries with a warning for unsafe paths, depth, size and compression ratio, stops at the selected-count and combined-size limits, and does not read member contents. Read the accepted members with `OpenRead`, `ReadMembers` or `ReadFiles`.
+For metadata selection with ingestion warnings, call `Traverse` with `ArchiveTraversalOptions` on any reader. Traversal skips individual entries with a warning for unsafe paths, depth, size and compression ratio, stops at the selected-count and combined-size limits, and does not read member contents. Read the accepted members with `OpenRead`, `ReadMembers` or `ReadFiles`.
 
-Configured quota exhaustion throws `OfficeIMO.OfficeInspectionResourceLimitException` with `Owner = "archives"`, the stable limit property or parameter name in `LimitName`, and its effective `Maximum`. This includes `maxSelectedBytes` for a batch and fixed MSI compound ceilings (`MaxDirectoryRecords` and `MaxStorageStreamCount`). A reduced native remaining allowance can report zero; an array-backed read reports the smaller of its requested byte limit and `Int32.MaxValue`. Native structured failures remain in `InnerException`. Catch this type separately when resource failures must stop a larger operation. `ArchiveCorruptionException` means malformed, inconsistent or unsafe content; when the failing structure is known, `Format` names the container or codec and `Offset` gives its byte position in the input (ZIP, 7z, CAB, TAR, gzip and the stream codecs report it); `ArchivePasswordException` a missing or wrong password; `NotSupportedException` an unsupported source profile. All three derive from `IOException`. Quota failures preserve extraction rollback. Inspection stream overloads restore the caller’s position.
+Configured quota exhaustion throws `OfficeIMO.OfficeInspectionResourceLimitException` with `Owner = "archives"`, the stable limit property or parameter name in `LimitName`, and its effective `Maximum`. This includes `maxSelectedBytes` for a batch and fixed MSI compound ceilings (`MaxDirectoryRecords` and `MaxStorageStreamCount`). A reduced native remaining allowance can report zero; an array-backed read reports the smaller of its requested byte limit and `Int32.MaxValue`. Native structured failures remain in `InnerException`. Catch this type separately when resource failures must stop a larger operation. `ArchiveCorruptionException` means malformed, inconsistent or unsafe content; when the failing structure is known, `Format` names the container or codec and `Offset` gives its byte position in the input (ZIP, 7z, CAB, TAR, gzip and the stream codecs report it); `ArchivePasswordException` a missing or wrong password; `NotSupportedException` an unsupported source profile. All three derive from `IOException`. Quota failures preserve extraction rollback. Reader stream overloads restore the caller’s position.
 
-Set `MaxCompressionRatio` on inspection or extraction options to stop an operation whose decoded output grows beyond that multiple of the compressed input it has read. It is off by default and applies to the whole operation; `ArchiveTraversalOptions.MaxCompressionRatio` skips individual members by their declared sizes instead.
+Set `MaxCompressionRatio` on reader or extraction options to stop an operation whose decoded output grows beyond that multiple of the compressed input it has read. It is off by default and applies to the whole operation; `ArchiveTraversalOptions.MaxCompressionRatio` skips individual members by their declared sizes instead.
 
 ## Recover members from a damaged ZIP
 
@@ -403,7 +442,7 @@ using (var repaired = File.Create("repaired.zip")) {
 }
 ```
 
-Inspection and extraction never guess past damage. `ZipArchiveRecovery.Recover` is the opt-in path for a ZIP whose central directory is missing or unusable, or whose members are partly corrupt. It scans for local headers and keeps a member only when its stored or Deflate payload decodes completely and matches its CRC-32; sizes can come from the local header, a ZIP64 extra field or, for Deflate, a data descriptor. Recovered members are written to a new deterministic ZIP with their local-header times, so the result passes the normal checks. The report lists every recovered member with its input offset and every other input range with the reason it was skipped, such as a CRC mismatch, an encrypted member or the original central directory. Extraction limits apply to the scan.
+Reading and extraction never guess past damage. `ZipArchiveRecovery.Recover` is the opt-in path for a ZIP whose central directory is missing or unusable, or whose members are partly corrupt. It scans for local headers and keeps a member only when its stored or Deflate payload decodes completely and matches its CRC-32; sizes can come from the local header, a ZIP64 extra field or, for Deflate, a data descriptor. Recovered members are written to a new deterministic ZIP with their local-header times, so the result passes the normal checks. The report lists every recovered member with its input offset and every other input range with the reason it was skipped, such as a CRC mismatch, an encrypted member or the original central directory. Extraction limits apply to the scan.
 
 ## Compute checksums
 
@@ -418,7 +457,7 @@ var budget = new ArchiveOperationBudget(new ArchiveOperationLimits {
     MaxSelectedBytes = 128L * 1024 * 1024,
     MaxDepth = 3
 });
-using var inventory = ArchiveInspector.Open("bundle.zip", new ArchiveInspectionOptions {
+using var inventory = ArchiveReader.Open("bundle.zip", new ArchiveReaderOptions {
     OperationBudget = budget
 });
 var verification = inventory.Verify();
@@ -431,10 +470,10 @@ foreach (var member in verification.Members)
 
 `Verify` reports `Verified`, `Unsupported`, `Invalid`, `PasswordRequired` or `PasswordRejected` for each selected ordinal, with a diagnostic code and an offset when the decoder reports one. Verification decodes each selected CAB, MSI or 7z folder and each required RAR solid prefix once, using a discard sink. A corrupt RAR member fails verification along with selections that depend on it. Earlier verified members retain their outcome. Cancellation and quota exhaustion throw instead of returning an incomplete report.
 
-`ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes)` verifies the entire selection before returning any result. It decodes each shared group once and keeps selected bytes in one private file capped by `maxSelectedBytes`. `MaxTemporaryBytes` (256 MiB by default) caps the peak combined size of that output file and the active 7z folder's BCJ2 intermediate files. The returned batch owns the file and its bounded, read-only member streams. Dispose the batch after use. The streams remain usable after the inspection is disposed. `GetPortablePaths()` validates and maps authored names to portable relative paths by ordinal before filesystem publication.
+`ReadMembers(ordinals, maxSelectedBytes, ArchiveMemberStorage.TemporaryFile)` verifies the entire selection before returning any result. It decodes each shared group once and keeps selected bytes in one private file capped by `maxSelectedBytes`. `MaxTemporaryBytes` (256 MiB by default) caps the peak combined size of that output file and the active 7z folder's BCJ2 intermediate files. The returned batch owns the file and its bounded, read-only member streams. Dispose the batch after use. The streams remain usable after the reader is disposed. `GetPortablePaths()` validates and maps authored names to portable relative paths by ordinal before filesystem publication.
 
 For ZIP intake that applies expansion limits to selected members, set
-`ArchiveInspectionOptions.DeferZipExpansionLimitsUntilRead`. Inventory still
+`ArchiveReaderOptions.DeferZipExpansionLimitsUntilRead`. Inventory still
 checks the input and entry-count limits. Reads continue to enforce per-entry
 and cumulative expansion. RAR5 inventory exposes `Rar5SolidGroupOrdinal`
 for members that share decoder state. Use `PlanRead` to include required
@@ -444,20 +483,23 @@ predecessors and the actual source cost of a file-copy reference.
 
 Pass the same `ArchiveOperationBudget` to related operations and `CreateNested()` to child containers. It tracks cumulative compressed input, admitted entries, attempted expanded bytes, selected payload admission, processing work and maximum depth across inspection, reading, verification, copying and extraction. MSI File rows and embedded CAB records both count toward the entry limit. A split RAR5 or legacy RAR member counts once across all its volume parts. Repeated and failed attempts keep charges already reserved; disposing results does not refund them. These are logical admission limits, not measurements of live retained memory or process RSS. Existing per-container limits still apply. Without an explicit shared budget, standalone Archives calls retain their existing per-container allowances.
 
-`ResourceUsage` on an inspection, verification result or extraction result reports a detached snapshot of the shared counters. Quota exceptions use `Operation.MaxInputBytes`, `Operation.MaxEntryCount`, `Operation.MaxExpandedBytes`, `Operation.MaxSelectedBytes`, `Operation.MaxDecompressionWorkBytes` or `Operation.MaxDepth` for shared-limit identity. CAB processing charges each reached frame as described above, including unselected solid-folder work. ZIP reads reserve compressed bytes plus twice declared expansion to account for framing validation and decoding; these units are not exact CPU time. Metadata-only traversal charges input and physical entries, and traversal of an existing inspection does not charge its input twice.
+`ResourceUsage` on a reader, verification result or extraction result reports a detached snapshot of the shared counters. Quota exceptions use `Operation.MaxInputBytes`, `Operation.MaxEntryCount`, `Operation.MaxExpandedBytes`, `Operation.MaxSelectedBytes`, `Operation.MaxDecompressionWorkBytes` or `Operation.MaxDepth` for shared-limit identity. CAB processing charges each reached frame as described above, including unselected solid-folder work. ZIP reads reserve compressed bytes plus twice declared expansion to account for framing validation and decoding; these units are not exact CPU time. Metadata-only traversal charges input and physical entries, and traversal of an open reader does not charge its input twice.
 
 See [the opt-in qualification consumer](../../Build/Archives/README.md) for independent producer and package validation, including evidence boundaries.
 
 ## Write compressed TAR and 7z archives
 
 ```csharp
-var entries = new[] {
-    ArchiveWriteEntry.File("docs/readme.txt", System.Text.Encoding.UTF8.GetBytes("Example"))
-};
-TarArchiveWriter.Create("docs.tar.zst", entries,
-    new TarArchiveWriterOptions { Compression = ArchiveCompression.Zstandard });
-SevenZipArchiveWriter.Create("docs.7z", entries,
-    new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 });
+var readme = ArchiveWriteEntry.File("docs/readme.txt", System.Text.Encoding.UTF8.GetBytes("Example"));
+using (ArchiveWriter tar = ArchiveWriter.Create("docs.tar.zst", ArchiveFormat.TarZstandard)) {
+    tar.Add(readme);
+    tar.Finish();
+}
+await using (ArchiveWriter sevenZip = ArchiveWriter.Create("docs.7z", ArchiveFormat.SevenZip,
+    new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 })) {
+    await sevenZip.AddAsync(readme);
+    await sevenZip.FinishAsync();
+}
 ```
 
 The 7z writer records directories, empty files, UTF-16 names, UTC times
@@ -465,11 +507,9 @@ and CRC-32 for nonempty members. `Stored` and one independent stream per
 nonempty file are the defaults. Set `SevenZipArchiveWriterOptions.Solid`
 to group nonempty files in one folder of up to 256 MiB with either `Stored` or
 `Lzma2`. LZMA2 stores chunks when compression would make them larger.
-Use `ArchiveCompression.Lz4` for .tar.lz4, `ArchiveCompression.Xz` for .tar.xz, and
-`ArchiveCompression.Brotli` for .tar.br. Every writer derives from `ArchiveWriter`, so ZIP, TAR, 7z, CAB, ar
-and cpio share `Add`, `AddFile`, `AddDirectory` and `Finish`. An empty .tar.xz still contains the
+Use `ArchiveFormat.TarLz4` for .tar.lz4, `ArchiveFormat.TarXz` for .tar.xz,
+`ArchiveFormat.TarLzip` for .tar.lz and `ArchiveFormat.TarBrotli` for .tar.br. An empty .tar.xz still contains the
 TAR end records and record padding inside one xz Block.
-Use `ArchiveCompression.Lzip` for .tar.lz.
 The Zstandard and LZ4 writers emit bounded, checksummed frames.
 
 Set `SevenZipArchiveWriterOptions.CompressHeader` to store the 7z header as an
@@ -479,22 +519,22 @@ shared path prefixes get noticeably smaller; the output stays deterministic.
 ## Read and extract RAR5 archives
 
 ```csharp
-using var archive = ArchiveInspector.Open("comic.cbr");
+using var archive = ArchiveReader.Open("comic.cbr");
 Console.WriteLine(archive.Comment);
 foreach (ArchiveEntry entry in archive.Entries) {
     Console.WriteLine($"{entry.Path} {entry.LinkKind} {entry.Owner?.UserName}");
 }
 ```
 
-Use `ReadFiles` for verified file bytes or `ArchiveExtractor.Extract` to
+Use `ReadFiles` for verified file bytes or `ArchiveReader.Extract` to
 publish a fresh directory. Compressed reads support methods 1–5 in unencrypted
 RAR5 archives using algorithm version 0 and dictionaries of at most 64 MiB.
 This includes solid groups and compressed members split across volumes. Pass all
-paths or streams in order to `ArchiveInspector.OpenVolumes` to inventory, plan, verify,
-copy or read across the set, or to `ArchiveExtractor.ExtractVolumes` to
+paths or streams in order to `ArchiveReader.Open` to inventory, plan, verify,
+copy or read across the set, or to `ArchiveReader.Extract` to
 publish a directory.
 
-Set `Password` on inspection or extraction options to open a
+Set `Password` on reader or extraction options to open a
 supported RAR5 AES-256 archive, including qualified solid groups and explicitly
 ordered split volumes. With public headers, inventory can list encrypted
 members before a password is supplied. With encrypted headers, the opening
@@ -504,8 +544,8 @@ See [RAR5 reading](SUPPORT.md#rar5-reading) for supported profiles, integrity ch
 
 ## Read installer metadata
 
-`ArchiveInspector.ReadMsiMetadata(path)` returns authored properties including the
+`ArchiveReader.ReadMsiMetadata(path)` returns authored properties including the
 product and upgrade codes, manufacturer, version and `ALLUSERS` value. It also
 reads selected summary fields and the authored CustomAction table by default.
 Both are optional. Values remain literal, and the managed reader opens only the
-installer database. Use `ArchiveInspector.Open` for the file and media inventory.
+installer database. Use `ArchiveReader.Open` for the file and media inventory.

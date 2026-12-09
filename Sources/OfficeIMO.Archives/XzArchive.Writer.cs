@@ -2,7 +2,7 @@ using OfficeIMO.Archives.Compression;
 
 namespace OfficeIMO.Archives;
 
-public static partial class XzArchive {
+internal static partial class XzArchive {
     /// <summary>Creates a deterministic xz stream writer. Dispose it to finish the stream and optionally close the destination.</summary>
     /// <remarks>The default level declares an 8 MiB dictionary. Use Fastest for a reader limited to 64 KiB.
     /// Nonempty input uses one CRC-32 checked LZMA2 block. Intermediate flushes flush the destination

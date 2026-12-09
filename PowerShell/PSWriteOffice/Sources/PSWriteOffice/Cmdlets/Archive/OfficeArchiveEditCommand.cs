@@ -1,0 +1,138 @@
+using System.Management.Automation;
+using System.Threading;
+using OfficeIMO.Archives;
+using PSWriteOffice.Foundation;
+
+namespace PSWriteOffice.Cmdlets.Archive;
+
+/// <summary>Shared binding for the commands that change members of an existing ZIP, TAR or 7z archive in place.</summary>
+public abstract class OfficeArchiveEditCommand : OfficeCmdlet {
+    private readonly CancellationTokenSource _stop = new();
+
+    /// <summary>Literal path to the ZIP, TAR or 7z archive to change.</summary>
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true)]
+    [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
+    public string LiteralPath { get; set; } = string.Empty;
+
+    /// <summary>Encoder effort for rewritten content.</summary>
+    [Parameter]
+    public ArchiveCompressionLevel CompressionLevel { get; set; } = ArchiveCompressionLevel.Default;
+
+    /// <summary>Finite limits and an optional password for reading the existing archive.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(ArchiveReaderOptions))]
+    public ArchiveReaderOptions? Options { get; set; }
+
+    /// <summary>Describes the change for -WhatIf and -Confirm.</summary>
+    protected abstract string Action { get; }
+
+    /// <summary>Records the change against the archive's current member names.</summary>
+    protected abstract void Edit(ArchiveEdits edits);
+
+    /// <inheritdoc />
+    protected override void ProcessRecord() {
+        try {
+            string archive = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
+            if (!ShouldProcess(archive, Action)) return;
+            ArchiveEditor.Update(archive, Edit, new ArchiveWriterOptions { CompressionLevel = CompressionLevel }, Options, _stop.Token);
+        } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
+        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {
+            ItemError(error, "archive-edit-failed", LiteralPath);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void StopProcessing() => _stop.Cancel();
+
+    /// <summary>Returns the ordinal of the named member or throws when it is absent.</summary>
+    protected static int Require(ArchiveEdits edits, string entry) {
+        int ordinal = OfficeArchiveCmdletSupport.FindOrdinal(edits.Names, entry);
+        if (ordinal < 0) throw new FileNotFoundException("The archive has no member named '" + entry + "'.", entry);
+        return ordinal;
+    }
+}
+
+/// <summary>Adds or replaces one member of a ZIP, TAR or 7z archive.</summary>
+/// <para>The member takes the content of -Value (a string, written as UTF-8 unless -Encoding names another encoding, or a byte
+/// array) or of the file at -Path. A member with the same path is replaced in place; otherwise the member is added at
+/// the end. ZIP members that do not change keep their compressed bytes; TAR and 7z archives are rewritten. The archive is
+/// replaced only when the new one is complete.</para>
+/// <example><summary>Replace a configuration file and add a new one.</summary>
+/// <code>Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'config/app.json' -Value '{ "debug": false }'
+/// Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png</code></example>
+[Cmdlet(VerbsCommon.Set, "OfficeArchiveEntry", SupportsShouldProcess = true, DefaultParameterSetName = "Value")]
+public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
+    /// <summary>The member's path with forward slashes.</summary>
+    [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
+    public string Entry { get; set; } = string.Empty;
+
+    /// <summary>The new content: a string or a byte array.</summary>
+    [Parameter(Mandatory = true, Position = 2, ParameterSetName = "Value"), ValidateNotNull]
+    public object Value { get; set; } = string.Empty;
+
+    /// <summary>The text encoding name for a string value. Defaults to UTF-8 without a byte order mark.</summary>
+    [Parameter(ParameterSetName = "Value")]
+    public string? Encoding { get; set; }
+
+    /// <summary>Literal path of a file whose content becomes the member's.</summary>
+    [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
+    public string Path { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    protected override string Action => "Set archive member " + Entry;
+
+    /// <inheritdoc />
+    protected override void Edit(ArchiveEdits edits) {
+        ArchiveWriteEntry content;
+        if (ParameterSetName == "File") {
+            string source = OfficePath.ResolveInput(SessionState, Path, literal: true).Single();
+            content = ArchiveWriteEntry.File(Entry, () => new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read));
+        } else {
+            content = ArchiveWriteEntry.File(Entry, OfficeArchiveCmdletSupport.ToBytes(Value, OfficeArchiveCmdletSupport.ResolveEncoding(Encoding)));
+        }
+        int ordinal = OfficeArchiveCmdletSupport.FindOrdinal(edits.Names, Entry);
+        if (ordinal >= 0) edits.Replace(ordinal, content);
+        else edits.Add(content);
+    }
+}
+
+/// <summary>Removes members from a ZIP, TAR or 7z archive.</summary>
+/// <para>Every named member must exist. Removing a directory record leaves the members beneath it. The archive is replaced
+/// only when the new one is complete.</para>
+/// <example><summary>Remove two members.</summary>
+/// <code>Remove-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'drafts/old.md','notes.txt'</code></example>
+[Cmdlet(VerbsCommon.Remove, "OfficeArchiveEntry", SupportsShouldProcess = true)]
+public sealed class RemoveOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
+    /// <summary>Member paths with forward slashes.</summary>
+    [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
+    public string[] Entry { get; set; } = Array.Empty<string>();
+
+    /// <inheritdoc />
+    protected override string Action => "Remove archive members " + string.Join(", ", Entry);
+
+    /// <inheritdoc />
+    protected override void Edit(ArchiveEdits edits) {
+        foreach (string entry in Entry) edits.Remove(Require(edits, entry));
+    }
+}
+
+/// <summary>Renames one member of a ZIP, TAR or 7z archive.</summary>
+/// <para>ZIP members keep their compressed bytes. Renaming a directory record leaves the names beneath it unchanged. The
+/// archive is replaced only when the new one is complete.</para>
+/// <example><summary>Rename a member.</summary>
+/// <code>Rename-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'readme.txt' -NewName 'README.md'</code></example>
+[Cmdlet(VerbsCommon.Rename, "OfficeArchiveEntry", SupportsShouldProcess = true)]
+public sealed class RenameOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
+    /// <summary>The member's current path with forward slashes.</summary>
+    [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
+    public string Entry { get; set; } = string.Empty;
+
+    /// <summary>The member's new path with forward slashes.</summary>
+    [Parameter(Mandatory = true, Position = 2), ValidateNotNullOrEmpty]
+    public string NewName { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    protected override string Action => "Rename archive member " + Entry + " to " + NewName;
+
+    /// <inheritdoc />
+    protected override void Edit(ArchiveEdits edits) => edits.Rename(Require(edits, Entry), NewName);
+}

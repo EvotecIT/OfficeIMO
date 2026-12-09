@@ -14,7 +14,7 @@ public sealed class Lz4ArchiveTests {
         using var output = new MemoryStream();
         var budget = new ArchiveOperationBudget();
 
-        Lz4ReadResult result = Lz4Archive.Decompress(input, output, new ArchiveReadOptions { OperationBudget = budget });
+        Lz4ReadResult result = Lz4Archive.Decompress(input, output, new ArchiveDecompressionOptions { OperationBudget = budget });
 
         Assert.Equal(1, result.FrameCount);
         Assert.Equal(0, result.SkippableFrameCount);
@@ -70,7 +70,7 @@ public sealed class Lz4ArchiveTests {
 
         encoded.Position = 0;
         using var output = new MemoryStream();
-        Lz4Archive.Decompress(encoded, output, new ArchiveReadOptions { MaxEntryBytes = expected.Length });
+        Lz4Archive.Decompress(encoded, output, new ArchiveDecompressionOptions { MaxEntryBytes = expected.Length });
         Assert.Equal(expected, Encoding.ASCII.GetString(output.ToArray()));
     }
 
@@ -78,7 +78,7 @@ public sealed class Lz4ArchiveTests {
     public void InspectionDetectsTarLz4AfterSharedSkippableMagicAndReturnsVerifiedMembers() {
         byte[] fixture = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTarWrappers", "archive.tar.lz4"));
         using var input = new MemoryStream(SkippableFrame.Concat(fixture).ToArray());
-        using ArchiveInspection archive = ArchiveInspector.Open(input);
+        using ArchiveReader archive = ArchiveReader.Open(input);
         Assert.Equal(ArchiveFormat.TarLz4, archive.Format);
 
         ArchiveEntry member = Assert.Single(archive.Entries, entry => entry.RawName == "docs/text.txt");
@@ -107,11 +107,11 @@ public sealed class Lz4ArchiveTests {
         using var output = new ArchiveFixtures();
 
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
-            if (extracting) ArchiveExtractor.Extract(input, output.Destination, new() {
+            if (extracting) ArchiveReader.Extract(input, output.Destination, new() {
                 OperationBudget = budget, MaxDecompressionWorkBytes = localMaximum
             });
             else {
-                using var archive = ArchiveInspector.Open(input, new() {
+                using var archive = ArchiveReader.Open(input, new() {
                     OperationBudget = budget, MaxDecompressionWorkBytes = localMaximum
                 });
             }
@@ -198,14 +198,14 @@ public sealed class Lz4ArchiveTests {
     }
 
     [Theory]
-    [InlineData(nameof(ArchiveReadOptions.MaxEntryBytes))]
-    [InlineData(nameof(ArchiveReadOptions.MaxWindowBytes))]
-    [InlineData(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes))]
+    [InlineData(nameof(ArchiveDecompressionOptions.MaxEntryBytes))]
+    [InlineData(nameof(ArchiveDecompressionOptions.MaxWindowBytes))]
+    [InlineData(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes))]
     public void LimitsRejectOutputBeforeItIsPublished(string limit) {
-        var options = new ArchiveReadOptions();
+        var options = new ArchiveDecompressionOptions();
         switch (limit) {
-            case nameof(ArchiveReadOptions.MaxEntryBytes): options.MaxEntryBytes = 100; break;
-            case nameof(ArchiveReadOptions.MaxWindowBytes): options.MaxWindowBytes = 65535; break;
+            case nameof(ArchiveDecompressionOptions.MaxEntryBytes): options.MaxEntryBytes = 100; break;
+            case nameof(ArchiveDecompressionOptions.MaxWindowBytes): options.MaxWindowBytes = 65535; break;
             default: options.MaxDecompressionWorkBytes = 64; break;
         }
         using var output = new MemoryStream();

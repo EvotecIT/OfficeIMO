@@ -9,7 +9,7 @@ public sealed class MsiStructureContractTests {
             for (int index = 0; index < 40; index++) streams.Add("Aux" + index, Array.Empty<byte>());
         });
         using var fixture = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination,
+        var result = ArchiveReader.Extract(fixture.Package(package), fixture.Destination,
             new ArchiveExtractionOptions { MaxTableRows = 23 });
         Assert.Single(result.Files);
     }
@@ -26,7 +26,7 @@ public sealed class MsiStructureContractTests {
     [InlineData("File", 'b')]
     public void AdditionalPersistentColumnsPreserveRequiredTableProjection(string table, char kind) {
         using var fixture = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(extraColumnTable: table, extraColumnKind: kind)),
+        var result = ArchiveReader.Extract(fixture.Package(ArchiveFixtures.Msi(extraColumnTable: table, extraColumnKind: kind)),
             fixture.Destination);
         Assert.Single(result.Files);
         Assert.Equal("hello", File.ReadAllText(Path.Combine(fixture.Destination, "PolicyDefinitions/en-US/Template.adml")));
@@ -99,7 +99,7 @@ public sealed class MsiStructureContractTests {
             streams.Add("AuxB", new byte[mini ? 64 : 5000]);
         });
         using var fixture = new ArchiveFixtures();
-        Assert.Single(ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination).Files);
+        Assert.Single(ArchiveReader.Extract(fixture.Package(package), fixture.Destination).Files);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class MsiStructureContractTests {
             AssertInvalid(package);
         } else {
             using var fixture = new ArchiveFixtures();
-            Assert.Single(ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination).Files);
+            Assert.Single(ArchiveReader.Extract(fixture.Package(package), fixture.Destination).Files);
         }
     }
 
@@ -146,7 +146,7 @@ public sealed class MsiStructureContractTests {
         Assert.Contains(MsiPackageReader.EncodeStreamName("payload.cab", false), streams.Keys);
         if (accepted) {
             using var fixture = new ArchiveFixtures();
-            Assert.Single(ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination).Files);
+            Assert.Single(ArchiveReader.Extract(fixture.Package(package), fixture.Destination).Files);
         } else AssertInvalid(package);
     }
 
@@ -183,7 +183,7 @@ public sealed class MsiStructureContractTests {
 
     private static void AssertInvalid(byte[] package) {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(package), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
     private static byte[] Rewrite(Action<Dictionary<string, byte[]>> edit) {

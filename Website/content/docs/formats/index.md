@@ -12,8 +12,8 @@ Each format page lists the tasks, .NET packages, main types and every PSWriteOff
 | Area | Cmdlets | .NET packages | Guide |
 | --- | ---: | --- | --- |
 | [Word](/docs/formats/word/) | 80 | OfficeIMO.Word, OfficeIMO.Word.Pdf, OfficeIMO.Word.Html, … | [Word guide](/docs/word/) |
-| [Excel](/docs/formats/excel/) | 102 | OfficeIMO.Excel, OfficeIMO.Excel.Pdf, OfficeIMO.Excel.Html, … | [Excel guide](/docs/excel/) |
-| [PowerPoint](/docs/formats/powerpoint/) | 54 | OfficeIMO.PowerPoint, OfficeIMO.PowerPoint.Pdf, OfficeIMO.PowerPoint.Html, … | [PowerPoint guide](/docs/powerpoint/) |
+| [Excel](/docs/formats/excel/) | 104 | OfficeIMO.Excel, OfficeIMO.Excel.Pdf, OfficeIMO.Excel.Html, … | [Excel guide](/docs/excel/) |
+| [PowerPoint](/docs/formats/powerpoint/) | 56 | OfficeIMO.PowerPoint, OfficeIMO.PowerPoint.Pdf, OfficeIMO.PowerPoint.Html, … | [PowerPoint guide](/docs/powerpoint/) |
 | [PDF](/docs/formats/pdf/) | 82 | OfficeIMO.Pdf, OfficeIMO.Pdf.Ocr, OfficeIMO.Pdf.Word, … | [PDF guide](/docs/pdf/) |
 | [Markdown and HTML](/docs/formats/markdown-html/) | 43 | OfficeIMO.Markdown, OfficeIMO.Markdown.Html, OfficeIMO.Markdown.Pdf, … | [Markdown and HTML guide](/docs/markdown/) |
 | [Visio](/docs/formats/visio/) | 20 | OfficeIMO.Visio, OfficeIMO.Visio.Pdf | [Visio guide](/docs/visio/) |
@@ -21,6 +21,6 @@ Each format page lists the tasks, .NET packages, main types and every PSWriteOff
 | [Email and Outlook](/docs/formats/email/) | 12 | OfficeIMO.Email, OfficeIMO.Email.Html, OfficeIMO.Email.Image | [Email and Outlook guide](/docs/email/) |
 | [OpenDocument, RTF, OneNote and iWork](/docs/formats/open-formats/) | 25 | OfficeIMO.OpenDocument, OfficeIMO.Rtf, OfficeIMO.OneNote, … | [OpenDocument, RTF, OneNote and iWork guide](/docs/open-document/) |
 | [CSV, YAML and TOML](/docs/formats/data-formats/) | 30 | OfficeIMO.Csv, OfficeIMO.Yaml, OfficeIMO.Toml | [CSV, YAML and TOML guide](/docs/data-conversions/) |
-| [Archives](/docs/formats/archives/) | 2 | OfficeIMO.Archives, OfficeIMO.Reader.Archives | [Archives guide](/docs/archives/) |
+| [Archives](/docs/formats/archives/) | 10 | OfficeIMO.Archives, OfficeIMO.Reader.Archives | [Archives guide](/docs/archives/) |
 | [Extraction and OCR](/docs/formats/reader/) | 7 | OfficeIMO.Reader.All, OfficeIMO.Reader.Core, OfficeIMO.Reader.Ocr, … | [Extraction and OCR guide](/docs/reader/) |
 | [Cross-format operations](/docs/formats/cross-format/) | 46 | OfficeIMO, OfficeIMO.Core, OfficeIMO.Workflows, … | [Cross-format operations guide](/docs/capabilities/conversions/) |

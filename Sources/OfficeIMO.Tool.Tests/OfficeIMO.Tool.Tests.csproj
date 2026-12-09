@@ -73,4 +73,9 @@
           Link="Documents\IWorkCorpus\nim-iwork\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="System.Text" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\Archives\TestArchives.cs" Link="TestSupport\TestArchives.cs" />
+    <Using Include="OfficeIMO.Tests.Archives" />
+    <Using Include="OfficeIMO.Archives" />
+  </ItemGroup>
 </Project>

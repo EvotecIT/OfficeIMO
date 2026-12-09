@@ -1,7 +1,7 @@
 # OfficeIMO.Archives ZIP benchmarks
 
-This opt-in benchmark project measures `ArchiveInspector.Open` followed by
-`ArchiveInspection.Traverse`, OfficeIMO's guarded and deterministic ZIP metadata
+This opt-in benchmark project measures `ArchiveReader.Open` followed by
+`ArchiveReader.Traverse`, OfficeIMO's guarded and deterministic ZIP metadata
 traversal, against direct `System.IO.Compression` traversal of the same
 safe archive. Both lanes open the same in-memory package, sort entries ordinally,
 exclude directory entries, and materialize the same entry fields.

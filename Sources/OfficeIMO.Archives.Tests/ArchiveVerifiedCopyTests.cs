@@ -7,7 +7,7 @@ namespace OfficeIMO.Archives.Tests {
         public void CopyPublishesOnlyCompleteVerifiedMemberContentAndLeavesDestinationOpen(bool corrupt) {
             byte[] zip = ArchiveZipInspectionTests.Zip(("member.txt", new string('x', 180000)));
             if (corrupt) zip[ArchiveZipInspectionTests.Payload(zip)] ^= 1;
-            using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
+            using var inspection = ArchiveReader.Open(new MemoryStream(zip));
             using var destination = new MemoryStream();
             destination.WriteByte(42);
             if (corrupt) {
@@ -24,7 +24,7 @@ namespace OfficeIMO.Archives.Tests {
 
         [Fact]
         public void PreCanceledCopiesDoNotChargeBudgetsOrWriteBytes() {
-            using var inspection = ArchiveInspector.Open(new MemoryStream(ArchiveZipInspectionTests.Zip(("member", "content"))));
+            using var inspection = ArchiveReader.Open(new MemoryStream(ArchiveZipInspectionTests.Zip(("member", "content"))));
             using var destination = new MemoryStream();
             using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
             Assert.Throws<OperationCanceledException>(() => inspection.CopyTo(0, destination, cancellation.Token));

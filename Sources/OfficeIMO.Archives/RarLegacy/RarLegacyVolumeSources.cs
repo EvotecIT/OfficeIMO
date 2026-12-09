@@ -45,7 +45,7 @@ internal sealed class RarLegacyVolumeSources : IDisposable {
                 Stream source = open(i);
                 using var owned = leaveOpen ? null : source;
                 long offset = spool.Length;
-                ArchiveReader.AppendSnapshot(source, spool, limits, buffer, token);
+                ArchiveFormatReader.AppendSnapshot(source, spool, limits, buffer, token);
                 volumes[i] = new SeekableReadWindowStream(spool, offset, spool.Length - offset);
             }
             return new RarLegacyVolumeSources(spool, volumes, newNaming);

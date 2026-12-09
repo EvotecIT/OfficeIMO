@@ -145,12 +145,13 @@ internal sealed partial class SevenZipArchive : IDisposable {
     internal long Expanded => _budget.Expanded;
     internal bool HasPassword => _limits.SevenZipPassword != null;
     internal SevenZipFolder Folder(int ordinal) => _folders[ordinal];
+    internal bool HasEncryptedFolders => _folders.Any(folder => folder.IsEncrypted);
     internal long MinimumReadWork(SevenZipFolder folder, ISet<(int Power, string Salt)>? plannedKeys = null) =>
         folder.MinimumReadWork(_budget, plannedKeys);
     public void Dispose() => _budget.ClearSevenZipKeys();
 
     internal byte[] DecodeFolder(int ordinal, long maximum, CancellationToken token, string subject) =>
-        _folders[ordinal].Decode(_source, maximum, nameof(ArchiveInspectionOptions.MaxExpandedBytes), _budget, token, subject);
+        _folders[ordinal].Decode(_source, maximum, nameof(ArchiveReaderOptions.MaxExpandedBytes), _budget, token, subject);
 
     /// <summary>Checks the whole folder and copies one member to private staging owned by the caller.</summary>
     internal void CopyVerifiedMemberTo(int ordinal, Stream privateSink, long maximum, CancellationToken token) {

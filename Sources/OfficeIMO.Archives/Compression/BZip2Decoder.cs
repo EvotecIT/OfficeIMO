@@ -50,7 +50,7 @@ internal sealed partial class BZip2Decoder {
             if (level < 1 || level > 9) throw Corrupt(headerOffset + 3, "a bzip2 block size digit from 1 through 9");
 
             int blockCapacity = level * 100_000;
-            ArchiveLimits.Check(blockCapacity, _budget.MaximumWindow, nameof(ArchiveReadOptions.MaxWindowBytes));
+            ArchiveLimits.Check(blockCapacity, _budget.MaximumWindow, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
             DecodeMember(blockCapacity);
             long end = _input.Offset;
             first = _input.ReadByte();

@@ -58,7 +58,7 @@ internal sealed class LzipDecoder {
         long dictionary = (1L << log) - ((1L << log) >> 4) * (coded >> 5);
         if (dictionary < 4096) throw Corrupt(memberOffset + 5, "a dictionary size between 4 KiB and 512 MiB");
         if (dictionary > _settings.MaximumWindow)
-            throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxWindowBytes), _settings.MaximumWindow);
+            throw ArchiveLimits.Exceeded(nameof(ArchiveDecompressionOptions.MaxWindowBytes), _settings.MaximumWindow);
 
         long dataOffset = Offset;
         var sink = new LzipSink(_destination, _settings, _total);

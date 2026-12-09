@@ -1,0 +1,91 @@
+using System.Management.Automation;
+using System.Threading;
+using OfficeIMO.Archives;
+using PSWriteOffice.Foundation;
+
+namespace PSWriteOffice.Cmdlets.Archive;
+
+/// <summary>Creates an archive from files and folders.</summary>
+/// <para>A file is stored under its name and a folder under its own name, with everything beneath it. The format follows the
+/// destination's extension (.zip, .7z, .tar, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar.bz2, .tar.lz4, .tar.lz, .cpio, .a,
+/// .iso or .cab) unless -Format names one. The archive is written beside the destination and published only when complete,
+/// and an existing destination is never replaced.</para>
+/// <example><summary>Archive a folder and a file as .tar.gz.</summary>
+/// <code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</code></example>
+/// <example><summary>Archive the files Get-ChildItem returns, at the smallest size.</summary>
+/// <code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest</code></example>
+[Cmdlet(VerbsData.Compress, "OfficeArchive", SupportsShouldProcess = true)]
+[OutputType(typeof(FileInfo))]
+public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
+    private readonly CancellationTokenSource _stop = new();
+    private readonly List<string> _sources = new();
+
+    /// <summary>Literal paths of files and folders to archive. Binds from FullName and PSPath on pipeline input.</summary>
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
+    [Alias("FullName", "PSPath", "LiteralPath"), ValidateNotNullOrEmpty]
+    public string[] Path { get; set; } = Array.Empty<string>();
+
+    /// <summary>The archive to create. It must not exist.</summary>
+    [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
+    public string DestinationPath { get; set; } = string.Empty;
+
+    /// <summary>The archive format, such as Zip, TarGZip or SevenZip. Defaults to the one the destination's extension names.</summary>
+    [Parameter]
+    public ArchiveFormat? Format { get; set; }
+
+    /// <summary>Encoder effort.</summary>
+    [Parameter]
+    public ArchiveCompressionLevel CompressionLevel { get; set; } = ArchiveCompressionLevel.Default;
+
+    /// <summary>Records each file's last write time. Off by default so the same files always give the same archive bytes.</summary>
+    [Parameter]
+    public SwitchParameter PreserveFileTimes { get; set; }
+
+    /// <inheritdoc />
+    protected override void ProcessRecord() {
+        foreach (string path in Path)
+            _sources.Add(OfficePath.ResolveInput(SessionState, path, literal: true, allowDirectory: true).Single());
+    }
+
+    /// <inheritdoc />
+    protected override void EndProcessing() {
+        string destination = ResolveOutputPath(DestinationPath);
+        ArchiveFormat? format = Format ?? ArchiveFormat.FromFileName(destination);
+        if (format == null) {
+            InvalidArgument(new ArgumentException("The destination's extension does not name an archive format. Use -Format."), DestinationPath);
+            return;
+        }
+        if (!ShouldProcess(destination, "Create " + format + " archive")) return;
+        var progress = new OfficeArchiveProgress(this, "Compress archive");
+        try {
+            var entries = new List<ArchiveWriteEntry>();
+            foreach (string source in _sources) {
+                if (Directory.Exists(source)) {
+                    string name = System.IO.Path.GetFileName(source.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
+                    entries.AddRange(ArchiveWriteEntry.FromDirectory(source, PreserveFileTimes, archiveDirectory: name, cancellationToken: _stop.Token));
+                } else {
+                    string file = source;
+                    DateTimeOffset? time = PreserveFileTimes ? new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero) : null;
+                    entries.Add(ArchiveWriteEntry.File(System.IO.Path.GetFileName(file),
+                        () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time));
+                }
+            }
+            // CAB and ar hold files only; their folders come from the file paths.
+            if (format.Value.Container is ArchiveContainer.Cab or ArchiveContainer.Ar) entries.RemoveAll(entry => entry.IsDirectory);
+            var options = new ArchiveWriterOptions { CompressionLevel = CompressionLevel, Progress = progress };
+            using (ArchiveWriter writer = ArchiveWriter.Create(destination, format.Value, options)) {
+                foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, _stop.Token);
+                writer.Finish();
+            }
+            WriteObject(new FileInfo(destination));
+        } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
+        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {
+            ItemError(error, "archive-creation-failed", DestinationPath);
+        } finally {
+            progress.Complete();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void StopProcessing() => _stop.Cancel();
+}

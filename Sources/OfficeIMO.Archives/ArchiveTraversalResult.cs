@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>Members accepted by <see cref="ArchiveInspection.Traverse"/>, with the reasons other members were skipped.</summary>
+/// <summary>Members accepted by <see cref="ArchiveReader.Traverse"/>, with the reasons other members were skipped.</summary>
 public sealed class ArchiveTraversalResult {
     internal ArchiveTraversalResult(IReadOnlyList<ArchiveEntry> entries, IReadOnlyList<ArchiveTraversalWarning> warnings,
         long selectedBytes, int visitedEntryCount) {

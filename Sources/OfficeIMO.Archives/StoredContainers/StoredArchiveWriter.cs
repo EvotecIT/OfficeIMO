@@ -14,11 +14,6 @@ internal static class StoredArchiveWriter {
         staged.CopyTo(destination, CancellationToken.None);
     }
 
-    internal static void Create(string destinationPath, Action<Stream> write, CancellationToken token) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        OfficeFileCommit.Write(Path.GetFullPath(destinationPath), write, token, OfficeFileCommit.ConflictPolicy.FailIfExists);
-    }
-
     internal static void WritePayload(Stream destination, ArchiveWriteEntry entry, long maximum, bool checksum, byte[] buffer,
         Action<long, uint> writeHeader, CancellationToken token) {
         using Stream content = entry.OpenContent();

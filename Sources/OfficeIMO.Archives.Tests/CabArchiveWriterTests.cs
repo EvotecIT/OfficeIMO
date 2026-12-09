@@ -14,7 +14,7 @@ public sealed class CabArchiveWriterTests {
             ArchiveWriteEntry.File("empty", Array.Empty<byte>())
         };
         using var destination = new ZipArchiveWriterTests.NonSeekableWriteStream();
-        CabArchiveWriter.Create(destination, members);
+        TestArchives.Write(ArchiveFormat.Cab, destination, members);
         byte[] cabinet = destination.ToArray();
         Assert.True(destination.CanWrite);
         Assert.Equal(cabinet, Write(members));
@@ -34,7 +34,7 @@ public sealed class CabArchiveWriterTests {
         Assert.Equal(0x2904, Read16(cabinet, 56));
         Assert.Equal(0xA0, Read16(cabinet, 58));
 
-        using var inspection = ArchiveInspector.Open(new MemoryStream(cabinet));
+        using var inspection = ArchiveReader.Open(new MemoryStream(cabinet));
         Assert.Equal(ArchiveFormat.Cab, inspection.Format);
         Assert.Equal(new[] { "dir\\żółć.txt", "data.bin", "empty" }, inspection.Entries.Select(entry => entry.RawName));
         Assert.All(inspection.Entries, entry => {
@@ -56,13 +56,13 @@ public sealed class CabArchiveWriterTests {
         File.WriteAllText(Path.Combine(source, "docs", "readme.txt"), "CAB content");
         File.WriteAllBytes(Path.Combine(source, "empty.txt"), Array.Empty<byte>());
         string path = Path.Combine(fixture.Destination, "created.cab");
-        CabArchiveWriter.CreateFromDirectory(source, path);
+        TestArchives.Write(ArchiveFormat.Cab, path, ArchiveWriteEntry.FromDirectory(source).Where(entry => !entry.IsDirectory));
         byte[] original = File.ReadAllBytes(path);
-        Assert.Throws<IOException>(() => CabArchiveWriter.CreateFromDirectory(source, path));
+        Assert.Throws<IOException>(() => TestArchives.Write(ArchiveFormat.Cab, path, ArchiveWriteEntry.FromDirectory(source)));
         Assert.Equal(original, File.ReadAllBytes(path));
 
         string extracted = Path.Combine(fixture.Destination, "extracted");
-        var result = ArchiveExtractor.Extract(path, extracted);
+        var result = ArchiveReader.Extract(path, extracted);
         Assert.Equal(ArchiveFormat.Cab, result.Format);
         Assert.Equal("CAB content", File.ReadAllText(Path.Combine(extracted, "docs", "readme.txt")));
         Assert.Empty(File.ReadAllBytes(Path.Combine(extracted, "empty.txt")));
@@ -78,7 +78,7 @@ public sealed class CabArchiveWriterTests {
         ArchiveWriteEntry first = ArchiveWriteEntry.File("first", new byte[64_000]);
         var failure = new IOException("Source interrupted.");
         ArchiveWriteEntry broken = ArchiveWriteEntry.File("broken", () => throw failure);
-        Assert.Same(failure, Assert.Throws<IOException>(() => CabArchiveWriter.Create(destination, new[] { first, broken })));
+        Assert.Same(failure, Assert.Throws<IOException>(() => TestArchives.Write(ArchiveFormat.Cab, destination, new[] { first, broken })));
         Assert.Equal(new byte[] { 42 }, destination.ToArray());
 
         Directory.CreateDirectory(fixture.Destination);
@@ -87,27 +87,27 @@ public sealed class CabArchiveWriterTests {
             token.Cancel();
             return new MemoryStream(new byte[100]);
         });
-        Assert.Throws<OperationCanceledException>(() => CabArchiveWriter.Create(cancelledPath, new[] { first, cancel },
+        Assert.Throws<OperationCanceledException>(() => TestArchives.Write(ArchiveFormat.Cab, cancelledPath, new[] { first, cancel },
             cancellationToken: token.Token));
         Assert.Empty(Directory.EnumerateFileSystemEntries(fixture.Destination));
     }
 
     [Fact]
-    public void RejectsUnsafeAndUnrepresentableNamesBeforeOpeningMembers() {
-        var unopened = ArchiveWriteEntry.File("content.txt", () => throw new InvalidOperationException("Unexpected source read."));
-        Assert.Throws<InvalidDataException>(() => Write(new[] { unopened, ArchiveWriteEntry.File("CONTENT.TXT", Array.Empty<byte>()) }));
-        Assert.Throws<InvalidDataException>(() => Write(new[] { unopened, ArchiveWriteEntry.File("../elsewhere", Array.Empty<byte>()) }));
-        Assert.Throws<InvalidDataException>(() => Write(new[] {
-            unopened, ArchiveWriteEntry.File("a/" + new string('é', 127), Array.Empty<byte>())
-        }));
-        Assert.Throws<NotSupportedException>(() => Write(new[] { unopened, ArchiveWriteEntry.Directory("explicit") }));
+    public void RejectsUnsafeAndUnrepresentableNamesBeforeOpeningTheMember() {
+        static ArchiveWriteEntry Unopened(string path) =>
+            ArchiveWriteEntry.File(path, () => throw new InvalidOperationException("Unexpected source read."));
+        var first = ArchiveWriteEntry.File("content.txt", Array.Empty<byte>());
+        Assert.Throws<InvalidDataException>(() => Write(new[] { first, Unopened("CONTENT.TXT") }));
+        Assert.Throws<InvalidDataException>(() => Write(new[] { first, Unopened("../elsewhere") }));
+        Assert.Throws<InvalidDataException>(() => Write(new[] { first, Unopened("a/" + new string('é', 127)) }));
+        Assert.Throws<NotSupportedException>(() => Write(new[] { first, ArchiveWriteEntry.Directory("explicit") }));
         Assert.Throws<ArgumentException>(() => Write(Array.Empty<ArchiveWriteEntry>()));
     }
 
     [Fact]
     public void EmptyFilesCanMakeUpTheEntireCabinet() {
         byte[] content = Write(new[] { ArchiveWriteEntry.File("empty", Array.Empty<byte>()) });
-        using var inspection = ArchiveInspector.Open(new MemoryStream(content));
+        using var inspection = ArchiveReader.Open(new MemoryStream(content));
         Assert.Equal(0, Assert.Single(inspection.Entries).FolderFrameCount);
         using var member = inspection.OpenRead(0);
         Assert.Equal(-1, member.ReadByte());
@@ -118,13 +118,13 @@ public sealed class CabArchiveWriterTests {
         string name = "a/" + new string('é', 126) + "x";
         Assert.Equal(255, Encoding.UTF8.GetByteCount(name));
         byte[] content = Write(ArchiveWriteEntry.File(name, new byte[] { 17 }));
-        using var inspection = ArchiveInspector.Open(new MemoryStream(content));
+        using var inspection = ArchiveReader.Open(new MemoryStream(content));
         Assert.Equal(name.Replace('/', '\\'), Assert.Single(inspection.Entries).RawName);
     }
 
     private static byte[] Write(params ArchiveWriteEntry[] members) {
         using var stream = new MemoryStream();
-        CabArchiveWriter.Create(stream, members);
+        TestArchives.Write(ArchiveFormat.Cab, stream, members);
         return stream.ToArray();
     }
 

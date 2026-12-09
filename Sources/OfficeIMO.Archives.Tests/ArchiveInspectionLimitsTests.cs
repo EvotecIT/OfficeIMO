@@ -4,7 +4,7 @@ public sealed class ArchiveInspectionLimitsTests {
     [Fact]
     public void RestoreFailurePropagatesWithoutTakingOwnershipOfTheCallerStream() {
         using var source = new ThrowOnRestoreStream(ArchiveFixtures.Msi());
-        IOException error = Assert.Throws<IOException>(() => ArchiveInspector.Open(source));
+        IOException error = Assert.Throws<IOException>(() => ArchiveReader.Open(source));
         Assert.Equal("Position restoration failed.", error.Message);
         Assert.True(source.CanRead); Assert.Equal(1, source.RestoreAttempts);
         source.Position = 0; Assert.Equal(0xd0, source.ReadByte());
@@ -13,7 +13,7 @@ public sealed class ArchiveInspectionLimitsTests {
     [Fact]
     public void InputLimitPrecedesAllocationAndReadAndPreservesCallerPosition() {
         using var source = new RejectReadStream(new byte[128]); source.Position = 9;
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxInputBytes = 64 }));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, new ArchiveReaderOptions { MaxInputBytes = 64 }));
         Assert.Equal(9, source.Position); Assert.True(source.CanRead);
     }
 
@@ -24,7 +24,7 @@ public sealed class ArchiveInspectionLimitsTests {
     [InlineData("directory")]
     public void DeclaredCabContentAndDirectoryWorkAreBoundedBeforePayloadDecoding(string bound) {
         byte[] bytes = ArchiveFixtures.StoredCab(("first", new byte[] { 1, 2 }), ("second", new byte[] { 3, 4 }));
-        var options = new ArchiveInspectionOptions();
+        var options = new ArchiveReaderOptions();
         switch (bound) {
             case "entries": options.MaxEntryCount = 1; break;
             case "member": options.MaxEntryBytes = 1; break;
@@ -32,7 +32,7 @@ public sealed class ArchiveInspectionLimitsTests {
             case "directory": options.MaxDirectoryRecords = 3; break;
         }
         using var source = new MemoryStream(bytes);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, options));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, options));
     }
 
     [Theory]
@@ -45,7 +45,7 @@ public sealed class ArchiveInspectionLimitsTests {
     [InlineData("depth")]
     public void MsiTablesCabinetsAndDeclaredContentObserveIndependentBounds(string bound) {
         using var source = new MemoryStream(ArchiveFixtures.Msi(twoCabinets: true));
-        var options = new ArchiveInspectionOptions();
+        var options = new ArchiveReaderOptions();
         switch (bound) {
             case "cabinets": options.MaxCabinetCount = 1; break;
             case "metadata": options.MaxMetadataBytes = 4; break;
@@ -55,14 +55,14 @@ public sealed class ArchiveInspectionLimitsTests {
             case "expansion": options.MaxExpandedBytes = 9; break;
             case "depth": options.MaxPathDepth = 2; break;
         }
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, options));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, options));
     }
 
     [Fact]
     public void RepeatedReadsChargeTheEntireSharedFolderAndFailWithoutReturningAPrefix() {
         byte[] bytes = ArchiveFixtures.StoredCab(("small", new byte[] { 1 }), ("other", new byte[] { 2, 3, 4 }));
         using var source = new MemoryStream(bytes);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxExpandedBytes = 4 });
+        using ArchiveReader inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxExpandedBytes = 4 });
         using Stream first = inspection.OpenRead(0);
         Assert.Equal(new byte[] { 1 }, ArchiveInspectionTests.Bytes(first)); Assert.Equal(4, inspection.ReadBytes);
         Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(1));
@@ -72,8 +72,8 @@ public sealed class ArchiveInspectionLimitsTests {
     [Fact]
     public void WorkBudgetIsSharedAcrossMsiMemberReadsAndChargesFailedAttempts() {
         using var source = new MemoryStream(ArchiveFixtures.Msi(twoCabinets: true));
-        using ArchiveInspection inspection = ArchiveInspector.Open(source,
-            new ArchiveInspectionOptions { MaxDecompressionWorkBytes = 32768 });
+        using ArchiveReader inspection = ArchiveReader.Open(source,
+            new ArchiveReaderOptions { MaxDecompressionWorkBytes = 32768 });
         using Stream first = inspection.OpenRead(0);
         Assert.Equal(5, first.Length);
         Assert.Equal("MaxDecompressionWorkBytes", Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(1)).LimitName);
@@ -83,13 +83,13 @@ public sealed class ArchiveInspectionLimitsTests {
     [Fact]
     public void RawStreamReadsApplyCompleteMemberAndCumulativeBounds() {
         using var source = new MemoryStream(ArchiveFixtures.Msi());
-        using ArchiveInspection inspection = ArchiveInspector.Open(source,
-            new ArchiveInspectionOptions { MaxEntryBytes = 5, MaxExpandedBytes = 5 });
+        using ArchiveReader inspection = ArchiveReader.Open(source,
+            new ArchiveReaderOptions { MaxEntryBytes = 5, MaxExpandedBytes = 5 });
         ArchiveStorageStream cabinet = Assert.Single(inspection.StorageStreams, stream => stream.RawName == MsiPackageReader.EncodeStreamName("payload.cab", false));
         Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenStorageStream(cabinet.Ordinal)); Assert.Equal(0, inspection.ReadBytes);
         using Stream member = inspection.OpenRead(0); Assert.Equal(5, member.Length);
         using var secondSource = new MemoryStream(ArchiveFixtures.Msi());
-        using ArchiveInspection second = ArchiveInspector.Open(secondSource, new ArchiveInspectionOptions { MaxExpandedBytes = 5 });
+        using ArchiveReader second = ArchiveReader.Open(secondSource, new ArchiveReaderOptions { MaxExpandedBytes = 5 });
         using Stream complete = second.OpenRead(0);
         ArchiveStorageStream raw = second.StorageStreams.First(stream => stream.Length > 0);
         Assert.Throws<OfficeInspectionResourceLimitException>(() => second.OpenStorageStream(raw.Ordinal)); Assert.Equal(5, second.ReadBytes);
@@ -111,7 +111,7 @@ public sealed class ArchiveInspectionLimitsTests {
             else bytes[48] = 2; // A file offset beyond the declared one-byte folder.
         }
         using var source = new MemoryStream(bytes); source.Position = 2;
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source)); Assert.Equal(2, source.Position);
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(source)); Assert.Equal(2, source.Position);
     }
 
     [Fact]
@@ -119,10 +119,10 @@ public sealed class ArchiveInspectionLimitsTests {
         byte[] bytes = ArchiveFixtures.StoredCab("file", new byte[] { 1 });
         using var canceled = new CancellationTokenSource();
         using var canceling = new CancelAfterReadStream(bytes, canceled); canceling.Position = 9;
-        Assert.Throws<OperationCanceledException>(() => ArchiveInspector.Open(canceling, cancellationToken: canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => ArchiveReader.Open(canceling, cancellationToken: canceled.Token));
         Assert.Equal(9, canceling.Position); Assert.True(canceling.CanRead);
         using var source = new MemoryStream(bytes);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         Assert.Throws<OperationCanceledException>(() => inspection.OpenRead(0, canceled.Token)); Assert.Equal(0, inspection.ReadBytes);
         using Stream member = inspection.OpenRead(0); Assert.Equal(new byte[] { 1 }, ArchiveInspectionTests.Bytes(member));
     }

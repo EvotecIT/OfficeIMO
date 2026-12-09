@@ -208,7 +208,7 @@ internal sealed class XzDecoder {
         for (; position < headerSize - 4; position++)
             if (_buffer[position] != 0) throw Corrupt(blockOffset + position, "null block header padding");
         if (dictionary > _settings.MaximumWindow)
-            throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxWindowBytes), _settings.MaximumWindow);
+            throw ArchiveLimits.Exceeded(nameof(ArchiveDecompressionOptions.MaxWindowBytes), _settings.MaximumWindow);
         if (declaredUncompressed > _settings.MaximumOutput - _total)
             throw ArchiveLimits.Exceeded(_settings.OutputLimitName, _settings.MaximumOutput);
 
