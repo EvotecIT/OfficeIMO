@@ -135,6 +135,7 @@ namespace OfficeIMO.Word {
                 MergeInsertedTextIntoFollowingDeletedParagraphs(container);
             }
             CarryStyles(source, target);
+            KeepSourceBaseFormatting(source, target);
             FinishCarryingNumbering(target);
 
             document.Save(outputPath,

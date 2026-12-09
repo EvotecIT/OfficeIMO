@@ -15,6 +15,43 @@ namespace OfficeIMO.Word {
         /// Copies into the redline's styles the source definitions of styles its stories use and it doesn't define, with
         /// the styles they are based on or linked to, and the lists their paragraph properties name.
         /// </summary>
+        /// <summary>
+        /// Gives the redline the original document's document defaults, compatibility settings and theme, as Word's compare
+        /// does: its result keeps the original's base formatting and shows the edited document's content in it.
+        /// </summary>
+        private static void KeepSourceBaseFormatting(WordPackageView source, WordPackageView target) {
+            if (source.Main is not { } sourceMain || target.Main is not { } targetMain) return;
+
+            OfficeXmlNode sourceStyles = sourceMain.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
+            OfficeXmlNode targetStyles = targetMain.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
+            OfficeXmlNode sourceDefaults = sourceStyles.Child(W, "docDefaults");
+            if (sourceDefaults.Exists && targetStyles.Exists) {
+                OfficeXmlNode copy = ImportWordDiffElement(targetStyles, sourceDefaults);
+                OfficeXmlNode targetDefaults = targetStyles.Child(W, "docDefaults");
+                if (targetDefaults.Exists) {
+                    targetStyles.InsertBefore(copy, targetDefaults);
+                    targetDefaults.Remove();
+                } else {
+                    targetStyles.InsertBefore(copy, targetStyles.FirstChild);
+                }
+            }
+
+            OfficeXmlNode sourceSettings = sourceMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
+            OfficeXmlNode targetSettings = targetMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
+            OfficeXmlNode sourceCompat = sourceSettings.Child(W, "compat");
+            if (sourceCompat.Exists && targetSettings.Exists) {
+                WordSettingsXml.SetChild(targetSettings, ImportWordDiffElement(targetSettings, sourceCompat), WordSettingsXml.SettingsOrder);
+            }
+
+            // Only between parts written alike: a theme read from a strict document keeps its own namespaces.
+            WordPartView? sourceTheme = sourceMain.FirstPart(WordPackageView.ThemeRelationshipType);
+            WordPartView? targetTheme = targetMain.FirstPart(WordPackageView.ThemeRelationshipType);
+            if (sourceTheme != null && targetTheme != null && sourceTheme.Root.Exists && targetTheme.Root.Exists &&
+                sourceTheme.Root.NamespaceUri == targetTheme.Root.NamespaceUri && sourceTheme.Root.LocalName == targetTheme.Root.LocalName) {
+                targetTheme.ReplaceContent(sourceTheme.ReadBytes());
+            }
+        }
+
         private static void CarryStyles(WordPackageView source, WordPackageView target) {
             if (source.Main is not { } sourceMain || target.Main is not { } targetMain) return;
             OfficeXmlNode sourceStyles = sourceMain.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;

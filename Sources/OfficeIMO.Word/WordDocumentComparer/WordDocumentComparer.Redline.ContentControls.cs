@@ -52,7 +52,7 @@ namespace OfficeIMO.Word {
 
                         break;
                     case WordComparisonChangeKind.Inserted:
-                        if (RewriteContentControlWithTrackedText(entry.ContentControl, null, targetText, options)) {
+                        if (TrackInsertedContentControl(entry.ContentControl, options)) {
                             rewrittenControls.Add(targetIndex);
                         }
 
@@ -357,6 +357,37 @@ namespace OfficeIMO.Word {
             SdtKind.Row => "SdtRow",
             _ => "SdtBlock"
         };
+
+        /// <summary>
+        /// Tracks a content control the edited document added as inserted where it stands, so its formatting, pictures,
+        /// shapes and fields stay as they are rather than becoming plain text.
+        /// </summary>
+        private static bool TrackInsertedContentControl(OfficeXmlNode contentControl, WordComparisonOptions options) {
+            OfficeXmlNode content = contentControl.Child(W, "sdtContent");
+            if (content.IsNone) return false;
+
+            DateTime date = options.RevisionDate ?? DateTime.Now;
+            // Paragraphs of the control itself; those in text boxes inside its pictures go with the run that holds them.
+            List<OfficeXmlNode> paragraphs = content.DescendantElements(W, "p")
+                .Where(paragraph => !HasRunAncestor(paragraph, content)).ToList();
+            if (paragraphs.Count == 0) {
+                WrapTrackedContent(content, "ins", options, date);
+                return true;
+            }
+
+            foreach (OfficeXmlNode paragraph in paragraphs) {
+                WrapTrackedContent(paragraph, "ins", options, date);
+                TrackParagraphMark(paragraph, "ins", options);
+            }
+            return true;
+
+            static bool HasRunAncestor(OfficeXmlNode node, OfficeXmlNode stop) {
+                for (OfficeXmlNode parent = node.Parent; parent.Exists && parent != stop; parent = parent.Parent) {
+                    if (parent.Is(W, "r")) return true;
+                }
+                return false;
+            }
+        }
 
         private static bool RewriteContentControlWithTrackedText(OfficeXmlNode contentControl, string? sourceText, string? targetText, WordComparisonOptions options) =>
             RewriteContentControlWithTrackedText(contentControl, GetSdtKind(contentControl), sourceText, targetText, options);
