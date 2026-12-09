@@ -3,18 +3,22 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 /// <summary>
-/// Bounded reuse of successful default ASCII plans for one immutable font.
+/// Bounded reuse of successful default ASCII plans for one immutable font, shared by every document that uses it.
 /// Results never include custom providers, diagnostic runs, or explicit features.
 /// Callers replay usage and coverage callbacks outside the cache lock.
 /// </summary>
+/// <remarks>
+/// A document's tables and paragraphs measure and draw thousands of distinct words, so the cache holds two
+/// generations sized for that vocabulary. When the current generation fills it becomes the previous one, and a hit
+/// there moves the entry forward. Both dictionaries are made once, at full size, on first use and only cleared
+/// afterwards, so turnover allocates nothing.
+/// </remarks>
 internal sealed class PdfShortTextCache<T> where T : class {
-    private const int MaximumEntries = 64;
-    private const int MaximumGlyphs = 8192;
+    private const int MaximumEntries = 4096;
+    private const int MaximumGlyphs = 32_768;
     private readonly object _lock = new();
-    private readonly Dictionary<(string Text, string? Language, OfficeTextDirection Direction), LinkedListNode<Entry>> _entries =
-        new(KeyComparer.Instance);
-    private readonly LinkedList<Entry> _recent = new();
-    private int _glyphs;
+    private Generation? _current;
+    private Generation? _previous;
 
     internal static bool IsEligible(string text, PdfTextShapingOptions options) {
         if (options.ParagraphBidiLevels != null) return false;
@@ -28,12 +32,18 @@ internal sealed class PdfShortTextCache<T> where T : class {
     }
 
     internal bool TryGet(string text, PdfTextShapingOptions options, out T value) {
+        var key = (text, options.Language, options.Direction);
         lock (_lock) {
-            if (_entries.TryGetValue((text, options.Language, options.Direction), out LinkedListNode<Entry>? node)) {
-                _recent.Remove(node);
-                _recent.AddLast(node);
-                value = node.Value.Value;
-                return true;
+            if (_current != null) {
+                if (_current.Entries.TryGetValue(key, out Entry entry)) {
+                    value = entry.Value;
+                    return true;
+                }
+                if (_previous!.Entries.TryGetValue(key, out entry)) {
+                    AddLocked(key, entry);
+                    value = entry.Value;
+                    return true;
+                }
             }
         }
         value = null!;
@@ -42,19 +52,32 @@ internal sealed class PdfShortTextCache<T> where T : class {
 
     internal void Add(string text, PdfTextShapingOptions options, T value, int glyphs) {
         if (glyphs > MaximumGlyphs) return;
+        var key = (text, options.Language, options.Direction);
         lock (_lock) {
-            var key = (text, options.Language, options.Direction);
-            if (_entries.ContainsKey(key)) return;
-            while (_recent.Count >= MaximumEntries || _glyphs + glyphs > MaximumGlyphs) {
-                LinkedListNode<Entry> first = _recent.First!;
-                _entries.Remove(first.Value.Key);
-                _glyphs -= first.Value.Glyphs;
-                _recent.RemoveFirst();
-            }
-            var node = _recent.AddLast(new Entry(key, value, glyphs));
-            _entries.Add(key, node);
-            _glyphs += glyphs;
+            if (_current != null && _current.Entries.ContainsKey(key)) return;
+            AddLocked(key, new Entry(value, glyphs));
         }
+    }
+
+    private void AddLocked((string Text, string? Language, OfficeTextDirection Direction) key, Entry entry) {
+        if (_current == null) {
+            _current = new Generation();
+            _previous = new Generation();
+        } else if (_current.Entries.Count >= MaximumEntries || _current.Glyphs + entry.Glyphs > MaximumGlyphs) {
+            Generation emptied = _previous!;
+            emptied.Entries.Clear();
+            emptied.Glyphs = 0;
+            _previous = _current;
+            _current = emptied;
+        }
+        _current.Entries[key] = entry;
+        _current.Glyphs += entry.Glyphs;
+    }
+
+    private sealed class Generation {
+        internal readonly Dictionary<(string Text, string? Language, OfficeTextDirection Direction), Entry> Entries =
+            new(MaximumEntries, KeyComparer.Instance);
+        internal int Glyphs;
     }
 
     // The same equality as the default tuple comparer, without its per-field generic comparer dispatch, which
@@ -72,11 +95,10 @@ internal sealed class PdfShortTextCache<T> where T : class {
                 + (key.Language == null ? 0 : StringComparer.Ordinal.GetHashCode(key.Language)) * 7 + (int)key.Direction);
     }
 
-    private sealed class Entry {
-        internal Entry((string, string?, OfficeTextDirection) key, T value, int glyphs) {
-            Key = key; Value = value; Glyphs = glyphs;
+    private readonly struct Entry {
+        internal Entry(T value, int glyphs) {
+            Value = value; Glyphs = glyphs;
         }
-        internal (string, string?, OfficeTextDirection) Key { get; }
         internal T Value { get; }
         internal int Glyphs { get; }
     }
