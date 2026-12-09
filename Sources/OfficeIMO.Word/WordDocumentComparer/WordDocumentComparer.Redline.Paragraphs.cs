@@ -264,50 +264,34 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Joins a paragraph that holds only inserted text and whose mark is deleted with the deleted paragraph after it,
-        /// as Word's compare writes it: the inserted text comes first, the paragraph keeps the edited document's properties
-        /// and records the original's as its previous ones. Accepting gives the same text and properties, and rejecting
-        /// gives the original back without the empty paragraph the deleted mark would otherwise leave.
+        /// Moves the content of a paragraph that holds only inserted text and whose mark is deleted into the start of the
+        /// deleted paragraph after it, as Word's compare writes it. Accepting gives the same text, and rejecting gives the
+        /// original back without the empty paragraph the deleted mark would otherwise leave.
         /// </summary>
-        private static void MergeInsertedTextIntoFollowingDeletedParagraphs(OfficeXmlNode container, WordComparisonOptions options) {
+        private static void MergeInsertedTextIntoFollowingDeletedParagraphs(OfficeXmlNode container) {
             if (container.IsNone) return;
-            // A paragraph that took the text keeps it: it joins only the paragraph right after it.
+            // A paragraph that took the text keeps it: the text moves once, into the paragraph right after it.
             var merged = new HashSet<OfficeXmlNode>();
             foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
                 if (!paragraph.IsAttached || merged.Contains(paragraph) || !HasDeletedMark(paragraph)) continue;
-                // Markers that hold no content (bookmarks, comment ranges and references, proofing marks) stay with the inserted text.
+                // Markers that hold no content (bookmarks, comment ranges and references, proofing marks) move with the inserted text.
                 List<OfficeXmlNode> content = paragraph.Children().ToList().Where(child => !child.Is(W, "pPr")).ToList();
                 if (!content.Any(child => child.Is(W, "ins")) || !content.All(child => child.Is(W, "ins") || IsEmptyMarker(child))) continue;
                 OfficeXmlNode next = paragraph.NextSibling;
-                if (!next.Is(W, "p") || !HasDeletedMark(next) || next.Children(W, "ins").ToList().Count > 0 ||
-                    next.Child(W, "pPr").Child(W, "sectPr").Exists) {
-                    continue;
-                }
-
-                foreach (OfficeXmlNode child in next.Children().ToList().Where(child => !child.Is(W, "pPr"))) {
+                if (!next.Is(W, "p") || !HasDeletedMark(next) || next.Children(W, "ins").ToList().Count > 0) continue;
+                OfficeXmlNode reference = next.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+                foreach (OfficeXmlNode child in content) {
                     child.Remove();
-                    paragraph.Append(child);
+                    next.InsertBefore(child, reference);
                 }
-
-                OfficeXmlNode properties = paragraph.Child(W, "pPr");
-                OfficeXmlNode originalProperties = next.Child(W, "pPr");
-                properties.RemoveChildren(W, "pPrChange");
-                if (!ParagraphPropertiesMarkup(properties).SequenceEqual(ParagraphPropertiesMarkup(originalProperties))) {
-                    SetPropertyChild(properties, CreatePropertiesChange(properties, "pPrChange", originalProperties, options), order: null);
-                }
-
-                next.Remove();
-                merged.Add(paragraph);
+                paragraph.Remove();
+                merged.Add(next);
             }
 
             static bool HasDeletedMark(OfficeXmlNode paragraph) => paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists;
             static bool IsEmptyMarker(OfficeXmlNode child) =>
                 child.NamespaceId == W && child.LocalName is "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd" or "proofErr" or "permStart" or "permEnd" ||
                 IsCommentReferenceRun(child);
-            // The paragraph's own properties, without its mark formatting or a recorded change.
-            static string ParagraphPropertiesMarkup(OfficeXmlNode properties) =>
-                properties.IsNone ? string.Empty : string.Concat(properties.Children().ToList()
-                    .Where(child => !child.Is(W, "rPr") && !child.Is(W, "pPrChange")).Select(child => System.Text.Encoding.UTF8.GetString(child.OuterXmlPreservingMarkup())));
         }
 
         private static bool HasPicture(OfficeXmlNode paragraph) =>

@@ -448,7 +448,6 @@ namespace OfficeIMO.Tests {
         [InlineData("body")]
         [InlineData("body_with_bookmark")]
         [InlineData("header")]
-        [InlineData("body_centered")]
         [InlineData("body_with_comment")]
         public void CompareStructureRedlinePutsTheEditedLastParagraphIntoTheRemovedParagraphAfterIt(string story) {
             string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_last_into_removed_{story}_source.docx");
@@ -470,7 +469,6 @@ namespace OfficeIMO.Tests {
                 WordParagraph last = add("Small fonts are used in footnotes.");
                 if (story == "body_with_bookmark") last.AddBookmark("Fonts");
                 if (story == "body_with_comment") last.AddComment("Ann Reviewer", "AR", "Check the size.");
-                if (story == "body_centered") last.ParagraphAlignment = WordParagraphAlignment.Center;
                 document.Save();
             }
 
@@ -487,18 +485,6 @@ namespace OfficeIMO.Tests {
                 Paragraph edited = Assert.Single(paragraphs, paragraph => paragraph.Elements<InsertedRun>().Any());
                 Assert.StartsWith("Small fonts are used in footnotes.", edited.InnerText, StringComparison.Ordinal);
                 Assert.NotEmpty(edited.Descendants<DeletedText>());
-            }
-
-            if (story == "body_centered") {
-                // Accepting keeps the edited paragraph's alignment, and rejecting gives the original's back.
-                using (WordDocument accepted = WordDocument.Load(outputPath)) {
-                    accepted.AcceptRevisions();
-                    Assert.Equal(WordParagraphAlignment.Center, accepted.Paragraphs.Single(paragraph => paragraph.Text.StartsWith("Small", StringComparison.Ordinal)).ParagraphAlignment);
-                }
-                using (WordDocument rejected = WordDocument.Load(outputPath)) {
-                    rejected.RejectRevisions();
-                    Assert.Null(rejected.Paragraphs.Single(paragraph => paragraph.Text == "Alpha beta gamma").ParagraphAlignment);
-                }
             }
 
             AssertValidRedline(outputPath);
