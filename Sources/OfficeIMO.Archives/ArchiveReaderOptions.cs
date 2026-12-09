@@ -59,7 +59,8 @@ public class ArchiveReaderOptions {
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum private decoded data on disk during one operation. CopyTo and ReadMembersToTemporaryStorage
     /// check the peak combined size of the output file and the active folder's BCJ2 intermediate files before staging.
-    /// OpenRead stages a member above 8 MiB in a temporary file when it fits within this limit, and in memory otherwise.
+    /// OpenRead stages a decoded member above 8 MiB in a temporary file when it fits within this limit, and in memory otherwise;
+    /// stored members it can read in place need neither.
     /// Defaults to 256 MiB. Input snapshots and filesystem extraction destinations have separate limits.</summary>
     public long MaxTemporaryBytes { get; set; } = DefaultMaxTemporaryBytes;
 
