@@ -41,6 +41,8 @@ internal sealed class ArchiveSnapshotLease {
 internal sealed class ArchiveRangeStream : Stream {
     private readonly ArchiveSnapshotLease _lease;
     private readonly (long Offset, long Length)[] _extents;
+    // _starts[i] is the member position where extent i begins, so a read finds its extent by binary search.
+    private readonly long[] _starts;
     private readonly long _length;
     private long _position;
     private bool _disposed;
@@ -54,6 +56,8 @@ internal sealed class ArchiveRangeStream : Stream {
         }
         if (total != length) throw new ArchiveCorruptionException("A stored member's ranges differ from its declared length.");
         _extents = extents.ToArray();
+        _starts = new long[_extents.Length];
+        for (int i = 1; i < _extents.Length; i++) _starts[i] = _starts[i - 1] + _extents[i - 1].Length;
         _length = length;
         lease.Acquire();
         _lease = lease;
@@ -73,22 +77,22 @@ internal sealed class ArchiveRangeStream : Stream {
         ArgumentNullException.ThrowIfNull(buffer);
         if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException(nameof(count));
         if (count == 0 || _position >= _length) return 0;
-        long skipped = 0;
-        foreach (var (start, extentLength) in _extents) {
-            if (_position >= skipped + extentLength) { skipped += extentLength; continue; }
-            long within = _position - skipped;
-            int request = (int)Math.Min(count, extentLength - within);
-            if (start < 0) {
-                Array.Clear(buffer, offset, request);
-                _position += request;
-                return request;
-            }
-            int read = _lease.ReadAt(start + within, buffer, offset, request);
-            if (read <= 0) throw new ArchiveCorruptionException("A stored member ends before its declared length.");
-            _position += read;
-            return read;
+        int index = Array.BinarySearch(_starts, _position);
+        if (index < 0) index = ~index - 1;
+        // Empty extents share a start with the next one; skip to the extent that holds this position.
+        while (_position - _starts[index] >= _extents[index].Length) index++;
+        var (start, extentLength) = _extents[index];
+        long within = _position - _starts[index];
+        int request = (int)Math.Min(count, extentLength - within);
+        if (start < 0) {
+            Array.Clear(buffer, offset, request);
+            _position += request;
+            return request;
         }
-        return 0;
+        int read = _lease.ReadAt(start + within, buffer, offset, request);
+        if (read <= 0) throw new ArchiveCorruptionException("A stored member ends before its declared length.");
+        _position += read;
+        return read;
     }
 
     public override long Seek(long offset, SeekOrigin origin) {

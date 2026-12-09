@@ -153,7 +153,8 @@ public sealed partial class ArchiveReader : IDisposable {
                 if (entry.Diagnostic != null && entry.Diagnostic.Code is not
                     (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
-                if (OpenStoredRange(ordinal, cancellationToken) is { } range) return range;
+                // A view keeps the snapshot alive, so it is only returned where the caller did not ask for the bytes in memory.
+                if (allowSpill && OpenStoredRange(ordinal, cancellationToken) is { } range) return range;
                 // Large members go through a private temporary file instead of one array when MaxTemporaryBytes leaves room,
                 // so their size is bounded by MaxEntryBytes rather than by process memory or the 2 GB array limit.
                 if (allowSpill && entry.Length > ArchiveSpillStream.DefaultMemoryLimit && entry.Kind == ArchiveEntryKind.File

@@ -38,6 +38,23 @@ public sealed class ArchiveStoredRangeTests {
         }
     }
 
+    [Fact]
+    public void GroupedMemoryReadsKeepTheirBytesInsteadOfTheSnapshot() {
+        using var archive = new MemoryStream();
+        TestArchives.Write(ArchiveFormat.Tar, archive, new[] {
+            ArchiveWriteEntry.File("a.txt", Encoding.ASCII.GetBytes("first")),
+            ArchiveWriteEntry.File("b.txt", Encoding.ASCII.GetBytes("second"))
+        });
+        archive.Position = 0;
+        using ArchiveReader reader = ArchiveReader.Open(archive);
+
+        using ArchiveReadBatch batch = reader.ReadMembers(new[] { 0, 1 }, long.MaxValue, ArchiveMemberStorage.Memory);
+
+        Assert.All(batch.Members, member => Assert.IsNotType<ArchiveRangeStream>(member.Content));
+        using var second = new StreamReader(batch.Members[1].Content);
+        Assert.Equal("second", second.ReadToEnd());
+    }
+
     [Theory]
     [MemberData(nameof(ArchiveWriterContractTests.Formats), MemberType = typeof(ArchiveWriterContractTests))]
     public void TrustedInputLimitsOpenReadAndExtractEveryWritableFormat(string name) {

@@ -39,6 +39,7 @@ internal sealed partial class UdfArchiveDirectory {
             foreach (var (name, address, isDirectory, source) in ReadIdentifiers(directory)) {
                 _token.ThrowIfCancellationRequested();
                 ArchiveLimits.Check(depth + 1L, _index.PathDepth, nameof(ArchiveReaderOptions.MaxPathDepth));
+                ArchiveLimits.Check(members.Count + 1L, _index.EntryLimit, nameof(ArchiveReaderOptions.MaxEntryCount));
                 FileEntry entry = ReadFileEntry(address, source);
                 if (isDirectory != (entry.FileType == 4)) throw Corrupt(source, "a directory flag matching the file entry type");
                 ArchiveLimits.Check(parent.Length + (long)name.Length + (isDirectory ? 1 : 0), _index.PathLength,
@@ -105,6 +106,8 @@ internal sealed partial class UdfArchiveDirectory {
         bool extended = tag == 266;
         if (tag != 261 && !extended) throw Corrupt(offset, "a file entry or extended file entry");
         if (U16(data, 20) != 4) throw new NotSupportedException("UDF ICB strategies other than 4 are unsupported.");
+        // An extended file entry names its stream directory at byte 152 (ECMA-167 4/14.17.19).
+        if (extended && U32(data, 152) != 0) throw new NotSupportedException("UDF named streams are unsupported.");
         int header = extended ? 216 : 176;
         uint extendedAttributes = U32(data, extended ? 208 : 168), descriptors = U32(data, extended ? 212 : 172);
         if (extendedAttributes > (uint)(_blockSize - header) || descriptors > (uint)(_blockSize - header) - extendedAttributes)

@@ -108,7 +108,7 @@ CAB folder decompression counts toward expansion and work bounds even when its f
 
 Call `UseTrustedInputLimits()` on reader or extraction options for input you trust, such as your own backups or build output. It lifts the size, count and work limits, and keeps path depth and length limits, `MaxCompressionRatio`, the operation budget, checksums, path safety and link handling. Untrusted input should keep the defaults.
 
-`OpenRead` returns stored members of ar, ISO 9660, UDF, uncompressed TAR and checksum-free cpio archives as seekable views of the archive rather than copies, so they are not limited by memory or `MaxTemporaryBytes`.
+`OpenRead` returns stored members of ar, ISO 9660, UDF, checksum-free cpio and uncompressed TAR archives (other than sparse TAR members) as seekable views of the archive rather than copies, so they are not limited by memory or `MaxTemporaryBytes`.
 
 `MaxDecompressionWorkBytes` defaults to 2 GiB and is separate from `MaxExpandedBytes`. Before processing each CAB data frame, the extractor charges the greatest of 32 KiB, the complete frame record size, and the expanded bytes plus any MSZIP history replay. One budget covers every folder and embedded MSI cabinet, including repeated data offsets, gaps and unselected files. A cabinet with no data frames consumes no decompression work. For example, four one-byte MSZIP frames consume 128 KiB of work despite expanding to four bytes. The default permits at most 65,536 frames; larger frames or dictionary replay can exhaust it sooner. These units bound processing and frame setup rather than measuring exact CPU time.
 

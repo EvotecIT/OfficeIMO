@@ -54,7 +54,7 @@ public class ArchiveReaderOptions {
     /// <summary>Maximum distinct embedded cabinets, including cabinets without mapped files.</summary>
     public int MaxCabinetCount { get; set; } = 256;
     /// <summary>Maximum declared size of a file member or bytes returned by one storage-stream read. Members of ar, ISO 9660,
-    /// uncompressed TAR and cpio without checksums are read in place from the snapshot, so their size is bounded only by
+    /// UDF, cpio without checksums and uncompressed TAR other than sparse members are read in place from the snapshot, so their size is bounded only by
     /// this limit, not by memory or <see cref="MaxTemporaryBytes"/>.</summary>
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum private decoded data on disk during one operation. CopyTo and ReadMembersToTemporaryStorage
