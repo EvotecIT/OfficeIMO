@@ -12,6 +12,29 @@ namespace OfficeIMO.Tests;
 
 public sealed class ExcelChartImageExportTests {
     [Fact]
+    public void RangeSvgDrawsChartTextAsPathsWhenRequested() {
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        if (font == null || string.IsNullOrWhiteSpace(fontPath)) return;
+        using var book = ExcelDocument.Create();
+        ExcelSheet sheet = book.AddSheet("Report");
+        ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Q1", "Q2" },
+            new[] { new ExcelChartSeries("Revenue", new[] { 12D, 18D }) }),
+            new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(200), Title = "Quarterly" });
+        chart.TitleTextStyle(fontFamily: "OfficeIMO Path Font");
+        byte[] fontBytes = File.ReadAllBytes(fontPath);
+
+        string Svg(bool paths) {
+            var options = new ExcelImageExportOptions { ShowGridlines = false, SvgTextAsPaths = paths };
+            options.Fonts.Add("OfficeIMO Path Font", fontBytes);
+            options.Fonts.Add("OfficeIMO Path Font", fontBytes, OfficeFontStyle.Bold);
+            return Encoding.UTF8.GetString(sheet.Range("A1:F12").ToImage(OfficeImageExportFormat.Svg, options).Bytes);
+        }
+
+        Assert.Contains(">Quarterly<", Svg(paths: false), StringComparison.Ordinal);
+        Assert.DoesNotContain(">Quarterly<", Svg(paths: true), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LoadedChartProjectsAndRendersAtAnchorAndRequestedSize() {
         using var bytes = new MemoryStream();
         using (var book = ExcelDocument.Create()) {
