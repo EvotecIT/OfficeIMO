@@ -69,7 +69,7 @@ internal static partial class PdfWriter {
         var borders = prepared.CellBorders ?? new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellBorder>();
         var verticalInsets = new System.Collections.Generic.Dictionary<(int Row, int Column), (double Top, double Bottom)>();
         foreach (var entry in borders) {
-            if (!layouts.TryGetValue(entry.Key, out TableCellLayout cell)) continue;
+            if (!layouts.TryGetValue(entry.Key, out TableCellLayout? cell)) continue;
             PdfCellBorder border = entry.Value;
             border.TopBorder = PrepareSide(border.Top, border.TopBorderSnapshot, border, !border.PaintInsideFrame && entry.Key.Row > 0);
             border.RightBorder = PrepareSide(border.Right, border.RightBorderSnapshot, border, !border.PaintInsideFrame && cell.Column + cell.ColumnSpan < columns);
@@ -84,7 +84,7 @@ internal static partial class PdfWriter {
         }
         double spacing = GetTableCellSpacing(prepared);
         foreach (var entry in borders) {
-            if (!layouts.TryGetValue(entry.Key, out TableCellLayout cell)) continue;
+            if (!layouts.TryGetValue(entry.Key, out TableCellLayout? cell)) continue;
             PdfCellBorder border = entry.Value;
             if (border.PaintInsideFrame) continue;
             for (int segment = 0; segment < cell.ColumnSpan; segment++) {

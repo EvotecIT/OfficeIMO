@@ -4,8 +4,8 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfTableCellDirectLineTests {
-    // A one-line cell of plain text is painted without the paragraph writer. The rule must only change how the
-    // bytes are produced, never the bytes, both for the cells it accepts and for the ones it sends back.
+    // Cells of plain text, wrapped or not, are painted without the paragraph writer. The rule must only change how
+    // the bytes are produced, never the bytes, both for the cells it accepts and for the ones it sends back.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -18,11 +18,19 @@ public class PdfTableCellDirectLineTests {
         Assert.Equal(general, direct);
     }
 
+    [Fact]
+    public void WrappedPlainCellsArePaintedDirectly() {
+        PdfTableCell[][] rows = { new[] { new PdfTableCell("A plain cell that wraps over several lines in a narrow column"), new PdfTableCell("x") } };
+        var style = PdfTableStyles.Minimal();
+        style.ColumnWidths = new() { global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(60) };
+        byte[] general = Generate(rows, style, embedFonts: false, throughParagraphWriter: true, out _);
+        byte[] direct = Generate(rows, style, embedFonts: false, throughParagraphWriter: false, out int directLines);
+
+        Assert.True(directLines > 2);
+        Assert.Equal(general, direct);
+    }
+
     private static byte[] Generate(bool embedFonts, bool throughParagraphWriter, out int directLines) {
-        var options = new PdfCreateOptions {
-            EmbedDefaultFonts = embedFonts,
-            CompressContentStreams = false
-        };
         var style = PdfTableStyles.Minimal();
         style.CellAlignments = new Dictionary<(int Row, int Column), OfficeAlignment> {
             [(1, 1)] = OfficeAlignment.Right,
@@ -52,9 +60,24 @@ public class PdfTableCellDirectLineTests {
                 PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Highlighted", backgroundColor: green) }),
                 PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Tab"), PdfTextRun.Tab(PdfTabLeaderStyle.Dots), PdfTextRun.Create("stop") })
             },
+            new[] {
+                PdfTableCell.RichTextCell(new[] {
+                    PdfTextRun.Create("Wrapped runs that change "),
+                    PdfTextRun.Create("size and colour", color: green, fontSize: global::OfficeIMO.OfficeLength.Points(14)),
+                    PdfTextRun.Create(" in the middle of a line that breaks", standardFont: PdfStandardFont.Courier)
+                }),
+                new PdfTableCell("Narrow")
+            },
             new[] { new PdfTableCell("Spanning both columns", columnSpan: 2) }
         };
+        return Generate(rows, style, embedFonts, throughParagraphWriter, out directLines);
+    }
 
+    private static byte[] Generate(PdfTableCell[][] rows, PdfTableStyle style, bool embedFonts, bool throughParagraphWriter, out int directLines) {
+        var options = new PdfCreateOptions {
+            EmbedDefaultFonts = embedFonts,
+            CompressContentStreams = false
+        };
         PdfWriter.PaintLinesThroughParagraphWriter = throughParagraphWriter;
         int before = PdfWriter.DirectlyPaintedLines;
         try {

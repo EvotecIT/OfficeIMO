@@ -821,7 +821,7 @@ internal static partial class PdfWriter {
             }
         }
 
-        layout = default;
+        layout = null!;
         return false;
     }
 
