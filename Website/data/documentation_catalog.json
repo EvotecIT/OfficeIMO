@@ -9,7 +9,7 @@
     "validationProjectCount": 105,
     "apiReferenceCount": 170,
     "conceptualPageCount": 245,
-    "conceptualWordCount": 155107
+    "conceptualWordCount": 154926
   },
   "categories": [
     {
@@ -620,7 +620,7 @@
       "description": "Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1563,
+      "sourceFileCount": 1566,
       "referencingTestProjectCount": 13,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
