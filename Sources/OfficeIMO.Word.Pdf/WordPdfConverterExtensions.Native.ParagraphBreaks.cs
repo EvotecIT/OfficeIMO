@@ -49,13 +49,17 @@ public static partial class WordPdfConverterExtensions {
                     options, headingDestinations, nativeDefaults, nativeFontMap, null);
                 marker = null;
             }
+            bool splitsMark = breakType == "page" && !UsesModernNativeWordLayout(paragraph._document) &&
+                paragraph._document.CompatibilitySettings.SplitPageBreakAndParagraphMark;
+            // A page break that ends its paragraph right before an empty paragraph holding a next-page section
+            // break adds no page of its own: Word lets the section break start the next page.
+            if (after == null && breakType == "page" && !splitsMark && IsNativeEmptyNextPageSectionParagraph(source.NextSibling))
+                return true;
             if (breakType == "column") pdf.ColumnBreak();
             else pdf.PageBreak(preserveEmptyPage: true);
             // Word moves the paragraph mark after a column break into the next column,
             // where it takes an empty line; after a page break it stays on the previous page.
-            if (after == null && (breakType == "column" || breakType == "page" &&
-                !UsesModernNativeWordLayout(paragraph._document) &&
-                paragraph._document.CompatibilitySettings.SplitPageBreakAndParagraphMark)) {
+            if (after == null && (breakType == "column" || splitsMark)) {
                 OfficeXmlNode mark = CreateNativeDetachedBodyElement(paragraph._document, "p");
                 OfficeXmlNode markProperties = source.WChild("pPr");
                 if (markProperties.Exists) {
@@ -91,6 +95,25 @@ public static partial class WordPdfConverterExtensions {
             }
             after = remaining;
         }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> is an empty paragraph that only ends its section, and the section after it
+    /// starts on a new page.
+    /// </summary>
+    private static bool IsNativeEmptyNextPageSectionParagraph(OfficeXmlNode node) {
+        if (!node.IsW("p") || node.WChild("pPr").WChild("sectPr").IsNone) return false;
+        foreach (OfficeXmlNode element in node.DescendantElements()) {
+            if (element.IsW("t") || element.IsW("delText") || element.IsW("drawing") || element.IsW("pict") ||
+                element.IsW("object") || element.IsW("sym") || element.IsW("br") || element.IsW("cr") ||
+                element.IsW("fldChar") || element.IsW("fldSimple") || element.IsW("tab") && element.Parent.IsW("r")) return false;
+        }
+        // A section's own type says how it starts, so the following section's properties decide.
+        for (OfficeXmlNode next = node.NextSibling; !next.IsNone; next = next.NextSibling) {
+            OfficeXmlNode sectionProperties = next.IsW("sectPr") ? next : next.IsW("p") ? next.WChild("pPr").WChild("sectPr") : default;
+            if (sectionProperties.Exists) return sectionProperties.WChild("type").WAttr("val") is null or "nextPage";
+        }
+        return false;
     }
 
     /// <summary>Whether the element is a <c>w:br</c> that ends a page or a column.</summary>
