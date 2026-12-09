@@ -70,6 +70,19 @@ namespace OfficeIMO.Access.Tests {
             } finally { if (File.Exists(path)) File.Delete(path); }
         }
 
+        [Fact]
+        public void AssociatedSaveKeepsAFileReplacedByAnotherWriter() {
+            string path = Path.Combine(Path.GetTempPath(), "officeimo-access-" + Guid.NewGuid().ToString("N") + ".accdb");
+            try {
+                using AccessDocument created = AccessDocument.Create(path);
+                created.Save();
+                byte[] external = { 1, 2, 3, 4 };
+                File.WriteAllBytes(path, external);
+                Assert.ThrowsAny<IOException>(() => created.Save());
+                Assert.Equal(external, File.ReadAllBytes(path));
+            } finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
         private sealed class FlushObservingStream : MemoryStream {
             internal int FlushCalls;
             public override void Flush() { FlushCalls++; base.Flush(); }
