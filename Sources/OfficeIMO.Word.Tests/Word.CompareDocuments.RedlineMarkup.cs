@@ -209,6 +209,53 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsRemovedEmptyParagraphsAsDeleted() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_empty_paragraphs_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("");
+                document.AddParagraph("Removed section");
+                document.AddParagraph("");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_empty_paragraphs_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_empty_paragraphs_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The source's second empty paragraph has no counterpart, so it stays as a deleted paragraph, as Word's compare
+            // keeps it; the first stands for the target's own.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                List<Paragraph> paragraphs = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                Assert.Equal(new[] { "Opening", "", "Removed section", "", "Closing" },
+                    paragraphs.Select(paragraph => string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)) +
+                        string.Concat(paragraph.Descendants<DeletedText>().Select(text => text.Text))).ToArray());
+                bool[] deletedMarks = paragraphs.Select(paragraph => paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Deleted>() != null).ToArray();
+                Assert.Equal(new[] { false, false, true, true, false }, deletedMarks);
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(new[] { "Opening", "", "Closing" }, accepted.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(new[] { "Opening", "", "Removed section", "", "Closing" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineShowsUnrelatedParagraphsAsNewContentBeforeTheRemovedText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

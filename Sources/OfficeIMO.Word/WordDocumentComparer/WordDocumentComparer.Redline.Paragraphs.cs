@@ -20,7 +20,7 @@ namespace OfficeIMO.Word {
             // Read before any paragraph is rewritten, so where a deleted paragraph goes doesn't depend on the order of the findings.
             DeletedParagraphPlaces? deletedParagraphPlaces = result.Findings.Any(finding =>
                 finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind == WordComparisonChangeKind.Deleted) ||
-                unrelated.Count > 0 || sourceParagraphs.Any(IsEmptySectionBreakParagraph)
+                unrelated.Count > 0 || sourceParagraphs.Any(IsEmptyBodyParagraph)
                 ? new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelated)
                 : null;
             PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces,
@@ -105,11 +105,11 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            // An empty paragraph that ends a section has no finding of its own. When nothing in the target stands for it,
-            // it goes in as deleted, so the section break stays as Word's compare keeps it.
+            // An empty paragraph has no finding of its own. When nothing in the target stands for it, it goes in as
+            // deleted, as Word's compare keeps it: the pages keep their spacing, and a section break it ends stays.
             bool tracksDeletedParagraphs = options.TrackTextFindings && RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph);
             foreach (RedlineParagraphEntry sourceEntry in sourceParagraphs) {
-                if (!tracksDeletedParagraphs || deletedParagraphPlaces == null || !IsEmptySectionBreakParagraph(sourceEntry) ||
+                if (!tracksDeletedParagraphs || deletedParagraphPlaces == null || !IsEmptyBodyParagraph(sourceEntry) ||
                     deletedCopies.ContainsKey(sourceEntry.Paragraph) || deletedParagraphPlaces.Matched(sourceEntry) >= 0) {
                     continue;
                 }
@@ -152,9 +152,9 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static bool IsEmptySectionBreakParagraph(RedlineParagraphEntry entry) =>
-            string.Equals(entry.PartKey, BodyPartKey, StringComparison.Ordinal) &&
-            entry.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists && GetParagraphText(entry.Paragraph).Length == 0;
+        private static bool IsEmptyBodyParagraph(RedlineParagraphEntry entry) =>
+            string.Equals(entry.PartKey, BodyPartKey, StringComparison.Ordinal) && GetParagraphText(entry.Paragraph).Length == 0 &&
+            !IsContentControlParagraph(entry.Paragraph) && !HasAncestorW(entry.Paragraph, "txbxContent");
 
         /// <summary>
         /// The changed paragraphs whose old and new text share no words, so they are shown as a new paragraph and a removed
