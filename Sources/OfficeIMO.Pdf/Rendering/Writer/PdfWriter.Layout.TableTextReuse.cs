@@ -3,12 +3,12 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    // One table's preparation pass owns these plans. Rendering only reads the
+    // One layout pass owns these plans for as long as its options stay the same. Rendering only reads the
     // line lists, and every retained plan has already recorded its font usage.
     // Rich runs and callbacks still take the ordinary path. With a diagnostics report, a plan is kept only when
     // creating it recorded no finding, so text that reports one is laid out, and reported, at every occurrence.
     private sealed class TableTextLayoutReuse {
-        private const int MaximumEntries = 64;
+        private const int MaximumEntries = 256;
         private const int MaximumTextLength = 256;
         private readonly PdfCreateOptions options;
         private readonly System.Threading.CancellationToken cancellationToken;
@@ -19,6 +19,8 @@ internal static partial class PdfWriter {
             this.options = options;
             this.cancellationToken = cancellationToken;
         }
+
+        public bool Serves(PdfCreateOptions currentOptions) => ReferenceEquals(options, currentOptions);
 
         public TableCellTextLayout Create(TableCellLayout cell, double innerWidth, PdfStandardFont baseFont, double fontSize, double leading, double runFontSizeScale, double minimumShrinkFontSize, bool wrapOversizedNoWrap = false) {
             if (!CanReuse(cell, runFontSizeScale)) {
