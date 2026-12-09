@@ -23,7 +23,7 @@ internal static partial class ArchiveExtractor {
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         token.ThrowIfCancellationRequested();
         RequireAllowedFormat(limits, ArchiveFormatKind.SevenZip);
-        var output = ResolveDestination(destinationDirectory);
+        var output = ResolveDestination(destinationDirectory, limits);
         using Stream snapshot = ArchiveFormatReader.Snapshot(source, limits, token);
         return Extract(snapshot, output, limits, null, token, inputAdmitted: true, formatHint: ArchiveFormatKind.SevenZip);
     }

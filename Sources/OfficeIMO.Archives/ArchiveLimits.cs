@@ -40,6 +40,7 @@ internal sealed partial class ArchiveLimits {
         PathLength = checked((int)Positive(options.MaxPathLength, nameof(options.MaxPathLength)));
         Include = options.IncludeFile;
         RestoreUnixExecutePermissions = options.RestoreUnixExecutePermissions;
+        Overwrite = options is ArchiveExtractionOptions extraction ? extraction.Overwrite : ArchiveExtractionOverwrite.Fail;
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
@@ -69,6 +70,7 @@ internal sealed partial class ArchiveLimits {
     internal int PathLength { get; }
     internal Func<string, bool>? Include { get; }
     internal bool RestoreUnixExecutePermissions { get; }
+    internal ArchiveExtractionOverwrite Overwrite { get; }
     internal void ForgetPasswords() {
         SevenZipPassword = null;
         Rar5Password = null;

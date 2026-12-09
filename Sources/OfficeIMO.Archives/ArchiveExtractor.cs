@@ -25,7 +25,7 @@ internal static partial class ArchiveExtractor {
             ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
             var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
             cancellationToken.ThrowIfCancellationRequested();
-            var output = ResolveDestination(destinationDirectory);
+            var output = ResolveDestination(destinationDirectory, limits);
             using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             return Extract(source, output, limits, Path.GetFileName(options?.SourceName ?? packagePath), cancellationToken);
         } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
@@ -42,7 +42,7 @@ internal static partial class ArchiveExtractor {
             ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
             var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
             cancellationToken.ThrowIfCancellationRequested();
-            var output = ResolveDestination(destinationDirectory);
+            var output = ResolveDestination(destinationDirectory, limits);
             using Stream snapshot = ArchiveFormatReader.Snapshot(source, limits, cancellationToken);
             return Extract(snapshot, output, limits, sourceName == null ? null : Path.GetFileName(sourceName), cancellationToken, inputAdmitted: true);
         } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
@@ -106,11 +106,12 @@ internal static partial class ArchiveExtractor {
         }
     }
 
-    private static (string Destination, string Parent) ResolveDestination(string destinationDirectory) {
+    private static (string Destination, string Parent) ResolveDestination(string destinationDirectory, ArchiveLimits limits) {
         string destination = Path.GetFullPath(destinationDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         string parent = Path.GetDirectoryName(destination) ?? throw new ArgumentException("The destination must have a parent directory.", nameof(destinationDirectory));
         ArchivePaths.RejectLinks(destination);
-        CheckDestination(destination);
+        if (limits.Overwrite == ArchiveExtractionOverwrite.Fail) CheckDestination(destination);
+        else if (File.Exists(destination)) throw new IOException("The extraction destination is a file: " + destination);
         return (destination, parent);
     }
 
@@ -127,6 +128,17 @@ internal static partial class ArchiveExtractor {
             long total = extract(staging, files);
             cancellationToken.ThrowIfCancellationRequested();
             ArchivePaths.RejectLinks(destination);
+            if (limits.Overwrite != ArchiveExtractionOverwrite.Fail && Directory.Exists(destination)
+                && Directory.EnumerateFileSystemEntries(destination).Any()) {
+                IReadOnlyList<string> skipped = Merge(staging, destination, files, limits.Overwrite, cancellationToken);
+                if (skipped.Count != 0) {
+                    var kept = new HashSet<string>(skipped, StringComparer.Ordinal);
+                    total -= files.Where(file => kept.Contains(file.RelativePath)).Sum(file => file.Length);
+                    files.RemoveAll(file => kept.Contains(file.RelativePath));
+                }
+                return new ArchiveExtractionResult(format, Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray()),
+                    total, limits.Operation.Usage, skipped);
+            }
             CheckDestination(destination);
             if (Directory.Exists(destination)) Directory.Delete(destination, recursive: false);
             OfficeFileCommit.MoveDirectory(staging, destination);
@@ -144,6 +156,42 @@ internal static partial class ArchiveExtractor {
 
     private static NotSupportedException NotAllowed(ArchiveFormatKind format) =>
         new("The detected archive format is not allowed by this extraction operation: " + format);
+
+    /// <summary>Moves each staged file into an existing destination under the overwrite policy and returns the relative
+    /// paths of the files it kept.</summary>
+    private static IReadOnlyList<string> Merge(string staging, string destination, List<ExtractedArchiveFile> files,
+        ArchiveExtractionOverwrite policy, CancellationToken token) {
+        var skipped = new List<string>();
+        foreach (string directory in Directory.EnumerateDirectories(staging, "*", SearchOption.AllDirectories)
+            .OrderBy(path => path.Length)) {
+            token.ThrowIfCancellationRequested();
+            string target = Path.Combine(destination, directory.Substring(staging.Length + 1));
+            if (File.Exists(target)) throw new IOException("A file is in the way of an archived folder: " + target);
+            ArchivePaths.RejectLinks(target, destination);
+            Directory.CreateDirectory(target);
+        }
+        foreach (ExtractedArchiveFile file in files.OrderBy(file => file.RelativePath, StringComparer.Ordinal)) {
+            token.ThrowIfCancellationRequested();
+            string relative = file.RelativePath.Replace('/', Path.DirectorySeparatorChar);
+            string staged = Path.Combine(staging, relative);
+            string target = Path.Combine(destination, relative);
+            ArchivePaths.RejectLinks(target, destination);
+            if (Directory.Exists(target)) throw new IOException("A folder is in the way of an archived file: " + target);
+            if (File.Exists(target)) {
+                bool replace = policy == ArchiveExtractionOverwrite.Overwrite
+                    || policy == ArchiveExtractionOverwrite.OverwriteIfNewer
+                        && File.GetLastWriteTimeUtc(staged) > File.GetLastWriteTimeUtc(target);
+                if (!replace) {
+                    skipped.Add(file.RelativePath);
+                    continue;
+                }
+                OfficeFileCommit.CommitTemporaryFileAtomically(staged, target);
+            } else {
+                File.Move(staged, target);
+            }
+        }
+        return skipped.AsReadOnly();
+    }
 
     private static void CheckDestination(string destination) {
         if (File.Exists(destination) || Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any())

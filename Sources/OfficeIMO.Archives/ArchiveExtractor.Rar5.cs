@@ -14,7 +14,7 @@ internal static partial class ArchiveExtractor {
         if (count == 0) throw new ArgumentException("Supply at least one RAR5 volume.", nameof(volumePaths));
         ArchiveLimits.Check(count, Rar5Archive.MaxVolumeCount, "MaxVolumeCount");
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
-        return Publish(ResolveDestination(destinationDirectory), limits, ArchiveFormatKind.Rar5, cancellationToken, ExtractInto);
+        return Publish(ResolveDestination(destinationDirectory, limits), limits, ArchiveFormatKind.Rar5, cancellationToken, ExtractInto);
 
         long ExtractInto(string staging, List<ExtractedArchiveFile> files) {
             var sources = new List<Stream>(count);

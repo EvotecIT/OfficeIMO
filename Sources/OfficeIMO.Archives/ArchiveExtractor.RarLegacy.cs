@@ -23,7 +23,7 @@ internal static partial class ArchiveExtractor {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
         token.ThrowIfCancellationRequested();
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
-        var output = ResolveDestination(destinationDirectory);
+        var output = ResolveDestination(destinationDirectory, limits);
         RequireAllowedFormat(limits, ArchiveFormatKind.RarLegacy);
         using var snapshots = snapshot(limits);
         var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, token, expectedNewNaming: snapshots.NewNaming);

@@ -60,7 +60,7 @@ internal static partial class ArchiveExtractor {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
         cancellationToken.ThrowIfCancellationRequested();
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
-        return Publish(ResolveDestination(destinationDirectory), limits, ArchiveFormatKind.Rar5, cancellationToken, (staging, files) => {
+        return Publish(ResolveDestination(destinationDirectory, limits), limits, ArchiveFormatKind.Rar5, cancellationToken, (staging, files) => {
             using Rar5VolumeSnapshots snapshots = Rar5VolumeSnapshots.Create(volumes, limits, cancellationToken, restoreSeekablePositions: true);
             return StageRar5(Rar5Archive.Open(snapshots.Volumes, limits, cancellationToken), staging, limits, files, cancellationToken);
         });

@@ -18,7 +18,7 @@ internal static partial class ArchiveExtractor {
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         cancellationToken.ThrowIfCancellationRequested();
         RequireAllowedFormat(limits, ArchiveFormatKind.Cab);
-        var output = ResolveDestination(destinationDirectory);
+        var output = ResolveDestination(destinationDirectory, limits);
         byte[][] volumes = snapshot(limits);
         const int directoryRecords = ArchiveReaderOptions.DefaultMaxDirectoryRecords;
         var directoryBudget = new OfficeCabinetDirectoryBudget(directoryRecords);
