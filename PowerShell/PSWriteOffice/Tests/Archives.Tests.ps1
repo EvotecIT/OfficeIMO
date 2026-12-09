@@ -138,11 +138,13 @@ Describe 'Compressed data' {
     It 'round-trips text through <Method>' -ForEach @(
         @{ Method = 'GZip' }, @{ Method = 'Zstandard' }, @{ Method = 'Xz' }, @{ Method = 'Brotli' }
     ) {
-        $bytes = ConvertTo-OfficeCompressedData -InputObject 'zażółć gęślą jaźń' -Method $Method -ErrorAction Stop
+        # Non-ASCII text built from code points keeps this file readable by Windows PowerShell 5.1.
+        $text = -join [char[]] @(0x7A, 0x61, 0x17C, 0xF3, 0x142, 0x107, 0x20, 0x67, 0x119, 0x15B, 0x6C, 0x105)
+        $bytes = ConvertTo-OfficeCompressedData -InputObject $text -Method $Method -ErrorAction Stop
         $bytes.GetType() | Should -Be ([byte[]])
         $from = @{ InputObject = $bytes; AsString = $true; ErrorAction = 'Stop' }
         if ($Method -eq 'Brotli') { $from.Method = 'Brotli' }
-        ConvertFrom-OfficeCompressedData @from | Should -Be 'zażółć gęślą jaźń'
+        ConvertFrom-OfficeCompressedData @from | Should -Be $text
     }
 
     It 'compresses and decompresses files' {
