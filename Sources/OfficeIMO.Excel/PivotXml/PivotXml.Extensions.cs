@@ -76,7 +76,7 @@ internal sealed class SlicerCacheDefinition : Element {
     internal override string[] AttributeOrder => Order;
     private static readonly string[] Order = { "name", "sourceName" };
     internal override string[] ChildOrder => ChildNames;
-    private static readonly string[] ChildNames = { "pivotTables", "data" };
+    private static readonly string[] ChildNames = { "pivotTables", "data", "extLst" };
     internal string? Name { get => Text("name"); set => Set("name", value); }
     internal string? SourceName { get => Text("sourceName"); set => Set("sourceName", value); }
     internal SlicerCachePivotTables? SlicerCachePivotTables { get => GetFirstChild<SlicerCachePivotTables>(); set => SetChild(value); }

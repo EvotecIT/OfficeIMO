@@ -40,7 +40,7 @@ public sealed class ExcelPivotPhysicalGeometryTests {
         } else {
             ExcelSlicerViewOptions options = new();
             if (!defaults) { options.Width = width; options.Height = height; }
-            document.AddPivotSlicer("SalesPivot", "Region", "Dashboard", options);
+            document.AddSlicer("SalesPivot", "Region", "Dashboard", options);
         }
         using var stream = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(stream);

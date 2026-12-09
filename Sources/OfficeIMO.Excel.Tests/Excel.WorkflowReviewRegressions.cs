@@ -152,11 +152,7 @@ namespace OfficeIMO.Tests {
             using var right = ExcelDocument.Create(new MemoryStream());
             ExcelSheet foreignSheet = left.AddSheet("Foreign");
 
-            Assert.Throws<ArgumentException>(() => right.AddWorksheetMetadataPart(
-                foreignSheet,
-                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/queryTable",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.queryTable+xml",
-                "<queryTable xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" name=\"Foreign\"/>"));
+            Assert.Throws<ArgumentException>(() => right.Parts.GetWorksheetUri(foreignSheet));
         }
 
         [Fact]

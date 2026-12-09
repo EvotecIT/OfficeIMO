@@ -10,7 +10,8 @@ using PSWriteOffice.Services.Excel;
 
 namespace PSWriteOffice.Cmdlets.Excel;
 
-/// <summary>Sets prompt and error messages on existing validation rules.</summary>
+/// <summary>Changes existing validation rules: their criteria, prompt and error messages.</summary>
+/// <para>Rules keep their range. Parameters that are not supplied leave the matching setting unchanged.</para>
 /// <example>
 /// <summary>Add an input prompt</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
@@ -28,6 +29,24 @@ namespace PSWriteOffice.Cmdlets.Excel;
 ///     }
 /// }</code>
 /// <para>Replaces the generic error text of the cost-centre rule in an existing form with guidance for the requester.</para>
+/// </example>
+/// <example>
+/// <summary>Point a dropdown at a list on another sheet</summary>
+/// <code>Open-OfficeExcel -Path .\Forms\Equipment-Requests.xlsx {
+///     ExcelSheet 'Requests' {
+///         Set-OfficeExcelValidation -Range E2:E500 -Formula1 'Lists!$A$2:$A$40'
+///     }
+/// }</code>
+/// <para>Keeps the rule and its messages but reads the dropdown items from the Lists sheet.</para>
+/// </example>
+/// <example>
+/// <summary>Change the allowed range of numbers</summary>
+/// <code>Open-OfficeExcel -Path .\Forms\Budget.xlsx {
+///     ExcelSheet 'Budget' {
+///         Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank:$false
+///     }
+/// }</code>
+/// <para>Accepts amounts from 0 to 25,000 and no longer allows empty cells.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelValidation", DefaultParameterSetName = "Range")]
 public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
@@ -68,6 +87,32 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
     [Parameter()]
     public SwitchParameter ShowErrorMessage { get; set; }
 
+    /// <summary>Validation type.</summary>
+    [Parameter()]
+    [ValidateSet("none", "whole", "decimal", "list", "date", "time", "textLength", "custom")]
+    public string? Type { get; set; }
+
+    /// <summary>Comparison operator for whole, decimal, date, time and text-length rules. Pass null to use Excel's default (between).</summary>
+    [Parameter()]
+    [ValidateSet("between", "notBetween", "equal", "notEqual", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual")]
+    public string? Operator { get; set; }
+
+    /// <summary>First criterion: a value, a formula, a list source such as <c>Lists!$A$1:$A$10</c>, or a quoted item list.</summary>
+    [Parameter()]
+    public string? Formula1 { get; set; }
+
+    /// <summary>Second criterion, for the between and notBetween operators.</summary>
+    [Parameter()]
+    public string? Formula2 { get; set; }
+
+    /// <summary>Lets empty cells pass validation; <c>-AllowBlank:$false</c> rejects them. Omit it to keep the rule's setting.</summary>
+    [Parameter()]
+    public SwitchParameter AllowBlank { get; set; }
+
+    /// <summary>Hides the in-cell dropdown of a list rule; <c>-SuppressDropDown:$false</c> shows it again. Omit it to keep the rule's setting.</summary>
+    [Parameter()]
+    public SwitchParameter SuppressDropDown { get; set; }
+
     /// <summary>Emits the native result after the operation.</summary>
     [Parameter()]
     public SwitchParameter PassThru { get; set; }
@@ -90,10 +135,17 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (!HasMessageOption()) throw new PSArgumentException("Supply a prompt, error or display option.");
+        if (!HasMessageOption() && !HasCriteriaOption()) throw new PSArgumentException("Supply a criterion, prompt, error or display option.");
         var sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
         string targetRange = ExcelTargetRangeResolver.ResolveOptional(sheet, Range, Header, Table, HeaderRow ?? 0, IncludeHeader) ?? sheet.UsedRange.Address;
-        sheet.UpdateDataValidationMessages(targetRange, options => {
+        sheet.UpdateDataValidations(targetRange, options => {
+            if (IsBound(nameof(Type))) options.Type = Type!;
+            if (IsBound(nameof(Operator))) options.Operator = Operator;
+            if (IsBound(nameof(Formula1))) options.Formula1 = Formula1;
+            if (IsBound(nameof(Formula2))) options.Formula2 = Formula2;
+            if (IsBound(nameof(AllowBlank))) options.AllowBlank = AllowBlank.IsPresent;
+            if (IsBound(nameof(SuppressDropDown))) options.SuppressDropDown = SuppressDropDown.IsPresent;
+            if (!HasMessageOption()) return;
             bool hadPrompt = HasMessageText(options.PromptTitle, options.Prompt);
             bool hadError = HasMessageText(options.ErrorTitle, options.Error);
             if (MyInvocation.BoundParameters.ContainsKey(nameof(PromptTitle))) options.PromptTitle = PromptTitle;
@@ -116,6 +168,13 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
             || MyInvocation.BoundParameters.ContainsKey(nameof(ShowInputMessage))
             || MyInvocation.BoundParameters.ContainsKey(nameof(ShowErrorMessage));
     }
+
+    private bool HasCriteriaOption() {
+        return IsBound(nameof(Type)) || IsBound(nameof(Operator)) || IsBound(nameof(Formula1)) || IsBound(nameof(Formula2))
+            || IsBound(nameof(AllowBlank)) || IsBound(nameof(SuppressDropDown));
+    }
+
+    private bool IsBound(string name) => MyInvocation.BoundParameters.ContainsKey(name);
 
     private static bool HasMessageText(string? title, string? message)
         => !string.IsNullOrEmpty(title) || !string.IsNullOrEmpty(message);

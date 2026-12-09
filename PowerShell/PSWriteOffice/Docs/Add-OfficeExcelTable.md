@@ -11,7 +11,7 @@ Writes tabular data to the current worksheet and formats it as an Excel table.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelTable [-InputObject] <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Name <string>] [-Address <string>] [-TableStyle <ExcelTableStyle>] [-NoTable] [-NoTableStyle] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-ShowFirstColumn] [-ShowLastColumn] [-ShowColumnStripes] [-NoRowStripes] [-ColumnFormat <hashtable>] [-Culture <cultureinfo>] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-FlattenOptions <OfficeObjectFlattenOptions>] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelTable [-InputObject] <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Name <string>] [-Address <string>] [-TableStyle <ExcelTableStyle>] [-NoTable] [-NoTableStyle] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-ShowFirstColumn] [-ShowLastColumn] [-ShowColumnStripes] [-NoRowStripes] [-ColumnFormat <hashtable>] [-Culture <cultureinfo>] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-FlattenOptions <OfficeObjectFlattenOptions>] [-CalculatedColumn <hashtable>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -44,6 +44,17 @@ New-OfficeExcel -Path .\Reports\Q3-Performance.xlsx {
 
 Writes this quarter's targets and actuals side by side as named tables, so charts, formulas and later imports can refer to them by name.
 
+### EXAMPLE 3
+```powershell
+New-OfficeExcel -Path .\Reports\Orders.xlsx {
+    ExcelSheet 'Orders' {
+        ExcelTable $orders -Name Orders -CalculatedColumn @{ Total = '=[@Qty]*[@Price]' }
+    }
+}
+```
+
+Adds a Total column that Excel keeps as a calculated column, so rows added later in Excel or with Add-OfficeExcelTableRow get the same formula.
+
 ## PARAMETERS
 
 ### -Address
@@ -51,6 +62,23 @@ A1 address of the target cell.
 
 ```yaml
 Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -CalculatedColumn
+Maps column headers to table formulas such as =[@Qty]*[@Price]. Each column becomes an Excel calculated
+column; a header missing from the input is added as a new column.
+
+```yaml
+Type: Hashtable
 Parameter Sets: Default
 Aliases: None
 Possible values:

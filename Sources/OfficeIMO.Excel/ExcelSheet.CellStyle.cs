@@ -76,6 +76,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<uint, string>? numberFormats = null) {
             uint fontId = format.UInt32Attribute("fontId") ?? 0U;
             OfficeXmlNode alignment = ExcelStylesheet.StyleCollection(format, "alignment");
+            OfficeXmlNode protection = ExcelStylesheet.StyleCollection(format, "protection");
             OfficeXmlNode palette = ExcelStylesheet.StyleCollection(ExcelStylesheet.StyleCollection(stylesheet, "colors"), "indexedColors");
             OfficeXmlNode? scheme = null;
             OfficeXmlNode ColorScheme() => scheme ??= ExcelThemeColorResolver.FindColorScheme(workbook.Theme.Root);
@@ -127,7 +128,9 @@ namespace OfficeIMO.Excel {
                 TextRotation = ToTextRotation(alignment.UInt32Attribute("textRotation")),
                 TextIndent = alignment.UInt32Attribute("indent"),
                 WrapText = alignment.BooleanAttribute("wrapText") == true,
-                ShrinkToFit = alignment.BooleanAttribute("shrinkToFit") == true
+                ShrinkToFit = alignment.BooleanAttribute("shrinkToFit") == true,
+                Locked = protection.BooleanAttribute("locked") != false,
+                FormulaHidden = protection.BooleanAttribute("hidden") == true
             };
         }
 

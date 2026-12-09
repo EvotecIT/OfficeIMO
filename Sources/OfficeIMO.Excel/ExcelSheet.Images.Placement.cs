@@ -15,9 +15,7 @@ namespace OfficeIMO.Excel {
             ExcelImage? image = null;
             WriteLock(() => {
                 ExcelPartRef drawingPart = GetOrCreateDrawingsPart();
-                OfficeXmlNode worksheetDrawing = drawingPart.Root;
-                OfficeXmlNode anchor = worksheetDrawing.New(Xdr, "twoCellAnchor");
-                OfficeXmlNode picture = anchor.New(Xdr, "pic");
+                OfficeXmlNode picture = drawingPart.Root.New(Xdr, "pic");
                 OfficeXmlNode blipFill = picture.New(Xdr, "blipFill");
                 OfficeXmlNode blip = CreatePictureBlip(drawingPart, blipFill, imageBytes, contentType, deduplicate);
 
@@ -32,19 +30,12 @@ namespace OfficeIMO.Excel {
                     offsetY,
                     endOffsetX,
                     endOffsetY);
-                anchor.SetAttribute("editAs", ToEditAsValue(placement));
-                anchor.With(
-                    NewMarker(anchor, "from", startColumn - 1, offsetX.ToEmus(), startRow - 1, offsetY.ToEmus()),
-                    NewMarker(anchor, "to", endColumn, endOffsetX.ToEmus(), endRow, endOffsetY.ToEmus()),
+                picture = AppendAnchoredDrawing(drawingPart,
+                    DrawingAnchorSpec.Range(startRow, startColumn, endRow, endColumn, offsetX.ToEmus(), offsetY.ToEmus(),
+                        endOffsetX.ToEmus(), endOffsetY.ToEmus(), placement, width.ToEmus(), height.ToEmus()),
                     FillPicture(picture, blipFill, drawingId, resolvedName, blip, altText, title, lockAspectRatio,
-                        width.ToEmus(), height.ToEmus(), rotationDegrees),
-                    anchor.New(Xdr, "clientData"));
-
-                anchor = worksheetDrawing.Append(anchor);
-                drawingPart.SaveRoot();
-                ExcelPartRef.SaveWorksheetElement(this);
-                _excelDocument.MarkPackageDirty();
-                image = new ExcelImage(anchor.Child(Xdr, "pic"), anchor, drawingPart, this);
+                        width.ToEmus(), height.ToEmus(), rotationDegrees));
+                image = new ExcelImage(picture, picture.Parent, drawingPart, this);
             });
 
             return image!;
@@ -62,9 +53,7 @@ namespace OfficeIMO.Excel {
             ExcelImage? image = null;
             WriteLock(() => {
                 ExcelPartRef drawingPart = GetOrCreateDrawingsPart();
-                OfficeXmlNode worksheetDrawing = drawingPart.Root;
-                OfficeXmlNode anchor = worksheetDrawing.New(Xdr, "absoluteAnchor");
-                OfficeXmlNode picture = anchor.New(Xdr, "pic");
+                OfficeXmlNode picture = drawingPart.Root.New(Xdr, "pic");
                 OfficeXmlNode blipFill = picture.New(Xdr, "blipFill");
                 OfficeXmlNode blip = CreatePictureBlip(drawingPart, blipFill, imageBytes, contentType, deduplicate);
 
@@ -72,17 +61,9 @@ namespace OfficeIMO.Excel {
                 string resolvedName = string.IsNullOrWhiteSpace(name) ? $"Picture {drawingId}" : name!.Trim();
                 long widthEmu = resolvedWidth.ToEmus();
                 long heightEmu = resolvedHeight.ToEmus();
-                anchor.With(
-                    anchor.New(Xdr, "pos").Attr("x", x.ToEmus()).Attr("y", y.ToEmus()),
-                    anchor.New(Xdr, "ext").Attr("cx", widthEmu).Attr("cy", heightEmu),
-                    FillPicture(picture, blipFill, drawingId, resolvedName, blip, altText, title, lockAspectRatio, widthEmu, heightEmu, rotationDegrees),
-                    anchor.New(Xdr, "clientData"));
-
-                anchor = worksheetDrawing.Append(anchor);
-                drawingPart.SaveRoot();
-                ExcelPartRef.SaveWorksheetElement(this);
-                _excelDocument.MarkPackageDirty();
-                image = new ExcelImage(anchor.Child(Xdr, "pic"), anchor, drawingPart, this);
+                picture = AppendAnchoredDrawing(drawingPart, DrawingAnchorSpec.Absolute(x.ToEmus(), y.ToEmus(), widthEmu, heightEmu),
+                    FillPicture(picture, blipFill, drawingId, resolvedName, blip, altText, title, lockAspectRatio, widthEmu, heightEmu, rotationDegrees));
+                image = new ExcelImage(picture, picture.Parent, drawingPart, this);
             });
 
             return image!;

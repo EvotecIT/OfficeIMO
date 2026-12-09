@@ -16,6 +16,7 @@ $types = @(
     'OfficeChartTrendlineType'
     'OfficeLineMarkerKind'
     'OfficePresetShapeType'
+    'OfficePresetPatternType'
 )
 
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `

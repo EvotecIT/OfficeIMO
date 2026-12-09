@@ -88,6 +88,31 @@ vectors rather than Microsoft Office producer evidence.
 | agile-password-sha1-aes256.xlsx | 14336 | 56EF3FA8F2FA7FC39FA70CB87C7C34845405B939151399930E5EBD547318C777 |
 | agile-password-sha256-aes192.xlsx | 14336 | 6650F541BA13727FA07C4202C404EB590DF68EC83997F80B2EBCF415938BCEC0 |
 
+## ECMA-376 Standard encryption
+
+The `standard-aes*` XLSX files contain the paired plaintext workbook
+`agile-aes256-sha512.plain.xlsx`, protected with ECMA-376 Standard encryption
+(EncryptionInfo version 4.2, `fCryptoAPI | fAES`, SHA-1 password key with 50,000
+iterations, AES-ECB package). The public test password is `standard-test`.
+
+[msoffcrypto-tool 5.4.2](https://github.com/nolze/msoffcrypto-tool/blob/v5.4.2/msoffcrypto/method/ecma376_standard.py)
+reads Standard encryption but has no Standard writer. `generate-standard-fixtures.py`
+derives each key with that engine's Standard password routine, encrypts the
+verifier and package with AES-ECB from the `cryptography` package, and writes the
+compound file with the engine's container writer. Before writing a file it reopens
+the bytes through the engine's own Standard descriptor parser, password verifier and
+decryptor and requires the exact plaintext back. Run it with
+`python generate-standard-fixtures.py agile-aes256-sha512.plain.xlsx <output directory>`;
+it needs that optional test tool and produces new random salts and verifiers. These
+are independently generated cryptographic test vectors, not Microsoft Office producer
+evidence. The generator does not run in normal builds or tests.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| standard-aes128.xlsx | 13312 | E88F3F40A0DC66C47B1701C01001FCC43152570201BF2E4B62FB29C540116FC9 |
+| standard-aes192.xlsx | 13312 | A26D93156DCE7E38F7722A771D3AACD223F5DE2CE09961D454B3E742EAA6D407 |
+| standard-aes256.xlsx | 13312 | 71760276EDC6748EC1A0A3906C76594192BD731FE9457CAB98F12262C8D1B0F0 |
+
 ## Native consumer controls
 
 `encrypted-native-control.xls` and `encrypted-native-control.xlsb` are synthetic

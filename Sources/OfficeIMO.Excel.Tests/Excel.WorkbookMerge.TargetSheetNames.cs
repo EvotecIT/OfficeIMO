@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal("2", GetMergedCell(fromXa, "A1").CellValue?.Text);
                 Assert.Equal("'X - A'!A1", GetMergedCell(fromXa, "B1").CellFormula?.Text);
-                Assert.Equal("COUNTIF('X - A'!$A$1:$A$1,\">0\")>0", Assert.Single(fromXa.Worksheet.Descendants<Formula1>()).Text);
+                Assert.Equal("COUNTIF('X - A'!$A$1:$A$1,\">0\")>0", Assert.Single(fromXa.Worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>()).DataValidationForumla1!.Formula!.Text);
 
                 DefinedName lookup = Assert.Single(spreadsheet.WorkbookPart.Workbook.DefinedNames!.Elements<DefinedName>(), _ => _.Name == "Lookup");
                 Assert.Equal("'X - X - A'!$A$1", lookup.Text);

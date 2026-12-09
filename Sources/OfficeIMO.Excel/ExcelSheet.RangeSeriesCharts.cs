@@ -18,7 +18,7 @@ public partial class ExcelSheet {
         OfficeLength height = options?.Height ?? OfficeLength.Pixels(360);
         var ranges = series as IReadOnlyList<ExcelChartSeriesRange> ?? series.ToList();
         if (type == OfficeChartType.Scatter || type == OfficeChartType.Bubble) {
-            return AddChartFromSeriesRanges(ranges, row, column, width, height, type, options?.Title);
+            return PlaceChart(AddChartFromSeriesRanges(ranges, row, column, width, height, type, options?.Title), options);
         }
 
         ValidateChartPlacement(row, column, width, height);
@@ -34,7 +34,7 @@ public partial class ExcelSheet {
 
         // The range descriptor only shapes the series; ApplyFormulas then points each series at its own ranges.
         var shape = new ExcelChartDataRange(Name, 1, 1, rangeSeries.PointCount, ranges.Count, hasHeaderRow: false);
-        return AddChartInternal(shape, row, column, width, height, type, data, options?.Title, preserveDeferredDataSetCandidate: true,
-            nativeSeriesNames: rangeSeries.ResolveNames(data), rangeSeries: rangeSeries);
+        return PlaceChart(AddChartInternal(shape, row, column, width, height, type, data, options?.Title, preserveDeferredDataSetCandidate: true,
+            nativeSeriesNames: rangeSeries.ResolveNames(data), rangeSeries: rangeSeries), options);
     }
 }

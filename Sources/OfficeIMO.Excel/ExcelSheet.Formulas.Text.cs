@@ -76,9 +76,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                if (count < 0) {
-                    return false;
-                }
+                if (count < 0) return TryTextPositionError(tokens[0], out result);
 
                 count = Math.Min(count, text.Length);
                 result = new FormulaArgumentValue(null, function == "LEFT"
@@ -91,11 +89,11 @@ namespace OfficeIMO.Excel {
                 if (tokens.Count != 3
                     || !TryResolveTextArgument(tokens[0], out string text)
                     || !TryGetTextWholeNumberArgument(tokens[1], out int start)
-                    || !TryGetTextWholeNumberArgument(tokens[2], out int count)
-                    || start < 1
-                    || count < 0) {
+                    || !TryGetTextWholeNumberArgument(tokens[2], out int count)) {
                     return false;
                 }
+
+                if (start < 1 || count < 0) return TryTextPositionError(tokens[0], out result);
 
                 bool unicode = UseUnicodeFormulaTextPositions();
                 int startIndex = OffsetFormulaTextPosition(text, 0, start - 1, unicode);
@@ -595,6 +593,13 @@ namespace OfficeIMO.Excel {
             }
 
             return !inQuote && format.IndexOfAny(new[] { '0', '#' }) >= 0;
+        }
+
+        // A position outside the text is #VALUE!, unless the text argument is already an error.
+        private bool TryTextPositionError(string textToken, out FormulaArgumentValue result) {
+            if (!TryResolveFormulaArgument(textToken, out result) || result.IsUnresolvedFormula) return false;
+            if (!result.IsError) result = FormulaArgumentValue.Error("#VALUE!");
+            return true;
         }
 
     }

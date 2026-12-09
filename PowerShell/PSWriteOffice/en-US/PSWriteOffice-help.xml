@@ -12107,6 +12107,935 @@
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Add-OfficeExcelShape</command:name>
+      <command:verb>Add</command:verb>
+      <command:noun>OfficeExcelShape</command:noun>
+      <maml:description>
+        <maml:para>Draws a native preset shape or text box at a worksheet cell or over a range.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>A cell uses a one-cell anchor; a range uses a two-cell anchor and sets the size. Numbers mean points and unit suffixes are accepted. Without colors the shape is drawn unfilled and without an outline.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Default">
+        <maml:name>Add-OfficeExcelShape</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Address</maml:name>
+          <maml:description>
+            <maml:para>A1 cell or range; defaults to A1. A range sets the shape size.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AltText</maml:name>
+          <maml:description>
+            <maml:para>Accessible description.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Workbook to modify outside the Excel DSL.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ExcelDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>ExcelDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FillColor</maml:name>
+          <maml:description>
+            <maml:para>Solid fill color or theme role.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeColor</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>GradientAngle</maml:name>
+          <maml:description>
+            <maml:para>Gradient direction in degrees, clockwise from left to right; 90 runs top to bottom.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>GradientColor</maml:name>
+          <maml:description>
+            <maml:para>Two or more colors for an evenly spaced linear gradient fill; replaces FillColor.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeColor[]</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeColor[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Height</maml:name>
+          <maml:description>
+            <maml:para>Height for a cell address; numbers mean points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Drawing name in Excel's selection pane.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OutlineColor</maml:name>
+          <maml:description>
+            <maml:para>Outline color or theme role.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeColor</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OutlineWidth</maml:name>
+          <maml:description>
+            <maml:para>Outline thickness; numbers mean points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the native editable ExcelShape.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Placement</maml:name>
+          <maml:description>
+            <maml:para>Movement and resizing behavior of a range anchor.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ExcelImagePlacement</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">MoveAndSize</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MoveOnly</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FreeFloating</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ExcelImagePlacement</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Sheet</maml:name>
+          <maml:description>
+            <maml:para>Sheet name, one-based position or native worksheet belonging to Document.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeSheetSelector</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Text</maml:name>
+          <maml:description>
+            <maml:para>Shape text; each line starts a new paragraph.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TextAlignment</maml:name>
+          <maml:description>
+            <maml:para>Horizontal text alignment.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeTextAlignment</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeTextAlignment</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TextBox</maml:name>
+          <maml:description>
+            <maml:para>Mark the shape as an Excel text box.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TextVerticalAlignment</maml:name>
+          <maml:description>
+            <maml:para>Vertical text position in the shape.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeTextVerticalAlignment</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeTextVerticalAlignment</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Type</maml:name>
+          <maml:description>
+            <maml:para>Native preset geometry; defaults to a rectangle.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePresetShapeType</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LineInverse</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Triangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RightTriangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Rectangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Parallelogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Trapezoid</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NonIsoscelesTrapezoid</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pentagon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Hexagon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Heptagon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Octagon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Decagon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Dodecagon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star5</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star6</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star7</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star8</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star10</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star12</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star16</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star24</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Star32</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RoundRectangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Round1Rectangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Round2SameRectangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Round2DiagonalRectangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SnipRoundRectangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Snip1Rectangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Snip2SameRectangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Snip2DiagonalRectangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Plaque</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ellipse</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Teardrop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HomePlate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Chevron</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PieWedge</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pie</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BlockArc</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Donut</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NoSmoking</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RightArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">UpArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DownArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StripedRightArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotchedRightArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BentUpArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftRightArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">UpDownArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftUpArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftRightUpArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">QuadArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftArrowCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RightArrowCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">UpArrowCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DownArrowCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftRightArrowCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">UpDownArrowCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">QuadArrowCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BentArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">UTurnArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CircularArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftCircularArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftRightCircularArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurvedRightArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurvedLeftArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurvedUpArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurvedDownArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SwooshArrow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Cube</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Can</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightningBolt</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Heart</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Sun</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Moon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmileyFace</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">IrregularSeal1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">IrregularSeal2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldedCorner</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bevel</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Frame</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HalfFrame</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Corner</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DiagonalStripe</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Chord</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Arc</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftBracket</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RightBracket</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftBrace</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RightBrace</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BracketPair</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BracePair</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StraightConnector1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BentConnector2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BentConnector3</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BentConnector4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BentConnector5</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurvedConnector2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurvedConnector3</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurvedConnector4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurvedConnector5</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Callout1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Callout2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Callout3</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AccentCallout1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AccentCallout2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AccentCallout3</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BorderCallout1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BorderCallout2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BorderCallout3</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AccentBorderCallout1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AccentBorderCallout2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AccentBorderCallout3</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WedgeRectangleCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WedgeRoundRectangleCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WedgeEllipseCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CloudCallout</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Cloud</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ribbon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ribbon2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EllipseRibbon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EllipseRibbon2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LeftRightRibbon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">VerticalScroll</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HorizontalScroll</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Wave</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DoubleWave</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Plus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartProcess</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartDecision</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartInputOutput</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartPredefinedProcess</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartInternalStorage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartDocument</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartMultidocument</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartTerminator</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartPreparation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartManualInput</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartManualOperation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartConnector</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartPunchedCard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartPunchedTape</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartSummingJunction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartOr</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartCollate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartSort</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartExtract</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartMerge</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartOfflineStorage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartOnlineStorage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartMagneticTape</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartMagneticDisk</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartMagneticDrum</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartDisplay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartDelay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartAlternateProcess</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FlowChartOffpageConnector</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonBlank</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonHome</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonHelp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonInformation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonForwardNext</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonBackPrevious</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonEnd</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonBeginning</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonReturn</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonDocument</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonSound</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActionButtonMovie</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gear6</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gear9</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Funnel</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MathPlus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MathMinus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MathMultiply</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MathDivide</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MathEqual</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MathNotEqual</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CornerTabs</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SquareTabs</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PlaqueTabs</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ChartX</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ChartStar</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ChartPlus</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficePresetShapeType</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Width</maml:name>
+          <maml:description>
+            <maml:para>Width for a cell address; numbers mean points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Address</maml:name>
+        <maml:description>
+          <maml:para>A1 cell or range; defaults to A1. A range sets the shape size.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AltText</maml:name>
+        <maml:description>
+          <maml:para>Accessible description.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Workbook to modify outside the Excel DSL.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ExcelDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>ExcelDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FillColor</maml:name>
+        <maml:description>
+          <maml:para>Solid fill color or theme role.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeColor</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>GradientAngle</maml:name>
+        <maml:description>
+          <maml:para>Gradient direction in degrees, clockwise from left to right; 90 runs top to bottom.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+        <dev:type>
+          <maml:name>Double</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>GradientColor</maml:name>
+        <maml:description>
+          <maml:para>Two or more colors for an evenly spaced linear gradient fill; replaces FillColor.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeColor[]</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeColor[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Height</maml:name>
+        <maml:description>
+          <maml:para>Height for a cell address; numbers mean points.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Drawing name in Excel's selection pane.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OutlineColor</maml:name>
+        <maml:description>
+          <maml:para>Outline color or theme role.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeColor</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OutlineWidth</maml:name>
+        <maml:description>
+          <maml:para>Outline thickness; numbers mean points.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return the native editable ExcelShape.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Placement</maml:name>
+        <maml:description>
+          <maml:para>Movement and resizing behavior of a range anchor.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ExcelImagePlacement</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">MoveAndSize</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MoveOnly</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FreeFloating</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ExcelImagePlacement</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Sheet</maml:name>
+        <maml:description>
+          <maml:para>Sheet name, one-based position or native worksheet belonging to Document.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeSheetSelector</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Text</maml:name>
+        <maml:description>
+          <maml:para>Shape text; each line starts a new paragraph.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TextAlignment</maml:name>
+        <maml:description>
+          <maml:para>Horizontal text alignment.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeTextAlignment</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeTextAlignment</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TextBox</maml:name>
+        <maml:description>
+          <maml:para>Mark the shape as an Excel text box.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TextVerticalAlignment</maml:name>
+        <maml:description>
+          <maml:para>Vertical text position in the shape.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeTextVerticalAlignment</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeTextVerticalAlignment</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Type</maml:name>
+        <maml:description>
+          <maml:para>Native preset geometry; defaults to a rectangle.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficePresetShapeType</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LineInverse</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Triangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RightTriangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Rectangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Parallelogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Trapezoid</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NonIsoscelesTrapezoid</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pentagon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Hexagon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Heptagon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Octagon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Decagon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Dodecagon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star4</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star5</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star6</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star7</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star8</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star10</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star12</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star16</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star24</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Star32</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RoundRectangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Round1Rectangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Round2SameRectangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Round2DiagonalRectangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SnipRoundRectangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Snip1Rectangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Snip2SameRectangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Snip2DiagonalRectangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Plaque</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Ellipse</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Teardrop</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HomePlate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Chevron</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PieWedge</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pie</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BlockArc</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Donut</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NoSmoking</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RightArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">UpArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DownArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StripedRightArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotchedRightArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BentUpArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftRightArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">UpDownArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftUpArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftRightUpArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">QuadArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftArrowCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RightArrowCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">UpArrowCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DownArrowCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftRightArrowCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">UpDownArrowCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">QuadArrowCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BentArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">UTurnArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CircularArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftCircularArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftRightCircularArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurvedRightArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurvedLeftArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurvedUpArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurvedDownArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SwooshArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Cube</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Can</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LightningBolt</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Heart</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Sun</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Moon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmileyFace</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">IrregularSeal1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">IrregularSeal2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FoldedCorner</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Bevel</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Frame</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HalfFrame</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Corner</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DiagonalStripe</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Chord</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Arc</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftBracket</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RightBracket</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftBrace</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RightBrace</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BracketPair</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BracePair</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StraightConnector1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BentConnector2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BentConnector3</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BentConnector4</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BentConnector5</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurvedConnector2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurvedConnector3</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurvedConnector4</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurvedConnector5</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Callout1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Callout2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Callout3</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccentCallout1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccentCallout2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccentCallout3</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BorderCallout1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BorderCallout2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BorderCallout3</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccentBorderCallout1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccentBorderCallout2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccentBorderCallout3</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WedgeRectangleCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WedgeRoundRectangleCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WedgeEllipseCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CloudCallout</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Cloud</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Ribbon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Ribbon2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EllipseRibbon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EllipseRibbon2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LeftRightRibbon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">VerticalScroll</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HorizontalScroll</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Wave</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DoubleWave</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Plus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartProcess</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartDecision</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartInputOutput</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartPredefinedProcess</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartInternalStorage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartMultidocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartTerminator</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartPreparation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartManualInput</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartManualOperation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartConnector</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartPunchedCard</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartPunchedTape</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartSummingJunction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartOr</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartCollate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartSort</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartExtract</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartMerge</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartOfflineStorage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartOnlineStorage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartMagneticTape</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartMagneticDisk</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartMagneticDrum</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartDisplay</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartDelay</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartAlternateProcess</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FlowChartOffpageConnector</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonBlank</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonHome</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonHelp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonInformation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonForwardNext</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonBackPrevious</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonEnd</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonBeginning</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonReturn</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonSound</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActionButtonMovie</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Gear6</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Gear9</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Funnel</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MathPlus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MathMinus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MathMultiply</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MathDivide</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MathEqual</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MathNotEqual</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CornerTabs</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SquareTabs</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PlaqueTabs</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ChartX</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ChartStar</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ChartPlus</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficePresetShapeType</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Width</maml:name>
+        <maml:description>
+          <maml:para>Width for a cell address; numbers mean points.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.Excel.ExcelDocument</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Excel.ExcelShape</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Add a status badge.</maml:title>
+        <dev:code>ExcelSheet 'Summary' { ExcelShape -Address B2 -Type RoundRectangle -Text 'On track' -FillColor Gold -Width 4cm -Height 1cm }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Add a note box over a range.</maml:title>
+        <dev:code>ExcelShape -Document $book -Sheet Summary -Address E2:H6 -TextBox -Text 'Revenue grew 12%' -FillColor White -OutlineColor Navy</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Add a banner with a top-to-bottom gradient.</maml:title>
+        <dev:code>ExcelShape -Address B8:F10 -Text 'Q3' -GradientColor White, SteelBlue -GradientAngle 90</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Add-OfficeExcelSheet</command:name>
       <command:verb>Add</command:verb>
       <command:noun>OfficeExcelSheet</command:noun>
@@ -12308,7 +13237,7 @@
       <command:verb>Add</command:verb>
       <command:noun>OfficeExcelSlicer</command:noun>
       <maml:description>
-        <maml:para>Adds slicer or timeline binding metadata for a pivot table or table.</maml:para>
+        <maml:para>Adds slicer or timeline binding metadata for a pivot table, or a slicer that filters an Excel table.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -12332,7 +13261,7 @@
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Slicer cache name.</maml:para>
+            <maml:para>Slicer cache name, or for a table slicer the slicer name (generated when omitted).</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -12402,8 +13331,143 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Table">
+        <maml:name>Add-OfficeExcelSlicer</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Caption</maml:name>
+          <maml:description>
+            <maml:para>Slicer header text; the column name when omitted.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Column</maml:name>
+          <maml:description>
+            <maml:para>One-based column of the slicer's top-left corner.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Caller-owned workbook; omission uses the enclosing Excel content block.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ExcelDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>ExcelDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Slicer cache name, or for a table slicer the slicer name (generated when omitted).</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Emits the native result after the operation.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Row</maml:name>
+          <maml:description>
+            <maml:para>One-based row of the slicer's top-left corner.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SourceName</maml:name>
+          <maml:description>
+            <maml:para>Source field, table column, or pivot field name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Table</maml:name>
+          <maml:description>
+            <maml:para>Excel table the slicer filters.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Worksheet</maml:name>
+          <maml:description>
+            <maml:para>Worksheet that shows the table slicer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Caption</maml:name>
+        <maml:description>
+          <maml:para>Slicer header text; the column name when omitted.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Column</maml:name>
+        <maml:description>
+          <maml:para>One-based column of the slicer's top-left corner.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
@@ -12416,12 +13480,12 @@
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
-          <maml:para>Slicer cache name.</maml:para>
+          <maml:para>Slicer cache name, or for a table slicer the slicer name (generated when omitted).</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
@@ -12453,11 +13517,35 @@
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Row</maml:name>
+        <maml:description>
+          <maml:para>One-based row of the slicer's top-left corner.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SourceName</maml:name>
         <maml:description>
           <maml:para>Source field, table column, or pivot field name.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Table</maml:name>
+        <maml:description>
+          <maml:para>Excel table the slicer filters.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
@@ -12472,6 +13560,18 @@
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Worksheet</maml:name>
+        <maml:description>
+          <maml:para>Worksheet that shows the table slicer.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -12519,6 +13619,15 @@
             }</dev:code>
         <dev:remarks>
           <maml:para>Adds timeline metadata for the OrderDate field so readers can filter the pivot table by period in Excel.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Add a slicer that filters a table</maml:title>
+        <dev:code>Open-OfficeExcel -Path .\Reports\Sales-2026.xlsx {
+                ExcelSlicer -Table Sales -SourceName Region -Worksheet Dashboard -Row 2 -Column 8
+            }</dev:code>
+        <dev:remarks>
+          <maml:para>Places a Region slicer on the Dashboard sheet; choosing regions in Excel filters the Sales table.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -13566,6 +14675,19 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CalculatedColumn</maml:name>
+          <maml:description>
+            <maml:para>Maps column headers to table formulas such as =[@Qty]*[@Price]. Each column becomes an Excel calculated
+column; a header missing from the input is added as a new column.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CollectionSeparator</maml:name>
           <maml:description>
             <maml:para>Text inserted between collection values flattened into one cell.</maml:para>
@@ -13895,6 +15017,19 @@
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CalculatedColumn</maml:name>
+        <maml:description>
+          <maml:para>Maps column headers to table formulas such as =[@Qty]*[@Price]. Each column becomes an Excel calculated
+column; a header missing from the input is added as a new column.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type>
+          <maml:name>Hashtable</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -14261,6 +15396,17 @@
             }</dev:code>
         <dev:remarks>
           <maml:para>Writes this quarter's targets and actuals side by side as named tables, so charts, formulas and later imports can refer to them by name.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Add a calculated column</maml:title>
+        <dev:code>New-OfficeExcel -Path .\Reports\Orders.xlsx {
+                ExcelSheet 'Orders' {
+                    ExcelTable $orders -Name Orders -CalculatedColumn @{ Total = '=[@Qty]*[@Price]' }
+                }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para>Adds a Total column that Excel keeps as a calculated column, so rows added later in Excel or with Add-OfficeExcelTableRow get the same formula.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -137456,6 +138602,18 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Strict</maml:name>
+          <maml:description>
+            <maml:para>Write the workbook in the Strict Open XML form, as Excel's "Strict Open XML Spreadsheet" format does.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ValidateOpenXml</maml:name>
           <maml:description>
             <maml:para>Validate the saved package against the Open XML schema.</maml:para>
@@ -137555,6 +138713,18 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Strict</maml:name>
+        <maml:description>
+          <maml:para>Write the workbook in the Strict Open XML form, as Excel's "Strict Open XML Spreadsheet" format does.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ValidateOpenXml</maml:name>
         <maml:description>
           <maml:para>Validate the saved package against the Open XML schema.</maml:para>
@@ -137593,6 +138763,14 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
             Save-OfficeExcel -Document $workbook -SaveOptions $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Save a workbook in the Strict Open XML form</maml:title>
+        <dev:code>$saveOptions = New-OfficeExcelSaveOptions -Strict
+            Save-OfficeExcel -Document $workbook -Path .\Report-Strict.xlsx -SaveOptions $saveOptions</dev:code>
+        <dev:remarks>
+          <maml:para>Writes ISO/IEC 29500 Strict namespaces and relationship types, as Excel's "Strict Open XML Spreadsheet" format does.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -190837,7 +192015,7 @@ document through the writer.</maml:para>
       <command:verb>Set</command:verb>
       <command:noun>OfficeExcelCell</command:noun>
       <maml:description>
-        <maml:para>Sets a cell value, formula, rich text, number format or fill.</maml:para>
+        <maml:para>Sets a cell value, formula, rich text, number format, fill, indent or protection.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -190931,6 +192109,30 @@ document through the writer.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HideFormula</maml:name>
+          <maml:description>
+            <maml:para>Hides the cell formula while the sheet is protected; -HideFormula:$false shows it again.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Indent</maml:name>
+          <maml:description>
+            <maml:para>Indent level from 0 to 250; zero removes the indent.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NumberFormat</maml:name>
           <maml:description>
             <maml:para>Number format code to apply.</maml:para>
@@ -190955,6 +192157,51 @@ document through the writer.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Pattern</maml:name>
+          <maml:description>
+            <maml:para>Fill pattern drawn in PatternColor over BackgroundColor; Solid (the default) fills with BackgroundColor.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ExcelPatternType</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Solid</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MediumGray</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkGray</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightGray</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkHorizontal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkVertical</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkDown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkGrid</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkTrellis</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightHorizontal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightVertical</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightDown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightGrid</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightTrellis</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gray125</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gray0625</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ExcelPatternType</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PatternColor</maml:name>
+          <maml:description>
+            <maml:para>Colour of the fill pattern; omission leaves Excel's automatic colour.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeColor</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Sheet</maml:name>
           <maml:description>
             <maml:para>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</maml:para>
@@ -190962,6 +192209,18 @@ document through the writer.</maml:para>
           <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
           <dev:type>
             <maml:name>OfficeSheetSelector</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Unlocked</maml:name>
+          <maml:description>
+            <maml:para>Unlocks the cell so it stays editable when the sheet is protected; -Unlocked:$false locks it again.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -191066,6 +192325,30 @@ document through the writer.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HideFormula</maml:name>
+          <maml:description>
+            <maml:para>Hides the cell formula while the sheet is protected; -HideFormula:$false shows it again.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Indent</maml:name>
+          <maml:description>
+            <maml:para>Indent level from 0 to 250; zero removes the indent.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NumberFormat</maml:name>
           <maml:description>
             <maml:para>Number format code to apply.</maml:para>
@@ -191085,6 +192368,51 @@ document through the writer.</maml:para>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Pattern</maml:name>
+          <maml:description>
+            <maml:para>Fill pattern drawn in PatternColor over BackgroundColor; Solid (the default) fills with BackgroundColor.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ExcelPatternType</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Solid</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MediumGray</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkGray</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightGray</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkHorizontal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkVertical</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkDown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkGrid</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DarkTrellis</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightHorizontal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightVertical</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightDown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightGrid</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LightTrellis</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gray125</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gray0625</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ExcelPatternType</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PatternColor</maml:name>
+          <maml:description>
+            <maml:para>Colour of the fill pattern; omission leaves Excel's automatic colour.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeColor</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -191109,6 +192437,18 @@ document through the writer.</maml:para>
           <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
           <dev:type>
             <maml:name>OfficeSheetSelector</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Unlocked</maml:name>
+          <maml:description>
+            <maml:para>Unlocks the cell so it stays editable when the sheet is protected; -Unlocked:$false locks it again.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -191225,6 +192565,30 @@ document through the writer.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>HideFormula</maml:name>
+        <maml:description>
+          <maml:para>Hides the cell formula while the sheet is protected; -HideFormula:$false shows it again.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Indent</maml:name>
+        <maml:description>
+          <maml:para>Indent level from 0 to 250; zero removes the indent.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NumberFormat</maml:name>
         <maml:description>
           <maml:para>Number format code to apply.</maml:para>
@@ -191244,6 +192608,51 @@ document through the writer.</maml:para>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Pattern</maml:name>
+        <maml:description>
+          <maml:para>Fill pattern drawn in PatternColor over BackgroundColor; Solid (the default) fills with BackgroundColor.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ExcelPatternType</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Solid</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MediumGray</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DarkGray</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LightGray</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DarkHorizontal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DarkVertical</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DarkDown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DarkUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DarkGrid</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DarkTrellis</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LightHorizontal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LightVertical</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LightDown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LightUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LightGrid</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LightTrellis</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Gray125</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Gray0625</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ExcelPatternType</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PatternColor</maml:name>
+        <maml:description>
+          <maml:para>Colour of the fill pattern; omission leaves Excel's automatic colour.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeColor</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -191268,6 +192677,18 @@ document through the writer.</maml:para>
         <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
         <dev:type>
           <maml:name>OfficeSheetSelector</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Unlocked</maml:name>
+        <maml:description>
+          <maml:para>Unlocks the cell so it stays editable when the sheet is protected; -Unlocked:$false locks it again.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -191338,6 +192759,21 @@ document through the writer.</maml:para>
             }</dev:code>
         <dev:remarks>
           <maml:para>Passes a block of text runs as the value, so one cell mixes bold and coloured text.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Leave input cells editable on a protected sheet</maml:title>
+        <dev:code>New-OfficeExcel -Path .\Estimates\Quote.xlsx {
+                ExcelSheet 'Quote' {
+                    ExcelCell A1 'Quantity'
+                    ExcelCell B1 10 -Unlocked -BackgroundColor '#FFF2CC'
+                    ExcelCell A2 'Total'
+                    ExcelCell B2 -Formula '=B1*125' -HideFormula
+                    Protect-OfficeExcelSheet
+                }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para>Users can change the quantity in B1, while B2 stays locked and its formula is hidden from the formula bar.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -192682,6 +194118,627 @@ document through the writer.</maml:para>
             }</dev:code>
         <dev:remarks>
           <maml:para>Labels each slice of a pie chart with its category and percentage outside the slice.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Set-OfficeExcelChartErrorBar</command:name>
+      <command:verb>Set</command:verb>
+      <command:noun>OfficeExcelChartErrorBar</command:noun>
+      <maml:description>
+        <maml:para>Adds, replaces or removes series error bars.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Adds, replaces or removes series error bars.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Index">
+        <maml:name>Set-OfficeExcelChartErrorBar</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Chart</maml:name>
+          <maml:description>
+            <maml:para>Chart to update.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">ExcelChart</command:parameterValue>
+          <dev:type>
+            <maml:name>ExcelChart</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Direction</maml:name>
+          <maml:description>
+            <maml:para>Bar direction. X bars apply to scatter and bubble charts only.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeChartErrorBarDirection</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">X</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Y</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeChartErrorBarDirection</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Index</maml:name>
+          <maml:description>
+            <maml:para>One-based series index.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LineColor</maml:name>
+          <maml:description>
+            <maml:para>Bar line color. Named colors and hexadecimal values are accepted.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeColor</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LineWidth</maml:name>
+          <maml:description>
+            <maml:para>Physical line width; numbers are interpreted as points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MinusRange</maml:name>
+          <maml:description>
+            <maml:para>Cell range holding the minus lengths of custom bars.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoEndCap</maml:name>
+          <maml:description>
+            <maml:para>Draws the bars without end caps.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Emits the native result after the operation.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PlusRange</maml:name>
+          <maml:description>
+            <maml:para>Cell range holding the plus lengths of custom bars.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Remove</maml:name>
+          <maml:description>
+            <maml:para>Removes the series error bars instead of setting them; with Direction, only bars in that direction.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Type</maml:name>
+          <maml:description>
+            <maml:para>Which sides of each point the bars extend to.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeChartErrorBarType</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Both</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Plus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Minus</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeChartErrorBarType</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Value</maml:name>
+          <maml:description>
+            <maml:para>Fixed amount, percentage or number of standard deviations. Ignored for standard error and custom bars.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ValueType</maml:name>
+          <maml:description>
+            <maml:para>How the bar length is measured: a fixed value, a percentage of each point, standard deviations, the standard error or cell ranges.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeChartErrorBarValueType</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Fixed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Percentage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StandardDeviation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StandardError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Custom</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeChartErrorBarValueType</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Name">
+        <maml:name>Set-OfficeExcelChartErrorBar</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CaseSensitive</maml:name>
+          <maml:description>
+            <maml:para>Matches the series name using ordinal case sensitivity. Omission ignores case.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Chart</maml:name>
+          <maml:description>
+            <maml:para>Chart to update.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">ExcelChart</command:parameterValue>
+          <dev:type>
+            <maml:name>ExcelChart</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Direction</maml:name>
+          <maml:description>
+            <maml:para>Bar direction. X bars apply to scatter and bubble charts only.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeChartErrorBarDirection</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">X</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Y</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeChartErrorBarDirection</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LineColor</maml:name>
+          <maml:description>
+            <maml:para>Bar line color. Named colors and hexadecimal values are accepted.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeColor</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LineWidth</maml:name>
+          <maml:description>
+            <maml:para>Physical line width; numbers are interpreted as points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MinusRange</maml:name>
+          <maml:description>
+            <maml:para>Cell range holding the minus lengths of custom bars.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Series name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoEndCap</maml:name>
+          <maml:description>
+            <maml:para>Draws the bars without end caps.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Emits the native result after the operation.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PlusRange</maml:name>
+          <maml:description>
+            <maml:para>Cell range holding the plus lengths of custom bars.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Remove</maml:name>
+          <maml:description>
+            <maml:para>Removes the series error bars instead of setting them; with Direction, only bars in that direction.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Type</maml:name>
+          <maml:description>
+            <maml:para>Which sides of each point the bars extend to.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeChartErrorBarType</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Both</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Plus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Minus</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeChartErrorBarType</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Value</maml:name>
+          <maml:description>
+            <maml:para>Fixed amount, percentage or number of standard deviations. Ignored for standard error and custom bars.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ValueType</maml:name>
+          <maml:description>
+            <maml:para>How the bar length is measured: a fixed value, a percentage of each point, standard deviations, the standard error or cell ranges.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeChartErrorBarValueType</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Fixed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Percentage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StandardDeviation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StandardError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Custom</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeChartErrorBarValueType</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CaseSensitive</maml:name>
+        <maml:description>
+          <maml:para>Matches the series name using ordinal case sensitivity. Omission ignores case.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>Chart</maml:name>
+        <maml:description>
+          <maml:para>Chart to update.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">ExcelChart</command:parameterValue>
+        <dev:type>
+          <maml:name>ExcelChart</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Direction</maml:name>
+        <maml:description>
+          <maml:para>Bar direction. X bars apply to scatter and bubble charts only.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeChartErrorBarDirection</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">X</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Y</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeChartErrorBarDirection</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Index</maml:name>
+        <maml:description>
+          <maml:para>One-based series index.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LineColor</maml:name>
+        <maml:description>
+          <maml:para>Bar line color. Named colors and hexadecimal values are accepted.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeColor</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LineWidth</maml:name>
+        <maml:description>
+          <maml:para>Physical line width; numbers are interpreted as points.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MinusRange</maml:name>
+        <maml:description>
+          <maml:para>Cell range holding the minus lengths of custom bars.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Series name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoEndCap</maml:name>
+        <maml:description>
+          <maml:para>Draws the bars without end caps.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Emits the native result after the operation.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PlusRange</maml:name>
+        <maml:description>
+          <maml:para>Cell range holding the plus lengths of custom bars.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Remove</maml:name>
+        <maml:description>
+          <maml:para>Removes the series error bars instead of setting them; with Direction, only bars in that direction.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Type</maml:name>
+        <maml:description>
+          <maml:para>Which sides of each point the bars extend to.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeChartErrorBarType</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Both</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Plus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Minus</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeChartErrorBarType</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Value</maml:name>
+        <maml:description>
+          <maml:para>Fixed amount, percentage or number of standard deviations. Ignored for standard error and custom bars.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+        <dev:type>
+          <maml:name>Double</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ValueType</maml:name>
+        <maml:description>
+          <maml:para>How the bar length is measured: a fixed value, a percentage of each point, standard deviations, the standard error or cell ranges.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeChartErrorBarValueType</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Fixed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Percentage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StandardDeviation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StandardError</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Custom</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeChartErrorBarValueType</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.Excel.ExcelChart</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues />
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Show a 5 percent margin</maml:title>
+        <dev:code>New-OfficeExcel -Path .\Reports\Latency.xlsx {
+                ExcelSheet 'Latency' {
+                    ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Latency.csv) -Category Day -Value Milliseconds -Type Column -Address A1 -PassThru | ExcelChartErrorBar -Index 1 -ValueType Percentage -Value 5
+                }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para>Adds plus and minus error bars of 5 percent of each value to the first series.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Use measured spreads from cells</maml:title>
+        <dev:code>New-OfficeExcel -Path .\Reports\Latency.xlsx {
+                ExcelSheet 'Latency' {
+                    $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Latency.csv) -Category Day -Value Milliseconds -Type Line -Address E1 -PassThru
+                    ExcelChartErrorBar -Chart $chart -Name Milliseconds -ValueType Custom -PlusRange 'C2:C8' -MinusRange 'D2:D8' -LineColor '#7F7F7F'
+                }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para>Draws error bars whose plus and minus lengths come from columns C and D.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Remove error bars</maml:title>
+        <dev:code>$chart | ExcelChartErrorBar -Index 1 -Remove</dev:code>
+        <dev:remarks>
+          <maml:para>Removes every error bar of the first series.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -200472,12 +202529,12 @@ Inside an ExcelSheet block it defaults to the current worksheet; an explicit wor
       <command:verb>Set</command:verb>
       <command:noun>OfficeExcelSheetView</command:noun>
       <maml:description>
-        <maml:para>Sets frozen panes, gridlines, direction, zoom and view mode for a worksheet.</maml:para>
+        <maml:para>Sets frozen or split panes, gridlines, direction, zoom and view mode for a worksheet.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
       <maml:para>Omitted settings keep their values; explicitly false switches reverse their setting.
-Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
+Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes to zero to remove a split.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
@@ -200562,6 +202619,42 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
           <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
           <dev:type>
             <maml:name>OfficeSheetSelector</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SplitLeft</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the width of the left pane of a split window, row headings included, for example 150pt; zero removes the vertical split bar.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SplitTop</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the height of the top pane of a split window, column headings included, for example 60pt; zero removes the horizontal split bar.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SplitTopLeftCell</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the A1 address of the first visible cell in the bottom-right pane of a split window.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -200695,6 +202788,42 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SplitLeft</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the width of the left pane of a split window, row headings included, for example 150pt; zero removes the vertical split bar.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SplitTop</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the height of the top pane of a split window, column headings included, for example 60pt; zero removes the horizontal split bar.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SplitTopLeftCell</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the A1 address of the first visible cell in the bottom-right pane of a split window.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>View</maml:name>
         <maml:description>
           <maml:para>Gets or sets the worksheet view mode.</maml:para>
@@ -200784,6 +202913,17 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
             }</dev:code>
         <dev:remarks>
           <maml:para>Hides gridlines, zooms out and freezes the title rows and the label column of the dashboard sheet.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Split a long sheet into four panes</maml:title>
+        <dev:code>Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
+                ExcelSheet 'Stock' {
+                    ExcelSheetView -SplitLeft 150pt -SplitTop 60pt -SplitTopLeftCell D5
+                }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para>Adds split bars 150 points from the left and 60 points from the top edge of the window, so each pane scrolls on its own.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -201110,15 +203250,27 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
       <command:verb>Set</command:verb>
       <command:noun>OfficeExcelValidation</command:noun>
       <maml:description>
-        <maml:para>Sets prompt and error messages on existing validation rules.</maml:para>
+        <maml:para>Changes existing validation rules: their criteria, prompt and error messages.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Sets prompt and error messages on existing validation rules.</maml:para>
+      <maml:para>Rules keep their range. Parameters that are not supplied leave the matching setting unchanged.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Range">
         <maml:name>Set-OfficeExcelValidation</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowBlank</maml:name>
+          <maml:description>
+            <maml:para>Lets empty cells pass validation; -AllowBlank:$false rejects them. Omit it to keep the rule's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
@@ -201149,6 +203301,52 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
             <maml:para>Error title. Omit or pass null to clear the title.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Formula1</maml:name>
+          <maml:description>
+            <maml:para>First criterion: a value, a formula, a list source such as Lists!$A$1:$A$10, or a quoted item list.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Formula2</maml:name>
+          <maml:description>
+            <maml:para>Second criterion, for the between and notBetween operators.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Operator</maml:name>
+          <maml:description>
+            <maml:para>Comparison operator for whole, decimal, date, time and text-length rules. Pass null to use Excel's default (between).</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">between</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">notBetween</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">equal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">notEqual</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">greaterThan</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">lessThan</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">greaterThanOrEqual</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">lessThanOrEqual</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -201239,9 +203437,55 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SuppressDropDown</maml:name>
+          <maml:description>
+            <maml:para>Hides the in-cell dropdown of a list rule; -SuppressDropDown:$false shows it again. Omit it to keep the rule's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Type</maml:name>
+          <maml:description>
+            <maml:para>Validation type.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">none</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">whole</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">decimal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">list</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">date</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">time</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">textLength</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">custom</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="Header">
         <maml:name>Set-OfficeExcelValidation</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowBlank</maml:name>
+          <maml:description>
+            <maml:para>Lets empty cells pass validation; -AllowBlank:$false rejects them. Omit it to keep the rule's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
@@ -201270,6 +203514,30 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
           <maml:name>ErrorTitle</maml:name>
           <maml:description>
             <maml:para>Error title. Omit or pass null to clear the title.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Formula1</maml:name>
+          <maml:description>
+            <maml:para>First criterion: a value, a formula, a list source such as Lists!$A$1:$A$10, or a quoted item list.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Formula2</maml:name>
+          <maml:description>
+            <maml:para>Second criterion, for the between and notBetween operators.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -201310,6 +203578,28 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Operator</maml:name>
+          <maml:description>
+            <maml:para>Comparison operator for whole, decimal, date, time and text-length rules. Pass null to use Excel's default (between).</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">between</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">notBetween</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">equal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">notEqual</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">greaterThan</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">lessThan</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">greaterThanOrEqual</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">lessThanOrEqual</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -201387,6 +203677,18 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SuppressDropDown</maml:name>
+          <maml:description>
+            <maml:para>Hides the in-cell dropdown of a list rule; -SuppressDropDown:$false shows it again. Omit it to keep the rule's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Table</maml:name>
           <maml:description>
             <maml:para>Native Excel table used to resolve the source range or header.</maml:para>
@@ -201398,9 +203700,43 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Type</maml:name>
+          <maml:description>
+            <maml:para>Validation type.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">none</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">whole</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">decimal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">list</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">date</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">time</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">textLength</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">custom</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowBlank</maml:name>
+        <maml:description>
+          <maml:para>Lets empty cells pass validation; -AllowBlank:$false rejects them. Omit it to keep the rule's setting.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
@@ -201429,6 +203765,30 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
         <maml:name>ErrorTitle</maml:name>
         <maml:description>
           <maml:para>Error title. Omit or pass null to clear the title.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Formula1</maml:name>
+        <maml:description>
+          <maml:para>First criterion: a value, a formula, a list source such as Lists!$A$1:$A$10, or a quoted item list.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Formula2</maml:name>
+        <maml:description>
+          <maml:para>Second criterion, for the between and notBetween operators.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -201469,6 +203829,28 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Operator</maml:name>
+        <maml:description>
+          <maml:para>Comparison operator for whole, decimal, date, time and text-length rules. Pass null to use Excel's default (between).</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">between</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">notBetween</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">equal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">notEqual</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">greaterThan</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">lessThan</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">greaterThanOrEqual</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">lessThanOrEqual</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -201558,11 +203940,45 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SuppressDropDown</maml:name>
+        <maml:description>
+          <maml:para>Hides the in-cell dropdown of a list rule; -SuppressDropDown:$false shows it again. Omit it to keep the rule's setting.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Table</maml:name>
         <maml:description>
           <maml:para>Native Excel table used to resolve the source range or header.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Type</maml:name>
+        <maml:description>
+          <maml:para>Validation type.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">none</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">whole</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">decimal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">list</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">date</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">time</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">textLength</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">custom</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
@@ -201604,6 +204020,28 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
             }</dev:code>
         <dev:remarks>
           <maml:para>Replaces the generic error text of the cost-centre rule in an existing form with guidance for the requester.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Point a dropdown at a list on another sheet</maml:title>
+        <dev:code>Open-OfficeExcel -Path .\Forms\Equipment-Requests.xlsx {
+                ExcelSheet 'Requests' {
+                    Set-OfficeExcelValidation -Range E2:E500 -Formula1 'Lists!$A$2:$A$40'
+                }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para>Keeps the rule and its messages but reads the dropdown items from the Lists sheet.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Change the allowed range of numbers</maml:title>
+        <dev:code>Open-OfficeExcel -Path .\Forms\Budget.xlsx {
+                ExcelSheet 'Budget' {
+                    Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank:$false
+                }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para>Accepts amounts from 0 to 25,000 and no longer allows empty cells.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

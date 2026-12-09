@@ -33,6 +33,15 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// }</code>
 /// <para>Writes this quarter's targets and actuals side by side as named tables, so charts, formulas and later imports can refer to them by name.</para>
 /// </example>
+/// <example>
+/// <summary>Add a calculated column</summary>
+/// <code>New-OfficeExcel -Path .\Reports\Orders.xlsx {
+///     ExcelSheet 'Orders' {
+///         ExcelTable $orders -Name Orders -CalculatedColumn @{ Total = '=[@Qty]*[@Price]' }
+///     }
+/// }</code>
+/// <para>Adds a Total column that Excel keeps as a calculated column, so rows added later in Excel or with Add-OfficeExcelTableRow get the same formula.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelTable", DefaultParameterSetName = "Default")]
 [Alias("ExcelTable")]
 public sealed class AddOfficeExcelTableCommand : PSCmdlet
@@ -125,6 +134,13 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
     [OfficeOptionsTransformation(typeof(OfficeObjectFlattenOptions))]
     public OfficeObjectFlattenOptions? FlattenOptions { get; set; }
 
+    /// <summary>
+    /// Maps column headers to table formulas such as <c>=[@Qty]*[@Price]</c>. Each column becomes an Excel calculated
+    /// column; a header missing from the input is added as a new column.
+    /// </summary>
+    [Parameter(ParameterSetName = "Default")]
+    public Hashtable? CalculatedColumn { get; set; }
+
     /// <summary>Emits the native result after the operation.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter PassThru { get; set; }
@@ -140,8 +156,8 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
     {
         var dataSet = ExcelTabularInputService.TryGetSingleDataSet(_items);
         if (dataSet != null) {
-            if (Sheet != null || Address != null || Name != null || View != OfficeTableView.Normal)
-                throw new PSArgumentException("A DataSet creates one worksheet per DataTable. Sheet, Address, Name and View apply to single-table input.");
+            if (Sheet != null || Address != null || Name != null || View != OfficeTableView.Normal || CalculatedColumn != null)
+                throw new PSArgumentException("A DataSet creates one worksheet per DataTable. Sheet, Address, Name, View and CalculatedColumn apply to single-table input.");
             var plan = ExcelColumnFormatPlanService.Build(ColumnFormat, null, null, null, null, null, null, null, 2, Culture.Name);
             if (plan != null) {
                 if (NoHeader) throw new PSArgumentException("Column formats require a header row.");
@@ -191,6 +207,13 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
                     throw new PSArgumentException($"Column '{rule.Header}' was not found in the supplied table.", nameof(ColumnFormat));
             }
         }
+        if (CalculatedColumn != null) {
+            if (NoTable || NoHeader) throw new PSArgumentException("Calculated columns need a table with a header row.", nameof(CalculatedColumn));
+            foreach (DictionaryEntry entry in CalculatedColumn) {
+                string header = Convert.ToString(entry.Key, CultureInfo.InvariantCulture)!;
+                if (!table.Columns.Contains(header)) table.Columns.Add(header, typeof(object));
+            }
+        }
         var resolvedName = ResolveName(table);
         ExcelTable? created = null;
         string range;
@@ -204,6 +227,11 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
             ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowLastColumn), ShowLastColumn),
             ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(NoRowStripes), NoRowStripes),
             ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowColumnStripes), ShowColumnStripes));
+        if (created != null && CalculatedColumn != null) {
+            foreach (DictionaryEntry entry in CalculatedColumn) {
+                created.CalculatedColumn(Convert.ToString(entry.Key, CultureInfo.InvariantCulture)!, Convert.ToString(entry.Value, CultureInfo.InvariantCulture)!);
+            }
+        }
         var context = ExcelDslContext.Current;
         context?.RegisterTableRange(sheet, resolvedName, range);
 

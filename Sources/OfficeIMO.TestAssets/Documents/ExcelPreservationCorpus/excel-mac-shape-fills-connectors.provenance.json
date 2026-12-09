@@ -1,0 +1,9 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "fileVersion": "16.115.2",
+  "files": {
+    "excel-mac-shape-fills-connectors.xlsx": "b7ec66177e00499c6fd183bbde396130719344ed0cd2788cd3ab09c044cd7259"
+  },
+  "method": "Created in a new Excel workbook through Excel's AppleScript object model (make new shape, gradient, patterned and user-picture fills, make new connector with begin/end connect) and saved by Excel as .xlsx. Excel's AppleScript has no grouping command, so OfficeIMO then grouped the From, To, Elbow and Straight drawings in that file (the only OfficeIMO change), the result passed the Open XML SDK validator, and Excel opened it without repair and saved it again with Save As. The stored file is Excel's second save.",
+  "coverage": "Worksheet shapes on two-cell anchors with a three-stop linear gradient (90 degrees, stops stored out of order), a from-center rectangle path gradient, a dkUpDiag pattern fill with foreground and background colors and a stretched picture fill; a group (xdr:grpSp) holding two rectangles, a bentConnector3 elbow connector with a 2 pt red line and a triangle tail, and a dashed straightConnector1 with an oval head, both attached to the rectangles' connection sites; and a top-level curvedConnector4 between two shapes, turned a quarter and flipped, with custom adjustments."
+}

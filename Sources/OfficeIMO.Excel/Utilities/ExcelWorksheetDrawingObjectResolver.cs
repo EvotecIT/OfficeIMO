@@ -15,7 +15,8 @@ namespace OfficeIMO.Excel.Utilities {
             ArgumentNullException.ThrowIfNull(sheet);
             ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(sheet);
 
-            OfficeXmlNode worksheetDrawing = worksheetPart.FirstPartOfKind(ExcelPartKind.Drawings).Root;
+            ExcelPartRef drawingPart = worksheetPart.FirstPartOfKind(ExcelPartKind.Drawings);
+            OfficeXmlNode worksheetDrawing = drawingPart.Root;
             if (worksheetDrawing.IsNone) {
                 return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             }
@@ -30,7 +31,18 @@ namespace OfficeIMO.Excel.Utilities {
                 AnchorPosition position = GetAnchorPosition(anchor, geometry);
                 foreach (OfficeXmlNode element in anchor.Children()) {
                     if (element.Is(Xdr, "sp")) {
-                        objects.Add(CreateShapeInfo(element, position, order, workbookPart));
+                        objects.Add(CreateShapeInfo(element, position, order, workbookPart, drawingPart));
+                    } else if (element.Is(Xdr, "cxnSp")) {
+                        // Office anchors a connector turned a quarter around its turned outline; draw its own frame.
+                        OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
+                        var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
+                        var frame = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform);
+                        AnchorPosition framePosition = frame.Equals(box) ? position : AbsolutePosition(frame, geometry);
+                        objects.Add(CreateShapeInfo(element, framePosition, order, workbookPart, drawingPart));
+                    } else if (element.Is(Xdr, "grpSp")) {
+                        OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
+                        var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
+                        AddGroupMembers(objects, element, box, position, order, workbookPart, drawingPart, geometry);
                     } else if (IsUnsupportedDrawingElement(element)) {
                         objects.Add(CreateUnsupportedInfo(element, position, order, null));
                     }
@@ -41,7 +53,66 @@ namespace OfficeIMO.Excel.Utilities {
             return objects;
         }
 
-        private static ExcelWorksheetDrawingObjectInfo CreateShapeInfo(OfficeXmlNode shape, AnchorPosition position, int order, ExcelPartRef workbookPart) {
+        /// <summary>
+        /// Lists the drawings of a group at the places the group shows them: each child frame is mapped from the group's
+        /// child space (<c>a:chOff</c>, <c>a:chExt</c>) onto the group's box on the sheet.
+        /// </summary>
+        private static void AddGroupMembers(List<ExcelWorksheetDrawingObjectInfo> objects, OfficeXmlNode group,
+            (long X, long Y, long Width, long Height) box, AnchorPosition position, int order,
+            ExcelPartRef workbookPart, ExcelPartRef drawingPart, ExcelWorksheetGeometryIndex geometry) {
+            OfficeXmlNode frame = ExcelDrawingAnchorGeometry.TransformOf(group);
+            if ((frame.Int64Attribute("rot") ?? 0L) % 21600000L != 0L || ReadBooleanAttribute(frame, "flipH") || ReadBooleanAttribute(frame, "flipV")) {
+                objects.Add(CreateUnsupportedInfo(group, position, order, "rotated or flipped groups are not rendered yet"));
+                return;
+            }
+
+            OfficeXmlNode childOffset = frame.Child(A, "chOff");
+            OfficeXmlNode childExtents = frame.Child(A, "chExt");
+            long childX = childOffset.Int64Attribute("x") ?? 0L, childY = childOffset.Int64Attribute("y") ?? 0L;
+            long childWidth = childExtents.Int64Attribute("cx") ?? 0L, childHeight = childExtents.Int64Attribute("cy") ?? 0L;
+            double scaleX = childWidth > 0L ? box.Width / (double)childWidth : 1D;
+            double scaleY = childHeight > 0L ? box.Height / (double)childHeight : 1D;
+            foreach (OfficeXmlNode child in group.Children()) {
+                if (child.NamespaceId != Xdr) continue;
+                OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(child);
+                OfficeXmlNode offset = transform.Child(A, "off");
+                OfficeXmlNode extents = transform.Child(A, "ext");
+                var childBox = (
+                    X: box.X + (long)Math.Round(((offset.Int64Attribute("x") ?? 0L) - childX) * scaleX),
+                    Y: box.Y + (long)Math.Round(((offset.Int64Attribute("y") ?? 0L) - childY) * scaleY),
+                    Width: (long)Math.Round((extents.Int64Attribute("cx") ?? 0L) * scaleX),
+                    Height: (long)Math.Round((extents.Int64Attribute("cy") ?? 0L) * scaleY));
+                AnchorPosition childPosition = AbsolutePosition(childBox, geometry);
+                switch (child.LocalName) {
+                    case "sp":
+                    case "cxnSp":
+                        objects.Add(CreateShapeInfo(child, childPosition, order, workbookPart, drawingPart));
+                        break;
+                    case "grpSp":
+                        AddGroupMembers(objects, child, childBox, childPosition, order, workbookPart, drawingPart, geometry);
+                        break;
+                    case "pic":
+                        objects.Add(CreateUnsupportedInfo(child, childPosition, order, "pictures inside groups are not rendered yet"));
+                        break;
+                    case "graphicFrame":
+                        objects.Add(CreateUnsupportedInfo(child, childPosition, order, "charts and graphic frames inside groups are not rendered yet"));
+                        break;
+                }
+            }
+        }
+
+        private static AnchorPosition AbsolutePosition((long X, long Y, long Width, long Height) box, ExcelWorksheetGeometryIndex geometry) {
+            int x = ExcelImageExportLimits.ClampAbsoluteOffsetPixels(ParseEmuPixels(box.X));
+            int y = ExcelImageExportLimits.ClampAbsoluteOffsetPixels(ParseEmuPixels(box.Y));
+            ResolveAbsoluteColumn(geometry, x, out int column, out int columnOffset);
+            ResolveAbsoluteRow(geometry, y, out int row, out int rowOffset);
+            return new AnchorPosition(row, column, columnOffset, rowOffset,
+                ExcelImageExportLimits.ClampExtentPixels(ParseEmuPixels(box.Width)),
+                ExcelImageExportLimits.ClampExtentPixels(ParseEmuPixels(box.Height)),
+                toColumn: null, toRow: null, toOffsetXPixels: 0, toOffsetYPixels: 0);
+        }
+
+        private static ExcelWorksheetDrawingObjectInfo CreateShapeInfo(OfficeXmlNode shape, AnchorPosition position, int order, ExcelPartRef workbookPart, ExcelPartRef drawingPart) {
             string name = GetDrawingName(shape, "shape");
             OfficeXmlNode shapeProperties = shape.Child(Xdr, "spPr");
             OfficeXmlNode textBody = shape.Child(Xdr, "txBody");
@@ -52,7 +123,7 @@ namespace OfficeIMO.Excel.Utilities {
                 return CreateUnsupportedInfo(shape, position, order, unsupportedReason);
             }
 
-            if (!TryGetFillColor(shapeProperties, workbookPart, out string? fillColorArgb, out unsupportedReason)) {
+            if (!TryGetFill(shapeProperties, workbookPart, drawingPart, out string? fillColorArgb, out OfficeShapeFill? gradientFill, out unsupportedReason)) {
                 return CreateUnsupportedInfo(shape, position, order, unsupportedReason);
             }
 
@@ -70,7 +141,7 @@ namespace OfficeIMO.Excel.Utilities {
 
             var lines = new List<string>();
             foreach (OfficeXmlNode paragraph in textBody.Children(A, "p")) {
-                string line = GetDrawingParagraphText(paragraph);
+                string line = ExcelDrawingShapeReader.GetParagraphText(paragraph, Environment.NewLine);
                 if (!string.IsNullOrEmpty(line)) lines.Add(line);
             }
             string text = string.Join(Environment.NewLine, lines);
@@ -86,6 +157,7 @@ namespace OfficeIMO.Excel.Utilities {
             OfficeXmlNode effects = shapeProperties.Child(A, "effectLst");
             TryCreateGlow(effects.Child(A, "glow"), workbookPart, out OfficeGlow? glow);
             TryCreateShadow(effects.Child(A, "outerShdw"), workbookPart, out OfficeShadow? shadow);
+            ExcelDrawingOutline outline = ExcelDrawingShapeReader.ReadOutline(shapeProperties, workbookPart);
 
             return new ExcelWorksheetDrawingObjectInfo(
                 name,
@@ -129,7 +201,11 @@ namespace OfficeIMO.Excel.Utilities {
                 textInsets.Bottom,
                 glow,
                 shadow,
-                unsupportedReason: null);
+                unsupportedReason: null) {
+                GradientFill = gradientFill,
+                StartArrow = outline.StartArrow,
+                EndArrow = outline.EndArrow
+            };
         }
 
         private static ExcelWorksheetDrawingObjectInfo CreateUnsupportedInfo(OfficeXmlNode element, AnchorPosition position, int order, string? unsupportedReason) {
@@ -180,39 +256,16 @@ namespace OfficeIMO.Excel.Utilities {
                 unsupportedReason: unsupportedReason);
         }
 
-        private static OfficeTextAlignment ResolveTextAlignment(OfficeXmlNode textBody) {
-            string? alignment = null;
-            foreach (OfficeXmlNode paragraph in textBody.Children(A, "p")) {
-                string? value = GetRawAttribute(paragraph.Child(A, "pPr"), "algn");
-                if (!string.IsNullOrWhiteSpace(value)) {
-                    alignment = value;
-                    break;
-                }
-            }
+        // The exporter centers text whose alignment it cannot place exactly, as it always has.
+        private static OfficeTextAlignment ResolveTextAlignment(OfficeXmlNode textBody) =>
+            ExcelDrawingShapeReader.ReadTextAlignment(textBody) switch {
+                OfficeTextAlignment.Left => OfficeTextAlignment.Left,
+                OfficeTextAlignment.Right => OfficeTextAlignment.Right,
+                _ => OfficeTextAlignment.Center
+            };
 
-            if (string.Equals(alignment, "r", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextAlignment.Right;
-            }
-
-            if (string.Equals(alignment, "l", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextAlignment.Left;
-            }
-
-            return OfficeTextAlignment.Center;
-        }
-
-        private static OfficeTextVerticalAlignment ResolveTextVerticalAlignment(OfficeXmlNode bodyProperties) {
-            string? anchor = GetRawAttribute(bodyProperties, "anchor");
-            if (string.Equals(anchor, "t", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextVerticalAlignment.Top;
-            }
-
-            if (string.Equals(anchor, "b", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextVerticalAlignment.Bottom;
-            }
-
-            return OfficeTextVerticalAlignment.Center;
-        }
+        private static OfficeTextVerticalAlignment ResolveTextVerticalAlignment(OfficeXmlNode bodyProperties) =>
+            ExcelDrawingShapeReader.ReadVerticalAlignment(bodyProperties) ?? OfficeTextVerticalAlignment.Center;
 
         private static bool ResolveTextWrap(OfficeXmlNode bodyProperties) {
             if (bodyProperties.IsNone) {
@@ -280,31 +333,13 @@ namespace OfficeIMO.Excel.Utilities {
                 return DrawingTextStyle.Default;
             }
 
-            string? colorArgb = ResolveColor(runProperties.Child(A, "solidFill"), workbookPart);
-            string? fontFamily = ResolveThemeFontFamily(NormalizeFontFamily(GetRawAttribute(runProperties.Child(A, "latin"), "typeface")), workbookPart);
-            double? fontSize = int.TryParse(GetRawAttribute(runProperties, "sz"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int rawFontSize) && rawFontSize > 0
-                ? rawFontSize / 100D
-                : null;
+            ExcelRichTextRun run = ExcelDrawingShapeReader.ReadRun(runProperties, string.Empty, workbookPart);
             OfficeFontStyle fontStyle = OfficeFontStyle.Regular;
-            if (ReadBooleanAttribute(runProperties, "b")) {
-                fontStyle |= OfficeFontStyle.Bold;
-            }
-
-            if (ReadBooleanAttribute(runProperties, "i")) {
-                fontStyle |= OfficeFontStyle.Italic;
-            }
-
-            string? underline = GetRawAttribute(runProperties, "u");
-            if (!string.IsNullOrWhiteSpace(underline) && !string.Equals(underline, "none", StringComparison.OrdinalIgnoreCase)) {
-                fontStyle |= OfficeFontStyle.Underline;
-            }
-
-            string? strike = GetRawAttribute(runProperties, "strike");
-            if (!string.IsNullOrWhiteSpace(strike) && !string.Equals(strike, "noStrike", StringComparison.OrdinalIgnoreCase)) {
-                fontStyle |= OfficeFontStyle.Strikethrough;
-            }
-
-            return new DrawingTextStyle(colorArgb, fontFamily, fontSize, fontStyle);
+            if (run.Bold) fontStyle |= OfficeFontStyle.Bold;
+            if (run.Italic) fontStyle |= OfficeFontStyle.Italic;
+            if (run.Underline) fontStyle |= OfficeFontStyle.Underline;
+            if (run.Strikethrough) fontStyle |= OfficeFontStyle.Strikethrough;
+            return new DrawingTextStyle(run.Color?.ToArgbHex(), run.FontFamily, run.FontSize?.ToPoints(), fontStyle);
         }
 
         private static AnchorPosition GetAnchorPosition(OfficeXmlNode anchor, ExcelWorksheetGeometryIndex geometry) {
@@ -429,26 +464,49 @@ namespace OfficeIMO.Excel.Utilities {
             return true;
         }
 
-        private static bool TryGetFillColor(OfficeXmlNode properties, ExcelPartRef workbookPart, out string? fillColorArgb, out string? unsupportedReason) {
+        private static bool TryGetFill(OfficeXmlNode properties, ExcelPartRef workbookPart, ExcelPartRef drawingPart,
+            out string? fillColorArgb, out OfficeShapeFill? gradientFill, out string? unsupportedReason) {
+            OfficeShapeFill? fill = ExcelDrawingShapeReader.ReadFill(properties, workbookPart, drawingPart, out bool unresolved);
             fillColorArgb = null;
+            gradientFill = null;
             unsupportedReason = null;
-            if (properties.IsNone || properties.Child(A, "noFill").Exists) {
+            switch (fill?.Kind) {
+                case OfficeShapeFillKind.Solid:
+                    fillColorArgb = fill.Color.ToArgbHex();
+                    return true;
+                case OfficeShapeFillKind.LinearGradient:
+                case OfficeShapeFillKind.PathGradient:
+                    // The first stop stands in where a renderer cannot paint the gradient.
+                    fillColorArgb = fill.GradientStops[0].Color.ToArgbHex();
+                    gradientFill = fill;
+                    return true;
+                case OfficeShapeFillKind.Pattern:
+                    unsupportedReason = "pattern fills are not rendered yet";
+                    return false;
+                case OfficeShapeFillKind.Picture:
+                    unsupportedReason = "picture fills are not rendered yet";
+                    return false;
+            }
+
+            // A shape with no fill choice and no style has an implicit fill this exporter does not guess.
+            bool implicitFill = !unresolved
+                && !properties.IsNone
+                && !HasFillChoice(properties)
+                && !properties.Parent.Child(Xdr, "style").Exists;
+            if (!unresolved && !implicitFill) {
                 return true;
             }
 
-            OfficeXmlNode solidFill = properties.Child(A, "solidFill");
-            if (solidFill.IsNone) solidFill = GetStyleColor(properties, "fillRef");
-            if (solidFill.IsNone) {
-                unsupportedReason = "shape fill is not a supported solid RGB fill";
-                return false;
-            }
+            unsupportedReason = properties.Child(A, "solidFill").Exists || ExcelDrawingShapeReader.GetStyleColor(properties, "fillRef").Exists
+                ? "shape fill color could not be resolved by the dependency-free exporter"
+                : "shape fill is not a supported solid RGB fill";
+            return false;
+        }
 
-            fillColorArgb = ResolveColor(solidFill, workbookPart);
-            if (fillColorArgb != null) {
-                return true;
+        private static bool HasFillChoice(OfficeXmlNode properties) {
+            foreach (OfficeXmlNode child in properties.Children()) {
+                if (child.NamespaceId == A && child.LocalName.EndsWith("Fill", StringComparison.Ordinal)) return true;
             }
-
-            unsupportedReason = "shape fill color could not be resolved by the dependency-free exporter";
             return false;
         }
 
@@ -461,112 +519,37 @@ namespace OfficeIMO.Excel.Utilities {
             out OfficeStrokeLineCap? strokeLineCap,
             out OfficeStrokeLineJoin? strokeLineJoin,
             out string? unsupportedReason) {
-            strokeColorArgb = null;
+            ExcelDrawingOutline outline = ExcelDrawingShapeReader.ReadOutline(properties, workbookPart);
+            strokeColorArgb = outline.Color?.ToArgbHex();
             strokeWidth = 1D;
             strokeDashStyle = OfficeStrokeDashStyle.Solid;
             strokeLineCap = null;
             strokeLineJoin = null;
             unsupportedReason = null;
-            OfficeXmlNode outline = properties.Child(A, "ln");
-            if (outline.IsNone) {
-                OfficeXmlNode styleLineFill = GetStyleColor(properties, "lnRef");
-                if (styleLineFill.IsNone) {
-                    strokeWidth = 0D;
-                    return true;
-                }
-
-                strokeColorArgb = ResolveColor(styleLineFill, workbookPart);
-                if (strokeColorArgb == null) {
-                    unsupportedReason = "shape outline color could not be resolved by the dependency-free exporter";
-                    return false;
-                }
-
-                return true;
-            }
-
-            if (outline.Child(A, "noFill").Exists) {
+            if (outline.Kind == ExcelDrawingPaintKind.None) {
                 strokeWidth = 0D;
                 return true;
             }
 
-            OfficeXmlNode solidFill = outline.Child(A, "solidFill");
-            if (solidFill.IsNone) {
-                unsupportedReason = "shape outline is not a supported solid RGB line";
+            if (outline.Kind == ExcelDrawingPaintKind.Unsupported) {
+                unsupportedReason = outline.FromStyle || properties.Child(A, "ln").Child(A, "solidFill").Exists
+                    ? "shape outline color could not be resolved by the dependency-free exporter"
+                    : "shape outline is not a supported solid RGB line";
                 return false;
             }
 
-            strokeColorArgb = ResolveColor(solidFill, workbookPart);
-            if (strokeColorArgb == null) {
-                unsupportedReason = "shape outline color could not be resolved by the dependency-free exporter";
-                return false;
+            if (outline.FromStyle) {
+                return true;
             }
 
-            if (outline.Int32Attribute("w") is int width && width > 0) {
+            if (outline.WidthEmu is long width) {
                 strokeWidth = ExcelImageExportLimits.ClampStrokeWidth(Math.Max(1D, width / EmusPerPixel));
             }
 
-            strokeDashStyle = ResolveStrokeDashStyle(outline);
-            strokeLineCap = ResolveStrokeLineCap(outline.Attribute("cap"));
-            strokeLineJoin = ResolveStrokeLineJoin(outline);
+            strokeDashStyle = outline.DashStyle;
+            strokeLineCap = outline.LineCap;
+            strokeLineJoin = outline.LineJoin;
             return true;
-        }
-
-        private static OfficeStrokeDashStyle ResolveStrokeDashStyle(OfficeXmlNode outline) {
-            switch (outline.Child(A, "prstDash").Attribute("val")) {
-                case "dash":
-                case "lgDash":
-                case "sysDash":
-                    return OfficeStrokeDashStyle.Dash;
-                case "dot":
-                case "sysDot":
-                    return OfficeStrokeDashStyle.Dot;
-                case "dashDot":
-                case "lgDashDot":
-                case "sysDashDot":
-                    return OfficeStrokeDashStyle.DashDot;
-                case "lgDashDotDot":
-                case "sysDashDotDot":
-                    return OfficeStrokeDashStyle.DashDotDot;
-                default:
-                    return OfficeStrokeDashStyle.Solid;
-            }
-        }
-
-        private static OfficeStrokeLineCap? ResolveStrokeLineCap(string? cap) {
-            switch (cap) {
-                case "rnd":
-                    return OfficeStrokeLineCap.Round;
-                case "sq":
-                    return OfficeStrokeLineCap.Square;
-                case "flat":
-                    return OfficeStrokeLineCap.Butt;
-                default:
-                    return null;
-            }
-        }
-
-        private static OfficeStrokeLineJoin? ResolveStrokeLineJoin(OfficeXmlNode outline) {
-            if (HasOutlineChild(outline, "round")) {
-                return OfficeStrokeLineJoin.Round;
-            }
-
-            if (HasOutlineChild(outline, "bevel")) {
-                return OfficeStrokeLineJoin.Bevel;
-            }
-
-            if (HasOutlineChild(outline, "miter")) {
-                return OfficeStrokeLineJoin.Miter;
-            }
-
-            return null;
-        }
-
-        private static bool HasOutlineChild(OfficeXmlNode outline, string localName) {
-            foreach (OfficeXmlNode child in outline.Children()) {
-                if (string.Equals(child.LocalName, localName, StringComparison.Ordinal)) return true;
-            }
-
-            return false;
         }
 
         private static bool TryCreateGlow(OfficeXmlNode glow, ExcelPartRef workbookPart, out OfficeGlow? officeGlow) {
@@ -614,7 +597,7 @@ namespace OfficeIMO.Excel.Utilities {
                 return false;
             }
 
-            string? argb = ResolveColor(colorElement, workbookPart);
+            string? argb = ExcelDrawingShapeReader.ResolveColor(colorElement, workbookPart)?.ToArgbHex();
             if (!TryParseArgb(argb, out byte alpha, out byte red, out byte green, out byte blue) || alpha == 0) {
                 return false;
             }
@@ -640,35 +623,6 @@ namespace OfficeIMO.Excel.Utilities {
                 byte.TryParse(value.Substring(4, 2), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out green) &&
                 byte.TryParse(value.Substring(6, 2), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out blue);
         }
-
-        private static string GetDrawingParagraphText(OfficeXmlNode paragraph) {
-            var builder = new System.Text.StringBuilder();
-            AppendDrawingText(paragraph, builder);
-            return builder.ToString();
-        }
-
-        private static void AppendDrawingText(OfficeXmlNode element, System.Text.StringBuilder builder) {
-            if (element.Is(A, "t")) {
-                builder.Append(element.InnerText);
-                return;
-            }
-
-            if (element.Is(A, "br")) {
-                builder.Append(Environment.NewLine);
-                return;
-            }
-
-            foreach (OfficeXmlNode child in element.Children()) {
-                AppendDrawingText(child, builder);
-            }
-        }
-
-        /// <summary>The scheme color of the shape style's fill or line reference, or none.</summary>
-        private static OfficeXmlNode GetStyleColor(OfficeXmlNode properties, string referenceName) =>
-            properties.Parent.Child(Xdr, "style").Child(A, referenceName).Child(A, "schemeClr");
-
-        private static string? ResolveColor(OfficeXmlNode color, ExcelPartRef workbookPart) =>
-            OfficeOpenXmlThemeColorResolver.ResolveColor(color, ExcelThemeColorResolver.FindColorScheme(workbookPart.Theme.Root))?.ToArgbHex();
 
         private static OfficeXmlNode FirstContentDescendant(OfficeXmlNode element, int namespaceId, string localName) {
             List<OfficeXmlNode> found = element.ContentDescendants(namespaceId, localName);
@@ -722,18 +676,6 @@ namespace OfficeIMO.Excel.Utilities {
                     return element.LocalName;
             }
         }
-
-        /// <summary>Replaces a theme reference such as +mj-lt with the family the workbook theme names.</summary>
-        private static string? ResolveThemeFontFamily(string? family, ExcelPartRef workbookPart) {
-            if (family == null || !family.StartsWith("+", StringComparison.Ordinal)) return family;
-            OfficeXmlNode fonts = workbookPart.Theme.Root.Child(A, "themeElements").Child(A, "fontScheme");
-            OfficeXmlNode collection = family.StartsWith("+mj-", StringComparison.OrdinalIgnoreCase) ? fonts.Child(A, "majorFont")
-                : family.StartsWith("+mn-", StringComparison.OrdinalIgnoreCase) ? fonts.Child(A, "minorFont") : default;
-            return NormalizeFontFamily(collection.Child(A, "latin").Attribute("typeface"));
-        }
-
-        private static string? NormalizeFontFamily(string? value) =>
-            string.IsNullOrWhiteSpace(value) ? null : value!.Trim();
 
         private static string? GetRawAttribute(OfficeXmlNode element, string localName) {
             if (element.IsNone) {
@@ -1040,6 +982,13 @@ namespace OfficeIMO.Excel.Utilities {
         internal OfficeShadow? Shadow { get; }
 
         internal string? UnsupportedReason { get; }
+
+        /// <summary>A linear or path gradient fill, drawn instead of <see cref="FillColorArgb"/>.</summary>
+        internal OfficeShapeFill? GradientFill { get; set; }
+
+        internal OfficeLineMarkerKind StartArrow { get; set; }
+
+        internal OfficeLineMarkerKind EndArrow { get; set; }
 
         internal bool IsRenderable => ShapeKind.HasValue && string.IsNullOrEmpty(UnsupportedReason);
 

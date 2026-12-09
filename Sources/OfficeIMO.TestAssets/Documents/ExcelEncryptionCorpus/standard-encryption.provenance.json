@@ -1,0 +1,14 @@
+{
+  "producer": "msoffcrypto-tool 5.4.2 Standard key derivation and container writer, cryptography 51.0.1 AES-ECB, Python 3.9.6",
+  "createdUtc": "2026-12-08",
+  "password": "standard-test",
+  "regeneration": "generate-standard-fixtures.py",
+  "method": "Encrypted agile-aes256-sha512.plain.xlsx with ECMA-376 Standard encryption (EncryptionInfo 4.2, fCryptoAPI|fAES, SHA-1, 50,000 iterations, AES-ECB). Each file was reopened by msoffcrypto-tool's Standard parser, password verifier and decryptor and returned the exact plaintext before it was written.",
+  "coverage": "Standard AES-128, AES-192 and AES-256 key derivation, password verifier and package decryption.",
+  "limits": "Independently generated cryptographic test vectors, not Microsoft Office producer evidence.",
+  "files": {
+    "standard-aes128.xlsx": "e88f3f40a0dc66c47b1701c01001fcc43152570201bf2e4b62fb29c540116fc9",
+    "standard-aes192.xlsx": "a26d93156dce7e38f7722a771d3aacd223f5de2ce09961d454b3e742eaa6d407",
+    "standard-aes256.xlsx": "71760276edc6748ec1a0a3906c76594192bd731fe9457cab98f12262c8d1b0f0"
+  }
+}
