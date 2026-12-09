@@ -37,7 +37,7 @@ internal sealed class ArchiveSnapshotLease {
 }
 
 /// <summary>A seekable, read-only view of a stored member: one or more byte ranges of the reader's snapshot, read in
-/// place rather than copied. It stays valid after the reader is disposed.</summary>
+/// place rather than copied, where a negative offset marks a range of zeros. It stays valid after the reader is disposed.</summary>
 internal sealed class ArchiveRangeStream : Stream {
     private readonly ArchiveSnapshotLease _lease;
     private readonly (long Offset, long Length)[] _extents;
@@ -48,7 +48,7 @@ internal sealed class ArchiveRangeStream : Stream {
     internal ArchiveRangeStream(ArchiveSnapshotLease lease, IReadOnlyList<(long Offset, long Length)> extents, long length) {
         long total = 0;
         foreach (var (offset, extentLength) in extents) {
-            if (offset < 0 || extentLength < 0 || offset > lease.Length || extentLength > lease.Length - offset)
+            if (extentLength < 0 || offset >= 0 && (offset > lease.Length || extentLength > lease.Length - offset))
                 throw new ArchiveCorruptionException("A stored member lies outside the archive.");
             total = checked(total + extentLength);
         }
@@ -78,6 +78,11 @@ internal sealed class ArchiveRangeStream : Stream {
             if (_position >= skipped + extentLength) { skipped += extentLength; continue; }
             long within = _position - skipped;
             int request = (int)Math.Min(count, extentLength - within);
+            if (start < 0) {
+                Array.Clear(buffer, offset, request);
+                _position += request;
+                return request;
+            }
             int read = _lease.ReadAt(start + within, buffer, offset, request);
             if (read <= 0) throw new ArchiveCorruptionException("A stored member ends before its declared length.");
             _position += read;

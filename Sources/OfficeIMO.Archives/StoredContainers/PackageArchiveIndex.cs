@@ -77,7 +77,7 @@ internal sealed class PackageArchiveIndex {
 
     internal long PayloadOffset(int ordinal) => _payloads[ordinal].Offset;
 
-    /// <summary>The byte ranges that hold a member's payload, in order.</summary>
+    /// <summary>The byte ranges that hold a member's payload, in order. A negative offset marks a range that reads as zeros.</summary>
     internal IReadOnlyList<(long Offset, long Length)> Extents(int ordinal) =>
         _splitPayloads.TryGetValue(ordinal, out var extents) ? extents : new[] { (_payloads[ordinal].Offset, Entries[ordinal].Length) };
 
@@ -120,6 +120,15 @@ internal sealed class PackageArchiveIndex {
     }
 
     private void CopyExtent(long offset, long remaining, uint? expected, Stream destination, byte[] buffer, CancellationToken token) {
+        if (offset < 0) {
+            // An unrecorded UDF extent reads as zeros.
+            Array.Clear(buffer, 0, buffer.Length);
+            for (; remaining > 0; remaining -= Math.Min(buffer.Length, remaining)) {
+                token.ThrowIfCancellationRequested();
+                destination.Write(buffer, 0, (int)Math.Min(buffer.Length, remaining));
+            }
+            return;
+        }
         Position = offset;
         uint checksum = 0;
         while (remaining > 0) {
