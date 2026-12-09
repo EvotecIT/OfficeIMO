@@ -121,8 +121,7 @@ namespace OfficeIMO.Core.Internal {
                 !OfficeDeflateStreamValidator.TryValidateExact(
                     bytes, offset + 2, count - 6, expectedOutputBytes, cancellationToken)) return false;
 
-            uint a = 1;
-            uint b = 0;
+            uint adler = OfficeAdler32.Begin();
             int total = 0;
             byte[] buffer = new byte[8192];
             try {
@@ -133,82 +132,24 @@ namespace OfficeIMO.Core.Internal {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (read > expectedOutputBytes - total) return false;
                     total += read;
-                    for (int start = 0; start < read; start += 5552) {
-                        AppendAdler32Block(buffer, start, Math.Min(5552, read - start), ref a, ref b);
-                    }
+                    adler = OfficeAdler32.Append(adler, buffer, 0, read);
                 }
             } catch (InvalidDataException) {
                 return false;
             }
             return total == expectedOutputBytes &&
-                ((b << 16) | a) == ReadBigEndianUInt32(bytes, offset + count - 4);
+                adler == ReadBigEndianUInt32(bytes, offset + count - 4);
         }
 
         internal static uint Adler32(byte[] data, CancellationToken cancellationToken = default) {
-            const int MaximumChunk = 5552;
-            uint a = 1;
-            uint b = 0;
-            int offset = 0;
-            while (offset < data.Length) {
-                cancellationToken.ThrowIfCancellationRequested();
-                int count = Math.Min(MaximumChunk, data.Length - offset);
-                AppendAdler32Block(data, offset, count, ref a, ref b);
-                offset += count;
-            }
-            return (b << 16) | a;
-        }
-
-        /// <summary>Appends at most 5552 bytes to normalized Adler-32 state and reduces it modulo 65521.</summary>
-        /// <remarks>Callers retain ownership of cancellation and progress between these bounded blocks.</remarks>
-        internal static void AppendAdler32Block(byte[] data, int offset, int count, ref uint a, ref uint b) {
             ArgumentNullException.ThrowIfNull(data);
-            if (offset < 0 || count < 0 || count > 5552 || offset > data.Length - count) {
-                throw new ArgumentOutOfRangeException(nameof(count));
+            const int Chunk = 1024 * 1024;
+            uint adler = OfficeAdler32.Begin();
+            for (int offset = 0; offset < data.Length; offset += Chunk) {
+                cancellationToken.ThrowIfCancellationRequested();
+                adler = OfficeAdler32.Append(adler, data, offset, Math.Min(Chunk, data.Length - offset));
             }
-            if (a >= 65521 || b >= 65521) throw new ArgumentException("Adler-32 state must be normalized.");
-            int end = offset + count;
-#if NET8_0_OR_GREATER
-            if (Avx2.IsSupported && count >= 32) {
-                Vector256<sbyte> weights = Vector256.Create((sbyte)32, 31, 30, 29, 28, 27, 26, 25,
-                    24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9,
-                    8, 7, 6, 5, 4, 3, 2, 1);
-                Vector256<short> ones = Vector256.Create((short)1);
-                ref byte first = ref MemoryMarshal.GetArrayDataReference(data);
-                for (; offset <= end - 32; offset += 32) {
-                    Vector256<byte> bytes = Vector256.LoadUnsafe(ref first, (nuint)offset);
-                    uint sum = (uint)Vector256.Sum(Avx2.SumAbsoluteDifferences(bytes, Vector256<byte>.Zero).AsUInt64());
-                    // Positive weights give adjacent pair sums <= 16065, so the
-                    // signed, saturating first multiply/add cannot lose information.
-                    uint weighted = (uint)Vector256.Sum(Avx2.MultiplyAddAdjacent(
-                        Avx2.MultiplyAddAdjacent(bytes, weights), ones));
-                    b += 32U * a + weighted;
-                    a += sum;
-                }
-            }
-            if (Vector128.IsHardwareAccelerated && end - offset >= 16) {
-                // Sixteen bytes per step: a gains their sum and b gains 16a plus the bytes weighted 16 down to 1,
-                // the same exact integer totals as the byte loop.
-                Vector128<ushort> weightsLow = Vector128.Create((ushort)16, 15, 14, 13, 12, 11, 10, 9);
-                Vector128<ushort> weightsHigh = Vector128.Create((ushort)8, 7, 6, 5, 4, 3, 2, 1);
-                ref byte first = ref MemoryMarshal.GetArrayDataReference(data);
-                for (; offset <= end - 16; offset += 16) {
-                    Vector128<byte> bytes = Vector128.LoadUnsafe(ref first, (nuint)offset);
-                    (Vector128<ushort> low, Vector128<ushort> high) = Vector128.Widen(bytes);
-                    (Vector128<uint> sumLow, Vector128<uint> sumHigh) = Vector128.Widen(low + high);
-                    (Vector128<uint> weightedLow, Vector128<uint> weightedHigh) = Vector128.Widen(low * weightsLow + high * weightsHigh);
-                    b += 16U * a + Vector128.Sum(weightedLow + weightedHigh);
-                    a += Vector128.Sum(sumLow + sumHigh);
-                }
-            }
-#endif
-            while (offset < end) {
-                a += data[offset++];
-                b += a;
-            }
-            // The 5552-byte bound keeps both unreduced sums within uint even
-            // when every byte is FF and the incoming state is near the modulus.
-            a %= 65521;
-            b %= 65521;
+            return adler;
         }
 
         private static byte[] DecompressExact(

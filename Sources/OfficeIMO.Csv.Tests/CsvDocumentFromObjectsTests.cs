@@ -869,7 +869,7 @@ public class CsvDocumentFromObjectsTests
     [Fact]
     public void Save_UnsupportedCompressionDoesNotTruncateExistingFile()
     {
-        var path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.UnsupportedCompression." + Guid.NewGuid().ToString("N") + ".csv.br");
+        var path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.UnsupportedCompression." + Guid.NewGuid().ToString("N") + ".csv.zlib");
         const string original = "Name,Value\nOriginal,1\n";
         try
         {
@@ -881,7 +881,7 @@ public class CsvDocumentFromObjectsTests
                     .AddRow("Replacement", 2)
                     .Save(path, new CsvSaveOptions
                     {
-                        CompressionType = CsvCompressionType.Brotli,
+                        CompressionType = CsvCompressionType.ZLib,
                         NewLine = "\n"
                     }));
 

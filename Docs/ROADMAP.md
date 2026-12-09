@@ -633,21 +633,14 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
-- [ ] Report corruption in the existing ZIP, 7z, CAB, MSI, TAR and gzip readers through `ArchiveCorruptionException` with offsets, and add one public checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64) that replaces the private CRC-32 copies in Core, Email, OneNote and Png.
-- [ ] Read Brotli-wrapped TAR and write `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
+- [ ] Report MSI compound-file corruption with byte offsets, as the ZIP, 7z, CAB, TAR and gzip readers do.
 - [ ] Read additional 7z branch filters. Reuse verified simple filters in xz with its own start offsets and reset rules.
 - [ ] Add 7z PPMd data coders.
 - [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, and additional compressed-volume layouts including padded footers and nonfinal volumes between complete members. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
-- [ ] Decode Brotli (RFC 7932) in managed code on every target, so WOFF2 fonts and Brotli CSV files no longer require .NET 8.
-- [ ] Add further deterministic encoder profiles for Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels. Check exact output across platforms and target frameworks.
-- [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
-- [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
-- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges.
 - [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify ZIP64 prefixes with actual offsets above 4 GiB, additional split ZIP64 tail layouts and remaining descriptor variants that cross a ZIP disk seam.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
-- [ ] Add LZMA and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
+- [ ] Add optional AES-256 to the 7z writer, qualified separately from deterministic unencrypted output.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
-- [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 
 PPMd, additional branch filters and CAB Quantum need independently verified clean-room wire briefs as described in the design. Further legacy RAR compression and name-decoding profiles, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
@@ -719,24 +712,6 @@ The [Core entity recognition guide](officeimo.entities.md) covers field validati
 ## Word, Excel and PowerPoint capability gaps
 
 These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel](officeimo.excel-support-matrix.md) and [PowerPoint](officeimo.powerpoint-support-matrix.md) support matrices list as missing or partial, ordered within each format by how often documents need them. Each item closes when the matrix row reads `Yes` with a test behind it.
-
-### Word
-
-- [ ] Record edits made through the API as tracked changes while `TrackChanges` is on: inserted and deleted text, paragraph insertion and removal, and run and paragraph formatting changes, with author and date. Today only `AddInsertedText` and `AddDeletedText` write revisions.
-- [ ] Replace the image of an existing picture in place, keeping its size, position, wrapping, crop and alt text, as picture content controls already allow.
-- [ ] Read and change whether a section's headers and footers are linked to the previous section, per header and footer type, materializing or removing the section's own parts.
-- [ ] Evaluate `IF` fields in field update and mail merge, and `NEXT`, `NEXTIF` and `SKIPIF` in record merges, instead of only reporting them.
-- [ ] Create content controls bound to custom XML parts: add and edit the custom XML part, set the XPath and namespace mapping, and keep the bound value and the control in step on save.
-- [ ] Complete document protection: SHA-512 password hashing, a restriction that keeps its type when the password changes, restrictions without a password, and editable regions for everyone or named editors.
-- [ ] Read and fill legacy text, check box and drop-down form fields, including their default values, formatting and protection behaviour.
-- [ ] Expose the effective formatting of a paragraph and run, resolved through direct formatting, styles, document defaults and the theme, using the resolver the PDF and HTML converters already share.
-- [ ] Add typed section settings for line numbering and vertical alignment, and document settings for automatic hyphenation and hyphenation zone.
-- [ ] Insert captions for tables, pictures and equations with a single call that writes the label, `SEQ` field and optional chapter numbering.
-- [ ] Write comment authors to the people part so that Word shows the same identity and presence information as for comments it created.
-- [ ] Author bubble, stock and surface charts and the newer chart types (waterfall, histogram, Pareto, box and whisker, treemap, sunburst, funnel), matching what `OfficeIMO.Excel` already writes.
-- [ ] Calculate `Statistics.Pages` from the layout engine when it's available, instead of returning the value saved in the extended properties.
-- [ ] Add an API for the glossary document (building blocks and AutoText entries) and for the attached template path.
-- [ ] Author WordArt text effects.
 
 ### Excel
 

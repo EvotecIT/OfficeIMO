@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             });
 
             using WordDocument document = LoadFieldCompatibilityFixture(bytes);
-            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFields().Results);
             Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
             Assert.Equal(expected, result.ResultText);
             Assert.Equal(expected, Assert.Single(document.InspectFields()).ResultText);
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             });
 
             using WordDocument document = LoadFieldCompatibilityFixture(bytes);
-            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFields().Results);
             Assert.Equal(status, result.Status);
             Assert.Equal(expected, Assert.Single(document.InspectFields()).ResultText);
         }
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
         public void Test_FieldCompatibility_TitleMatchesPackageWhitespaceRules(string title, string expected, WordFieldUpdateStatus status) {
             byte[] bytes = CreateCoreFieldFixture(false, title);
             using WordDocument document = LoadFieldCompatibilityFixture(bytes);
-            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFields().Results);
             Assert.Equal(status, result.Status);
             Assert.Equal(expected, Assert.Single(document.InspectFields()).ResultText);
         }
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
         public void Test_FieldCompatibility_InvalidCreatedTimestampIsRejected(string timestamp) {
             byte[] bytes = CreateCoreFieldFixture(true, timestamp);
             using WordDocument document = LoadFieldCompatibilityFixture(bytes);
-            Assert.Throws<XmlException>(() => document.UpdateFieldsAndGetReport());
+            Assert.Throws<XmlException>(() => document.UpdateFields());
             Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
         }
 
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
             byte[] bytes = CreateCoreFieldFixture(true, timestamp);
             using WordDocument document = LoadFieldCompatibilityFixture(bytes);
 
-            WordFieldUpdateResult actual = Assert.Single(document.UpdateFieldsAndGetReport().Results);
+            WordFieldUpdateResult actual = Assert.Single(document.UpdateFields().Results);
 
             Assert.Equal(WordFieldUpdateStatus.Updated, actual.Status);
             Assert.NotEqual("stale", actual.ResultText);
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             });
 
             using WordDocument document = LoadFieldCompatibilityFixture(bytes);
-            Assert.Throws<XmlException>(() => document.UpdateFieldsAndGetReport());
+            Assert.Throws<XmlException>(() => document.UpdateFields());
             Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
         }
 
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
             });
 
             using WordDocument document = LoadFieldCompatibilityFixture(bytes);
-            Assert.Throws<System.Xml.XmlException>(() => document.UpdateFieldsAndGetReport());
+            Assert.Throws<System.Xml.XmlException>(() => document.UpdateFields());
             Assert.Equal("stale", Assert.Single(document.InspectFields()).ResultText);
         }
 

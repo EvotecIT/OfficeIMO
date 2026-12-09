@@ -33,6 +33,8 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
     private bool _initial = true;
     private bool _needsProperties = true;
     private bool _needsModelReset = true;
+    // Finder position of the next byte of an LZMA1 stream, which selects the position context of an end marker.
+    private int _nextPosition = 1;
 
     internal LzmaArchiveEncoder(ArchiveCompressionLevel level, bool lzma1 = false) {
         // Nice is the match length taken whole without pricing alternatives; the shortest new match leaves out
@@ -75,6 +77,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
                 _streamCoder = new LzmaRangeEncoder(destination);
             }
             Encode(_streamCoder, start, count, token);
+            _nextPosition = start + count;
             return 0;
         }
 
@@ -109,14 +112,25 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         return (int)_encoded.Length + headerBytes;
     }
 
-    internal void Finish(Stream destination) {
+    /// <summary>Ends the stream. An LZMA1 stream can end with the end-of-stream marker, which lzip requires and the
+    /// size-delimited 7z and LZMA-alone streams leave out.</summary>
+    internal void Finish(Stream destination, bool endMarker = false) {
         if (_lzma1) {
+            if (endMarker) {
+                if (_streamCoder == null) {
+                    ResetModels();
+                    _streamCoder = new LzmaRangeEncoder(destination);
+                    _nextPosition = 1;
+                }
+                WriteEndMarker(_streamCoder);
+            }
             _streamCoder?.Finish();
             _streamCoder = null;
         } else {
             destination.WriteByte(0);
         }
         _initial = _needsProperties = _needsModelReset = true;
+        _nextPosition = 1;
         _finder.Reset();
     }
 
@@ -268,6 +282,19 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
             coder.Bypass(bits - 4, suffix >> 4);
             coder.ReversedTree(_alignment, 0, 4, suffix & 15);
         }
+    }
+
+    /// <summary>The end-of-stream marker: a new match of length 2 whose zero-based distance is 0xFFFFFFFF, in distance
+    /// slot 63 with 30 direct bits set.</summary>
+    private void WriteEndMarker(LzmaRangeEncoder coder) {
+        int context = (_nextPosition - 1) & 3;
+        int state = _model.State;
+        coder.Bit(_matches, state * PositionContexts + context, 1);
+        coder.Bit(_repeats, state * 4, 0);
+        _newLength.Write(coder, context, 2);
+        coder.Tree(_distanceSlots, 0, 6, 63);
+        coder.Bypass(26, 0x3FFFFFFFu >> 4);
+        coder.ReversedTree(_alignment, 0, 4, 15);
     }
 
     private static int DistanceSlot(uint distance, out int bits) {

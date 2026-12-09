@@ -137,14 +137,23 @@ namespace OfficeIMO.Word.Pdf {
         private static void ReportNativeOmittedComments(WordDocument document, WordPdfExportOptions options) {
             OfficeXmlNode comments = document.CommentsNode();
             if (comments.IsNone) return;
-            int shown = CurrentNativeReviewMarkup?.ShownCommentCount ?? 0;
+            NativeReviewMarkup? markup = CurrentNativeReviewMarkup;
+            int shown = markup?.ShownCommentCount ?? 0;
             int count = comments.WElements("comment").Count() - shown;
             if (count <= 0) return;
 
+            string message = count.ToString(CultureInfo.InvariantCulture) + " comment(s), replies included, are not shown in the PDF.";
+            // Word draws no balloon for a comment that crosses a table boundary, in any view.
+            int crossing = System.Math.Min(count, NativeReviewMarkup.CountCommentsCrossingTables(document, markup));
+            if (crossing > 0)
+                message += " " + crossing.ToString(CultureInfo.InvariantCulture) +
+                    " of them cross a table boundary, and Word draws no balloon for such a comment.";
+            int remaining = count - crossing;
             // With AllMarkup selected, every comment the pane can show is shown, so the rest sit where the pane has no anchor.
-            string message = count.ToString(CultureInfo.InvariantCulture) + (shown > 0 || options.Markup == WordPdfMarkupView.AllMarkup
-                ?" comment(s), replies included, are not shown in the PDF. The markup pane shows comments on body text; comments in headers, footers and notes are left out."
-                : " comment(s), replies included, are not shown in the PDF. The commented text is kept without the comment balloons; set Markup to AllMarkup to show them in the markup pane.");
+            if (remaining > 0 && (shown > 0 || options.Markup == WordPdfMarkupView.AllMarkup))
+                message += " The markup pane shows comments on body text; comments in headers, footers and notes are left out.";
+            else if (remaining > 0)
+                message += " The commented text is kept without the comment balloons; set Markup to AllMarkup to show them in the markup pane.";
             AddNativeExportWarning(options, "comments-omitted", "comments", message);
         }
 

@@ -666,7 +666,6 @@ namespace OfficeIMO.Excel {
             bool wireframe, uint categoryAxisId, uint valueAxisId, uint seriesAxisId) {
             OfficeXmlNode surfaceChart = parent.New(C, "surface3DChart");
             surfaceChart.Append(surfaceChart.NewVal(C, "wireframe", wireframe));
-            surfaceChart.Append(surfaceChart.NewVal(C, "varyColors", false));
 
             foreach (var descriptor in seriesDescriptors) {
                 surfaceChart.Append(CreateCategorySeries(surfaceChart, descriptor.Index, range, descriptor.Series));

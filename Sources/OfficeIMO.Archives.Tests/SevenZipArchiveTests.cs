@@ -259,9 +259,9 @@ public sealed class SevenZipArchiveTests {
         int length = checked((int)reader.ReadUInt64());
         mutate(bytes, start);
         using var writer = new BinaryWriter(stream);
-        writer.Write(OfficePngCrc32.Compute(bytes, start, length));
+        writer.Write(OfficeCrc32.Compute(bytes, start, length));
         stream.Position = 8;
-        writer.Write(OfficePngCrc32.Compute(bytes, 12, 20));
+        writer.Write(OfficeCrc32.Compute(bytes, 12, 20));
     }
 
     private static byte[] ReadFixture(string name) =>

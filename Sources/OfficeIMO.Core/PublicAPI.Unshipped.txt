@@ -107,6 +107,8 @@ static OfficeIMO.Drawing.OfficeShapeFill.Patterned(OfficeIMO.Drawing.OfficePrese
 static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
+OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
+OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool

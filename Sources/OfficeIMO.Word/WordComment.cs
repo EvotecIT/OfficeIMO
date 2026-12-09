@@ -106,6 +106,7 @@ namespace OfficeIMO.Word {
             }
             set {
                 WriteAttribute("author", value);
+                _document.EnsureCommentAuthor(value);
             }
         }
 

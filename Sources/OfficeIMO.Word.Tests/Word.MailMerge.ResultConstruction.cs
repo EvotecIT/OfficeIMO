@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
                 new Run(new FieldCode(" MERGEFIELD Name ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
-            WordMailMerge.ExecuteWithReport(
+            WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
                     new Text("old suffix"),
                     new FieldChar { FieldCharType = FieldCharValues.End })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                     new Text("old result"),
                     new FieldChar { FieldCharType = FieldCharValues.End })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
                     new FieldChar { FieldCharType = FieldCharValues.Separate },
                     new FieldChar { FieldCharType = FieldCharValues.End })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
                 new FieldChar { FieldCharType = FieldCharValues.End },
                 new Text(" after"))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
                 new FieldCode(" MERGEFIELD Name "),
                 new FieldChar { FieldCharType = FieldCharValues.End })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);
@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests {
                 new FieldChar { FieldCharType = FieldCharValues.End },
                 new Text(" after"))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: true);
@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
                 new Run(new Text("old")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }, new Text(" after"))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: true);
@@ -246,7 +246,7 @@ namespace OfficeIMO.Tests {
                 new Text("old last"),
                 new FieldChar { FieldCharType = FieldCharValues.End })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> {
                     ["First"] = "Ada",
@@ -288,7 +288,7 @@ namespace OfficeIMO.Tests {
                 new FieldChar { FieldCharType = FieldCharValues.End },
                 new Text(" after"))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> {
                     ["First"] = "Ada",

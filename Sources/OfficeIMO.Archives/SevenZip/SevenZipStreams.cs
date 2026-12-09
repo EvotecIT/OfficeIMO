@@ -395,13 +395,13 @@ internal sealed class SevenZipFolder {
 
     internal static void VerifyPackedChecksum(Stream source, uint expected, CancellationToken token) {
         var buffer = new byte[65536];
-        uint crc = OfficePngCrc32.Begin();
+        uint crc = OfficeCrc32.Begin();
         int read;
         while ((read = source.Read(buffer, 0, buffer.Length)) != 0) {
             token.ThrowIfCancellationRequested();
-            crc = OfficePngCrc32.Append(crc, buffer, 0, read);
+            crc = OfficeCrc32.Append(crc, buffer, 0, read);
         }
-        if (OfficePngCrc32.Complete(crc) != expected) throw SevenZipInput.Invalid("The 7z packed stream checksum does not match.");
+        if (OfficeCrc32.Complete(crc) != expected) throw SevenZipInput.Invalid("The 7z packed stream checksum does not match.");
         source.Position = 0;
     }
 }

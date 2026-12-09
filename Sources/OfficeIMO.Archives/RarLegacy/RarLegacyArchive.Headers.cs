@@ -157,7 +157,7 @@ internal sealed partial class RarLegacyArchive {
     }
 
     private static uint HeaderChecksum(byte[] header) =>
-        OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), header, 2, header.Length - 2));
+        OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), header, 2, header.Length - 2));
 
     private static int U16(byte[] bytes, int offset) => bytes[offset] | (bytes[offset + 1] << 8);
 

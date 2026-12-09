@@ -128,5 +128,11 @@ public enum OfficeChartType {
     SurfaceContourWireframe,
 
     /// <summary>Native sunburst chart.</summary>
-    Sunburst
+    Sunburst,
+
+    /// <summary>Native histogram chart that bins the series values.</summary>
+    Histogram,
+
+    /// <summary>Native Pareto chart: categories sorted by value with a cumulative percentage line.</summary>
+    Pareto
 }

@@ -87,6 +87,8 @@ internal static class GZipContent {
 
     internal static bool HasSignature(byte[] bytes, int length) => length >= 3 && bytes[0] == 0x1f && bytes[1] == 0x8b && bytes[2] == 8;
 
+    private const string Format = "gzip";
+
     internal sealed class Header {
         internal string? FileName;
         internal DateTimeOffset? ModificationTime;
@@ -94,17 +96,19 @@ internal static class GZipContent {
 
     /// <summary>Reads one member header at the current position, leaving the stream at the first Deflate byte.</summary>
     internal static Header ReadHeader(Stream source) {
+        long origin = source.Position;
         var bytes = new List<byte>(16);
+        ArchiveCorruptionException Corrupt(string message) => ArchiveCorruptionException.At(Format, origin + bytes.Count, message);
         int Next() {
             int value = source.ReadByte();
-            if (value < 0) throw new ArchiveCorruptionException("The gzip header is truncated.");
+            if (value < 0) throw Corrupt("The gzip header is truncated.");
             bytes.Add((byte)value);
             return value;
         }
-        if (Next() != 0x1f || Next() != 0x8b) throw new ArchiveCorruptionException("The gzip signature is missing.");
+        if (Next() != 0x1f || Next() != 0x8b) throw ArchiveCorruptionException.At(Format, origin, "The gzip signature is missing.");
         if (Next() != 8) throw new NotSupportedException("The gzip member uses a compression method other than Deflate.");
         int flags = Next();
-        if ((flags & 0xe0) != 0) throw new ArchiveCorruptionException("The gzip header sets reserved flags.");
+        if ((flags & 0xe0) != 0) throw ArchiveCorruptionException.At(Format, origin + 3, "The gzip header sets reserved flags.");
         uint mtime = (uint)(Next() | Next() << 8 | Next() << 16 | Next() << 24);
         Next(); Next();
         var header = new Header { ModificationTime = mtime == 0 ? null : DateTimeOffset.FromUnixTimeSeconds(mtime) };
@@ -112,21 +116,22 @@ internal static class GZipContent {
             int extra = Next() | Next() << 8;
             for (int index = 0; index < extra; index++) Next();
         }
-        if ((flags & 0x08) != 0) header.FileName = ReadText(Next, "file name");
-        if ((flags & 0x10) != 0) ReadText(Next, "comment");
+        if ((flags & 0x08) != 0) header.FileName = ReadText(Next, Corrupt, "file name");
+        if ((flags & 0x10) != 0) ReadText(Next, Corrupt, "comment");
         if ((flags & 0x02) != 0) {
-            uint expected = OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), bytes.ToArray(), 0, bytes.Count)) & 0xffff;
+            uint expected = OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), bytes.ToArray(), 0, bytes.Count)) & 0xffff;
+            long checksumOffset = origin + bytes.Count;
             int stored = Next() | Next() << 8;
-            if (stored != expected) throw new ArchiveCorruptionException("The gzip header checksum does not match.");
+            if (stored != expected) throw ArchiveCorruptionException.At(Format, checksumOffset, "The gzip header checksum does not match.");
         }
         return header;
     }
 
-    private static string ReadText(Func<int> next, string field) {
+    private static string ReadText(Func<int> next, Func<string, ArchiveCorruptionException> corrupt, string field) {
         var text = new StringBuilder();
         int value;
         while ((value = next()) != 0) {
-            if (text.Length == HeaderTextLimit) throw new ArchiveCorruptionException("The gzip " + field + " is too long.");
+            if (text.Length == HeaderTextLimit) throw corrupt("The gzip " + field + " is too long.");
             text.Append((char)value);
         }
         return text.ToString();
@@ -151,32 +156,33 @@ internal static class GZipContent {
             if (!OfficeDeflateStreamValidator.TryMeasure(source, length - start, remaining, out long consumed, out long expected,
                     out bool exceeded, token)) {
                 if (exceeded) throw ArchiveLimits.Exceeded(limitName, maximumOutput);
-                throw new ArchiveCorruptionException("The gzip member contains truncated or invalid Deflate data.");
+                throw ArchiveCorruptionException.At(Format, start, "The gzip member contains truncated or invalid Deflate data.");
             }
             budget.Charge(expected, consumed + expected);
             // Standalone gzip output is the caller's content; for .tar.gz the TAR members are charged when selected.
             if (selected) limits.Operation.Select(expected);
-            uint crc = OfficePngCrc32.Begin();
+            uint crc = OfficeCrc32.Begin();
             long produced = 0;
             using (var inflater = OfficeDeflateStreamValidator.OpenInflateStream(
                 new SeekableReadWindowStream(source, start, consumed, cancellationToken: token), expected, token)) {
                 int read;
                 while ((read = inflater.Read(buffer, 0, buffer.Length)) > 0) {
                     token.ThrowIfCancellationRequested();
-                    if (read > expected - produced) throw new ArchiveCorruptionException("The gzip member expands beyond its validated length.");
-                    crc = OfficePngCrc32.Append(crc, buffer, 0, read);
+                    if (read > expected - produced) throw ArchiveCorruptionException.At(Format, start, "The gzip member expands beyond its validated length.");
+                    crc = OfficeCrc32.Append(crc, buffer, 0, read);
                     destination.Write(buffer, 0, read);
                     produced += read;
                 }
             }
-            if (produced != expected) throw new ArchiveCorruptionException("The gzip member is shorter than its validated length.");
+            if (produced != expected) throw ArchiveCorruptionException.At(Format, start, "The gzip member is shorter than its validated length.");
             source.Position = start + consumed;
+            long trailerOffset = start + consumed;
             var trailer = new byte[8];
-            if (ReadFully(source, trailer) != 8) throw new ArchiveCorruptionException("The gzip trailer is truncated.");
+            if (ReadFully(source, trailer) != 8) throw ArchiveCorruptionException.At(Format, trailerOffset, "The gzip trailer is truncated.");
             uint storedCrc = (uint)(trailer[0] | trailer[1] << 8 | trailer[2] << 16 | trailer[3] << 24);
             uint storedSize = (uint)(trailer[4] | trailer[5] << 8 | trailer[6] << 16 | trailer[7] << 24);
-            if (storedCrc != OfficePngCrc32.Complete(crc)) throw new ArchiveCorruptionException("The gzip member checksum does not match.");
-            if (storedSize != unchecked((uint)produced)) throw new ArchiveCorruptionException("The gzip member length does not match its trailer.");
+            if (storedCrc != OfficeCrc32.Complete(crc)) throw ArchiveCorruptionException.At(Format, trailerOffset, "The gzip member checksum does not match.");
+            if (storedSize != unchecked((uint)produced)) throw ArchiveCorruptionException.At(Format, trailerOffset + 4, "The gzip member length does not match its trailer.");
             total += produced;
             if (source.Position == length) break;
             int b1 = source.ReadByte(), b2 = source.ReadByte();
@@ -184,10 +190,11 @@ internal static class GZipContent {
             if (b1 == 0x1f && b2 == 0x8b) continue;
             // Tape and block devices pad with zeros after the last member; anything else is not gzip data.
             while (true) {
+                long chunkOffset = source.Position;
                 int read = source.Read(buffer, 0, buffer.Length);
                 if (read == 0) break;
                 for (int index = 0; index < read; index++)
-                    if (buffer[index] != 0) throw new ArchiveCorruptionException("Unexpected data follows the last gzip member.");
+                    if (buffer[index] != 0) throw ArchiveCorruptionException.At(Format, chunkOffset + index, "Unexpected data follows the last gzip member.");
             }
             break;
         }
@@ -206,7 +213,7 @@ internal sealed class GZipWriteStream : Stream {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly ArchiveDeflateEncoder _encoder;
-    private uint _crc = OfficePngCrc32.Begin();
+    private uint _crc = OfficeCrc32.Begin();
     private long _length;
     private bool _closed;
 
@@ -241,7 +248,7 @@ internal sealed class GZipWriteStream : Stream {
         ArgumentNullException.ThrowIfNull(buffer);
         if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException(nameof(count));
         if (count == 0) return;
-        _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+        _crc = OfficeCrc32.Append(_crc, buffer, offset, count);
         _length += count;
         _encoder.Write(buffer, offset, count);
     }
@@ -250,7 +257,7 @@ internal sealed class GZipWriteStream : Stream {
             _closed = true;
             try {
                 _encoder.Finish();
-                new LittleEndianWriter().UInt32(OfficePngCrc32.Complete(_crc)).UInt32(unchecked((uint)_length)).WriteTo(_destination);
+                new LittleEndianWriter().UInt32(OfficeCrc32.Complete(_crc)).UInt32(unchecked((uint)_length)).WriteTo(_destination);
                 _destination.Flush();
             } finally {
                 if (!_leaveOpen) _destination.Dispose();

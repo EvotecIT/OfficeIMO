@@ -9,7 +9,7 @@ internal sealed class OfficeZipMemberReadStream : Stream {
     private readonly Stream _reader;
     private readonly long _length;
     private readonly uint _expectedCrc;
-    private uint _crc = OfficePngCrc32.Begin();
+    private uint _crc = OfficeCrc32.Begin();
     private long _position;
     private bool _valid;
     private bool _disposed;
@@ -38,7 +38,7 @@ internal sealed class OfficeZipMemberReadStream : Stream {
 #else
         int requested = GetReadLength(count);
         int read = requested == 0 ? 0 : _reader.Read(buffer, offset, requested);
-        _crc = OfficePngCrc32.Append(_crc, buffer, offset, read);
+        _crc = OfficeCrc32.Append(_crc, buffer, offset, read);
         CompleteRead(count, requested, read);
         return read;
 #endif
@@ -48,7 +48,7 @@ internal sealed class OfficeZipMemberReadStream : Stream {
     public override int Read(Span<byte> buffer) {
         int requested = GetReadLength(buffer.Length);
         int read = requested == 0 ? 0 : _reader.Read(buffer.Slice(0, requested));
-        _crc = OfficePngCrc32.Append(_crc, buffer.Slice(0, read));
+        _crc = OfficeCrc32.Append(_crc, buffer.Slice(0, read));
         CompleteRead(buffer.Length, requested, read);
         return read;
     }
@@ -71,7 +71,7 @@ internal sealed class OfficeZipMemberReadStream : Stream {
                 : OfficeDeflateStreamValidator.TryValidateExact(_compressed, _length);
             if (!exact) throw new InvalidDataException("A package member has invalid or incomplete Deflate framing.");
         }
-        if (OfficePngCrc32.Complete(_crc) != _expectedCrc) throw new InvalidDataException("A package member does not match its ZIP checksum.");
+        if (OfficeCrc32.Complete(_crc) != _expectedCrc) throw new InvalidDataException("A package member does not match its ZIP checksum.");
         _valid = true;
     }
 

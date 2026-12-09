@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 namespace OfficeIMO.Email;
 
 /// <summary>One member of an Outlook personal distribution list.</summary>
@@ -144,12 +145,7 @@ public sealed class OutlookDistributionList {
         uint checksum = 0;
         foreach (byte[] entryId in memberEntryIds) {
             if (entryId == null) throw new ArgumentException("A member EntryID collection cannot contain null.", nameof(memberEntryIds));
-            foreach (byte value in entryId) {
-                checksum ^= value;
-                for (int bit = 0; bit < 8; bit++) {
-                    checksum = (checksum & 1) != 0 ? (checksum >> 1) ^ 0xEDB88320u : checksum >> 1;
-                }
-            }
+            checksum = OfficeCrc32.Append(checksum, entryId, 0, entryId.Length);
         }
         return unchecked((int)checksum);
     }

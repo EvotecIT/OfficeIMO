@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 namespace OfficeIMO.Email;
 
 /// <summary>
@@ -189,15 +190,8 @@ internal static class MapiCompressedRtfCodec {
     }
 
     internal static uint CalculateCrc(byte[] bytes, int offset, int count) {
-        uint crc = 0;
-        int end = checked(offset + count);
-        for (int index = offset; index < end; index++) {
-            crc ^= bytes[index];
-            for (int bit = 0; bit < 8; bit++) {
-                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320U : crc >> 1;
-            }
-        }
-        return crc;
+        // MS-OXRTFCP: seed zero, no final inversion.
+        return OfficeCrc32.Append(0, bytes, offset, count);
     }
 
     private static bool TryWriteDecodedByte(byte value, uint rawSize, CompressionDictionary dictionary,

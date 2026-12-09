@@ -139,11 +139,11 @@ internal sealed partial class RarLegacyArchive {
         foreach (Volume volume in _volumes) {
             token.ThrowIfCancellationRequested();
             if (volume.Trailer is not Footer footer || footer.Crc is not uint expected) continue;
-            uint actual = OfficePngCrc32.Begin();
+            uint actual = OfficeCrc32.Begin();
             buffer ??= new byte[65536];
             ReadPart(volume.Source, 0, footer.Offset, buffer, ref actual, token);
             token.ThrowIfCancellationRequested();
-            if (OfficePngCrc32.Complete(actual) != expected) {
+            if (OfficeCrc32.Complete(actual) != expected) {
                 _footerCheck = FooterCheck.Invalid;
                 throw Invalid(InvalidFooterChecksum);
             }
@@ -195,23 +195,23 @@ internal sealed partial class RarLegacyArchive {
             CopyVersion29Member(member, decoder, output, token);
             return;
         }
-        uint fileCrc = OfficePngCrc32.Begin();
+        uint fileCrc = OfficeCrc32.Begin();
         var buffer = new byte[(int)Math.Min(65536, Math.Max(1, member.Length))];
         foreach (Part part in member.Parts) {
             token.ThrowIfCancellationRequested();
-            uint partCrc = OfficePngCrc32.Begin();
+            uint partCrc = OfficeCrc32.Begin();
             Stream source = _volumes[part.Volume].Source;
             source.Position = part.Offset;
             long remaining = part.Length;
             while (remaining > 0) {
                 int count = (int)Math.Min(buffer.Length, remaining);
                 Fill(source, buffer, 0, count, token);
-                fileCrc = OfficePngCrc32.Append(fileCrc, buffer, 0, count);
-                if (part.FollowedByPart) partCrc = OfficePngCrc32.Append(partCrc, buffer, 0, count);
+                fileCrc = OfficeCrc32.Append(fileCrc, buffer, 0, count);
+                if (part.FollowedByPart) partCrc = OfficeCrc32.Append(partCrc, buffer, 0, count);
                 output.Write(buffer, 0, count);
                 remaining -= count;
             }
-            uint actual = OfficePngCrc32.Complete(part.FollowedByPart ? partCrc : fileCrc);
+            uint actual = OfficeCrc32.Complete(part.FollowedByPart ? partCrc : fileCrc);
             if (part.Crc != actual)
                 throw Invalid(part.FollowedByPart ? "The legacy RAR split part checksum does not match." :
                     "The legacy RAR member checksum does not match.");
@@ -225,7 +225,7 @@ internal sealed partial class RarLegacyArchive {
         while (length > 0) {
             int count = (int)Math.Min(length, buffer.Length);
             Fill(source, buffer, 0, count, token);
-            crc = OfficePngCrc32.Append(crc, buffer, 0, count);
+            crc = OfficeCrc32.Append(crc, buffer, 0, count);
             length -= count;
         }
     }

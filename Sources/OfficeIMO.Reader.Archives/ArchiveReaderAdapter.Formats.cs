@@ -16,12 +16,14 @@ internal static partial class ArchiveReaderAdapter {
         var warnings = new SelectionWarnings();
         bool groupedFolders = format is ArchiveFormatKind.Cab or ArchiveFormatKind.Msi or ArchiveFormatKind.SevenZip;
         try {
-            // Solid archives enforce declared sizes during inventory. TAR also checks the selected total before emission.
+            // The archive's total size is enforced while it is listed. 7z, CAB and MSI folders decode every member they hold, so
+            // their member size is enforced there too; other formats read members one at a time, and selection skips an
+            // oversized member with a warning.
             ArchiveInspectionOptions options = InspectionOptions(context.Archive, budget);
-            options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryBytes ?? long.MaxValue);
             options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxExpandedBytes ?? long.MaxValue);
+            if (groupedFolders) options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryBytes ?? long.MaxValue);
             inspection = ArchiveInspection.UsesStreamInventory(format)
-                ? ArchiveInspector.OpenArchiveSnapshot(source, format, options, context.Token, ArchiveFileName(archivePath))
+                ? ArchiveInspector.OpenArchiveSnapshot(source, format, options, context.Token, SourceName(archivePath, nestedDepth, context))
                 : ArchiveInspector.Open(source, options, context.Token);
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
             throw LimitExceeded(error, nestedDepth);
@@ -33,7 +35,7 @@ internal static partial class ArchiveReaderAdapter {
 
         using (inspection) {
             try {
-                members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory),
+                members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory && !entry.IsAssociatedFile),
                     entry => MemberName(entry, inspection.Kind), archivePath, warnings, context);
                 inspection.ReserveTarSelection(members.Where(entry =>
                     CanReadMember(MemberName(entry, inspection.Kind), entry.Length, nestedDepth, context)), context.Token);

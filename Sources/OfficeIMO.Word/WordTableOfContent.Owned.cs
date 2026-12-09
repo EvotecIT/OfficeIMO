@@ -53,24 +53,8 @@ public partial class WordTableOfContent {
         return false;
     }
 
-    private OfficeXmlNode GetOwnedGlossaryRoot(WordPackageModel model, bool create) {
-        const string relationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "glossaryDocument";
-        string? name = WordOwnedSave.RelatedParts(model, relationshipType).FirstOrDefault();
-        OfficeXmlTree tree;
-        if (name != null) {
-            tree = model.Package.GetXml(name);
-        } else {
-            if (!create || _document.IsDisposed) return default;
-            const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.glossary+xml";
-            string partName = model.Package.FreePartName("/word/glossary/document", ".xml");
-            _ = model.Package.GetRelationships(model.MainPartName);
-            tree = model.Package.CreateXmlPart(partName, contentType, TocNamespace, "glossaryDocument");
-            model.Package.AddRelationship(model.MainPartName, relationshipType, OfficeOpcPartNames.GetRelativeTarget(model.MainPartName, partName),
-                id: OfficeOpcEditablePackage.RandomRelationshipId());
-            model.MarkChanged();
-        }
-        return new OfficeXmlNode(tree, tree.Root);
-    }
+    private OfficeXmlNode GetOwnedGlossaryRoot(WordPackageModel model, bool create) =>
+        WordDocument.GetGlossaryRoot(model, create && !_document.IsDisposed);
 
     internal static bool ReadOwnedUpdateSetting(WordPackageModel model) =>
         WordFieldInventory.ReadFlag(model.SettingsRoot(create: false).Child(TocNamespace, "updateFields"), "val");

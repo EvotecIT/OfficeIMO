@@ -12,7 +12,7 @@ internal static class WordInspectionProjection {
         string? path = result.Source.Path;
         if (builder.Options.IncludeComments || builder.Options.IncludeRevisions) {
             cancellationToken.ThrowIfCancellationRequested();
-            WordReviewInfo review = document.InspectReview(cancellationToken);
+            WordReviewReport review = document.InspectReview(cancellationToken);
             if (builder.Options.IncludeComments) foreach (WordCommentInfo comment in review.Comments) {
                 builder.Add(OfficeDocumentInspectionCategories.Comment, "Comment", comment.Text, "text",
                     new ReaderLocation { Path = path, SourceBlockKind = "comment", BlockAnchor = comment.Id }, comment.Id,

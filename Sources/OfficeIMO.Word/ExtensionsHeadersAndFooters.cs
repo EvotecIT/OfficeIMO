@@ -22,14 +22,14 @@ namespace OfficeIMO.Word {
             return Guid.NewGuid().ToString("N").Substring(0, 8).ToUpper();
         }
 
-        private static uint _revisionIdCounter = 1;
+        private static int _revisionIdCounter;
 
         /// <summary>
         /// Generate a unique revision id used by inserted and deleted run elements.
         /// </summary>
         /// <returns>Revision identifier as decimal string.</returns>
         internal static string GenerateRevisionId() {
-            return (_revisionIdCounter++).ToString();
+            return System.Threading.Interlocked.Increment(ref _revisionIdCounter).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
     }
 }

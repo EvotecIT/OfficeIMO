@@ -799,7 +799,7 @@ public sealed class OlmSalvageTests {
             output.Write(header, 0, header.Length);
             output.Write(data, 0, data.Length);
             var descriptor = new byte[20];
-            BinaryPrimitives.WriteUInt32LittleEndian(descriptor.AsSpan(0), OfficePngCrc32.Compute(data, 0, data.Length));
+            BinaryPrimitives.WriteUInt32LittleEndian(descriptor.AsSpan(0), OfficeCrc32.Compute(data, 0, data.Length));
             BinaryPrimitives.WriteUInt64LittleEndian(descriptor.AsSpan(4), (ulong)data.Length);
             BinaryPrimitives.WriteUInt64LittleEndian(descriptor.AsSpan(12), (ulong)data.Length);
             output.Write(descriptor, 0, descriptor.Length);

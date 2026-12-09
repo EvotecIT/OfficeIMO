@@ -416,13 +416,13 @@ internal static class OfficeProvenancePng {
     }
 
     private static uint ComputeCrc(byte[] header, int offset, int count, byte[] payload) {
-        uint crc = OfficePngCrc32.Append(OfficePngCrc32.Begin(), header, offset, count);
-        crc = OfficePngCrc32.Append(crc, payload, 0, payload.Length);
-        return OfficePngCrc32.Complete(crc);
+        uint crc = OfficeCrc32.Append(OfficeCrc32.Begin(), header, offset, count);
+        crc = OfficeCrc32.Append(crc, payload, 0, payload.Length);
+        return OfficeCrc32.Complete(crc);
     }
 
     private static bool HasValidCrc(byte[] data, int chunkOffset, int payloadLength) {
         uint expected = OfficeProvenanceBinary.ReadUInt32(data, chunkOffset + 8 + payloadLength, littleEndian: false);
-        return OfficePngCrc32.Compute(data, chunkOffset + 4, payloadLength + 4) == expected;
+        return OfficeCrc32.Compute(data, chunkOffset + 4, payloadLength + 4) == expected;
     }
 }

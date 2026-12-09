@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 namespace OfficeIMO.Email.AddressBook;
 
 internal static class OabCrc32 {
@@ -19,14 +20,8 @@ internal static class OabCrc32 {
             int read;
             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) {
                 cancellationToken.ThrowIfCancellationRequested();
-                for (int index = 0; index < read; index++) {
-                    crc ^= buffer[index];
-                    for (int bit = 0; bit < 8; bit++) {
-                        crc = (crc & 1U) != 0
-                            ? (crc >> 1) ^ 0xEDB88320U
-                            : crc >> 1;
-                    }
-                }
+                // MS-OXOAB: the register after the payload, without the final inversion.
+                crc = OfficeCrc32.Append(crc, buffer, 0, read);
                 hashed += read;
                 if (hashed >= nextProgress) {
                     progress?.Invoke(hashed);

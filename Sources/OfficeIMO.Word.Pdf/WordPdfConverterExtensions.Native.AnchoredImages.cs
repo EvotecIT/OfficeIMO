@@ -8,26 +8,30 @@ public static partial class WordPdfConverterExtensions {
     private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY);
 
     /// <summary>Shares supported picture-anchor geometry between running-story admission and emission.</summary>
-    private static bool TryResolveNativeAnchoredImagePlacement(WordDrawingLayoutInfo layout,
-        WordSection? section, PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins, double width, double height,
-        out NativeAnchoredImagePlacement placement) {
+    private static bool TryResolveNativeAnchoredImagePlacement(WordDocument document, OfficeXmlNode drawing,
+        WordDrawingLayoutInfo layout, WordSection? section, PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins,
+        double width, double height, out NativeAnchoredImagePlacement placement) {
         placement = default;
         if (layout.Wrap != WordDrawingWrapKind.None) return false;
-        return TryResolveNativeAnchoredImageGeometry(layout, section, pageSize, margins, width, height,
+        return TryResolveNativeAnchoredImageGeometry(document, drawing, layout, section, pageSize, margins, width, height,
             out placement);
     }
 
     /// <summary>Resolves source anchor geometry independently of the wrapping admission policy.</summary>
-    private static bool TryResolveNativeAnchoredImageGeometry(WordDrawingLayoutInfo layout,
-        WordSection? section, PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins, double width, double height,
-        out NativeAnchoredImagePlacement placement) {
+    private static bool TryResolveNativeAnchoredImageGeometry(WordDocument document, OfficeXmlNode drawing,
+        WordDrawingLayoutInfo layout, WordSection? section, PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins,
+        double width, double height, out NativeAnchoredImagePlacement placement) {
         placement = default;
         if (layout.Placement != WordDrawingPlacementKind.Anchored ||
             width <= 0D || height <= 0D || double.IsNaN(width) || double.IsInfinity(width) ||
             double.IsNaN(height) || double.IsInfinity(height)) return false;
         bool marginX = layout.HorizontalRelativeFrom is "margin" or "column";
         bool marginY = layout.VerticalRelativeFrom == "margin";
-        bool paragraphY = layout.VerticalRelativeFrom == "paragraph";
+        // A line-relative position is measured from the top of the line holding the anchor. The paragraph top is
+        // the nearest edge the flow exposes, and it is the same edge only when the anchor is known to sit on the
+        // first line. Content before the anchor can wrap or break onto a later line, which the flow cannot locate.
+        if (layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(document, drawing)) return false;
+        bool paragraphY = layout.VerticalRelativeFrom is "paragraph" or "line";
         if ((marginX || marginY) && section == null) return false;
         // A flowing multi-column position needs the actual column chosen by pagination.
         if (layout.HorizontalRelativeFrom == "column" && section?.Node().WChild("cols") is { IsNone: false } columns &&
@@ -40,6 +44,27 @@ public static partial class WordPdfConverterExtensions {
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
         placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY);
         return true;
+    }
+
+    /// <summary>
+    /// True when anything that takes up line space comes before the anchor in its paragraph: text, tabs, symbols,
+    /// line breaks or inline objects. Only an anchor with none of these is known to be on the first line.
+    /// Hidden runs are skipped by the same rule the renderer uses, because they produce no line content. Deleted
+    /// text takes up line space only in a view that draws revision markup.
+    /// </summary>
+    private static bool HasNativeLineContentBefore(WordDocument document, OfficeXmlNode drawing) {
+        OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
+        if (paragraph.IsNone) return false;
+        bool deletedTextShown = ShowsNativeRevisionMarkup;
+        foreach (OfficeXmlNode element in paragraph.DescendantElements()) {
+            if (element == drawing) return false;
+            if (((element.IsW("t") || deletedTextShown && element.IsW("delText")) && element.InnerText.Length > 0 ||
+                element.IsW("cr") || element.IsW("br") && element.WAttr("type") is null or "textWrapping" ||
+                element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") || element.IsW("sym") ||
+                element.IsW("noBreakHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) &&
+                !IsNativeHiddenRunContent(document, element)) return true;
+        }
+        return false;
     }
 
     /// <summary>Retains picture anchors and supported rectangular wrapping on their source paragraph.</summary>
@@ -76,7 +101,7 @@ public static partial class WordPdfConverterExtensions {
             return true;
         }
 
-        if (!TryResolveNativeAnchoredImagePlacement(layout, section, pdf.PageSize, margins, width, height,
+        if (!TryResolveNativeAnchoredImagePlacement(image.Document, drawing, layout, section, pdf.PageSize, margins, width, height,
                 out NativeAnchoredImagePlacement placement)) return false;
 
         var imageCanvas = new PdfCore.PdfPageCanvas();

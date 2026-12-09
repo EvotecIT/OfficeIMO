@@ -266,7 +266,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static long Crc(byte[] content, int length) =>
-            OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), content, 0, length));
+            OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), content, 0, length));
 
         private static int FindEndRecord(byte[] package) {
             int lowest = Math.Max(0, package.Length - EndRecordSize - ushort.MaxValue);

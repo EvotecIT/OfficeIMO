@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             });
 
             destination.AppendDocument(source);
-            WordFieldUpdateReport report = destination.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
+            WordFieldUpdateReport report = destination.UpdateFields(new WordFieldUpdateOptions {
                 TablesOfContentsOnly = true,
                 CurrentDateTime = new DateTime(2030, 6, 7)
             });
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
             string before = WordPartXml.Document(document).OuterXml;
 
-            Assert.Throws<InvalidOperationException>(() => document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
+            Assert.Throws<InvalidOperationException>(() => document.UpdateFields(new WordFieldUpdateOptions {
                 DateTimeFieldsOnly = true,
                 TablesOfContentsOnly = true
             }));

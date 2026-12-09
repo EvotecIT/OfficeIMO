@@ -24,7 +24,7 @@ internal static class SevenZipEnvelope {
                 int available = extent - HeaderSize + 1;
                 for (int i = 0; i < available; i++) {
                     if (bytes[i] != '7' || !SevenZipArchive.HasSignature(bytes, i, HeaderSize) || bytes[i + 6] != 0) continue;
-                    if (SevenZipInput.UInt32At(bytes, i + 8) == OfficePngCrc32.Compute(bytes, i + 12, 20)) {
+                    if (SevenZipInput.UInt32At(bytes, i + 8) == OfficeCrc32.Compute(bytes, i + 12, 20)) {
                         start = origin + i;
                         return true;
                     }

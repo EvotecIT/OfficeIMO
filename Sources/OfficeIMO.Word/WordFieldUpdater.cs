@@ -41,6 +41,12 @@ namespace OfficeIMO.Word {
                 candidates[index].Index = index;
             }
 
+            // Without regeneration a table of contents is left as it is. Its PAGEREF entries are refreshed only from a
+            // real layout; estimated page numbers could overwrite numbers Word or an earlier layout pass wrote.
+            List<MutableFieldCandidate> keptTocFields = refreshToc || layOut
+                ? new List<MutableFieldCandidate>()
+                : candidates.Where(candidate => WordFieldInventory.ParseInstruction(candidate.InstructionText).FieldType == WordFieldType.TOC).ToList();
+
             IReadOnlyList<MutableFieldCandidate> ordered = SortFieldsForEvaluation(candidates);
             if (!layOut) {
                 foreach (MutableFieldCandidate candidate in ordered) Process(candidate);
@@ -54,6 +60,7 @@ namespace OfficeIMO.Word {
             foreach (MutableFieldCandidate candidate in ordered.Where(candidate => !pageDependent.Contains(candidate.Sequence))) Process(candidate);
             state.Layout = LayOutWithPageFieldBookmarks(document, options.LayoutPaginationProvider!, state);
             foreach (MutableFieldCandidate candidate in ordered.Where(candidate => pageDependent.Contains(candidate.Sequence))) Process(candidate);
+            document.RememberLayoutPageCount(state.Layout.PageCount);
             return new WordFieldUpdateReport(results.OrderBy(result => result.Index).ToArray());
 
             void Process(MutableFieldCandidate candidate) {
@@ -85,9 +92,18 @@ namespace OfficeIMO.Word {
                     return;
                 }
 
-                if (IsInsideLockedToc(candidate, state.LockedTocFields)) {
+                if (IsInsideTocField(candidate, state.LockedTocFields)) {
                     WordFieldType? lockedType = WordFieldInventory.ParseInstruction(candidate.InstructionText).FieldType;
                     results.Add(candidate.ToResult(lockedType, WordFieldUpdateStatus.Skipped, null, "Field is inside a locked table of contents and was left unchanged."));
+                    return;
+                }
+
+                if (keptTocFields.Count != 0 && !keptTocFields.Contains(candidate) && IsInsideTocField(candidate, keptTocFields)) {
+                    results.Add(candidate.ToResult(
+                        WordFieldInventory.ParseInstruction(candidate.InstructionText).FieldType,
+                        WordFieldUpdateStatus.Skipped,
+                        null,
+                        "Field is inside a table of contents that was not regenerated and was left unchanged."));
                     return;
                 }
 
@@ -160,32 +176,16 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal static void UpdatePageCounters(WordDocument document) {
-            var state = new FieldEvaluationState();
-            List<MutableFieldCandidate> candidates = EnumerateFields(document);
-            state.LockedTocFields.AddRange(candidates.Where(IsLockedToc));
-            foreach (MutableFieldCandidate candidate in candidates) {
-                WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
-                if (parsed.Diagnostics.Count > 0 ||
-                    parsed.FieldType is not (WordFieldType.Page or WordFieldType.NumPages) ||
-                    candidate.IsLocked || IsInsideLockedToc(candidate, state.LockedTocFields)) {
-                    continue;
-                }
-
-                if (TryEvaluate(document, candidate, parsed, state, DateTime.Now, out string? value, out WordFieldUpdateStatus status, out _, out _) &&
-                    status == WordFieldUpdateStatus.Updated) {
-                    SetResultText(document, candidate, value!);
-                }
-            }
-
-        }
-
         private static WordFieldUpdateResult UpdateField(
             WordDocument document,
             MutableFieldCandidate candidate,
             FieldEvaluationState state,
             DateTime updateDateTime,
             WordFieldEvaluationReason dateTimeEvaluationReason) {
+            if (WordConditionalField.GetKeyword(candidate.InstructionText) == "IF") {
+                return UpdateIfField(document, candidate);
+            }
+
             WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
 
             if (parsed.Diagnostics.Count > 0 || parsed.FieldType == null) {
@@ -306,6 +306,8 @@ namespace OfficeIMO.Word {
                     return TryEvaluatePageRef(document, parsed, state.Layout, out value, out status, out message, out usedLayout);
                 case WordFieldType.Formula:
                     return TryEvaluateFormula(candidate, parsed, out value, out status, out message);
+                case WordFieldType.StyleRef:
+                    return TryEvaluateStyleReference(document, candidate, parsed, state, out value, out status, out message);
                 case WordFieldType.Seq:
                     return TryEvaluateSequence(document, candidate, parsed, state, out value, out status, out message);
                 case WordFieldType.ListNum:
@@ -1203,6 +1205,30 @@ namespace OfficeIMO.Word {
 
             internal string InstructionText => string.Concat(_instructionParts.Select(part => part.GetText()));
             internal bool HasDynamicInstruction => _instructionParts.Any(part => part.IsDynamic);
+
+            /// <summary>
+            /// The instruction with nested field results kept as literal text, for the comparison fields that parse
+            /// their arguments (see <see cref="WordConditionalField.InstructionBuilder"/>).
+            /// </summary>
+            internal string ConditionalInstructionText {
+                get {
+                    var instruction = new WordConditionalField.InstructionBuilder();
+                    for (int index = 0; index < _instructionParts.Count; index++) {
+                        InstructionPart part = _instructionParts[index];
+                        if (!part.IsDynamic) {
+                            instruction.AppendLiteral(part.GetText());
+                            continue;
+                        }
+                        // An empty instruction run doesn't end a token, so the boundary is decided by the next part with text.
+                        int next = index + 1;
+                        while (next < _instructionParts.Count && !_instructionParts[next].IsDynamic && _instructionParts[next].GetText().Length == 0) next++;
+                        bool endsToken = next >= _instructionParts.Count ||
+                            !_instructionParts[next].IsDynamic && WordConditionalField.InstructionBuilder.EndsToken(_instructionParts[next].GetText());
+                        instruction.AppendResult(part.GetText(), endsToken);
+                    }
+                    return instruction.ToString();
+                }
+            }
 
 
             internal int NestingLevel { get; }

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Xml;
-using System.Xml.Linq;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
@@ -245,64 +244,19 @@ namespace OfficeIMO.Excel {
             ExcelChartDataRange range,
             string layout,
             string? title) {
-            XNamespace cx = ChartExGraphicDataUri;
-            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
-            XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-            var chart = new XElement(cx + "chart");
-            if (!string.IsNullOrWhiteSpace(title)) {
-                chart.Add(new XElement(cx + "title",
-                    new XAttribute("pos", "t"),
-                    new XElement(cx + "tx",
-                        new XElement(cx + "txData",
-                            new XElement(cx + "v", title!.Trim())))));
-            }
-            var region = new XElement(cx + "plotAreaRegion");
-            var chartData = new XElement(cx + "chartData");
-            string categoriesFormula = ExcelChartUtils.BuildSheetQualifiedRange(range.SheetName, range.CategoriesRangeA1);
-            for (int seriesIndex = 0; seriesIndex < data.Series.Count; seriesIndex++) {
-                ExcelChartSeries series = data.Series[seriesIndex];
-                region.Add(new XElement(cx + "series",
-                    new XAttribute("layoutId", layout),
-                    new XAttribute("ownerIdx", seriesIndex.ToString(CultureInfo.InvariantCulture)),
-                    new XAttribute("uniqueId", "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}"),
-                    new XElement(cx + "tx",
-                        new XElement(cx + "txData", new XElement(cx + "v", series.Name))),
-                    new XElement(cx + "dataId", new XAttribute("val", seriesIndex.ToString(CultureInfo.InvariantCulture)))));
-
-                var categoryLevel = new XElement(cx + "lvl", new XAttribute("ptCount", data.Categories.Count));
-                for (int index = 0; index < data.Categories.Count; index++) {
-                    categoryLevel.Add(new XElement(cx + "pt",
-                        new XAttribute("idx", index),
-                        data.Categories[index] ?? string.Empty));
-                }
-                var valueLevel = new XElement(cx + "lvl",
-                    new XAttribute("ptCount", series.Values.Count),
-                    new XAttribute("formatCode", "General"));
-                for (int index = 0; index < series.Values.Count; index++) {
-                    valueLevel.Add(new XElement(cx + "pt",
-                        new XAttribute("idx", index),
-                        InvariantNumberText.GetExact(series.Values[index])));
-                }
-                chartData.Add(new XElement(cx + "data",
-                    new XAttribute("id", seriesIndex),
-                    new XElement(cx + "strDim",
-                        new XAttribute("type", "cat"),
-                        new XElement(cx + "f", categoriesFormula),
-                        categoryLevel),
-                    new XElement(cx + "numDim",
-                        new XAttribute("type", "val"),
-                        new XElement(cx + "f", ExcelChartUtils.BuildSheetQualifiedRange(range.SheetName, range.SeriesValuesRangeA1(seriesIndex))),
-                        valueLevel)));
-            }
-            chart.Add(new XElement(cx + "plotArea", region));
-            var root = new XElement(cx + "chartSpace",
-                new XAttribute(XNamespace.Xmlns + "cx", cx),
-                new XAttribute(XNamespace.Xmlns + "a", a),
-                new XAttribute(XNamespace.Xmlns + "r", r),
-                new XAttribute("version", "1"),
-                chart,
-                chartData);
-            return root.ToString(SaveOptions.DisableFormatting);
+            OfficeChartType kind = ParseModernChartType(layout) switch {
+                ExcelModernChartType.Funnel => OfficeChartType.Funnel,
+                ExcelModernChartType.Waterfall => OfficeChartType.Waterfall,
+                ExcelModernChartType.BoxWhisker => OfficeChartType.BoxWhisker,
+                ExcelModernChartType.Treemap => OfficeChartType.Treemap,
+                ExcelModernChartType.Sunburst => OfficeChartType.Sunburst,
+                _ => throw new ArgumentOutOfRangeException(nameof(layout), "Unsupported is inspection-only and cannot be authored.")
+            };
+            var source = new OfficeOpenXmlChartExWriter.DataSource(
+                ExcelChartUtils.BuildSheetQualifiedRange(range.SheetName, range.CategoriesRangeA1),
+                index => ExcelChartUtils.BuildSheetQualifiedRange(range.SheetName, range.SeriesValuesRangeA1(index)));
+            return OfficeOpenXmlChartExWriter.BuildChartSpace(kind, data.Categories,
+                data.Series.Select(series => (series.Name, series.Values)).ToList(), title, source);
         }
     }
 }

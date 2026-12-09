@@ -14,13 +14,17 @@ namespace OfficeIMO.Word {
         private const int ReviewRelatedPartOrderStride = 100_000;
 
         /// <summary>
-        /// Inspects comments, comment thread metadata, and tracked revisions without mutating the document.
+        /// Inspects comments, comment threads, tracked revisions and unsupported review metadata without mutating the document.
         /// </summary>
-        public WordReviewInfo InspectReview() => InspectReview(CancellationToken.None);
+        /// <param name="actions">Optional accept/reject operation reports to include in the report.</param>
+        public WordReviewReport InspectReview(params WordRevisionOperationReport[] actions) => InspectReview(CancellationToken.None, actions);
 
         /// <summary>Inspects native review markup with cancellation between source elements, without accepting or rejecting revisions.</summary>
-        public WordReviewInfo InspectReview(CancellationToken cancellationToken) {
+        /// <param name="cancellationToken">Token checked between source elements.</param>
+        /// <param name="actions">Optional accept/reject operation reports to include in the report.</param>
+        public WordReviewReport InspectReview(CancellationToken cancellationToken, params WordRevisionOperationReport[] actions) {
             cancellationToken.ThrowIfCancellationRequested();
+            SettleFormattingRevisions();
             WordPartView mainPart = WordPackageView.For(this).Main
                 ?? throw new InvalidOperationException("MainDocumentPart is missing.");
 
@@ -31,15 +35,7 @@ namespace OfficeIMO.Word {
             IReadOnlyList<WordRevisionInfo> revisions = InspectRevisions(roots, cancellationToken);
             IReadOnlyList<string> unsupportedMetadata = InspectUnsupportedReviewMetadata(mainPart);
 
-            return new WordReviewInfo(comments, revisions, unsupportedMetadata);
-        }
-
-        /// <summary>
-        /// Creates a structured review report for comments, tracked revisions, unsupported review metadata, and optional accept/reject actions.
-        /// </summary>
-        /// <param name="actions">Optional accept/reject operation reports to include in the report.</param>
-        public WordReviewReport InspectReviewReport(params WordRevisionOperationReport[] actions) {
-            return WordReviewReport.From(InspectReview(), actions);
+            return new WordReviewReport(comments, revisions, unsupportedMetadata, actions ?? Array.Empty<WordRevisionOperationReport>());
         }
 
         private static IReadOnlyList<WordCommentInfo> InspectComments(WordPartView mainPart, Dictionary<string, CommentTargetInfo> commentTargets, CancellationToken cancellationToken) {
@@ -206,9 +202,6 @@ namespace OfficeIMO.Word {
             WordPartView? durableIds = mainPart.FirstPart(WordPackageView.CommentsIdsRelationshipType);
             if (durableIds != null)
                 details.Add($"{durableIds.PartName}: durable comment ids are preserved but not yet mapped to comment readback.");
-            WordPartView? people = mainPart.FirstPart(WordPackageView.PeopleRelationshipType);
-            if (people != null)
-                details.Add($"{people.PartName}: people metadata is preserved but not yet mapped to authors.");
 
             var relatedParts = mainPart.Relationships.Select(relationship => mainPart.GetPartById(relationship.Id))
                 .OfType<WordPartView>().Where(IsModernReviewMetadataPart);
@@ -222,7 +215,7 @@ namespace OfficeIMO.Word {
         }
 
         private static bool IsModernReviewMetadataPart(WordPartView part) =>
-            IsCommentsExtensibleMetadataPart(part) || MatchesPartNameOrType(part, "commentsIds") || MatchesPartNameOrType(part, "people");
+            IsCommentsExtensibleMetadataPart(part) || MatchesPartNameOrType(part, "commentsIds");
 
         private static bool IsCommentsExtensibleMetadataPart(WordPartView part) => MatchesPartNameOrType(part, "commentsExtensible");
 

@@ -74,7 +74,7 @@ public static partial class WordPdfConverterExtensions {
                 // qualified anchors retain paragraph/page placement without
                 // reserving their paint frame as flowing header/footer content.
                 // Anchored shape groups keep their own placement in the story's drawing layers.
-                bool placedGroups = CanPlaceNativeRunningShapeGroups(GetNativePageSize(section, options), paragraph, options);
+                bool placedGroups = CanPlaceNativeRunningShapeGroups(GetNativePageSize(section, options), paragraph, section, options);
                 ordinaryStoriesSupported &= source.Descendants(WordXml.W, "drawing")
                     .All(drawing => IsNativePlacedRunningTextBoxDrawing(drawing) || IsNativeRunningPictureDrawing(drawing, section, options, margins) ||
                         placedGroups && IsNativeShapeGroupDrawing(drawing)) &&
@@ -127,6 +127,8 @@ public static partial class WordPdfConverterExtensions {
             // Nested boxes and boxes anchored in table cells keep the bounded flow.
             if (insideBox || source.Ancestor(WordXml.W, "tc").Exists) return false;
             WordParagraph paragraph = story.Document.ParagraphView(source);
+            // Text boxes inside a shape group are drawn with the group, so a placeable group covers them.
+            if (DrawsNativeRunningGroupTextBoxes(pageSize, paragraph, section, options)) continue;
             if (!TryCollectNativePlacedRunningTextBoxes(pageSize, paragraph, GetNativeRuns(paragraph), section, options, out _, out _))
                 return false;
         }
@@ -137,7 +139,7 @@ public static partial class WordPdfConverterExtensions {
     /// Every DrawingML shape group of a header or footer paragraph is anchored and keeps its fixed placement.
     /// Groups that would flow or cannot be drawn keep the story on its established simple projection.
     /// </summary>
-    private static bool CanPlaceNativeRunningShapeGroups(PdfCore.PdfPageSize pageSize, WordParagraph paragraph, WordPdfExportOptions? options) {
+    private static bool CanPlaceNativeRunningShapeGroups(PdfCore.PdfPageSize pageSize, WordParagraph paragraph, WordSection section, WordPdfExportOptions? options) {
         if (!paragraph.Node().Descendants(WordXml.W, "drawing").Any(IsNativeShapeGroupDrawing)) return false;
         List<WordParagraph> runs = GetNativeRuns(paragraph);
         // Hidden groups are neither painted nor counted, so they never block placement. A VML group
@@ -150,7 +152,7 @@ public static partial class WordPdfConverterExtensions {
         bool flowed = false;
         // A read-only projection: keep its warnings out of the real operation.
         ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForConversion(), style,
-            _ => flowed = true, ref imageCount, runningStory: true);
+            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section);
         return !flowed && (style.AnchoredCanvas?.Items.Count ?? 0) == groups;
     }
 
@@ -184,6 +186,24 @@ public static partial class WordPdfConverterExtensions {
                     : $"{groups} shape groups in this header or footer are not drawn. Groups placed relative to the page or paragraph are drawn; margin-relative and VML-only groups are not yet.");
         }
     }
+
+    /// <summary>
+    /// Every text box of a header or footer paragraph sits in a shape group that keeps its fixed placement, so the
+    /// group draws the boxes with their frames, fills and pictures. Boxes holding fields (grouped page numbers) keep
+    /// the text-box route, which resolves the field on each page.
+    /// </summary>
+    private static bool DrawsNativeRunningGroupTextBoxes(PdfCore.PdfPageSize pageSize, WordParagraph paragraph, WordSection? section,
+        WordPdfExportOptions? options) {
+        if (section == null) return false;
+        List<OfficeXmlNode> contents = paragraph.Node().Descendants(WordXml.W, "txbxContent").ToList();
+        return contents.Count > 0 &&
+            contents.All(content => IsNativeShapeGroupMember(content) &&
+                !content.HasDescendant(WordXml.W, "fldSimple") && !content.HasDescendant(WordXml.W, "instrText")) &&
+            CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options);
+    }
+
+    private static bool IsNativeShapeGroupMember(OfficeXmlNode node) =>
+        node.Ancestors().Any(ancestor => ancestor.NamespaceUri == NativeWordGroupNamespace && ancestor.LocalName == "wgp" || ancestor.Is(WordXml.V, "group"));
 
     private static bool IsNativeShapeGroupDrawing(OfficeXmlNode drawing) =>
         drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
@@ -232,9 +252,9 @@ public static partial class WordPdfConverterExtensions {
         if (inline.Exists) return anchor.IsNone;
         if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout)) return false;
         if (layout.Wrap == WordDrawingWrapKind.None)
-            return TryResolveNativeAnchoredImagePlacement(layout, section, GetNativePageSize(section, options), margins,
+            return TryResolveNativeAnchoredImagePlacement(section._document, drawing, layout, section, GetNativePageSize(section, options), margins,
                 layout.WidthPoints, layout.HeightPoints, out _);
-        return TryResolveNativeAnchoredImageSource(drawing, section, GetNativePageSize(section, options), margins,
+        return TryResolveNativeAnchoredImageSource(section._document, drawing, section, GetNativePageSize(section, options), margins,
             layout.WidthPoints, layout.HeightPoints, out _, out _, out _, out _);
     }
 

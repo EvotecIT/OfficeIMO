@@ -308,7 +308,7 @@ public static partial class OfficePngWriter {
     }
 
     private static void CompleteChunk(byte[] png, ref int position, int dataOffset, int length) {
-        uint crc = OfficePngCrc32.Compute(png, dataOffset - 4, length + 4);
+        uint crc = OfficeCrc32.Compute(png, dataOffset - 4, length + 4);
         WriteBigEndianInt32(png, position, unchecked((int)crc));
         position += 4;
     }
@@ -456,15 +456,18 @@ public static partial class OfficePngWriter {
         System.Threading.CancellationToken cancellationToken = default,
         Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) {
         const int maximumChunk = 5552;
+        uint adler = (b << 16) | a;
         int remaining = count;
         while (remaining > 0) {
             checkpointObserver?.Invoke(OfficeRasterEncodingCheckpoint.PngFilteringBlock);
             cancellationToken.ThrowIfCancellationRequested();
             int chunk = Math.Min(maximumChunk, remaining);
-            OfficeIMO.Core.Internal.OfficeZlibCodec.AppendAdler32Block(data, offset, chunk, ref a, ref b);
+            adler = OfficeIMO.Core.Internal.OfficeAdler32.Append(adler, data, offset, chunk);
             offset += chunk;
             remaining -= chunk;
         }
+        a = adler & 0xFFFF;
+        b = adler >> 16;
     }
 
     private static void WriteChunk(Stream stream, string type, byte[] data) {
@@ -482,9 +485,9 @@ public static partial class OfficePngWriter {
     }
 
     private static uint Crc32(byte[] type, byte[] data) {
-        uint crc = OfficePngCrc32.Append(OfficePngCrc32.Begin(), type, 0, type.Length);
-        crc = OfficePngCrc32.Append(crc, data, 0, data.Length);
-        return OfficePngCrc32.Complete(crc);
+        uint crc = OfficeCrc32.Append(OfficeCrc32.Begin(), type, 0, type.Length);
+        crc = OfficeCrc32.Append(crc, data, 0, data.Length);
+        return OfficeCrc32.Complete(crc);
     }
 
     private static void WriteBigEndianInt32(byte[] bytes, int offset, int value) {

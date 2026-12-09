@@ -12,13 +12,19 @@ internal enum StreamCodec {
     Lz4,
     BZip2,
     LzmaAlone,
-    UnixCompress
+    UnixCompress,
+    Brotli
 }
 
 /// <summary>Detects and decompresses the single-stream codecs that wrap TAR archives and single files.</summary>
 internal static class StreamCodecs {
-    internal static bool HasLzmaAloneName(string? sourceName) =>
-        sourceName?.EndsWith(Suffix(StreamCodec.LzmaAlone), StringComparison.OrdinalIgnoreCase) == true;
+    internal static ArchiveFormatKind? FormatFromSourceName(string? sourceName) {
+        if (sourceName == null) return null;
+        if (sourceName.EndsWith(".tar.br", StringComparison.OrdinalIgnoreCase)) return ArchiveFormatKind.TarBrotli;
+        if (sourceName.EndsWith(Suffix(StreamCodec.Brotli), StringComparison.OrdinalIgnoreCase)) return ArchiveFormatKind.Brotli;
+        if (sourceName.EndsWith(Suffix(StreamCodec.LzmaAlone), StringComparison.OrdinalIgnoreCase)) return ArchiveFormatKind.LzmaAlone;
+        return null;
+    }
 
     /// <summary>Identifies wrappers with magic signatures using up to eight bytes.</summary>
     internal static StreamCodec Detect(byte[] bytes, int length) {
@@ -86,6 +92,7 @@ internal static class StreamCodecs {
         StreamCodec.Lz4 => ArchiveFormatKind.TarLz4,
         StreamCodec.BZip2 => ArchiveFormatKind.TarBZip2,
         StreamCodec.UnixCompress => ArchiveFormatKind.TarUnixCompress,
+        StreamCodec.Brotli => ArchiveFormatKind.TarBrotli,
         _ => ArchiveFormatKind.Tar
     };
 
@@ -99,6 +106,7 @@ internal static class StreamCodecs {
         StreamCodec.BZip2 => ArchiveFormatKind.BZip2,
         StreamCodec.LzmaAlone => ArchiveFormatKind.LzmaAlone,
         StreamCodec.UnixCompress => ArchiveFormatKind.UnixCompress,
+        StreamCodec.Brotli => ArchiveFormatKind.Brotli,
         _ => throw new ArgumentOutOfRangeException(nameof(codec))
     };
 
@@ -112,6 +120,7 @@ internal static class StreamCodecs {
         ArchiveFormatKind.TarBZip2 or ArchiveFormatKind.BZip2 => StreamCodec.BZip2,
         ArchiveFormatKind.LzmaAlone => StreamCodec.LzmaAlone,
         ArchiveFormatKind.TarUnixCompress or ArchiveFormatKind.UnixCompress => StreamCodec.UnixCompress,
+        ArchiveFormatKind.TarBrotli or ArchiveFormatKind.Brotli => StreamCodec.Brotli,
         _ => StreamCodec.None
     };
 
@@ -125,6 +134,7 @@ internal static class StreamCodecs {
         StreamCodec.BZip2 => ".bz2",
         StreamCodec.LzmaAlone => ".lzma",
         StreamCodec.UnixCompress => ".Z",
+        StreamCodec.Brotli => ".br",
         _ => string.Empty
     };
 

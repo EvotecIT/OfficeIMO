@@ -25,5 +25,5 @@ public sealed class GetOfficeWordReviewCommand : PSCmdlet {
         WordQuerySource.Visit(this, ParameterSetName, Path, LiteralPath, Document, Inspect);
     }
 
-    private void Inspect(WordDocument document) => WriteObject(document.InspectReviewReport());
+    private void Inspect(WordDocument document) => WriteObject(document.InspectReview());
 }

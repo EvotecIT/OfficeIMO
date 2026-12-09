@@ -452,7 +452,7 @@ namespace OfficeIMO.Tests {
             string insertionId;
             string deletionId;
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 insertionId = Assert.Single(review.Revisions, revision =>
                     revision.RevisionType == WordReviewRevisionType.Insertion &&
                     revision.AffectedText == "Word-authored inserted revision").Id!;
@@ -479,7 +479,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 Assert.DoesNotContain(review.Revisions, revision =>
                     revision.RevisionType == WordReviewRevisionType.Insertion &&
                     revision.AffectedText == "Word-authored inserted revision");
@@ -503,7 +503,7 @@ namespace OfficeIMO.Tests {
             string insertionId;
             string deletionId;
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 insertionId = Assert.Single(review.Revisions, revision =>
                     revision.RevisionType == WordReviewRevisionType.Insertion &&
                     revision.AffectedText == "Word COM inserted body revision").Id!;
@@ -530,7 +530,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 Assert.DoesNotContain(review.Revisions, revision =>
                     revision.RevisionType == WordReviewRevisionType.Insertion &&
                     revision.AffectedText == "Word COM inserted body revision");
@@ -557,7 +557,7 @@ namespace OfficeIMO.Tests {
             string footnoteInsertionId;
             string endnoteDeletionId;
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 headerInsertionId = Assert.Single(review.Revisions, revision =>
                     revision.RevisionType == WordReviewRevisionType.Insertion &&
                     revision.LocationKind == WordReviewLocationKind.Header &&
@@ -612,7 +612,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 Assert.DoesNotContain(review.Revisions, revision =>
                     revision.LocationKind == WordReviewLocationKind.Header &&
                     revision.RevisionType == WordReviewRevisionType.Insertion &&
@@ -694,7 +694,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(body.Descendants<MoveFromRun>(), run => run.InnerText == "Word-authored move source");
                 Assert.True(body.Descendants<Run>().Count(run => run.InnerText == "Word-authored move source") >= 2);
 
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 Assert.DoesNotContain(review.Revisions, revision => revision.RevisionType == WordReviewRevisionType.MoveTo);
                 Assert.DoesNotContain(review.Revisions, revision => revision.RevisionType == WordReviewRevisionType.MoveFrom);
                 Assert.Contains(review.Revisions, revision => revision.RevisionType == WordReviewRevisionType.RunFormatting);
@@ -711,7 +711,7 @@ namespace OfficeIMO.Tests {
             string paragraphRevisionId;
             string sectionRevisionId;
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 paragraphRevisionId = Assert.Single(review.Revisions, revision =>
                     revision.RevisionType == WordReviewRevisionType.ParagraphFormatting &&
                     revision.LocationText.Contains("Word-authored paragraph formatting target", StringComparison.Ordinal)).Id!;
@@ -740,7 +740,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
                 Assert.DoesNotContain(review.Revisions, revision => revision.RevisionType == WordReviewRevisionType.ParagraphFormatting);
                 Assert.DoesNotContain(review.Revisions, revision => revision.RevisionType == WordReviewRevisionType.SectionFormatting);
             }
@@ -823,7 +823,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.DoesNotContain(review.Revisions, revision => revision.LocationKind == WordReviewLocationKind.Footer);
                 Assert.DoesNotContain(review.Revisions, revision => revision.LocationKind == WordReviewLocationKind.Footnote);
@@ -871,7 +871,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewInfo review = document.InspectReview();
+                WordReviewReport review = document.InspectReview();
 
                 Assert.DoesNotContain(review.Revisions, revision => revision.IsInContentControl);
                 Assert.DoesNotContain(review.Revisions, revision => revision.IsInTextBox);
