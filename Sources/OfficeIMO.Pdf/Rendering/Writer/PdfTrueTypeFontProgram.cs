@@ -223,6 +223,23 @@ internal sealed partial class PdfTrueTypeFontProgram {
         return result;
     }
 
+    /// <summary>
+    /// Returns the cached run for text that already passed <paramref name="document"/>'s encoding check in
+    /// <paramref name="slot"/>, recording its usage as <see cref="ShapeText(string, PdfTextShapingOptions)"/> does.
+    /// </summary>
+    internal bool TryShapeVerifiedText(string text, PdfTextShapingOptions options, PdfCreateOptions document,
+        PdfStandardFont slot, out PdfGlyphRun run) {
+        options = options.ForText(text);
+        if (PdfShortTextCache<PdfGlyphRun>.IsEligible(text, options) && _shortGlyphRuns.TryGet(text, options, out run) &&
+            document.IsVerifiedGlyphRun(run, slot)) {
+            ReplayGlyphRunUsage(run);
+            if (run.SourceShapingResult != null || run.IsAutomaticallyShaped) options.ProviderShapedTextRecorder?.Invoke(text, FontName, false, true);
+            return true;
+        }
+        run = null!;
+        return false;
+    }
+
     private void ReplayGlyphRunUsage(PdfGlyphRun run) {
         IReadOnlyList<PdfGlyphInfo> glyphs = run.Glyphs;
         // Same records as RecordGlyphUsage per glyph, under one acquisition of the usage lock.
