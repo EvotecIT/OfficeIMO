@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
+using System.Security.Cryptography;
 using System.Text;
 using Xunit;
 
@@ -323,7 +324,7 @@ public sealed class PowerPointConversionTests {
             allowedDestination,
             new PowerPointDocumentConversionOptions {
                 CompatibilityMode = OfficeCompatibilityMode.BestEffort,
-                SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
+                SaveOptions = new PowerPointSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures }
             });
         Assert.True(allowed.Report.Compatibility.HasSecurityImpact);
         Assert.Contains(allowed.Report.Compatibility.Findings,
@@ -347,6 +348,26 @@ public sealed class PowerPointConversionTests {
         using var data = new MemoryStream(Encoding.UTF8.GetBytes(
             "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignedInfo/><SignatureValue>AA==</SignatureValue></Signature>"));
         signature.FeedData(data);
+    }
+
+    [Fact]
+    public void Convert_KeepsCallerSaveSettings() {
+        using var files = new ConversionFiles();
+        string source = files.Path("plain.pptx");
+        string destination = files.Path("protected.ppt");
+        using (PowerPointDocument presentation = PowerPointDocument.Create(source)) {
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
+            presentation.Save();
+        }
+
+        PowerPointDocument.Convert(source, destination, new PowerPointDocumentConversionOptions {
+            SaveOptions = new PowerPointSaveOptions { Password = "convert-pass", LegacyPptEncryptionKeySizeBits = 40 }
+        });
+
+        byte[] bytes = File.ReadAllBytes(destination);
+        Assert.Throws<CryptographicException>(() => LegacyPptDocument.Load(bytes));
+        LegacyPptDocument legacy = LegacyPptDocument.Load(bytes, new LegacyPptImportOptions { Password = "convert-pass" });
+        Assert.Equal(40, legacy.EncryptionKeySizeBits);
     }
 
     private sealed class ConversionFiles : IDisposable {
