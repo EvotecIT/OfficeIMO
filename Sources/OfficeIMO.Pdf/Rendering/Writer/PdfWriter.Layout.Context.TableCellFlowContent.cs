@@ -26,7 +26,7 @@ internal static partial class PdfWriter {
         // Kept out of the cell painter so the painter's frame captures nothing; the closure exists only for viewport cells.
         private Action<PageImage> ViewportImageWriter(TableCellContentFrame clip) => image => WriteTableCellViewportImage(image, clip);
 
-        // Reused by every table cell line painted directly; see CanWriteRichLineDirectly.
+        // Reused by every table cell line painted directly; see CanWriteRichLinesDirectly.
         private ContentStreamBuilder? _directLineClip, _directLineText;
 
         private int RenderFlowTableCellContentCore(TableBlock table, PdfTableStyle style, TableCellLayout cell,
@@ -122,9 +122,9 @@ internal static partial class PdfWriter {
                         inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height, rowLeading, rowSize, currentOpts, cellFont);
                 if (cell.TextRotation != 0)
                     RenderOrientedTableCellContent(cell, style, rowIndex, c, contentFrame, cellX, cellTop, cellWidth, cellHeight, cellFont, rowSize, rowLeading, runFontSizeScale, paragraph, markedStructureType, markedContentId, includeCellObjects: !suppressCellObjects);
-                else if (CanWriteRichLineDirectly(paragraph, visibleLines, markedContentId))
-                    WriteClippedRichLineDirectly(sb, _directLineClip ??= new ContentStreamBuilder(sb), _directLineText ??= new ContentStreamBuilder(sb),
-                        paragraph, visibleLines[0], currentOpts, firstBaseline, rowSize, rowLeading,
+                else if (CanWriteRichLinesDirectly(paragraph, visibleLines, markedContentId))
+                    WriteClippedRichLinesDirectly(sb, _directLineClip ??= new ContentStreamBuilder(sb), _directLineText ??= new ContentStreamBuilder(sb),
+                        paragraph, visibleLines, visibleHeights, currentOpts, firstBaseline, rowSize, rowLeading,
                         textClipX, inkClip.Top - inkClip.Height - textClipBleed, textClipWidth, inkClip.Height + (textClipBleed * 2D),
                         contentFrame.Left + cellPadLeft, innerW, visibleAlignments, visibleXOffsets, visibleWidths, cellFont);
                 else
