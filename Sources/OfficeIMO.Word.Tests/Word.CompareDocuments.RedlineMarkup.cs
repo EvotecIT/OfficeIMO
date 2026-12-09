@@ -411,6 +411,37 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlinePutsAPictureRemovedFromTheLastParagraphIntoTheEditedLastParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_last_picture_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_last_picture_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Title");
+                document.AddParagraph("Closing words");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_last_picture_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // As in Word's compare, the last paragraphs of the two documents are one paragraph: the removed picture shows at
+            // the start of the edited document's last paragraph, not beside its title.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                List<Paragraph> paragraphs = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                Paragraph holder = Assert.Single(paragraphs, paragraph => paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                Assert.Same(paragraphs[paragraphs.Count - 1], holder);
+                DeletedRun removed = Assert.Single(holder.Elements<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                Assert.DoesNotContain(holder.ChildElements.TakeWhile(child => child != removed), child => child.Descendants<Text>().Any());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsStylesOfDeletedParagraphsTheTargetDoesNotDefine() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_source_styles_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

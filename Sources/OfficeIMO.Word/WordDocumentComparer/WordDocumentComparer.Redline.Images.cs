@@ -294,6 +294,15 @@ namespace OfficeIMO.Word {
             return true;
         }
 
+        // The runs of the paragraph before the run (or its revision wrapper), in order.
+        private static IEnumerable<OfficeXmlNode> RunsBefore(OfficeXmlNode run) {
+            OfficeXmlNode paragraph = AncestorW(run, "p");
+            foreach (OfficeXmlNode other in paragraph.DescendantElements(W, "r")) {
+                if (other == run) yield break;
+                yield return other;
+            }
+        }
+
         private static bool TryInsertDeletedImageAtSourceParagraphGap(RedlineImageEntry sourceEntry, RedlineImageContainer targetContainer, OfficeXmlNode deleted) {
             OfficeXmlNode sourceParagraph = AncestorW(sourceEntry.Run, "p");
             if (sourceParagraph.IsNone) {
@@ -305,6 +314,17 @@ namespace OfficeIMO.Word {
             int sourceParagraphIndex = sourceParagraphs.FindIndex(paragraph => paragraph == sourceParagraph);
             if (sourceParagraphIndex < 0 || targetParagraphs.Count == 0) {
                 return false;
+            }
+
+            // The last paragraphs of the two stories are one paragraph, as in Word's compare: its mark can't be tracked. A
+            // picture of the source's last paragraph goes into the target's, before its text when it came before any text.
+            if (sourceParagraphIndex == sourceParagraphs.Count - 1 && sourceParagraph.Parent == sourceEntry.Container &&
+                targetParagraphs[targetParagraphs.Count - 1] is { } lastParagraph && lastParagraph.Parent == targetContainer.Container) {
+                bool before = !RunsBefore(sourceEntry.Run).Any(run => run.Children(W, "t").ToList().Any(text => text.InnerText.Length > 0));
+                OfficeXmlNode firstContent = lastParagraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+                if (before && firstContent.Exists) lastParagraph.InsertBefore(deleted, firstContent);
+                else lastParagraph.Append(deleted);
+                return true;
             }
 
             int targetParagraphIndex = FindTargetGapByNeighborIdentity(
