@@ -366,6 +366,51 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlinePlacesRemovedContentAfterNewContentAroundKeptTablesAndOutsideTextBoxes() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Removed opening");
+                document.AddParagraph("Boxed").AddTextBox("Shared note", WordImageTextWrapping.Square);
+                document.AddParagraph("Removed before table");
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Metric";
+                document.AddParagraph("Removed after table");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Figure").AddTextBox("Shared note", WordImageTextWrapping.Square);
+                document.AddParagraph("New summary");
+                WordTable table = document.AddTable(2, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Metric";
+                table.Rows[1].Cells[0].Paragraphs[0].Text = "Revenue";
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // As in Word's compare, removed text goes in beside a text box, never into it; the new text of a replaced block
+            // comes before what it replaced; and removed paragraphs stay on their side of a table both documents have.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                Assert.DoesNotContain(body.Descendants<TextBoxContent>().SelectMany(box => box.Descendants<DeletedText>()),
+                    text => text.Text.StartsWith("Removed", StringComparison.Ordinal));
+                List<OpenXmlElement> blocks = body.ChildElements.Where(element => element is Paragraph or Table).ToList();
+                int Place(string text) => blocks.FindIndex(block => block is Paragraph &&
+                    string.Concat(block.Descendants<Text>().Select(item => item.Text).Concat(block.Descendants<DeletedText>().Select(item => item.Text))) == text);
+                int table = blocks.FindIndex(block => block is Table);
+                Assert.True(Place("Removed opening") >= 0 && Place("Removed opening") < Place("Removed before table"));
+                Assert.True(Place("New summary") < Place("Removed before table"));
+                Assert.True(Place("Removed before table") < table);
+                Assert.True(table < Place("Removed after table"));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsStylesOfDeletedParagraphsTheTargetDoesNotDefine() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_source_styles_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
