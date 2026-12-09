@@ -230,6 +230,28 @@ namespace OfficeIMO.Word {
             return CreateBookmark(paragraph.IsNone ? _startParagraph : paragraph, start);
         }
 
+        /// <summary>
+        /// Marks the range as editable while the document is restricted to read-only or comments through
+        /// <see cref="WordSettings.ProtectionType"/>. For several whole paragraphs, combine their ranges with <see cref="ExtendTo"/>.
+        /// </summary>
+        /// <param name="editor">
+        /// User allowed to edit the region, such as <c>DOMAIN\user</c> or an e-mail address; <see langword="null"/> lets everyone edit it.
+        /// </param>
+        /// <returns>The created region.</returns>
+        public WordEditableRegion AddEditableRegion(string? editor = null) {
+            if (editor != null && string.IsNullOrWhiteSpace(editor)) throw new ArgumentException("Editor cannot be empty.", nameof(editor));
+            Sync();
+            string id = WordEditableRegion.NextId(_document.EnumerateBookmarkStoryRoots());
+            Resolve();
+            OfficeXmlNode start = _startParagraph.CreateElement(W, "permStart");
+            start.SetAttribute(W, "id", id);
+            if (editor == null) start.SetAttribute(W, "edGrp", WordEditableRegion.Everyone);
+            else start.SetAttribute(W, "ed", editor);
+            OfficeXmlNode end = _startParagraph.CreateElement(W, "permEnd");
+            end.SetAttribute(W, "id", id);
+            return new WordEditableRegion(_document, InsertMarkers(start, end, default));
+        }
+
         /// <summary>Adds a comment on the range.</summary>
         /// <param name="author">Comment author.</param>
         /// <param name="initials">Author initials.</param>

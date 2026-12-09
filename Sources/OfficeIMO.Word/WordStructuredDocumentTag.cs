@@ -29,10 +29,77 @@ namespace OfficeIMO.Word {
             set => WriteTag(Document, Node, value);
         }
 
-        /// <summary>Gets or sets the inner text of the content control.</summary>
+        /// <summary>
+        /// Gets or sets the inner text of the content control. When the control is bound to custom XML, setting the text
+        /// also writes it to the bound XML node.
+        /// </summary>
         public string? Text {
             get => ReadText(Node, _isBlock);
-            set => WriteText(Document, Node, value ?? string.Empty, _isBlock, preserveExistingSpace: true);
+            set {
+                WriteText(Document, Node, value ?? string.Empty, _isBlock, preserveExistingSpace: true);
+                OfficeXmlNode binding = DataBinding;
+                if (binding.Exists) WordMailMerge.TryWriteBoundValue(Document, binding, value ?? string.Empty);
+            }
+        }
+
+        private static readonly OfficeXmlChildOrder PropertiesOrder = WordXml.ChildOrder(W,
+            "rPr", "alias", "tag", "id", "lock", "placeholder", "temporary", "showingPlcHdr", "dataBinding", "label", "tabIndex",
+            "equation", "comboBox", "date", "docPartObj", "docPartList", "dropDownList", "picture", "richText", "text", "citation",
+            "group", "bibliography");
+
+        private OfficeXmlNode DataBinding => Node.WChild("sdtPr").WChild("dataBinding");
+
+        /// <summary>Gets the XPath of the custom XML node the control is bound to, or <see langword="null"/> when it is not bound.</summary>
+        public string? DataBindingXPath => DataBinding.WAttr("xpath");
+
+        /// <summary>Gets the namespace prefix declarations the binding XPath uses, such as <c>xmlns:ns0='urn:example'</c>.</summary>
+        public string? DataBindingPrefixMappings => DataBinding.WAttr("prefixMappings");
+
+        /// <summary>Gets the store item identifier of the custom XML part the control is bound to.</summary>
+        public string? DataBindingStoreItemId => DataBinding.WAttr("storeItemID");
+
+        /// <summary>
+        /// Binds the control to a node of a custom XML part. The control then shows the node's value, setting <see cref="Text"/>
+        /// writes the node, and replacing <see cref="WordCustomXmlPart.Xml"/> updates the control. Word keeps the same link.
+        /// </summary>
+        /// <param name="part">Custom XML part that holds the value.</param>
+        /// <param name="xpath">XPath that selects one element or attribute, for example <c>/ns0:order[1]/ns0:customer[1]</c>.</param>
+        /// <param name="prefixMappings">
+        /// Prefix declarations used by <paramref name="xpath"/>, for example <c>xmlns:ns0='urn:example:orders'</c>.
+        /// </param>
+        /// <returns>This control.</returns>
+        /// <exception cref="ArgumentException">The XPath does not select a node in the part.</exception>
+        public WordStructuredDocumentTag Bind(WordCustomXmlPart part, string xpath, string? prefixMappings = null) {
+            ArgumentNullException.ThrowIfNull(part);
+            if (string.IsNullOrWhiteSpace(xpath)) throw new ArgumentException("The XPath cannot be empty.", nameof(xpath));
+            string storeItemId = part.StoreItemId ?? throw new ArgumentException("The custom XML part has no store item identifier.", nameof(part));
+            OfficeXmlNode control = Node;
+            OfficeXmlNode properties = control.GetOrPrependChild(W, "sdtPr");
+            OfficeXmlNode binding = properties.GetOrAddChild(W, "dataBinding", PropertiesOrder);
+            string? previousXPath = binding.WAttr("xpath"), previousMappings = binding.WAttr("prefixMappings"), previousStore = binding.WAttr("storeItemID");
+            binding.SetAttribute(W, "prefixMappings", string.IsNullOrWhiteSpace(prefixMappings) ? null : prefixMappings);
+            binding.SetAttribute(W, "xpath", xpath);
+            binding.SetAttribute(W, "storeItemID", storeItemId);
+            if (!WordMailMerge.TryReadBoundValue(Document, binding, out string? value)) {
+                if (previousStore == null) binding.Remove();
+                else {
+                    binding.SetAttribute(W, "prefixMappings", previousMappings);
+                    binding.SetAttribute(W, "xpath", previousXPath);
+                    binding.SetAttribute(W, "storeItemID", previousStore);
+                }
+                throw new ArgumentException("The XPath does not select an element or attribute in the custom XML part.", nameof(xpath));
+            }
+            properties.RemoveChildren(W, "showingPlcHdr");
+            WriteText(Document, control, value ?? string.Empty, _isBlock, preserveExistingSpace: true);
+            return this;
+        }
+
+        /// <summary>Removes the control's custom XML binding. The control keeps its current text.</summary>
+        public void RemoveDataBinding() {
+            OfficeXmlNode binding = DataBinding;
+            if (binding.IsNone) return;
+            binding.Remove();
+            MarkChanged(Document, Node);
         }
 
         /// <summary>Gets or sets whether the content control text is bold.</summary>

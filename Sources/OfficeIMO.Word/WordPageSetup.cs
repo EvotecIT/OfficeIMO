@@ -144,6 +144,32 @@ namespace OfficeIMO.Word {
             return footers.Default;
         }
 
+        /// <summary>
+        /// Whether the section shows the previous section's header of this type instead of its own, as Word's
+        /// "Link to Previous" does. Always false for the first section.
+        /// </summary>
+        public bool IsHeaderLinkedToPrevious(WordHeaderFooterType type) => _section.IsLinkedToPrevious(header: true, type);
+
+        /// <summary>
+        /// Links the section's header of this type to the previous section's, removing the section's own header, or,
+        /// with <paramref name="linked"/> false, gives the section its own copy of the header it showed until now.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Linking the first section, which has no previous section.</exception>
+        public void LinkHeaderToPrevious(WordHeaderFooterType type, bool linked = true) => _section.SetLinkedToPrevious(header: true, type, linked);
+
+        /// <summary>
+        /// Whether the section shows the previous section's footer of this type instead of its own, as Word's
+        /// "Link to Previous" does. Always false for the first section.
+        /// </summary>
+        public bool IsFooterLinkedToPrevious(WordHeaderFooterType type) => _section.IsLinkedToPrevious(header: false, type);
+
+        /// <summary>
+        /// Links the section's footer of this type to the previous section's, removing the section's own footer, or,
+        /// with <paramref name="linked"/> false, gives the section its own copy of the footer it showed until now.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Linking the first section, which has no previous section.</exception>
+        public void LinkFooterToPrevious(WordHeaderFooterType type, bool linked = true) => _section.SetLinkedToPrevious(header: false, type, linked);
+
         internal WordHeader GetOrCreateHeader(WordHeaderFooterType type) {
             var headers = _section.Headers;
             if (type == WordHeaderFooterType.Default) {

@@ -50,6 +50,7 @@ namespace OfficeIMO.Word {
             if (type != null) element.SetAttribute(W, "type", type);
             run.Append(element);
             run = InsertBeforeTerminalExtension(paragraph, run);
+            if (_document.RecordsRevisions) WordRevisionRecorder.MarkInserted(_document, run);
             MarkInlineEdit(run);
             return WrapInlineRun(paragraph, run);
         }

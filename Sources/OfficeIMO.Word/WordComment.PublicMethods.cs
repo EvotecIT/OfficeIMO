@@ -65,6 +65,7 @@ namespace OfficeIMO.Word {
             SetMetadata(extension, "paraId", paragraphId);
             if (parentId != null) SetMetadata(extension, "paraIdParent", parentId);
             identities.Added(comment);
+            document.EnsureCommentAuthor(author);
             if (parent != null) AnchorReplyBesideParent(document, parent, id);
             document._ownedModel?.MarkChanged();
             return new WordComment(document, comment, extension);

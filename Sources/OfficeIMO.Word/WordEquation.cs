@@ -61,7 +61,7 @@ namespace OfficeIMO.Word {
                     WordMath.SetText(math, value);
                     return;
                 }
-                _field?.SetEquationResultText(value);
+                _field?.SetResultText(value);
             }
         }
 

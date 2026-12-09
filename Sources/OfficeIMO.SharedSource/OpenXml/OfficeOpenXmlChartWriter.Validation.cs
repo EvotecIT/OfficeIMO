@@ -55,6 +55,15 @@ namespace OfficeIMO.OpenXml.Internal {
                 throw new NotSupportedException("A secondary-axis chart requires at least one primary-axis series.");
             }
 
+            if (descriptors.Any(item => item.Kind == OfficeChartType.Stock || IsSurfaceKind(item.Kind))) {
+                if (descriptors.Select(item => item.Kind).Distinct().Count() > 1 || hasSecondary)
+                    throw new NotSupportedException("Stock and surface charts cannot be combined with other chart families or secondary axes.");
+                if (descriptors[0].Kind == OfficeChartType.Stock && descriptors.Count is < 3 or > 4)
+                    throw new ArgumentException(
+                        "A stock chart needs three series (high, low, close) or four (open, high, low, close).", nameof(data));
+                return;
+            }
+
             if (defaultKind == OfficeChartType.Scatter || defaultKind == OfficeChartType.Bubble ||
                 descriptors.Any(item => item.Kind == OfficeChartType.Scatter ||
                                         item.Kind == OfficeChartType.Bubble)) {

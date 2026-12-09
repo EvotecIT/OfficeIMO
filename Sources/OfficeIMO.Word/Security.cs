@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -28,137 +31,157 @@ namespace OfficeIMO.Word {
             /* char 15 */ {0x1021, 0x2042, 0x4084, 0x8108, 0x1231, 0x2462, 0x48C4}
         };
 
-        private static byte[] ConcatByteArrays(byte[] array1, byte[] array2) {
-            byte[] result = new byte[array1.Length + array2.Length];
-            Buffer.BlockCopy(array2, 0, result, 0, array2.Length);
-            Buffer.BlockCopy(array1, 0, result, array2.Length, array1.Length);
-            return result;
-        }
+        private const int W = OfficeXmlNamespaces.WordprocessingML;
+        private const int MaxPasswordLength = 15;
+        internal const int DefaultSpinCount = 100000;
 
-        internal static void ProtectWordDoc(OfficeXmlNode protection, string password) {
-            // Generate the Salt
-            byte[] arrSalt = new byte[16];
-            using var rand = RandomNumberGenerator.Create();
-            rand.GetNonZeroBytes(arrSalt);
+        private static readonly string[] PasswordAttributes = {
+            "algorithmName", "hashValue", "saltValue", "spinCount",
+            "cryptProviderType", "cryptAlgorithmClass", "cryptAlgorithmType", "cryptAlgorithmSid", "cryptSpinCount",
+            "cryptProvider", "algIdExt", "algIdExtSource", "cryptProviderTypeExt", "cryptProviderTypeExtSource", "hash", "salt"
+        };
 
-            //Array to hold Key Values
-            byte[] generatedKey = new byte[4];
-
-            //Maximum length of the password is 15 chars.
-            int intMaxPasswordLength = 15;
-
-
-            if (!String.IsNullOrEmpty(password)) {
-                // Truncate the password to 15 characters
-                password = password.Substring(0, Math.Min(password.Length, intMaxPasswordLength));
-
-                // Construct a new NULL-terminated string consisting of single-byte characters:
-                //  -- > Get the single-byte values by iterating through the Unicode characters of the truncated Password.
-                //   --> For each character, if the low byte is not equal to 0, take it. Otherwise, take the high byte.
-
-                byte[] arrByteChars = new byte[password.Length];
-
-                for (int intLoop = 0; intLoop < password.Length; intLoop++) {
-                    int intTemp = Convert.ToInt32(password[intLoop]);
-                    arrByteChars[intLoop] = Convert.ToByte(intTemp & 0x00FF);
-                    if (arrByteChars[intLoop] == 0)
-                        arrByteChars[intLoop] = Convert.ToByte((intTemp & 0xFF00) >> 8);
-                }
-
-                // Compute the high-order word of the new key:
-
-                // --> Initialize from the initial code array (see below), depending on the strPassword's length.
-                int intHighOrderWord = InitialCodeArray[arrByteChars.Length - 1];
-
-                // --> For each character in the strPassword:
-                //      --> For every bit in the character, starting with the least significant and progressing to (but excluding)
-                //          the most significant, if the bit is set, XOR the key's high-order word with the corresponding word from
-                //          the Encryption Matrix
-
-                for (int intLoop = 0; intLoop < arrByteChars.Length; intLoop++) {
-                    int tmp = intMaxPasswordLength - arrByteChars.Length + intLoop;
-                    for (int intBit = 0; intBit < 7; intBit++) {
-                        if ((arrByteChars[intLoop] & (0x0001 << intBit)) != 0) {
-                            intHighOrderWord ^= EncryptionMatrix[tmp, intBit];
-                        }
-                    }
-                }
-
-                // Compute the low-order word of the new key:
-
-                // Initialize with 0
-                int intLowOrderWord = 0;
-
-                // For each character in the strPassword, going backwards
-                for (int intLoopChar = arrByteChars.Length - 1; intLoopChar >= 0; intLoopChar--) {
-                    // low-order word = (((low-order word SHR 14) AND 0x0001) OR (low-order word SHL 1) AND 0x7FFF)) XOR character
-                    intLowOrderWord = (((intLowOrderWord >> 14) & 0x0001) | ((intLowOrderWord << 1) & 0x7FFF)) ^ arrByteChars[intLoopChar];
-                }
-
-                // Lastly,low-order word = (((low-order word SHR 14) AND 0x0001) OR (low-order word SHL 1) AND 0x7FFF)) XOR strPassword length XOR 0xCE4B.
-                intLowOrderWord = (((intLowOrderWord >> 14) & 0x0001) | ((intLowOrderWord << 1) & 0x7FFF)) ^ arrByteChars.Length ^ 0xCE4B;
-
-                // Combine the Low and High Order Word
-                int intCombinedkey = (intHighOrderWord << 16) + intLowOrderWord;
-
-                // The byte order of the result shall be reversed [Example: 0x64CEED7E becomes 7EEDCE64. end example],
-                // and that value shall be hashed as defined by the attribute values.
-
-                for (int intTemp = 0; intTemp < 4; intTemp++) {
-                    generatedKey[intTemp] = Convert.ToByte(((uint)(intCombinedkey & (0x000000FF << (intTemp * 8)))) >> (intTemp * 8));
-                }
-            }            // Implementation Notes List:
-            // --> In this third stage, the reversed byte order legacy hash from the second stage shall be converted to Unicode hex
-            // --> string representation
-            StringBuilder sb = new StringBuilder();
-            for (int intTemp = 0; intTemp < 4; intTemp++) {
-                sb.Append(generatedKey[intTemp].ToString("X2"));
-            }
-
-            generatedKey = Encoding.Unicode.GetBytes(sb.ToString().ToUpper());
-
-            // Implementation Notes List:
-            //Word appends the binary form of the salt attribute and not the base64 string representation when hashing
-            // Before calculating the initial hash, you are supposed to prepend (not append) the salt to the key
-            byte[] tmpArray1 = generatedKey;
-            byte[] tmpArray2 = arrSalt;
-            byte[] tempKey = new byte[tmpArray1.Length + tmpArray2.Length];
-            Buffer.BlockCopy(tmpArray2, 0, tempKey, 0, tmpArray2.Length);
-            Buffer.BlockCopy(tmpArray1, 0, tempKey, tmpArray2.Length, tmpArray1.Length);
-            generatedKey = tempKey;
-
-
-            // Iterations specifies the number of times the hashing function shall be iteratively run (using each
-            // iteration's result as the input for the next iteration).
-            int iterations = 50000;
-
-            // Implementation Notes List:
-            //Word requires that the initial hash of the password with the salt not be considered in the count.
-            //    The initial hash of salt + key is not included in the iteration count.
-            using HashAlgorithm sha1 = SHA1.Create();
-            generatedKey = sha1.ComputeHash(generatedKey);
-            byte[] iterator = new byte[4];
-            for (int intTmp = 0; intTmp < iterations; intTmp++) {
-                //When iterating on the hash, you are supposed to append the current iteration number.
-                iterator[0] = Convert.ToByte((intTmp & 0x000000FF) >> 0);
-                iterator[1] = Convert.ToByte((intTmp & 0x0000FF00) >> 8);
-                iterator[2] = Convert.ToByte((intTmp & 0x00FF0000) >> 16);
-                iterator[3] = Convert.ToByte((intTmp & 0xFF000000) >> 24);
-
-                generatedKey = ConcatByteArrays(iterator, generatedKey);
-                generatedKey = sha1.ComputeHash(generatedKey);
-            }
-            const int W = OfficeXmlNamespaces.WordprocessingML;
-            protection.SetAttribute(W, "edit", "readOnly");
-            protection.SetAttribute(W, "enforcement", "true");
-            protection.SetAttribute(W, "cryptProviderType", "rsaFull");
+        /// <summary>
+        /// Writes a SHA-512 password hash with a new random salt and replaces any earlier hash. It uses the
+        /// <c>cryptAlgorithmSid</c>, <c>hash</c> and <c>salt</c> form that Word itself writes, hashed from Word's legacy key.
+        /// </summary>
+        internal static void SetPassword(OfficeXmlNode protection, string password) {
+            byte[] salt = new byte[16];
+            using (var random = RandomNumberGenerator.Create()) random.GetBytes(salt);
+            byte[] hash = ComputeHash(LegacyKeyInput(password), salt, HashAlgorithmName.SHA512, DefaultSpinCount);
+            ClearPassword(protection);
+            protection.SetAttribute(W, "cryptProviderType", "rsaAES");
             protection.SetAttribute(W, "cryptAlgorithmClass", "hash");
             protection.SetAttribute(W, "cryptAlgorithmType", "typeAny");
-            protection.SetAttribute(W, "cryptAlgorithmSid", "4");
-            protection.SetAttribute(W, "cryptSpinCount", iterations.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            protection.SetAttribute(W, "hash", Convert.ToBase64String(generatedKey));
-            protection.SetAttribute(W, "salt", Convert.ToBase64String(arrSalt));
+            protection.SetAttribute(W, "cryptAlgorithmSid", "14");
+            protection.SetAttribute(W, "cryptSpinCount", DefaultSpinCount.ToString(CultureInfo.InvariantCulture));
+            protection.SetAttribute(W, "hash", Convert.ToBase64String(hash));
+            protection.SetAttribute(W, "salt", Convert.ToBase64String(salt));
         }
 
+        /// <summary>Removes every password attribute, modern and legacy.</summary>
+        internal static void ClearPassword(OfficeXmlNode protection) {
+            foreach (string name in PasswordAttributes) protection.RemoveAttribute(W, name);
+        }
+
+        internal static bool HasPassword(OfficeXmlNode protection) =>
+            protection.Exists && (!string.IsNullOrEmpty(protection.WAttr("hashValue")) || !string.IsNullOrEmpty(protection.WAttr("hash")));
+
+        /// <summary>
+        /// Checks a password against the stored hash. Both the ISO attributes (<c>algorithmName</c>, <c>hashValue</c>,
+        /// <c>saltValue</c>, <c>spinCount</c>) and the older <c>cryptAlgorithmSid</c>, <c>hash</c> and <c>salt</c> form are read.
+        /// </summary>
+        internal static bool Verify(OfficeXmlNode protection, string password) {
+            if (!HasPassword(protection)) return true;
+            bool modern = !string.IsNullOrEmpty(protection.WAttr("hashValue"));
+            string? hashText = modern ? protection.WAttr("hashValue") : protection.WAttr("hash");
+            string? saltText = modern ? protection.WAttr("saltValue") : protection.WAttr("salt");
+            string? spinText = modern ? protection.WAttr("spinCount") : protection.WAttr("cryptSpinCount");
+            HashAlgorithmName algorithm = modern
+                ? FromAlgorithmName(protection.WAttr("algorithmName"))
+                : FromAlgorithmSid(protection.WAttr("cryptAlgorithmSid"));
+            byte[] expected, salt;
+            try {
+                expected = Convert.FromBase64String(hashText ?? string.Empty);
+                salt = Convert.FromBase64String(saltText ?? string.Empty);
+            } catch (FormatException) {
+                return false;
+            }
+            int spinCount = int.TryParse(spinText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int spin) && spin >= 0 ? spin : 0;
+            // The ISO attributes hash the password itself; the older attributes hash Word's legacy key.
+            byte[] input = modern ? Encoding.Unicode.GetBytes(password ?? string.Empty) : LegacyKeyInput(password ?? string.Empty);
+            byte[] actual = ComputeHash(input, salt, algorithm, spinCount);
+            if (actual.Length != expected.Length) return false;
+            int difference = 0;
+            for (int index = 0; index < actual.Length; index++) difference |= actual[index] ^ expected[index];
+            return difference == 0;
+        }
+
+        private static HashAlgorithmName FromAlgorithmName(string? name) => name?.ToUpperInvariant() switch {
+            "SHA-512" or "SHA512" => HashAlgorithmName.SHA512,
+            "SHA-384" or "SHA384" => HashAlgorithmName.SHA384,
+            "SHA-256" or "SHA256" => HashAlgorithmName.SHA256,
+            "SHA-1" or "SHA1" => HashAlgorithmName.SHA1,
+            "MD5" => HashAlgorithmName.MD5,
+            _ => throw new NotSupportedException($"The protection password uses the unsupported hash algorithm '{name}'.")
+        };
+
+        private static HashAlgorithmName FromAlgorithmSid(string? sid) => sid switch {
+            "3" => HashAlgorithmName.MD5,
+            "4" or null or "" => HashAlgorithmName.SHA1,
+            "12" => HashAlgorithmName.SHA256,
+            "13" => HashAlgorithmName.SHA384,
+            "14" => HashAlgorithmName.SHA512,
+            _ => throw new NotSupportedException($"The protection password uses the unsupported hash algorithm identifier '{sid}'.")
+        };
+
+        private static HashAlgorithm CreateAlgorithm(HashAlgorithmName name) {
+            if (name == HashAlgorithmName.SHA512) return SHA512.Create();
+            if (name == HashAlgorithmName.SHA384) return SHA384.Create();
+            if (name == HashAlgorithmName.SHA256) return SHA256.Create();
+            if (name == HashAlgorithmName.MD5) return MD5.Create();
+            return SHA1.Create();
+        }
+
+        /// <summary>
+        /// Word's legacy hash input: the password reduced to the legacy 32-bit key, written as an upper-case hex string
+        /// in UTF-16 (ECMA-376 Part 4, 14.8.1).
+        /// </summary>
+        private static byte[] LegacyKeyInput(string password) =>
+            Encoding.Unicode.GetBytes(LegacyKey(password).ToString("X8", CultureInfo.InvariantCulture));
+
+        /// <summary>
+        /// Hashes the password input with the salt in front, then iterates with a little-endian iteration counter
+        /// appended to each round (ECMA-376 Part 1, 17.15.1.29).
+        /// </summary>
+        internal static byte[] ComputeHash(byte[] key, byte[] salt, HashAlgorithmName algorithmName, int spinCount) {
+            using HashAlgorithm algorithm = CreateAlgorithm(algorithmName);
+            byte[] buffer = new byte[salt.Length + key.Length];
+            Buffer.BlockCopy(salt, 0, buffer, 0, salt.Length);
+            Buffer.BlockCopy(key, 0, buffer, salt.Length, key.Length);
+            byte[] hash = algorithm.ComputeHash(buffer);
+            byte[] round = new byte[hash.Length + 4];
+            for (int iteration = 0; iteration < spinCount; iteration++) {
+                Buffer.BlockCopy(hash, 0, round, 0, hash.Length);
+                round[hash.Length] = (byte)iteration;
+                round[hash.Length + 1] = (byte)(iteration >> 8);
+                round[hash.Length + 2] = (byte)(iteration >> 16);
+                round[hash.Length + 3] = (byte)(iteration >> 24);
+                hash = algorithm.ComputeHash(round);
+            }
+            return hash;
+        }
+
+        /// <summary>
+        /// Computes the legacy key with its bytes reversed, so its hex form matches what Word hashes. An empty password gives zero.
+        /// </summary>
+        private static uint LegacyKey(string password) {
+            if (string.IsNullOrEmpty(password)) return 0;
+            password = password.Substring(0, Math.Min(password.Length, MaxPasswordLength));
+            // Each character contributes its low byte, or its high byte when the low byte is zero.
+            byte[] characters = new byte[password.Length];
+            for (int index = 0; index < password.Length; index++) {
+                int value = password[index];
+                characters[index] = (byte)(value & 0xFF);
+                if (characters[index] == 0) characters[index] = (byte)((value >> 8) & 0xFF);
+            }
+
+            int high = InitialCodeArray[characters.Length - 1];
+            for (int index = 0; index < characters.Length; index++) {
+                int row = MaxPasswordLength - characters.Length + index;
+                for (int bit = 0; bit < 7; bit++) {
+                    if ((characters[index] & (1 << bit)) != 0) high ^= EncryptionMatrix[row, bit];
+                }
+            }
+
+            int low = 0;
+            for (int index = characters.Length - 1; index >= 0; index--) {
+                low = (((low >> 14) & 0x0001) | ((low << 1) & 0x7FFF)) ^ characters[index];
+            }
+            low = (((low >> 14) & 0x0001) | ((low << 1) & 0x7FFF)) ^ characters.Length ^ 0xCE4B;
+
+            uint combined = unchecked((uint)((high << 16) | low));
+            return ((combined & 0xFF) << 24) | ((combined & 0xFF00) << 8) | ((combined >> 8) & 0xFF00) | (combined >> 24);
+        }
     }
 }

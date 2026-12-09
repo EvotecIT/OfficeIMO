@@ -13,7 +13,7 @@ namespace OfficeIMO.Word {
         /// Gives imported bookmarks new ids and renames bookmarks whose names already exist in the destination,
         /// updating hyperlinks and field instructions that target them.
         /// </summary>
-        private static void RemapBookmarks(IReadOnlyList<OfficeXmlNode> roots, DestinationIdentifiers identifiers) {
+        internal static void RemapBookmarks(IReadOnlyList<OfficeXmlNode> roots, DestinationIdentifiers identifiers) {
             var idMap = new Dictionary<string, string>(StringComparer.Ordinal);
             var nameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -154,7 +154,7 @@ namespace OfficeIMO.Word {
         /// Gives imported paragraphs and table rows new <c>w14:paraId</c> values where the destination already uses them.
         /// </summary>
         /// <returns>The replaced paragraph ids, keyed by their source value.</returns>
-        private static Dictionary<string, string> RemapParagraphIds(IReadOnlyList<OfficeXmlNode> roots, DestinationIdentifiers identifiers) {
+        internal static Dictionary<string, string> RemapParagraphIds(IReadOnlyList<OfficeXmlNode> roots, DestinationIdentifiers identifiers) {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (OfficeXmlNode root in roots) {
                 foreach (OfficeXmlNode element in EnumerateImportedReferences(root)) {
@@ -174,7 +174,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Identifiers in use by the destination before the merge.
         /// </summary>
-        private sealed class DestinationIdentifiers {
+        internal sealed class DestinationIdentifiers {
             private int _nextBookmarkId;
             private uint _nextParagraphId;
 

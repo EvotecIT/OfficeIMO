@@ -90,7 +90,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Enable or disable tracking of all revisions, moves and formatting changes.
+        /// Enable or disable tracking of all revisions, moves and formatting changes. While it is on, edits made through
+        /// this library are recorded as revisions by <see cref="RevisionAuthor"/>: added and replaced text, added and
+        /// removed paragraphs and runs, and run and paragraph formatting changes.
         /// </summary>
         public bool TrackChanges {
             get => this.Settings.TrackRevisions;
