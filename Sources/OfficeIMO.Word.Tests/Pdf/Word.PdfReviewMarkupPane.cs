@@ -235,6 +235,7 @@ public partial class Word {
     [InlineData(WordPdfMarkupView.AllMarkup, true, "")]
     [InlineData(WordPdfMarkupView.AllMarkup, true, "hidden")]
     [InlineData(WordPdfMarkupView.AllMarkup, true, "instruction")]
+    [InlineData(WordPdfMarkupView.AllMarkup, true, "result")]
     [InlineData(WordPdfMarkupView.Final, false, "")]
     public void SaveAsPdf_DrawsADeletedCellsBalloonForEachDeletedCell(WordPdfMarkupView view, bool balloon, string before) {
         // The second cellDel sits in the previous properties kept by tcPrChange, so it is the same cell.
@@ -247,12 +248,17 @@ public partial class Word {
                 "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>Result</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>",
             _ => ""
         };
+        // The field's result shares a run with fldChar separate and is the cell's only text.
+        string cellText = before == "result"
+            ? "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> QUOTE x </w:instrText></w:r>" +
+                "<w:r><w:fldChar w:fldCharType=\"separate\"/><w:t>Cell</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
+            : "<w:r><w:t>Cell</w:t></w:r>";
         string body =
             "<w:p><w:r><w:t>Reviewed</w:t></w:r></w:p>" +
             "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:cellDel w:id=\"1\" " + ReviewMarkupRevision + "/>" +
             "<w:tcPrChange w:id=\"2\" " + ReviewMarkupRevision + "><w:tcPr><w:cellDel w:id=\"3\" " + ReviewMarkupRevision + "/></w:tcPr></w:tcPrChange></w:tcPr>" +
             "<w:p>" + prefix +
-            "<w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+            cellText + "</w:p></w:tc></w:tr></w:tbl><w:p/>";
         using WordDocument document = LoadReviewMarkupDocument(body);
 
         using PdfPigDocument read = OpenReviewMarkupPdf(document, view);

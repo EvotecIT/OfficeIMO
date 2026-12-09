@@ -234,9 +234,11 @@ public partial class DrawingTests {
         Assert.True(starts[1] > starts[0]);
     }
 
-    [Fact]
-    public void MetafileSvgConverterAdvancesAndPaintsTheBackgroundOfSpaceOnlyText() {
-        // EXTTEXTOUTW " " with an explicit advance of 12.
+    [Theory]
+    [InlineData(12)]
+    [InlineData(0)]
+    public void MetafileSvgConverterAdvancesAndPaintsTheBackgroundOfSpaceOnlyText(int advance) {
+        // EXTTEXTOUTW " " with an explicit advance; an explicit zero leaves the position where it was.
         var space = new byte[84];
         WriteInt32LittleEndian(space, 0, 84);
         WriteInt32LittleEndian(space, 4, space.Length);
@@ -245,7 +247,7 @@ public partial class DrawingTests {
         WriteInt32LittleEndian(space, 48, 76);
         WriteInt32LittleEndian(space, 72, 80);
         WriteUInt16LittleEndian(space, 76, ' ');
-        WriteInt32LittleEndian(space, 80, 12);
+        WriteInt32LittleEndian(space, 80, advance);
         var records = new List<byte[]> {
             EmfRecord(22, 1),                                   // SETTEXTALIGN TA_UPDATECP
             EmfRecord(27, 10, 10),                              // MOVETOEX
@@ -256,7 +258,8 @@ public partial class DrawingTests {
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg));
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
         XElement label = Assert.Single(document.Descendants(SvgNamespace + "text"));
-        Assert.Equal("22", (string?)label.Attribute("x"));
+        Assert.Equal((10 + advance).ToString(CultureInfo.InvariantCulture), (string?)label.Attribute("x"));
+        if (advance == 0) return;
         XElement background = document.Descendants(SvgNamespace + "rect").First();
         Assert.Equal("10", (string?)background.Attribute("x"));
         Assert.Equal("12", (string?)background.Attribute("width"));

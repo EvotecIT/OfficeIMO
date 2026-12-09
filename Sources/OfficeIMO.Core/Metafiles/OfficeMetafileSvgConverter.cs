@@ -569,8 +569,11 @@ internal static partial class OfficeMetafileSvgConverter {
         if (vertical == 0) baseline = oy + size * 0.905D;
         else if (vertical == 8) baseline = oy - size * 0.212D;
 
-        double logicalAdvance = advances != null && total > 0 ? Sum(advances) : EstimateTextAdvance(font, text.Length);
-        double width = advances != null && total > 0 ? total : logicalAdvance * baselineScale;
+        // An explicit advance array is used as written, a zero sum included; only an absent array or a negative
+        // sum falls back to the estimate.
+        bool explicitAdvance = advances != null && total >= 0;
+        double logicalAdvance = explicitAdvance ? Sum(advances!) : EstimateTextAdvance(font, text.Length);
+        double width = explicitAdvance ? total : logicalAdvance * baselineScale;
         double left = anchor == "middle" ? start - width / 2D : anchor == "end" ? start - width : start;
         string rotation = Math.Abs(angle) > 0.01D
             ? " transform=\"rotate(" + Number(angle) + " " + Number(ox) + " " + Number(oy) + ")\""

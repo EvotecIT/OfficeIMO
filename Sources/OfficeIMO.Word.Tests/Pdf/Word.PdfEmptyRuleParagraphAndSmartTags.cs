@@ -49,12 +49,15 @@ public partial class Word {
         Assert.Contains("Cell TaggedStreet", text);
         Assert.DoesNotContain("street", text);
     }
-    [Fact]
-    public void SaveAsPdf_EmptyRuleParagraphClosesTheBorderGroupOfTheParagraphAbove() {
+    // An empty neighbour that only holds a page break is consumed as a flow break, so the paragraph above keeps its own rule.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:r><w:br w:type=\"page\"/></w:r>")]
+    public void SaveAsPdf_EmptyRuleParagraphClosesTheBorderGroupOfTheParagraphAbove(string neighbor) {
         const string bottom = "<w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"000000\"/></w:pBdr>";
         string body =
             "<w:p><w:pPr>" + bottom + "</w:pPr><w:r><w:t>Title</w:t></w:r></w:p>" +
-            "<w:p><w:pPr>" + bottom + "</w:pPr></w:p>" +
+            "<w:p><w:pPr>" + bottom + "</w:pPr>" + neighbor + "</w:p>" +
             "<w:p><w:r><w:t>After</w:t></w:r></w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
@@ -170,21 +173,25 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_EmptyRuleParagraphAtAPageStartKeepsTheLineOfItsMark() {
         const string spacing = "<w:spacing w:before=\"240\" w:after=\"0\"/>";
-        static double AfterTop(string emptyParagraphBorder) {
-            string body = "<w:p><w:r><w:t>FirstPage</w:t></w:r></w:p>" +
+        const string border = "<w:pBdr><w:bottom w:val=\"single\" w:sz=\"18\" w:space=\"1\" w:color=\"000000\"/></w:pBdr>";
+        static double AfterTop(string emptyParagraphBorder, bool modern) {
+            // The first page's paragraph has no space after, so Word 2010 keeps the whole 12pt.
+            string body = "<w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr><w:r><w:t>FirstPage</w:t></w:r></w:p>" +
                 "<w:p><w:pPr><w:pageBreakBefore/>" + emptyParagraphBorder + spacing + "</w:pPr></w:p>" +
                 "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr><w:r><w:t>RuleAfter</w:t></w:r></w:p>";
             using WordDocument document = LoadReviewMarkupDocument(body);
+            if (!modern) document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
             using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
             var page = pdf.GetPage(2);
             return page.Height - Assert.Single(page.GetWords(), word => word.Text == "RuleAfter").BoundingBox.Top;
         }
 
-        // At the page start only the 12pt spacing before collapses; the empty line stays and the rule adds its
-        // 1pt space and 2.25pt width below it.
-        double withRule = AfterTop("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"18\" w:space=\"1\" w:color=\"000000\"/></w:pBdr>");
-        double withoutRule = AfterTop(string.Empty);
-        Assert.InRange(withRule - withoutRule, 2.5D, 4.5D);
+        // Word 2010 keeps the 12pt space before after page-break-before, like any paragraph there; the empty line
+        // stays and the rule adds its 1pt space and 2.25pt width below it.
+        double legacy = AfterTop(border, modern: false);
+        Assert.InRange(legacy - AfterTop(string.Empty, modern: false), 2.5D, 4.5D);
+        // Word 2013 drops that space at the page start: the rule's line and border stay, the 12pt goes.
+        Assert.Equal(legacy - 12D, AfterTop(border, modern: true), 0.5D);
     }
 
     [Theory]

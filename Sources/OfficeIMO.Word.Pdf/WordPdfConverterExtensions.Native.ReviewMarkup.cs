@@ -245,7 +245,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (!deleted.Exists) continue;
                     OfficeXmlNode run = cell.DescendantElements()
                         .FirstOrDefault(element => element.IsW("r") && HasNativeReviewText(element) && element.Ancestor(WordXml.W, "tc") == cell &&
-                            !IsNativeHiddenRunContent(document, element) && WordConverterNodes.IsFieldVisibleBefore(element));
+                            !IsNativeHiddenRunContent(document, element) && HasNativeFieldVisibleRunContent(element));
                     if (!run.Exists) continue;
                     string id = DeletedCellPrefix + _deletedCells.Count.ToString(CultureInfo.InvariantCulture);
                     string? author = deleted.WAttr("author");
@@ -253,6 +253,16 @@ namespace OfficeIMO.Word.Pdf {
                     _deletedCells[id] = new NativeComment(id, author, _deletedCells.Count);
                     AddCommentAnchor(run, id, covered);
                 }
+            }
+
+            // A run's field markers apply in order, so a run that holds fldChar separate and then its result text
+            // draws that text. Check the field state at each content child, after the markers before it.
+            private static bool HasNativeFieldVisibleRunContent(OfficeXmlNode run) {
+                foreach (OfficeXmlNode child in run.Elements()) {
+                    if (child.IsW("rPr") || child.IsW("fldChar") || child.IsW("instrText") || child.IsW("delInstrText")) continue;
+                    if (WordConverterNodes.IsFieldVisibleBefore(child)) return true;
+                }
+                return false;
             }
 
             // Word draws no balloon for a comment whose range crosses a table boundary: it starts in a table and ends

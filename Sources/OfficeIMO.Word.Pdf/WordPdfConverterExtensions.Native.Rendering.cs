@@ -256,9 +256,12 @@ namespace OfficeIMO.Word.Pdf {
                 IsNativeHorizontalRuleParagraph(paragraph, runs, renderContent) &&
                 CreateNativeHorizontalRuleStyle(paragraph, style, nativeDefaults, nativeFontMap) is { } horizontalRuleStyle) {
                 RecordNativeParagraphBarTabDiagnostics(paragraph, options, "horizontal-rule paragraph", omitted: true);
-                // Only the paragraph spacing collapses at a page or column start; the mark's line and the
-                // border space stay above the rule as its leading offset.
-                pdf.ParagraphSpacingBefore(style.SpacingBefore.ToPoints());
+                // Only the paragraph spacing collapses at a page or column start: it is the rule's own spacing
+                // before, while the mark's line and the border space stay above the rule as its leading offset.
+                double ruleSpacingBefore = pdf is NativeSpacingCollapseFlow collapse
+                    ? collapse.ResolveSpacingBefore(style.SpacingBefore.ToPoints())
+                    : style.SpacingBefore.ToPoints();
+                horizontalRuleStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, ruleSpacingBefore));
                 pdf.HR(style: horizontalRuleStyle);
                 return;
             }

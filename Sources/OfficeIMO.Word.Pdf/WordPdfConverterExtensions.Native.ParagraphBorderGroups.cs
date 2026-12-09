@@ -84,7 +84,9 @@ public static partial class WordPdfConverterExtensions {
         if (!neighborSource.IsW("p") || IsSectionMarkOnly(neighborSource) || HasNativeBorderGroupText(neighborSource) ||
             neighborSource.HasDescendant(WordXml.W, "drawing") || neighborSource.HasDescendant(WordXml.W, "pict")) return false;
         WordParagraph neighbor = paragraph._document.ParagraphView(neighborSource);
-        if (HasNativePageBreakBefore(neighbor) || WordDocumentTraversal.GetListInfo(neighbor) != null) return false;
+        // A neighbour with a page or column break is consumed as a flow break, so it would not draw the rule either.
+        if (HasNativePageBreakBefore(neighbor) || HasNativeParagraphBorderFlowBreak(neighbor) ||
+            WordDocumentTraversal.GetListInfo(neighbor) != null) return false;
         NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(neighbor);
         if (!NativeParagraphBordersMatch(borders.Top, other.Top) || !NativeParagraphBordersMatch(borders.Right, other.Right) ||
             !NativeParagraphBordersMatch(borders.Bottom, other.Bottom) || !NativeParagraphBordersMatch(borders.Left, other.Left) ||
