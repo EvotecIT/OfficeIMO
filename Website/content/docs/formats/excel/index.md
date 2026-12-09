@@ -58,7 +58,7 @@ Start with these types: [`ExcelDocument`](/api/excel/officeimo-excel-exceldocume
 
 ## PowerShell cmdlets
 
-102 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+104 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
@@ -84,8 +84,9 @@ Start with these types: [`ExcelDocument`](/api/excel/officeimo-excel-exceldocume
 | Add content | [`Add-OfficeExcelReportSpacer`](/api/powershell/add-officeexcelreportspacer/) | Adds vertical space to the report. |
 | Add content | [`Add-OfficeExcelReportTable`](/api/powershell/add-officeexcelreporttable/) | Adds a titled, styled table to the report. |
 | Add content | [`Add-OfficeExcelReportTitle`](/api/powershell/add-officeexcelreporttitle/) | Adds the report title and subtitle. |
+| Add content | [`Add-OfficeExcelShape`](/api/powershell/add-officeexcelshape/) | Draws a native preset shape or text box at a worksheet cell or over a range. |
 | Add content | [`Add-OfficeExcelSheet`](/api/powershell/add-officeexcelsheet/) | Adds or reuses a worksheet within the current Excel DSL scope. |
-| Add content | [`Add-OfficeExcelSlicer`](/api/powershell/add-officeexcelslicer/) | Adds slicer or timeline binding metadata for a pivot table or table. |
+| Add content | [`Add-OfficeExcelSlicer`](/api/powershell/add-officeexcelslicer/) | Adds slicer or timeline binding metadata for a pivot table, or a slicer that filters an Excel table. |
 | Add content | [`Add-OfficeExcelSparkline`](/api/powershell/add-officeexcelsparkline/) | Adds sparklines to a worksheet. |
 | Add content | [`Add-OfficeExcelSubtotal`](/api/powershell/add-officeexcelsubtotal/) | Adds grouped subtotal summary rows for a worksheet data range. |
 | Add content | [`Add-OfficeExcelTable`](/api/powershell/add-officeexceltable/) | Writes tabular data to the current worksheet and formats it as an Excel table. |
@@ -124,10 +125,11 @@ Start with these types: [`ExcelDocument`](/api/excel/officeimo-excel-exceldocume
 | Edit and organize | [`Remove-OfficeExcelPageBreak`](/api/powershell/remove-officeexcelpagebreak/) | Removes manual print page breaks from selected open worksheets. |
 | Edit and organize | [`Rename-OfficeExcelNamedRange`](/api/powershell/rename-officeexcelnamedrange/) | Renames a defined name. |
 | Edit and organize | [`Set-OfficeExcelAutoFilter`](/api/powershell/set-officeexcelautofilter/) | Adds an AutoFilter to a range and applies filter conditions. |
-| Edit and organize | [`Set-OfficeExcelCell`](/api/powershell/set-officeexcelcell/) | Sets a cell value, formula, rich text, number format or fill. |
+| Edit and organize | [`Set-OfficeExcelCell`](/api/powershell/set-officeexcelcell/) | Sets a cell value, formula, rich text, number format, fill, indent or protection. |
 | Edit and organize | [`Set-OfficeExcelChart`](/api/powershell/set-officeexcelchart/) | Applies a built-in style and color preset to a chart. |
 | Edit and organize | [`Set-OfficeExcelChartAxis`](/api/powershell/set-officeexcelchartaxis/) | Configures common Excel chart axis titles, formats, scale, and gridlines. |
 | Edit and organize | [`Set-OfficeExcelChartDataLabel`](/api/powershell/set-officeexcelchartdatalabel/) | Shows and styles chart data labels. |
+| Edit and organize | [`Set-OfficeExcelChartErrorBar`](/api/powershell/set-officeexcelcharterrorbar/) | Adds, replaces or removes series error bars. |
 | Edit and organize | [`Set-OfficeExcelChartLegend`](/api/powershell/set-officeexcelchartlegend/) | Shows, hides, positions and styles the chart legend. |
 | Edit and organize | [`Set-OfficeExcelChartSeries`](/api/powershell/set-officeexcelchartseries/) | Styles a chart series or one of its data points. |
 | Edit and organize | [`Set-OfficeExcelChartTrendline`](/api/powershell/set-officeexcelcharttrendline/) | Adds or replaces a series trendline. |
@@ -144,9 +146,9 @@ Start with these types: [`ExcelDocument`](/api/excel/officeimo-excel-exceldocume
 | Edit and organize | [`Set-OfficeExcelRow`](/api/powershell/set-officeexcelrow/) | Writes values and applies row layout to a worksheet in a DSL block or through the pipeline. |
 | Edit and organize | [`Set-OfficeExcelRowGroup`](/api/powershell/set-officeexcelrowgroup/) | Groups rows into a collapsible outline, or clears grouping. |
 | Edit and organize | [`Set-OfficeExcelSheet`](/api/powershell/set-officeexcelsheet/) | Sets worksheet visibility, tab color and the active worksheet. |
-| Edit and organize | [`Set-OfficeExcelSheetView`](/api/powershell/set-officeexcelsheetview/) | Sets frozen panes, gridlines, direction, zoom and view mode for a worksheet. |
+| Edit and organize | [`Set-OfficeExcelSheetView`](/api/powershell/set-officeexcelsheetview/) | Sets frozen or split panes, gridlines, direction, zoom and view mode for a worksheet. |
 | Edit and organize | [`Set-OfficeExcelTheme`](/api/powershell/set-officeexceltheme/) | Applies an OfficeTheme or theme XML to a workbook. |
-| Edit and organize | [`Set-OfficeExcelValidation`](/api/powershell/set-officeexcelvalidation/) | Sets prompt and error messages on existing validation rules. |
+| Edit and organize | [`Set-OfficeExcelValidation`](/api/powershell/set-officeexcelvalidation/) | Changes existing validation rules: their criteria, prompt and error messages. |
 | Edit and organize | [`Update-OfficeExcelComment`](/api/powershell/update-officeexcelcomment/) | Replaces the text or author of notes that match a filter. |
 | Edit and organize | [`Update-OfficeExcelText`](/api/powershell/update-officeexceltext/) | Replaces text in cell values across a workbook, sheet or range. |
 | Convert, export and publish | [`Export-OfficeExcel`](/api/powershell/export-officeexcel/) | Exports PowerShell objects to an Excel workbook using an operator-friendly surface. |

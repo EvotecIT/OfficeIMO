@@ -1,39 +1,6 @@
 {
   "$comment": "Source for the generated /docs/tasks/, /docs/formats/ and /docs/cmdlets/ pages. Edit this file or the example sources it names, then run scripts/Sync-ReferenceNavigation.ps1.",
-  "pendingCommands": [
-    {
-      "name": "Get-OfficeArchiveEntry",
-      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
-    },
-    {
-      "name": "Get-OfficeArchiveEntryContent",
-      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
-    },
-    {
-      "name": "Compress-OfficeArchive",
-      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
-    },
-    {
-      "name": "Set-OfficeArchiveEntry",
-      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
-    },
-    {
-      "name": "Rename-OfficeArchiveEntry",
-      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
-    },
-    {
-      "name": "Remove-OfficeArchiveEntry",
-      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
-    },
-    {
-      "name": "ConvertTo-OfficeCompressedData",
-      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
-    },
-    {
-      "name": "ConvertFrom-OfficeCompressedData",
-      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
-    }
-  ],
+  "pendingCommands": [],
   "categories": [
     {
       "id": "create",
@@ -784,7 +751,7 @@
       "id": "work-with-archives",
       "category": "read",
       "title": "Work with archives",
-      "summary": "List, read, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files, create and edit archives, and compress single streams.",
+      "summary": "List, read, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files, create and edit archives, and compress streams.",
       "keywords": [
         "zip",
         "unzip",
@@ -1475,7 +1442,7 @@
     {
       "id": "archives",
       "title": "Archives",
-      "summary": "Inspect, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files; create ZIP, 7z, TAR, CAB, cpio, ar and ISO 9660; edit ZIP, TAR and 7z.",
+      "summary": "Read, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI; create ZIP, 7z, TAR, CAB and ISO 9660; edit ZIP, TAR and 7z.",
       "guide": "/docs/archives/",
       "commandFamilies": [
         "archives"
