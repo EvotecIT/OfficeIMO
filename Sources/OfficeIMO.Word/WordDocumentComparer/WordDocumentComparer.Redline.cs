@@ -119,6 +119,7 @@ namespace OfficeIMO.Word {
             ApplyTableFindings(source, target, result, options, TargetForSourceParagraph);
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
             stories.Write();
+            ShowRunningStoriesFromFirstSection(target);
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
             FinishCarryingComments(target);

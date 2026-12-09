@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using A = DocumentFormat.OpenXml.Drawing;
 using OfficeIMO.Word;
@@ -108,6 +109,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Cover page");
                 document.Sections[0].PageSetup.Header!.AddParagraph("Cover header");
+                document.Sections[0].PageSetup.Footer!.AddPageNumber();
                 document.AddSection();
                 document.AddParagraph("Body text");
                 document.Save();
@@ -123,17 +125,24 @@ namespace OfficeIMO.Tests {
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
             using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                // Like Word, the deleted paragraph that ended the first section keeps its section break. Its header isn't
-                // referenced: Word can't open a deleted section break whose header or footer holds a field.
+                // Like Word, the deleted paragraph that ended the first section keeps its section break, and the cover page
+                // shows the deleted header too. The footer holds a page number field and stays off the break: Word can't
+                // open a deleted section break whose header or footer holds a field.
                 Paragraph deleted = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), paragraph => paragraph.ParagraphProperties?.SectionProperties != null);
                 Assert.NotNull(deleted.ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
                 SectionProperties section = deleted.ParagraphProperties.SectionProperties!;
-                Assert.Empty(section.Elements<HeaderReference>());
+                Assert.Single(section.Elements<HeaderReference>());
                 Assert.Empty(section.Elements<FooterReference>());
                 Assert.Equal(2, redline.Sections.Count);
 
                 var errors = redline.ValidateDocument();
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+
+            using (WordprocessingDocument package = WordprocessingDocument.Open(outputPath, false)) {
+                SectionProperties section = package.MainDocumentPart!.Document.Body!.Descendants<SectionProperties>().First();
+                HeaderPart header = (HeaderPart)package.MainDocumentPart.GetPartById(section.GetFirstChild<HeaderReference>()!.Id!.Value!);
+                Assert.Equal("Cover header", string.Concat(header.Header.Descendants<DeletedText>().Select(text => text.Text)));
             }
 
             // Rejecting the deletion gives the source's sections back, with the cover page in its own section.
