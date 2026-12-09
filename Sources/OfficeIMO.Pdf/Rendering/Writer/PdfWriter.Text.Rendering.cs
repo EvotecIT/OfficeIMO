@@ -141,6 +141,23 @@ internal static partial class PdfWriter {
         }
     }
 
+    // The paragraph writer's rare paths keep their lambdas here, so the paragraph itself captures nothing and allocates
+    // no closure for every call, line or segment.
+    private static bool AllUseSimpleFontText(List<RichSeg> segments, PdfCreateOptions options) {
+        for (int index = 0; index < segments.Count; index++) {
+            if (!UsesSimpleFontText(segments[index], options)) return false;
+        }
+        return true;
+    }
+
+    private static void AddWordUnderlines(
+        System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.Drawing.OfficeTextDecorationStyle Style)> underlines,
+        RichSeg segment, PdfTextShowCommand command, PdfCreateOptions options, double x, double y, global::OfficeIMO.OfficeColor color) =>
+        VisitRichWordDecorationAdvances(segment, command, options,
+            (start, end) => underlines.Add((x + start, x + end, y, color, OfficeIMO.Drawing.OfficeTextDecorationStyle.Single)));
+
+    private static void AppendInGroup(Action<Action> group, StringBuilder sb, string paint) => group(() => sb.Append(paint));
+
     private static void WriteRichParagraph(StringBuilder sb, RichParagraphBlock block, System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> lines, System.Collections.Generic.List<double> lineHeights, PdfCreateOptions opts, double startY, double fontSize, double defaultLeading, System.Collections.Generic.List<LinkAnnotation> annots, double? xOverride = null, double? widthOverride = null, double? firstLineXOverride = null, double? firstLineWidthOverride = null, string? structureType = null, int? markedContentId = null, LayoutResult.Page? structurePage = null, System.Collections.Generic.IReadOnlyList<OfficeAlignment?>? lineAlignments = null, System.Collections.Generic.IReadOnlyList<double>? lineXOffsets = null, System.Collections.Generic.IReadOnlyList<double>? lineWidths = null, bool suppressActualText = false, System.Collections.Generic.IReadOnlyList<double>? lineTopGaps = null, PdfStandardFont? baselineFont = null, string? foregroundGraphicsState = null, string? decorationGraphicsState = null, bool captureInlineForms = true, bool hasFollowingParagraphLines = false, LayoutResult.Page? fontPage = null, double paragraphSpacingAfter = 0D, TableCellContentFrame? barClipFrame = null, double paragraphSpacingBefore = 0D, Action<Action>? foregroundGroup = null, bool suppressInlineAccessibility = false, System.Collections.Generic.IReadOnlyList<BidiParagraphLine?>? paragraphBidiLevels = null) {
         List<List<RichSeg>> logicalRows = lines;
         RichPaintRows? paintRows = ExpandRichPaintRows(lines, lineHeights, defaultLeading,
@@ -164,7 +181,9 @@ internal static partial class PdfWriter {
         System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.Drawing.OfficeTextDecorationStyle Style)>? strikes = null;
         System.Collections.Generic.List<(double X, double Y, double Width, double Height, global::OfficeIMO.OfficeColor Color)>? backgrounds = null;
 
-        void AddBackground(double x, double y, double width, double height, global::OfficeIMO.OfficeColor color) {
+        // Static, with the list passed by reference, so the paragraph allocates no closure for it.
+        static void AddBackground(ref System.Collections.Generic.List<(double X, double Y, double Width, double Height, global::OfficeIMO.OfficeColor Color)>? backgrounds,
+            double x, double y, double width, double height, global::OfficeIMO.OfficeColor color) {
             if (width <= 0.001D || height <= 0.001D) {
                 return;
             }
@@ -256,7 +275,7 @@ internal static partial class PdfWriter {
                         double gapAscent = GetAscenderForOptions(s.Font, s.NamedFont, gapFontSize, opts);
                         double gapDescent = GetDescenderForOptions(s.Font, s.NamedFont, gapFontSize, opts);
                         double gapPad = GetRichTextBackgroundPadding(gapFontSize).Vertical;
-                        AddBackground(lineXOrigin + dx + backgroundBidi.GapX[si], gapBaseline - gapDescent - gapPad,
+                        AddBackground(ref backgrounds, lineXOrigin + dx + backgroundBidi.GapX[si], gapBaseline - gapDescent - gapPad,
                             leadingAdvance, gapAscent + gapDescent + gapPad * 2D, s.BackgroundColor.Value);
                     }
                     xCursor = dx + backgroundBidi.VisualX[si];
@@ -269,7 +288,7 @@ internal static partial class PdfWriter {
                     double desc = GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
                     var (padX, padY) = GetRichTextBackgroundPadding(runFontSize);
                     double baselineY = lineY + textRise;
-                    AddBackground(
+                    AddBackground(ref backgrounds,
                         lineXOrigin + xCursor - leadingAdvance - padX,
                         baselineY - desc - padY,
                         wSeg + leadingAdvance + (padX * 2D),
@@ -324,7 +343,7 @@ internal static partial class PdfWriter {
             OfficeAlignment lineAlign = ResolveRichLineAlignment(ResolveParagraphAlignment(block), lineAlignments, li);
             double wordSpacing = justification[li].WordSpacing;
             // Tw applies only to single-byte code 32. Composite-font lines are positioned explicitly.
-            double pdfWordSpacing = wordSpacing != 0D && !segs.All(seg => UsesSimpleFontText(seg, opts)) ? 0D : wordSpacing;
+            double pdfWordSpacing = wordSpacing != 0D && !AllUseSimpleFontText(segs, opts) ? 0D : wordSpacing;
             BidiLineLayout? bidi = bidiLayouts?[li];
             double lineWForAlign = justification[li].Width + (bidi?.WidthAdjustment ?? 0D);
             double dx = 0;
@@ -612,9 +631,7 @@ internal static partial class PdfWriter {
                     double yLine = baselineY - runFontSize * 0.15;
                     underlines ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.Drawing.OfficeTextDecorationStyle Style)>();
                     if (s.UnderlineStyle == OfficeIMO.Drawing.OfficeTextDecorationStyle.Words) {
-                        VisitRichWordDecorationAdvances(s, textCommand, opts,
-                            (start, end) => underlines.Add((lineXOrigin + segmentStartX + start,
-                                lineXOrigin + segmentStartX + end, yLine, ulColor, OfficeIMO.Drawing.OfficeTextDecorationStyle.Single)));
+                        AddWordUnderlines(underlines, s, textCommand, opts, lineXOrigin + segmentStartX, yLine, ulColor);
                     } else {
                         underlines.Add((lineXOrigin + segmentStartX, lineXOrigin + segmentStartX + wSeg, yLine, ulColor, s.UnderlineStyle));
                     }
@@ -650,7 +667,7 @@ internal static partial class PdfWriter {
                 xCursor += wSeg;
             }
 
-            if (segs.Count > 0 && segs.Any(seg => seg.EndsWithTextSeparator)) {
+            if (segs.Count > 0 && segs.Any(static seg => seg.EndsWithTextSeparator)) {
                 RichSeg last = segs[segs.Count - 1];
                 if (last.InlineElement != null && fontPage != null)
                     MarkPageRichTextFont(fontPage, opts, last.Font, last.NamedFont);
@@ -692,7 +709,7 @@ internal static partial class PdfWriter {
         if (foregroundGroup != null && sb.Length > foregroundStart) {
             string paint = sb.ToString(foregroundStart, sb.Length - foregroundStart);
             sb.Length = foregroundStart;
-            foregroundGroup(() => sb.Append(paint));
+            AppendInGroup(foregroundGroup, sb, paint);
         }
 
         bool hasDecorationState = decorationGraphicsState != null && (underlines != null || strikes != null);

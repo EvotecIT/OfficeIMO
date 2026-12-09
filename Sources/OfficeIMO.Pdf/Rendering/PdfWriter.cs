@@ -152,7 +152,7 @@ internal static partial class PdfWriter {
 
         // Build indirect objects through either the bounded replay store or the opt-in one-pass object writer.
         bool finalArtifactBuffered = outputStream == null;
-        MemoryStream? forwardBuffer = null;
+        PdfChunkedOutputStream? forwardBuffer = null;
         PdfForwardOnlyObjectStore? forwardOnlyObjects = null;
         if (opts.ObjectSerializationMode == PdfObjectSerializationMode.ForwardOnly) {
             if (serializationFileVersion < PdfFileVersion.Pdf17) {
@@ -162,7 +162,7 @@ internal static partial class PdfWriter {
                 throw new InvalidOperationException("Forward-only PDF object serialization does not support Standard Security encryption.");
             }
             if (outputStream == null) {
-                forwardBuffer = new MemoryStream();
+                forwardBuffer = new PdfChunkedOutputStream();
                 outputStream = opts.MaxGeneratedOutputBytes.HasValue
                     ? new PdfBoundedWriteStream(forwardBuffer, opts.MaxGeneratedOutputBytes,
                         "Generated PDF exceeds the configured output byte limit.")
@@ -1574,7 +1574,7 @@ internal static partial class PdfWriter {
         }
 
         if (opts.MaxGeneratedOutputBytes.HasValue) {
-            using var boundedBuffer = new MemoryStream();
+            using var boundedBuffer = new PdfChunkedOutputStream();
             using var boundedOutput = new PdfBoundedWriteStream(boundedBuffer, opts.MaxGeneratedOutputBytes,
                 "Generated PDF exceeds the configured output byte limit.");
             bytesWritten = PdfFileAssembler.AssembleWithEvidence(

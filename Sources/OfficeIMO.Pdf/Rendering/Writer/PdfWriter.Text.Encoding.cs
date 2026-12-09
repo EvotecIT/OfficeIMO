@@ -76,7 +76,7 @@ internal static partial class PdfWriter {
 
             PdfGlyphRun glyphRun = fontProgram.ShapeText(text, renderOptions);
             options.AddTextShapingDiagnostics(shapingDiagnostics, text, fontProgram.FontName, isOpenTypeCff: false);
-            PdfTextShowCommand command = fontProgram.ToTextShowCommand(text, glyphRun, fontMetricScale, shared: !options.UseFontUnitTextLayout);
+            PdfTextShowCommand command = fontProgram.ToTextShowCommand(text, glyphRun, fontMetricScale);
             return options.UseFontUnitTextLayout ? command.SetFontUnitLayoutAdvance(
                 fontProgram.MeasureFontUnitAdvanceWidth1000(glyphRun, layoutHorizontalScaling)) : command;
         }
@@ -108,7 +108,7 @@ internal static partial class PdfWriter {
                 featureSettings,
                 textDirection, preservesPaintedGlyphs, paragraphBidiLevels));
             options.AddTextShapingDiagnostics(shapingDiagnostics, text, cffFontProgram.FontName, isOpenTypeCff: true);
-            PdfTextShowCommand command = cffFontProgram.ToTextShowCommand(glyphRun, shared: !options.UseFontUnitTextLayout);
+            PdfTextShowCommand command = cffFontProgram.ToTextShowCommand(glyphRun);
             return options.UseFontUnitTextLayout ? command.SetFontUnitLayoutAdvance(
                 cffFontProgram.MeasureFontUnitAdvanceWidth1000(glyphRun, layoutHorizontalScaling)) : command;
         }
@@ -234,7 +234,7 @@ internal static partial class PdfWriter {
 
             PdfGlyphRun glyphRun = fontProgram.ShapeText(text, renderOptions);
             options.AddTextShapingDiagnostics(shapingDiagnostics, text, fontProgram.FontName, isOpenTypeCff: false);
-            PdfTextShowCommand command = fontProgram.ToTextShowCommand(text, glyphRun, fontMetricScale, shared: !options.UseFontUnitTextLayout);
+            PdfTextShowCommand command = fontProgram.ToTextShowCommand(text, glyphRun, fontMetricScale);
             return options.UseFontUnitTextLayout ? command.SetFontUnitLayoutAdvance(
                 fontProgram.MeasureFontUnitAdvanceWidth1000(glyphRun, layoutHorizontalScaling)) : command;
         }
@@ -271,7 +271,7 @@ internal static partial class PdfWriter {
                 featureSettings,
                 textDirection, preservesPaintedGlyphs, paragraphBidiLevels));
             options.AddTextShapingDiagnostics(shapingDiagnostics, text, cffFontProgram.FontName, isOpenTypeCff: true);
-            PdfTextShowCommand command = cffFontProgram.ToTextShowCommand(glyphRun, shared: !options.UseFontUnitTextLayout);
+            PdfTextShowCommand command = cffFontProgram.ToTextShowCommand(glyphRun);
             return options.UseFontUnitTextLayout ? command.SetFontUnitLayoutAdvance(
                 cffFontProgram.MeasureFontUnitAdvanceWidth1000(glyphRun, layoutHorizontalScaling)) : command;
         }
