@@ -417,7 +417,7 @@ internal static partial class PdfWriter {
                     visibleLines, visibleHeights, firstBaseline, fontSize, leading, cellFont,
                     inkClip.Top - inkClip.Height - textClipBleed, inkClip.Height + textClipBleed * 2D,
                     cellX, cellTop, cellWidth, cellHeight);
-            ReportRichPaintDiagnostics(PaintDiagnosticCodes.TableCell, "PdfTableCell[" + rowIndex + "," + columnIndex + "]", paragraph,
+            ReportRichPaintDiagnostics(PaintDiagnosticCodes.TableCell, PaintDiagnosticSource.TableCell(rowIndex, columnIndex), paragraph,
                 visibleLines, visibleHeights, firstBaseline, fontSize, leading, contentFrame.Left + padLeft, innerWidth,
                 new TableCellContentFrame(inkClip.Left - textClipBleed, inkClip.Top + textClipBleed,
                     inkClip.Width + 2D * textClipBleed, inkClip.Height + 2D * textClipBleed),
