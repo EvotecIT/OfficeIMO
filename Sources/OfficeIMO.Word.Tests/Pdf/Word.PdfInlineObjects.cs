@@ -67,6 +67,39 @@ public partial class Word {
         Assert.InRange(blue.Height, 29.9D, 30.1D);
     }
 
+    [Theory]
+    [InlineData("1")]
+    [InlineData("0")]
+    public void SaveAsPdf_FloatingShapeIsDrawnAtItsAnchorOutsideTheFlow(string behindText) {
+        string shape =
+            "<w:r><w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" " +
+            "behindDoc=\"" + behindText + "\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>" +
+            "<wp:positionH relativeFrom=\"page\"><wp:posOffset>2540000</wp:posOffset></wp:positionH>" +
+            "<wp:positionV relativeFrom=\"page\"><wp:posOffset>3810000</wp:posOffset></wp:positionV>" +
+            "<wp:extent cx=\"1270000\" cy=\"381000\"/><wp:wrapNone/><wp:docPr id=\"7\" name=\"Shape 7\"/>" +
+            "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:spPr>" +
+            "<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1270000\" cy=\"381000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>" +
+            "<a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill><a:ln><a:noFill/></a:ln></wps:spPr><wps:bodyPr/></wps:wsp>" +
+            "</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
+        const string text = "<w:r><w:t>Lead</w:t></w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>";
+
+        using WordDocument plain = LoadReviewMarkupDocument("<w:p>" + text);
+        using PdfPigDocument plainPdf = OpenAuditPdf(plain);
+        using WordDocument anchored = LoadReviewMarkupDocument("<w:p>" + shape + text);
+        using PdfPigDocument pdf = OpenAuditPdf(anchored);
+
+        var blue = Assert.Single(InlineObjectsFills(pdf, rgb => rgb.B > 0.9 && rgb.R < 0.1 && rgb.G < 0.1));
+        double pageHeight = pdf.GetPage(1).Height;
+        Assert.InRange(blue.Left, 199.9D, 200.1D);
+        Assert.InRange(pageHeight - blue.Top, 299.9D, 300.1D);
+        Assert.InRange(blue.Width, 99.9D, 100.1D);
+        foreach (string word in new[] { "Lead", "Next" }) {
+            double expected = Assert.Single(plainPdf.GetPage(1).GetWords(), candidate => candidate.Text == word).BoundingBox.Bottom;
+            double actual = Assert.Single(pdf.GetPage(1).GetWords(), candidate => candidate.Text == word).BoundingBox.Bottom;
+            Assert.InRange(actual, expected - 0.01D, expected + 0.01D);
+        }
+    }
+
     [Fact]
     public void SaveAsPdf_ChartInATableCellIsDrawnAfterTheCellText() {
         var package = new MemoryStream();

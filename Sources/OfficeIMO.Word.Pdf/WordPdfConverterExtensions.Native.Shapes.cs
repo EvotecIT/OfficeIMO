@@ -43,6 +43,30 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>
+        /// Draws a floating DrawingML shape that leaves the text alone at its anchor position, behind or in front of the
+        /// text, as Word does, instead of placing it in the flow where it would push the following content down.
+        /// </summary>
+        private static bool TryAddNativeAnchoredShape(INativePdfFlow pdf, WordShape shape, PdfCore.PdfParagraphStyle style,
+            WordSection? section, WordPdfExportOptions? options) {
+            OfficeXmlNode drawing = shape.DrawingNode();
+            if (drawing.Child(Wp, "anchor").IsNone || shape.Hidden == true ||
+                !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
+                layout.Wrap != WordDrawingWrapKind.None) return false;
+            if (GetNativeShapeDimensions(shape) is not { } size || CreateNativeShape(shape) is not { } nativeShape) return false;
+            PdfCore.PdfPageMargins margins = section == null
+                ? PdfCore.PdfPageMargins.Uniform(global::OfficeIMO.OfficeLength.Points(0D))
+                : GetNativeMargins(section, options);
+            if (!TryResolveNativeAnchoredImagePlacement(shape._document, drawing, layout, section, pdf.PageSize, margins,
+                    size.Width, size.Height, out NativeAnchoredImagePlacement placement)) return false;
+
+            var canvas = new PdfCore.PdfPageCanvas();
+            canvas.Shape(nativeShape, global::OfficeIMO.OfficeLength.Points(placement.X), global::OfficeIMO.OfficeLength.Points(placement.Y));
+            AddNativeGroupCanvas(style, canvas, placement.ParagraphY, layout.RelativeHeight,
+                placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout));
+            return true;
+        }
+
+        /// <summary>
         /// Whether a shape's text path is drawn. An explicit <c>on</c> wins; without one the shape takes it from its
         /// shape type, and Word's text preset (<c>_x0000_t136</c>, <c>o:spt="136"</c>) turns it on. VML's default is off.
         /// </summary>

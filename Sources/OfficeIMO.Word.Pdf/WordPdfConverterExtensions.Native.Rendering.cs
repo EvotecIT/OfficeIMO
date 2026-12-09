@@ -231,6 +231,8 @@ namespace OfficeIMO.Word.Pdf {
                 runningStory, nativeDefaults.RunningContentSection);
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
+                if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options))
+                    continue;
                 bool renderedShape = RenderNativeShape(pdf, blockShape, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);
                 renderedFlowObject |= renderedShape;
                 if (!renderedShape && blockShape.Hidden != true && options != null)
