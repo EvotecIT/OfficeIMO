@@ -35,8 +35,9 @@ internal static class OfficeImoPdfGenerator {
 
     /// <summary>
     /// The report with the settings miPDFlib's layout uses: A4 with 32 pt margins, the Carlito regular and bold faces,
-    /// columns weighted 2:2:1:1 instead of sized from their content, an outline built from the headings and no loss
-    /// check on save. Text keeps the default shaping, which kerns like miPDFlib does.
+    /// an 18 pt heading, 9 pt table text with 3 pt cell padding, columns weighted 2:2:1:1 instead of sized from their
+    /// content, an outline built from the headings and no loss check on save. Text keeps the default shaping, which
+    /// kerns like miPDFlib does.
     /// </summary>
     internal static byte[] GenerateLikeMiPdf(PdfBenchmarkScenario scenario) {
         var options = new PdfCreateOptions {
@@ -55,10 +56,15 @@ internal static class OfficeImoPdfGenerator {
         PdfTableStyle style = options.DefaultTableStyle ?? new PdfTableStyle();
         style.AutoFitColumns = false;
         style.ColumnWidthWeights = new() { 2, 2, 1, 1 };
+        // miPDFlib's table: 9 pt text in the header and body and 3 pt padding on every side.
+        style.FontSize = style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(9);
+        style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(3);
+        style.CellPaddingLeft = style.CellPaddingRight = style.CellPaddingTop = style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3);
+        var heading = new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(18) };
 
         PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => {
             for (int page = 1; page <= scenario.PageCount; page++) {
-                content.H1(scenario.PageTitle(page));
+                content.H1(scenario.PageTitle(page), heading);
                 for (int paragraph = 0; paragraph < scenario.ParagraphsPerPage; paragraph++) {
                     string narrative = scenario.Narrative(page, paragraph);
                     content.Paragraph(builder => builder.AddText(narrative));
