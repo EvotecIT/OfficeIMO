@@ -508,11 +508,17 @@ Compares native document content or rendered pages and optionally publishes a re
 ### [Compare-OfficeExcelRange](Compare-OfficeExcelRange.md)
 Compares two worksheets or ranges cell by cell.
 
+### [Compress-OfficeArchive](Compress-OfficeArchive.md)
+Creates an archive from files and folders.
+
 ### [Convert-OfficeDocument](Convert-OfficeDocument.md)
 Converts files through OfficeIMO's native routes and portable batch engine.
 
 ### [Convert-OfficeEmailStore](Convert-OfficeEmailStore.md)
 Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint.
+
+### [ConvertFrom-OfficeCompressedData](ConvertFrom-OfficeCompressedData.md)
+Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.
 
 ### [ConvertFrom-OfficeCsv](ConvertFrom-OfficeCsv.md)
 Converts CSV text into PSCustomObjects, dictionaries, a DataTable, a data reader or a CsvDocument.
@@ -522,6 +528,9 @@ Converts TOML text to PowerShell objects, as ConvertFrom-Json does for JSON.
 
 ### [ConvertFrom-OfficeYaml](ConvertFrom-OfficeYaml.md)
 Converts YAML text to PowerShell objects, as ConvertFrom-Json does for JSON.
+
+### [ConvertTo-OfficeCompressedData](ConvertTo-OfficeCompressedData.md)
+Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.
 
 ### [ConvertTo-OfficeCsv](ConvertTo-OfficeCsv.md)
 Converts objects or a CSV document into CSV text.
@@ -560,7 +569,7 @@ Copies a native slide within its document, preserving its content and relationsh
 Runs a script block against each editable row of a range and writes the changes back.
 
 ### [Expand-OfficeArchive](Expand-OfficeArchive.md)
-Extracts verified archive members to a new or empty directory.
+Extracts verified archive members to a directory.
 
 ### [Export-OfficeCsv](Export-OfficeCsv.md)
 Exports objects or a CSV document to a CSV file.
@@ -623,7 +632,13 @@ Streams native or modeled table rows as PowerShell objects.
 Lists native table definitions and schema without executing their content.
 
 ### [Get-OfficeArchive](Get-OfficeArchive.md)
-Lists archive members or runs the available integrity checks on their payloads.
+Summarizes an archive or runs the available integrity checks on its members.
+
+### [Get-OfficeArchiveEntry](Get-OfficeArchiveEntry.md)
+Lists the members of an archive.
+
+### [Get-OfficeArchiveEntryContent](Get-OfficeArchiveEntryContent.md)
+Reads one archive member's content as text, as bytes, or into a file.
 
 ### [Get-OfficeConfluenceAttachment](Get-OfficeConfluenceAttachment.md)
 Lists or downloads Confluence page attachments.
@@ -1264,6 +1279,9 @@ Plans, creates, or updates a Confluence Cloud page.
 ### [Read-OfficeDocument](Read-OfficeDocument.md)
 Reads supported documents once and projects text, structure or ingestion views.
 
+### [Remove-OfficeArchiveEntry](Remove-OfficeArchiveEntry.md)
+Removes members from a ZIP, TAR or 7z archive.
+
 ### [Remove-OfficeConfluencePage](Remove-OfficeConfluencePage.md)
 Plans or deletes a Confluence Cloud page.
 
@@ -1302,6 +1320,9 @@ Removes the table of contents from a Word document.
 
 ### [Remove-OfficeYamlNode](Remove-OfficeYamlNode.md)
 Removes mapping entries or sequence items from a live YAML document by path.
+
+### [Rename-OfficeArchiveEntry](Rename-OfficeArchiveEntry.md)
+Renames one member of a ZIP, TAR or 7z archive.
 
 ### [Rename-OfficeExcelNamedRange](Rename-OfficeExcelNamedRange.md)
 Renames a defined name.
@@ -1377,6 +1398,9 @@ Uploads or versions a Confluence page attachment.
 
 ### [Send-OfficePrinter](Send-OfficePrinter.md)
 Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.
+
+### [Set-OfficeArchiveEntry](Set-OfficeArchiveEntry.md)
+Adds or replaces one member of a ZIP, TAR or 7z archive.
 
 ### [Set-OfficeConfluenceManagedSection](Set-OfficeConfluenceManagedSection.md)
 Safely replaces one marker-delimited section in a Confluence storage body.

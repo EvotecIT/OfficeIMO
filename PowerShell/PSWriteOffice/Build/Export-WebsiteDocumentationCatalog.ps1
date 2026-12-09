@@ -75,10 +75,10 @@ $familyDefinitions = @(
         nouns = @('OfficeDocument', 'OfficeOcr')
     }
     [ordered]@{
-        id = 'archives'; title = 'Archives'; description = 'List archive members in source order, verify selected payloads, and extract verified files to a new directory.'
+        id = 'archives'; title = 'Archives'; description = 'Create, list, read, verify, edit and extract ZIP, TAR, 7z and other archives, and compress or decompress single gzip, Zstandard, xz and other streams.'
         docs = '/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives'; docsTitle = 'Inspect and extract archives'; examples = "$examplesRoot/Workflows"
-        samples = @('Get-OfficeArchive', 'Expand-OfficeArchive')
-        nouns = @('OfficeArchive')
+        samples = @('Compress-OfficeArchive', 'Get-OfficeArchiveEntry', 'Expand-OfficeArchive', 'ConvertTo-OfficeCompressedData')
+        nouns = @('OfficeArchive', 'OfficeCompressedData')
     }
     [ordered]@{
         id = 'before-sharing'; title = 'Before sharing'; description = 'Find and remove comments, authors, hidden content and image metadata, check Content Credentials and AI labels, and check Word, Excel and PowerPoint accessibility before a file leaves your team.'

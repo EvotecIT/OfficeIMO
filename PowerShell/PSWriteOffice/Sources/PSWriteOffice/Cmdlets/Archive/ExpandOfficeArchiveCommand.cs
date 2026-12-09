@@ -5,12 +5,14 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Archive;
 
-/// <summary>Extracts verified archive members to a new or empty directory.</summary>
+/// <summary>Extracts verified archive members to a directory.</summary>
 /// <para>The archive engine verifies the selected content before publishing the directory. Use -WhatIf to preview
 /// publication or -Confirm to request confirmation before extraction. Select members by their portable relative names.
 /// The result's Files collection lists the files that were published.</para>
 /// <example><summary>Extract two named ZIP members to a new folder.</summary>
 /// <code>Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'one.txt','notes/two.txt'</code></example>
+/// <example><summary>Merge an archive into an existing folder, keeping newer local files.</summary>
+/// <code>Expand-OfficeArchive -LiteralPath ./update.tar.gz -Destination ./site -Overwrite OverwriteIfNewer</code></example>
 /// <example><summary>Extract a member from an ordered split ZIP.</summary>
 /// <code>Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Destination ./unpacked -Entry 'report.pdf'</code></example>
 [Cmdlet(VerbsData.Expand, "OfficeArchive", SupportsShouldProcess = true)]
@@ -26,7 +28,7 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     [Parameter]
     public string[] AdditionalVolume { get; set; } = Array.Empty<string>();
 
-    /// <summary>Path to a directory that does not exist or is empty. Extraction rejects a nonempty directory.</summary>
+    /// <summary>Path to the destination directory. Unless -Overwrite says otherwise, it must not exist or be empty.</summary>
     [Parameter(Mandatory = true), ValidateNotNullOrEmpty]
     public string Destination { get; set; } = string.Empty;
 
@@ -37,6 +39,11 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     /// list the regular files explicitly.</summary>
     [Parameter, ValidateNotNullOrEmpty]
     public string[] Entry { get; set; } = Array.Empty<string>();
+
+    /// <summary>What to do when the destination already holds files: Fail (the default) requires an absent or empty folder;
+    /// Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.</summary>
+    [Parameter]
+    public ArchiveExtractionOverwrite Overwrite { get; set; } = ArchiveExtractionOverwrite.Fail;
 
     /// <summary>Finite extraction limits, an optional password, and opt-in passive prefix limits.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(ArchiveExtractionOptions))]
@@ -51,6 +58,11 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
             var options = Options ?? new ArchiveExtractionOptions();
             // The caller's options object is restored after the call, so -Entry never changes it.
             Func<string, bool>? includeFile = options.IncludeFile;
+            ArchiveExtractionOverwrite overwrite = options.Overwrite;
+            IProgress<ArchiveProgress>? reporter = options.Progress;
+            var progress = new OfficeArchiveProgress(this, "Expand archive");
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(Overwrite))) options.Overwrite = Overwrite;
+            options.Progress = progress;
             if (Entry.Length > 0) {
                 var names = new HashSet<string>(Entry, StringComparer.Ordinal);
                 options.IncludeFile = path => names.Contains(path) && (includeFile == null || includeFile(path));
@@ -59,6 +71,9 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
                 WriteObject(ArchiveReader.Extract(paths, destination, options, _stop.Token));
             } finally {
                 options.IncludeFile = includeFile;
+                options.Overwrite = overwrite;
+                options.Progress = reporter;
+                progress.Complete();
             }
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException) {

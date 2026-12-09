@@ -6,12 +6,12 @@ schema: 2.0.0
 ---
 # Expand-OfficeArchive
 ## SYNOPSIS
-Extracts verified archive members to a new or empty directory.
+Extracts verified archive members to a directory.
 
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Expand-OfficeArchive [-LiteralPath] <string> -Destination <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Expand-OfficeArchive [-LiteralPath] <string> -Destination <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Overwrite <ArchiveExtractionOverwrite>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,6 +28,12 @@ Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry
 
 
 ### EXAMPLE 2
+```powershell
+Expand-OfficeArchive -LiteralPath ./update.tar.gz -Destination ./site -Overwrite OverwriteIfNewer
+```
+
+
+### EXAMPLE 3
 ```powershell
 Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Destination ./unpacked -Entry 'report.pdf'
 ```
@@ -52,7 +58,7 @@ Accept wildcard characters: False
 ```
 
 ### -Destination
-Path to a directory that does not exist or is empty. Extraction rejects a nonempty directory.
+Path to the destination directory. Unless -Overwrite says otherwise, it must not exist or be empty.
 
 ```yaml
 Type: String
@@ -111,6 +117,23 @@ Type: ArchiveExtractionOptions
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Overwrite
+What to do when the destination already holds files: Fail (the default) requires an absent or empty folder;
+Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.
+
+```yaml
+Type: ArchiveExtractionOverwrite
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values: Fail, Skip, Overwrite, OverwriteIfNewer
 
 Required: False
 Position: named
