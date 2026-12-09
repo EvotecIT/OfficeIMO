@@ -120,16 +120,16 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         using Stream source = OfficeArchiveSafety.OpenEntryPayload(_source, record);
         long remaining = record.UncompressedSize;
         using OfficePooledBytes buffer = OfficePooledBytes.Rent((int)Math.Min(81920, remaining));
-        uint checksum = OfficePngCrc32.Begin();
+        uint checksum = OfficeCrc32.Begin();
         while (remaining > 0) {
             int count = source.Read(buffer.Array, 0, (int)Math.Min(buffer.Length, remaining));
             if (count == 0) throw new InvalidDataException("A package member ends before its declared length.");
-            checksum = OfficePngCrc32.Append(checksum, buffer.Array, 0, count);
+            checksum = OfficeCrc32.Append(checksum, buffer.Array, 0, count);
             destination.Write(buffer.Array, 0, count);
             remaining -= count;
         }
         if (source.ReadByte() != -1) throw new InvalidDataException("A package member inflates past its declared length.");
-        if (OfficePngCrc32.Complete(checksum) != record.Crc32)
+        if (OfficeCrc32.Complete(checksum) != record.Crc32)
             throw new InvalidDataException("A package member does not match its ZIP checksum.");
         return true;
     }
@@ -235,7 +235,7 @@ internal sealed class OfficeZipPackageReader : IDisposable {
             } else {
                 Inflate(payload, record.CompressedSize, content.Array, length);
             }
-            if (OfficePngCrc32.Compute(content.Array, 0, length) != record.Crc32) {
+            if (OfficeCrc32.Compute(content.Array, 0, length) != record.Crc32) {
                 throw new InvalidDataException("A package member does not match its ZIP checksum.");
             }
             return content;

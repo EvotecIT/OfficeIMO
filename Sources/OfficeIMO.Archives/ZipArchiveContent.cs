@@ -93,7 +93,10 @@ internal static partial class ZipArchiveContent {
             : OfficeArchiveSafety.ScanZipVolumeDirectory(source, volumeStarts, limits.ZipPrefix, limits.Entries, records, token,
                 Math.Min(maximumMetadataBytes, limits.Metadata));
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
-        if (!scan.IsValid) throw new ArchiveCorruptionException(scan.Error ?? "The ZIP central directory is malformed.");
+        if (!scan.IsValid) {
+            string message = scan.Error ?? "The ZIP central directory is malformed.";
+            throw scan.ErrorOffset is long offset ? ArchiveCorruptionException.At("ZIP", offset, message) : new ArchiveCorruptionException(message);
+        }
         limits.Operation.AdmitEntries(records.Count);
         BoundStrictLocalExtents(records, token);
         return records;
@@ -230,7 +233,7 @@ internal static partial class ZipArchiveContent {
         private readonly ZipMemberScheme _scheme;
         private readonly string _name;
         private readonly CancellationToken _token;
-        private uint _crc = OfficePngCrc32.Begin();
+        private uint _crc = OfficeCrc32.Begin();
         private long _read;
         internal ZipMemberStream(Stream inner, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme, string name,
             CancellationToken token) {
@@ -242,7 +245,7 @@ internal static partial class ZipArchiveContent {
         /// <summary>Proves decoded EOF at the declared length and checks the CRC where the scheme stores one.</summary>
         internal void Finish() => Guard(() => {
             if (ReadByte() != -1 || _read != _record.UncompressedSize) throw new ArchiveCorruptionException(MemberLengthMismatch);
-            if (_scheme.ChecksCrc && OfficePngCrc32.Complete(_crc) != _record.Crc32)
+            if (_scheme.ChecksCrc && OfficeCrc32.Complete(_crc) != _record.Crc32)
                 throw new ArchiveCorruptionException("ZIP member checksum does not match: " + _name);
             return true;
         });
@@ -271,7 +274,7 @@ internal static partial class ZipArchiveContent {
             catch (Exception error) when ((error is InvalidDataException or ArchiveCorruptionException) && _scheme.Cipher == ZipCipher.ZipCrypto) { throw PasswordOrDamage(error); }
             if (read > _record.UncompressedSize - _read) throw new ArchiveCorruptionException("ZIP member exceeds its declared length.");
             _read += read;
-            if (read > 0) _crc = OfficePngCrc32.Append(_crc, buffer, offset, read);
+            if (read > 0) _crc = OfficeCrc32.Append(_crc, buffer, offset, read);
             return read;
         }
         public override void Flush() { }

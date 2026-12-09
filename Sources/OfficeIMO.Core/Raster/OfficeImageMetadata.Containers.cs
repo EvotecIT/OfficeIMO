@@ -266,7 +266,7 @@ public sealed partial class OfficeImageMetadata {
     private static bool IsPngXmp(byte[] input, int offset, int length, string type) => (type == "iTXt" || type == "tEXt" || type == "zTXt") && PrefixAt(input, offset, length, Encoding.ASCII.GetBytes("XML:com.adobe.xmp\0"));
     private static void WritePngChunk(Stream output, string type, byte[] payload) {
         byte[] chunk = new byte[payload.Length + 12]; OfficeExifProfileCodec.Write(chunk, 0, (uint)payload.Length, 4, false); Buffer.BlockCopy(Encoding.ASCII.GetBytes(type), 0, chunk, 4, 4); Buffer.BlockCopy(payload, 0, chunk, 8, payload.Length);
-        OfficeExifProfileCodec.Write(chunk, chunk.Length - 4, OfficePngCrc32.Compute(chunk, 4, payload.Length + 4), 4, false); output.Write(chunk, 0, chunk.Length);
+        OfficeExifProfileCodec.Write(chunk, chunk.Length - 4, OfficeCrc32.Compute(chunk, 4, payload.Length + 4), 4, false); output.Write(chunk, 0, chunk.Length);
     }
 
     private static byte[] RewriteWebp(byte[] input, OfficeImageMetadata metadata, CancellationToken token) => RewriteWebp(input, metadata, token, OfficeImageMetadataProfileKinds.All & ~OfficeImageMetadataProfileKinds.C2pa, out _);

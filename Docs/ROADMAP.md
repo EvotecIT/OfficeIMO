@@ -633,21 +633,14 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
-- [ ] Report corruption in the existing ZIP, 7z, CAB, MSI, TAR and gzip readers through `ArchiveCorruptionException` with offsets, and add one public checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64) that replaces the private CRC-32 copies in Core, Email, OneNote and Png.
-- [ ] Read Brotli-wrapped TAR and write `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
+- [ ] Report MSI compound-file corruption with byte offsets, as the ZIP, 7z, CAB, TAR and gzip readers do.
 - [ ] Read additional 7z branch filters. Reuse verified simple filters in xz with its own start offsets and reset rules.
 - [ ] Add 7z PPMd data coders.
 - [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, and additional compressed-volume layouts including padded footers and nonfinal volumes between complete members. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
-- [ ] Decode Brotli (RFC 7932) in managed code on every target, so WOFF2 fonts and Brotli CSV files no longer require .NET 8.
-- [ ] Add further deterministic encoder profiles for Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels. Check exact output across platforms and target frameworks.
-- [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
-- [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
-- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges.
 - [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify ZIP64 prefixes with actual offsets above 4 GiB, additional split ZIP64 tail layouts and remaining descriptor variants that cross a ZIP disk seam.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
-- [ ] Add LZMA and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
+- [ ] Add optional AES-256 to the 7z writer, qualified separately from deterministic unencrypted output.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
-- [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 
 PPMd, additional branch filters and CAB Quantum need independently verified clean-room wire briefs as described in the design. Further legacy RAR compression and name-decoding profiles, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 

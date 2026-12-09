@@ -90,12 +90,14 @@ public sealed partial class ArchiveInspection : IDisposable {
             } else if (format == ArchiveFormatKind.RarLegacy) {
                 _rarLegacy = RarLegacyArchive.Open(new[] { snapshot }, limits, token, validatePaths: false);
                 Entries = ReadRarLegacyInventory(_rarLegacy, token);
-            } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio) {
+            } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio or ArchiveFormatKind.Iso9660) {
                 _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredTarMembers, token);
                 Entries = _package.Entries;
             } else {
                 _tar = TarSource.OpenContent(snapshot, limits, token,
-                    format == ArchiveFormatKind.LzmaAlone ? StreamCodec.LzmaAlone : StreamCodec.None);
+                    format is ArchiveFormatKind.LzmaAlone or ArchiveFormatKind.Brotli or ArchiveFormatKind.TarBrotli
+                        ? StreamCodecs.Of(format) : StreamCodec.None,
+                    namedBrotliTar: format == ArchiveFormatKind.TarBrotli);
                 _tarWorkBytes = _tar.DecodeWork;
                 StreamCodec codec = _tar.Codec;
                 if (codec == StreamCodec.None && !_tar.IsTar) throw new NotSupportedException("A TAR archive is required.");

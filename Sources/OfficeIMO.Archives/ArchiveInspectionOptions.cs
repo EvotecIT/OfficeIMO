@@ -59,7 +59,7 @@ public sealed class ArchiveInspectionOptions {
     public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Maximum cumulative decompression and verification work. Defaults to 2 GiB and uses the same decoder charges as extraction.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
-    /// <summary>Maximum metadata bytes. Applies to MSI metadata, 7z and RAR5 indexes, and the directory and local
+    /// <summary>Maximum metadata bytes. Applies to MSI metadata, 7z and RAR5 indexes, ISO 9660 descriptors, path tables, directories and SUSP data, and the directory and local
     /// records examined across candidates when scanning explicit ZIP volumes or opt-in ZIP prefixes.</summary>
     public long MaxMetadataBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum rows per MSI metadata table.</summary>
@@ -71,8 +71,8 @@ public sealed class ArchiveInspectionOptions {
     public int MaxDirectoryRecords { get; set; } = DefaultMaxDirectoryRecords;
 
     internal const int DefaultMaxDirectoryRecords = 1000000;
-    /// <summary>Maximum structural depth of authored MSI directories.</summary>
+    /// <summary>Maximum structural path depth for MSI and ISO 9660.</summary>
     public int MaxPathDepth { get; set; } = 64;
-    /// <summary>Maximum characters in an assembled authored MSI target path.</summary>
+    /// <summary>Maximum characters in an assembled MSI or ISO 9660 member path.</summary>
     public int MaxPathLength { get; set; } = 1024;
 }

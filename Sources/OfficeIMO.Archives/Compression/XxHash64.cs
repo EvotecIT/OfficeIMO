@@ -1,7 +1,11 @@
+using System.Buffers.Binary;
+
 namespace OfficeIMO.Archives.Compression;
 
-/// <summary>Incremental XXH64 as defined by the xxHash specification.</summary>
-internal sealed class XxHash64 {
+/// <summary>XXH64 from the xxHash specification: the content checksum of Zstandard frames.</summary>
+/// <remarks>Append data in any number of pieces; <see cref="GetCurrentHash"/> does not change the state, so the hash can
+/// be read and appended to again.</remarks>
+public sealed class XxHash64 {
     private const ulong Prime1 = 11400714785074694791UL;
     private const ulong Prime2 = 14029467366897019727UL;
     private const ulong Prime3 = 1609587929392839161UL;
@@ -14,12 +18,15 @@ internal sealed class XxHash64 {
     private int _pendingLength;
     private ulong _length;
 
-    internal XxHash64(ulong seed = 0) {
+    /// <summary>Creates a hash with the given seed; Zstandard uses seed zero.</summary>
+    /// <param name="seed">The XXH64 seed.</param>
+    public XxHash64(ulong seed = 0) {
         _seed = seed;
         Reset();
     }
 
-    internal void Reset() {
+    /// <summary>Discards the appended data and starts again with the same seed.</summary>
+    public void Reset() {
         _v1 = unchecked(_seed + Prime1 + Prime2);
         _v2 = unchecked(_seed + Prime2);
         _v3 = _seed;
@@ -28,36 +35,49 @@ internal sealed class XxHash64 {
         _length = 0;
     }
 
-    internal static ulong Compute(byte[] data, int offset, int count, ulong seed = 0) {
+    /// <summary>Computes XXH64 of <paramref name="data"/>.</summary>
+    /// <param name="data">The bytes to hash.</param>
+    /// <param name="seed">The XXH64 seed.</param>
+    /// <returns>The hash.</returns>
+    public static ulong Hash(ReadOnlySpan<byte> data, ulong seed = 0) {
         var hash = new XxHash64(seed);
-        hash.Append(data, offset, count);
-        return hash.Complete();
+        hash.Append(data);
+        return hash.GetCurrentHash();
     }
 
-    internal void Append(byte[] data, int offset, int count) {
-        _length += (ulong)count;
+    internal static ulong Compute(byte[] data, int offset, int count, ulong seed = 0) =>
+        Hash(new ReadOnlySpan<byte>(data, offset, count), seed);
+
+    internal void Append(byte[] data, int offset, int count) => Append(new ReadOnlySpan<byte>(data, offset, count));
+
+    /// <summary>Adds <paramref name="data"/> to the hash.</summary>
+    /// <param name="data">The next bytes of the input.</param>
+    public void Append(ReadOnlySpan<byte> data) {
+        _length += (ulong)data.Length;
         if (_pendingLength > 0) {
-            int take = Math.Min(32 - _pendingLength, count);
-            Buffer.BlockCopy(data, offset, _pending, _pendingLength, take);
+            int take = Math.Min(32 - _pendingLength, data.Length);
+            data.Slice(0, take).CopyTo(_pending.AsSpan(_pendingLength));
             _pendingLength += take;
-            offset += take;
-            count -= take;
+            data = data.Slice(take);
             if (_pendingLength < 32) return;
-            Stripe(_pending, 0);
+            Stripe(_pending);
             _pendingLength = 0;
         }
-        while (count >= 32) {
-            Stripe(data, offset);
-            offset += 32;
-            count -= 32;
+        while (data.Length >= 32) {
+            Stripe(data);
+            data = data.Slice(32);
         }
-        if (count > 0) {
-            Buffer.BlockCopy(data, offset, _pending, 0, count);
-            _pendingLength = count;
+        if (!data.IsEmpty) {
+            data.CopyTo(_pending);
+            _pendingLength = data.Length;
         }
     }
 
-    internal ulong Complete() {
+    internal ulong Complete() => GetCurrentHash();
+
+    /// <summary>Returns the hash of everything appended so far, without changing the state.</summary>
+    /// <returns>The hash.</returns>
+    public ulong GetCurrentHash() {
         ulong hash;
         unchecked {
             if (_length >= 32) {
@@ -93,11 +113,11 @@ internal sealed class XxHash64 {
         return hash;
     }
 
-    private void Stripe(byte[] data, int offset) {
-        _v1 = Round(_v1, Read64(data, offset));
-        _v2 = Round(_v2, Read64(data, offset + 8));
-        _v3 = Round(_v3, Read64(data, offset + 16));
-        _v4 = Round(_v4, Read64(data, offset + 24));
+    private void Stripe(ReadOnlySpan<byte> data) {
+        _v1 = Round(_v1, BinaryPrimitives.ReadUInt64LittleEndian(data));
+        _v2 = Round(_v2, BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(8)));
+        _v3 = Round(_v3, BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(16)));
+        _v4 = Round(_v4, BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(24)));
     }
 
     private static ulong Round(ulong accumulator, ulong lane) =>

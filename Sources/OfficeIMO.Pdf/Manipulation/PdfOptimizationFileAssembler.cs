@@ -176,16 +176,13 @@ internal static class PdfOptimizationFileAssembler {
         ref uint adlerA,
         ref uint adlerB) {
         const int chunkSize = 64 * 1024;
-        const uint modulus = 65521U;
         for (int offset = 0; offset < bytes.Length; offset += chunkSize) {
             cancellationToken.ThrowIfCancellationRequested();
             int count = Math.Min(chunkSize, bytes.Length - offset);
             destination.Write(bytes, offset, count);
-            int end = offset + count;
-            for (int index = offset; index < end; index++) {
-                adlerA = (adlerA + bytes[index]) % modulus;
-                adlerB = (adlerB + adlerA) % modulus;
-            }
+            uint adler = OfficeIMO.Core.Internal.OfficeAdler32.Append((adlerB << 16) | adlerA, bytes, offset, count);
+            adlerA = adler & 0xFFFF;
+            adlerB = adler >> 16;
         }
     }
 

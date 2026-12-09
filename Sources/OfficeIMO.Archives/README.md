@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2 and Unix compress as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, xz, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -47,7 +47,7 @@ foreach (var member in batch.Members) {
 
 `Entries` preserves ZIP central-directory order, CAB CFFILE order or MSI File-table row order. ZIP entries retain raw decoded paths, compressed lengths, compression methods, directory flags and DOS timestamps. `RawName` retains the ZIP/CAB member name or MSI File identifier. MSI entries also retain the unmodified `FileName` field, File sequence, Media cabinet reference and assembled authored target path. Aliases and duplicate CAB names stay separate and are selected by ordinal. Inspection preserves names such as traversal paths because it never uses member names to write files. The filesystem safety checks below apply to extraction.
 
-ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar and cpio inventory checks structure and declared member bounds without decoding file payloads. For compressed TAR and standalone wrappers, inventory decodes the stream and checks the wrapper's available checksums. `CanRead` means the declared source and compression are supported. `OpenRead` checks member length and applicable integrity before returning a read-only stream. CAB/MSI reads also check the complete containing folder. `FolderFrameCount` and `FolderChecksumFrameCount` describe that folder and its nonzero checksum declarations. A successful read checks those nonzero frame checksums. A caller can hash the complete returned stream.
+ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar, cpio and ISO 9660 inventory checks structure and declared member bounds without decoding file payloads. For compressed TAR and standalone wrappers, inventory decodes the stream and checks the wrapper's available checksums. `CanRead` means the declared source and compression are supported. `OpenRead` checks member length and applicable integrity before returning a read-only stream. CAB/MSI reads also check the complete containing folder. `FolderFrameCount` and `FolderChecksumFrameCount` describe that folder and its nonzero checksum declarations. A successful read checks those nonzero frame checksums. A caller can hash the complete returned stream.
 
 `ReadMembers(ordinals, maxSelectedBytes, cancellationToken)` reads selected members together. It decodes each selected cabinet folder once, including its gaps and unselected siblings, and preserves the requested ordinal order. The selected payload byte sum, distinct ordinals, supported sources and remaining expansion allowance are checked before decoding. Duplicate names and aliases retain their separate inventory identities; repeating the same ordinal in a request is an error. A corruption, cancellation or work-limit failure returns no batch or partial member. Each call retains its complete selected payloads in memory under the explicit `maxSelectedBytes` bound. `SelectedBytes`, `DecodedBytes` and `DecompressionWorkBytes` report retained payload, complete folder expansion and charged frame-processing work respectively. These limits bound parser buffers and retained payloads; they do not establish a hard process peak-memory limit.
 
@@ -84,7 +84,7 @@ foreach (var file in result.Files)
     Console.WriteLine($"{file.RelativePath}: {file.Length} bytes");
 ```
 
-`AllowedFormats` restricts the detected format. A null allow-list permits every supported format. A gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress wrapper is declined before decoding when both the standalone and corresponding TAR formats are disallowed. Otherwise its content is decoded once within the caller's limits, and the classified format is checked before publication. A `.lzma` input uses `ArchiveFormat.LzmaAlone`.
+`AllowedFormats` restricts the detected format. A null allow-list permits every supported format. A gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress wrapper is declined before decoding when both the standalone and corresponding TAR formats are disallowed. Otherwise its content is decoded once within the caller's limits, and the classified format is checked before publication. A `.lzma` input uses `ArchiveFormat.LzmaAlone`. A `.br` source name selects one file. A `.tar.br` source name requires a TAR archive.
 
 The destination must be absent or empty. Member paths are checked before files are written. The extractor writes selected files into a fresh sibling staging directory, verifies complete lengths, applicable checksums and MSI alias equality, then moves the completed directory into place. A failure or cancellation removes staging and alias-comparison files and preserves an occupied destination.
 
@@ -109,6 +109,28 @@ See [SUPPORT.md](SUPPORT.md) for supported compression and MSI profiles. There a
 Pass a readable stream to `ArchiveExtractor.Extract` to extract content from its current position through EOF. The stream stays open. Supply `sourceName` to name a standalone compressed file when the wrapper carries no name.
 
 Unfiltered ZIP and TAR extraction preserves explicit directories, including empty ones, and restores representable file and directory modification times. When a file selector is set, extraction creates the directories needed by selected files. Set `RestoreUnixExecutePermissions` to restore archived execute bits on a supported Unix runtime.
+
+## Read and write ISO 9660 images
+
+Use `ArchiveInspector.Open("disc.iso")` to list files with Joliet and Rock Ridge
+names. Use the existing ordinal-based read methods to copy files directly, or
+`ArchiveExtractor.Extract("disc.iso", "disc")` to extract a regular-file image.
+Rock Ridge links and devices appear in the inventory as metadata.
+
+```csharp
+using OfficeIMO.Archives;
+using System;
+
+Iso9660ArchiveWriter.CreateFromDirectory("disc", "disc.iso",
+    new Iso9660ArchiveWriterOptions {
+        Timestamp = DateTimeOffset.FromUnixTimeSeconds(0)
+    });
+```
+
+Joliet and Rock Ridge are enabled by default. The primary view uses Level 1
+8.3 aliases unless you set `Level` to `Iso9660InterchangeLevel.Level2`. The
+writer accepts regular files smaller than 4 GiB and directories. See
+[ISO 9660 support](SUPPORT.md#iso-9660-images) for naming limits and profiles.
 
 ## Create ZIP archives
 
@@ -250,6 +272,24 @@ members and 7z BZip2 folders, including solid folders. ZIP and 7z verify the
 complete packed window and the container's own member checksums. For decoding
 limits and the supported profiles, see [Archive support](SUPPORT.md).
 
+## Read and write Brotli
+
+Use `BrotliArchive.Decompress` for one complete RFC 7932 stream, including streams with the
+built-in dictionary or metadata blocks. The method returns the decoded byte count. It checks
+block lengths, padding and exact EOF. Brotli provides no content checksum. Archive verification
+reports structural checks for Brotli-wrapped content. `ArchiveReadOptions` bounds input,
+output, declared history and decompression work. The RFC's windows range from 1 KiB minus
+16 bytes to 16 MiB minus 16 bytes. The large-window extension is unsupported.
+
+Use `BrotliArchive.Compress` or `CreateWriter` for deterministic output. Disposing the writer
+finishes the stream. `Fastest`, `Fast`, `Default`, `Best` and `Smallest` declare 16, 17, 18,
+19 and 20 window bits respectively. `TarArchiveWriterOptions.Compression = ArchiveCompression.Brotli`
+writes a `.tar.br` with that encoder.
+
+`ArchiveInspector.Open`, `ArchiveExtractor.Extract` and the Reader adapter select Brotli from a
+`.br` or `.tar.br` source name. Supply the original name when opening a stream. Brotli has no
+magic signature, so signature-only detection cannot identify it.
+
 ## Decompress Zstandard
 
 ```csharp
@@ -292,6 +332,8 @@ using (var target = File.Create("notes"))
 Both readers stream the decoded payload through a sliding dictionary and fixed working buffers. The XZ reader also keeps per-block records and buffers the index for verification. `MaxWindowBytes` defaults to 64 MiB, which fits `xz -9` and `lzip -9`. The output is limited by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` covers decoded bytes, each block or member, and each xz inverse filter pass. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
 
 `XzArchive.Compress` and `CreateWriter` write a deterministic xz stream with a CRC-32 Block Check. Nonempty input uses one Block and keeps the dictionary across its LZMA2 chunks. The levels use dictionaries of 64 KiB, 1 MiB, 8 MiB, 32 MiB and 64 MiB from Fastest through Smallest. The higher levels use a binary-tree match finder and bounded minimum-cost parsing. The 7z writer uses the same encoder for LZMA and LZMA2 folders. Empty input produces a valid zero-Block stream. Both APIs support nonseekable destinations. Dispose the stream from `CreateWriter` to append its Index and Footer.
+
+`LzipArchive.Compress` and `CreateWriter` write one lzip member with the same LZMA encoder (literal context 3, position bits 2), an end-of-stream marker and the CRC-32, data size and member size trailer. The dictionary size follows the level, as for xz. The output is the same for the same input and level on every target framework and OS, and `lzip -t` accepts it. Dispose the stream from `CreateWriter` to write the end marker and trailer.
 
 ## Read ZIP content in memory
 
@@ -346,9 +388,26 @@ A missing password, or one that fails the member's password check, raises `Archi
 
 For metadata selection with ingestion warnings, call `Traverse` with `ArchiveTraversalOptions` on any inspection. Traversal skips individual entries with a warning for unsafe paths, depth, size and compression ratio, stops at the selected-count and combined-size limits, and does not read member contents. Read the accepted members with `OpenRead`, `ReadMembers` or `ReadFiles`.
 
-Configured quota exhaustion throws `OfficeIMO.OfficeInspectionResourceLimitException` with `Owner = "archives"`, the stable limit property or parameter name in `LimitName`, and its effective `Maximum`. This includes `maxSelectedBytes` for a batch and fixed MSI compound ceilings (`MaxDirectoryRecords` and `MaxStorageStreamCount`). A reduced native remaining allowance can report zero; an array-backed read reports the smaller of its requested byte limit and `Int32.MaxValue`. Native structured failures remain in `InnerException`. Catch this type separately when resource failures must stop a larger operation. `ArchiveCorruptionException` means malformed, inconsistent or unsafe content; `ArchivePasswordException` a missing or wrong password; `NotSupportedException` an unsupported source profile. All three derive from `IOException`. Quota failures preserve extraction rollback. Inspection stream overloads restore the caller’s position.
+Configured quota exhaustion throws `OfficeIMO.OfficeInspectionResourceLimitException` with `Owner = "archives"`, the stable limit property or parameter name in `LimitName`, and its effective `Maximum`. This includes `maxSelectedBytes` for a batch and fixed MSI compound ceilings (`MaxDirectoryRecords` and `MaxStorageStreamCount`). A reduced native remaining allowance can report zero; an array-backed read reports the smaller of its requested byte limit and `Int32.MaxValue`. Native structured failures remain in `InnerException`. Catch this type separately when resource failures must stop a larger operation. `ArchiveCorruptionException` means malformed, inconsistent or unsafe content; when the failing structure is known, `Format` names the container or codec and `Offset` gives its byte position in the input (ZIP, 7z, CAB, TAR, gzip and the stream codecs report it); `ArchivePasswordException` a missing or wrong password; `NotSupportedException` an unsupported source profile. All three derive from `IOException`. Quota failures preserve extraction rollback. Inspection stream overloads restore the caller’s position.
 
 Set `MaxCompressionRatio` on inspection or extraction options to stop an operation whose decoded output grows beyond that multiple of the compressed input it has read. It is off by default and applies to the whole operation; `ArchiveTraversalOptions.MaxCompressionRatio` skips individual members by their declared sizes instead.
+
+## Recover members from a damaged ZIP
+
+```csharp
+using (var damaged = File.OpenRead("damaged.zip"))
+using (var repaired = File.Create("repaired.zip")) {
+    ZipRecoveryReport report = ZipArchiveRecovery.Recover(damaged, repaired);
+    foreach (ZipSkippedRange range in report.SkippedRanges)
+        Console.WriteLine($"Skipped {range.Length} bytes at {range.Offset}: {range.Reason}");
+}
+```
+
+Inspection and extraction never guess past damage. `ZipArchiveRecovery.Recover` is the opt-in path for a ZIP whose central directory is missing or unusable, or whose members are partly corrupt. It scans for local headers and keeps a member only when its stored or Deflate payload decodes completely and matches its CRC-32; sizes can come from the local header, a ZIP64 extra field or, for Deflate, a data descriptor. Recovered members are written to a new deterministic ZIP with their local-header times, so the result passes the normal checks. The report lists every recovered member with its input offset and every other input range with the reason it was skipped, such as a CRC mismatch, an encrypted member or the original central directory. Extraction limits apply to the scan.
+
+## Compute checksums
+
+`Crc32`, `Crc32C`, `Crc64` (ECMA-182, as in xz), `Adler32`, `XxHash32` and `XxHash64` in `OfficeIMO.Archives.Compression` share one shape: `Append` data incrementally, `GetCurrentHash` at any point, `Reset` to start again, or the static `Hash` for one buffer. They are the implementations the archive readers and writers use, with hardware CRC instructions where the platform has them.
 
 ## Verify, copy and budget related containers
 
@@ -406,11 +465,16 @@ and CRC-32 for nonempty members. `Stored` and one independent stream per
 nonempty file are the defaults. Set `SevenZipArchiveWriterOptions.Solid`
 to group nonempty files in one folder of up to 256 MiB with either `Stored` or
 `Lzma2`. LZMA2 stores chunks when compression would make them larger.
-Use `ArchiveCompression.Lz4` for .tar.lz4
-and `ArchiveCompression.Xz` for .tar.xz. Every writer derives from `ArchiveWriter`, so ZIP, TAR, 7z, CAB, ar
+Use `ArchiveCompression.Lz4` for .tar.lz4, `ArchiveCompression.Xz` for .tar.xz, and
+`ArchiveCompression.Brotli` for .tar.br. Every writer derives from `ArchiveWriter`, so ZIP, TAR, 7z, CAB, ar
 and cpio share `Add`, `AddFile`, `AddDirectory` and `Finish`. An empty .tar.xz still contains the
 TAR end records and record padding inside one xz Block.
+Use `ArchiveCompression.Lzip` for .tar.lz.
 The Zstandard and LZ4 writers emit bounded, checksummed frames.
+
+Set `SevenZipArchiveWriterOptions.CompressHeader` to store the 7z header as an
+LZMA-encoded header, as 7-Zip does by default. Archives with many members or long
+shared path prefixes get noticeably smaller; the output stays deterministic.
 
 ## Read and extract RAR5 archives
 

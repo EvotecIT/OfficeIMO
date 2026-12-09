@@ -815,14 +815,14 @@ internal static class OfficePngContainerValidator {
         int offset,
         int count,
         CancellationToken cancellationToken) {
-        uint crc = OfficePngCrc32.Begin();
+        uint crc = OfficeCrc32.Begin();
         int end = offset + count;
         for (int chunkOffset = offset; chunkOffset < end; chunkOffset += 4096) {
             cancellationToken.ThrowIfCancellationRequested();
             int chunkLength = Math.Min(4096, end - chunkOffset);
-            crc = OfficePngCrc32.Append(crc, bytes, chunkOffset, chunkLength);
+            crc = OfficeCrc32.Append(crc, bytes, chunkOffset, chunkLength);
         }
-        return OfficePngCrc32.Complete(crc);
+        return OfficeCrc32.Complete(crc);
     }
 
     private static int ReadBigEndianInt32(byte[] bytes, int offset) =>

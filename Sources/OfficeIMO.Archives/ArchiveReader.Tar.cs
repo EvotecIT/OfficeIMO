@@ -136,9 +136,9 @@ internal sealed class TarSource : IDisposable {
     /// <summary>Opens a seekable input positioned at its start. Compressed input is decompressed once into private staging,
     /// charged to <paramref name="limits"/> and bounded by MaxExpandedBytes plus 8 KiB of header, extended-header and
     /// padding allowance per permitted entry and 1 MiB for the end-of-archive record; the staged content is then
-    /// classified as a TAR or a single file.</summary>
+    /// classified as a TAR or a single file. Named Brotli input already identifies which structure to read.</summary>
     internal static TarSource OpenContent(Stream source, ArchiveLimits limits, CancellationToken token,
-        StreamCodec knownWrapper = StreamCodec.None, ArchiveBlockBudget? budget = null) {
+        StreamCodec knownWrapper = StreamCodec.None, ArchiveBlockBudget? budget = null, bool namedBrotliTar = false) {
         source.Position = 0;
         budget ??= new ArchiveBlockBudget(limits);
         StreamCodec codec = knownWrapper;
@@ -163,6 +163,15 @@ internal sealed class TarSource : IDisposable {
                 return new TarSource(staged, staged, isTar: false, codec, decodeWork: budget.Work);
             }
             long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
+            if (codec == StreamCodec.Brotli) {
+                bool entryLimit = !namedBrotliTar && limits.Entry <= limits.Expanded;
+                long maximum = namedBrotliTar ? cap : Math.Min(limits.Entry, limits.Expanded);
+                BrotliArchive.Decode(source, staged, maximum,
+                    entryLimit ? nameof(ArchiveInspectionOptions.MaxEntryBytes) : nameof(ArchiveInspectionOptions.MaxExpandedBytes),
+                    limits, budget, select: false, token);
+                staged.Position = 0;
+                return new TarSource(staged, staged, isTar: namedBrotliTar, codec, decodeWork: budget.Work);
+            }
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
             var classifier = new ClassifyingStream(staged, limits, token);
