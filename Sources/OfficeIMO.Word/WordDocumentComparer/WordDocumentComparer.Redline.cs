@@ -130,6 +130,7 @@ namespace OfficeIMO.Word {
                     RemoveUnpairedCarriedBookmarks(target.Main.FirstPart(type), static _ => default);
                 }
             }
+            MergeInsertedTextIntoFollowingDeletedParagraphs(BodyOf(target.Main));
             CarryStyles(source, target);
             FinishCarryingNumbering(target);
 

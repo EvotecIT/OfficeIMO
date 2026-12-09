@@ -1,3 +1,4 @@
+using OfficeIMO.Diff;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
@@ -218,9 +219,11 @@ namespace OfficeIMO.Word {
             !IsContentControlParagraph(entry.Paragraph) && !HasAncestorW(entry.Paragraph, "txbxContent");
 
         /// <summary>
-        /// The changed paragraphs whose old and new text share no words, so they are shown as a new paragraph and a removed
-        /// one. Read before any paragraph is rewritten. The last paragraph of a story or cell stays one edited paragraph: its
-        /// mark can't be tracked, so a new paragraph and a removed one there wouldn't give either document back.
+        /// The changed paragraphs whose old and new text share few words, so they are shown as a new paragraph and a removed
+        /// one. Read before any paragraph is rewritten. The last paragraph of a story or cell stays one edited paragraph when
+        /// it was paired with the source's last paragraph: its mark can't be tracked, so a new paragraph and a removed one
+        /// there wouldn't give either document back. Paired with an earlier source paragraph, its text goes into the
+        /// removed paragraph that follows instead, as in Word's compare.
         /// </summary>
         private static HashSet<WordComparisonFinding> FindUnrelatedParagraphPairs(
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
@@ -241,13 +244,50 @@ namespace OfficeIMO.Word {
                     // A picture in either paragraph stays where it is, in one edited paragraph: it isn't part of the text
                     // that changed.
                     HasPicture(sourceParagraphs[sourceIndex].Paragraph) || HasPicture(targetParagraphs[targetIndex].Paragraph) ||
-                    !HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph) ||
-                    GetWordSimilarity(finding.SourceText, finding.TargetText) > 0) {
+                    (!HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph) && !HasFollowingParagraph(sourceParagraphs[sourceIndex].Paragraph)) ||
+                    GetWordOnlySimilarity(finding.SourceText, finding.TargetText) >= UnrelatedParagraphSimilarity) {
                     continue;
                 }
                 pairs.Add(finding);
             }
             return pairs;
+        }
+
+        // Below this share of common words (punctuation aside), an edited paragraph is shown as a new one and a removed one.
+        private const double UnrelatedParagraphSimilarity = 0.2;
+
+        private static double GetWordOnlySimilarity(string? source, string? target) {
+            string[] sourceWords = OfficeTextTokenizer.Words(source).Where(token => token.Kind == OfficeTextTokenKind.Word).Select(token => token.Text).ToArray();
+            string[] targetWords = OfficeTextTokenizer.Words(target).Where(token => token.Kind == OfficeTextTokenKind.Word).Select(token => token.Text).ToArray();
+            if (sourceWords.Length + targetWords.Length == 0) return 0;
+            return 2.0 * OfficeDiff.Compare(sourceWords, targetWords, StringComparer.Ordinal).EqualCount / (sourceWords.Length + targetWords.Length);
+        }
+
+        /// <summary>
+        /// Moves the content of a paragraph that holds only inserted text and whose mark is deleted into the start of the
+        /// deleted paragraph after it, as Word's compare writes it. Accepting gives the same text, and rejecting gives the
+        /// original back without the empty paragraph the deleted mark would otherwise leave.
+        /// </summary>
+        private static void MergeInsertedTextIntoFollowingDeletedParagraphs(OfficeXmlNode container) {
+            if (container.IsNone) return;
+            // A paragraph that took the text keeps it: the text moves once, into the paragraph right after it.
+            var merged = new HashSet<OfficeXmlNode>();
+            foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
+                if (!paragraph.IsAttached || merged.Contains(paragraph) || !HasDeletedMark(paragraph)) continue;
+                List<OfficeXmlNode> content = paragraph.Children().ToList().Where(child => !child.Is(W, "pPr")).ToList();
+                if (content.Count == 0 || !content.All(child => child.Is(W, "ins"))) continue;
+                OfficeXmlNode next = paragraph.NextSibling;
+                if (!next.Is(W, "p") || !HasDeletedMark(next) || next.Children(W, "ins").ToList().Count > 0) continue;
+                OfficeXmlNode reference = next.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+                foreach (OfficeXmlNode child in content) {
+                    child.Remove();
+                    next.InsertBefore(child, reference);
+                }
+                paragraph.Remove();
+                merged.Add(next);
+            }
+
+            static bool HasDeletedMark(OfficeXmlNode paragraph) => paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists;
         }
 
         private static bool HasPicture(OfficeXmlNode paragraph) =>

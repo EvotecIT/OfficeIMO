@@ -411,6 +411,73 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineShowsAParagraphSharingOnlyPunctuationAsANewOneAndARemovedOne() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_punctuation_pair_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Intro");
+                document.AddParagraph("Avoid intermediate HTML serialisation where possible.");
+                document.AddParagraph("tail");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_punctuation_pair_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Intro");
+                document.AddParagraph("This document demonstrates very small font size of 8pt.");
+                document.AddParagraph("tail");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_punctuation_pair_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // A shared full stop doesn't make the two sentences one edited paragraph.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                List<Paragraph> paragraphs = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                Assert.Equal(4, paragraphs.Count);
+                Assert.Equal("This document demonstrates very small font size of 8pt.", string.Concat(paragraphs[1].Elements<InsertedRun>().Select(run => run.InnerText)));
+                Assert.Empty(paragraphs[1].Elements<DeletedRun>());
+                Assert.Equal("Avoid intermediate HTML serialisation where possible.", string.Concat(paragraphs[2].Descendants<DeletedText>().Select(text => text.Text)));
+                Assert.Empty(paragraphs[2].Elements<InsertedRun>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlinePutsTheEditedLastParagraphIntoTheRemovedParagraphAfterIt() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_last_into_removed_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                document.AddParagraph("Alpha beta gamma");
+                document.AddParagraph("Delta epsilon zeta");
+                document.AddParagraph("Eta theta iota");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_last_into_removed_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                document.AddParagraph("Small fonts are used in footnotes.");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_last_into_removed_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // As in Word's compare, the new text starts a removed paragraph rather than standing alone in a paragraph whose
+            // mark is removed, which rejecting would leave behind empty.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                List<Paragraph> paragraphs = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                Paragraph edited = Assert.Single(paragraphs, paragraph => paragraph.Elements<InsertedRun>().Any());
+                Assert.StartsWith("Small fonts are used in footnotes.", edited.InnerText, StringComparison.Ordinal);
+                Assert.NotEmpty(edited.Descendants<DeletedText>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineComparesDocumentsAsIfTheirTrackedChangesWereAccepted() {
             var date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_accepted_inputs_source.docx");

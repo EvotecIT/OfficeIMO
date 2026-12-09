@@ -15,6 +15,7 @@ namespace OfficeIMO.Tests {
         [InlineData("replaced_paragraph_before_kept_table")]
         [InlineData("replaced_last_paragraph_followed_by_new_one")]
         [InlineData("removed_caption_picture_changed_in_kept_paragraph")]
+        [InlineData("last_paragraph_replaced_before_removed_ones")]
         public void CompareRedlineRoundTripsReplacedParagraphs(string scenario) {
             string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_source.docx");
             string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_target.docx");
@@ -41,6 +42,14 @@ namespace OfficeIMO.Tests {
                         source.AddParagraph("aaa");
                         target.AddParagraph("bbb");
                         target.AddParagraph("ccc");
+                        break;
+                    case "last_paragraph_replaced_before_removed_ones":
+                        source.AddParagraph("Kept");
+                        source.AddParagraph("Alpha beta gamma");
+                        source.AddParagraph("Delta epsilon zeta");
+                        source.AddParagraph("Eta theta iota");
+                        target.AddParagraph("Kept");
+                        target.AddParagraph("Small fonts are used in footnotes.");
                         break;
                     case "removed_caption_picture_changed_in_kept_paragraph":
                         source.AddParagraph("shared");
