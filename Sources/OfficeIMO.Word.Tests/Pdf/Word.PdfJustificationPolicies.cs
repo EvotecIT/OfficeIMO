@@ -142,4 +142,32 @@ public sealed class WordPdfJustificationPolicyTests {
         Assert.Empty(document.ValidateDocument());
         return bytes;
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_WordPerfectJustificationSqueezesAnOverflowingWordOntoTheLine(bool wordPerfect) {
+        using WordDocument document = WordDocument.Create();
+        if (wordPerfect)
+            WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification()));
+        // 240pt holds 33 Courier characters at 12pt. The first line's natural 35 characters overflow by 12pt, one em:
+        // WordPerfect justification squeezes that in, while the line's two spaces alone can't make room.
+        var paragraph = new W.Paragraph(
+            new W.ParagraphProperties(new W.Justification { Val = W.JustificationValues.Both }),
+            new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Courier", HighAnsi = "Courier" }, new W.FontSize { Val = "24" }),
+                new W.Text("aaaaaaaaaaaaaaa aaaaaaaaaaaaaaa bbb cccc dddd eeee ffff gggg")));
+        document.AddParagraph();
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph target = body.Elements<W.Paragraph>().Last();
+            target.InsertAfterSelf(paragraph);
+            target.Remove();
+        });
+
+        using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
+        var words = pdf.GetPage(1).GetWords().ToList();
+        double first = words.First(word => word.Text.StartsWith("aaaa", StringComparison.Ordinal)).BoundingBox.Bottom;
+        double squeezed = Assert.Single(words, word => word.Text == "bbb").BoundingBox.Bottom;
+        Assert.Equal(wordPerfect, Math.Abs(first - squeezed) < 1D);
+        if (wordPerfect) Assert.True(Assert.Single(words, word => word.Text == "bbb").BoundingBox.Right <= 270.5D);
+    }
 }

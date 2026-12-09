@@ -82,6 +82,11 @@ public sealed partial class PdfCreateOptions {
     internal bool IncludeLayoutPageNumberLabels { get; set; }
     /// <summary>Imported document policy keeping the last layout when anchored pictures still move after the last pass, even if running content or a table of contents would change again.</summary>
     internal bool KeepLastUnstableAnchoredPictureLayout { get; set; }
+    /// <summary>
+    /// Imported WordPerfect justification: a compressible justified line may run past its frame by this many ems of the
+    /// paragraph font size, squeezed back in, instead of each ordinary space giving up a quarter of its width.
+    /// </summary>
+    internal double WordJustificationOverflowEms { get; set; }
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";

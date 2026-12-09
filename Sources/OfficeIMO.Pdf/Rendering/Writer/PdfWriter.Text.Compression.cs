@@ -42,10 +42,6 @@ internal static partial class PdfWriter {
         return capacity;
     }
 
-    /// <summary>Tests the complete natural candidate in current PDF points, without allocating or consuming source state.</summary>
-    private static double MeasureWordCompressionMinimumWidth(IReadOnlyList<RichSeg> candidate, double naturalWidth) =>
-        naturalWidth - MeasureWordCompressionCapacity(candidate);
-
     /// <summary>
     /// Measures the ordinary-space allowance of a trial line (the current line, its pending separators, the probe word
     /// and its continuation) without building the trial line or consuming pending source state.
@@ -96,14 +92,17 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>Binds the final kerned natural line to its actual admission frame, including zero-demand native lines.</summary>
-    private static void BindWordCompressionPlan(List<RichSeg> line, double availableWidth) {
+    private static void BindWordCompressionPlan(List<RichSeg> line, double availableWidth, double fixedCompression = 0D) {
         double naturalWidth = MeasureRichLineWidth(line);
         var deltas = new double[line.Count];
-        if (naturalWidth > availableWidth &&
-            MeasureWordCompressionMinimumWidth(line, naturalWidth) <= availableWidth + RichTextWidthTolerance) {
+        double spaceCapacity = naturalWidth > availableWidth ? MeasureWordCompressionCapacity(line) : 0D;
+        double lineCapacity = fixedCompression > 0D && spaceCapacity > 0D ? fixedCompression : spaceCapacity;
+        if (naturalWidth > availableWidth && naturalWidth - lineCapacity <= availableWidth + RichTextWidthTolerance) {
             var resources = new List<OfficeTextSpacingResource>();
             for (int index = WordCompressionStart(line); index < line.Count; index++) {
                 double capacity = WordCompressionCapacity(line[index]);
+                // A fixed allowance is shared by the line's spaces in proportion to their own allowance.
+                if (capacity > 0D && lineCapacity != spaceCapacity) capacity *= lineCapacity / spaceCapacity;
                 if (capacity > 0D) resources.Add(new OfficeTextSpacingResource(index, 0, capacity, 0D));
             }
             OfficeTextSpacingAllocation allocation = OfficeTextSpacingAllocator.Allocate(line.Count, resources, availableWidth - naturalWidth);
