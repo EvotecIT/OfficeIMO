@@ -3,7 +3,7 @@
   "tool": {
     "command": "officeimo",
     "package": "OfficeIMO.Tool",
-    "version": "3.6.2"
+    "version": "4.0.0"
   },
   "groups": [
     {
@@ -211,6 +211,7 @@
         "bash",
         "bat",
         "bmp",
+        "br",
         "bz2",
         "c",
         "c++",
@@ -293,6 +294,7 @@
         "ifb",
         "ini",
         "ipynb",
+        "iso",
         "java",
         "jl",
         "jpeg",
@@ -1907,6 +1909,7 @@
         "bash",
         "bat",
         "bmp",
+        "br",
         "bz2",
         "c",
         "c++",
@@ -1984,6 +1987,7 @@
         "ifb",
         "ini",
         "ipynb",
+        "iso",
         "java",
         "jl",
         "jpeg",
@@ -2198,6 +2202,7 @@
         "bash",
         "bat",
         "bmp",
+        "br",
         "bz2",
         "c",
         "c++",
@@ -2275,6 +2280,7 @@
         "ifb",
         "ini",
         "ipynb",
+        "iso",
         "java",
         "jl",
         "jpeg",
@@ -2909,6 +2915,7 @@
         "bash",
         "bat",
         "bmp",
+        "br",
         "bz2",
         "c",
         "c++",
@@ -2986,6 +2993,7 @@
         "ifb",
         "ini",
         "ipynb",
+        "iso",
         "java",
         "jl",
         "jpeg",
@@ -3396,7 +3404,7 @@
     {
       "id": "tabular",
       "title": "Tabular",
-      "summary": "List worksheets, report column schemas and convert between CSV, TSV and workbook formats.",
+      "summary": "List worksheets, report column schemas and convert between workbooks, CSV, TSV, JSON, YAML, TOML and XML.",
       "docsUrl": "/docs/cli/convert/#spreadsheets-and-delimited-files",
       "aliases": [],
       "shortcutFor": null,
@@ -3420,9 +3428,9 @@
           "names": [
             "schema"
           ],
-          "summary": "Report column names and inferred types for a worksheet or CSV file.",
+          "summary": "Report column names and inferred types for a worksheet, CSV or data file.",
           "usage": [
-            "officeimo tabular schema <workbook|csv> [--sheet <name>|--sheet-index <index>] [--delimiter <character|\\t>] [--no-header]"
+            "officeimo tabular schema <workbook|csv|data> [--sheet <name>|--sheet-index <index>] [--delimiter <character|\\t>] [--no-header]"
           ],
           "options": [
             {
@@ -3448,7 +3456,7 @@
           "names": [
             "convert"
           ],
-          "summary": "Convert between CSV, TSV and workbook formats.",
+          "summary": "Convert between workbook, CSV, TSV and data formats.",
           "usage": [
             "officeimo tabular convert <input> <output> [--sheet <name>|--sheet-index <index>] [--delimiter <character|\\t>] [--output-delimiter <character|\\t>] [--no-header] [--force]"
           ],
@@ -3509,6 +3517,12 @@
       ],
       "inputFormats": [
         "csv",
+        "json",
+        "jsonl",
+        "ndjson",
+        "ods",
+        "tab",
+        "toml",
         "tsv",
         "xlam",
         "xls",
@@ -3516,14 +3530,26 @@
         "xlsm",
         "xlsx",
         "xltm",
-        "xltx"
+        "xltx",
+        "xml",
+        "yaml",
+        "yml"
       ],
       "outputFormats": [
         "csv",
+        "json",
+        "jsonl",
+        "ndjson",
+        "ods",
+        "tab",
+        "toml",
         "tsv",
         "xls",
         "xlsb",
-        "xlsx"
+        "xlsx",
+        "xml",
+        "yaml",
+        "yml"
       ],
       "resultFormats": [
         "text"
@@ -4292,7 +4318,7 @@
           ],
           "summary": "List printers, their capabilities or their paper sources.",
           "usage": [
-            "officeimo workflow printers [--capabilities <printer> | --paper-sources <printer>] [--format json|text]"
+            "officeimo workflow printers [--capabilities <printer> | --paper-sources <printer> | --status <printer>] [--format json|text]"
           ],
           "options": [
             {
@@ -4301,6 +4327,10 @@
             },
             {
               "name": "--paper-sources",
+              "value": "<printer>"
+            },
+            {
+              "name": "--status",
               "value": "<printer>"
             },
             {
@@ -4316,7 +4346,7 @@
           ],
           "summary": "Print a document to a queue or an IPP printer.",
           "usage": [
-            "officeimo workflow print <document> --printer <queue|ipp://uri> [print-plan options; --paper defaults to the printer's media] [--copies 1..100] [--duplex default|off|long|short] [--paper-source <id>] [--dpi 72..600] [--raster-grayscale] [--output-file <new-local-path>] [--format json|text]"
+            "officeimo workflow print <document> --printer <queue|ipp://uri> [print-plan options; --paper defaults to the printer's media] [--copies 1..100] [--duplex default|off|long|short] [--paper-source <id>] [--dpi 72..600] [--raster-grayscale] [--finishing <name>[,<name>...]] [--quality default|draft|normal|high] [--media-type <id>] [--borderless] [--use-queue] [--output-file <new-local-path>] [--format json|text]"
           ],
           "options": [
             {
@@ -4341,6 +4371,26 @@
             },
             {
               "name": "--raster-grayscale",
+              "value": null
+            },
+            {
+              "name": "--finishing",
+              "value": "<name>"
+            },
+            {
+              "name": "--quality",
+              "value": "default|draft|normal|high"
+            },
+            {
+              "name": "--media-type",
+              "value": "<id>"
+            },
+            {
+              "name": "--borderless",
+              "value": null
+            },
+            {
+              "name": "--use-queue",
               "value": null
             },
             {
@@ -6264,6 +6314,7 @@
         "bash",
         "bat",
         "bmp",
+        "br",
         "bz2",
         "c",
         "c++",
@@ -6341,6 +6392,7 @@
         "ifb",
         "ini",
         "ipynb",
+        "iso",
         "java",
         "jl",
         "jpeg",

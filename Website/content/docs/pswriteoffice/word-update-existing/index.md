@@ -8,12 +8,12 @@ Updating an existing document is different from rebuilding it. Use the smallest 
 
 ## Replace text and link metadata
 
-`Update-OfficeWordText` can update visible text and, when explicitly selected, hyperlink text, URI, anchor, and tooltip metadata.
+`Update-OfficeWordText` updates visible text, including hyperlink display text, and, when explicitly selected, hyperlink URI, anchor, and tooltip metadata.
 
 ```powershell
 Update-OfficeWordText -Path '.\Input\FY24-Report.docx' `
     -OldValue 'FY24' -NewValue 'FY25' `
-    -IncludeHyperlinkText -IncludeHyperlinkUri `
+    -IncludeHyperlinkUri `
     -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip
 ```
 
@@ -23,7 +23,7 @@ Use `-WhatIf` before a broad replacement. `Get-OfficeWordParagraph` can count th
 
 For structural work, open an editable document and pipe the specific object to commands such as `Set-OfficeWordParagraph`, `Set-OfficeWordText`, `Set-OfficeWordTableCell`, `Set-OfficeWordImage`, or `Set-OfficeWordDocumentProperty`. Save or close with `-Save` only after all changes succeed.
 
-The [update-existing recipe](https://github.com/EvotecIT/OfficeIMO/blob/8e3bacd722298d74901cca6ed4e3107779c8ef38/PowerShell/PSWriteOffice/Examples/Word/Recipe-Word-UpdateExisting.ps1) demonstrates link-aware replacement. [Example-WordModifyExistingObjects.ps1](https://github.com/EvotecIT/OfficeIMO/blob/8e3bacd722298d74901cca6ed4e3107779c8ef38/PowerShell/PSWriteOffice/Examples/Word/Example-WordModifyExistingObjects.ps1) shows object-level changes.
+The [update-existing recipe](https://github.com/EvotecIT/OfficeIMO/blob/49a8a91784dc871b5adafabd4fa1060dc1a09396/PowerShell/PSWriteOffice/Examples/Word/Recipe-Word-UpdateExisting.ps1) demonstrates link-aware replacement. [Example-WordModifyExistingObjects.ps1](https://github.com/EvotecIT/OfficeIMO/blob/49a8a91784dc871b5adafabd4fa1060dc1a09396/PowerShell/PSWriteOffice/Examples/Word/Example-WordModifyExistingObjects.ps1) shows object-level changes.
 
 ## Preserve intent
 
