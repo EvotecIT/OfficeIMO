@@ -126,11 +126,19 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
             if (!_projectingSlides && added.Count > 0) {
-                // One pass for the slide numbers, rather than one search per added slide.
-                IReadOnlyList<PowerPointSlide> all = Slides;
-                var numbers = new Dictionary<PowerPointSlide, int>();
-                for (int index = 0; index < all.Count; index++) numbers[all[index]] = index + 1;
-                foreach (PowerPointSlide slide in added) ApplyInheritedHeaderFooter(slide, numbers.TryGetValue(slide, out int number) ? number : null);
+                // Slide numbers are read only when a layout gives the new slides a footer, date or number: reading
+                // them walks the whole slide list, which made adding slides one at a time quadratic. One pass serves
+                // the batch, rather than one search per added slide.
+                Dictionary<PowerPointSlide, int>? numbers = null;
+                foreach (PowerPointSlide slide in added) {
+                    if (InheritedHeaderFooter(slide) is not { } settings) continue;
+                    if (numbers == null) {
+                        IReadOnlyList<PowerPointSlide> all = Slides;
+                        numbers = new Dictionary<PowerPointSlide, int>(all.Count);
+                        for (int index = 0; index < all.Count; index++) numbers[all[index]] = index + 1;
+                    }
+                    slide.SetHeaderFooter(settings, numbers.TryGetValue(slide, out int number) ? number : null);
+                }
             }
             return added;
         }

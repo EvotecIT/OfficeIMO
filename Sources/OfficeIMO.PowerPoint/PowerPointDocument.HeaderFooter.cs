@@ -54,12 +54,12 @@ namespace OfficeIMO.PowerPoint {
         // new slides have none.
         private bool _projectingSlides;
 
-        private void ApplyInheritedHeaderFooter(PowerPointSlide slide, int? number) {
+        /// <summary>The footer, date and number settings a new slide takes from its layout; null when it shows none.</summary>
+        private static PowerPointHeaderFooter? InheritedHeaderFooter(PowerPointSlide slide) {
             PowerPointSlideLayout? layout = slide.Layout;
-            if (layout == null) return;
+            if (layout == null) return null;
             PowerPointHeaderFooter? settings = PowerPointHeaderFooterXml.ReadInherited(layout.PartRef.Root);
-            if (settings is { ShowFooter: false, ShowDate: false, ShowSlideNumber: false } or null) return;
-            slide.SetHeaderFooter(settings, number);
+            return settings is { ShowFooter: false, ShowDate: false, ShowSlideNumber: false } ? null : settings;
         }
 
         /// <summary>
