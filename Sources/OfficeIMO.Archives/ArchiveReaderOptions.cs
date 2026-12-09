@@ -46,13 +46,16 @@ public class ArchiveReaderOptions {
     /// <summary>Maximum ratio of decoded bytes to input bytes for the whole operation, checked as content is decoded.
     /// Null, the default, disables the check; the expanded-size limits still apply.</summary>
     public double? MaxCompressionRatio { get; set; }
-    /// <summary>Maximum input snapshot size. Defaults to 512 MiB. ZIP snapshots spill above 64 MiB; CAB/MSI arrays also require an Int32 length.</summary>
+    /// <summary>Maximum input snapshot size. Defaults to 512 MiB. Snapshots above 64 MiB go to a private temporary file,
+    /// except CAB and MSI, which are held as arrays and so also require an Int32 length.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
     /// <summary>Maximum ZIP/CAB file records or MSI File rows, including unsupported and empty members.</summary>
     public int MaxEntryCount { get; set; } = 200000;
     /// <summary>Maximum distinct embedded cabinets, including cabinets without mapped files.</summary>
     public int MaxCabinetCount { get; set; } = 256;
-    /// <summary>Maximum declared size of a file member or bytes returned by one storage-stream read.</summary>
+    /// <summary>Maximum declared size of a file member or bytes returned by one storage-stream read. Members of ar, ISO 9660,
+    /// uncompressed TAR and cpio without checksums are read in place from the snapshot, so their size is bounded only by
+    /// this limit, not by memory or <see cref="MaxTemporaryBytes"/>.</summary>
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum private decoded data on disk during one operation. CopyTo and ReadMembersToTemporaryStorage
     /// check the peak combined size of the output file and the active folder's BCJ2 intermediate files before staging.
@@ -83,4 +86,27 @@ public class ArchiveReaderOptions {
     public int MaxPathDepth { get; set; } = 64;
     /// <summary>Maximum characters in an assembled MSI or ISO 9660 member path.</summary>
     public int MaxPathLength { get; set; } = 1024;
+
+    /// <summary>The largest decoder window an array can hold, used by <see cref="UseTrustedInputLimits"/>.</summary>
+    internal const long LargestArrayWindowBytes = 0x7FFFFFC7;
+
+    /// <summary>Lifts the size, count and work limits for input from a source you trust, such as your own backups or build
+    /// output: input, entry, expanded, temporary, metadata and decompression-work sizes, entry, cabinet, table, string-pool
+    /// and directory-record counts, and the decoder window up to the largest array. Path depth and length limits,
+    /// <see cref="MaxCompressionRatio"/>, the operation budget, checksums, path safety and link handling still apply.
+    /// Untrusted input keeps the defaults.</summary>
+    public void UseTrustedInputLimits() {
+        MaxInputBytes = long.MaxValue;
+        MaxEntryCount = int.MaxValue;
+        MaxCabinetCount = int.MaxValue;
+        MaxEntryBytes = long.MaxValue;
+        MaxTemporaryBytes = long.MaxValue;
+        MaxExpandedBytes = long.MaxValue;
+        MaxDecompressionWorkBytes = long.MaxValue;
+        MaxMetadataBytes = long.MaxValue;
+        MaxTableRows = int.MaxValue;
+        MaxStringPoolEntries = int.MaxValue;
+        MaxDirectoryRecords = int.MaxValue;
+        MaxWindowBytes = LargestArrayWindowBytes;
+    }
 }
