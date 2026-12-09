@@ -1,1 +1,3 @@
 #nullable enable
+OfficeIMO.OfficeDocumentValidationOptions.AccessibilityProfile.get -> OfficeIMO.OfficeAccessibilityPolicyProfile
+OfficeIMO.OfficeDocumentValidationOptions.AccessibilityProfile.set -> void
