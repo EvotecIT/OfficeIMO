@@ -157,6 +157,12 @@ internal static partial class ArchiveExtractor {
     private static NotSupportedException NotAllowed(ArchiveFormatKind format) =>
         new("The detected archive format is not allowed by this extraction operation: " + format);
 
+    /// <summary>Records one staged file and reports progress.</summary>
+    private static void Record(List<ExtractedArchiveFile> files, ExtractedArchiveFile file, ArchiveLimits limits) {
+        files.Add(file);
+        limits.ReportFile(file.RelativePath, files.Count, file.Length);
+    }
+
     /// <summary>Moves each staged file into an existing destination under the overwrite policy and returns the relative
     /// paths of the files it kept.</summary>
     private static IReadOnlyList<string> Merge(string staging, string destination, List<ExtractedArchiveFile> files,
@@ -318,7 +324,7 @@ internal static partial class ArchiveExtractor {
         }
         token.ThrowIfCancellationRequested();
         if (payload.ReadByte() != -1) throw new ArchiveCorruptionException("Archive member exceeds its declared length.");
-        files.Add(new ExtractedArchiveFile(path, length));
+        Record(files, new ExtractedArchiveFile(path, length), limits);
     }
 
     private static FileStream OpenStagedArchiveFile(string staging, string path) {

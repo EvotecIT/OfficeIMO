@@ -45,7 +45,7 @@ internal static partial class ArchiveExtractor {
         long total = 0;
         foreach (int ordinal in selected) {
             var member = archive.Members[ordinal];
-            files.Add(new ExtractedArchiveFile(member.RelativePath, member.Length));
+            Record(files, new ExtractedArchiveFile(member.RelativePath, member.Length), limits);
             total = checked(total + member.Length);
         }
         archive.EnsureFooterChecks(token);

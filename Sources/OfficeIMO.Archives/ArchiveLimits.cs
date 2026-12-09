@@ -41,6 +41,7 @@ internal sealed partial class ArchiveLimits {
         Include = options.IncludeFile;
         RestoreUnixExecutePermissions = options.RestoreUnixExecutePermissions;
         Overwrite = options is ArchiveExtractionOptions extraction ? extraction.Overwrite : ArchiveExtractionOverwrite.Fail;
+        Progress = options.Progress;
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
@@ -71,6 +72,14 @@ internal sealed partial class ArchiveLimits {
     internal Func<string, bool>? Include { get; }
     internal bool RestoreUnixExecutePermissions { get; }
     internal ArchiveExtractionOverwrite Overwrite { get; }
+    internal IProgress<ArchiveProgress>? Progress { get; }
+    private long _reportedBytes;
+
+    internal void ReportFile(string path, int files, long length) {
+        if (Progress == null) return;
+        _reportedBytes += length;
+        Progress.Report(new ArchiveProgress(path, files, null, _reportedBytes, null));
+    }
     internal void ForgetPasswords() {
         SevenZipPassword = null;
         Rar5Password = null;

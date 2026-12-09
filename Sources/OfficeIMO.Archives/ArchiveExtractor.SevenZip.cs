@@ -35,7 +35,7 @@ internal static partial class ArchiveExtractor {
         var selected = new List<SevenZipArchiveEntry>();
         archive.ExtractTo(entry => {
             ArchiveLimits.Add(ref stagedBytes, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
-            files.Add(new ExtractedArchiveFile(entry.RelativePath, entry.Length));
+            Record(files, new ExtractedArchiveFile(entry.RelativePath, entry.Length), limits);
             selected.Add(entry);
             return OpenStagedArchiveFile(staging, entry.RelativePath);
         }, token);

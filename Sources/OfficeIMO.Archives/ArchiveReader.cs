@@ -149,6 +149,11 @@ public sealed partial class ArchiveReader : IDisposable {
                 if (entry.Diagnostic != null && entry.Diagnostic.Code is not
                     (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                // Large members go through a private temporary file instead of one array when MaxTemporaryBytes leaves room,
+                // so their size is bounded by MaxEntryBytes rather than by process memory or the 2 GB array limit.
+                if (entry.Length > ArchiveSpillStream.DefaultMemoryLimit && entry.Kind == ArchiveEntryKind.File
+                    && entry.Length + SpoolFolderTemporaryBytes(entry) <= _limits.TemporaryBytes)
+                    return new ArchiveReadOnlyStream(SpoolMember(entry, cancellationToken));
                 if (Kind == ArchiveFormatKind.Zip) return OpenZipMember(ordinal, cancellationToken);
                 if (_tar != null) return OpenTarMember(ordinal, cancellationToken);
                 if (_package != null) return OpenPackageMember(ordinal, cancellationToken);

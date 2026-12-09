@@ -46,7 +46,7 @@ internal static partial class ArchiveExtractor {
                 copy(output);
                 if (output.Length != length) throw new ArchiveCorruptionException("Archive member length differs from its declared size.");
             }
-            files.Add(new ExtractedArchiveFile(path, length));
+            Record(files, new ExtractedArchiveFile(path, length), limits);
         }, path => {
             string target = Path.GetFullPath(Path.Combine(staging, path.Replace('/', Path.DirectorySeparatorChar)));
             ArchivePaths.RejectLinks(target, staging);

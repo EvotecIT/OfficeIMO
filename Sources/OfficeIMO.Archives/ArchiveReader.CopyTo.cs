@@ -26,18 +26,54 @@ namespace OfficeIMO.Archives {
                     if (entry.Diagnostic != null && entry.Diagnostic.Code is not
                         (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
                         throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
-                    if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
-                    long temporaryBytes = entry.Length;
-                    long folderTemporary = entry.FolderOrdinal is int folder ? _sevenZip?.Folder(folder).TemporaryBytes ?? 0 : 0;
-                    ArchiveLimits.Add(ref temporaryBytes, folderTemporary, _limits.TemporaryBytes,
-                        nameof(ArchiveReaderOptions.MaxTemporaryBytes));
-                    using var spool = ArchiveTemporaryFile.Create();
-                    CopyMemberToPrivateSink(entry, entry.Length, spool, cancellationToken);
-                    if (spool.Length != entry.Length) throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
-                    spool.Position = 0;
+                    using Stream spool = SpoolMember(entry, cancellationToken);
                     Copy(spool, destination, cancellationToken);
                 }
             } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        }
+
+        /// <summary>Copies one complete verified member to a caller-owned stream, writing it asynchronously. The member is
+        /// decoded and verified into a private temporary file on the calling thread first, exactly as
+        /// <see cref="CopyTo(int, Stream, CancellationToken)"/> does; only the final copy to the destination is asynchronous.</summary>
+        /// <inheritdoc cref="CopyTo(int, Stream, CancellationToken)"/>
+        public async Task CopyToAsync(int ordinal, Stream destination, CancellationToken cancellationToken = default) {
+            ArgumentNullException.ThrowIfNull(destination);
+            if (!destination.CanWrite) throw new ArgumentException("A writable destination is required.", nameof(destination));
+            Stream spool;
+            try {
+                lock (_gate) {
+                    ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
+                    ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
+                    ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
+                    var entry = Entries[ordinal];
+                    ThrowIfRarLegacyStructureInvalid(entry);
+                    ThrowIfRar5StructureInvalid(entry);
+                    if (entry.Diagnostic != null && entry.Diagnostic.Code is not
+                        (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
+                        throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                    spool = SpoolMember(entry, cancellationToken);
+                }
+            } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+            using (spool) await spool.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
+        }
+
+        private long SpoolFolderTemporaryBytes(ArchiveEntry entry) =>
+            entry.FolderOrdinal is int folder ? _sevenZip?.Folder(folder).TemporaryBytes ?? 0 : 0;
+
+        /// <summary>Decodes and verifies one member into a private temporary file charged to MaxTemporaryBytes and returns
+        /// it positioned at the start. The caller disposes it, which deletes the file.</summary>
+        private Stream SpoolMember(ArchiveEntry entry, CancellationToken token) {
+            if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
+            long temporaryBytes = entry.Length;
+            ArchiveLimits.Add(ref temporaryBytes, SpoolFolderTemporaryBytes(entry), _limits.TemporaryBytes,
+                nameof(ArchiveReaderOptions.MaxTemporaryBytes));
+            Stream spool = ArchiveTemporaryFile.Create();
+            try {
+                CopyMemberToPrivateSink(entry, entry.Length, spool, token);
+                if (spool.Length != entry.Length) throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
+                spool.Position = 0;
+                return spool;
+            } catch { spool.Dispose(); throw; }
         }
 
         // A grouped format verifies the full containing block through a single representative member.
