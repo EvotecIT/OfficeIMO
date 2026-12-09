@@ -7,6 +7,19 @@ using Color = OfficeIMO.OfficeColor;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void Test_RemovingSmartTaggedRunKeepsItsSiblingRuns() {
+            using WordDocument document = LoadReviewMarkupDocument(
+                "<w:p><w:r><w:t>A</w:t></w:r><w:smartTag w:uri=\"urn:schemas-microsoft-com:office:smarttags\" w:element=\"place\"><w:r><w:t>B</w:t></w:r></w:smartTag></w:p>");
+
+            WordParagraph tagged = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "B");
+            tagged.Remove();
+
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>());
+            Assert.Equal("A", paragraph.InnerText);
+            Assert.DoesNotContain("smartTag", paragraph.OuterXml, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void Test_CreatingDocumentWithParagraphsMinimum() {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithPropertiesMinimum.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {

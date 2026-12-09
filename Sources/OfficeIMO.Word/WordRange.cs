@@ -340,6 +340,8 @@ namespace OfficeIMO.Word {
                 element.Remove();
                 OfficeXmlNode moved = hyperlink.Append(element);
                 if (moved.IsModel("r")) WordHyperLink.ApplyHyperlinkStyle(moved);
+                // A promoted smart tag or custom XML wrapper carries its runs into the link: style them too.
+                else foreach (OfficeXmlNode run in moved.ContentDescendants(W, "r")) WordHyperLink.ApplyHyperlinkStyle(run);
             }
             return new WordHyperLink(_document, _startParagraph, hyperlink);
         }
@@ -689,7 +691,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode first = startNode;
             if (!first.IsNone) {
                 // Include containers that start with the range and end inside it.
-                while ((first.Parent.IsModel("hyperlink") || first.Parent.IsModel("customXml")) && IsFirstContent(first) &&
+                while ((first.Parent.IsModel("hyperlink") || IsInlineWrapper(first.Parent)) && IsFirstContent(first) &&
                        (endNode.IsNone || SubtreeEnd(first.Parent, positions) <= SubtreeEnd(endNode, positions))) {
                     first = first.Parent;
                 }
@@ -714,6 +716,7 @@ namespace OfficeIMO.Word {
                     switch (element.LocalName) {
                         case "pPr":
                         case "customXmlPr":
+                        case "smartTagPr":
                             index2 = end;
                             continue;
                         case "r":
@@ -722,6 +725,7 @@ namespace OfficeIMO.Word {
                             continue;
                         case "hyperlink":
                         case "customXml":
+                        case "smartTag":
                             if (topLevel) plan.TopLevel.Add(element);
                             index2++;
                             continue;
@@ -797,10 +801,15 @@ namespace OfficeIMO.Word {
 
         private static bool IsFirstContent(OfficeXmlNode element) {
             for (OfficeXmlNode previous = element.PreviousSibling; !previous.IsNone; previous = previous.PreviousSibling) {
-                if (!previous.IsModel("customXmlPr")) return false;
+                if (!IsInlineWrapperProperties(previous)) return false;
             }
             return true;
         }
+
+        /// <summary>Custom XML and smart tags only wrap runs; an edit treats them as transparent.</summary>
+        private static bool IsInlineWrapper(OfficeXmlNode element) => element.IsModel("customXml") || element.IsModel("smartTag");
+
+        private static bool IsInlineWrapperProperties(OfficeXmlNode element) => element.IsModel("customXmlPr") || element.IsModel("smartTagPr");
 
         private static int SubtreeEnd(OfficeXmlNode element, Dictionary<OfficeXmlNode, int> positions) {
             OfficeXmlNode last = element;
@@ -911,8 +920,8 @@ namespace OfficeIMO.Word {
         }
 
         private static void RemoveIfEmpty(OfficeXmlNode container) {
-            while (container.IsModel("hyperlink") || container.IsModel("customXml")) {
-                if (container.Elements().Any(child => !child.IsModel("customXmlPr"))) return;
+            while (container.IsModel("hyperlink") || IsInlineWrapper(container)) {
+                if (container.Elements().Any(child => !IsInlineWrapperProperties(child))) return;
                 OfficeXmlNode parent = container.Parent;
                 container.Remove();
                 if (parent.IsNone) return;

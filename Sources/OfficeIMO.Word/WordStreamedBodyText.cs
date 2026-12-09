@@ -366,7 +366,10 @@ internal static class WordStreamedBodyText {
                         if (partsCount) hasPart = true;
                         if (partsCount && !reader.IsEmptyElement) hyperlinkDepth = reader.Depth;
                         break;
-                    case "customXml": case "ins": case "moveTo":
+                    case "customXml": case "ins": case "moveTo": case "smartTag":
+                        break;
+                    case "smartTagPr": case "customXmlPr":
+                        reader.SkipElement();
                         break;
                     case "fldSimple":
                         // A simple field shows its result runs; references inside it do not collect notes.
@@ -381,7 +384,7 @@ internal static class WordStreamedBodyText {
                         if (partsCount) hasPart = true;
                         reader.SkipElement();
                         break;
-                    case "del": case "moveFrom": case "smartTag":
+                    case "del": case "moveFrom":
                     case "bookmarkEnd": case "proofErr": case "permStart": case "permEnd":
                     case "commentRangeStart": case "commentRangeEnd":
                     case "moveFromRangeStart": case "moveFromRangeEnd": case "moveToRangeStart": case "moveToRangeEnd":
@@ -508,7 +511,7 @@ internal static class WordStreamedBodyText {
                 continue;
             }
             switch (reader.LocalName) {
-                case "sdtContent": case "customXml": case "hyperlink": case "ins": case "moveTo":
+                case "sdtContent": case "customXml": case "smartTag": case "hyperlink": case "ins": case "moveTo":
                     if (!ReadContentControlRuns(reader, context, builder, state)) return false;
                     break;
                 case "r":

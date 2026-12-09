@@ -379,7 +379,7 @@ namespace OfficeIMO.Word {
                             yield return item;
                         }
                         break;
-                    case "hyperlink": case "customXml": case "sdtContent":
+                    case "hyperlink": case "customXml": case "smartTag": case "sdtContent":
                         foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item)) yield return nested;
                         break;
                 }

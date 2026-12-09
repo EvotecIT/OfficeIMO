@@ -86,6 +86,12 @@ namespace OfficeIMO.Word.Pdf {
             public void ParagraphSpacingBefore(double height) =>
                 _inner.ParagraphSpacingBefore(CollapseSpacingBefore(height));
 
+            /// <summary>
+            /// Collapses a block's before spacing without emitting it, so the block can carry it as spacing the
+            /// writer drops at a page start. Preserved legacy spacing is still emitted as a spacer.
+            /// </summary>
+            internal double ResolveSpacingBefore(double height) => CollapseSpacingBefore(height);
+
             public void ParagraphSpacingAfter(double height) {
                 _inner.ParagraphSpacingAfter(height);
                 _pendingSpacingAfter = height;

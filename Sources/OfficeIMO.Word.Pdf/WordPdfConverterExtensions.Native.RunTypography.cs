@@ -130,7 +130,8 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfStandardFont? font = ResolveNativeTextRunFont(paragraph, characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults, nativeFontMap);
             string? fontFamily = ResolveNativeTextRunFontFamily(paragraph, characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults, nativeFontMap);
 
-            global::OfficeIMO.OfficeColor? color = TryGetNativeRunColor(runProperties, paragraph._document, out global::OfficeIMO.OfficeColor? directColor)
+            bool colorDeclared = TryGetNativeRunColor(runProperties, paragraph._document, out global::OfficeIMO.OfficeColor? directColor);
+            global::OfficeIMO.OfficeColor? color = colorDeclared
                 ? directColor
                 : ResolveNativeInheritedRunColor(characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults);
             global::OfficeIMO.OfficeColor? background = MapNativeHighlight(
@@ -141,6 +142,9 @@ namespace OfficeIMO.Word.Pdf {
             global::OfficeIMO.OfficeColor? paragraphAutomaticColor = color.HasValue ? null : ResolveNativeAutomaticTextColor(paragraph);
             global::OfficeIMO.OfficeColor? markerColor = color ?? paragraphAutomaticColor;
             color ??= background.HasValue ? ResolveNativeAutomaticTextColor(background.Value) : paragraphAutomaticColor;
+            // A run that declares the automatic color is drawn black, not in the paragraph's style color, which
+            // the paragraph passes as its default.
+            if (colorDeclared) color ??= global::OfficeIMO.OfficeColor.Black;
             // A heading passes its style color as the paragraph default; automatic runs must not inherit it.
             if (GetHeadingLevel(styleSource) > 0) {
                 color ??= global::OfficeIMO.OfficeColor.Black;

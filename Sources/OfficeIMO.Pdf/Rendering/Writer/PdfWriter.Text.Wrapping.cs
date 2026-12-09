@@ -30,6 +30,7 @@ internal static partial class PdfWriter {
         cancellationToken.ThrowIfCancellationRequested();
         PdfTextWhitespaceMode whitespaceMode = textWhitespaceMode ?? options?.TextWhitespaceMode ?? PdfTextWhitespaceMode.Collapse;
         bool compressWordSpaces = wordJustificationMode.HasValue && purpose == RichWrapPurpose.Layout;
+        double fixedCompression = compressWordSpaces ? Math.Max(0D, options?.WordJustificationOverflowEms ?? 0D) * fontSize : 0D;
         var rowComposition = rowLayout == null ? null : new RichRowComposition(rowLayout);
         (double Width, double Origin, double Gap)? ResolveCurrentFrame(int index, double completed,
             double height, double minimumWidth, bool empty, out bool invalidated) {
@@ -117,7 +118,8 @@ internal static partial class PdfWriter {
         double CurrentMaxWidth() => currentFrame?.Width ?? (lines.Count == 1 ? firstLineWidthPts ?? maxWidthPts : maxWidthPts);
         double CurrentLineOriginOffset() => currentFrame?.Origin ?? (lines.Count == 1 ? firstLineOriginOffsetPts ?? 0D : 0D);
         double MinimumLineWidth(IReadOnlyList<RichSeg> candidate, double naturalWidth) => compressWordSpaces
-            ? MeasureWordCompressionMinimumWidth(candidate, naturalWidth) : naturalWidth;
+            ? naturalWidth - LineCompression(MeasureWordCompressionCapacity(candidate)) : naturalWidth;
+        double LineCompression(double spaceCapacity) => EffectiveWordCompression(spaceCapacity, fixedCompression);
         double CompressionCandidateCapacity(RichSeg probe, IReadOnlyList<RichSeg>? continuation) {
             bool includeLeading = lines[lines.Count - 1].Count > 0 || preserveWhitespace || pendingLeadingIsTab;
             return MeasureWordCompressionCandidateCapacity(lines[lines.Count - 1],
@@ -127,7 +129,7 @@ internal static partial class PdfWriter {
                 pendingLeadingTabAlignment, probe, continuation);
         }
         double MinimumCandidateWidth(RichSeg? probe, IReadOnlyList<RichSeg>? continuation, double naturalWidth) =>
-            compressWordSpaces ? naturalWidth - CompressionCandidateCapacity(probe!, continuation) : naturalWidth;
+            compressWordSpaces ? naturalWidth - LineCompression(CompressionCandidateCapacity(probe!, continuation)) : naturalWidth;
 
         void RegisterLineHeight(double runFontSize) {
             currentLineHeight = Math.Max(currentLineHeight, RunLineHeight(runFontSize) + (currentFrame?.Gap ?? 0));
@@ -909,11 +911,13 @@ internal static partial class PdfWriter {
                 double? completeWordCapacity = compressWordSpaces && token.Length > 0
                     ? CompressionCandidateCapacity(tokenProbe!, continuation.Parts) : null;
                 double completeWordNaturalWidth = lineWidth + candidateLeading + wordWidth + candidateBoundary;
+                // Feasibility uses the line's effective allowance; the expansion preference below keeps the spaces' own.
                 bool completeWordFits = completeWordCapacity.HasValue &&
-                    completeWordNaturalWidth - completeWordCapacity.Value <= CurrentMaxWidth() + RichTextWidthTolerance;
+                    completeWordNaturalWidth - LineCompression(completeWordCapacity.Value) <= CurrentMaxWidth() + RichTextWidthTolerance;
                 // Stateful frame callbacks cannot be replayed to compare alternatives. In a
                 // fixed frame, keep selection separate from feasibility and source consumption.
-                bool preferEarlierWordBreak = wordJustificationMode == PdfJustificationMode.Words && lineLayout == null &&
+                // A fixed squeeze allowance (WordPerfect justification) takes any word it fits rather than weighing expansion.
+                bool preferEarlierWordBreak = wordJustificationMode == PdfJustificationMode.Words && lineLayout == null && fixedCompression <= 0D &&
                     completeWordFits && pendingLeadingSeparator && pendingLeadingIsOrdinarySpace && !pendingLeadingIsTab &&
                     wordWidth <= maxWidthPts + RichTextWidthTolerance &&
                     PreferWordExpansionBreak(trialLine, completeWordCapacity!.Value, lineWidth, completeWordNaturalWidth, CurrentMaxWidth());
@@ -1253,7 +1257,7 @@ internal static partial class PdfWriter {
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             var line = (RichLine)lines[lineIndex];
             runKerning.Apply(line);
-            if (compressWordSpaces) BindWordCompressionPlan(line, admittedLineWidths[lineIndex]);
+            if (compressWordSpaces) BindWordCompressionPlan(line, admittedLineWidths[lineIndex], fixedCompression);
             RefreshRichLinePlacementMetrics(line, baseFont, fontSize, options, lineSpacing);
         }
         if (rowComposition != null)

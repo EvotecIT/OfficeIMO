@@ -231,18 +231,44 @@ public partial class Word {
         Assert.Contains(read.GetPage(1).GetWords(), word => word.Text.StartsWith("[AS", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void SaveAsPdf_OpensNoMarkupPaneForADeletedCellAlone() {
-        const string body =
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup, true, "")]
+    [InlineData(WordPdfMarkupView.AllMarkup, true, "hidden")]
+    [InlineData(WordPdfMarkupView.AllMarkup, true, "instruction")]
+    [InlineData(WordPdfMarkupView.AllMarkup, true, "result")]
+    [InlineData(WordPdfMarkupView.Final, false, "")]
+    public void SaveAsPdf_DrawsADeletedCellsBalloonForEachDeletedCell(WordPdfMarkupView view, bool balloon, string before) {
+        // The second cellDel sits in the previous properties kept by tcPrChange, so it is the same cell.
+        // A hidden first run, or a simple field nested in a field's instruction, isn't drawn, so the balloon
+        // anchors at the visible text after it.
+        string prefix = before switch {
+            "hidden" => "<w:r><w:rPr><w:vanish/></w:rPr><w:t>Hidden</w:t></w:r>",
+            "instruction" => "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>" +
+                "<w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple>" +
+                "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>Result</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>",
+            _ => ""
+        };
+        // The field's result shares a run with fldChar separate and is the cell's only text.
+        string cellText = before == "result"
+            ? "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> QUOTE x </w:instrText></w:r>" +
+                "<w:r><w:fldChar w:fldCharType=\"separate\"/><w:t>Cell</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
+            : "<w:r><w:t>Cell</w:t></w:r>";
+        string body =
             "<w:p><w:r><w:t>Reviewed</w:t></w:r></w:p>" +
-            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:cellDel w:id=\"1\" " + ReviewMarkupRevision + "/></w:tcPr>" +
-            "<w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:cellDel w:id=\"1\" " + ReviewMarkupRevision + "/>" +
+            "<w:tcPrChange w:id=\"2\" " + ReviewMarkupRevision + "><w:tcPr><w:cellDel w:id=\"3\" " + ReviewMarkupRevision + "/></w:tcPr></w:tcPrChange></w:tcPr>" +
+            "<w:p>" + prefix +
+            cellText + "</w:p></w:tc></w:tr></w:tbl><w:p/>";
         using WordDocument document = LoadReviewMarkupDocument(body);
 
-        using PdfPigDocument read = OpenReviewMarkupPdf(document, WordPdfMarkupView.AllMarkup);
+        using PdfPigDocument read = OpenReviewMarkupPdf(document, view);
 
-        // Nothing would be drawn in the pane, so the page keeps its full size.
-        Assert.InRange(Assert.Single(read.GetPage(1).GetWords(), word => word.Text == "Reviewed").BoundingBox.Left, 71D, 73D);
+        var words = read.GetPage(1).GetWords().ToList();
+        Assert.Equal(balloon ? 1 : 0, words.Count(word => word.Text == "Deleted"));
+        // The pane narrows the page; without it the text keeps its margin.
+        double left = Assert.Single(words, word => word.Text == "Reviewed").BoundingBox.Left;
+        if (balloon) Assert.True(left < 71D, $"Expected the page to be scaled for the markup pane, but the text starts at {left}.");
+        else Assert.InRange(left, 71D, 73D);
     }
 
     [Fact]

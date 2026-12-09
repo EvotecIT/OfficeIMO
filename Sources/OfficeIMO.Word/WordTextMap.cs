@@ -133,6 +133,7 @@ namespace OfficeIMO.Word {
                                 continue;
                             case "hyperlink":
                             case "customXml":
+                            case "smartTag":
                                 Walk(child, inherited, depth + 1);
                                 continue;
                         }

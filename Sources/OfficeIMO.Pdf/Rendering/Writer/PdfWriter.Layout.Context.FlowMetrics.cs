@@ -321,7 +321,7 @@ internal static partial class PdfWriter {
 
             if (block is HorizontalRuleBlock rule) {
                 PdfHorizontalRuleStyle style = ResolveHorizontalRuleStyle(rule, currentOpts);
-                return ResolveTopLevelSpacingBefore(style.SpacingBefore.ToPoints()) + style.Thickness.ToPoints() + style.SpacingAfter.ToPoints();
+                return ResolveTopLevelSpacingBefore(style.SpacingBefore.ToPoints()) + style.FrameHeight + style.SpacingAfter.ToPoints();
             }
 
             if (block is ImageBlock image) {
@@ -569,7 +569,7 @@ internal static partial class PdfWriter {
 
             if (block is HorizontalRuleBlock rule) {
                 PdfHorizontalRuleStyle style = ResolveHorizontalRuleStyle(rule, currentOpts);
-                return ResolveTopLevelSpacingBefore(style.SpacingBefore.ToPoints()) + style.Thickness.ToPoints() + style.SpacingAfter.ToPoints();
+                return ResolveTopLevelSpacingBefore(style.SpacingBefore.ToPoints()) + style.FrameHeight + style.SpacingAfter.ToPoints();
             }
 
             if (block is TextFieldBlock textField) {
@@ -861,15 +861,15 @@ internal static partial class PdfWriter {
             double frameMarginLeft = currentOpts.MarginLeft.ToPoints();
             PdfHorizontalRuleStyle ruleStyle = ResolveHorizontalRuleStyle(block, currentOpts);
             ValidateHorizontalRule(ruleStyle);
-            double spacingBefore = PlaceFixedFlowBlock("Horizontal rule", 0D, ruleStyle.Thickness.ToPoints(),
+            double spacingBefore = PlaceFixedFlowBlock("Horizontal rule", 0D, ruleStyle.FrameHeight,
                 ruleStyle.SpacingBefore.ToPoints(), ruleStyle.SpacingAfter.ToPoints(), ref containerWidth);
             if (spacingBefore > 0) y -= spacingBefore;
             containerX += currentOpts.MarginLeft.ToPoints() - frameMarginLeft;
             RecordFlowPlacement(y);
-            double yLine = y - ruleStyle.Thickness.ToPoints() * 0.5;
+            double yLine = y - ruleStyle.LeadingOffset - ruleStyle.Thickness.ToPoints() * 0.5;
             DrawHLine(sb, ruleStyle.Color, ruleStyle.Thickness.ToPoints(), containerX, containerX + containerWidth, yLine, emitGeneratedStructure);
             pageDirty = true;
-            y -= ruleStyle.Thickness.ToPoints() + ruleStyle.SpacingAfter.ToPoints();
+            y -= ruleStyle.FrameHeight + ruleStyle.SpacingAfter.ToPoints();
         }
 
     }

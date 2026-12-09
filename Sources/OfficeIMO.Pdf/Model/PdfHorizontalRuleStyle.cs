@@ -39,6 +39,15 @@ public sealed class PdfHorizontalRuleStyle {
         }
     }
 
+    /// <summary>
+    /// Space between the top of the rule's frame and its stroke, kept with the stroke when the rule moves to a new page
+    /// (for example the line of a Word paragraph mark that the rule sits under). Unlike <see cref="SpacingBefore"/> it never collapses.
+    /// </summary>
+    internal double LeadingOffset { get; set; }
+
+    /// <summary>Height the rule occupies in the flow, excluding spacing: its leading offset and stroke.</summary>
+    internal double FrameHeight => LeadingOffset + Thickness.ToPoints();
+
     /// <summary>When true, the rule moves to the next page when it would otherwise be separated from the following flow block.</summary>
     public bool KeepWithNext { get; set; }
 
@@ -49,7 +58,8 @@ public sealed class PdfHorizontalRuleStyle {
             Color = Color,
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
-            KeepWithNext = KeepWithNext
+            KeepWithNext = KeepWithNext,
+            LeadingOffset = LeadingOffset
         };
     }
 
