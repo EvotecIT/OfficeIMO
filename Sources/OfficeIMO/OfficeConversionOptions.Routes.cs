@@ -13,7 +13,7 @@ public sealed partial class OfficeConversionOptions {
             OfficeConverter.FormatForExtension(route.TargetExtension) != OfficeDocumentFormat.Epub)
             throw new ArgumentException("EPUB reader profiles require EPUB output.", nameof(route));
         copy.RouteId = id;
-        copy.CsvSave = null;
+        if (OfficeConverter.FormatForExtension(route.TargetExtension) != OfficeDocumentFormat.Csv) copy.CsvSave = null;
         if (id is not ("doc-pdf" or "docx-pdf")) copy.Word = null;
         if (id is not ("xlsx-pdf" or "xls-pdf" or "xlsb-pdf")) copy.Excel = null;
         if (id is not ("pptx-pdf" or "ppt-pdf")) copy.PowerPoint = null;
