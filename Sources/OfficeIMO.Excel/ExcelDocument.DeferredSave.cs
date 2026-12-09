@@ -164,12 +164,13 @@ namespace OfficeIMO.Excel {
 
         // Replay applies the same few style changes to every recorded cell. The package is open under the write lock and
         // no caller code runs, so the styles part cannot be replaced meanwhile, and a style the stylesheet derived keeps
-        // its index: each change is looked up once here instead of finding the styles part again for every cell.
+        // its index: each change is looked up once here instead of finding the styles part again for every cell. Changes are
+        // keyed as the stylesheet keys its derivations, so equal changes share one entry even when they are separate instances.
         private ReplayedCellStyles? _replayedCellStyles;
 
         private sealed class ReplayedCellStyles {
             internal readonly int Thread = Environment.CurrentManagedThreadId;
-            internal readonly Dictionary<(uint Style, ExcelStyleOperation Operation), uint> Derived = new();
+            internal readonly Dictionary<(uint Style, ExcelStyleOperation.StyleKey Operation), uint> Derived = new();
         }
 
         /// <summary>Takes the recorded changes for a save; changes recorded while it runs start new stores.</summary>

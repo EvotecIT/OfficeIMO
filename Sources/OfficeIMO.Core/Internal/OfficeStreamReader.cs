@@ -316,10 +316,12 @@ namespace OfficeIMO.Core.Internal {
                 int read;
                 while (true) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    read = source.Read(buffer, 0, GetReadSize(total, maxBytes));
+                    int requested = GetReadSize(total, maxBytes);
+                    // A read that throws or is cancelled may already have written up to what it was asked for.
+                    if (requested > used) used = requested;
+                    read = source.Read(buffer, 0, requested);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (read == 0) break;
-                    if (read > used) used = read;
                     total = checked(total + read);
                     EnsureWithinLimit(total, maxBytes);
                     output.Write(buffer, 0, read);
