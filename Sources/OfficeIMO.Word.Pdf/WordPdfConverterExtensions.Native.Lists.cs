@@ -569,7 +569,8 @@ namespace OfficeIMO.Word.Pdf {
         private static global::OfficeIMO.OfficeAlignment? MapNativeListMarkerAlign(WordListLevelAlignment? value) =>
             MapNativeListMarkerAlign(value?.ToOpenXmlToken());
 
-        private static List<WordParagraph> GetNativeRuns(WordParagraph paragraph, bool includeInlineContentControls = false) {
+        private static List<WordParagraph> GetNativeRuns(WordParagraph paragraph, bool includeInlineContentControls = false,
+            Dictionary<OfficeXmlNode, OfficeXmlNode>? markupRunSources = null) {
             OfficeXmlNode source = paragraph.Node();
             if (source.IsNone) {
                 return new List<WordParagraph>();
@@ -577,14 +578,15 @@ namespace OfficeIMO.Word.Pdf {
 
             var runs = new List<WordParagraph>();
             var fieldVisibility = WordConverterNodes.FieldVisibilityForParagraph(source);
-            AddNativeVisibleRuns(runs, paragraph, source, default, fieldVisibility, includeInlineContentControls);
+            AddNativeVisibleRuns(runs, paragraph, source, default, fieldVisibility, includeInlineContentControls, markupRunSources);
 
             return runs;
         }
 
         private static void AddNativeVisibleRuns(List<WordParagraph> runs, WordParagraph paragraph,
             OfficeXmlNode container, OfficeXmlNode hyperlink,
-            WordComplexFieldRunVisibility fieldVisibility, bool includeInlineContentControls = false) {
+            WordComplexFieldRunVisibility fieldVisibility, bool includeInlineContentControls = false,
+            Dictionary<OfficeXmlNode, OfficeXmlNode>? markupRunSources = null) {
             const int maxDepth = 128;
             const int maxElements = 1_000_000;
             int visited = 0;
@@ -606,9 +608,10 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode markupRun = visibleRun.IsNone ? element : ApplyNativeTrackedChangeMarkup(element);
                     if (visibleRun == element && markupRun == element && element.WChild("ruby").Exists)
                         AddNativeRubyBaseRuns(runs, paragraph, element, frame.Hyperlink);
-                    else if (visibleRun.Exists && markupRun != element)
+                    else if (visibleRun.Exists && markupRun != element) {
+                        if (markupRunSources != null) markupRunSources[markupRun] = element;
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, markupRun, frame.Hyperlink));
-                    else if (visibleRun.Exists)
+                    } else if (visibleRun.Exists)
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, element, frame.Hyperlink,
                             visibleRun == element ? default : visibleRun, visibleSourceChildren));
                     if (visibleBeforeRun) AddNativeLegacyFormFieldRun(runs, paragraph, element, frame.Hyperlink);

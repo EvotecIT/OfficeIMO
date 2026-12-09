@@ -128,15 +128,25 @@ public static partial class WordPdfConverterExtensions {
         after = null;
         if (!paragraph.Node().DescendantElements(WordXml.W, "br").Any(wordBreak => wordBreak.WAttr("type") == breakType)) return false;
         var visibleBreaks = new HashSet<OfficeXmlNode>();
-        foreach (WordParagraph run in GetNativeRuns(paragraph)) {
+        // Revision markup draws a copy of a deleted or inserted run; split at the break it was copied from.
+        var markupRunSources = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+        foreach (WordParagraph run in GetNativeRuns(paragraph, markupRunSources: markupRunSources)) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
             foreach (OfficeXmlNode wordBreak in run.ProjectedRunChildNodes()) {
-                if (wordBreak.IsW("br") && wordBreak.WAttr("type") == breakType) visibleBreaks.Add(wordBreak);
+                if (wordBreak.IsW("br") && wordBreak.WAttr("type") == breakType)
+                    visibleBreaks.Add(GetNativeMarkupBreakSource(wordBreak, markupRunSources));
             }
         }
         if (visibleBreaks.Count == 0) { before = null; after = null; return false; }
         return TrySplitNativeParagraphAtBreak(paragraph, breakType, visibleBreaks, out before, out after);
     }
+    private static OfficeXmlNode GetNativeMarkupBreakSource(OfficeXmlNode wordBreak, Dictionary<OfficeXmlNode, OfficeXmlNode> markupRunSources) {
+        if (!markupRunSources.TryGetValue(wordBreak.Parent, out OfficeXmlNode sourceRun)) return wordBreak;
+        // The copy keeps the run's breaks in order, so the break at the same position is the source.
+        int index = wordBreak.Parent.WElements("br").TakeWhile(candidate => candidate != wordBreak).Count();
+        return sourceRun.WElements("br").ElementAtOrDefault(index) is { Exists: true } source ? source : wordBreak;
+    }
+
     private static bool TrySplitNativeParagraphAtBreak(WordParagraph paragraph, string breakType,
         HashSet<OfficeXmlNode>? visibleBreaks, out WordParagraph? before, out WordParagraph? after) {
         before = null;

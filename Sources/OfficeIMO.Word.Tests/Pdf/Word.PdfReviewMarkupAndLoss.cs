@@ -24,6 +24,22 @@ public partial class Word {
     private const string ReviewMarkupQuadraticFormula =
         "<m:oMath><m:r><m:t>x=</m:t></m:r><m:f><m:num><m:r><m:t>-b</m:t></m:r></m:num><m:den><m:r><m:t>2a</m:t></m:r></m:den></m:f></m:oMath>";
 
+    [Theory]
+    [InlineData(WordPdfMarkupView.Inline, 2)]
+    [InlineData(WordPdfMarkupView.Final, 1)]
+    public void SaveAsPdf_MarkupKeepsADeletedPageBreak(WordPdfMarkupView view, int pages) {
+        string body =
+            "<w:p><w:r><w:t>Before</w:t></w:r></w:p>" +
+            "<w:p><w:pPr><w:rPr><w:del w:id=\"3\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr>" +
+            "<w:del w:id=\"4\" " + ReviewMarkupRevision + "><w:r><w:br w:type=\"page\"/></w:r></w:del></w:p>" +
+            "<w:p><w:r><w:t>After</w:t></w:r></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, view);
+        Assert.Equal(pages, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(pages).GetWords(), word => word.Text == "After");
+    }
+
     [Fact]
     public void SaveAsPdf_MarkupShowsParagraphDeletedAsAWholeAndFinalLeavesNoLine() {
         string body =
