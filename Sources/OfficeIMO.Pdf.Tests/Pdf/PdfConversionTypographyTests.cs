@@ -212,6 +212,15 @@ public sealed class PdfConversionTypographyTests {
             }
             .FontFamily(FamilyName, fontPath);
 
+    // PowerPoint pages take the slide size and place their own margins, so its options carry fonts only.
+    private static PdfCore.PdfCreateOptions CreateSlidePdfOptions(string fontPath) =>
+        new PdfCore.PdfCreateOptions {
+                CompressContentStreams = false,
+                CompressEmbeddedFonts = false,
+                DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
+            }
+            .FontFamily(FamilyName, fontPath);
+
     private static byte[] CreateWordPdf(string fontPath) {
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.Pdf.Typography", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -343,7 +352,7 @@ Zażółć gęślą jaźń
 
         var options = new PowerPointPdfExportOptions {
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = CreatePdfOptions(fontPath)
+            PdfOptions = CreateSlidePdfOptions(fontPath)
         };
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();
@@ -351,8 +360,8 @@ Zażółć gęślą jaźń
         return pdf;
     }
 
-    private static PdfCore.PdfCreateOptions CreateOpenTypePdfOptions(string fontPath, bool scalar) {
-        PdfCore.PdfCreateOptions options = CreatePdfOptions(fontPath);
+    private static PdfCore.PdfCreateOptions CreateOpenTypePdfOptions(string fontPath, bool scalar, bool slides = false) {
+        PdfCore.PdfCreateOptions options = slides ? CreateSlidePdfOptions(fontPath) : CreatePdfOptions(fontPath);
         if (scalar) options.TextShapingMode = PdfCore.PdfTextShapingMode.UnicodeScalar;
         return options;
     }
@@ -422,7 +431,7 @@ Zażółć gęślą jaźń
         textBox.FontFamily = FamilyName;
 
         var options = new PowerPointPdfExportOptions {
-            PdfOptions = CreateOpenTypePdfOptions(fontPath, scalar)
+            PdfOptions = CreateOpenTypePdfOptions(fontPath, scalar, slides: true)
         };
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
         return CompleteOpenTypeReport(result, scalar);
