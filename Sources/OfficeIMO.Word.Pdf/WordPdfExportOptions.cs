@@ -67,6 +67,13 @@ namespace OfficeIMO.Word.Pdf {
                  || _pdfOptions.FontConfigurationAssignmentVersion
                      != _renderingProfileFontAssignmentVersion.Value);
 
+        // The nested PDF page setup applies when the Word-level PageSize or Margins are not set.
+        internal PdfCore.PdfPageSize? EffectivePageSize =>
+            PageSize ?? (_pdfOptions?.HasExplicitPageSize == true ? _pdfOptions.PageSetup.Size : null);
+
+        internal PdfCore.PdfPageMargins? EffectiveMargins =>
+            Margins ?? (_pdfOptions?.HasExplicitMargins == true ? _pdfOptions.PageSetup.Margins.ToPdfPageMargins() : null);
+
         internal bool HasExplicitPdfDefaultFontSizeConfiguration =>
             _pdfOptions != null
             && _pdfOptions.DefaultFontSizeAssignmentVersion
@@ -91,8 +98,8 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>
         /// Optional DATE and TIME field refresh before PDF conversion. When null, cached Word field results are used.
-        /// Other field results remain unchanged. The refresh updates the source <see cref="WordDocument"/> in memory
-        /// without saving the Word file. Set <see cref="WordFieldUpdateOptions.CurrentDateTime"/> for a fixed value.
+        /// Other field results remain unchanged. The refresh applies to the rendered copy; the source
+        /// <see cref="WordDocument"/> keeps its cached results. Set <see cref="WordFieldUpdateOptions.CurrentDateTime"/> for a fixed value.
         /// </summary>
         public WordFieldUpdateOptions? DateTimeFieldUpdateOptions { get; set; }
 

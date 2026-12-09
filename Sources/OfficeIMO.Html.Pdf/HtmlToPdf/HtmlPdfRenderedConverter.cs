@@ -76,6 +76,9 @@ internal static partial class HtmlPdfRenderedConverter {
         if (request.Encoder != HtmlRenderEncoder.Pdf && !allowNonPdfEncoder) {
             throw new ArgumentException("HTML-to-PDF conversion requires the Pdf render encoder.", nameof(request));
         }
+        if (options.PdfOptions.HasExplicitPageSize || options.PdfOptions.HasExplicitMargins) {
+            throw new ArgumentException("HTML-to-PDF pages use the PageSize and Margins of the HTML options; PdfOptions page size and margins are not supported.", nameof(options));
+        }
         HtmlPdfExportOptions renderOptions = new HtmlPdfExportOptions(request.Options);
         CopyAdapterOptions(options, renderOptions);
         ApplyPrintLayoutWidth(request, renderOptions);

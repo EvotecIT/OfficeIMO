@@ -10,12 +10,19 @@ public static partial class PowerPointPdfConverterExtensions {
         pdfOptions.UseContentStreamCompressionByDefault();
         pdfOptions.ReportDiagnosticsTo(options.Report, "OfficeIMO.PowerPoint.Pdf");
 
-        if (options.PageLayout == PowerPointPdfPageLayout.NotesPages) {
-            pdfOptions.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(612D), global::OfficeIMO.OfficeLength.Points(792D));
-        } else if (options.PageLayout == PowerPointPdfPageLayout.Handouts) {
-            pdfOptions.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(792D), global::OfficeIMO.OfficeLength.Points(612D));
-        } else {
-            pdfOptions.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(presentation.SlideSize.Width, presentation.SlideSize.Height);
+        // Notes and handout pages lay out within the page, so an explicit PdfOptions page size applies to them.
+        // Slide pages are the slide itself and the layouts place their own margins, so explicit values would be ignored.
+        bool explicitPageSize = options.PdfOptions?.HasExplicitPageSize == true;
+        if (options.PdfOptions?.HasExplicitMargins == true)
+            throw new ArgumentException("PowerPoint PDF pages place their own margins; PdfOptions margins are not supported.", nameof(options));
+        if (explicitPageSize && options.PageLayout == PowerPointPdfPageLayout.Slides)
+            throw new ArgumentException("Slide pages take the presentation's slide size; set a PdfOptions page size only for notes or handout pages.", nameof(options));
+        if (!explicitPageSize) {
+            pdfOptions.PageSetup.Size = options.PageLayout switch {
+                PowerPointPdfPageLayout.NotesPages => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(612D), OfficeIMO.OfficeLength.Points(792D)),
+                PowerPointPdfPageLayout.Handouts => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(792D), OfficeIMO.OfficeLength.Points(612D)),
+                _ => new PdfCore.PdfPageSize(presentation.SlideSize.Width, presentation.SlideSize.Height)
+            };
         }
         pdfOptions.PageSetup.Margins(PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0)));
         bool preserveConfiguredFontSlots = options.HasExplicitPdfFontConfiguration;
