@@ -160697,11 +160697,11 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:verb>New</command:verb>
       <command:noun>OfficeVisioImageOptions</command:noun>
       <maml:description>
-        <maml:para>Creates discoverable page and rendering settings for Export-OfficeVisioImage.</maml:para>
+        <maml:para>Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Creates discoverable page and rendering settings for Export-OfficeVisioImage.</maml:para>
+      <maml:para>Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Options">
@@ -163026,11 +163026,11 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:verb>New</command:verb>
       <command:noun>OfficeWordImageOptions</command:noun>
       <maml:description>
-        <maml:para>Creates discoverable page and rendering settings for Export-OfficeWordImage.</maml:para>
+        <maml:para>Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Creates discoverable page and rendering settings for Export-OfficeWordImage.</maml:para>
+      <maml:para>Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">

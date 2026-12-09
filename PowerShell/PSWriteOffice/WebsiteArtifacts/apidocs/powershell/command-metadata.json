@@ -3738,7 +3738,7 @@
     {
       "name": "New-OfficeVisioImageOptions",
       "kind": "Cmdlet",
-      "synopsis": "Creates discoverable page and rendering settings for Export-OfficeVisioImage.",
+      "synopsis": "Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Visio/NewOfficeVisioImageOptionsCommand.cs",
       "sourceLine": 14,
@@ -3783,7 +3783,7 @@
     {
       "name": "New-OfficeWordImageOptions",
       "kind": "Cmdlet",
-      "synopsis": "Creates discoverable page and rendering settings for Export-OfficeWordImage.",
+      "synopsis": "Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/NewOfficeWordImageOptionsCommand.cs",
       "sourceLine": 14,

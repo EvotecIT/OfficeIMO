@@ -29,6 +29,171 @@
     ]
   },
   {
+    "title": "Find by Task",
+    "items": [
+      {
+        "title": "Tasks",
+        "path": "tasks/index.md",
+        "href": "/docs/tasks/"
+      },
+      {
+        "title": "Create a Word document",
+        "path": "tasks/create-word-document/index.md",
+        "href": "/docs/tasks/create-word-document/"
+      },
+      {
+        "title": "Fill a Word template or run a mail merge",
+        "path": "tasks/fill-word-template/index.md",
+        "href": "/docs/tasks/fill-word-template/"
+      },
+      {
+        "title": "Build an Excel report",
+        "path": "tasks/build-excel-report/index.md",
+        "href": "/docs/tasks/build-excel-report/"
+      },
+      {
+        "title": "Read data from Excel",
+        "path": "tasks/read-excel-data/index.md",
+        "href": "/docs/tasks/read-excel-data/"
+      },
+      {
+        "title": "Create a PowerPoint presentation",
+        "path": "tasks/create-powerpoint-presentation/index.md",
+        "href": "/docs/tasks/create-powerpoint-presentation/"
+      },
+      {
+        "title": "Convert documents to PDF",
+        "path": "tasks/convert-to-pdf/index.md",
+        "href": "/docs/tasks/convert-to-pdf/"
+      },
+      {
+        "title": "Create a PDF",
+        "path": "tasks/create-pdf/index.md",
+        "href": "/docs/tasks/create-pdf/"
+      },
+      {
+        "title": "Merge, split and reorder PDF pages",
+        "path": "tasks/merge-split-pdf/index.md",
+        "href": "/docs/tasks/merge-split-pdf/"
+      },
+      {
+        "title": "Extract text and tables",
+        "path": "tasks/extract-content/index.md",
+        "href": "/docs/tasks/extract-content/"
+      },
+      {
+        "title": "Compare two documents",
+        "path": "tasks/compare-documents/index.md",
+        "href": "/docs/tasks/compare-documents/"
+      },
+      {
+        "title": "Work with archives",
+        "path": "tasks/work-with-archives/index.md",
+        "href": "/docs/tasks/work-with-archives/"
+      },
+      {
+        "title": "Protect a PDF",
+        "path": "tasks/protect-pdf/index.md",
+        "href": "/docs/tasks/protect-pdf/"
+      },
+      {
+        "title": "Remove hidden data before sharing",
+        "path": "tasks/remove-hidden-data/index.md",
+        "href": "/docs/tasks/remove-hidden-data/"
+      },
+      {
+        "title": "Print documents",
+        "path": "tasks/print-documents/index.md",
+        "href": "/docs/tasks/print-documents/"
+      },
+      {
+        "title": "Write Markdown and HTML",
+        "path": "tasks/write-markdown-html/index.md",
+        "href": "/docs/tasks/write-markdown-html/"
+      },
+      {
+        "title": "Draw a Visio diagram",
+        "path": "tasks/draw-visio-diagram/index.md",
+        "href": "/docs/tasks/draw-visio-diagram/"
+      },
+      {
+        "title": "Formats",
+        "path": "formats/index.md",
+        "href": "/docs/formats/"
+      },
+      {
+        "title": "Word",
+        "path": "formats/word/index.md",
+        "href": "/docs/formats/word/"
+      },
+      {
+        "title": "Excel",
+        "path": "formats/excel/index.md",
+        "href": "/docs/formats/excel/"
+      },
+      {
+        "title": "PowerPoint",
+        "path": "formats/powerpoint/index.md",
+        "href": "/docs/formats/powerpoint/"
+      },
+      {
+        "title": "PDF",
+        "path": "formats/pdf/index.md",
+        "href": "/docs/formats/pdf/"
+      },
+      {
+        "title": "Markdown and HTML",
+        "path": "formats/markdown-html/index.md",
+        "href": "/docs/formats/markdown-html/"
+      },
+      {
+        "title": "Visio",
+        "path": "formats/visio/index.md",
+        "href": "/docs/formats/visio/"
+      },
+      {
+        "title": "Project, Access and EPUB",
+        "path": "formats/project-access/index.md",
+        "href": "/docs/formats/project-access/"
+      },
+      {
+        "title": "Email and Outlook",
+        "path": "formats/email/index.md",
+        "href": "/docs/formats/email/"
+      },
+      {
+        "title": "OpenDocument, RTF, OneNote and iWork",
+        "path": "formats/open-formats/index.md",
+        "href": "/docs/formats/open-formats/"
+      },
+      {
+        "title": "CSV, YAML and TOML",
+        "path": "formats/data-formats/index.md",
+        "href": "/docs/formats/data-formats/"
+      },
+      {
+        "title": "Archives",
+        "path": "formats/archives/index.md",
+        "href": "/docs/formats/archives/"
+      },
+      {
+        "title": "Extraction and OCR",
+        "path": "formats/reader/index.md",
+        "href": "/docs/formats/reader/"
+      },
+      {
+        "title": "Cross-format operations",
+        "path": "formats/cross-format/index.md",
+        "href": "/docs/formats/cross-format/"
+      },
+      {
+        "title": "Cmdlet Index",
+        "path": "cmdlets/index.md",
+        "href": "/docs/cmdlets/"
+      }
+    ]
+  },
+  {
     "title": "Workflow Playbooks",
     "items": [
       {

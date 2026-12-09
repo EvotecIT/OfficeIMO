@@ -1157,7 +1157,7 @@ Creates a Visio document with an initial page, returning it live or saving a com
 Generates the OfficeIMO Visio reference gallery as editable .vsdx diagrams.
 
 ### [New-OfficeVisioImageOptions](New-OfficeVisioImageOptions.md)
-Creates discoverable page and rendering settings for Export-OfficeVisioImage.
+Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.
 
 ### [New-OfficeWord](New-OfficeWord.md)
 Creates a themed Word document, returning a live document or saving a completed content block.
@@ -1172,7 +1172,7 @@ Creates native Word-to-Google-Docs planning and export settings without contacti
 Creates native Word-to-HTML options for Convert-OfficeDocument.
 
 ### [New-OfficeWordImageOptions](New-OfficeWordImageOptions.md)
-Creates discoverable page and rendering settings for Export-OfficeWordImage.
+Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents.
 
 ### [New-OfficeWordMarkdownOptions](New-OfficeWordMarkdownOptions.md)
 Creates native Word-to-Markdown options for Convert-OfficeDocument.

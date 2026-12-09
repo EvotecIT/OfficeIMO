@@ -1,0 +1,1505 @@
+{
+  "$comment": "Source for the generated /docs/tasks/, /docs/formats/ and /docs/cmdlets/ pages. Edit this file or the example sources it names, then run scripts/Sync-ReferenceNavigation.ps1.",
+  "pendingCommands": [
+    {
+      "name": "Get-OfficeArchiveEntry",
+      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
+    },
+    {
+      "name": "Get-OfficeArchiveEntryContent",
+      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
+    },
+    {
+      "name": "Compress-OfficeArchive",
+      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
+    },
+    {
+      "name": "Set-OfficeArchiveEntry",
+      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
+    },
+    {
+      "name": "Rename-OfficeArchiveEntry",
+      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
+    },
+    {
+      "name": "Remove-OfficeArchiveEntry",
+      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
+    },
+    {
+      "name": "ConvertTo-OfficeCompressedData",
+      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
+    },
+    {
+      "name": "ConvertFrom-OfficeCompressedData",
+      "source": "PSWriteOffice archive cmdlets that follow the OfficeIMO.Archives API consolidation"
+    }
+  ],
+  "categories": [
+    {
+      "id": "create",
+      "title": "Create documents"
+    },
+    {
+      "id": "convert",
+      "title": "Convert and combine"
+    },
+    {
+      "id": "read",
+      "title": "Read and compare"
+    },
+    {
+      "id": "share",
+      "title": "Protect, clean and print"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "create-word-document",
+      "category": "create",
+      "title": "Create a Word document",
+      "summary": "Write a DOCX report with headings, paragraphs and a table built from your data.",
+      "keywords": [
+        "docx",
+        "new document",
+        "report",
+        "heading",
+        "paragraph",
+        "table",
+        "generate Word"
+      ],
+      "formats": [
+        "word"
+      ],
+      "steps": [
+        {
+          "does": "Create the document",
+          "powershell": [
+            "New-OfficeWord"
+          ],
+          "dotnet": [
+            "OfficeIMO.Word.WordDocument.Create"
+          ]
+        },
+        {
+          "does": "Add headings and paragraphs",
+          "powershell": [
+            "Add-OfficeWordParagraph",
+            "Add-OfficeWordHeading"
+          ],
+          "dotnet": [
+            "OfficeIMO.Word.WordDocument.AddParagraph",
+            "OfficeIMO.Word.WordDocument.AddHeading"
+          ]
+        },
+        {
+          "does": "Add a table from objects",
+          "powershell": [
+            "Add-OfficeWordTable"
+          ],
+          "dotnet": [
+            "OfficeIMO.Word.WordDocument.AddTable"
+          ]
+        },
+        {
+          "does": "Save",
+          "powershell": [
+            "Save-OfficeWord"
+          ],
+          "dotnet": [
+            "OfficeIMO.Word.WordDocument.Save"
+          ]
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Create-WordDocument.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Word/Program.cs",
+          "region": "QuickStart"
+        }
+      },
+      "guides": [
+        {
+          "title": "Word documents",
+          "url": "/docs/word/"
+        },
+        {
+          "title": "Paragraphs and formatting",
+          "url": "/docs/word/paragraphs/"
+        },
+        {
+          "title": "Word tables",
+          "url": "/docs/word/tables/"
+        }
+      ]
+    },
+    {
+      "id": "fill-word-template",
+      "category": "create",
+      "title": "Fill a Word template or run a mail merge",
+      "summary": "Bind data to placeholders or MERGEFIELD fields in a DOCX template and save one document per record.",
+      "keywords": [
+        "template",
+        "mail merge",
+        "MERGEFIELD",
+        "placeholder",
+        "letter",
+        "invoice",
+        "personalize"
+      ],
+      "formats": [
+        "word"
+      ],
+      "steps": [
+        {
+          "does": "Open the template",
+          "powershell": [
+            "Open-OfficeWord"
+          ],
+          "dotnet": [
+            "OfficeIMO.Word.WordDocument.Load"
+          ]
+        },
+        {
+          "does": "Fill placeholders",
+          "powershell": [],
+          "dotnet": [
+            "OfficeIMO.Word.WordTemplate.Apply"
+          ]
+        },
+        {
+          "does": "Fill MERGEFIELD fields",
+          "powershell": [
+            "Invoke-OfficeWordMailMerge"
+          ],
+          "dotnet": [
+            "OfficeIMO.Word.WordMailMerge"
+          ]
+        },
+        {
+          "does": "Save the result",
+          "powershell": [
+            "Save-OfficeWord"
+          ],
+          "dotnet": [
+            "OfficeIMO.Word.WordDocument.Save"
+          ]
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Fill-WordTemplate.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Tasks/Program.cs",
+          "region": "FillWordTemplate"
+        }
+      },
+      "guides": [
+        {
+          "title": "Generate Word documents from templates",
+          "url": "/docs/word/templates/"
+        },
+        {
+          "title": "Mail merge in PowerShell",
+          "url": "/docs/pswriteoffice/word-merge-mailmerge/"
+        }
+      ]
+    },
+    {
+      "id": "build-excel-report",
+      "category": "create",
+      "title": "Build an Excel report",
+      "summary": "Write rows to a formatted Excel table and chart them in an XLSX workbook.",
+      "keywords": [
+        "xlsx",
+        "workbook",
+        "spreadsheet",
+        "export to Excel",
+        "table",
+        "chart",
+        "report"
+      ],
+      "formats": [
+        "excel"
+      ],
+      "steps": [
+        {
+          "does": "Create the workbook",
+          "powershell": [
+            "New-OfficeExcel"
+          ],
+          "dotnet": [
+            "OfficeIMO.Excel.ExcelDocument.Create"
+          ]
+        },
+        {
+          "does": "Add a worksheet",
+          "powershell": [
+            "Add-OfficeExcelSheet"
+          ],
+          "dotnet": [
+            "OfficeIMO.Excel.ExcelDocument.AddSheet"
+          ]
+        },
+        {
+          "does": "Write rows as a table",
+          "powershell": [
+            "Add-OfficeExcelTable"
+          ],
+          "dotnet": [
+            "OfficeIMO.Excel.ExcelSheet.AddTable"
+          ]
+        },
+        {
+          "does": "Chart the table",
+          "powershell": [
+            "Add-OfficeExcelChart"
+          ],
+          "dotnet": [
+            "OfficeIMO.Excel.ExcelSheet.AddChart"
+          ]
+        },
+        {
+          "does": "Save",
+          "powershell": [
+            "Save-OfficeExcel"
+          ],
+          "dotnet": [
+            "OfficeIMO.Excel.ExcelDocument.Save"
+          ]
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Build-ExcelReport.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Excel/Program.cs",
+          "region": "QuickStart"
+        }
+      },
+      "guides": [
+        {
+          "title": "Excel workbooks",
+          "url": "/docs/excel/"
+        },
+        {
+          "title": "Export and publish Excel from PowerShell",
+          "url": "/docs/pswriteoffice/excel-export-publish/"
+        }
+      ]
+    },
+    {
+      "id": "read-excel-data",
+      "category": "read",
+      "title": "Read data from Excel",
+      "summary": "Load an XLSX workbook and read its rows as objects you can filter and export.",
+      "keywords": [
+        "import Excel",
+        "xlsx",
+        "rows",
+        "read cells",
+        "worksheet data",
+        "spreadsheet to objects"
+      ],
+      "formats": [
+        "excel"
+      ],
+      "steps": [
+        {
+          "does": "Open the workbook",
+          "powershell": [
+            "Import-OfficeExcel"
+          ],
+          "dotnet": [
+            "OfficeIMO.Excel.ExcelDocument.Load"
+          ]
+        },
+        {
+          "does": "Read rows as objects",
+          "powershell": [
+            "Import-OfficeExcel"
+          ],
+          "dotnet": [
+            "OfficeIMO.Excel.ExcelSheet.RowsAs"
+          ]
+        },
+        {
+          "does": "Find values",
+          "powershell": [
+            "Find-OfficeExcel"
+          ],
+          "dotnet": []
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Read-ExcelData.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Tasks/Program.cs",
+          "region": "ReadExcel"
+        }
+      },
+      "guides": [
+        {
+          "title": "Excel workbooks",
+          "url": "/docs/excel/"
+        },
+        {
+          "title": "Read and import Excel in PowerShell",
+          "url": "/docs/pswriteoffice/excel-read-import/"
+        }
+      ]
+    },
+    {
+      "id": "create-powerpoint-presentation",
+      "category": "create",
+      "title": "Create a PowerPoint presentation",
+      "summary": "Build a PPTX deck with titled slides, tables and charts from your data.",
+      "keywords": [
+        "pptx",
+        "slides",
+        "deck",
+        "presentation",
+        "slide table",
+        "chart"
+      ],
+      "formats": [
+        "powerpoint"
+      ],
+      "steps": [
+        {
+          "does": "Create the presentation",
+          "powershell": [
+            "New-OfficePowerPoint"
+          ],
+          "dotnet": [
+            "OfficeIMO.PowerPoint.PowerPointDocument.Create"
+          ]
+        },
+        {
+          "does": "Add a slide",
+          "powershell": [
+            "Add-OfficePowerPointSlide"
+          ],
+          "dotnet": [
+            "OfficeIMO.PowerPoint.PowerPointDocument.AddSlide"
+          ]
+        },
+        {
+          "does": "Add a table",
+          "powershell": [
+            "Add-OfficePowerPointTable"
+          ],
+          "dotnet": [
+            "OfficeIMO.PowerPoint.PowerPointSlide.AddTable"
+          ]
+        },
+        {
+          "does": "Add a chart",
+          "powershell": [
+            "Add-OfficePowerPointChart"
+          ],
+          "dotnet": [
+            "OfficeIMO.PowerPoint.PowerPointSlide.AddChart"
+          ]
+        },
+        {
+          "does": "Save",
+          "powershell": [
+            "Save-OfficePowerPoint"
+          ],
+          "dotnet": [
+            "OfficeIMO.PowerPoint.PowerPointDocument.Save"
+          ]
+        }
+      ],
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Create-PowerPointPresentation.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/PowerPoint/Program.cs",
+          "region": "QuickStart"
+        }
+      },
+      "guides": [
+        {
+          "title": "PowerPoint presentations",
+          "url": "/docs/powerpoint/"
+        },
+        {
+          "title": "PowerPoint in PowerShell",
+          "url": "/docs/pswriteoffice/powerpoint/"
+        }
+      ]
+    },
+    {
+      "id": "convert-to-pdf",
+      "category": "convert",
+      "title": "Convert documents to PDF",
+      "summary": "Turn Word, Excel, PowerPoint, Markdown, HTML and other documents into PDF, one file or a whole folder.",
+      "keywords": [
+        "docx to pdf",
+        "xlsx to pdf",
+        "pptx to pdf",
+        "export PDF",
+        "save as PDF",
+        "batch conversion"
+      ],
+      "formats": [
+        "word",
+        "excel",
+        "powerpoint",
+        "pdf",
+        "markdown-html"
+      ],
+      "steps": [
+        {
+          "does": "Convert one file",
+          "powershell": [
+            "Convert-OfficeDocument"
+          ],
+          "dotnet": [
+            "OfficeIMO.OfficeConverter.Convert"
+          ]
+        },
+        {
+          "does": "Convert a folder",
+          "powershell": [
+            "Convert-OfficeDocument"
+          ],
+          "dotnet": [
+            "OfficeIMO.OfficeConverter.ConvertAsync"
+          ]
+        },
+        {
+          "does": "Check which routes exist",
+          "powershell": [
+            "Get-OfficeDocumentCapability"
+          ],
+          "dotnet": [
+            "OfficeIMO.OfficeConversionCapabilityCatalog"
+          ]
+        }
+      ],
+      "packages": [
+        "OfficeIMO"
+      ],
+      "conversionTarget": "PDF",
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Convert-ToPdf.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Tasks/Program.cs",
+          "region": "ConvertToPdf"
+        }
+      },
+      "guides": [
+        {
+          "title": "Conversion routes",
+          "url": "/docs/capabilities/conversions/"
+        },
+        {
+          "title": "Conversion routes in PowerShell",
+          "url": "/docs/pswriteoffice/conversion-routes/"
+        }
+      ]
+    },
+    {
+      "id": "create-pdf",
+      "category": "create",
+      "title": "Create a PDF",
+      "summary": "Write a PDF directly with headings, paragraphs, tables and document metadata.",
+      "keywords": [
+        "new pdf",
+        "generate pdf",
+        "pdf report",
+        "pdf table",
+        "pdf heading"
+      ],
+      "formats": [
+        "pdf"
+      ],
+      "steps": [
+        {
+          "does": "Create the PDF",
+          "powershell": [
+            "New-OfficePdf"
+          ],
+          "dotnet": [
+            "OfficeIMO.Pdf.PdfDocument.Create"
+          ]
+        },
+        {
+          "does": "Add headings and text",
+          "powershell": [
+            "Add-OfficePdfHeading",
+            "Add-OfficePdfParagraph"
+          ],
+          "dotnet": []
+        },
+        {
+          "does": "Add a table",
+          "powershell": [
+            "Add-OfficePdfTable"
+          ],
+          "dotnet": []
+        },
+        {
+          "does": "Set title and author",
+          "powershell": [
+            "Set-OfficePdfMetadata"
+          ],
+          "dotnet": []
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Create-Pdf.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Pdf/Program.cs",
+          "region": "Create"
+        }
+      },
+      "guides": [
+        {
+          "title": "PDF documents",
+          "url": "/docs/pdf/"
+        },
+        {
+          "title": "PDF in PowerShell",
+          "url": "/docs/pswriteoffice/pdf/"
+        }
+      ]
+    },
+    {
+      "id": "merge-split-pdf",
+      "category": "convert",
+      "title": "Merge, split and reorder PDF pages",
+      "summary": "Combine PDFs, move or remove pages and split a file into parts.",
+      "keywords": [
+        "combine pdf",
+        "join pdf",
+        "split pdf",
+        "extract pages",
+        "reorder pages",
+        "rotate pages",
+        "delete pages"
+      ],
+      "formats": [
+        "pdf"
+      ],
+      "steps": [
+        {
+          "does": "Merge files",
+          "powershell": [
+            "Merge-OfficeDocument"
+          ],
+          "dotnet": [
+            "OfficeIMO.Pdf.PdfDocument.Append"
+          ]
+        },
+        {
+          "does": "Move or remove pages",
+          "powershell": [
+            "Move-OfficePdfPage",
+            "Remove-OfficePdfPage"
+          ],
+          "dotnet": [
+            "OfficeIMO.Pdf.PdfDocument.Pages"
+          ]
+        },
+        {
+          "does": "Split into parts",
+          "powershell": [
+            "Split-OfficeDocument"
+          ],
+          "dotnet": []
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Merge-SplitPdf.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Pdf/Program.cs",
+          "region": "Combine"
+        }
+      },
+      "guides": [
+        {
+          "title": "PDF page operations",
+          "url": "/docs/pdf/operations/"
+        },
+        {
+          "title": "Merge and split PDFs in PowerShell",
+          "url": "/docs/pswriteoffice/pdf-merge-split-pages/"
+        }
+      ]
+    },
+    {
+      "id": "extract-content",
+      "category": "read",
+      "title": "Extract text and tables",
+      "summary": "Read text, Markdown and tables from Office files, PDFs and mail, and search across a folder.",
+      "keywords": [
+        "extract text",
+        "read pdf",
+        "parse docx",
+        "tables",
+        "chunks",
+        "search documents",
+        "RAG",
+        "ingest"
+      ],
+      "formats": [
+        "reader",
+        "pdf",
+        "word",
+        "excel",
+        "powerpoint"
+      ],
+      "steps": [
+        {
+          "does": "Read one document",
+          "powershell": [
+            "Read-OfficeDocument"
+          ],
+          "dotnet": [
+            "OfficeIMO.Reader.OfficeDocumentReader.Enumerate"
+          ]
+        },
+        {
+          "does": "Choose the formats to read",
+          "powershell": [
+            "New-OfficeDocumentReader"
+          ],
+          "dotnet": [
+            "OfficeIMO.Reader.OfficeDocumentReaderBuilder"
+          ]
+        },
+        {
+          "does": "Search a folder",
+          "powershell": [
+            "Search-OfficeDocument"
+          ],
+          "dotnet": []
+        },
+        {
+          "does": "Save images and attachments",
+          "powershell": [
+            "Export-OfficeDocumentAsset"
+          ],
+          "dotnet": []
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Reader.All"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Extract-Content.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Tasks/Program.cs",
+          "region": "ExtractContent"
+        }
+      },
+      "guides": [
+        {
+          "title": "Reader",
+          "url": "/docs/reader/"
+        },
+        {
+          "title": "Reader in PowerShell",
+          "url": "/docs/pswriteoffice/reader/"
+        }
+      ]
+    },
+    {
+      "id": "compare-documents",
+      "category": "read",
+      "title": "Compare two documents",
+      "summary": "Find what changed between two versions and write a redline document.",
+      "keywords": [
+        "diff",
+        "redline",
+        "track changes",
+        "compare versions",
+        "differences"
+      ],
+      "formats": [
+        "word",
+        "cross-format"
+      ],
+      "steps": [
+        {
+          "does": "Compare and write a redline",
+          "powershell": [
+            "Compare-OfficeDocument"
+          ],
+          "dotnet": [
+            "OfficeIMO.Word.WordDocumentComparer.Compare"
+          ]
+        },
+        {
+          "does": "Read the review marks",
+          "powershell": [
+            "Get-OfficeWordReview"
+          ],
+          "dotnet": []
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Compare-Documents.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Tasks/Program.cs",
+          "region": "CompareWord"
+        }
+      },
+      "guides": [
+        {
+          "title": "Word documents",
+          "url": "/docs/word/"
+        },
+        {
+          "title": "Word review and delivery in PowerShell",
+          "url": "/docs/pswriteoffice/word-review-delivery/"
+        }
+      ]
+    },
+    {
+      "id": "work-with-archives",
+      "category": "read",
+      "title": "Work with archives",
+      "summary": "List, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files, and create ZIP and TAR archives.",
+      "keywords": [
+        "zip",
+        "unzip",
+        "extract archive",
+        "7z",
+        "rar",
+        "tar",
+        "gzip",
+        "cab",
+        "msi",
+        "compress",
+        "decompress"
+      ],
+      "formats": [
+        "archives"
+      ],
+      "steps": [
+        {
+          "does": "List the entries",
+          "powershell": [
+            "Get-OfficeArchive",
+            "Get-OfficeArchiveEntry"
+          ],
+          "dotnet": [
+            "OfficeIMO.Archives.ArchiveInspector.Open"
+          ]
+        },
+        {
+          "does": "Read one entry",
+          "powershell": [
+            "Get-OfficeArchiveEntryContent"
+          ],
+          "dotnet": [
+            "OfficeIMO.Archives.ArchiveInspection.ReadFiles"
+          ]
+        },
+        {
+          "does": "Extract to a folder",
+          "powershell": [
+            "Expand-OfficeArchive"
+          ],
+          "dotnet": [
+            "OfficeIMO.Archives.ArchiveExtractor.Extract"
+          ]
+        },
+        {
+          "does": "Create an archive",
+          "powershell": [
+            "Compress-OfficeArchive"
+          ],
+          "dotnet": [
+            "OfficeIMO.Archives.ZipArchiveWriter.CreateFromDirectory",
+            "OfficeIMO.Archives.TarArchiveWriter.CreateFromDirectory"
+          ]
+        },
+        {
+          "does": "Add, replace, rename or remove entries",
+          "powershell": [
+            "Set-OfficeArchiveEntry",
+            "Rename-OfficeArchiveEntry",
+            "Remove-OfficeArchiveEntry"
+          ],
+          "dotnet": [
+            "OfficeIMO.Archives.ZipArchiveEditor.Update"
+          ]
+        },
+        {
+          "does": "Compress or decompress bytes",
+          "powershell": [
+            "ConvertTo-OfficeCompressedData",
+            "ConvertFrom-OfficeCompressedData"
+          ],
+          "dotnet": [
+            "OfficeIMO.Archives.GZipArchive.Compress",
+            "OfficeIMO.Archives.GZipArchive.Decompress"
+          ]
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "commandFamilies": [
+        "archives"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Work-WithArchives.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Tasks/Program.cs",
+          "region": "Archives"
+        }
+      },
+      "guides": [
+        {
+          "title": "ZIP, TAR, CAB and MSI archives",
+          "url": "/docs/archives/"
+        }
+      ]
+    },
+    {
+      "id": "protect-pdf",
+      "category": "share",
+      "title": "Protect a PDF",
+      "summary": "Encrypt a PDF with open and owner passwords and restrict printing or copying.",
+      "keywords": [
+        "password",
+        "encrypt pdf",
+        "permissions",
+        "secure pdf",
+        "restrict"
+      ],
+      "formats": [
+        "pdf",
+        "cross-format"
+      ],
+      "steps": [
+        {
+          "does": "Encrypt with a password",
+          "powershell": [
+            "Protect-OfficeDocument"
+          ],
+          "dotnet": [
+            "OfficeIMO.Pdf.PdfDocument.Security"
+          ]
+        },
+        {
+          "does": "Choose the encryption",
+          "powershell": [
+            "New-OfficePdfEncryptionOptions"
+          ],
+          "dotnet": [
+            "OfficeIMO.Pdf.PdfStandardEncryptionOptions"
+          ]
+        },
+        {
+          "does": "Remove protection",
+          "powershell": [
+            "Unprotect-OfficeDocument"
+          ],
+          "dotnet": []
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Protect-Pdf.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Pdf/Program.cs",
+          "region": "Protect"
+        }
+      },
+      "guides": [
+        {
+          "title": "PDF security",
+          "url": "/docs/pdf/"
+        },
+        {
+          "title": "PDF signatures and compliance in PowerShell",
+          "url": "/docs/pswriteoffice/pdf-signatures-compliance/"
+        }
+      ]
+    },
+    {
+      "id": "remove-hidden-data",
+      "category": "share",
+      "title": "Remove hidden data before sharing",
+      "summary": "Find and remove comments, revisions, personal metadata and other hidden content from Office files and PDFs.",
+      "keywords": [
+        "metadata",
+        "document inspector",
+        "sanitize",
+        "scrub",
+        "personal information",
+        "comments",
+        "revisions"
+      ],
+      "formats": [
+        "cross-format"
+      ],
+      "steps": [
+        {
+          "does": "Report what is hidden",
+          "powershell": [
+            "Get-OfficeHiddenData"
+          ],
+          "dotnet": [
+            "OfficeIMO.OfficeDocument.InspectHiddenData"
+          ]
+        },
+        {
+          "does": "Remove it",
+          "powershell": [
+            "Remove-OfficeHiddenData"
+          ],
+          "dotnet": [
+            "OfficeIMO.OfficeDocument.RemoveHiddenData"
+          ]
+        },
+        {
+          "does": "Choose what to remove",
+          "powershell": [
+            "New-OfficeHiddenDataOptions"
+          ],
+          "dotnet": [
+            "OfficeIMO.OfficeHiddenDataOptions"
+          ]
+        }
+      ],
+      "packages": [
+        "OfficeIMO"
+      ],
+      "fileFormats": ["DOCX", "DOCM", "DOTX", "DOTM", "XLSX", "XLSM", "XLTX", "XLTM", "PPTX", "PPTM", "POTX", "POTM", "PPSX", "PPSM", "VSDX", "VSDM", "VSTX", "VSTM", "VSSX", "VSSM", "ODT", "ODS", "ODP", "ODG", "OTT", "OTS", "OTP", "OTG", "EPUB", "PDF", "JPEG", "PNG", "WebP", "GIF", "TIFF"],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Remove-HiddenData.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Tasks/Program.cs",
+          "region": "RemoveHiddenData"
+        }
+      },
+      "guides": [
+        {
+          "title": "Hidden data and metadata",
+          "url": "/docs/before-sharing/hidden-data/"
+        },
+        {
+          "title": "Clean files before sharing in PowerShell",
+          "url": "/docs/pswriteoffice/before-sharing/"
+        }
+      ]
+    },
+    {
+      "id": "print-documents",
+      "category": "share",
+      "title": "Print documents",
+      "summary": "Send PDFs and converted Office files to Windows, CUPS or IPP printers, with a preview of the same job.",
+      "keywords": [
+        "print",
+        "printer",
+        "duplex",
+        "pages per sheet",
+        "print preview",
+        "CUPS",
+        "IPP"
+      ],
+      "formats": [
+        "pdf"
+      ],
+      "steps": [
+        {
+          "does": "List printers",
+          "powershell": [
+            "Get-OfficePrinter"
+          ],
+          "dotnet": [
+            "OfficeIMO.Workflows.PdfPrinterService.GetPrintersAsync"
+          ]
+        },
+        {
+          "does": "Plan and preview the sheets",
+          "powershell": [
+            "Send-OfficePrinter"
+          ],
+          "dotnet": [
+            "OfficeIMO.Workflows.PdfPrintJob.Create"
+          ]
+        },
+        {
+          "does": "Print",
+          "powershell": [
+            "Send-OfficePrinter"
+          ],
+          "dotnet": [
+            "OfficeIMO.Workflows.PdfPrinterService.SubmitAsync"
+          ]
+        },
+        {
+          "does": "Track or cancel the job",
+          "powershell": [
+            "Get-OfficePrintJob",
+            "Stop-OfficePrintJob"
+          ],
+          "dotnet": [
+            "OfficeIMO.Workflows.PdfPrinterService.GetJobAsync",
+            "OfficeIMO.Workflows.PdfPrinterService.CancelJobAsync"
+          ]
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Workflows"
+      ],
+      "powershellRequires": "PowerShell 7.6 or newer on Windows, Linux and macOS. The printing cmdlets are not available in Windows PowerShell 5.1.",
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Print-Documents.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Tasks/Program.cs",
+          "region": "Print"
+        }
+      },
+      "guides": [
+        {
+          "title": "PDF operations and printing",
+          "url": "/docs/pdf/operations/"
+        }
+      ]
+    },
+    {
+      "id": "write-markdown-html",
+      "category": "create",
+      "title": "Write Markdown and HTML",
+      "summary": "Build Markdown with typed blocks, parse existing Markdown and render it to HTML.",
+      "keywords": [
+        "md",
+        "markdown builder",
+        "parse markdown",
+        "markdown to html",
+        "readme",
+        "release notes"
+      ],
+      "formats": [
+        "markdown-html"
+      ],
+      "steps": [
+        {
+          "does": "Create the document",
+          "powershell": [
+            "New-OfficeMarkdown"
+          ],
+          "dotnet": [
+            "OfficeIMO.Markdown.MarkdownDocument.Create"
+          ]
+        },
+        {
+          "does": "Add headings, text and tables",
+          "powershell": [
+            "Add-OfficeMarkdownHeading",
+            "Add-OfficeMarkdownParagraph",
+            "Add-OfficeMarkdownTable"
+          ],
+          "dotnet": []
+        },
+        {
+          "does": "Parse existing Markdown",
+          "powershell": [
+            "Open-OfficeMarkdown"
+          ],
+          "dotnet": [
+            "OfficeIMO.Markdown.MarkdownDocument.Parse"
+          ]
+        },
+        {
+          "does": "Render HTML",
+          "powershell": [
+            "Convert-OfficeDocument"
+          ],
+          "dotnet": [
+            "OfficeIMO.Markdown.MarkdownDocument.ToHtml"
+          ]
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Write-MarkdownHtml.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Markdown/Program.cs",
+          "region": "QuickStart"
+        }
+      },
+      "guides": [
+        {
+          "title": "Markdown",
+          "url": "/docs/markdown/"
+        },
+        {
+          "title": "Markdown conversion in PowerShell",
+          "url": "/docs/pswriteoffice/markdown-convert-publish/"
+        }
+      ]
+    },
+    {
+      "id": "draw-visio-diagram",
+      "category": "create",
+      "title": "Draw a Visio diagram",
+      "summary": "Create a VSDX diagram with pages, shapes and connectors.",
+      "keywords": [
+        "vsdx",
+        "diagram",
+        "flowchart",
+        "network diagram",
+        "shapes",
+        "connectors"
+      ],
+      "formats": [
+        "visio"
+      ],
+      "steps": [
+        {
+          "does": "Create the drawing",
+          "powershell": [
+            "New-OfficeVisio"
+          ],
+          "dotnet": [
+            "OfficeIMO.Visio.VisioDocument.Create"
+          ]
+        },
+        {
+          "does": "Add a page",
+          "powershell": [
+            "Add-OfficeVisioPage"
+          ],
+          "dotnet": [
+            "OfficeIMO.Visio.VisioDocument.AddPage"
+          ]
+        },
+        {
+          "does": "Add shapes",
+          "powershell": [
+            "Add-OfficeVisioRectangle"
+          ],
+          "dotnet": []
+        },
+        {
+          "does": "Connect shapes",
+          "powershell": [
+            "Add-OfficeVisioConnector"
+          ],
+          "dotnet": []
+        }
+      ],
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "examples": {
+        "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Draw-VisioDiagram.ps1",
+        "csharp": {
+          "path": "Build/DocumentationExamples/Visio/Program.cs",
+          "region": "QuickStart"
+        }
+      },
+      "guides": [
+        {
+          "title": "Visio diagrams",
+          "url": "/docs/visio/"
+        },
+        {
+          "title": "Visio in PowerShell",
+          "url": "/docs/pswriteoffice/visio/"
+        }
+      ]
+    }
+  ],
+  "formats": [
+    {
+      "id": "word",
+      "title": "Word",
+      "summary": "Create, read and edit DOC and DOCX documents: content, tables, fields, templates, review and conversion.",
+      "guide": "/docs/word/",
+      "commandFamilies": [
+        "word"
+      ],
+      "packages": [
+        "OfficeIMO.Word",
+        "OfficeIMO.Word.Pdf",
+        "OfficeIMO.Word.Html",
+        "OfficeIMO.Word.Markdown",
+        "OfficeIMO.Word.Rtf",
+        "OfficeIMO.Word.OpenDocument"
+      ],
+      "entryTypes": [
+        "OfficeIMO.Word.WordDocument",
+        "OfficeIMO.Word.WordParagraph",
+        "OfficeIMO.Word.WordTable",
+        "OfficeIMO.Word.WordSection",
+        "OfficeIMO.Word.WordTemplate",
+        "OfficeIMO.Word.WordDocumentComparer"
+      ]
+    },
+    {
+      "id": "excel",
+      "title": "Excel",
+      "summary": "Create, read and edit XLS, XLSX and XLSB workbooks: tables, formulas, charts, pivots and conversion.",
+      "guide": "/docs/excel/",
+      "commandFamilies": [
+        "excel"
+      ],
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Excel.Pdf",
+        "OfficeIMO.Excel.Html",
+        "OfficeIMO.Excel.Csv",
+        "OfficeIMO.Excel.OpenDocument"
+      ],
+      "entryTypes": [
+        "OfficeIMO.Excel.ExcelDocument",
+        "OfficeIMO.Excel.ExcelSheet",
+        "OfficeIMO.Excel.ExcelTable",
+        "OfficeIMO.Excel.ExcelRange"
+      ]
+    },
+    {
+      "id": "powerpoint",
+      "title": "PowerPoint",
+      "summary": "Create, read and edit PPT and PPTX presentations: slides, layouts, tables, charts, notes and conversion.",
+      "guide": "/docs/powerpoint/",
+      "commandFamilies": [
+        "powerpoint"
+      ],
+      "packages": [
+        "OfficeIMO.PowerPoint",
+        "OfficeIMO.PowerPoint.Pdf",
+        "OfficeIMO.PowerPoint.Html",
+        "OfficeIMO.PowerPoint.OpenDocument"
+      ],
+      "entryTypes": [
+        "OfficeIMO.PowerPoint.PowerPointDocument",
+        "OfficeIMO.PowerPoint.PowerPointSlide"
+      ]
+    },
+    {
+      "id": "pdf",
+      "title": "PDF",
+      "summary": "Write, read, edit, sign, protect, render and print PDF files.",
+      "guide": "/docs/pdf/",
+      "commandFamilies": [
+        "pdf",
+        "printing"
+      ],
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Pdf.Ocr",
+        "OfficeIMO.Pdf.Word",
+        "OfficeIMO.Pdf.Excel",
+        "OfficeIMO.Pdf.PowerPoint",
+        "OfficeIMO.Workflows"
+      ],
+      "entryTypes": [
+        "OfficeIMO.Pdf.PdfDocument",
+        "OfficeIMO.Pdf.PdfDocumentBuilder",
+        "OfficeIMO.Workflows.PdfPrintJob",
+        "OfficeIMO.Workflows.PdfPrinterService"
+      ]
+    },
+    {
+      "id": "markdown-html",
+      "title": "Markdown and HTML",
+      "summary": "Build, parse and render Markdown, and read, write and convert HTML and MHTML.",
+      "guide": "/docs/markdown/",
+      "commandFamilies": [
+        "markdown",
+        "html",
+        "asciidoc-latex"
+      ],
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Markdown.Html",
+        "OfficeIMO.Markdown.Pdf",
+        "OfficeIMO.Html",
+        "OfficeIMO.Html.Pdf",
+        "OfficeIMO.Mhtml"
+      ],
+      "entryTypes": [
+        "OfficeIMO.Markdown.MarkdownDocument"
+      ]
+    },
+    {
+      "id": "visio",
+      "title": "Visio",
+      "summary": "Create and read VSDX diagrams: pages, shapes, connectors, stencils and images.",
+      "guide": "/docs/visio/",
+      "commandFamilies": [
+        "visio"
+      ],
+      "packages": [
+        "OfficeIMO.Visio",
+        "OfficeIMO.Visio.Pdf"
+      ],
+      "entryTypes": [
+        "OfficeIMO.Visio.VisioDocument"
+      ]
+    },
+    {
+      "id": "project-access",
+      "title": "Project, Access and EPUB",
+      "summary": "Read and write Microsoft Project plans, Access databases and EPUB books.",
+      "guide": "/docs/project/",
+      "commandFamilies": [
+        "project",
+        "access",
+        "epub"
+      ],
+      "packages": [
+        "OfficeIMO.Project",
+        "OfficeIMO.Access",
+        "OfficeIMO.Epub"
+      ],
+      "entryTypes": [
+        "OfficeIMO.Project.ProjectDocument",
+        "OfficeIMO.Access.AccessDocument",
+        "OfficeIMO.Epub.EpubDocument"
+      ]
+    },
+    {
+      "id": "email",
+      "title": "Email and Outlook",
+      "summary": "Read and write EML, MSG and mailbox files, calendars and contacts.",
+      "guide": "/docs/email/",
+      "commandFamilies": [
+        "email"
+      ],
+      "packages": [
+        "OfficeIMO.Email",
+        "OfficeIMO.Email.Html",
+        "OfficeIMO.Email.Image"
+      ],
+      "entryTypes": []
+    },
+    {
+      "id": "open-formats",
+      "title": "OpenDocument, RTF, OneNote and iWork",
+      "summary": "Read and write ODT, ODS and ODP, RTF, OneNote sections and Apple iWork files.",
+      "guide": "/docs/open-document/",
+      "commandFamilies": [
+        "open-document",
+        "rtf",
+        "onenote-iwork"
+      ],
+      "packages": [
+        "OfficeIMO.OpenDocument",
+        "OfficeIMO.Rtf",
+        "OfficeIMO.OneNote",
+        "OfficeIMO.IWork"
+      ],
+      "entryTypes": []
+    },
+    {
+      "id": "data-formats",
+      "title": "CSV, YAML and TOML",
+      "summary": "Read, validate and write CSV, YAML and TOML data and configuration files.",
+      "guide": "/docs/data-conversions/",
+      "commandFamilies": [
+        "csv",
+        "yaml",
+        "toml"
+      ],
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Yaml",
+        "OfficeIMO.Toml"
+      ],
+      "entryTypes": []
+    },
+    {
+      "id": "archives",
+      "title": "Archives",
+      "summary": "Inspect, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files; create ZIP, 7z, TAR, gzip and CAB.",
+      "guide": "/docs/archives/",
+      "commandFamilies": [
+        "archives"
+      ],
+      "packages": [
+        "OfficeIMO.Archives",
+        "OfficeIMO.Reader.Archives"
+      ],
+      "entryTypes": [
+        "OfficeIMO.Archives.ArchiveInspector",
+        "OfficeIMO.Archives.ArchiveExtractor",
+        "OfficeIMO.Archives.ZipArchiveWriter",
+        "OfficeIMO.Archives.TarArchiveWriter"
+      ]
+    },
+    {
+      "id": "reader",
+      "title": "Extraction and OCR",
+      "summary": "Read text, tables and assets from every supported format into one model, with OCR for scanned pages.",
+      "guide": "/docs/reader/",
+      "commandFamilies": [
+        "reader"
+      ],
+      "packages": [
+        "OfficeIMO.Reader.All",
+        "OfficeIMO.Reader.Core",
+        "OfficeIMO.Reader.Ocr",
+        "OfficeIMO.Ocr"
+      ],
+      "entryTypes": [
+        "OfficeIMO.Reader.OfficeDocumentReader",
+        "OfficeIMO.Reader.OfficeDocumentReaderBuilder"
+      ]
+    },
+    {
+      "id": "cross-format",
+      "title": "Cross-format operations",
+      "summary": "Convert, merge, split, compare, protect, clean and publish documents in any supported format.",
+      "guide": "/docs/capabilities/conversions/",
+      "commandFamilies": [
+        "conversion",
+        "before-sharing",
+        "notebooks",
+        "google-workspace",
+        "confluence"
+      ],
+      "packages": [
+        "OfficeIMO",
+        "OfficeIMO.Core",
+        "OfficeIMO.Workflows",
+        "OfficeIMO.GoogleWorkspace",
+        "OfficeIMO.Confluence",
+        "OfficeIMO.Jupyter"
+      ],
+      "entryTypes": [
+        "OfficeIMO.OfficeConverter",
+        "OfficeIMO.OfficeDocument",
+        "OfficeIMO.OfficeBatchOptions"
+      ]
+    }
+  ]
+}

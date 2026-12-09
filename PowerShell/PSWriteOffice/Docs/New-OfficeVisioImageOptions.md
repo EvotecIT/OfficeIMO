@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # New-OfficeVisioImageOptions
 ## SYNOPSIS
-Creates discoverable page and rendering settings for Export-OfficeVisioImage.
+Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.
 
 ## SYNTAX
 ### Options (Default)
@@ -15,7 +15,7 @@ New-OfficeVisioImageOptions [-NoText] [-NoStencilArtwork] [-NoConnectorLabels] [
 ```
 
 ## DESCRIPTION
-Creates discoverable page and rendering settings for Export-OfficeVisioImage.
+Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.
 
 ## EXAMPLES
 
