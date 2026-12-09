@@ -101,7 +101,8 @@ namespace OfficeIMO.Word.Pdf {
         // An empty paragraph with only a bottom border keeps the line of its paragraph mark: the border is drawn
         // below that line, its border space away, and the paragraph spacing follows the border.
         private static PdfCore.PdfHorizontalRuleStyle? CreateNativeHorizontalRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle,
-            NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
+            NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, out double ruleOffset) {
+            ruleOffset = 0D;
             NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
             if (!HasNativeBorder(borders.Bottom.Style)) {
                 return null;
@@ -110,10 +111,11 @@ namespace OfficeIMO.Word.Pdf {
             double markLine = ShouldRenderNativeEmptyParagraphLineBox(paragraph)
                 ? MeasureNativeEmptyParagraphLineHeight(paragraph, nativeDefaults, nativeFontMap)
                 : 0D;
+            ruleOffset = markLine + (borders.Bottom.Space ?? 0D);
             return new PdfCore.PdfHorizontalRuleStyle {
                 Thickness = global::OfficeIMO.OfficeLength.Points((borders.Bottom.Size ?? 4U) / 8D),
                 Color = ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
-                SpacingBefore = global::OfficeIMO.OfficeLength.Points(paragraphStyle.SpacingBefore.ToPoints() + markLine + (borders.Bottom.Space ?? 0D)),
+                SpacingBefore = global::OfficeIMO.OfficeLength.Zero,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter),
                 KeepWithNext = paragraphStyle.KeepWithNext
             };

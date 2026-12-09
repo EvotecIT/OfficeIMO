@@ -232,18 +232,19 @@ namespace OfficeIMO.Word.Pdf {
                     }
                 }
                 NumberComments();
-                if (pane) AddDeletedCellBalloons(body);
+                if (pane) AddDeletedCellBalloons(document, body);
             }
 
-            // Word gives each deleted table cell a balloon of its own, anchored at the cell's first text. The cell's
-            // tcPrChange keeps the previous properties, so only a cellDel in the current properties counts.
-            private void AddDeletedCellBalloons(OfficeXmlNode body) {
+            // Word gives each deleted table cell a balloon of its own, anchored at the cell's first visible text. The
+            // cell's tcPrChange keeps the previous properties, so only a cellDel in the current properties counts.
+            private void AddDeletedCellBalloons(WordDocument document, OfficeXmlNode body) {
                 var covered = new HashSet<string>(StringComparer.Ordinal);
                 foreach (OfficeXmlNode cell in body.DescendantElements().Where(element => element.IsW("tc")).ToList()) {
                     OfficeXmlNode deleted = cell.WChild("tcPr").WChild("cellDel");
                     if (!deleted.Exists) continue;
                     OfficeXmlNode run = cell.DescendantElements()
-                        .FirstOrDefault(element => element.IsW("r") && HasNativeReviewText(element) && element.Ancestor(WordXml.W, "tc") == cell);
+                        .FirstOrDefault(element => element.IsW("r") && HasNativeReviewText(element) && element.Ancestor(WordXml.W, "tc") == cell &&
+                            !IsNativeHiddenRunContent(document, element));
                     if (!run.Exists) continue;
                     string id = DeletedCellPrefix + _deletedCells.Count.ToString(CultureInfo.InvariantCulture);
                     string? author = deleted.WAttr("author");

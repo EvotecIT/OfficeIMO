@@ -80,7 +80,8 @@ public static partial class WordPdfConverterExtensions {
             !HasNativeBorder(borders.Bottom.Style) || source.WChild("pPr").WChild("sectPr").Exists ||
             HasNativeParagraphBorderFlowBreak(paragraph)) return false;
         OfficeXmlNode neighborSource = source.NextSibling;
-        if (!neighborSource.IsW("p") || HasNativeBorderGroupText(neighborSource) ||
+        // A section mark is never drawn, so it cannot carry the group's closing rule.
+        if (!neighborSource.IsW("p") || IsSectionMarkOnly(neighborSource) || HasNativeBorderGroupText(neighborSource) ||
             neighborSource.HasDescendant(WordXml.W, "drawing") || neighborSource.HasDescendant(WordXml.W, "pict")) return false;
         WordParagraph neighbor = paragraph._document.ParagraphView(neighborSource);
         if (HasNativePageBreakBefore(neighbor) || WordDocumentTraversal.GetListInfo(neighbor) != null) return false;
@@ -113,7 +114,9 @@ public static partial class WordPdfConverterExtensions {
 
     // An empty paragraph paints a panel when side borders make it a visible piece of a box, or when it is
     // shaded without borders. Top and bottom edges alone are rules, which keep the empty line's own height.
+    // A hidden or section-only mark draws nothing, so it can't carry a group edge either.
     private static bool DrawsNativeEmptyParagraphPanel(WordParagraph paragraph) {
+        if (IsSectionMarkOnly(paragraph.Node()) || !ShouldRenderNativeEmptyParagraphLineBox(paragraph)) return false;
         NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
         if (HasNativeBorder(borders.Left.Style) || HasNativeBorder(borders.Right.Style)) return true;
         return !HasNativeParagraphBorder(borders) && ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue;

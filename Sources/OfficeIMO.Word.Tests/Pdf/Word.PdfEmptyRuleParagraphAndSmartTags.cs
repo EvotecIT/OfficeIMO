@@ -134,4 +134,56 @@ public partial class Word {
         }
         Assert.InRange(dark, 10, 20);
     }
+
+    [Theory]
+    [InlineData("section")]
+    [InlineData("hidden")]
+    public void SaveAsPdf_UndrawnEmptyParagraphLeavesTheBorderGroupEdges(string variant) {
+        const string bottom = "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"000000\"/>";
+        const string box = "<w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"000000\"/>" +
+            "<w:left w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/>" + bottom +
+            "<w:right w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/></w:pBdr>";
+        // A section mark and a hidden mark draw nothing, so the visible paragraph next to them keeps its own edges.
+        string body = variant == "section"
+            ? "<w:p><w:pPr><w:pBdr>" + bottom + "</w:pBdr></w:pPr><w:r><w:t>Title</w:t></w:r></w:p>" +
+              "<w:p><w:pPr><w:pBdr>" + bottom + "</w:pBdr><w:sectPr/></w:pPr></w:p>" +
+              "<w:p><w:r><w:t>After</w:t></w:r></w:p>"
+            : "<w:p><w:pPr>" + box + "<w:rPr><w:vanish/></w:rPr></w:pPr></w:p>" +
+              "<w:p><w:pPr>" + box + "</w:pPr><w:r><w:t>Boxed</w:t></w:r></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        var pdf = global::OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes()));
+        byte[] png = pdf.Render.Pages(global::OfficeIMO.Pdf.PdfPageSelection.From(1), new global::OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        Assert.True(global::OfficeIMO.Drawing.OfficePngReader.TryDecode(png, out var page));
+        byte[] pixels = page!.GetPixels();
+        int x = page.Width - 150, bands = 0;
+        bool inBand = false;
+        for (int y = 0; y < page.Height / 3; y++) {
+            int offset = (y * page.Width + x) * 4;
+            bool dark = pixels[offset] < 128 && pixels[offset + 1] < 128 && pixels[offset + 2] < 128;
+            if (dark && !inBand) bands++;
+            inBand = dark;
+        }
+        Assert.Equal(variant == "section" ? 1 : 2, bands);
+    }
+
+    [Fact]
+    public void SaveAsPdf_EmptyRuleParagraphAtAPageStartKeepsTheLineOfItsMark() {
+        const string spacing = "<w:spacing w:before=\"240\" w:after=\"0\"/>";
+        static double AfterTop(string emptyParagraphBorder) {
+            string body = "<w:p><w:r><w:t>FirstPage</w:t></w:r></w:p>" +
+                "<w:p><w:pPr><w:pageBreakBefore/>" + emptyParagraphBorder + spacing + "</w:pPr></w:p>" +
+                "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr><w:r><w:t>RuleAfter</w:t></w:r></w:p>";
+            using WordDocument document = LoadReviewMarkupDocument(body);
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            var page = pdf.GetPage(2);
+            return page.Height - Assert.Single(page.GetWords(), word => word.Text == "RuleAfter").BoundingBox.Top;
+        }
+
+        // At the page start only the 12pt spacing before collapses; the empty line stays and the rule adds its
+        // 1pt space and 2.25pt width below it.
+        double withRule = AfterTop("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"18\" w:space=\"1\" w:color=\"000000\"/></w:pBdr>");
+        double withoutRule = AfterTop(string.Empty);
+        Assert.InRange(withRule - withoutRule, 2.5D, 4.5D);
+    }
 }

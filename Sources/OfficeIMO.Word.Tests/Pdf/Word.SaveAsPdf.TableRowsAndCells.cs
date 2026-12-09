@@ -1470,6 +1470,28 @@ public partial class Word {
             $"Expected the end of the row to keep the last cell's spacing. Last cell: {lastCell:0.##}; first cell: {sameStyleNext:0.##}.");
     }
 
+    [Fact]
+    public void SaveAsPdf_ContextualSpacingReadsTheNextCellParagraphInsideAContentControl() {
+        static double Gap(bool contextual, bool wrapped) {
+            string neighbour = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr><w:r><w:t>Neighbour</w:t></w:r></w:p>";
+            if (wrapped) neighbour = "<w:sdt><w:sdtPr/><w:sdtContent>" + neighbour + "</w:sdtContent></w:sdt>";
+            string spaced = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"600\"/>" + (contextual ? "<w:contextualSpacing/>" : "") +
+                "</w:pPr><w:r><w:t>RowOneMarker</w:t></w:r></w:p>";
+            string body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/><w:gridCol w:w=\"3000\"/></w:tblGrid>" +
+                "<w:tr><w:tc>" + spaced + "</w:tc><w:tc>" + neighbour + "</w:tc></w:tr>" +
+                "<w:tr><w:tc><w:p><w:r><w:t>RowTwoMarker</w:t></w:r></w:p></w:tc><w:tc><w:p/></w:tc></w:tr></w:tbl><w:p/>";
+            using WordDocument document = LoadReviewMarkupDocument(body);
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            var words = pdf.GetPage(1).GetWords().ToList();
+            return Assert.Single(words, word => word.Text == "RowOneMarker").BoundingBox.Bottom -
+                Assert.Single(words, word => word.Text == "RowTwoMarker").BoundingBox.Bottom;
+        }
+
+        double wrapped = Gap(contextual: true, wrapped: true);
+        Assert.Equal(Gap(contextual: true, wrapped: false), wrapped, 1);
+        Assert.True(Gap(contextual: false, wrapped: true) > wrapped + 25D);
+    }
+
     // Row one holds the spaced paragraph (30pt after, contextual) in the first or the last cell; row two starts with the same style.
     private static double RenderContextualSpacingRowGap(bool nextCellUsesSameStyle, bool spacedParagraphInLastCell) {
         using WordDocument document = WordDocument.Create();

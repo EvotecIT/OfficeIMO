@@ -232,15 +232,18 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordPdfMarkupView.AllMarkup, true)]
-    [InlineData(WordPdfMarkupView.Final, false)]
-    public void SaveAsPdf_DrawsADeletedCellsBalloonForEachDeletedCell(WordPdfMarkupView view, bool balloon) {
+    [InlineData(WordPdfMarkupView.AllMarkup, true, false)]
+    [InlineData(WordPdfMarkupView.AllMarkup, true, true)]
+    [InlineData(WordPdfMarkupView.Final, false, false)]
+    public void SaveAsPdf_DrawsADeletedCellsBalloonForEachDeletedCell(WordPdfMarkupView view, bool balloon, bool hiddenFirstRun) {
         // The second cellDel sits in the previous properties kept by tcPrChange, so it is the same cell.
-        const string body =
+        // A hidden first run isn't drawn, so the balloon anchors at the visible text after it.
+        string body =
             "<w:p><w:r><w:t>Reviewed</w:t></w:r></w:p>" +
             "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:cellDel w:id=\"1\" " + ReviewMarkupRevision + "/>" +
             "<w:tcPrChange w:id=\"2\" " + ReviewMarkupRevision + "><w:tcPr><w:cellDel w:id=\"3\" " + ReviewMarkupRevision + "/></w:tcPr></w:tcPrChange></w:tcPr>" +
-            "<w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+            "<w:p>" + (hiddenFirstRun ? "<w:r><w:rPr><w:vanish/></w:rPr><w:t>Hidden</w:t></w:r>" : "") +
+            "<w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
         using WordDocument document = LoadReviewMarkupDocument(body);
 
         using PdfPigDocument read = OpenReviewMarkupPdf(document, view);

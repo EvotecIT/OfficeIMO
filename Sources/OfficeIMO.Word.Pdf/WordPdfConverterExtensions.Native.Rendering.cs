@@ -254,8 +254,12 @@ namespace OfficeIMO.Word.Pdf {
             if (!needsAnchorLine && marker == null &&
                 paragraphFootnoteNumbers.Count == 0 &&
                 IsNativeHorizontalRuleParagraph(paragraph, runs, renderContent) &&
-                CreateNativeHorizontalRuleStyle(paragraph, style, nativeDefaults, nativeFontMap) is { } horizontalRuleStyle) {
+                CreateNativeHorizontalRuleStyle(paragraph, style, nativeDefaults, nativeFontMap, out double ruleOffset) is { } horizontalRuleStyle) {
                 RecordNativeParagraphBarTabDiagnostics(paragraph, options, "horizontal-rule paragraph", omitted: true);
+                // Only the paragraph spacing collapses at a page or column start; the mark's line and the
+                // border space stay above the rule.
+                pdf.ParagraphSpacingBefore(style.SpacingBefore.ToPoints());
+                if (ruleOffset > 0D) pdf.Spacer(ruleOffset);
                 pdf.HR(style: horizontalRuleStyle);
                 return;
             }

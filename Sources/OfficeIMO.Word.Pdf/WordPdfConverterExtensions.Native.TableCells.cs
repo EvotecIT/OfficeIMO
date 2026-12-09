@@ -407,11 +407,14 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            OfficeXmlNode sibling = cell.Node().NextSibling;
-            while (sibling.Exists && !sibling.IsW("tc")) sibling = sibling.NextSibling;
-            if (!sibling.Exists) return null;
-            OfficeXmlNode first = sibling.WChild("p");
-            return first.Exists ? cell.Document.ParagraphView(first) : null;
+            // The next cell's content is read through the same projection that renders it, so a paragraph
+            // inside a content control counts as the cell's first paragraph.
+            IReadOnlyList<WordTableCell> cells = cell.Parent.Cells;
+            OfficeXmlNode source = cell.Node();
+            int position = -1;
+            for (int i = 0; i < cells.Count; i++) if (cells[i].Node() == source) { position = i; break; }
+            if (position < 0 || position + 1 >= cells.Count) return null;
+            return EnumerateNativeTableCellElements(cells[position + 1]).FirstOrDefault() as WordParagraph;
         }
 
         private static string? ResolveNativeTableCellParagraphJustification(WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults) =>
