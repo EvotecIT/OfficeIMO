@@ -104,11 +104,20 @@ public static partial class WordPdfConverterExtensions {
         paragraph.DescendantElements(WordXml.W, "t").Any(text => !string.IsNullOrEmpty(text.InnerText));
 
     private static bool CanJoinNativeParagraphBorderGroup(WordParagraph paragraph) =>
-        paragraph.Node() is { Exists: true } source && HasNativeBorderGroupText(source) && GetHeadingLevel(paragraph) == 0 &&
+        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
+        GetHeadingLevel(paragraph) == 0 &&
         // Mixed text boxes emit separate flow segments. Numbering can use a list
         // block or change the frame indents after paragraph style resolution.
         // Neither route currently owns a compatible shared paragraph frame.
         !source.HasDescendant(WordXml.W, "txbxContent") && WordDocumentTraversal.GetListInfo(paragraph) == null;
+
+    // An empty paragraph paints a panel when side borders make it a visible piece of a box, or when it is
+    // shaded without borders. Top and bottom edges alone are rules, which keep the empty line's own height.
+    private static bool DrawsNativeEmptyParagraphPanel(WordParagraph paragraph) {
+        NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
+        if (HasNativeBorder(borders.Left.Style) || HasNativeBorder(borders.Right.Style)) return true;
+        return !HasNativeParagraphBorder(borders) && ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue;
+    }
 
     private static double ResolveNativeParagraphBorderGroupLeft(WordParagraph paragraph, NativeParagraphStyleDefaults defaults) {
         double firstLine = paragraph.IndentationHanging?.ToPoints() is { } hanging ? -hanging :

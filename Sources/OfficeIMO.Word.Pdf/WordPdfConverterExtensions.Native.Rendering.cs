@@ -370,6 +370,17 @@ namespace OfficeIMO.Word.Pdf {
 
             if (TryRenderNativeBarEmptyParagraph(pdf, paragraph, style, nativeDefaults, nativeFontMap)) return;
 
+            // A boxed or shaded empty paragraph paints its panel around the mark's line, and joins the border
+            // group of matching paragraphs around it instead of breaking the group's box.
+            if (DrawsNativeEmptyParagraphPanel(paragraph) && CreateNativeParagraphPanelStyle(paragraph, style) is { } panelStyle) {
+                PdfCore.PdfParagraphStyle panelParagraphStyle = style.Clone();
+                panelParagraphStyle.LeftIndent -= panelStyle.LeftInset;
+                panelParagraphStyle.RightIndent -= panelStyle.RightInset;
+                PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
+                pdf.PanelParagraph(builder => builder.AddRuns(new[] { mark }), panelStyle, ResolveNativeParagraphAlign(paragraph), null, panelParagraphStyle);
+                return;
+            }
+
             double height = MeasureNativeEmptyParagraphLineHeight(
                 paragraph,
                 nativeDefaults,

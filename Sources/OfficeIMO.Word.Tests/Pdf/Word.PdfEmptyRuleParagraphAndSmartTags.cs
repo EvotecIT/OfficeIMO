@@ -73,4 +73,65 @@ public partial class Word {
         }
         Assert.Equal(1, bands);
     }
+
+    [Fact]
+    public void SaveAsPdf_EmptyBoxedParagraphStaysInsideTheBorderGroupAroundIt() {
+        const string box = "<w:pBdr><w:top w:val=\"single\" w:sz=\"4\" w:space=\"1\" w:color=\"000000\"/>" +
+            "<w:left w:val=\"single\" w:sz=\"4\" w:space=\"4\" w:color=\"000000\"/>" +
+            "<w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"1\" w:color=\"000000\"/>" +
+            "<w:right w:val=\"single\" w:sz=\"4\" w:space=\"4\" w:color=\"000000\"/></w:pBdr>" +
+            "<w:spacing w:before=\"0\" w:after=\"0\"/>";
+        static string Body(string middle) =>
+            "<w:p><w:pPr>" + box + "</w:pPr><w:r><w:t>BoxFirst</w:t></w:r></w:p>" +
+            "<w:p><w:pPr>" + box + "</w:pPr>" + middle + "</w:p>" +
+            "<w:p><w:pPr>" + box + "</w:pPr><w:r><w:t>BoxLast</w:t></w:r></w:p>";
+
+        // The empty paragraph takes one line, exactly like a paragraph with text, and adds no border padding.
+        Assert.Equal(RenderBoxGap(Body("<w:r><w:t>BoxMiddle</w:t></w:r>")), RenderBoxGap(Body(string.Empty)), 1);
+
+        using WordDocument document = LoadReviewMarkupDocument(Body(string.Empty));
+        var pdf = global::OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes()));
+        byte[] png = pdf.Render.Pages(global::OfficeIMO.Pdf.PdfPageSelection.From(1), new global::OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        Assert.True(global::OfficeIMO.Drawing.OfficePngReader.TryDecode(png, out var page));
+        byte[] pixels = page!.GetPixels();
+        // Right of the words only the group's top and bottom edges cross this column.
+        int x = page.Width - 150, bands = 0;
+        bool inBand = false;
+        for (int y = 0; y < page.Height / 3; y++) {
+            int offset = (y * page.Width + x) * 4;
+            bool dark = pixels[offset] < 128 && pixels[offset + 1] < 128 && pixels[offset + 2] < 128;
+            if (dark && !inBand) bands++;
+            inBand = dark;
+        }
+        Assert.Equal(2, bands);
+
+        static double RenderBoxGap(string body) {
+            using WordDocument document = LoadReviewMarkupDocument(body);
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            var words = pdf.GetPage(1).GetWords().ToList();
+            return Assert.Single(words, word => word.Text == "BoxFirst").BoundingBox.Bottom -
+                Assert.Single(words, word => word.Text == "BoxLast").BoundingBox.Bottom;
+        }
+    }
+
+    [Fact]
+    public void SaveAsPdf_ShadedEmptyParagraphPaintsItsLine() {
+        string body =
+            "<w:p><w:r><w:t>ShadeBefore</w:t></w:r></w:p>" +
+            "<w:p><w:pPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"000000\"/></w:pPr></w:p>" +
+            "<w:p><w:r><w:t>ShadeAfter</w:t></w:r></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        var pdf = global::OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes()));
+        byte[] png = pdf.Render.Pages(global::OfficeIMO.Pdf.PdfPageSelection.From(1), new global::OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        Assert.True(global::OfficeIMO.Drawing.OfficePngReader.TryDecode(png, out var page));
+        byte[] pixels = page!.GetPixels();
+        // Right of the words, the only dark run down this column is the empty paragraph's filled line.
+        int x = page.Width - 150, dark = 0;
+        for (int y = 0; y < page.Height / 3; y++) {
+            int offset = (y * page.Width + x) * 4;
+            if (pixels[offset] < 128 && pixels[offset + 1] < 128 && pixels[offset + 2] < 128) dark++;
+        }
+        Assert.InRange(dark, 10, 20);
+    }
 }
