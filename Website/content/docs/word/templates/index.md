@@ -146,7 +146,7 @@ var records = new List<IDictionary<string, string>> {
     new Dictionary<string, string> { ["CustomerName"] = "Contoso", ["ContractNumber"] = "C-1002", ["EffectiveDate"] = "2027-01-01" }
 };
 IReadOnlyList<string> written = WordMailMerge.ExecuteBatch("contract-template.docx", records,
-    (index, record) => $"contract-{record["ContractNumber"]}.docx");
+    (index, record) => $"contract-{record["ContractNumber"]}.docx").OutputPaths;
 Console.WriteLine($"{written.Count} contracts written");
 ```
 

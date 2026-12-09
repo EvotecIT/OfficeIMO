@@ -56,6 +56,25 @@ namespace OfficeIMO.Word {
                 missingKeys.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(key => key, StringComparer.OrdinalIgnoreCase).ToList());
         }
 
+        /// <summary>Reads the custom XML value a <c>w:dataBinding</c> points to.</summary>
+        internal static bool TryReadBoundValue(WordDocument document, OfficeXmlNode binding, out string? value) {
+            value = null;
+            WordPartView? main = WordPackageView.For(document).Main;
+            return main != null && TryGetCustomXmlBindingValue(main, binding, new Dictionary<WordPartView, XDocument>(), out value);
+        }
+
+        /// <summary>Writes a value to the custom XML node a <c>w:dataBinding</c> points to.</summary>
+        internal static bool TryWriteBoundValue(WordDocument document, OfficeXmlNode binding, string value) {
+            WordPartView? main = WordPackageView.For(document).Main;
+            var cache = new Dictionary<WordPartView, XDocument>();
+            if (main == null || !TrySelectCustomXmlBindingNode(main, binding, cache, out WordPartView part, out BoundXmlNode node)) return false;
+            if (!string.Equals(node.Value, value, StringComparison.Ordinal)) {
+                node.Value = value;
+                SaveCustomXmlPart(part, cache[part]);
+            }
+            return true;
+        }
+
         private static IEnumerable<BoundContentControl> EnumerateBoundContentControls(WordPartView main) {
             const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
             foreach (WordPartView part in EnumerateParts(main)) {

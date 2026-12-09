@@ -28,7 +28,7 @@ namespace OfficeIMO.Examples.Word {
 
                 // Bookmark text drives REF fields.
                 document.Bookmarks.First(bookmark => bookmark.Name == "Amount").Text = "2,500 EUR";
-                document.UpdateFieldsAndGetReport();
+                document.UpdateFields();
                 document.Save();
             }
 

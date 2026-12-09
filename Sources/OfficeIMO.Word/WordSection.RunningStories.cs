@@ -73,6 +73,14 @@ public partial class WordSection {
         string part = model.Package.NumberedPartName("/word/" + relationshipName, ".xml");
 
         model.Package.CreateXmlPart(part, RunningStoryContentType(relationshipName), WStory, header ? "hdr" : "ftr");
+        AddOwnedStoryReference(model, header, type, part);
+        return true;
+    }
+
+    private void AddOwnedStoryReference(WordPackageModel model, bool header, string type, string part) {
+        string relationshipName = header ? "header" : "footer";
+        string referenceName = relationshipName + "Reference";
+        OfficeXmlNode section;
         string id = model.Package.AddRelationship(model.MainPartName,
             OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + relationshipName, OfficeOpcPartNames.GetRelativeTarget(model.MainPartName, part),
             id: OfficeOpcEditablePackage.RandomRelationshipId());
@@ -87,7 +95,7 @@ public partial class WordSection {
         }
         section.InsertBefore(reference, lastReference.Exists ? lastReference.NextSibling : section.FirstChild);
         AttachOwnedStory(header, type, part);
-        return true;
+        model.MarkChanged();
     }
 
     private static string RunningStoryContentType(string name) =>

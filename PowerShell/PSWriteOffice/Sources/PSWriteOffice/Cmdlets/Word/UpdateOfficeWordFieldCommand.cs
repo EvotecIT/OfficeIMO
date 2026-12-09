@@ -6,7 +6,7 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Updates fields in a Word document.</summary>
-/// <para>Refreshes page number fields and queues table-of-contents updates.</para>
+/// <para>Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Locked fields and PAGE fields in headers and footers keep their stored results. Tables of contents are regenerated only with -TableOfContents; otherwise they are left as they are. A table of contents added with Add-OfficeWordTableOfContents asks Word to rebuild it on open. Regenerating with -TableOfContents clears that request, unless a table of contents is locked or the script turned UpdateFieldsOnOpen on itself; one in an opened document may not ask at all.</para>
 /// <example>
 ///   <summary>Update fields before saving a generated report.</summary>
 ///   <prefix>PS&gt; </prefix>
@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///     Add-OfficeWordTableOfContents
 ///     Update-OfficeWordField
 /// }</code>
-///   <para>Updates PAGE and NUMPAGES fields and marks TOC fields as dirty before saving.</para>
+///   <para>Refreshes the supported fields. Add-OfficeWordTableOfContents has already asked Word to rebuild the table of contents on open.</para>
 /// </example>
 /// <example>
 ///   <summary>Write table-of-contents page numbers from the PDF layout.</summary>
@@ -38,7 +38,7 @@ public sealed class UpdateOfficeWordFieldCommand : PSCmdlet
     [Parameter]
     public SwitchParameter TableOfContents { get; set; }
 
-    /// <summary>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks. Implies a full refresh of supported fields.</summary>
+    /// <summary>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks.</summary>
     [Parameter]
     public WordPdfExportOptions? LayoutOptions { get; set; }
 

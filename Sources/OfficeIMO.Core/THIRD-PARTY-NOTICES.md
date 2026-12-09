@@ -91,3 +91,15 @@ the MIT license. The original permission and copyright notice are retained in
 `Licenses/ImagePlayground-LICENSE.txt`. The adaptation adds bounded byte and stream APIs,
 cancellation, collection and output limits, shared-extent protection, and framed metadata
 replacement. Core has no ImagePlayground runtime dependency.
+
+## Brotli RFC 7932 format data
+
+The Brotli decoder uses the literal context lookup tables, static dictionary and
+word transformations specified by [RFC 7932](https://www.rfc-editor.org/rfc/rfc7932.txt)
+section 7.1 and Appendices A and B. `Build/Archives/Import-BrotliRfcData.py`
+extracts the data from the RFC text and verifies the published CRC-32 values.
+The embedded dictionary expands to 122,784 bytes with CRC-32 `5136cb04` and
+SHA-256 `20e42eb1b511c21806d4d227d07e5dd06877d8ce7b3a817f378f313653f35c70`.
+
+Copyright © 2016 IETF Trust and the persons identified as the document authors.
+The IETF Trust's Revised BSD License is in `Licenses/RFC7932-LICENSE.txt`.

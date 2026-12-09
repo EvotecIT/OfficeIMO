@@ -175,10 +175,12 @@ namespace OfficeIMO.Word {
             if (model == null) return null;
             OfficeXmlTree tree = _ownedTree!;
             WordOwnedEdits.PrepareBodyEdit(model);
+            bool record = _document.RecordsRevisions;
             if (text.IndexOf('\n') < 0) {
                 int run = tree.CreateElement(W, "r");
                 WordOwnedText.Write(tree, run, text);
-                InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
+                OfficeXmlNode added = InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
+                if (record) WordRevisionRecorder.MarkInserted(_document, added);
                 model.MarkChanged();
                 return CreateOwned(_document, tree, _ownedParagraphNode, run);
             }
@@ -189,13 +191,15 @@ namespace OfficeIMO.Word {
                 if (index > 0) {
                     int breakRun = tree.CreateElement(W, "r");
                     tree.Append(breakRun, tree.CreateElement(W, "br"));
-                    InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, breakRun));
+                    OfficeXmlNode addedBreak = InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, breakRun));
+                    if (record) WordRevisionRecorder.MarkInserted(_document, addedBreak);
                     last = CreateOwned(_document, tree, _ownedParagraphNode, breakRun);
                 }
                 if (lines[index].Length > 0) {
                     int run = tree.CreateElement(W, "r");
                     WordOwnedText.Write(tree, run, lines[index]);
-                    InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
+                    OfficeXmlNode added = InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
+                    if (record) WordRevisionRecorder.MarkInserted(_document, added);
                     last = CreateOwned(_document, tree, _ownedParagraphNode, run);
                 }
             }
@@ -229,6 +233,7 @@ namespace OfficeIMO.Word {
             WordOwnedEdits.PrepareBodyEdit(model);
             properties = tree.GetOrInsertChild(_ownedParagraphNode, W, "pPr", WPView.Order);
             model.MarkChanged();
+            if (_document.RecordsRevisions) WordRevisionRecorder.RecordParagraphFormatting(_document, new OfficeXmlNode(tree, properties));
             return true;
         }
 

@@ -370,9 +370,39 @@ public sealed partial class PdfReadPage {
         bool skipUndecodableContentStreams = false) {
         cancellationToken.ThrowIfCancellationRequested();
         _demandTextExtraction?.Invoke();
-        var spans = new List<PdfTextSpan>();
+        // Spans are collected into a reused buffer and returned as an exact-size copy, so the page's list is not
+        // regrown from empty on every read.
+        List<PdfTextSpan> spans = t_pageSpanBuffer ?? new List<PdfTextSpan>();
+        t_pageSpanBuffer = null;
+        try {
+            CollectPageTextSpans(spans, includeArtifactText, includeHiddenOptionalContent, preserveGlyphText,
+                requireMappedText, ignoreActualText, onUnmappableText, retainEditingEvidence, skipUndecodableContentStreams,
+                cancellationToken);
+            return new List<PdfTextSpan>(spans);
+        } finally {
+            spans.Clear();
+            if (spans.Capacity <= MaxPooledPageSpanCapacity) t_pageSpanBuffer = spans;
+        }
+    }
+
+    [ThreadStatic] private static List<PdfTextSpan>? t_pageSpanBuffer;
+
+    /// <summary>The largest buffer kept for the next page read on a thread; larger pages are rare.</summary>
+    private const int MaxPooledPageSpanCapacity = 16384;
+
+    private void CollectPageTextSpans(
+        List<PdfTextSpan> spans,
+        bool includeArtifactText,
+        bool includeHiddenOptionalContent,
+        bool preserveGlyphText,
+        bool requireMappedText,
+        bool ignoreActualText,
+        Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText,
+        bool retainEditingEvidence,
+        bool skipUndecodableContentStreams,
+        System.Threading.CancellationToken cancellationToken) {
         var pageResources = ResolveDictionary(GetInheritedValue("Resources"));
-        PdfFontResourceSet pageFontResources = _fontResourceCache.GetOrCreate(pageResources, _objects);
+        PdfFontResourceSet pageFontResources = _fontResourceCache.GetOrCreate(pageResources, _objects, cancellationToken: System.Threading.CancellationToken.None);
         Dictionary<string, Func<byte[], int, string>> pageDecoders = pageFontResources.Decoders;
         Dictionary<string, Func<byte[], double>> pageWidthProviders = pageFontResources.WidthProviders;
         Dictionary<string, PdfFontResource> pageFonts = pageFontResources.Fonts;
@@ -423,8 +453,6 @@ public sealed partial class PdfReadPage {
                 }
             }
         }
-
-        return spans;
     }
 
     /// <summary>
@@ -1035,11 +1063,10 @@ public sealed partial class PdfReadPage {
 
     // A non-embedded simple font is drawn with a substitute face by the glyph names its encoding and
     // Differences give; ToUnicode does not select what is painted. Symbolic fonts use built-in encodings
-    // except where an explicit Difference replaces a code's glyph.
+    // except where an explicit Difference replaces a code's glyph. The program checks come last: they can decode it.
     private static bool PaintsSubstitutedEncodingGlyphs(PdfFontResource font) {
-        if (!font.HasToUnicode || font.HasDeferredDrawing || font.EmbeddedTrueTypeFont != null ||
-            font.DrawingFontFamily != null || font.Type3 != null ||
-            string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal)) return false;
+        if (!font.HasToUnicode || font.Type3 != null || string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) ||
+            font.HasDeferredDrawing || font.EmbeddedTrueTypeFont != null || font.DrawingFontFamily != null) return false;
         if (font.IsSymbolicSubstitute) return font.Differences is { Count: > 0 };
         return true;
     }
@@ -1256,78 +1283,90 @@ public sealed partial class PdfReadPage {
                 initialStrokeWidth: initialStrokeWidth, initialStrokeLineCap: initialStrokeLineCap, initialStrokeLineJoin: initialStrokeLineJoin, initialMiterLimit: initialMiterLimit,
                 initialFillColorResolved: initialFillColorResolved, initialStrokeColorResolved: initialStrokeColorResolved, initialStrokeDashIdentity: initialStrokeDashIdentity);
         var actualTextForms = new Dictionary<int, TextContentParser.MarkedContentState>();
-        spans.AddRange(TextContentParser.Parse(
-            content,
-            DecodeWithFont,
-            SumWidth1000,
-            adjustKerningFromTJ: _adjustKerningFromTJ,
-            actualTextForProperty: ResolveActualTextProperty,
-            mcidForProperty: ResolveMarkedContentMcid,
-            graphicsStates: graphicsStates,
-            colorSpaces: colorSpaceResources,
-            baseFontForResource: ResolveBaseFont,
-            isType3FontResource: IsType3FontResource,
-            drawingFontForResource: ResolveDrawingFont,
-            isEmptyPaintedGlyphForResource: IsEmptyPaintedGlyph,
-            visualEncodingForResource: DecodeSubstitutedGlyph,
-            fontWeightForResource: ResolveFontWeight,
-            fontDescriptorFlagsForResource: ResolveFontDescriptorFlags,
-            optionalContentVisibility: includeHiddenOptionalContent ? null : optionalContentVisibility,
-            pageHeight: pageHeight,
-            paintOrderBase: paintOrderBase,
-            paintOrderScale: paintOrderScale,
-            paintOrderOffset: paintOrderOffset,
-            initialFillColor: initialFillColor,
-            initialFillColorSpace: initialFillColorSpace,
-            initialStrokeColor: initialStrokeColor,
-            initialStrokeColorSpace: initialStrokeColorSpace,
-            initialFillOpacity: initialFillOpacity,
-            initialStrokeOpacity: initialStrokeOpacity,
-            initialTextRenderingMode: initialTextRenderingMode,
-            initialClipPath: initialClipPath,
-            useLogicalTextFilters: useLogicalTextFilters,
-            preserveGlyphText: preserveGlyphText,
+        // The parser adds straight to the caller's list unless ActualText state is shared with other content. That
+        // state recognises its own stream's spans by list identity, so shared state keeps a separate list.
+        bool parsesIntoSpans = inheritedActualTextState == null && onCompletedDrawingActualText == null;
+        int firstParsedSpan = spans.Count;
+        List<PdfTextSpan> parsedSpans;
+        try {
+            parsedSpans = TextContentParser.Parse(
+                content,
+                DecodeWithFont,
+                SumWidth1000,
+                adjustKerningFromTJ: _adjustKerningFromTJ,
+                actualTextForProperty: ResolveActualTextProperty,
+                mcidForProperty: ResolveMarkedContentMcid,
+                graphicsStates: graphicsStates,
+                colorSpaces: colorSpaceResources,
+                baseFontForResource: ResolveBaseFont,
+                isType3FontResource: IsType3FontResource,
+                drawingFontForResource: ResolveDrawingFont,
+                isEmptyPaintedGlyphForResource: IsEmptyPaintedGlyph,
+                visualEncodingForResource: DecodeSubstitutedGlyph,
+                fontWeightForResource: ResolveFontWeight,
+                fontDescriptorFlagsForResource: ResolveFontDescriptorFlags,
+                optionalContentVisibility: includeHiddenOptionalContent ? null : optionalContentVisibility,
+                pageHeight: pageHeight,
+                paintOrderBase: paintOrderBase,
+                paintOrderScale: paintOrderScale,
+                paintOrderOffset: paintOrderOffset,
+                initialFillColor: initialFillColor,
+                initialFillColorSpace: initialFillColorSpace,
+                initialStrokeColor: initialStrokeColor,
+                initialStrokeColorSpace: initialStrokeColorSpace,
+                initialFillOpacity: initialFillOpacity,
+                initialStrokeOpacity: initialStrokeOpacity,
+                initialTextRenderingMode: initialTextRenderingMode,
+                initialClipPath: initialClipPath,
+                useLogicalTextFilters: useLogicalTextFilters,
+                preserveGlyphText: preserveGlyphText,
                 ignoreActualText: ignoreActualText,
-            requireMappedText: requireMappedText,
-            onUnmappableText: onUnmappableText,
-            includeArtifactText: includeArtifactText,
-            maxOperations: _limits.MaxContentOperations,
-            maxNestingDepth: _limits.MaxContentNestingDepth,
-            maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
-            maxOperands: _limits.MaxContentOperands,
-            maxActualTextCharacters: _limits.MaxActualTextCharacters,
-            maxDecodedTextCharacters: _limits.MaxDecodedTextCharacters,
-            textOutputBudget: textOutputBudget,
-            textClippingBudget: textClippingBudget,
-            decodeWithFontWithinLimit: DecodeWithFontWithinLimit,
-            decodingEvidenceForResource: (fontName, bytes) => TryGetFont(fontName, out PdfFontResource? resource)
-                ? ResourceResolver.GetDecodingEvidence(resource, bytes, cancellationCheck, _preferToUnicode, _useWinAnsiFallback)
-                : new PdfTextDecodingEvidence(_useWinAnsiFallback ? PdfTextDecodingSource.WinAnsiFallback : PdfTextDecodingSource.Unmappable,
-                    failureCode: PdfFontInspectionDiagnosticCode.MissingFontResource),
-            contentOrderPrefix: contentOrderPrefix,
-            contentOrderOffset: contentOrderOffset,
-            initialUnsupportedEffect: initialUnsupportedTextEffect,
-            initialRenderingIntent: initialRenderingIntent,
-            initialFillColorSelection: initialFillColorSelection,
-            initialStrokeColorSelection: initialStrokeColorSelection,
-            outputIntentColorTransform: GetEffectiveOutputIntentColorTransform(pageContentBudget),
-            inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(resources, name),
-            inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
-            contentStreamObjectNumber: contentStreamObjectNumber,
-            contentStreamObjectNumberAtOffset: contentStreamObjectNumberAtOffset,
-            initialArtifactContent: inheritedArtifactContent,
-            cancellationCheck: cancellationCheck,
-            initialTextState: initialTextState,
-            onTextSpan: onTextSpan,
-            initialStrokeWidth: initialStrokeWidth, initialStrokeLineCap: initialStrokeLineCap, initialStrokeLineJoin: initialStrokeLineJoin, initialMiterLimit: initialMiterLimit,
-            initialFillColorResolved: initialFillColorResolved, initialStrokeColorResolved: initialStrokeColorResolved, initialStrokeDashIdentity: initialStrokeDashIdentity,
-            inheritedActualTextState: inheritedActualTextState,
-            onActualTextForm: (offset, state) => actualTextForms[offset] = state,
-            onCompletedDrawingActualText: onCompletedDrawingActualText,
-            twoByteFontForResource: ResolveTwoByteFont,
-            retainEditingEvidence: retainEditingEvidence,
-            formInvocations: formInvocations,
-            operatorVisitor: operatorVisitor));
+                requireMappedText: requireMappedText,
+                onUnmappableText: onUnmappableText,
+                includeArtifactText: includeArtifactText,
+                maxOperations: _limits.MaxContentOperations,
+                maxNestingDepth: _limits.MaxContentNestingDepth,
+                maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
+                maxOperands: _limits.MaxContentOperands,
+                maxActualTextCharacters: _limits.MaxActualTextCharacters,
+                maxDecodedTextCharacters: _limits.MaxDecodedTextCharacters,
+                textOutputBudget: textOutputBudget,
+                textClippingBudget: textClippingBudget,
+                decodeWithFontWithinLimit: DecodeWithFontWithinLimit,
+                decodingEvidenceForResource: (fontName, bytes) => TryGetFont(fontName, out PdfFontResource? resource)
+                    ? ResourceResolver.GetDecodingEvidence(resource, bytes, cancellationCheck, _preferToUnicode, _useWinAnsiFallback)
+                    : new PdfTextDecodingEvidence(_useWinAnsiFallback ? PdfTextDecodingSource.WinAnsiFallback : PdfTextDecodingSource.Unmappable,
+                        failureCode: PdfFontInspectionDiagnosticCode.MissingFontResource),
+                contentOrderPrefix: contentOrderPrefix,
+                contentOrderOffset: contentOrderOffset,
+                initialUnsupportedEffect: initialUnsupportedTextEffect,
+                initialRenderingIntent: initialRenderingIntent,
+                initialFillColorSelection: initialFillColorSelection,
+                initialStrokeColorSelection: initialStrokeColorSelection,
+                outputIntentColorTransform: GetEffectiveOutputIntentColorTransform(pageContentBudget),
+                inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(resources, name),
+                inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
+                contentStreamObjectNumber: contentStreamObjectNumber,
+                contentStreamObjectNumberAtOffset: contentStreamObjectNumberAtOffset,
+                initialArtifactContent: inheritedArtifactContent,
+                cancellationCheck: cancellationCheck,
+                initialTextState: initialTextState,
+                onTextSpan: onTextSpan,
+                initialStrokeWidth: initialStrokeWidth, initialStrokeLineCap: initialStrokeLineCap, initialStrokeLineJoin: initialStrokeLineJoin, initialMiterLimit: initialMiterLimit,
+                initialFillColorResolved: initialFillColorResolved, initialStrokeColorResolved: initialStrokeColorResolved, initialStrokeDashIdentity: initialStrokeDashIdentity,
+                inheritedActualTextState: inheritedActualTextState,
+                onActualTextForm: (offset, state) => actualTextForms[offset] = state,
+                onCompletedDrawingActualText: onCompletedDrawingActualText,
+                twoByteFontForResource: ResolveTwoByteFont,
+                retainEditingEvidence: retainEditingEvidence,
+                formInvocations: formInvocations,
+                operatorVisitor: operatorVisitor,
+                output: parsesIntoSpans ? spans : null);
+        } catch {
+            if (parsesIntoSpans) spans.RemoveRange(firstParsedSpan, spans.Count - firstParsedSpan);
+            throw;
+        }
+        if (!parsesIntoSpans) spans.AddRange(parsedSpans);
 
         if (formInvocations is null) return;
 

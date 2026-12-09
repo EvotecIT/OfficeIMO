@@ -1,5 +1,7 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfCore = OfficeIMO.Pdf;
@@ -7,10 +9,15 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Tests;
 
 public sealed class PdfParagraphImageAnchorsTests {
-    [Fact]
-    public void LineRelativeImageReportsFlowFallbackRatherThanUsingTheFirstParagraphLine() {
+    [Theory]
+    // An explicit break puts the anchor on the second line.
+    [InlineData("First line\nAnchor line")]
+    // Text long enough to wrap naturally can put the anchor on a later line too.
+    [InlineData("Wrapping text before the picture runs past the width of one line, so its anchor can sit on a later " +
+        "line that the flow does not expose. Anchor line")]
+    public void LineRelativeImageReportsFlowFallbackRatherThanUsingTheFirstParagraphLine(string text) {
         using WordDocument word = WordDocument.Create();
-        var paragraph = word.AddParagraph("First line\nAnchor line");
+        var paragraph = word.AddParagraph(text);
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
         var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
@@ -23,6 +30,54 @@ public sealed class PdfParagraphImageAnchorsTests {
         var pdf = PdfCore.PdfDocument.Load(conversion.ToBytes());
         Assert.Single(pdf.Images.Placements());
         Assert.Contains("Anchor line", pdf.Reader.Text());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    // Hidden text is not rendered, so it does not move the anchor off the first line.
+    [InlineData(true)]
+    public void LineRelativeImageWithNothingVisibleBeforeItIsPlacedFromTheParagraphTop(bool hiddenTextBefore) {
+        using WordDocument word = WordDocument.Create();
+        var paragraph = word.AddParagraph();
+        if (hiddenTextBefore) paragraph.AddText("Hidden text before the picture. ").Hidden = true;
+        using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
+            new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
+        var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+        image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
+        image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
+        image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0);
+        paragraph.AddText(" Text after the anchor.");
+        var conversion = word.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
+        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.Placements());
+        Assert.Equal(30D, placement.X, 3);
+    }
+
+    [Theory]
+    // Revision markup draws the deleted text, so it can wrap the anchor onto a later line.
+    [InlineData(WordPdfMarkupView.AllMarkup, true)]
+    // The final view leaves deleted text out, so nothing comes before the anchor.
+    [InlineData(WordPdfMarkupView.Final, false)]
+    public void LineRelativeImageAfterDeletedTextFlowsOnlyWhenTheViewDrawsTheDeletion(WordPdfMarkupView view, bool flowed) {
+        using WordDocument word = WordDocument.Create();
+        var paragraph = word.AddParagraph();
+        using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
+            new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
+        var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+        image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
+        image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
+        image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0);
+        OfficeXmlNode imageRun = image.DrawingNode().Ancestor(WordXml.W, "r");
+        OfficeXmlNode deletion = imageRun.CreateElement(WordXml.W, "del");
+        deletion.SetAttribute(WordXml.W, "id", "1");
+        deletion.SetAttribute(WordXml.W, "author", "Anna Smith");
+        OfficeXmlNode deletedRun = deletion.Append(deletion.CreateElement(WordXml.W, "r"));
+        deletedRun.Append(deletedRun.CreateElement(WordXml.W, "delText")).SetInnerText("Deleted text before the picture. ");
+        imageRun.Parent.InsertBefore(deletion, imageRun);
+        var conversion = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { Markup = view });
+        Assert.Equal(flowed, conversion.Warnings.Any(warning => warning.Code == "native-anchored-image-flowed"));
     }
 
     [Theory]

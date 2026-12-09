@@ -590,7 +590,7 @@ internal sealed class OlmSalvage {
         verifiedCrc = 0;
         if (entry.ExpandedSize < 0) return "The entry has no recorded size or data descriptor, so it cannot be verified.";
         if (dataOffset + entry.CompressedSize > _length) return "The file ends inside the entry data.";
-        uint crc = OfficePngCrc32.Begin();
+        uint crc = OfficeCrc32.Begin();
         var buffer = new byte[81920];
         try {
             using Stream input = OpenPayload(entry, dataOffset);
@@ -601,13 +601,13 @@ internal sealed class OlmSalvage {
                 if (read == 0) break;
                 decoded += read;
                 if (decoded > entry.ExpandedSize) return "The entry decodes to more bytes than it declares.";
-                crc = OfficePngCrc32.Append(crc, buffer, 0, read);
+                crc = OfficeCrc32.Append(crc, buffer, 0, read);
             }
         } catch (InvalidDataException exception) {
             return "The entry data cannot be decompressed (" + exception.Message + ").";
         }
         if (decoded != entry.ExpandedSize) return "The entry decodes to fewer bytes than it declares.";
-        verifiedCrc = OfficePngCrc32.Complete(crc);
+        verifiedCrc = OfficeCrc32.Complete(crc);
         if (verifiedCrc != entry.Crc && !MatchesLocalChecksum(entry, dataOffset, verifiedCrc))
             return "The entry data does not match its CRC-32.";
         return null;
@@ -918,17 +918,17 @@ internal sealed class OlmSalvage {
     /// <summary>Copies verified entry bytes and checks them again, so a changed source cannot slip in.</summary>
     private void CopyVerified(Stream input, Stream output, long length, uint expectedCrc) {
         var buffer = new byte[81920];
-        uint crc = OfficePngCrc32.Begin();
+        uint crc = OfficeCrc32.Begin();
         long remaining = length;
         while (remaining > 0) {
             _cancellationToken.ThrowIfCancellationRequested();
             int read = input.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining));
             if (read == 0) throw new IOException("The OLM source changed during recovery.");
-            crc = OfficePngCrc32.Append(crc, buffer, 0, read);
+            crc = OfficeCrc32.Append(crc, buffer, 0, read);
             output.Write(buffer, 0, read);
             remaining -= read;
         }
-        if (OfficePngCrc32.Complete(crc) != expectedCrc) throw new IOException("The OLM source changed during recovery.");
+        if (OfficeCrc32.Complete(crc) != expectedCrc) throw new IOException("The OLM source changed during recovery.");
     }
 
     private void Damaged(string normalized, ZipEntry entry, string code, string message, bool isXml) {

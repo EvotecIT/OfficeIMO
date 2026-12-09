@@ -74,8 +74,38 @@ public static partial class XzArchive {
     }
 }
 
-/// <summary>Decompresses lzip files in managed code.</summary>
+/// <summary>Reads and writes lzip files in managed code.</summary>
 public static class LzipArchive {
+    /// <summary>Creates a deterministic lzip writer that emits one member. Dispose it to finish the member and optionally
+    /// close the destination.</summary>
+    /// <remarks>The level selects the LZMA dictionary, from 64 KiB at <see cref="ArchiveCompressionLevel.Fastest"/> to
+    /// 64 MiB at <see cref="ArchiveCompressionLevel.Smallest"/> (8 MiB by default), and the match search, as for
+    /// <see cref="XzArchive"/>. The same input and level give the same bytes on every platform and target framework.
+    /// The destination can be nonseekable.</remarks>
+    public static Stream CreateWriter(Stream destination, ArchiveCompressionLevel level = ArchiveCompressionLevel.Default,
+        bool leaveOpen = false) => new LzipWriteStream(destination, leaveOpen, level);
+
+    /// <summary>Compresses the source from its current position through EOF as one deterministic lzip member.
+    /// Both streams stay open. Cancellation or an I/O failure can leave incomplete output.</summary>
+    public static void Compress(Stream source, Stream destination, ArchiveCompressionLevel level = ArchiveCompressionLevel.Default,
+        CancellationToken cancellationToken = default) {
+        CompressedInput.CheckStreams(source, destination);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var writer = new LzipWriteStream(destination, leaveOpen: true, level, cancellationToken);
+        try {
+            var buffer = new byte[81920];
+            int count;
+            while ((count = source.Read(buffer, 0, buffer.Length)) > 0) {
+                cancellationToken.ThrowIfCancellationRequested();
+                writer.Write(buffer, 0, count);
+            }
+            writer.Finish();
+        } catch {
+            writer.Abort();
+            throw;
+        }
+    }
+
     /// <summary>Decompresses every member from the current position of <paramref name="source"/> into
     /// <paramref name="destination"/>, verifying each member's CRC-32, data size and member size. Data after the last
     /// member is rejected.</summary>

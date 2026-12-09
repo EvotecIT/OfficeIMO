@@ -18,7 +18,7 @@ internal sealed class XzWriteStream : Stream {
     private int _buffered;
     private long _packedBytes;
     private long _plainBytes;
-    private uint _blockCrc = OfficePngCrc32.Begin();
+    private uint _blockCrc = OfficeCrc32.Begin();
     private bool _finished;
     private bool _faulted;
     private bool _disposed;
@@ -118,7 +118,7 @@ internal sealed class XzWriteStream : Stream {
     private static byte[] CreateBlockHeader(byte dictionaryProperty) {
         // One LZMA2 filter with a one-byte dictionary property and no optional sizes.
         byte[] header = { 2, 0, 0x21, 1, dictionaryProperty, 0, 0, 0, 0, 0, 0, 0 };
-        ArchiveLittleEndian.Write32(header, 8, OfficePngCrc32.Compute(header, 0, 8));
+        ArchiveLittleEndian.Write32(header, 8, OfficeCrc32.Compute(header, 0, 8));
         return header;
     }
 
@@ -126,7 +126,7 @@ internal sealed class XzWriteStream : Stream {
         if (_plainBytes == 0) _destination.Write(_blockHeader, 0, _blockHeader.Length);
         _plainBytes = checked(_plainBytes + _buffered);
         _packedBytes = checked(_packedBytes + _encoder!.WriteChunk(_destination, _input, _buffered, _token));
-        _blockCrc = OfficePngCrc32.Append(_blockCrc, _input, 0, _buffered);
+        _blockCrc = OfficeCrc32.Append(_blockCrc, _input, 0, _buffered);
         _buffered = 0;
     }
 
@@ -135,7 +135,7 @@ internal sealed class XzWriteStream : Stream {
         _destination.WriteByte(0); // LZMA2 end marker is part of Compressed Data.
         int padding = Padding(_packedBytes); // The Block Header is already aligned.
         Array.Clear(_fields, 0, padding);
-        ArchiveLittleEndian.Write32(_fields, padding, OfficePngCrc32.Complete(_blockCrc));
+        ArchiveLittleEndian.Write32(_fields, padding, OfficeCrc32.Complete(_blockCrc));
         _destination.Write(_fields, 0, padding + 4);
     }
 
@@ -150,7 +150,7 @@ internal sealed class XzWriteStream : Stream {
         int padding = Padding(cursor);
         Array.Clear(_fields, cursor, padding);
         cursor += padding;
-        ArchiveLittleEndian.Write32(_fields, cursor, OfficePngCrc32.Compute(_fields, 0, cursor));
+        ArchiveLittleEndian.Write32(_fields, cursor, OfficeCrc32.Compute(_fields, 0, cursor));
         int indexSize = cursor + 4;
         _destination.Write(_fields, 0, indexSize);
 
@@ -160,7 +160,7 @@ internal sealed class XzWriteStream : Stream {
         _fields[9] = StreamHeader[7];
         _fields[10] = (byte)'Y';
         _fields[11] = (byte)'Z';
-        ArchiveLittleEndian.Write32(_fields, 0, OfficePngCrc32.Compute(_fields, 4, 6));
+        ArchiveLittleEndian.Write32(_fields, 0, OfficeCrc32.Compute(_fields, 4, 6));
         _destination.Write(_fields, 0, 12);
     }
 

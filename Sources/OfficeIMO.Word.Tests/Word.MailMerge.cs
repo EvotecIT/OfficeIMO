@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
             });
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Alice" },
                 removeFields: false);
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
                         ["City"] = "Berlin"
                     }
                 },
-                (index, values) => Path.Combine(outputDirectory, $"{index + 1}-{values["Name"]}.docx"));
+                (index, values) => Path.Combine(outputDirectory, $"{index + 1}-{values["Name"]}.docx")).OutputPaths;
 
             Assert.Equal(2, outputs.Count);
             Assert.All(outputs, output => Assert.True(File.Exists(output)));
@@ -196,7 +196,7 @@ namespace OfficeIMO.Tests {
             IReadOnlyList<string> outputs = WordMailMerge.ExecuteBatch(
                 templatePath,
                 Records(),
-                (index, _) => Path.Combine(outputDirectory, index + ".docx"));
+                (index, _) => Path.Combine(outputDirectory, index + ".docx")).OutputPaths;
 
             Assert.Equal(2, outputs.Count);
         }
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
             string Destination(int index, IDictionary<string, string> _) => index == 0 ? firstOutput : aliasedPath;
             InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => {
                 if (withReport) {
-                    WordMailMerge.ExecuteBatchWithReport(templatePath, records, Destination);
+                    WordMailMerge.ExecuteBatch(templatePath, records, Destination);
                 } else {
                     WordMailMerge.ExecuteBatch(templatePath, records, Destination);
                 }

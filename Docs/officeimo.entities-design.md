@@ -416,7 +416,7 @@ Address validation and a comparison key for contact consolidation and dedup, fro
 
 ### Word mail merge
 
-Later, with the Data package: format a postal address block per destination country from structured fields, and validate identifiers merged into templates (`ExecuteWithReport` reports invalid NIP or IBAN values in the data source rather than printing them).
+Later, with the Data package: format a postal address block per destination country from structured fields, and validate identifiers merged into templates (`Execute` reports invalid NIP or IBAN values in the data source rather than printing them).
 
 ### PSWriteOffice, CLI and MCP
 

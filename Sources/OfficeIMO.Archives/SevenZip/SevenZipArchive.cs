@@ -38,18 +38,18 @@ internal sealed partial class SevenZipArchive : IDisposable {
         SevenZipInput.Fill(source, signature, 0, Magic.Length, token);
         if (!HasSignature(signature, Magic.Length)) throw new NotSupportedException("A 7z archive is required.");
         SevenZipInput.Fill(source, signature, Magic.Length, SignatureSize - Magic.Length, token);
-        var start = new SevenZipInput(signature);
+        var start = new SevenZipInput(signature, origin: 0);
         start.Bytes(Magic.Length);
         if (start.Byte() != 0) throw new NotSupportedException("The 7z archive major version is unsupported.");
         start.Byte(); // All supported layouts use the same fixed start header.
         uint startCrc = start.U32();
-        SevenZipInput.VerifyChecksum(signature, 12, 20, startCrc, "start header", token);
+        SevenZipInput.VerifyChecksum(signature, 12, 20, startCrc, "start header", token, origin: 12);
         long offset = start.I64();
         long size = start.I64();
         uint headerCrc = start.U32();
         long available = source.Length - SignatureSize;
         if (offset < 0 || size < 0 || offset > available || size > available - offset)
-            throw SevenZipInput.Invalid("The 7z next header lies outside the archive.");
+            throw ArchiveCorruptionException.At("7z", 12, "The 7z next header lies outside the archive.");
         var budget = new ArchiveBlockBudget(limits);
         if (size == 0) {
             if (offset != 0 || headerCrc != 0) throw SevenZipInput.Invalid("The empty 7z next header has an inconsistent offset or checksum.");
@@ -72,8 +72,8 @@ internal sealed partial class SevenZipArchive : IDisposable {
         source.Position = payloadEnd;
         var header = new byte[(int)size];
         SevenZipInput.Fill(source, header, 0, header.Length, token);
-        SevenZipInput.VerifyChecksum(header, 0, header.Length, headerCrc, "next header", token);
-        var record = new SevenZipInput(header);
+        SevenZipInput.VerifyChecksum(header, 0, header.Length, headerCrc, "next header", token, origin: payloadEnd);
+        var record = new SevenZipInput(header, origin: payloadEnd);
         byte type = record.Byte();
         if (type == 0x17) {
             SevenZipFolder[] encoded = ReadStreams(record, payloadEnd, maximumFolders: 1, limits.Entries, token, allowBcj2: false);

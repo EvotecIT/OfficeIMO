@@ -119,7 +119,7 @@ internal sealed partial class Rar29Decoder {
         private readonly CancellationToken _token;
         private readonly byte[] _buffer;
         private readonly RetainedHistory? _history;
-        private uint _crc = OfficePngCrc32.Begin();
+        private uint _crc = OfficeCrc32.Begin();
         private long _produced;
         private int _next;
 
@@ -156,7 +156,7 @@ internal sealed partial class Rar29Decoder {
 
         internal void Finish(uint expectedCrc) {
             if (_produced != _length) throw Invalid("The legacy RAR block ended before its declared decoded size.");
-            if (OfficePngCrc32.Complete(OfficePngCrc32.Append(_crc, _buffer, 0, _next)) != expectedCrc)
+            if (OfficeCrc32.Complete(OfficeCrc32.Append(_crc, _buffer, 0, _next)) != expectedCrc)
                 throw Invalid("The legacy RAR member checksum does not match.");
             _token.ThrowIfCancellationRequested();
             if (_next != 0) _destination.Write(_buffer, 0, _next);
@@ -173,7 +173,7 @@ internal sealed partial class Rar29Decoder {
             _produced++;
             if (_next != _buffer.Length) return;
             _token.ThrowIfCancellationRequested();
-            _crc = OfficePngCrc32.Append(_crc, _buffer, 0, _next);
+            _crc = OfficeCrc32.Append(_crc, _buffer, 0, _next);
             _destination.Write(_buffer, 0, _next);
             _next = 0;
         }

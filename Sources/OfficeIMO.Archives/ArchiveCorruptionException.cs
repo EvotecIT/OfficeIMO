@@ -38,6 +38,18 @@ public sealed class ArchiveCorruptionException : IOException {
         Expected = expected ?? throw new ArgumentNullException(nameof(expected));
     }
 
+    // The message is complete as given; Expected stays null because it names what is wrong, not what was expected.
+    private ArchiveCorruptionException(string format, long offset, Exception? innerException, string message)
+        : base(message, innerException) {
+        Format = format;
+        Offset = offset;
+    }
+
+    /// <summary>Reports a structure of <paramref name="format"/> that is invalid at <paramref name="offset"/>, keeping a
+    /// sentence that says what is wrong rather than what was expected.</summary>
+    internal static ArchiveCorruptionException At(string format, long offset, string message, Exception? innerException = null) =>
+        new(format, offset, innerException, $"{message.TrimEnd('.')} (byte {offset}).");
+
     /// <summary>The format being decoded, when the decoder reports it.</summary>
     public string? Format { get; }
 
@@ -49,6 +61,12 @@ public sealed class ArchiveCorruptionException : IOException {
 
     /// <summary>Reports malformed data found by shared parsing code, which uses <see cref="InvalidDataException"/>, as
     /// this package's corruption exception.</summary>
-    internal static ArchiveCorruptionException From(InvalidDataException error) => new(error.Message, error);
+    /// <remarks>Shared parsers in OfficeIMO.Core attach the format and byte offset to the exception's
+    /// <see cref="Exception.Data"/> through <c>OfficeCorruptData</c>; those values are carried over.</remarks>
+    internal static ArchiveCorruptionException From(InvalidDataException error) =>
+        error.Data[OfficeIMO.Core.Internal.OfficeCorruptData.FormatKey] is string format
+            && error.Data[OfficeIMO.Core.Internal.OfficeCorruptData.OffsetKey] is long offset
+            ? new(format, offset, error, error.Message)
+            : new(error.Message, error);
 }
 

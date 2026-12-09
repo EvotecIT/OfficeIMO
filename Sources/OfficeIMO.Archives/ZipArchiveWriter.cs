@@ -416,7 +416,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
         private Stream? _framed;
         private readonly CancellationToken _cancellationToken;
         private readonly ZipEncryption.WinZipAesOutput? _encrypted;
-        private uint _crc = OfficePngCrc32.Begin();
+        private uint _crc = OfficeCrc32.Begin();
         private bool _closed;
         internal EntryStream(ZipArchiveWriter owner, CentralRecord record, Stream target, CancellationToken cancellationToken) {
             _owner = owner; Record = record; Target = target;
@@ -433,7 +433,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
         internal CentralRecord Record { get; }
         internal Stream Target { get; }
         internal long Uncompressed { get; private set; }
-        internal uint WrittenCrc => Record.Aes ? 0 : OfficePngCrc32.Complete(_crc);
+        internal uint WrittenCrc => Record.Aes ? 0 : OfficeCrc32.Complete(_crc);
         public override bool CanRead => false;
         public override bool CanSeek => false;
         public override bool CanWrite => !_closed;
@@ -448,7 +448,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
             ArgumentNullException.ThrowIfNull(buffer);
             if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException(nameof(count));
             if (count == 0) return;
-            if (!Record.Aes) _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+            if (!Record.Aes) _crc = OfficeCrc32.Append(_crc, buffer, offset, count);
             Uncompressed += count;
             try {
                 if (Record.Method == ZipEncryption.Xz && _framed == null) {

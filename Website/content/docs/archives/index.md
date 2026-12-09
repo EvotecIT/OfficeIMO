@@ -3,7 +3,7 @@ title: "ZIP, TAR, CAB and MSI Archives"
 description: "Read, verify and safely extract ZIP, 7z, RAR5, TAR, gzip, CAB and MSI files, and create reproducible unencrypted ZIP and TAR archives, in managed .NET."
 order: 58
 meta.seo_title: "Create and extract ZIP, TAR, CAB and MSI files in C#"
-verified: 2026-11-14
+verified: 2026-12-08
 ---
 
 `OfficeIMO.Archives` inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer (MSI) databases, reads complete verified members into memory and extracts payloads to disk. It also reads and extracts 7z, RAR5, TAR, .tar.gz and gzip files, and creates ZIP, TAR and gzip archives. Unencrypted ZIP, TAR and gzip output depends only on its input; WinZip AES encryption adds random salts, so encrypted ZIP bytes differ between runs. It is fully managed, needs no native archive tools and never runs installer actions, scripts or custom actions.
@@ -103,6 +103,38 @@ ArchiveExtractor.Extract("site.tar.gz", "site-copy");
 ```
 
 ustar, pax, GNU long names and base-256 numbers and v7 headers are read with every header checksum checked. Symbolic and hard links and device records are listed with their targets but never created; extraction fails if one is selected. `GZipArchive` reads concatenated gzip members with CRC-32 and length checks and writes gzip with the same deterministic encoder.
+
+## Read documents inside large archives
+
+`OfficeIMO.Reader.Archives` reads the documents inside an archive for search and ingestion, and extracts nothing to disk. ZIP, 7z, RAR, TAR and ISO files given as a path are read in place without a copy; CAB and MSI files are read into memory. The Reader lists the archive, applies its limits to that list and decodes only the selected members: one at a time for ZIP, TAR, ISO and single compressed files, and all selected members together for 7z, CAB, MSI and solid RAR groups. Compressed TAR streams are decoded to a private temporary file once the decoded TAR passes 8 MiB, and stream inputs are snapshotted (in memory up to 64 MiB when the stream reports its length, otherwise a private temporary file), so pass a path for large archives.
+
+By default an archive above 512 MiB is refused before it is read. A member above 128 MiB is skipped with a warning and the rest are read; once the selected members reach 512 MiB, a ZIP stops with a warning and any other archive ends the read. 7z, CAB and MSI check those member limits per folder while listing, so there a member over the limit ends the read. Each read also has a cumulative operation budget (1 GiB of input, 1 GiB selected, 2 GiB decoded, 4 GiB of decompression work, where a ZIP member costs its compressed bytes plus twice its decoded bytes), and exhausting it ends the read with `ReaderResourceLimitException`. To read a 1 GB ZIP, raise all three for archives you trust:
+
+```csharp
+const long GiB = 1024L * 1024 * 1024;
+var reader = new OfficeDocumentReaderBuilder()
+    .AddAllOfficeIMOHandlers(new ReaderAllOptions {
+        Archives = new ReaderArchiveOptions {
+            MaxInputBytes = 2 * GiB,
+            OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits {
+                MaxInputBytes = 2 * GiB, MaxSelectedBytes = 4 * GiB, MaxExpandedBytes = 4 * GiB, MaxDecompressionWorkBytes = 12 * GiB
+            })
+        },
+        ArchiveTraversal = new ArchiveTraversalOptions { MaxEntryBytes = 512L * 1024 * 1024, MaxExpandedBytes = 4 * GiB }
+    })
+    .Build();
+foreach (ReaderChunk chunk in reader.Enumerate("exports.zip"))
+    Console.WriteLine($"{chunk.Location.Path}: {chunk.Text.Length} characters");
+```
+
+```powershell
+$limits = [OfficeIMO.Archives.ArchiveOperationLimits]@{ MaxInputBytes = 2GB; MaxSelectedBytes = 4GB; MaxExpandedBytes = 4GB; MaxDecompressionWorkBytes = 12GB }
+$archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits) }
+$traversal = [OfficeIMO.Archives.ArchiveTraversalOptions]@{ MaxEntryBytes = 512MB; MaxExpandedBytes = 4GB }
+Read-OfficeDocument ./exports.zip -Options $archive, $traversal -As Text
+```
+
+A budget you pass keeps counting across every read that uses it, so create a new one for each large read. The [archive handler guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Archives/README.md#large-archives) lists every limit and its default.
 
 ## What it covers
 

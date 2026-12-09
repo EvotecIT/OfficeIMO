@@ -251,12 +251,13 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.Settings.MirrorMargins = mirrorMargins;
         document.Settings.GutterAtTop = gutterAtTop;
-        document.Settings.TrackRevisions = true;
         document.Sections[0].PageSetup.DifferentOddAndEvenPages = true;
         document.Sections[0].AddEndnoteProperties(WordNumberFormat.Decimal,
             WordEndnotePosition.DocumentEnd, WordNoteNumberRestart.Continuous, startNumber: 1);
         document.Sections[0].PageSetup.Margins.Gutter = global::OfficeIMO.OfficeLength.Points(20D);
         document.AddParagraph("Margin settings");
+        // Turned on after the content, which would otherwise be recorded as an insertion.
+        document.Settings.TrackRevisions = true;
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
 
         // Check the MS-DOC wire contract independently of the importer.

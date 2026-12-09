@@ -17,7 +17,7 @@ public static partial class WordPdfConverterExtensions {
         unsupportedReason = null;
         OfficeXmlNode drawing = image.DrawingNode();
         if (drawing.IsNone ||
-            !TryResolveNativeAnchoredImageSource(drawing, section, pageSize, margins, width, height,
+            !TryResolveNativeAnchoredImageSource(image.Document, drawing, section, pageSize, margins, width, height,
                 out WordDrawingLayoutInfo layout, out NativeAnchoredImagePlacement placement,
                 out PdfCore.PdfImageTextExclusion? exclusion, out unsupportedReason)) return false;
 
@@ -50,7 +50,7 @@ public static partial class WordPdfConverterExtensions {
     /// descriptor construction. It reads geometry only and never prepares media.
     /// </summary>
 
-    private static bool TryResolveNativeAnchoredImageSource(OfficeXmlNode drawing, WordSection? section,
+    private static bool TryResolveNativeAnchoredImageSource(WordDocument document, OfficeXmlNode drawing, WordSection? section,
         PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins, double width, double height,
         out WordDrawingLayoutInfo layout, out NativeAnchoredImagePlacement placement,
         out PdfCore.PdfImageTextExclusion? exclusion, out string? unsupportedReason) {
@@ -60,7 +60,7 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
         if (anchor.IsNone ||
             !WordConverterNodes.TryReadDrawingLayout(drawing, out layout) ||
-            !TryResolveNativeAnchoredImageGeometry(layout, section, pageSize, margins, width, height,
+            !TryResolveNativeAnchoredImageGeometry(document, drawing, layout, section, pageSize, margins, width, height,
                 out placement)) {
             layout = null!;
             unsupportedReason = "The picture anchor cannot be resolved in the current page and paragraph frame.";

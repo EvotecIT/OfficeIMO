@@ -255,12 +255,12 @@ internal static class ColumnPages {
     }
 
     private static void VerifyChecksum(byte[] data, int expected, CancellationToken token) {
-        uint crc = OfficeIMO.Drawing.OfficePngCrc32.Begin();
+        uint crc = OfficeIMO.Drawing.OfficeCrc32.Begin();
         for (int offset = 0; offset < data.Length; offset += Math.Min(65536, data.Length - offset)) {
             token.ThrowIfCancellationRequested();
-            crc = OfficeIMO.Drawing.OfficePngCrc32.Append(crc, data, offset, Math.Min(65536, data.Length - offset));
+            crc = OfficeIMO.Drawing.OfficeCrc32.Append(crc, data, offset, Math.Min(65536, data.Length - offset));
         }
-        if (OfficeIMO.Drawing.OfficePngCrc32.Complete(crc) != unchecked((uint)expected))
+        if (OfficeIMO.Drawing.OfficeCrc32.Complete(crc) != unchecked((uint)expected))
             throw Wire.Invalid("Page checksum differs from its header.");
     }
 }

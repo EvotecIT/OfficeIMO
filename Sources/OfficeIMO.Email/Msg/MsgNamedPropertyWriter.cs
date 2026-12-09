@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email;
@@ -91,14 +92,8 @@ internal sealed class MsgNamedPropertyWriter {
 
     private static uint ComputeNameCrc(string name) {
         byte[] bytes = Encoding.Unicode.GetBytes(name);
-        uint crc = 0;
-        for (int index = 0; index < bytes.Length; index++) {
-            crc ^= bytes[index];
-            for (int bit = 0; bit < 8; bit++) {
-                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320U : crc >> 1;
-            }
-        }
-        return crc;
+        // MS-OXMSG name hash: seed zero, no final inversion.
+        return OfficeCrc32.Append(0, bytes, 0, bytes.Length);
     }
 
     private static string CreateKey(MapiNamedProperty name) {

@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 namespace OfficeIMO.Email.Store;
 
 internal static class PstCrc32 {
@@ -11,15 +12,7 @@ internal static class PstCrc32 {
         if (offset < 0 || count < 0 || offset > bytes.Length - count) {
             throw new ArgumentOutOfRangeException(nameof(count));
         }
-        uint checksum = 0;
-        for (int index = offset; index < offset + count; index++) {
-            checksum ^= bytes[index];
-            for (int bit = 0; bit < 8; bit++) {
-                checksum = (checksum & 1) != 0
-                    ? (checksum >> 1) ^ 0xEDB88320U
-                    : checksum >> 1;
-            }
-        }
-        return checksum;
+        // MS-PST block CRC: seed zero, no final inversion.
+        return OfficeCrc32.Append(0, bytes, offset, count);
     }
 }

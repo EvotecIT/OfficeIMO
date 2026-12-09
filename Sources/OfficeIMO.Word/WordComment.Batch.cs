@@ -25,5 +25,6 @@ public partial class WordComment {
         _comment = _document.TrackRetainedNode(WordParagraph.InsertBeforeTerminalExtension(comments, _comment));
         _commentsRoot = comments;
         _commentEx = WordParagraph.InsertBeforeTerminalExtension(commentsEx, _commentEx);
+        _document.EnsureCommentAuthor(_comment.WAttr("author"));
     }
 }
