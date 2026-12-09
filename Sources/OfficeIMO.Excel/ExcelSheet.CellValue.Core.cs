@@ -344,7 +344,7 @@ namespace OfficeIMO.Excel {
 #endif
 
         private void CellFormulaCore(int row, int column, string formula) {
-            var safe = Utilities.ExcelSanitizer.SanitizeFormula(formula);
+            var safe = Utilities.ExcelSanitizer.SanitizeFormula(formula, document: _excelDocument);
             bool retainsCachedValue = false;
             if (!TryStoreFormula(row, column, safe)) {
                 ExcelGridCell cell = GetWritableValueCell(row, column);
@@ -464,7 +464,7 @@ namespace OfficeIMO.Excel {
 
         private void SetArrayFormulaCore(string a1Range, string formula, bool dynamic) {
             if (string.IsNullOrWhiteSpace(formula)) throw new ArgumentNullException(nameof(formula));
-            string safeFormula = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true);
+            string safeFormula = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: _excelDocument);
             var (r1, c1, r2, c2) = ExcelA1.ParseRange(a1Range);
             WriteLock(() => {
                 EnsureTableHeaderFormulaRangeWritable(r1, c1, r2, c2);
@@ -508,7 +508,7 @@ namespace OfficeIMO.Excel {
 
         internal void SetLegacyArrayFormula(string a1Range, string formula, System.Threading.CancellationToken cancellationToken = default) {
             if (string.IsNullOrWhiteSpace(formula)) throw new ArgumentNullException(nameof(formula));
-            string safeFormula = Utilities.ExcelSanitizer.SanitizeFormula(formula);
+            string safeFormula = Utilities.ExcelSanitizer.SanitizeFormula(formula, document: _excelDocument);
             int r2;
             int c2;
             if (!ExcelA1.TryParseRange(a1Range, out int r1, out int c1, out r2, out c2)) {

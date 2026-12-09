@@ -35,9 +35,9 @@ internal sealed partial class RarLegacyArchive {
             var buffer = new byte[65536];
             for (int i = 0; i < member.Parts.Count - 1; i++) {
                 Part part = member.Parts[i];
-                uint crc = OfficePngCrc32.Begin();
+                uint crc = OfficeCrc32.Begin();
                 ReadPart(_volumes[part.Volume].Source, part.Offset, part.Length, buffer, ref crc, token);
-                if (OfficePngCrc32.Complete(crc) != part.Crc)
+                if (OfficeCrc32.Complete(crc) != part.Crc)
                     throw Invalid("The legacy RAR split compressed part checksum does not match.");
             }
         }

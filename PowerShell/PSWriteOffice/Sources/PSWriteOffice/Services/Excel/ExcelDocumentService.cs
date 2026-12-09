@@ -131,7 +131,8 @@ internal static partial class ExcelDocumentService
         bool evaluateFormulas = false,
         bool clearCachedFormulaResults = false,
         bool markFormulasDirty = false,
-        bool forceFullCalculationOnOpen = false)
+        bool forceFullCalculationOnOpen = false,
+        bool strictOpenXml = false)
     {
         if (!safePreflight &&
             !safeRepairDefinedNames &&
@@ -140,7 +141,8 @@ internal static partial class ExcelDocumentService
             !evaluateFormulas &&
             !clearCachedFormulaResults &&
             !markFormulasDirty &&
-            !forceFullCalculationOnOpen)
+            !forceFullCalculationOnOpen &&
+            !strictOpenXml)
         {
             return null;
         }
@@ -154,7 +156,8 @@ internal static partial class ExcelDocumentService
             EvaluateFormulasBeforeSave = evaluateFormulas,
             ClearCachedFormulaResultsBeforeSave = clearCachedFormulaResults,
             MarkFormulasDirtyBeforeSave = markFormulasDirty,
-            ForceFullCalculationOnOpen = forceFullCalculationOnOpen
+            ForceFullCalculationOnOpen = forceFullCalculationOnOpen,
+            StrictOpenXml = strictOpenXml
         };
     }
 

@@ -1,3 +1,4 @@
+using OfficeIMO.Compression;
 using System.IO.Compression;
 using System.Text;
 
@@ -83,7 +84,7 @@ internal static partial class CsvFile
         }
 
         Stream boundedSource = new CsvBoundedReadStream(source, limit, leaveOpen);
-        Stream input = WrapReadStream(boundedSource, compressionType, leaveOpen: false);
+        Stream input = WrapReadStream(boundedSource, compressionType, leaveOpen: false, options.CancellationToken);
         if (compressionType != CsvCompressionType.None && options.MaxDecompressedBytes is { } maxBytesLimit)
         {
             input = new CsvBoundedReadStream(input, maxBytesLimit, leaveOpen: false);
@@ -200,7 +201,8 @@ internal static partial class CsvFile
         }
 
         var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, fileOptions);
-        Stream stream = WrapReadStream(new CsvBoundedReadStream(fileStream, options.EffectiveInputLimit, leaveOpen: false), compressionType, leaveOpen: false);
+        Stream stream = WrapReadStream(new CsvBoundedReadStream(fileStream, options.EffectiveInputLimit, leaveOpen: false),
+            compressionType, leaveOpen: false, options.CancellationToken);
         if (compressionType != CsvCompressionType.None && options.MaxDecompressedBytes is { } maxBytesLimit)
         {
             stream = new CsvBoundedReadStream(stream, maxBytesLimit, leaveOpen: false);
@@ -248,7 +250,8 @@ internal static partial class CsvFile
         return WrapWriteStream(fileStream, compressionType, compressionLevel);
     }
 
-    private static Stream WrapReadStream(Stream stream, CsvCompressionType compressionType, bool leaveOpen) =>
+    private static Stream WrapReadStream(Stream stream, CsvCompressionType compressionType, bool leaveOpen,
+        CancellationToken cancellationToken) =>
         compressionType switch
         {
             CsvCompressionType.None => stream,
@@ -258,7 +261,7 @@ internal static partial class CsvFile
             CsvCompressionType.Brotli => new BrotliStream(stream, CompressionMode.Decompress, leaveOpen),
             CsvCompressionType.ZLib => new ZLibStream(stream, CompressionMode.Decompress, leaveOpen),
 #else
-            CsvCompressionType.Brotli => throw new PlatformNotSupportedException("Brotli CSV compression requires a .NET runtime that supports BrotliStream."),
+            CsvCompressionType.Brotli => new ManagedBrotliReadStream(stream, long.MaxValue, leaveOpen: leaveOpen, cancellationToken: cancellationToken),
             CsvCompressionType.ZLib => throw new PlatformNotSupportedException("ZLib CSV compression requires a .NET runtime that supports ZLibStream."),
 #endif
             _ => throw new ArgumentOutOfRangeException(nameof(compressionType), compressionType, "Unsupported CSV compression type.")
@@ -285,11 +288,23 @@ internal static partial class CsvFile
             CsvCompressionType.Brotli => new BrotliStream(stream, compressionLevel, leaveOpen),
             CsvCompressionType.ZLib => new ZLibStream(stream, compressionLevel, leaveOpen),
 #else
-            CsvCompressionType.Brotli => throw new PlatformNotSupportedException("Brotli CSV compression requires a .NET runtime that supports BrotliStream."),
+            CsvCompressionType.Brotli => new ManagedBrotliWriteStream(stream, BrotliLevel(compressionLevel), leaveOpen),
             CsvCompressionType.ZLib => throw new PlatformNotSupportedException("ZLib CSV compression requires a .NET runtime that supports ZLibStream."),
 #endif
             _ => throw new ArgumentOutOfRangeException(nameof(compressionType), compressionType, "Unsupported CSV compression type.")
         };
+
+#if !NET8_0_OR_GREATER
+    private static ManagedBrotliLevel BrotliLevel(CompressionLevel level) => level switch
+    {
+        CompressionLevel.NoCompression => ManagedBrotliLevel.Store,
+        CompressionLevel.Fastest => ManagedBrotliLevel.Fastest,
+        CompressionLevel.Optimal => ManagedBrotliLevel.Default,
+        // SmallestSize is available when a netstandard consumer runs on a newer runtime.
+        (CompressionLevel)3 => ManagedBrotliLevel.Smallest,
+        _ => throw new ArgumentOutOfRangeException(nameof(level))
+    };
+#endif
 
     private static void EnsureCompressionLevelSupported(CsvCompressionType compressionType, CompressionLevel compressionLevel)
     {
@@ -311,14 +326,12 @@ internal static partial class CsvFile
             case CsvCompressionType.None:
             case CsvCompressionType.GZip:
             case CsvCompressionType.Deflate:
+            case CsvCompressionType.Brotli:
                 return;
 #if NET8_0_OR_GREATER
-            case CsvCompressionType.Brotli:
             case CsvCompressionType.ZLib:
                 return;
 #else
-            case CsvCompressionType.Brotli:
-                throw new PlatformNotSupportedException("Brotli CSV compression requires a .NET runtime that supports BrotliStream.");
             case CsvCompressionType.ZLib:
                 throw new PlatformNotSupportedException("ZLib CSV compression requires a .NET runtime that supports ZLibStream.");
 #endif

@@ -35,6 +35,7 @@
     "Build/Ci/powershell-tools.json",
     "Build/Test-AotProjectCoverage.ps1",
     "Build/WebsiteBrowserContract/**",
+    "Build/DocumentationExamples/**",
     "Build/BenchmarkEvidence.ps1",
     "Build/Run-LibraryComparisonBenchmarks.ps1",
     "Build/benchmark-declarations.json",

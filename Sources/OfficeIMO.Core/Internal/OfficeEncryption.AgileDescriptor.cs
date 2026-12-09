@@ -28,7 +28,7 @@ namespace OfficeIMO.Core.Internal {
                 ushort major = ReadUInt16(encryptionInfoBytes, 0);
                 ushort minor = ReadUInt16(encryptionInfoBytes, 2);
                 if (major != 4 || minor != 4) {
-                    throw new NotSupportedException("Only Office Agile encryption is supported.");
+                    throw new NotSupportedException("Only Office Agile and Standard encryption are supported.");
                 }
 
                 string xml = Encoding.UTF8.GetString(encryptionInfoBytes, 8, encryptionInfoBytes.Length - 8).TrimEnd('\0', ' ', '\r', '\n', '\t');

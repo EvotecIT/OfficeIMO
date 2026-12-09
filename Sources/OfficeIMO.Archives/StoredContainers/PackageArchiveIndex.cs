@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Indexes stored members in one ar or cpio container. The caller owns the seekable source.</summary>
+/// <summary>Indexes stored members in one stored container. The caller owns the seekable source.</summary>
 internal sealed class PackageArchiveIndex {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly Stream _source;
@@ -10,6 +10,7 @@ internal sealed class PackageArchiveIndex {
     private readonly ArchiveFormatKind _format;
     private readonly List<ArchiveEntry> _entries = new();
     private readonly List<(long Offset, uint? Checksum)> _payloads = new();
+    private readonly Dictionary<int, IReadOnlyList<(long Offset, long Length)>> _splitPayloads = new();
     private long _metadataBytes;
     private long _declaredBytes;
 
@@ -28,7 +29,8 @@ internal sealed class PackageArchiveIndex {
         var index = new PackageArchiveIndex(source, limits, format);
         source.Position = 0;
         if (format == ArchiveFormatKind.Ar) ArArchiveDirectory.Read(index, token);
-        else CpioArchiveDirectory.Read(index, token);
+        else if (format == ArchiveFormatKind.Cpio) CpioArchiveDirectory.Read(index, token);
+        else Iso9660ArchiveDirectory.Read(index, token);
         if (boundDeclaredMembers) {
             foreach (ArchiveEntry entry in index.Entries) {
                 token.ThrowIfCancellationRequested();
@@ -43,6 +45,17 @@ internal sealed class PackageArchiveIndex {
     internal long Position { get => _source.Position; set => _source.Position = value; }
     internal long Length => _source.Length;
     internal int PathLength => _limits.PathLength;
+    internal int PathDepth => _limits.Depth;
+    internal int EntryLimit => _limits.Entries;
+
+    internal void AddIsoMember(ArchiveEntry entry, IReadOnlyList<(long Offset, long Length)> extents) {
+        ArchiveLimits.Check(_entries.Count + 1L, _limits.Entries, nameof(ArchiveInspectionOptions.MaxEntryCount));
+        ChargeMetadata(256 + 2L * (entry.RawName.Length + (entry.LinkTarget?.Length ?? 0)));
+        _limits.Operation.AdmitEntries(1);
+        _entries.Add(entry);
+        _payloads.Add((extents.Count == 0 ? 0 : extents[0].Offset, null));
+        if (extents.Count > 1) _splitPayloads.Add(entry.Ordinal, extents);
+    }
 
     internal void ChargeMetadata(long bytes) =>
         ArchiveLimits.Add(ref _metadataBytes, bytes, _limits.Metadata, nameof(ArchiveInspectionOptions.MaxMetadataBytes));
@@ -93,9 +106,17 @@ internal sealed class PackageArchiveIndex {
 
     /// <summary>Copies one pre-admitted member into a private sink. Callers publish the sink only after verification succeeds.</summary>
     internal void CopyPayload(int ordinal, Stream destination, byte[] buffer, CancellationToken token) {
-        var (offset, expected) = _payloads[ordinal];
+        if (_splitPayloads.TryGetValue(ordinal, out var extents)) {
+            foreach (var extent in extents) CopyExtent(extent.Offset, extent.Length, null, destination, buffer, token);
+        } else {
+            var (offset, expected) = _payloads[ordinal];
+            CopyExtent(offset, Entries[ordinal].Length, expected, destination, buffer, token);
+        }
+        token.ThrowIfCancellationRequested();
+    }
+
+    private void CopyExtent(long offset, long remaining, uint? expected, Stream destination, byte[] buffer, CancellationToken token) {
         Position = offset;
-        long remaining = Entries[ordinal].Length;
         uint checksum = 0;
         while (remaining > 0) {
             token.ThrowIfCancellationRequested();
@@ -108,7 +129,6 @@ internal sealed class PackageArchiveIndex {
             remaining -= count;
         }
         if (expected.HasValue && expected.Value != checksum) throw Corrupt(offset, "the declared cpio byte-sum checksum");
-        token.ThrowIfCancellationRequested();
     }
 
     internal void Fill(byte[] buffer, int count, CancellationToken token) {
@@ -159,5 +179,5 @@ internal sealed class PackageArchiveIndex {
     }
 
     internal ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
-    private string FormatName => _format == ArchiveFormatKind.Ar ? "ar" : "cpio";
+    private string FormatName => _format switch { ArchiveFormatKind.Ar => "ar", ArchiveFormatKind.Cpio => "cpio", _ => "ISO 9660" };
 }

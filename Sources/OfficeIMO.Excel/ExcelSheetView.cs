@@ -21,6 +21,31 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
+        /// <summary>
+        /// Splits the window into panes that scroll independently. A width splits it into left and right panes, a
+        /// height into top and bottom panes, and both into four. Zero for both removes split or frozen panes.
+        /// Excel measures the positions from the window's left and top edges, including the row and column headings,
+        /// and stores them in twips (1/20 point).
+        /// </summary>
+        /// <param name="leftPaneWidth">Width of the left pane, including the row headings; zero for no vertical split bar.</param>
+        /// <param name="topPaneHeight">Height of the top pane, including the column headings; zero for no horizontal split bar.</param>
+        /// <param name="topLeftCell">A1 address of the first visible cell in the right or bottom pane; null leaves it to Excel.</param>
+        /// <param name="activePane">Pane that holds the selection; null selects the bottom-right pane the split creates.</param>
+        public ExcelSheetView Split(OfficeLength leftPaneWidth = default, OfficeLength topPaneHeight = default,
+            string? topLeftCell = null, ExcelPane? activePane = null) {
+            if (leftPaneWidth < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(leftPaneWidth));
+            if (topPaneHeight < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(topPaneHeight));
+            if (activePane.HasValue && !Enum.IsDefined(typeof(ExcelPane), activePane.Value)) throw new ArgumentOutOfRangeException(nameof(activePane));
+            string? cell = null;
+            if (topLeftCell != null) {
+                var (row, column) = ExcelA1.ParseCellRef(topLeftCell);
+                if (row == 0) throw new ArgumentException("The top-left cell must be an A1 cell address.", nameof(topLeftCell));
+                cell = ExcelA1.CellReference(row, column);
+            }
+            _sheet.SplitCore(leftPaneWidth.ToTwips(), topPaneHeight.ToTwips(), cell, activePane);
+            return this;
+        }
+
         /// <summary>Number of frozen rows; zero when no panes are frozen.</summary>
         public int FrozenRows => Inspect().FrozenRowCount;
 

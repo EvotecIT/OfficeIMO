@@ -802,7 +802,7 @@ namespace OfficeIMO.Tests {
                 var summarySheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Summary");
                 var validation = Assert.Single(summarySheet.Validations);
                 Assert.Equal("list", validation.Type);
-                Assert.Equal("='Options'!A1:A3", validation.Formula1);
+                Assert.Equal("'Options'!A1:A3", validation.Formula1);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
                     Title = "Range Dropdown Export"

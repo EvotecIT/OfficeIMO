@@ -132,9 +132,9 @@ namespace OfficeIMO.Tests {
 
             WorksheetPart worksheetPart = workbookPart.WorksheetParts.Single();
             Cell projectedReferenceFormula = worksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference!.Value == "A1");
-            Assert.Equal("'[Budget.xls]Jan'!A1+5", projectedReferenceFormula.CellFormula!.Text);
+            Assert.Equal("[1]Jan!A1+5", projectedReferenceFormula.CellFormula!.Text);
             Cell projectedAreaFormula = worksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference!.Value == "A2");
-            Assert.Equal("SUM('[Budget.xls]Jan'!A1:A2)", projectedAreaFormula.CellFormula!.Text);
+            Assert.Equal("SUM([1]Jan!A1:A2)", projectedAreaFormula.CellFormula!.Text);
         }
 
         [Fact]

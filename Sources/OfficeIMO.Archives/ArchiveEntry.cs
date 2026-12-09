@@ -84,6 +84,20 @@ public sealed class ArchiveEntry {
     public DateTimeOffset? LastAccessTime { get; internal set; }
     /// <summary>Owner and group recorded in the archive. Extraction never applies ownership.</summary>
     public ArchiveOwner? Owner { get; internal set; }
+    /// <summary>Whether ISO 9660 marks this record as data associated with another file. Read it by ordinal.</summary>
+    public bool IsAssociatedFile { get; internal set; }
+    /// <summary>POSIX link count from a Rock Ridge PX record, when present.</summary>
+    public uint? UnixLinkCount { get; internal set; }
+    /// <summary>Raw POSIX device number from a Rock Ridge PN record, when present.</summary>
+    public ulong? UnixDeviceNumber { get; internal set; }
+    /// <summary>Last attribute change time carried by the member, when present.</summary>
+    public DateTimeOffset? LastAttributeChangeTime { get; internal set; }
+    /// <summary>Last backup time carried by the member, when present.</summary>
+    public DateTimeOffset? LastBackupTime { get; internal set; }
+    /// <summary>Expiration time carried by the member, when present.</summary>
+    public DateTimeOffset? ExpirationTime { get; internal set; }
+    /// <summary>Effective time carried by the member, when present.</summary>
+    public DateTimeOffset? EffectiveTime { get; internal set; }
     /// <summary>Kind of authored link or redirection, when the member is one. Extraction never creates or follows links.</summary>
     public ArchiveLinkKind? LinkKind { get; internal set; }
     /// <summary>Whether the authored link target is declared as a directory.</summary>

@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
             bool hidden = false, ExcelDefinedNameValidationMode validationMode = ExcelDefinedNameValidationMode.Sanitize) {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             ArgumentException.ThrowIfNullOrWhiteSpace(formula);
-            string expression = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true);
+            string expression = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: this);
             if (string.IsNullOrWhiteSpace(expression)) throw new ArgumentException("A formula is required.", nameof(formula));
             StoreDefinedName(NormalizeDefinedName(name, validationMode), expression, scope, save, hidden);
         }

@@ -150,7 +150,7 @@ internal static partial class OfficeProvenanceZipWriter {
             }
             expandedBytes += read;
             entryBytes += read;
-            crc = OfficeIMO.Drawing.OfficePngCrc32.Append(crc, buffer, 0, read);
+            crc = OfficeIMO.Drawing.OfficeCrc32.Append(crc, buffer, 0, read);
             destination.Write(buffer, 0, read);
         }
     }

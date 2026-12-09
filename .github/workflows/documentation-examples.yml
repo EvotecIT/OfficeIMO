@@ -63,6 +63,7 @@ jobs:
             dotnet run --project "$GITHUB_WORKSPACE/Build/DocumentationExamples/Pdf/Pdf.csproj" -c Release -f "$framework" --artifacts-path "$RUNNER_TEMP/officeimo-documentation-source-build"
             dotnet run --project "$GITHUB_WORKSPACE/Build/DocumentationExamples/PowerPoint/PowerPoint.csproj" -c Release -f "$framework" --artifacts-path "$RUNNER_TEMP/officeimo-documentation-source-build"
             python3 "$GITHUB_WORKSPACE/Build/DocumentationExamples/verify_source.py" .
+            dotnet run --project "$GITHUB_WORKSPACE/Build/DocumentationExamples/Tasks/Tasks.csproj" -c Release -f "$framework" --artifacts-path "$RUNNER_TEMP/officeimo-documentation-source-build"
           done
       - name: Run published-package consumers
         shell: bash

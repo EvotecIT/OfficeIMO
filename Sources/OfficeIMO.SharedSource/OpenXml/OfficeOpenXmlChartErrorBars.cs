@@ -15,8 +15,10 @@ internal static class OfficeOpenXmlChartErrorBars {
     /// <param name="maximumPoints">The most cached custom amounts read per direction.</param>
     /// <param name="selectVisible">Keeps the cached custom amounts of the points a visible-cells-only chart plots,
     /// given the amounts' source element (c:plus or c:minus); null when every cached point is plotted.</param>
+    /// <param name="asStored">Reads the bars as the chart stores them: bars without a line are kept and an unset line
+    /// colour stays unset. Rendering reads leave out undrawn bars and resolve Office's default colour.</param>
     internal static IReadOnlyList<OfficeChartErrorBars>? Read(OfficeXmlNode series, OfficeXmlNode scheme, int maximumPoints,
-        Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisible = null) {
+        Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisible = null, bool asStored = false) {
         List<OfficeChartErrorBars>? result = null;
         bool scatter = series.Parent.NamespaceId == NsC && series.Parent.LocalName is "scatterChart" or "bubbleChart";
         int read = 0;
@@ -36,12 +38,15 @@ internal static class OfficeOpenXmlChartErrorBars {
             double amount = OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(Value(bars, "val"), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) &&
                 !double.IsNaN(parsed) && !double.IsInfinity(parsed) ? parsed : 1D;
             IReadOnlyList<double>? plus = null, minus = null;
+            string? plusReference = null, minusReference = null;
             if (kind == OfficeChartErrorBarValueType.Custom) {
                 plus = ReadCustomAmounts(Child(bars, "plus"), maximumPoints, selectVisible);
                 minus = ReadCustomAmounts(Child(bars, "minus"), maximumPoints, selectVisible);
+                plusReference = ReadReference(Child(bars, "plus"));
+                minusReference = ReadReference(Child(bars, "minus"));
             }
             OfficeXmlNode outline = bars.Child(NsC, "spPr").Child(NsA, "ln");
-            if (outline.Child(NsA, "noFill").Exists) continue;
+            if (outline.Child(NsA, "noFill").Exists && !asStored) continue;
             OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(outline.Child(NsA, "solidFill"), scheme);
             if (outline.Child(NsA, "gradFill").Exists || outline.Child(NsA, "pattFill").Exists)
                 Approximate("The error bar line fill cannot be projected.",
@@ -52,9 +57,10 @@ internal static class OfficeOpenXmlChartErrorBars {
                 Approximate("The error bar dash pattern cannot be projected.",
                     "An error bar dash pattern the renderer cannot draw is drawn solid.");
             (result ??= new List<OfficeChartErrorBars>()).Add(new OfficeChartErrorBars(kind, amount,
-                type == "plus" ? OfficeChartErrorBarDirection.Plus : type == "minus" ? OfficeChartErrorBarDirection.Minus : OfficeChartErrorBarDirection.Both,
+                type == "plus" ? OfficeChartErrorBarType.Plus : type == "minus" ? OfficeChartErrorBarType.Minus : OfficeChartErrorBarType.Both,
                 Value(bars, "noEndCap") is not ("1" or "true"), scatter && direction == "x", plus, minus,
-                color ?? DefaultColor, width, dash));
+                asStored ? color : color ?? DefaultColor, width, dash,
+                direction == "x" ? OfficeChartErrorBarDirection.X : OfficeChartErrorBarDirection.Y, plusReference, minusReference));
         }
         return result;
     }
@@ -69,6 +75,12 @@ internal static class OfficeOpenXmlChartErrorBars {
         Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisible) {
         IReadOnlyList<double>? amounts = OfficeOpenXmlChartCacheReader.ReadCachedNumbers(source, maximumPoints);
         return amounts != null && source.Exists && selectVisible != null ? selectVisible(source, amounts) : amounts;
+    }
+
+    // The formula of a c:numRef source, or null for literal amounts.
+    private static string? ReadReference(OfficeXmlNode source) {
+        string? formula = source.Child(NsC, "numRef").ChildText(NsC, "f");
+        return string.IsNullOrWhiteSpace(formula) ? null : formula!.Trim();
     }
 
     // The first child with this local name, in any namespace.

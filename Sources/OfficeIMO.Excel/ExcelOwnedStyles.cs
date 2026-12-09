@@ -40,6 +40,9 @@ namespace OfficeIMO.Excel {
         WrapText,
         ShrinkToFit,
         TextRotation,
+        Indent,
+        Locked,
+        FormulaHidden,
     }
 
     /// <summary>Applies style edits to a worksheet package that has not opened its workbook model.</summary>

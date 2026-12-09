@@ -5,6 +5,8 @@ param(
 $types = @(
     'ExcelSparklineType'
     'ExcelBorderStyle'
+    'ExcelPatternType'
+    'ExcelPane'
     'ExcelCellValueType'
     'ExcelConditionalFormatType'
     'ExcelConditionalFormattingOperator'
@@ -34,6 +36,9 @@ $sharedTypes = @(
     'OfficeChartMarkerShape'
     'OfficeChartAxisTickLabelPosition'
     'OfficeChartTrendlineType'
+    'OfficePresetShapeType'
+    'OfficePresetPatternType'
+    'OfficeLineMarkerKind'
 )
 
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives;
 
@@ -261,7 +262,6 @@ internal static partial class ZipEncryption {
 
     /// <summary>The three 32-bit keys of traditional PKWARE encryption.</summary>
     private struct ZipCryptoKeys {
-        private static readonly uint[] Crc = CreateTable();
         private uint _key0, _key1, _key2;
 
         internal static ZipCryptoKeys Create(byte[] password) {
@@ -272,32 +272,21 @@ internal static partial class ZipEncryption {
 
         internal void Decrypt(byte[] buffer, int offset, int count) {
             uint key0 = _key0, key1 = _key1, key2 = _key2;
-            uint[] crc = Crc;
             for (int index = offset, end = offset + count; index < end; index++) {
                 uint temp = (key2 | 2) & 0xFFFF;
                 byte plain = (byte)(buffer[index] ^ (byte)((temp * (temp ^ 1)) >> 8));
                 buffer[index] = plain;
-                key0 = crc[(key0 ^ plain) & 0xFF] ^ (key0 >> 8);
+                key0 = OfficeCrc32.AppendByte(key0, plain);
                 key1 = (key1 + (key0 & 0xFF)) * 134775813 + 1;
-                key2 = crc[(key2 ^ (key1 >> 24)) & 0xFF] ^ (key2 >> 8);
+                key2 = OfficeCrc32.AppendByte(key2, (byte)(key1 >> 24));
             }
             _key0 = key0; _key1 = key1; _key2 = key2;
         }
 
         private void Update(byte value) {
-            _key0 = Crc[(_key0 ^ value) & 0xFF] ^ (_key0 >> 8);
+            _key0 = OfficeCrc32.AppendByte(_key0, value);
             _key1 = (_key1 + (_key0 & 0xFF)) * 134775813 + 1;
-            _key2 = Crc[(_key2 ^ (_key1 >> 24)) & 0xFF] ^ (_key2 >> 8);
-        }
-
-        private static uint[] CreateTable() {
-            var table = new uint[256];
-            for (uint index = 0; index < table.Length; index++) {
-                uint value = index;
-                for (int bit = 0; bit < 8; bit++) value = (value & 1) != 0 ? 0xEDB88320 ^ (value >> 1) : value >> 1;
-                table[index] = value;
-            }
-            return table;
+            _key2 = OfficeCrc32.AppendByte(_key2, (byte)(_key1 >> 24));
         }
     }
 

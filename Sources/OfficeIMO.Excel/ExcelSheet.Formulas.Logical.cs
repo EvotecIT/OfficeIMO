@@ -263,7 +263,7 @@ namespace OfficeIMO.Excel {
                 bool hasLexicalArray = IsConditionalArrayCall(literal) || (_formulaLexicalScope != null
                     ? literal.StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(literal)
                     : ExcelFormulaExpressionParser.TryParseFunctionCall(literal, out ExcelFormulaFunctionCallSyntax? call)
-                        && GetArrayFunctionName(call!.Name) == "LET");
+                        && GetArrayFunctionName(call!.Name) is { } name && (name == "LET" || IsMatrixArrayFunction(name)));
                 if (hasLexicalArray) {
                     if (!TryEvaluateArrayValue(literal, 0, out FormulaArrayValue array, preserveScalarValue: true)
                         || _formulaEvaluationDepthFrames?.Count > 0

@@ -1,0 +1,16 @@
+{
+  "producer": "Microsoft Excel for Mac, version 16.115 (16.115.26112215)",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Inputs set with Range.Formula2 on a sheet named Inputs and one GROUPBY or PIVOTBY formula per 26-row block in column B of a sheet named Cases, entered through AppleScript with Range.Formula2, then calculate full rebuild and Save As XLSX in Excel. The file is the unmodified Excel output.",
+  "workbooks": {
+    "group-aggregation-native.xlsx": {
+      "sha256": "856dc828744166357ab5081b959b48152b7196e0a17abb594cbb4fc59697d53b",
+      "coverage": "126 spills: 86 GROUPBY and 40 PIVOTBY formulas. Automatic, hidden, generated and shown field headers; grand totals, subtotals at every depth, totals first and no totals; hierarchy and table field relationships; several value columns and HSTACK and VSTACK function vectors, including paired values and functions; the 15 eta-reduced aggregations, one- and two-parameter LAMBDA functions and PERCENTOF with every relative_to; sorting by fields, by values and by sort vectors; filter arrays; number, text, Boolean, error and blank keys with case-insensitive grouping; error, blank and text values; and #VALUE! and propagated errors for invalid arguments."
+    }
+  },
+  "exclusions": "Not in the fixture because the engine keeps their cached values: PIVOTBY with several value columns, one function and column totals (Excel places those totals in the wrong columns); value sorting with a VSTACK function vector; keys with punctuation or non-ASCII letters, whose order follows Excel's locale collation; and ARRAYTOTEXT and CONCAT over decimals, whose text uses the producer's regional separators.",
+  "references": [
+    "https://support.microsoft.com/en-us/office/groupby-function-5e08ae8c-6800-4b72-b623-c41773611505",
+    "https://support.microsoft.com/en-us/office/pivotby-function-de86516a-90ad-4ced-8522-3a25fac389cf"
+  ]
+}

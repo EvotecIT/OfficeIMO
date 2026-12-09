@@ -145,8 +145,9 @@ internal static partial class PdfWriter {
         // Wider than the rounding of adding an origin to remembered offsets by many orders of magnitude, and far
         // below anything visible, so remembered extents never pass a clip test the exact extents would fail.
         private const double SegmentInkMargin = 1E-6D;
-        private const int SegmentInkLimit = 8192;
-        private readonly Dictionary<SegmentInkKey, SegmentInk> _segmentInk = new();
+        // Sized so neither generation's arrays reach the large object heap.
+        private const int SegmentInkLimit = 512;
+        private readonly PdfRecentEntryCache<SegmentInkKey, SegmentInk> _segmentInk = new(SegmentInkLimit);
         private PdfCreateOptions? _segmentInkOptions;
 
         /// <summary>A segment's inked extents relative to its origin and baseline; not inked when it paints no outline.</summary>
@@ -223,13 +224,13 @@ internal static partial class PdfWriter {
         }
 
         private void RememberSegmentInk(in SegmentInkKey key, SegmentInk ink) {
-            if (_segmentInk.Count >= SegmentInkLimit) _segmentInk.Clear();
-            _segmentInk[key] = ink;
+            _segmentInk.Set(key, ink);
         }
 
-        private const int DiagnosticTextCommandLimit = 4096;
-        private readonly Dictionary<(string Text, PdfStandardFont Font, PdfNamedFontFace? NamedFont, OfficeTextFeatureSettings Features,
-            OfficeTextDirection Direction, double MetricScale, bool PreservesPaintedGlyphs), PdfTextShowCommand> _diagnosticTextCommands = new();
+        // Sized so neither generation's arrays reach the large object heap.
+        private const int DiagnosticTextCommandLimit = 512;
+        private readonly PdfRecentEntryCache<(string Text, PdfStandardFont Font, PdfNamedFontFace? NamedFont, OfficeTextFeatureSettings Features,
+            OfficeTextDirection Direction, double MetricScale, bool PreservesPaintedGlyphs), PdfTextShowCommand> _diagnosticTextCommands = new(DiagnosticTextCommandLimit);
         private PdfCreateOptions? _diagnosticTextCommandOptions;
 
         /// <summary>
@@ -239,8 +240,7 @@ internal static partial class PdfWriter {
         private PdfTextShowCommand DiagnosticTextCommand(RichSeg segment, string text) {
             if (text == segment.Text && segment.KerningCommand != null) return segment.KerningCommand;
             PdfCreateOptions options = DiagnosticTextOptions;
-            if (_diagnosticTextCommandOptions == null || !EncodesTextAlike(_diagnosticTextCommandOptions, options)
-                || _diagnosticTextCommands.Count >= DiagnosticTextCommandLimit) {
+            if (_diagnosticTextCommandOptions == null || !EncodesTextAlike(_diagnosticTextCommandOptions, options)) {
                 _diagnosticTextCommands.Clear();
                 _diagnosticTextCommandOptions = options;
             }
@@ -249,7 +249,7 @@ internal static partial class PdfWriter {
             if (!_diagnosticTextCommands.TryGetValue(key, out PdfTextShowCommand? command)) {
                 command = EncodeTextShowCommand(text, segment.Font, segment.NamedFont, options, segment.FeatureSettings,
                     segment.TextDirection, segment.FontMetricScale, preservesPaintedGlyphs: segment.PreservesPaintedGlyphs);
-                _diagnosticTextCommands.Add(key, command);
+                _diagnosticTextCommands.Set(key, command);
             }
             return command;
         }

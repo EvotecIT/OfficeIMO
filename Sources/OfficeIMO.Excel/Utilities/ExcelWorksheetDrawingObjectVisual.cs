@@ -40,6 +40,10 @@ namespace OfficeIMO.Excel.Utilities {
                     drawing.TextInsetBottom,
                     drawing.Glow,
                     drawing.Shadow,
-                    source);
+                    source) {
+                Fill = drawing.GradientFill,
+                StartArrow = drawing.StartArrow,
+                EndArrow = drawing.EndArrow
+            };
     }
 }

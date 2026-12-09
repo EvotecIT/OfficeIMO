@@ -42,13 +42,13 @@ internal static partial class OfficeArchiveSafety {
     /// actual decoded EOF; CRC detects corruption and does not authenticate input.</summary>
     internal static void ValidateEntryChecksum(byte[] bytes, uint expectedChecksum,
         CancellationToken cancellationToken = default) {
-        uint checksum = Drawing.OfficePngCrc32.Begin();
+        uint checksum = Drawing.OfficeCrc32.Begin();
         for (int offset = 0; offset < bytes.Length; offset += Math.Min(81920, bytes.Length - offset)) {
             cancellationToken.ThrowIfCancellationRequested();
-            checksum = Drawing.OfficePngCrc32.Append(checksum, bytes, offset, Math.Min(81920, bytes.Length - offset));
+            checksum = Drawing.OfficeCrc32.Append(checksum, bytes, offset, Math.Min(81920, bytes.Length - offset));
         }
         cancellationToken.ThrowIfCancellationRequested();
-        if (Drawing.OfficePngCrc32.Complete(checksum) != expectedChecksum) {
+        if (Drawing.OfficeCrc32.Complete(checksum) != expectedChecksum) {
             throw new InvalidDataException("The decoded archive entry does not match its ZIP checksum.");
         }
     }

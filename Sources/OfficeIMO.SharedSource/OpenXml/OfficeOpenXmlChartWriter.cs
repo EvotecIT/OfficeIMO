@@ -136,6 +136,12 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (index < 0 || index >= data.Series.Count) continue;
                 OfficeSeries series = data.Series[index];
                 OfficeChartType kind = series.RenderKind ?? defaultKind;
+                // Surface charts color bands, not series.
+                if (IsSurfaceKind(kind)) continue;
+                if (kind == OfficeChartType.Stock) {
+                    ApplySharedStockSeriesStyle(seriesElement, index, data.Series.Count);
+                    continue;
+                }
                 bool newSeries = preservedSeriesIndexes == null || !preservedSeriesIndexes.Contains(nativeIndex);
                 OfficeColor? fallbackSeriesColor = newSeries &&
                     kind is not OfficeChartType.Pie and not OfficeChartType.Doughnut &&
@@ -188,6 +194,28 @@ namespace OfficeIMO.OpenXml.Internal {
                     "l", secondary: false,
                     showMajorGridlines: true,
                     materializeDefaultGridlineStyle: true));
+                return;
+            }
+
+            if (descriptors.All(item => item.Kind == OfficeChartType.Stock)) {
+                uint categoryId = GetNextAxisId();
+                uint valueId = GetNextAxisId();
+                plotArea.Append(CreateSharedStockChart(plotArea, descriptors, data.Categories, categoryId, valueId));
+                plotArea.Append(CreateSharedCategoryAxis(plotArea, categoryId, valueId, "b", secondary: false));
+                plotArea.Append(CreateSharedValueAxis(plotArea, valueId, categoryId, "l", secondary: false,
+                    showMajorGridlines: true, materializeDefaultGridlineStyle: false));
+                return;
+            }
+            if (descriptors.Count > 0 && descriptors.All(item => item.Kind == descriptors[0].Kind && IsSurfaceKind(item.Kind))) {
+                uint categoryId = GetNextAxisId();
+                uint valueId = GetNextAxisId();
+                uint seriesId = GetNextAxisId();
+                plotArea.Append(CreateSharedSurfaceChart(plotArea, descriptors[0].Kind, descriptors, data.Categories,
+                    categoryId, valueId, seriesId));
+                plotArea.Append(CreateSharedCategoryAxis(plotArea, categoryId, valueId, "b", secondary: false));
+                plotArea.Append(CreateSharedValueAxis(plotArea, valueId, categoryId, "l", secondary: false,
+                    showMajorGridlines: true, materializeDefaultGridlineStyle: false));
+                plotArea.Append(CreateSharedSeriesAxis(plotArea, seriesId, valueId));
                 return;
             }
 
@@ -304,6 +332,56 @@ namespace OfficeIMO.OpenXml.Internal {
             chart.AppendVal(NsC, "axId", Text(categoryAxisId));
             chart.AppendVal(NsC, "axId", Text(valueAxisId));
             return chart;
+        }
+
+        // Office draws a stock chart from its high-low lines and, with an opening series, its up and down bars.
+        private static OfficeXmlNode CreateSharedStockChart(OfficeXmlNode context, IReadOnlyList<SharedSeriesDescriptor> descriptors,
+            IReadOnlyList<string> categories, uint categoryAxisId, uint valueAxisId) {
+            OfficeXmlNode chart = context.CreateElement(NsC, "stockChart");
+            foreach (SharedSeriesDescriptor descriptor in descriptors) {
+                chart.Append(CreateLineChartSeries(chart, descriptor.Index, descriptor.Series, categories));
+            }
+            chart.Append(CreateDefaultDataLabels(chart));
+            chart.AppendNew(NsC, "hiLowLines");
+            if (descriptors.Count == 4) {
+                OfficeXmlNode bars = chart.AppendNew(NsC, "upDownBars");
+                bars.AppendVal(NsC, "gapWidth", "150");
+                bars.AppendNew(NsC, "upBars");
+                bars.AppendNew(NsC, "downBars");
+            }
+            chart.AppendVal(NsC, "axId", Text(categoryAxisId));
+            chart.AppendVal(NsC, "axId", Text(valueAxisId));
+            return chart;
+        }
+
+        // Surface and wireframe surfaces are 3-D; the contour variants are the flat c:surfaceChart.
+        private static OfficeXmlNode CreateSharedSurfaceChart(OfficeXmlNode context, OfficeChartType kind,
+            IReadOnlyList<SharedSeriesDescriptor> descriptors, IReadOnlyList<string> categories,
+            uint categoryAxisId, uint valueAxisId, uint seriesAxisId) {
+            bool contour = kind is OfficeChartType.SurfaceContour or OfficeChartType.SurfaceContourWireframe;
+            OfficeXmlNode chart = context.CreateElement(NsC, contour ? "surfaceChart" : "surface3DChart");
+            chart.AppendVal(NsC, "wireframe", Text(kind is OfficeChartType.SurfaceWireframe or OfficeChartType.SurfaceContourWireframe));
+            foreach (SharedSeriesDescriptor descriptor in descriptors) {
+                chart.Append(CreateSharedCategorySeries(chart, descriptor, categories));
+            }
+            chart.AppendVal(NsC, "axId", Text(categoryAxisId));
+            chart.AppendVal(NsC, "axId", Text(valueAxisId));
+            chart.AppendVal(NsC, "axId", Text(seriesAxisId));
+            return chart;
+        }
+
+        private static OfficeXmlNode CreateSharedSeriesAxis(OfficeXmlNode context, uint axisId, uint crossingAxisId) {
+            OfficeXmlNode axis = context.CreateElement(NsC, "serAx");
+            axis.AppendVal(NsC, "axId", Text(axisId));
+            axis.AppendNew(NsC, "scaling").AppendVal(NsC, "orientation", "minMax");
+            axis.AppendVal(NsC, "delete", Text(false));
+            axis.AppendVal(NsC, "axPos", "b");
+            axis.AppendVal(NsC, "majorTickMark", "none");
+            axis.AppendVal(NsC, "minorTickMark", "none");
+            axis.AppendVal(NsC, "tickLblPos", "nextTo");
+            axis.AppendVal(NsC, "crossAx", Text(crossingAxisId));
+            axis.AppendVal(NsC, "crosses", "autoZero");
+            return axis;
         }
 
         private static OfficeXmlNode CreateSharedAreaSeries(OfficeXmlNode context, SharedSeriesDescriptor descriptor,
@@ -495,6 +573,9 @@ namespace OfficeIMO.OpenXml.Internal {
                     case "bubbleChart":
                     case "pieChart":
                     case "doughnutChart":
+                    case "stockChart":
+                    case "surfaceChart":
+                    case "surface3DChart":
                         for (OfficeXmlNode series = chart.Child(NsC, "ser"); !series.IsNone; series = series.NextSiblingNamed(NsC, "ser"))
                             yield return series;
                         break;
@@ -525,6 +606,9 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeChartType.Radar => "radarChart",
             OfficeChartType.Pie or OfficeChartType.Doughnut => "pieChart",
             OfficeChartType.Bubble => "bubbleChart",
+            OfficeChartType.Stock => "stockChart",
+            OfficeChartType.Surface or OfficeChartType.SurfaceWireframe => "surface3DChart",
+            OfficeChartType.SurfaceContour or OfficeChartType.SurfaceContourWireframe => "surfaceChart",
             _ => null
         };
 
@@ -572,6 +656,10 @@ namespace OfficeIMO.OpenXml.Internal {
         private static bool IsAreaKind(OfficeChartType kind) =>
             kind == OfficeChartType.Area || kind == OfficeChartType.AreaStacked ||
             kind == OfficeChartType.AreaStacked100;
+
+        private static bool IsSurfaceKind(OfficeChartType kind) =>
+            kind is OfficeChartType.Surface or OfficeChartType.SurfaceWireframe or OfficeChartType.SurfaceContour or
+                OfficeChartType.SurfaceContourWireframe;
 
         private static bool IsFilledSharedKind(OfficeChartType kind) =>
             IsBarOrColumnKind(kind) || IsAreaKind(kind) || kind == OfficeChartType.Pie ||

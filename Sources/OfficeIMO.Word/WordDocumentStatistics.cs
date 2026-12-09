@@ -35,10 +35,14 @@ namespace OfficeIMO.Word {
         internal WordDocumentStatistics CaptureForSnapshot() => new WordDocumentStatistics(_document, _document.Paragraphs);
 
         /// <summary>
-        /// Gets the total number of pages in the document.
+        /// Gets the number of pages in the document. After a field update with layout pagination
+        /// (<see cref="WordFieldUpdateOptions.UseLayoutPagination"/>) this is the page count of that layout, until the
+        /// document is edited again. Otherwise it is the count saved in the extended properties, or, when there is none,
+        /// one page per section plus one per explicit page break.
         /// </summary>
         public int Pages {
             get {
+                if (_document.LayoutPageCount is int laidOut) return laidOut;
                 var pagesText = _document.ApplicationProperties?.Pages;
                 if (!string.IsNullOrEmpty(pagesText) && int.TryParse(pagesText, out var pages)) {
                     return pages;

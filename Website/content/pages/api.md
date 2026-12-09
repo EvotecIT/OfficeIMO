@@ -12,6 +12,13 @@ layout: api-home
     <div class="imo-api-landing__actions"><a class="imo-btn imo-btn-primary" href="/search/">Search all reference</a><a class="imo-btn imo-btn-ghost" href="/docs/">Open guides</a></div>
   </header>
 
+  <section class="imo-api-family" aria-labelledby="api-find"><div class="imo-api-family__heading"><p>Not sure where to start</p><h2 id="api-find">Find it by task or format</h2></div><div class="imo-api-catalog-grid">
+    <a class="imo-api-catalog-card" href="/docs/tasks/"><strong>Tasks</strong><span>Cmdlets and .NET entry points side by side for each job, with PowerShell and C# examples</span><small>Find by task →</small></a>
+    <a class="imo-api-catalog-card" href="/docs/formats/"><strong>Formats</strong><span>Every package, main type and cmdlet for one file type on one page</span><small>Browse formats →</small></a>
+    <a class="imo-api-catalog-card" href="/docs/cmdlets/"><strong>Cmdlet index</strong><span>Every PSWriteOffice cmdlet grouped by area and purpose</span><small>Open the index →</small></a>
+    <a class="imo-api-catalog-card" href="/docs/capabilities/packages/"><strong>All packages</strong><span>Every OfficeIMO package with its API reference, guide and target frameworks</span><small>List all packages →</small></a>
+  </div></section>
+
   <section class="imo-api-family" aria-labelledby="api-create"><div class="imo-api-family__heading"><p>Document models</p><h2 id="api-create">Create, edit, and inspect</h2></div><div class="imo-api-catalog-grid">
     <a class="imo-api-catalog-card" href="/api/word/"><strong>OfficeIMO.Word</strong><span>DOC, DOCX, templates, content, formatting, review, and conversion</span><small>Open reference →</small></a>
     <a class="imo-api-catalog-card" href="/api/excel/"><strong>OfficeIMO.Excel</strong><span>XLS, XLSX, XLSB, worksheets, formulas, charts, and conversion</span><small>Open reference →</small></a>

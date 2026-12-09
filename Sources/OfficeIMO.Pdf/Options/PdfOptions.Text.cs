@@ -263,10 +263,10 @@ public sealed partial class PdfCreateOptions {
             return;
         }
 
-        string key = BuildProviderShapedTextRunKey(text, fontName, isOpenTypeCff);
-        if (!automaticLatin && _textShapingProvider != null) (_providerShapedTextRuns ??= new HashSet<string>()).Add(key);
-        else if (!automaticLatin) _automaticDirectionalShapedTextRun = key;
-        else _automaticLatinShapedTextRun = key;
+        // The automatic runs belong to one encoding attempt, so they keep the parts and build no joined key.
+        if (!automaticLatin && _textShapingProvider != null) (_providerShapedTextRuns ??= new HashSet<string>()).Add(BuildProviderShapedTextRunKey(text, fontName, isOpenTypeCff));
+        else if (!automaticLatin) _automaticDirectionalShapedTextRun = new ShapedTextRunKey(text, fontName, isOpenTypeCff);
+        else _automaticLatinShapedTextRun = new ShapedTextRunKey(text, fontName, isOpenTypeCff);
     }
 
     // Automatic Latin and directional coverage belong only to the current encoding attempt; a prior font face
@@ -329,9 +329,9 @@ public sealed partial class PdfCreateOptions {
             (_textShapingProvider != null && IsProviderCoveredDiagnostic(diagnostic) &&
                 _providerShapedTextRuns != null && _providerShapedTextRuns.Contains(BuildProviderShapedTextRunKey(text!, fontName, isOpenTypeCff))) ||
             (string.Equals(diagnostic.Code, "unsupported-font-ligature-substitution", StringComparison.Ordinal) &&
-                _automaticLatinShapedTextRun == BuildProviderShapedTextRunKey(text!, fontName, isOpenTypeCff)) ||
+                _automaticLatinShapedTextRun is { } latin && latin.Matches(text!, fontName, isOpenTypeCff)) ||
             (IsProviderCoveredDiagnostic(diagnostic) &&
-                _automaticDirectionalShapedTextRun == BuildProviderShapedTextRunKey(text!, fontName, isOpenTypeCff))));
+                _automaticDirectionalShapedTextRun is { } directional && directional.Matches(text!, fontName, isOpenTypeCff))));
 
 
     private static bool IsProviderCoveredDiagnostic(PdfTextShapingDiagnostic diagnostic) =>
@@ -366,4 +366,21 @@ public sealed partial class PdfCreateOptions {
 
     private static string BuildProviderShapedTextRunKey(string text, string? fontName, bool isOpenTypeCff) =>
         (isOpenTypeCff ? "cff" : "ttf") + "|" + (fontName ?? string.Empty) + "|" + text;
+
+    private readonly struct ShapedTextRunKey {
+        private readonly string _text;
+        private readonly string _fontName;
+        private readonly bool _isOpenTypeCff;
+
+        internal ShapedTextRunKey(string text, string? fontName, bool isOpenTypeCff) {
+            _text = text;
+            _fontName = fontName ?? string.Empty;
+            _isOpenTypeCff = isOpenTypeCff;
+        }
+
+        internal bool Matches(string text, string? fontName, bool isOpenTypeCff) =>
+            _isOpenTypeCff == isOpenTypeCff &&
+            string.Equals(_fontName, fontName ?? string.Empty, StringComparison.Ordinal) &&
+            string.Equals(_text, text, StringComparison.Ordinal);
+    }
 }

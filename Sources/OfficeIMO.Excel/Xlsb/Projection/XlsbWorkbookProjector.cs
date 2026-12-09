@@ -77,6 +77,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     XlsbCalculationPropertiesProjector.Apply(XlsbWorkbookMarkup.Root(document), workbook.CalculationProperties);
                 }
 
+                // Imported formulas keep the links the source declared, used or not.
+                document.KeepUnusedExternalLinks();
                 return document;
             } catch {
                 document.Dispose();

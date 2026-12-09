@@ -9,6 +9,7 @@ public static partial class ArchiveExtractor {
         var buffer = new byte[StagingCopyBufferSize];
         foreach (ArchiveEntry entry in index.Entries) {
             token.ThrowIfCancellationRequested();
+            if (entry.IsAssociatedFile) continue;
             string? authored = format == ArchiveFormatKind.Cpio ? CpioArchiveDirectory.RelativeName(entry.RawName) : entry.RawName;
             if (entry.IsDirectory) {
                 if (authored == null) continue;

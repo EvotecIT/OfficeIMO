@@ -84,6 +84,9 @@ namespace OfficeIMO.Word {
             private readonly HashSet<OfficeXmlNode> _copiedSources = new();
             private readonly HashSet<OfficeXmlNode> _rewrittenTargets = new();
             private readonly List<(OfficeXmlNode Source, Action Insert)> _deferredImages = new();
+            // The target's own sections, read before the redline keeps the section breaks of deleted paragraphs: those
+            // don't line up with a target section, and Word can't open one that names a header or footer with a field.
+            private readonly List<OfficeXmlNode> _targetSections;
 
             private RedlineStories(WordPackageView source, WordPackageView target, WordComparisonResult result, WordComparisonOptions options) {
                 _previous = ActiveStories.Value;
@@ -93,6 +96,7 @@ namespace OfficeIMO.Word {
                 _trackedDeletedParts = GetTrackedParts(source, result, options, WordComparisonChangeKind.Deleted, out _pictureOnlyDeletedParts);
                 _trackedInsertedParts = GetTrackedParts(target, result, options, WordComparisonChangeKind.Inserted, out _pictureOnlyInsertedParts);
                 _tracksImages = TracksImages(options);
+                _targetSections = target.Main is { } targetMain ? GetSections(targetMain) : new List<OfficeXmlNode>();
                 _tracksRunFormatting = options.TrackFormattingFindings && options.CompareRunFormatting && IncludesScope(options, WordComparisonScope.Run);
                 _targetStoryKeys = new HashSet<string>(GetRedlineParagraphEntries(target).Select(entry => entry.PartKey)
                     .Concat(GetRedlineTableEntries(target).Select(entry => entry.PartKey)), StringComparer.Ordinal);
@@ -117,6 +121,9 @@ namespace OfficeIMO.Word {
             }
 
             internal static RedlineStories? Active => ActiveStories.Value;
+
+            /// <summary>The redline being written.</summary>
+            internal WordPackageView Target => _target;
 
             public void Dispose() => ActiveStories.Value = _previous;
 
@@ -204,7 +211,7 @@ namespace OfficeIMO.Word {
                 (RunningStoryKeys sourceKeys, RunningStoryKeys targetKeys) = _keys[kind];
                 var sourceKeySet = new HashSet<string>(sourceKeys.KeyOf.Values, StringComparer.Ordinal);
                 List<OfficeXmlNode> sourceSections = GetSections(sourceMain);
-                List<OfficeXmlNode> targetSections = GetSections(targetMain);
+                List<OfficeXmlNode> targetSections = _targetSections;
                 var copiedTwins = new Dictionary<WordPartView, WordPartView?>();
                 foreach (string type in HeaderFooterTypes) {
                     WordPartView? sourceShown = null;
@@ -717,11 +724,11 @@ namespace OfficeIMO.Word {
             }
 
             /// <summary>Whether the caller compares and tracks images, so pictures a story pass copies get revisions.</summary>
-            private static bool TracksImages(WordComparisonOptions options) =>
+            internal static bool TracksImages(WordComparisonOptions options) =>
                 options.CompareImages && options.TrackFeatureFindings && IncludesScope(options, WordComparisonScope.Image);
 
             /// <summary>Whether the caller's scope filters keep findings of <paramref name="scope"/>.</summary>
-            private static bool IncludesScope(WordComparisonOptions options, WordComparisonScope scope) =>
+            internal static bool IncludesScope(WordComparisonOptions options, WordComparisonScope scope) =>
                 (options.IncludedScopes == null || options.IncludedScopes.Count == 0 || options.IncludedScopes.Contains(scope)) &&
                 (options.ExcludedScopes == null || !options.ExcludedScopes.Contains(scope));
 

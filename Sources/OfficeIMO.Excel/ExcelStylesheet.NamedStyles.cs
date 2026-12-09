@@ -51,30 +51,72 @@ namespace OfficeIMO.Excel {
             }
             format.SetUInt32Attribute("fontId", FindOrAppend(fonts, "font", font));
             format.SetBooleanAttribute("applyFont", true);
-            if (definition.BackgroundColor is { } background) {
-                ExcelStyleColor fillColor = ExcelStyleColor.From(background, theme);
-                OfficeXmlNode fill = Root.CreateElement(Spreadsheet, "fill");
-                OfficeXmlNode pattern = fill.Append(fill.CreateElement(Spreadsheet, "patternFill"));
-                pattern.SetAttribute("patternType", "solid");
-                pattern.Append(CreateStyleColor("fgColor", fillColor));
-                pattern.Append(CreateStyleColor("bgColor", fillColor));
-                format.SetUInt32Attribute("fillId", FindOrAppend(StyleCollection(Root, "fills"), "fill", fill));
-                format.SetBooleanAttribute("applyFill", true);
-            }
-            if (definition.WrapText || definition.HorizontalAlignment.HasValue || definition.VerticalAlignment.HasValue) {
-                StyleCollection(format, "alignment").Remove();
-                OfficeXmlNode alignment = format.CreateElement(Spreadsheet, "alignment");
-                alignment.SetAttribute("horizontal", definition.HorizontalAlignment?.ToOpenXmlToken());
-                alignment.SetAttribute("vertical", definition.VerticalAlignment?.ToOpenXmlToken());
-                alignment.SetBooleanAttribute("wrapText", definition.WrapText);
-                format.InsertOrdered(alignment, FormatOrder);
-                format.SetBooleanAttribute("applyAlignment", true);
-            }
+            ApplyDefinitionFormatting(format, definition, theme);
             if (definition.NumberFormat is string code) {
                 format.SetUInt32Attribute("numFmtId", CustomNumberFormatId(code));
                 format.SetBooleanAttribute("applyNumberFormat", true);
             }
             return DefineNamedStyle(name, hidden, format);
+        }
+
+        /// <summary>
+        /// Writes the fill, borders, alignment and protection of a style definition onto a cell or style format,
+        /// sharing fill and border entries that already exist. Fonts and number formats stay with the caller, because
+        /// named styles and the tabular writer derive them differently.
+        /// </summary>
+        internal void ApplyDefinitionFormatting(OfficeXmlNode format, ExcelStyleDefinition definition, OfficeTheme? theme) {
+            if (definition.HasFill) {
+                OfficeXmlNode fill;
+                ExcelStyleColor? background = definition.BackgroundColor is { } color ? ExcelStyleColor.From(color, theme) : null;
+                if (definition.FillPattern is { } pattern && pattern != ExcelPatternType.Solid) {
+                    ExcelStyleColor? foreground = definition.PatternColor is { } patternColor ? ExcelStyleColor.From(patternColor, theme) : null;
+                    fill = PatternFill(pattern.ToOpenXmlToken(), foreground, background);
+                } else {
+                    fill = SolidFill(background!.Value);
+                }
+                format.SetUInt32Attribute("fillId", FindOrAppend(GetOrAddCollection("fills"), "fill", fill));
+                format.SetBooleanAttribute("applyFill", true);
+            }
+            if (definition.HasBorder) {
+                OfficeXmlNode border = CreateStyleCandidate("border");
+                if (definition.DiagonalBorder.HasValue) {
+                    border.SetBooleanAttribute("diagonalUp", definition.DiagonalUp ? true : null);
+                    border.SetBooleanAttribute("diagonalDown", definition.DiagonalDown ? true : null);
+                }
+                foreach (string side in new[] { "left", "right", "top", "bottom", "diagonal" }) AddStyleElement(border, side);
+                SetDefinitionBorder(border, "left", definition.LeftBorder, theme);
+                SetDefinitionBorder(border, "right", definition.RightBorder, theme);
+                SetDefinitionBorder(border, "top", definition.TopBorder, theme);
+                SetDefinitionBorder(border, "bottom", definition.BottomBorder, theme);
+                SetDefinitionBorder(border, "diagonal", definition.DiagonalBorder, theme);
+                format.SetUInt32Attribute("borderId", FindOrAppend(GetOrAddCollection("borders"), "border", border));
+                format.SetBooleanAttribute("applyBorder", true);
+            }
+            if (definition.HasAlignment) {
+                StyleCollection(format, "alignment").Remove();
+                OfficeXmlNode alignment = format.CreateElement(Spreadsheet, "alignment");
+                alignment.SetAttribute("horizontal", definition.HorizontalAlignment?.ToOpenXmlToken());
+                alignment.SetAttribute("vertical", definition.VerticalAlignment?.ToOpenXmlToken());
+                if (definition.WrapText) alignment.SetBooleanAttribute("wrapText", true);
+                SetIndent(alignment, (uint)definition.Indent);
+                OrderStyleAttributes(alignment, AlignmentAttributes);
+                format.InsertOrdered(alignment, FormatOrder);
+                format.SetBooleanAttribute("applyAlignment", true);
+            }
+            if (definition.HasProtection) {
+                StyleCollection(format, "protection").Remove();
+                OfficeXmlNode protection = format.CreateElement(Spreadsheet, "protection");
+                if (!definition.Locked) protection.SetBooleanAttribute("locked", false);
+                if (definition.FormulaHidden) protection.SetBooleanAttribute("hidden", true);
+                format.InsertOrdered(protection, FormatOrder);
+                format.SetBooleanAttribute("applyProtection", true);
+            }
+        }
+
+        private static void SetDefinitionBorder(OfficeXmlNode border, string side, ExcelBorderLine? line, OfficeTheme? theme) {
+            if (line is not { } value) return;
+            SetBorderSide(border, side, value.Style.ToOpenXmlToken(),
+                value.Color is { } color ? ExcelStyleColor.From(color, theme) : null);
         }
 
         private ExcelNamedStyleInfo DefineNamedStyle(string name, bool hidden, OfficeXmlNode replacement) {

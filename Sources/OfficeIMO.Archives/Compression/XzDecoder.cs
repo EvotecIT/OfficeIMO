@@ -121,7 +121,7 @@ internal sealed class XzDecoder {
         ReadExact(_buffer, 12, headerOffset, "the 12-byte stream header");
         for (int index = 0; index < HeaderMagic.Length; index++)
             if (_buffer[index] != HeaderMagic[index]) throw Corrupt(headerOffset, "the xz stream header magic bytes");
-        if (OfficePngCrc32.Compute(_buffer, 6, 2) != ReadUInt32(_buffer, 8)) throw Corrupt(headerOffset + 8, "a stream flags CRC32 that matches");
+        if (OfficeCrc32.Compute(_buffer, 6, 2) != ReadUInt32(_buffer, 8)) throw Corrupt(headerOffset + 8, "a stream flags CRC32 that matches");
         if (_buffer[6] != 0 || (_buffer[7] & 0xF0) != 0) throw Corrupt(headerOffset + 6, "reserved stream flag bits to be zero");
         byte flags0 = _buffer[6], flags1 = _buffer[7];
         var check = (XzCheck)(flags1 & 0x0F);
@@ -143,7 +143,7 @@ internal sealed class XzDecoder {
         long footerOffset = Offset;
         ReadExact(_buffer, 12, footerOffset, "the 12-byte stream footer");
         if (_buffer[10] != (byte)'Y' || _buffer[11] != (byte)'Z') throw Corrupt(footerOffset + 10, "the stream footer magic bytes YZ");
-        if (OfficePngCrc32.Compute(_buffer, 4, 6) != ReadUInt32(_buffer, 0)) throw Corrupt(footerOffset, "a stream footer CRC32 that matches");
+        if (OfficeCrc32.Compute(_buffer, 4, 6) != ReadUInt32(_buffer, 0)) throw Corrupt(footerOffset, "a stream footer CRC32 that matches");
         if (_buffer[8] != flags0 || _buffer[9] != flags1) throw Corrupt(footerOffset + 8, "stream footer flags equal to the header flags");
         long backwardSize = ((long)ReadUInt32(_buffer, 4) + 1) * 4;
         if (backwardSize != indexSize) throw Corrupt(footerOffset + 4, $"a backward size equal to the index size {indexSize}");
@@ -154,7 +154,7 @@ internal sealed class XzDecoder {
         int headerSize = (sizeByte + 1) * 4;
         _buffer[0] = (byte)sizeByte;
         ReadExact(_buffer, 1, headerSize - 1, blockOffset + 1, "the block header");
-        if (OfficePngCrc32.Compute(_buffer, 0, headerSize - 4) != ReadUInt32(_buffer, headerSize - 4))
+        if (OfficeCrc32.Compute(_buffer, 0, headerSize - 4) != ReadUInt32(_buffer, headerSize - 4))
             throw Corrupt(blockOffset + headerSize - 4, "a block header CRC32 that matches");
         int flags = _buffer[1];
         if ((flags & 0x3C) != 0) throw Corrupt(blockOffset + 1, "reserved block flag bits to be zero");
@@ -273,7 +273,7 @@ internal sealed class XzDecoder {
         long crcOffset = Offset;
         ReadExact(_buffer, 4, crcOffset, "the index CRC32");
         byte[] bytes = index.ToArray();
-        if (OfficePngCrc32.Compute(bytes, 0, bytes.Length) != ReadUInt32(_buffer, 0)) throw Corrupt(crcOffset, "an index CRC32 that matches");
+        if (OfficeCrc32.Compute(bytes, 0, bytes.Length) != ReadUInt32(_buffer, 0)) throw Corrupt(crcOffset, "an index CRC32 that matches");
         return bytes.Length + 4;
     }
 
@@ -349,7 +349,7 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     private readonly Func<Exception> _overrun;
     private readonly Action<byte[], int, int> _writeFiltered;
     private readonly Action?[] _finishFilters;
-    private uint _crc32 = OfficePngCrc32.Begin();
+    private uint _crc32 = OfficeCrc32.Begin();
     private ulong _crc64 = Crc64.Begin();
     private readonly IncrementalHash? _sha256;
 
@@ -396,7 +396,7 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
         _settings.Select?.Invoke(count);
         switch (_check) {
             case XzCheck.Crc32:
-                _crc32 = OfficePngCrc32.Append(_crc32, buffer, offset, count);
+                _crc32 = OfficeCrc32.Append(_crc32, buffer, offset, count);
                 break;
             case XzCheck.Crc64:
                 _crc64 = Crc64.Append(_crc64, buffer, offset, count);
@@ -414,7 +414,7 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     internal bool CheckMatches(byte[] stored) {
         switch (_check) {
             case XzCheck.Crc32:
-                uint crc32 = OfficePngCrc32.Complete(_crc32);
+                uint crc32 = OfficeCrc32.Complete(_crc32);
                 return stored[0] == (byte)crc32 && stored[1] == (byte)(crc32 >> 8) && stored[2] == (byte)(crc32 >> 16) && stored[3] == (byte)(crc32 >> 24);
             case XzCheck.Crc64:
                 ulong crc64 = Crc64.Complete(_crc64);

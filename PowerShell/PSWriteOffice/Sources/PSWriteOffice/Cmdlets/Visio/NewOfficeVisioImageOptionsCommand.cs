@@ -5,7 +5,7 @@ using PSWriteOffice.Cmdlets.Imaging;
 
 namespace PSWriteOffice.Cmdlets.Visio;
 
-/// <summary>Creates discoverable page and rendering settings for Export-OfficeVisioImage.</summary>
+/// <summary>Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.</summary>
 /// <example><summary>Render a Visio page with a selected font.</summary>
 /// <code>$options = New-OfficeVisioImageOptions -Font Arial -NoConnectorLabels
 /// Export-OfficeDocumentImage -Path ./Diagram.vsdx -Page 1 -Format Svg -OutputDirectory ./Preview -Options $options</code></example>

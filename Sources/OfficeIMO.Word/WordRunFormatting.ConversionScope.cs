@@ -29,7 +29,7 @@ internal static partial class WordRunFormatting {
     // The paragraph supplies the table context, paragraph style and document defaults.
     private readonly record struct RunPaintKey(OfficeXmlNode Direct, string? CharacterStyleId, OfficeXmlNode Paragraph);
 
-    private static OfficeXmlNode GetStylesRoot(WordDocument? document) {
+    internal static OfficeXmlNode GetStylesRoot(WordDocument? document) {
         if (document == null) return default;
         RunPaintConversion? conversion = RunPaintConversions.Value;
         if (conversion == null) return Read();

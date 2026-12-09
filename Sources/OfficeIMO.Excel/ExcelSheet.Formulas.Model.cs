@@ -300,7 +300,7 @@ namespace OfficeIMO.Excel {
                         formulas.Add(new ExcelFormulaCellInfo(
                             Name,
                             cellReference,
-                            formula,
+                            _excelDocument.ShowExternalWorkbookReferences(formula),
                             GetFormulaCachedText(cell),
                             packageRequestsRecalculation
                                 || cell.CalculateCell == true

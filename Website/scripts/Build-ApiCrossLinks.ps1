@@ -131,7 +131,8 @@ foreach ($reference in $xref.RootElement.GetProperty('references').EnumerateArra
         # Overloads share a key; each keeps its parameter types so a call can pick the one it uses.
         $parameters = if ($Matches[2]) { @(Split-Parameters $Matches[2].Substring(1, $Matches[2].Length - 2)) } else { @() }
         if (-not $members.ContainsKey($key)) { $members[$key] = [Collections.Generic.List[object]]::new() }
-        $members[$key].Add([pscustomobject]@{ Name = $name; Href = $href; Parameters = $parameters })
+        # Generic members carry their arity in the name (RowsAs``1); pages write them without it.
+        $members[$key].Add([pscustomobject]@{ Name = ($name -replace '``?\d+', ''); Href = $href; Parameters = $parameters })
         continue
     }
     if ($href.Contains('#')) { continue }

@@ -115,6 +115,30 @@ namespace OfficeIMO.OpenXml.Internal {
             if (newProperties) InsertSharedSeriesProperties(seriesElement, properties, kind);
         }
 
+        // Stock series draw no connecting line: the high-low lines and up/down bars carry the chart. A high-low-close
+        // chart marks the closing value.
+        private static void ApplySharedStockSeriesStyle(OfficeXmlNode seriesElement, int index, int seriesCount) {
+            OfficeXmlNode properties = seriesElement.Child(NsC, "spPr");
+            if (properties.IsNone) {
+                properties = seriesElement.CreateElement(NsC, "spPr");
+                SetSeriesChild(seriesElement, properties, OfficeChartType.Stock);
+                properties = seriesElement.Child(NsC, "spPr");
+            }
+            OfficeXmlNode outline = properties.Child(NsA, "ln");
+            if (outline.IsNone) outline = SetOrdered(properties, properties.CreateElement(NsA, "ln"), DmlShapePropertiesView.Order);
+            outline.SetAttribute("w", Text(checked((int)FromPoints(2.25D))));
+            RemoveSharedFillChoices(outline);
+            SetOrdered(outline, outline.CreateElement(NsA, "noFill"), DmlLinePropertiesView.Order);
+            OfficeXmlNode marker = seriesElement.Child(NsC, "marker");
+            if (marker.IsNone) {
+                SetSeriesChild(seriesElement, seriesElement.CreateElement(NsC, "marker"), OfficeChartType.Stock);
+                marker = seriesElement.Child(NsC, "marker");
+            }
+            bool close = seriesCount == 3 && index == 2;
+            SetOrdered(marker, marker.CreateVal(NsC, "symbol", close ? "dash" : "none"), CMarkerView.Order);
+            if (close) SetOrdered(marker, marker.CreateVal(NsC, "size", "5"), CMarkerView.Order);
+        }
+
         private static void ApplySharedSeriesMarker(OfficeXmlNode seriesElement,
             OfficeSeries series, OfficeChartType kind, OfficeColor? fallbackColor, OfficeTheme theme,
             bool preservePresentation) {

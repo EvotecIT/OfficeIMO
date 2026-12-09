@@ -77,7 +77,6 @@ public sealed partial class OfficeFontFace {
         try {
             if (!OfficeFontContainerDecoder.TryDecodeToOpenType(_data, out decoded, out _, out _)) return null;
         } catch (Exception exception) when (exception is PlatformNotSupportedException or NotSupportedException or InvalidDataException) {
-            // WOFF 2 needs Brotli, which netstandard2.0 and .NET Framework lack.
             return null;
         }
         return OfficeFontEmbeddingPermissions.TryReadFile(decoded);

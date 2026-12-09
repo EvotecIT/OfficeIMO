@@ -1117,6 +1117,16 @@ namespace OfficeIMO.Excel {
         public uint? TextIndent { get; internal set; }
 
         /// <summary>
+        /// Whether the cell is locked while the worksheet is protected. Cells are locked unless their style unlocks them.
+        /// </summary>
+        public bool Locked { get; internal set; } = true;
+
+        /// <summary>
+        /// Whether the cell formula is hidden from the formula bar while the worksheet is protected.
+        /// </summary>
+        public bool FormulaHidden { get; internal set; }
+
+        /// <summary>
         /// Whether wrap text is enabled.
         /// </summary>
         public bool WrapText { get; internal set; }

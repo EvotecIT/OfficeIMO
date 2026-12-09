@@ -25,17 +25,48 @@ internal static class SevenZipWriterHeader {
         }
     }
 
+    /// <summary>Writes the header-of-the-header that points at an LZMA-coded plain header stored after the payloads:
+    /// one packed stream at <paramref name="packedOffset"/>, one LZMA folder and the plain header's CRC.</summary>
+    internal static MemoryStream CreateEncoded(long packedOffset, long packedSize, long plainSize, uint plainCrc, int dictionaryBytes) {
+        var output = new MemoryStream();
+        using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
+        writer.Write((byte)0x17); // EncodedHeader
+        writer.Write((byte)0x06); // PackInfo
+        WriteNumber(writer, packedOffset);
+        WriteNumber(writer, 1);
+        writer.Write((byte)0x09); // Size
+        WriteNumber(writer, packedSize);
+        writer.Write((byte)0); // End PackInfo
+        writer.Write((byte)0x07); // UnPackInfo
+        writer.Write((byte)0x0b); // Folder
+        WriteNumber(writer, 1);
+        writer.Write((byte)0); // Inline folder descriptors
+        writer.Write((byte)1); // One coder
+        writer.Write((byte)0x23); // Three-byte method ID and one property field.
+        writer.Write((byte)0x03); writer.Write((byte)0x01); writer.Write((byte)0x01);
+        WriteNumber(writer, 5);
+        writer.Write(SevenZip.LzmaArchiveEncoder.ModelProperties);
+        writer.Write((uint)dictionaryBytes);
+        writer.Write((byte)0x0c); // CodersUnPackSize
+        WriteNumber(writer, plainSize);
+        WriteDefinedDigests(writer);
+        writer.Write(plainCrc);
+        writer.Write((byte)0); // End UnPackInfo
+        writer.Write((byte)0); // End StreamsInfo
+        return output;
+    }
+
     internal static void WriteSignature(Stream destination, long packedLength, MemoryStream header) {
         using var start = new MemoryStream(20);
         using (var fields = new BinaryWriter(start, System.Text.Encoding.UTF8, leaveOpen: true)) {
             fields.Write(packedLength);
             fields.Write(header.Length);
-            fields.Write(OfficePngCrc32.Compute(header.GetBuffer(), 0, (int)header.Length));
+            fields.Write(OfficeCrc32.Compute(header.GetBuffer(), 0, (int)header.Length));
         }
 
         using var writer = new BinaryWriter(destination, System.Text.Encoding.UTF8, leaveOpen: true);
         writer.Write(Signature);
-        writer.Write(OfficePngCrc32.Compute(start.GetBuffer(), 0, 20));
+        writer.Write(OfficeCrc32.Compute(start.GetBuffer(), 0, 20));
         writer.Write(start.GetBuffer(), 0, 20);
     }
 

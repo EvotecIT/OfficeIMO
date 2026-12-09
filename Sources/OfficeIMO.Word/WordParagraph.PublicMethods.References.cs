@@ -101,6 +101,15 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// Adds a legacy form field at the end of the paragraph, inside a bookmark with the field's name as Word does.
+        /// Set its default text, entries or check box state on the returned field.
+        /// </summary>
+        /// <param name="type">Kind of form field.</param>
+        /// <param name="name">Field name, up to 20 characters.</param>
+        /// <returns>The created form field.</returns>
+        public WordFormField AddFormField(WordFormFieldType type, string name) => WordFormField.Add(this, type, name);
+
+        /// <summary>
         /// Add a field represented by a <see cref="WordFieldCode"/>.
         /// </summary>
         /// <param name="fieldCode">Field code instance describing instructions and switches.</param>

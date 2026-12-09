@@ -38,6 +38,7 @@ public sealed partial class ArchiveInspection {
         foreach (ArchiveEntry entry in ordered) {
             cancellationToken.ThrowIfCancellationRequested();
             visited++;
+            if (entry.IsAssociatedFile) continue;
             string path = entry.Path;
             if (entry.Diagnostic != null) { Warn(path, entry.Diagnostic.Message, entry.Diagnostic.Code); continue; }
             if (path.Length == 0) { Warn(string.Empty, "Skipped entry because its path is empty."); continue; }
@@ -91,7 +92,7 @@ public sealed partial class ArchiveInspection {
             var ordinals = new List<int>();
             var paths = new ArchivePaths(_limits, _limits.Metadata);
             foreach (ArchiveEntry entry in Entries) {
-                if (entry.Kind != ArchiveEntryKind.File || include != null && !include(entry)) continue;
+                if (entry.Kind != ArchiveEntryKind.File || entry.IsAssociatedFile || include != null && !include(entry)) continue;
                 paths.Add(entry.Path);
                 ordinals.Add(entry.Ordinal);
             }

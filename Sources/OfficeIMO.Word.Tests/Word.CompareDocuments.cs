@@ -919,6 +919,7 @@ namespace OfficeIMO.Tests {
         [InlineData("Title|Item|First detail|Item|Second detail|End", "Title|Item|Second detail|End")]
         [InlineData("Keep|Retired", "Keep|New")]
         [InlineData("Keep|Retired|End", "Keep|New|End")]
+        [InlineData("Keep|Retired paragraph", "Keep|First addition|Second addition|Third addition")]
         public void CompareRoundTripsDeletedAndInsertedParagraphs(string sourceTexts, string targetTexts) {
             string[] source = sourceTexts.Split('|');
             string[] target = targetTexts.Split('|');

@@ -170,6 +170,7 @@ namespace OfficeIMO.Word {
         /// when it differs, and without macros when that type can't hold them.
         /// </summary>
         private byte[] CreateOwnedBytes(string? filePath, WordSaveOptions? options, string operation) {
+            SettleFormattingRevisions();
             WordPackageModel model = Model;
             string? outputContentType = string.IsNullOrEmpty(filePath) ? null : WordOwnedSave.ContentTypeForPath(filePath!);
             bool changeType = outputContentType != null && !string.Equals(outputContentType,

@@ -244,7 +244,7 @@ namespace OfficeIMO.Excel {
 
                     worksheetSnapshot.AutoFilter = BuildAutoFilterSnapshot(worksheet.Child(spreadsheet, "autoFilter"));
                     worksheetSnapshot.Protection = BuildWorksheetProtectionSnapshot(worksheet.Child(spreadsheet, "sheetProtection"));
-                    foreach (var validation in BuildDataValidationSnapshots(worksheet.Child(spreadsheet, "dataValidations"))) {
+                    foreach (var validation in BuildDataValidationSnapshots(worksheet)) {
                         worksheetSnapshot.AddValidation(validation);
                     }
 
@@ -550,14 +550,11 @@ namespace OfficeIMO.Excel {
             return snapshot;
         }
 
-        private static IReadOnlyList<ExcelDataValidationInspectionInfo> BuildDataValidationSnapshots(OfficeXmlNode dataValidations) {
+        private static IReadOnlyList<ExcelDataValidationInspectionInfo> BuildDataValidationSnapshots(OfficeXmlNode worksheet) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             var snapshots = new List<ExcelDataValidationInspectionInfo>();
-            if (dataValidations.IsNone) {
-                return snapshots;
-            }
-
-            foreach (OfficeXmlNode dataValidation in dataValidations.Children(spreadsheet, "dataValidation")) {
+            foreach ((OfficeXmlNode rule, bool extended) in ExcelSheet.EnumerateDataValidationRules(worksheet)) {
+                OfficeXmlNode dataValidation = extended ? ExcelSheet.ToStandardDataValidationForm(rule) : rule;
                 var snapshot = new ExcelDataValidationInspectionInfo {
                     Type = GetOpenXmlAttributeValue(dataValidation, "type")?.ToLowerInvariant(),
                     Operator = GetOpenXmlAttributeValue(dataValidation, "operator"),

@@ -398,8 +398,8 @@ namespace OfficeIMO.Word {
                 DescribeReviewRevisions(reviewInfo));
 
             int protectionCount = CountDescendantsByLocalName(mainPart.FirstPart(WordPackageView.SettingsRelationshipType)?.Root ?? default, "documentProtection");
-            Add(features, "Protection", "Document protection", OfficeFeatureSupportLevel.PartiallyEditable, protectionCount, null,
-                "Document protection metadata can be inspected through settings; complete protection workflows remain partial.");
+            Add(features, "Protection", "Document protection", OfficeFeatureSupportLevel.Editable, protectionCount, null,
+                "Editing restrictions, SHA-512 restriction passwords and editable regions are read and written through settings and ranges.");
 
             var vbaDetails = DescribePartsByUriOrContentType(allParts, "vbaProject");
             var legacyDocPreservedDetails = LegacyDocPreservedFeatures

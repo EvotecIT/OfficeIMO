@@ -11,7 +11,7 @@ namespace OfficeIMO.Word {
         MalformedField
     }
 
-    /// <summary>Structured result for one MERGEFIELD occurrence.</summary>
+    /// <summary>Structured result for one MERGEFIELD occurrence, or for an <c>IF</c>, <c>NEXTIF</c> or <c>SKIPIF</c> field the merge evaluated.</summary>
     public sealed class WordMailMergeFieldResult {
         internal WordMailMergeFieldResult(string name, string instruction, WordMailMergeFieldStatus status, string? value, string message) {
             Name = name;
@@ -21,7 +21,7 @@ namespace OfficeIMO.Word {
             Message = message;
         }
 
-        /// <summary>Gets the merge-field name.</summary>
+        /// <summary>Gets the merge-field name, or the field keyword (<c>IF</c>, <c>NEXTIF</c>, <c>SKIPIF</c>) for a conditional field.</summary>
         public string Name { get; }
         /// <summary>Gets the original field instruction.</summary>
         public string Instruction { get; }
@@ -35,9 +35,13 @@ namespace OfficeIMO.Word {
 
     /// <summary>Summarizes a MERGEFIELD execution pass across body, headers, footers, notes, tables, content controls, and text boxes.</summary>
     public sealed class WordMailMergeExecutionReport {
-        internal WordMailMergeExecutionReport(IReadOnlyList<WordMailMergeFieldResult> fields) {
+        internal WordMailMergeExecutionReport(IReadOnlyList<WordMailMergeFieldResult> fields, bool recordSkipped) {
             Fields = fields.ToArray();
+            RecordSkipped = recordSkipped;
         }
+
+        /// <summary>Gets whether a <c>SKIPIF</c> comparison held, so Word would not produce this merge output.</summary>
+        public bool RecordSkipped { get; }
 
         /// <summary>Gets all field results in deterministic document-root order.</summary>
         public IReadOnlyList<WordMailMergeFieldResult> Fields { get; }
@@ -65,14 +69,17 @@ namespace OfficeIMO.Word {
 
     /// <summary>Outcome for one record emitted by a batch mail merge.</summary>
     public sealed class WordMailMergeBatchItemResult {
-        internal WordMailMergeBatchItemResult(int recordIndex, string outputPath, WordMailMergeExecutionReport execution) {
+        internal WordMailMergeBatchItemResult(int recordIndex, int recordCount, string outputPath, WordMailMergeExecutionReport execution) {
             RecordIndex = recordIndex;
+            RecordCount = recordCount;
             OutputPath = outputPath;
             Execution = execution;
         }
 
-        /// <summary>Gets the zero-based source record index.</summary>
+        /// <summary>Gets the zero-based index of the first source record the output merged.</summary>
         public int RecordIndex { get; }
+        /// <summary>Gets how many records the output merged: one, or more when <c>NEXT</c> or <c>NEXTIF</c> fields moved to later records.</summary>
+        public int RecordCount { get; }
         /// <summary>Gets the committed output path.</summary>
         public string OutputPath { get; }
         /// <summary>Gets per-field formatting and missing-value diagnostics.</summary>
@@ -81,9 +88,13 @@ namespace OfficeIMO.Word {
 
     /// <summary>Summarizes a batch mail-merge operation in record order.</summary>
     public sealed class WordMailMergeBatchResult {
-        internal WordMailMergeBatchResult(IReadOnlyList<WordMailMergeBatchItemResult> items) {
+        internal WordMailMergeBatchResult(IReadOnlyList<WordMailMergeBatchItemResult> items, IReadOnlyList<int> skippedRecordIndexes) {
             Items = items.ToArray();
+            SkippedRecordIndexes = skippedRecordIndexes.ToArray();
         }
+
+        /// <summary>Gets the zero-based indexes of records whose output was discarded because a <c>SKIPIF</c> comparison held.</summary>
+        public IReadOnlyList<int> SkippedRecordIndexes { get; }
 
         /// <summary>Gets all committed outputs and their field reports.</summary>
         public IReadOnlyList<WordMailMergeBatchItemResult> Items { get; }
@@ -129,9 +140,6 @@ namespace OfficeIMO.Word {
 
         /// <summary>A repeated block end marker closed a different block name than the current start marker.</summary>
         MismatchedRepeatingBlockEnd,
-
-        /// <summary>A Word-native mail-merge control field was found that OfficeIMO does not execute.</summary>
-        UnsupportedMailMergeControlField,
 
         /// <summary>A MERGEFIELD requests formatting outside the deterministic OfficeIMO profile.</summary>
         UnsupportedMergeFieldFormatting,

@@ -51,8 +51,7 @@ public partial class Word {
             AssertSharedData(saved);
             Assert.Equal("Shared custom-data fixture", saved.PackageProperties.Creator);
             Assert.Equal(partsBefore, SharedClonePartUris(saved));
-            Assert.Contains("Pending target text", saved.MainDocumentPart!.Document.InnerText);
-            Assert.NotEmpty(saved.MainDocumentPart.Document.Descendants<W.InsertedRun>());
+            Assert.Contains("Pending target", string.Concat(saved.MainDocumentPart!.Document.Descendants<W.InsertedRun>().Select(run => run.InnerText)));
             W.Table savedTable = Assert.Single(saved.MainDocumentPart.Document.Body!.Elements<W.Table>());
             Assert.Equal(authored ? new[] { "2100", "2700" } : new[] { "1800", "3000" },
                 savedTable.GetFirstChild<W.TableGrid>()!.Elements<W.GridColumn>().Select(column => column.Width!.Value));

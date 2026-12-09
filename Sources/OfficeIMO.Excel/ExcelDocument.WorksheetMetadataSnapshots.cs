@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
             foreach (ExcelTableInfo table in tables) {
                 var columns = new List<ExcelTableColumnInfo>(table.Columns.Count);
                 foreach (ExcelTableColumnInfo column in table.Columns) {
-                    columns.Add(new ExcelTableColumnInfo(column.Index, column.Name, column.TotalsRowFunction));
+                    columns.Add(new ExcelTableColumnInfo(column.Index, column.Name, column.TotalsRowFunction, column.CalculatedColumnFormula));
                 }
                 copy.Add(new ExcelTableInfo(table.Name, table.DisplayName, table.Range, table.SheetName, table.SheetIndex,
                     table.StyleName, table.HasHeaderRow, table.TotalsRowShown, table.HasAutoFilter, table.ShowFirstColumn,
