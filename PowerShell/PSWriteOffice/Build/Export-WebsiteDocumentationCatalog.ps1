@@ -81,7 +81,7 @@ $familyDefinitions = @(
         nouns = @('OfficeArchive')
     }
     [ordered]@{
-        id = 'before-sharing'; title = 'Before sharing'; description = 'Find and remove comments, authors, hidden content and image metadata, check Content Credentials and AI labels, and check Word, Excel and PowerPoint accessibility before a file leaves your team.'
+        id = 'before-sharing'; title = 'Before sharing'; description = 'Find and remove comments, authors, hidden content and image metadata, and check Content Credentials and AI labels before a file leaves your team.'
         docs = 'before-sharing'; examples = "$examplesRoot/Workflows"
         samples = @('Remove-OfficeHiddenData', 'New-OfficeHiddenDataOptions', 'Get-OfficeDocumentProvenance')
         nouns = @('OfficeHiddenData', 'OfficeDocumentProvenance')

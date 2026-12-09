@@ -206,23 +206,15 @@ Describe 'Authenticated PDF automation' {
             PdfParagraph 'Restricted rewrite proof'
         } | Out-Null
 
-        $readOptionsType = (Get-Command Add-OfficePdfStamp).Parameters['LoadOptions'].ParameterType
-        $referenceReadOptions = [Activator]::CreateInstance($readOptionsType)
-        $differenceReadOptions = [Activator]::CreateInstance($readOptionsType)
+        $referenceReadOptions = [OfficeIMO.Pdf.PdfLoadOptions]@{ Password = 'reference-open'; PermissionPolicy = 'IgnoreRestrictions' }
+        $differenceReadOptions = [OfficeIMO.Pdf.PdfLoadOptions]@{ Password = 'difference-open'; PermissionPolicy = 'IgnoreRestrictions' }
         $referenceReadOptions.Limits.MaxInputBytes = 10MB
         $differenceReadOptions.Limits.MaxInputBytes = 10MB
         $rewriteOptions = [OfficeIMO.Pdf.PdfRewritePreservationOptions]::new()
         $rewriteOptions.OriginalReadOptions = $referenceReadOptions
         $rewriteOptions.RewrittenReadOptions = $differenceReadOptions
 
-        $original = Open-OfficePdf -Path $reference -Password 'reference-open' -IgnorePermissionRestrictions
-        $rewritten = Open-OfficePdf -Path $difference -Password 'difference-open' -IgnorePermissionRestrictions
-        try {
-            $result = Test-OfficeDocument -Document $original -Check Structure -Options $rewriteOptions, @{ DifferenceDocument = $rewritten }
-        } finally {
-            Close-OfficePdf -Document $rewritten
-            Close-OfficePdf -Document $original
-        }
+        $result = Test-OfficeDocument -Path $reference -Check Structure -Options $rewriteOptions, @{ DifferencePath = $difference }
 
         $report = $result.NativeReports | Where-Object { $_ -is [OfficeIMO.Pdf.PdfRewritePreservationReport] }
         $report.IsPreserved | Should -BeTrue
