@@ -280,6 +280,7 @@ namespace OfficeIMO.Word.Pdf {
 
         internal WordPdfExportOptions CloneForConversion() {
             var clone = new WordPdfExportOptions {
+                FailOnLoss = FailOnLoss,
                 CancellationToken = CancellationToken,
                 IncludeLayoutPageLabels = IncludeLayoutPageLabels,
                 MaxImagesPerParagraph = MaxImagesPerParagraph,
