@@ -3,11 +3,19 @@ namespace OfficeIMO.Archives;
 /// <summary>Enumerates a source folder into archive entries in ordinal path order.</summary>
 internal static class ArchiveWriteSource {
     internal static List<ArchiveWriteEntry> FromDirectory(string sourceDirectory, bool preserveFileTimes,
-        bool preserveUnixExecutePermissions, CancellationToken token) {
+        bool preserveUnixExecutePermissions, string? archiveDirectory, CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
         string root = Path.GetFullPath(sourceDirectory);
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException("The source directory does not exist: " + sourceDirectory);
         var entries = new List<(string Path, ArchiveWriteEntry Entry)>();
+        string prefix = string.Empty;
+        if (archiveDirectory != null) {
+            prefix = archiveDirectory.Replace('\\', '/').Trim('/');
+            if (prefix.Length == 0) throw new ArgumentException("The archive directory must name a folder.", nameof(archiveDirectory));
+            entries.Add((prefix + "/", ArchiveWriteEntry.Directory(prefix,
+                preserveFileTimes ? new DateTimeOffset(Directory.GetLastWriteTimeUtc(root), TimeSpan.Zero) : null)));
+            prefix += "/";
+        }
         var pending = new Stack<string>();
         pending.Push(root);
         while (pending.Count > 0) {
@@ -18,7 +26,7 @@ internal static class ArchiveWriteSource {
                 var info = new FileInfo(child);
                 if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
                     throw new IOException("Archive sources must not contain symbolic links or reparse points: " + child);
-                string relative = child.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                string relative = prefix + child.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     .Replace(Path.DirectorySeparatorChar, '/');
                 DateTimeOffset? time = preserveFileTimes ? new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero) : null;
                 if ((info.Attributes & FileAttributes.Directory) != 0) {

@@ -42,14 +42,16 @@ public sealed class ArchiveWriteEntry {
 
     /// <summary>Lists a folder's files and subfolders, in ordinal path order, as entries to add to an archive. Files are
     /// opened when the writer reaches them. Symbolic links and reparse points are refused.</summary>
-    /// <param name="sourceDirectory">The folder to archive. Its contents become the archive's top level.</param>
+    /// <param name="sourceDirectory">The folder to archive. Its contents go under <paramref name="archiveDirectory"/>.</param>
     /// <param name="preserveFileTimes">Records each file's last write time. Off by default so that checkout and copy times
     /// do not change the archive bytes.</param>
     /// <param name="preserveUnixExecutePermissions">Records file execute bits on supported .NET Unix hosts.</param>
+    /// <param name="archiveDirectory">A folder inside the archive to hold the contents, recorded as its own directory entry.
+    /// Null puts the contents at the archive's top level.</param>
     /// <param name="cancellationToken">Cancels the folder walk.</param>
     public static IReadOnlyList<ArchiveWriteEntry> FromDirectory(string sourceDirectory, bool preserveFileTimes = false,
-        bool preserveUnixExecutePermissions = false, CancellationToken cancellationToken = default) =>
-        ArchiveWriteSource.FromDirectory(sourceDirectory, preserveFileTimes, preserveUnixExecutePermissions, cancellationToken);
+        bool preserveUnixExecutePermissions = false, string? archiveDirectory = null, CancellationToken cancellationToken = default) =>
+        ArchiveWriteSource.FromDirectory(sourceDirectory, preserveFileTimes, preserveUnixExecutePermissions, archiveDirectory, cancellationToken);
 
     /// <summary>An explicit directory record.</summary>
     public static ArchiveWriteEntry Directory(string path, DateTimeOffset? lastWriteTime = null) =>
