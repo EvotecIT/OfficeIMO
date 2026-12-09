@@ -845,8 +845,8 @@
     {
       "id": "source-officeimo-examples-word-comparedocuments-comparedocuments-reports-cs",
       "path": "/downloads/showcase/source/Word/CompareDocuments/CompareDocuments.Reports.cs.txt",
-      "bytes": 7664,
-      "sha256": "27b2773c03f89e558ac2c41c5fcf13265e4290c4c0afd6ff8249190dd2c17dc0",
+      "bytes": 8216,
+      "sha256": "749da826061d6cba8eeac90218689aab6eb06f9297fdda0272ed2302a2086268",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
