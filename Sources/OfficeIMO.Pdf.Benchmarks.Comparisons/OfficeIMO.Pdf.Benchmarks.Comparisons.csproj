@@ -11,10 +11,10 @@
     <IsPackable>false</IsPackable>
     <!-- Docnet.Core's PDFium build fails fast under CET shadow stacks (0xC0000409). -->
     <CETCompat>false</CETCompat>
-    <PeachPdfBenchmarkVersion>0.9.25</PeachPdfBenchmarkVersion>
+    <PeachPdfBenchmarkVersion>0.10.1</PeachPdfBenchmarkVersion>
     <PdfPeckerBenchmarkVersion>1.22.0</PdfPeckerBenchmarkVersion>
-    <KillerPdfBenchmarkVersion>1.9.2</KillerPdfBenchmarkVersion>
-    <MiPdfBenchmarkVersion>1.7.2</MiPdfBenchmarkVersion>
+    <KillerPdfBenchmarkVersion>1.9.10</KillerPdfBenchmarkVersion>
+    <MiPdfBenchmarkVersion>1.8.2</MiPdfBenchmarkVersion>
     <QuestPdfBenchmarkVersion Condition="'$(QuestPdfBenchmarkVersion)' == ''">2026.5.0</QuestPdfBenchmarkVersion>
     <QuestPdfInternalAuthorization Condition="'$(QuestPdfInternalAuthorization)' == ''">false</QuestPdfInternalAuthorization>
     <HtmlTinkerXProjectPath Condition="'$(HtmlTinkerXProjectPath)' == '' and '$(HTMLTINKERX_PROJECT_PATH)' != ''">$(HTMLTINKERX_PROJECT_PATH)</HtmlTinkerXProjectPath>
@@ -68,8 +68,8 @@
     The vendor releases often; keep both packages pinned to the same reviewed version.
   -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OnePdf" Version="1.23.0" />
-    <PackageReference Include="RecursiveAI.OnePdf.Layout" Version="1.23.0" />
+    <PackageReference Include="RecursiveAI.OnePdf" Version="1.26.3" />
+    <PackageReference Include="RecursiveAI.OnePdf.Layout" Version="1.26.3" />
   </ItemGroup>
 
   <!--
@@ -77,8 +77,8 @@
     Keep the layout engine and its PDF writer pinned to the same reviewed version.
   -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OneRender" Version="1.4.0" />
-    <PackageReference Include="RecursiveAI.OneRender.Pdf" Version="1.4.0" />
+    <PackageReference Include="RecursiveAI.OneRender" Version="1.7.0" />
+    <PackageReference Include="RecursiveAI.OneRender.Pdf" Version="1.7.0" />
   </ItemGroup>
 
   <!--

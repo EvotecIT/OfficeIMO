@@ -37,6 +37,9 @@ public class PdfPageSelectionBenchmarks {
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdf), OnePdf());
 #endif
+#if !NETFRAMEWORK
+        Validate(nameof(MiPdf), MiPdf());
+#endif
     }
 
     [Benchmark(Baseline = true)]
@@ -55,6 +58,12 @@ public class PdfPageSelectionBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OnePDF", "case:Default")]
     public byte[] OnePdf() => PdfManipulationEngines.SelectWithOnePdf(_source, _pageNumbers);
+#endif
+
+#if !NETFRAMEWORK
+    [Benchmark]
+    [BenchmarkCategory("library:miPDFlib", "case:Default")]
+    public byte[] MiPdf() => PdfManipulationEngines.SelectWithMiPdf(_source, _pageNumbers);
 #endif
 
     // Reopens the selection with PdfPig: page count and each page's title, narrative and table rows in the requested
