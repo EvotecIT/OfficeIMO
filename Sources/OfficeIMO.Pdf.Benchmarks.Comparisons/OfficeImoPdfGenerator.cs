@@ -55,7 +55,7 @@ internal static class OfficeImoPdfGenerator {
             new PdfEmbeddedFontFamily("Carlito", PdfBenchmarkAssets.CarlitoRegular, PdfBenchmarkAssets.CarlitoBold));
         PdfTableStyle style = options.DefaultTableStyle ?? new PdfTableStyle();
         style.AutoFitColumns = false;
-        style.ColumnWidthWeights = new() { 2, 2, 1, 1 };
+        style.ColumnWidthWeights = new double[] { 2, 2, 1, 1 };
         // miPDFlib's table: 9 pt text in the header and body and 3 pt padding on every side.
         style.FontSize = style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(9);
         style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(3);
