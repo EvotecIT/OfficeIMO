@@ -41,8 +41,9 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sourceSettings = sourceMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
             OfficeXmlNode targetSettings = targetMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
             OfficeXmlNode sourceCompat = sourceSettings.Child(W, "compat");
-            if (sourceCompat.Exists && targetSettings.Exists) {
-                WordSettingsXml.SetChild(targetSettings, ImportWordDiffElement(targetSettings, sourceCompat), WordSettingsXml.SettingsOrder);
+            if (targetSettings.Exists) {
+                if (sourceCompat.Exists) WordSettingsXml.SetChild(targetSettings, ImportWordDiffElement(targetSettings, sourceCompat), WordSettingsXml.SettingsOrder);
+                else targetSettings.RemoveChildren(W, "compat");
             }
 
             // Only between parts written alike: a theme read from a strict document keeps its own namespaces.

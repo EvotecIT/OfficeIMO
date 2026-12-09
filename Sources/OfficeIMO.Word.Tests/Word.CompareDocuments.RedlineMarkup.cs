@@ -653,6 +653,71 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineTracksAShapeInAnInsertedContentControl() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_control_shape_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Intro");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_control_shape_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Intro");
+                document.Save();
+            }
+            RewriteRedlineTestPart(targetPath, "word/document.xml", xml => xml.Replace("</w:p>", "</w:p><w:sdt><w:sdtPr><w:id w:val=\"7\"/></w:sdtPr><w:sdtContent>" +
+                "<w:p><w:r><w:t>Caption</w:t></w:r></w:p><w:p><w:r><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:50pt;height:20pt\" fillcolor=\"silver\"/></w:pict></w:r></w:p>" +
+                "</w:sdtContent></w:sdt>"));
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_control_shape_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The shape goes with the caption: both are tracked as inserted, so rejecting removes the whole control.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Run shape = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<Run>(), run => run.GetFirstChild<Picture>() != null);
+                Assert.IsType<InsertedRun>(shape.Parent);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineLeavesOutCompatibilityOptionsTheOriginalDocumentLacks() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_no_compat_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept text");
+                document.Save();
+            }
+            RewriteRedlineTestPart(sourcePath, "word/settings.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml, "<w:compat>.*?</w:compat>|<w:compat */>", string.Empty));
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_no_compat_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+                document.AddParagraph("Kept text and more");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_no_compat_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Assert.Null(redline.MainDocumentPart!.DocumentSettingsPart!.Settings.GetFirstChild<Compatibility>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        private static void RewriteRedlineTestPart(string path, string partName, Func<string, string> rewrite) {
+            using var archive = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Update);
+            System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry(partName)!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry(partName).Open());
+            writer.Write(rewrite(xml));
+        }
+
+        [Fact]
         public void CompareStructureRedlineComparesDocumentsAsIfTheirTrackedChangesWereAccepted() {
             var date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_accepted_inputs_source.docx");

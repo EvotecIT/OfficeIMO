@@ -372,6 +372,7 @@ namespace OfficeIMO.Word {
                 .Where(paragraph => !HasRunAncestor(paragraph, content)).ToList();
             if (paragraphs.Count == 0) {
                 WrapTrackedContent(content, "ins", options, date);
+                TrackRemainingRuns(content, options, date);
                 return true;
             }
 
@@ -379,7 +380,20 @@ namespace OfficeIMO.Word {
                 WrapTrackedContent(paragraph, "ins", options, date);
                 TrackParagraphMark(paragraph, "ins", options);
             }
+            TrackRemainingRuns(content, options, date);
             return true;
+
+            // Runs the wrapping leaves to the image pass, such as a shape or text watermark without a picture, are
+            // tracked here so rejecting removes them with the rest of the control.
+            static void TrackRemainingRuns(OfficeXmlNode content, WordComparisonOptions options, DateTime date) {
+                foreach (OfficeXmlNode run in content.DescendantElements(W, "r").ToList()) {
+                    if (HasRunAncestor(run, content) || IsInRevision(run, content)) continue;
+                    OfficeXmlNode inserted = run.Parent.InsertBefore(run.CreateElement(W, "ins"), run);
+                    SetRevisionAttributes(inserted, options.RevisionAuthor, date);
+                    run.Remove();
+                    inserted.Append(run);
+                }
+            }
 
             static bool HasRunAncestor(OfficeXmlNode node, OfficeXmlNode stop) {
                 for (OfficeXmlNode parent = node.Parent; parent.Exists && parent != stop; parent = parent.Parent) {
