@@ -275,7 +275,7 @@ namespace OfficeIMO.Word {
             var merged = new HashSet<OfficeXmlNode>();
             foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
                 if (!paragraph.IsAttached || merged.Contains(paragraph) || !HasDeletedMark(paragraph)) continue;
-                // Markers that hold no content (bookmarks, comment ranges, proofing marks) stay with the inserted text.
+                // Markers that hold no content (bookmarks, comment ranges and references, proofing marks) stay with the inserted text.
                 List<OfficeXmlNode> content = paragraph.Children().ToList().Where(child => !child.Is(W, "pPr")).ToList();
                 if (!content.Any(child => child.Is(W, "ins")) || !content.All(child => child.Is(W, "ins") || IsEmptyMarker(child))) continue;
                 OfficeXmlNode next = paragraph.NextSibling;
@@ -302,7 +302,8 @@ namespace OfficeIMO.Word {
 
             static bool HasDeletedMark(OfficeXmlNode paragraph) => paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists;
             static bool IsEmptyMarker(OfficeXmlNode child) =>
-                child.NamespaceId == W && child.LocalName is "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd" or "proofErr" or "permStart" or "permEnd";
+                child.NamespaceId == W && child.LocalName is "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd" or "proofErr" or "permStart" or "permEnd" ||
+                IsCommentReferenceRun(child);
             // The paragraph's own properties, without its mark formatting or a recorded change.
             static string ParagraphPropertiesMarkup(OfficeXmlNode properties) =>
                 properties.IsNone ? string.Empty : string.Concat(properties.Children().ToList()

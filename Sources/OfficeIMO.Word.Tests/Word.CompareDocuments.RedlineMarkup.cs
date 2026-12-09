@@ -449,6 +449,7 @@ namespace OfficeIMO.Tests {
         [InlineData("body_with_bookmark")]
         [InlineData("header")]
         [InlineData("body_centered")]
+        [InlineData("body_with_comment")]
         public void CompareStructureRedlinePutsTheEditedLastParagraphIntoTheRemovedParagraphAfterIt(string story) {
             string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_last_into_removed_{story}_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -468,6 +469,7 @@ namespace OfficeIMO.Tests {
                 add("Kept");
                 WordParagraph last = add("Small fonts are used in footnotes.");
                 if (story == "body_with_bookmark") last.AddBookmark("Fonts");
+                if (story == "body_with_comment") last.AddComment("Ann Reviewer", "AR", "Check the size.");
                 if (story == "body_centered") last.ParagraphAlignment = WordParagraphAlignment.Center;
                 document.Save();
             }
@@ -497,6 +499,35 @@ namespace OfficeIMO.Tests {
                     rejected.RejectRevisions();
                     Assert.Null(rejected.Paragraphs.Single(paragraph => paragraph.Text == "Alpha beta gamma").ParagraphAlignment);
                 }
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsARemovedPictureAfterTheTabBeforeIt() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_picture_after_tab_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = document.AddParagraph();
+                paragraph.AddTab();
+                paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_after_tab_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph().AddTab();
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_after_tab_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph last = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Last();
+                List<OpenXmlElement> content = last.Descendants().Where(element => element is TabChar || element is DocumentFormat.OpenXml.Wordprocessing.Drawing).ToList();
+                Assert.Equal(2, content.Count);
+                Assert.IsType<TabChar>(content[0]);
             }
 
             AssertValidRedline(outputPath);

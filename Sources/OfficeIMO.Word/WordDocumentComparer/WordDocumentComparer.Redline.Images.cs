@@ -294,22 +294,27 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        // Whether the paragraph has text before the picture: in earlier runs, or earlier in the picture's own run.
+        // Whether the paragraph has content before the picture (text, tabs, breaks, symbols): in earlier runs, or earlier in
+        // the picture's own run.
         private static bool HasTextBeforeImage(RedlineImageEntry entry) {
             OfficeXmlNode paragraph = AncestorW(entry.Run, "p");
             foreach (OfficeXmlNode run in paragraph.DescendantElements(W, "r")) {
                 if (run == entry.Run) break;
-                if (run.Children(W, "t").ToList().Any(text => text.InnerText.Length > 0)) return true;
+                if (run.Children().ToList().Any(IsRunContent)) return true;
             }
 
             OfficeXmlNode imageChild = entry.ImageElement;
             while (imageChild.Exists && imageChild.Parent != entry.Run) imageChild = imageChild.Parent;
             foreach (OfficeXmlNode child in entry.Run.Children().ToList()) {
                 if (child == imageChild) break;
-                if (child.Is(W, "t") && child.InnerText.Length > 0) return true;
+                if (IsRunContent(child)) return true;
             }
 
             return false;
+
+            static bool IsRunContent(OfficeXmlNode child) =>
+                child.Is(W, "t") ? child.InnerText.Length > 0
+                : child.NamespaceId == W && child.LocalName is "tab" or "ptab" or "br" or "cr" or "sym" or "noBreakHyphen" or "softHyphen";
         }
 
         private static bool TryInsertDeletedImageAtSourceParagraphGap(RedlineImageEntry sourceEntry, RedlineImageContainer targetContainer, OfficeXmlNode deleted,
