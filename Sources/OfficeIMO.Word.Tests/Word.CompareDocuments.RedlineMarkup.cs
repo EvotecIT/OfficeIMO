@@ -590,6 +590,69 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsTheFormattingOfAnInsertedContentControl() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_control_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Intro");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_control_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Intro");
+                document.AddParagraph("Client: ").AddStructuredDocumentTag("Contoso", "Client", "ClientName").Bold = true;
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_control_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The control's own runs stay, tracked as inserted, rather than being rewritten as plain text.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                SdtRun control = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<SdtRun>());
+                Run run = Assert.Single(control.Descendants<Run>(), item => item.InnerText == "Contoso");
+                Assert.IsType<InsertedRun>(run.Parent);
+                Assert.NotNull(run.RunProperties?.Bold);
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(new[] { "Intro" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).Where(text => text.Length > 0).ToArray());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsTheOriginalDocumentsDefaultsAndCompatibility() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_base_formatting_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.Settings.FontSize = OfficeIMO.OfficeLength.Points(10);
+                document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+                document.AddParagraph("Kept text");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_base_formatting_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.Settings.FontSize = OfficeIMO.OfficeLength.Points(14);
+                document.AddParagraph("Kept text and more");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_base_formatting_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // As in Word's compare, the redline shows the changes in the original document's base formatting.
+            using (WordDocument redline = WordDocument.Load(outputPath)) {
+                Assert.Equal(10, redline.Settings.FontSize!.Value.ToPoints(), 3);
+                Assert.Equal(WordCompatibilityMode.Word2010, redline.CompatibilitySettings.CompatibilityMode);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineComparesDocumentsAsIfTheirTrackedChangesWereAccepted() {
             var date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_accepted_inputs_source.docx");
