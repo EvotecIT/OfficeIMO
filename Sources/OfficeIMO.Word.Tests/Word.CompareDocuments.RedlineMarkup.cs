@@ -448,6 +448,7 @@ namespace OfficeIMO.Tests {
         [InlineData("body")]
         [InlineData("body_with_bookmark")]
         [InlineData("header")]
+        [InlineData("body_centered")]
         public void CompareStructureRedlinePutsTheEditedLastParagraphIntoTheRemovedParagraphAfterIt(string story) {
             string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_last_into_removed_{story}_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -467,6 +468,7 @@ namespace OfficeIMO.Tests {
                 add("Kept");
                 WordParagraph last = add("Small fonts are used in footnotes.");
                 if (story == "body_with_bookmark") last.AddBookmark("Fonts");
+                if (story == "body_centered") last.ParagraphAlignment = WordParagraphAlignment.Center;
                 document.Save();
             }
 
@@ -485,11 +487,25 @@ namespace OfficeIMO.Tests {
                 Assert.NotEmpty(edited.Descendants<DeletedText>());
             }
 
+            if (story == "body_centered") {
+                // Accepting keeps the edited paragraph's alignment, and rejecting gives the original's back.
+                using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                    accepted.AcceptRevisions();
+                    Assert.Equal(WordParagraphAlignment.Center, accepted.Paragraphs.Single(paragraph => paragraph.Text.StartsWith("Small", StringComparison.Ordinal)).ParagraphAlignment);
+                }
+                using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                    rejected.RejectRevisions();
+                    Assert.Null(rejected.Paragraphs.Single(paragraph => paragraph.Text == "Alpha beta gamma").ParagraphAlignment);
+                }
+            }
+
             AssertValidRedline(outputPath);
         }
 
-        [Fact]
-        public void CompareStructureRedlinePutsPicturesRemovedFromTheStartOfTheLastParagraphInTheirOrder() {
+        [Theory]
+        [InlineData("Keep")]
+        [InlineData("")]
+        public void CompareStructureRedlinePutsPicturesRemovedFromTheStartOfTheLastParagraphInTheirOrder(string lastText) {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_leading_pictures_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 WordParagraph paragraph = document.AddParagraph();
@@ -502,7 +518,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_leading_pictures_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Title");
-                document.AddParagraph("Keep");
+                if (lastText.Length == 0) document.AddParagraph(); else document.AddParagraph(lastText);
                 document.Save();
             }
 

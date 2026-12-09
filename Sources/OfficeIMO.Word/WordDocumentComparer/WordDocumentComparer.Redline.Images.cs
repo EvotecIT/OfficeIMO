@@ -332,7 +332,7 @@ namespace OfficeIMO.Word {
                 targetParagraphs[targetParagraphs.Count - 1] is { } lastParagraph && lastParagraph.Parent == targetContainer.Container) {
                 // Pictures that led the paragraph keep their order: each goes after the one placed before it.
                 OfficeXmlNode firstContent = lastParagraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
-                if (HasTextBeforeImage(sourceEntry) || firstContent.IsNone) {
+                if (HasTextBeforeImage(sourceEntry)) {
                     lastParagraph.Append(deleted);
                 } else if (insertedBeforeImageAnchors.TryGetValue(lastParagraph, out OfficeXmlNode previous) && previous.IsAttached) {
                     insertedBeforeImageAnchors[lastParagraph] = previous.InsertAfterSelf(deleted);
