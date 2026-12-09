@@ -225,12 +225,7 @@ internal sealed partial class ContentStreamBuilder {
 
             System.Text.StringBuilder? logical = null;
             int[] codes = ResolveClusterCodes(glyphs, clusterStart, index, pinner, ref representable);
-            if (!representable) {
-                // Glyphs are in paint order; ActualText is the cluster's source (logical) text.
-                logical = new System.Text.StringBuilder();
-                foreach (PdfGlyphInfo glyph in Enumerable.Range(clusterStart, index - clusterStart)
-                    .Select(glyphIndex => glyphs[glyphIndex]).OrderBy(static glyph => glyph.TextIndex)) logical.Append(glyph.UnicodeText);
-            }
+            if (!representable) logical = BuildClusterLogicalText(glyphs, clusterStart, index);
 
             bool marked = logical != null && logical.Length != 0;
             if (marked && open) {
@@ -280,6 +275,15 @@ internal sealed partial class ContentStreamBuilder {
         AdvanceTrackedText(totalAdvance1000 * fontSize / 1000D + (limit - startIndex) * T._textCharacterSpacing);
     }
 
+
+    // Glyphs are in paint order; ActualText is the cluster's source (logical) text. Kept apart from
+    // WriteLogicalGlyphs so the lambda's captured state is allocated only for clusters that need it.
+    private static System.Text.StringBuilder BuildClusterLogicalText(IReadOnlyList<PdfGlyphInfo> glyphs, int start, int end) {
+        var logical = new System.Text.StringBuilder();
+        foreach (PdfGlyphInfo glyph in Enumerable.Range(start, end - start)
+            .Select(glyphIndex => glyphs[glyphIndex]).OrderBy(static glyph => glyph.TextIndex)) logical.Append(glyph.UnicodeText);
+        return logical;
+    }
 
     // Codes for one cluster: glyph ids, or alias codes for characters sharing a nominal glyph.
     // An unresolved glyph makes the whole cluster depend on ActualText and its glyph ids.
