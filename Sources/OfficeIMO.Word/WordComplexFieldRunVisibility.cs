@@ -154,10 +154,14 @@ namespace OfficeIMO.Word {
 
         }
 
-        /// <summary>Tests an instruction's visibility in its containing field and source story.</summary>
-        internal static bool IsVisibleBefore(OfficeXmlNode element) {
+        /// <summary>
+        /// Tests an instruction's visibility in its containing field and source story. Deleted and moved-from
+        /// content counts as hidden unless <paramref name="includeRevisionContent"/> is set, as it is for review
+        /// markup, which draws that content.
+        /// </summary>
+        internal static bool IsVisibleBefore(OfficeXmlNode element, bool includeRevisionContent = false) {
             OfficeXmlNode paragraph = element.Ancestor(W, "p");
-            if (paragraph.IsNone || IsInIgnoredRevisionContainer(element)) return false;
+            if (paragraph.IsNone || (!includeRevisionContent && IsInIgnoredRevisionContainer(element))) return false;
             WordComplexFieldRunVisibility visibility = ForParagraph(paragraph);
             foreach (OfficeXmlNode preceding in WordFieldInventory.EnumerateFieldContent(paragraph)) {
                 if (preceding == element) return visibility.IsVisible;
