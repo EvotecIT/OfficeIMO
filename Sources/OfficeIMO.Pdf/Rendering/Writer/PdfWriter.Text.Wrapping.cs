@@ -1154,6 +1154,7 @@ internal static partial class PdfWriter {
                     && (options?.SplitWordsAtLineEnd != false || wrappingWidth > maxWidthPts + RichTextWidthTolerance)
                     && TrySplitTokenAtLineEnd(token, currentMaxWidth + RichTextWidthTolerance - lineWidth - boundaryAdvance -
                             (pendingLeadingSeparator ? pendingLeadingAdvance : 0D), options,
+                        whitespaceMode == PdfTextWhitespaceMode.Preserve,
                         part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
                         out string splitHead, out double splitHeadWidth, out int splitConsumed, cancellationToken)) {
                     bool splitLeadingSpace = pendingLeadingSeparator && lineWidth != 0D;

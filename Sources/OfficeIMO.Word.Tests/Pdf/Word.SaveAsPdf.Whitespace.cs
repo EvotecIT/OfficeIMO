@@ -8,6 +8,16 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Fact]
+    public void SaveAsPdf_KeepsAWordWithASlashWholeAtTheLineEnd() {
+        // The line has room for "content/" but Word breaks inside a word only after a hyphen or a dash.
+        string text = string.Concat(Enumerable.Repeat("alpha beta gamma ", 4)) +
+            "delta xx content/specific developmentally appropriate words here";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>" + text + "</w:t></w:r></w:p>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "content/specific");
+    }
+
+    [Fact]
     public void SaveAsPdf_WrapsACompoundWordAfterItsHyphen() {
         // The line has room for "content-" but not for the whole compound, so Word breaks after the hyphen.
         string text = string.Concat(Enumerable.Repeat("alpha beta gamma ", 4)) +

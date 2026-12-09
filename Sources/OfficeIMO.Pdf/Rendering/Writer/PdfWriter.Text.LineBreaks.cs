@@ -121,9 +121,9 @@ internal static partial class PdfWriter {
     }
 
     // Largest prefix ending at a UAX #14 opportunity (or a hyphenation point, which adds a hyphen)
-    // that fits the space left on the line.
-    private static bool TrySplitTokenAtLineEnd(string token, double available, PdfCreateOptions? options, Func<string, double> measure,
-        out string head, out double headWidth, out int consumed,
+    // that fits the space left on the line. Word-style text breaks inside a word only after a hyphen or dash.
+    private static bool TrySplitTokenAtLineEnd(string token, double available, PdfCreateOptions? options, bool dashBreaksOnly,
+        Func<string, double> measure, out string head, out double headWidth, out int consumed,
         System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         head = string.Empty;
@@ -131,7 +131,9 @@ internal static partial class PdfWriter {
         consumed = 0;
         if (available <= 0D) return false;
         var candidates = new SortedDictionary<int, bool>();
-        foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) candidates[position] = false;
+        foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) {
+            if (!dashBreaksOnly || position > 0 && position <= token.Length && IsLineEndDash(token[position - 1])) candidates[position] = false;
+        }
         foreach (int position in GetValidHyphenationBreakpoints(token, options)) {
             if (!candidates.ContainsKey(position)) candidates[position] = true;
         }
@@ -168,4 +170,6 @@ internal static partial class PdfWriter {
     }
 
     private static bool IsHyphenCharacter(char ch) => ch == '-' || ch == '\u2010' || ch == '\u2011';
+
+    private static bool IsLineEndDash(char ch) => ch == '-' || ch == '\u2010' || ch == '\u2013' || ch == '\u2014';
 }
