@@ -35,9 +35,28 @@ class SealedClassesTests(unittest.TestCase):
         self.assertEqual(self.names(), [])
 
     def test_a_subclass_outside_the_project_keeps_the_base_open(self):
-        self.write("Sources/Lib/Report.cs", "public class Report { }\n")
+        self.write("Sources/Lib/Report.cs", "namespace Lib;\npublic class Report { }\n")
         self.write("PowerShell/Module/ModuleReport.cs", "internal sealed class ModuleReport\n    : Lib.Report { }\n")
         self.assertEqual(self.names(), [])
+
+    def test_reads_declarations_regardless_of_layout(self):
+        self.write("Sources/Lib/Inline.cs", "namespace Lib { public class Options { } public record class Shape; }\n")
+        self.write("Sources/Lib/Closed.cs", "namespace Lib { public sealed record class Closed; }\n")
+        self.assertEqual(sorted(self.names()), ["Options", "Shape"])
+
+    def test_ignores_class_text_in_strings_and_comments(self):
+        self.write("Sources/Lib/Options.cs", "namespace Lib;\npublic class Options { }\n")
+        self.write("Sources/Lib.Tests/Sample.cs", 'class Sample { string a = "class A : Options { }"; string b = @"class B : Options { }"; string c = """\nclass C : Options { }\n"""; /* class D : Options { } */ }\n')
+        self.assertEqual(self.names(), ["Options"])
+
+    def test_a_subclass_keeps_only_the_type_it_names_open(self):
+        self.write("Sources/Lib/A.cs", "namespace A { public class Options { } }\n")
+        self.write("Sources/Lib/B.cs", "namespace B { public class Options { } public sealed class Derived : Options { } }\n")
+        self.write("Sources/Lib/C.cs", "using A;\nnamespace C;\npublic sealed class FromA : Options { }\n")
+        self.write("Sources/Lib/Generic.cs", "namespace B { public sealed partial class Options<T> { } }\n")
+        self.assertEqual(self.names(), [])
+        self.write("Sources/Lib/C.cs", "namespace C;\npublic sealed class Other { }\n")
+        self.assertEqual(self.names(), ["Options"])
 
     def test_skips_test_and_non_packable_projects(self):
         self.write("Sources/Lib.Tests/Lib.Tests.csproj", PROJECT)
