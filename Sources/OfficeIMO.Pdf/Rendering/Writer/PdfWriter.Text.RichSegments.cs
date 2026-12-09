@@ -52,10 +52,10 @@ internal static partial class PdfWriter {
             Underline = underline;
             Strike = strike;
             Color = color;
-            BackgroundColor = backgroundColor;
-            Uri = uri;
-            DestinationName = destinationName;
-            Contents = contents;
+            if (backgroundColor.HasValue) Extras().BackgroundColor = backgroundColor;
+            if (uri != null) Extras().Uri = uri;
+            if (destinationName != null) Extras().DestinationName = destinationName;
+            if (contents != null) Extras().Contents = contents;
             Font = font;
             FontSize = fontSize;
             Baseline = baseline;
@@ -63,7 +63,7 @@ internal static partial class PdfWriter {
             LeadingSpace = leadingSpace;
             LeadingIsOrdinarySpace = leadingIsOrdinarySpace;
             LeadingAdvance = leadingAdvance;
-            LeadingTabStop = leadingTabStop;
+            if (leadingTabStop != null) Extras().LeadingTabStop = leadingTabStop;
             LeadingIsTab = leadingIsTab;
             LeadingTabAlignment = leadingTabAlignment;
             LeadingUnderlineStyle = leadingUnderlineStyle;
@@ -77,7 +77,7 @@ internal static partial class PdfWriter {
             LeadingTabLeader = leadingTabLeader;
             EndsWithHardBreak = endsWithHardBreak;
             EndsWithTextSeparator = endsWithTextSeparator;
-            InlineElement = inlineElement;
+            if (inlineElement != null) Extras().InlineElement = inlineElement;
             NamedFont = namedFont;
             UnderlineStyle = underlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None
                 ? underlineStyle
@@ -85,7 +85,7 @@ internal static partial class PdfWriter {
             StrikeStyle = strikeStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None
                 ? strikeStyle
                 : strike ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
-            DecorationColor = decorationColor;
+            if (decorationColor.HasValue) Extras().DecorationColor = decorationColor;
             FeatureSettings = featureSettings ?? OfficeTextFeatureSettings.Default;
             TextDirection = textDirection;
             HorizontalTextScaling = horizontalTextScaling;
@@ -99,6 +99,29 @@ internal static partial class PdfWriter {
             FootnoteReference = footnoteReference;
             BaselineShift = baselineShift;
             LineAlignmentRise = baselineShift;
+        }
+
+        // Links, tab stops, inline objects, footnotes and the like are rare on a word, so they live apart and a
+        // plain word carries one empty reference instead of their storage.
+        private RichSegExtras? _extras;
+        private RichSegExtras Extras() => _extras ??= new RichSegExtras();
+
+        private sealed class RichSegExtras {
+            internal global::OfficeIMO.OfficeColor? BackgroundColor;
+            internal global::OfficeIMO.OfficeColor? DecorationColor;
+            internal string? Uri;
+            internal string? DestinationName;
+            internal string? Contents;
+            internal PdfTabStop? LeadingTabStop;
+            internal PdfInlineElement? InlineElement;
+            internal PdfInlineFormField? FormField;
+            internal string? LayoutAnchor;
+            internal PdfFootnoteDefinition? FootnoteReference;
+            internal RichSeg? FootnoteReferenceOrigin;
+            internal PdfTextRun? SourceTabRun;
+            internal RichLineJustificationPolicy? JustificationPolicy;
+            internal WordCompressionPlan? CompressionPlan;
+            internal RichSeg? TextSeparatorStyle;
         }
 
         public string Text { get; }
@@ -117,15 +140,15 @@ internal static partial class PdfWriter {
 
         public global::OfficeIMO.OfficeColor? Color { get; }
 
-        public global::OfficeIMO.OfficeColor? BackgroundColor { get; }
+        public global::OfficeIMO.OfficeColor? BackgroundColor => _extras?.BackgroundColor;
 
-        public global::OfficeIMO.OfficeColor? DecorationColor { get; }
+        public global::OfficeIMO.OfficeColor? DecorationColor => _extras?.DecorationColor;
 
-        public string? Uri { get; }
+        public string? Uri => _extras?.Uri;
 
-        public string? DestinationName { get; }
+        public string? DestinationName => _extras?.DestinationName;
 
-        public string? Contents { get; }
+        public string? Contents => _extras?.Contents;
 
         public PdfStandardFont Font { get; }
 
@@ -168,7 +191,7 @@ internal static partial class PdfWriter {
         public bool LeadingIsOrdinarySpace { get; private set; }
 
         public double LeadingAdvance { get; }
-        public PdfTabStop? LeadingTabStop { get; }
+        public PdfTabStop? LeadingTabStop => _extras?.LeadingTabStop;
         public bool LeadingIsTab { get; }
         public PdfTabAlignment LeadingTabAlignment { get; }
         public OfficeIMO.Drawing.OfficeTextDecorationStyle LeadingUnderlineStyle { get; }
@@ -190,12 +213,24 @@ internal static partial class PdfWriter {
 
         public bool EndsWithTextSeparator { get; }
 
-        public PdfInlineElement? InlineElement { get; }
-        public PdfInlineFormField? FormField { get; private set; }
+        public PdfInlineElement? InlineElement => _extras?.InlineElement;
+        public PdfInlineFormField? FormField {
+            get => _extras?.FormField;
+            private set { if (value != null || _extras != null) Extras().FormField = value; }
+        }
         /// <summary>Opaque marker whose laid-out rectangles the page records, such as a comment anchor.</summary>
-        public string? LayoutAnchor { get; private set; }
-        public PdfFootnoteDefinition? FootnoteReference { get; private set; }
-        public RichSeg? FootnoteReferenceOrigin { get; private set; }
+        public string? LayoutAnchor {
+            get => _extras?.LayoutAnchor;
+            private set { if (value != null || _extras != null) Extras().LayoutAnchor = value; }
+        }
+        public PdfFootnoteDefinition? FootnoteReference {
+            get => _extras?.FootnoteReference;
+            private set { if (value != null || _extras != null) Extras().FootnoteReference = value; }
+        }
+        public RichSeg? FootnoteReferenceOrigin {
+            get => _extras?.FootnoteReferenceOrigin;
+            private set { if (value != null || _extras != null) Extras().FootnoteReferenceOrigin = value; }
+        }
 
         public RichSeg WithFootnoteReferenceOrigin(RichSeg source) {
             if (FootnoteReference != null) FootnoteReferenceOrigin = source.FootnoteReferenceOrigin ?? source;
@@ -212,7 +247,10 @@ internal static partial class PdfWriter {
 
         // Keep source stop provenance separate from a stop selected in an old
         // exclusion frame. A continuation may select a different paragraph stop.
-        internal PdfTextRun? SourceTabRun { get; private set; }
+        internal PdfTextRun? SourceTabRun {
+            get => _extras?.SourceTabRun;
+            private set { if (value != null || _extras != null) Extras().SourceTabRun = value; }
+        }
         internal RichSeg WithSourceTabRun(PdfTextRun? source) { SourceTabRun = source; return this; }
         internal RichSeg WithTabPlacement(double advance, PdfTabStop? stop, PdfTabAlignment alignment, PdfTabLeaderStyle leader) =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents,
@@ -234,8 +272,14 @@ internal static partial class PdfWriter {
 
         public double CharacterSpacing { get; }
         public double JustificationAdvance { get; private set; }
-        public RichLineJustificationPolicy? JustificationPolicy { get; private set; }
-        public WordCompressionPlan? CompressionPlan { get; private set; }
+        public RichLineJustificationPolicy? JustificationPolicy {
+            get => _extras?.JustificationPolicy;
+            private set { if (value != null || _extras != null) Extras().JustificationPolicy = value; }
+        }
+        public WordCompressionPlan? CompressionPlan {
+            get => _extras?.CompressionPlan;
+            private set { if (value != null || _extras != null) Extras().CompressionPlan = value; }
+        }
         public bool ContributesLineBoxDescent { get; private set; }
         public bool IsLineBoxStrut { get; private set; }
 
@@ -243,7 +287,10 @@ internal static partial class PdfWriter {
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, true, true, InlineElement, NamedFont, UnderlineStyle, StrikeStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
         /// <summary>The run a line-ending word space came from, when it is formatted unlike this segment.</summary>
-        internal RichSeg? TextSeparatorStyle { get; private set; }
+        internal RichSeg? TextSeparatorStyle {
+            get => _extras?.TextSeparatorStyle;
+            private set { if (value != null || _extras != null) Extras().TextSeparatorStyle = value; }
+        }
 
         public RichSeg WithEndsWithTextSeparator(RichSeg? separatorStyle) {
             RichSeg marked = WithEndsWithTextSeparator();
