@@ -53,11 +53,11 @@ rather than on each format's options.
 | Concept | Name and type | Where | Replaces |
 | --- | --- | --- | --- |
 | Full document or fragment | `Shell` (`OfficeHtmlShell`: `Document` = 0, `Fragment` = 1) | HTML group | `Fragment`, `FragmentOnly`, `Kind`, `EmitHtmlDocumentShell`, `IncludeCssInFragment` |
-| Document title (metadata: `<title>`, PDF Info, file name) | `Title` (string?) | HTML group; flat on other outputs | `DocumentTitle`, `HtmlDocumentTitle`, `DocumentTitleFallback` |
+| Document title (metadata: `<title>`, PDF Info, file name) | `Title` (string?) | HTML group; flat on other outputs | `DocumentTitle`, `HtmlDocumentTitle`; `DocumentTitleFallback` becomes `TitleFallback` (used only when the source has no title) |
 | Generated document heading (visible `h1` or title shape) | `Heading` (`OfficeHeadingMode`: `Include` = 0, `Omit` = 1) | per format | `IncludeHeading`, `IncludeTitle` (OneNote page render, Visio visual, Markdown TOC) |
 | Generated per-part headings | `<Part>Headings` (`OfficeHeadingMode`): `SheetHeadings`, `SlideHeadings`, `ChapterHeadings` | per format | `IncludeSheetHeadings`, `IncludeSlideHeadings`, `IncludeChapterTitle`, `IncludeSourceTitles` |
 | Source metadata carried into the output | `Metadata` (`OfficeMetadataMode`: `Include` = 0, `Omit` = 1) | per format | `IncludeMetadata`; one meaning: copy source properties where the target has a place for them |
-| Built-in stylesheet | `DefaultStyles` (`OfficeHtmlStyleDelivery`: `Inline` = 0, `None` = 1, `Link` = 2) with `StylesheetHref` for `Link` | HTML group | `IncludeDefaultStyles`, `IncludeDefaultCss`, Markdown `CssDelivery`/`CssHref`/`IncludeCssInFragment`, `ApplyDefaultTheme` (where it means the built-in CSS) |
+| Built-in stylesheet | `DefaultStyles` (`OfficeHtmlStyleDelivery`: `Inline` = 0, `None` = 1, `Link` = 2, `ExternalFile` = 3) with `StylesheetHref` for `Link`; `ExternalFile` writes the generated stylesheet beside a path save and links it | HTML group | `IncludeDefaultStyles`, `IncludeDefaultCss`, Markdown `CssDelivery`/`CssHref`/`IncludeCssInFragment`, `ApplyDefaultTheme` (where it means the built-in CSS) |
 | Stylesheet preset | `Style` (enum) | HTML group; `MarkdownHtmlStyle` for Markdown | `Theme` of type `OfficeVisualThemeKind` |
 | Palette and typography | `Theme` (`OfficeTheme?`) | HTML group; flat elsewhere | `DocumentTheme` |
 | Body CSS class | `BodyClass` (string) | HTML group | Markdown's own `BodyClass` |
@@ -79,7 +79,7 @@ rather than on each format's options.
 | Diagnostic cap | `MaxDiagnostics` | per format | `MaximumDiagnostics` |
 | Cancellation | method parameter `CancellationToken cancellationToken`, never an options property | methods | the `CancellationToken` property on 10 options types |
 | Progress | `Progress` (`IProgress<OfficeProgress>?`) | shared base | per-format progress types |
-| Overwriting an existing file | `FileConflict` (`OfficeFileConflictPolicy`: `Replace` = 0, `Fail` = 1) | shared base | `OverwriteExisting`, `NoClobber`, `Append`, `FileConflictPolicy`, `OfficePublicationPolicy`, `SaveWithConflictPolicy` |
+| Overwriting an existing file | `FileConflict` (`OfficeFileConflictPolicy`: `Replace` = 0, `Fail` = 1) | shared base | `OverwriteExisting`, `NoClobber`, `FileConflictPolicy`, `OfficePublicationPolicy`, `SaveWithConflictPolicy`. CSV `Append` is a write mode, not a conflict policy, and stays on `CsvSaveOptions` |
 | Output of a sub-step | one property per sub-step, typed by that step's options (`PdfOptions` is always `PdfCreateOptions`) | per format | `PdfOptions` holding a converter's options in the ODT, ODS and CHM PDF wrappers |
 
 ### Rules behind the names
@@ -269,8 +269,8 @@ them.
     `ToHtml` keeps returning a fragment.
   - `WordDocument.SaveAsMarkdown(path, null)` switches images to files, while
     `new()` embeds them. File saves writing images beside the file is intended;
-    the Markdown family change gives the shared `ImageExportMode` a
-    destination-based default so `null` and `new()` agree.
+    the Markdown family change gives the shared `ImageExportMode` an `Auto`
+    default (rule 3's documented exception) so `null` and `new()` agree.
   - `CsvDocument.Save` with any options object resets the loaded dialect
     (delimiter, culture, encoding) to comma, invariant culture and UTF-8. The
     writers family change makes the dialect settings nullable, with unset
@@ -335,7 +335,12 @@ them.
    options validate as part of their parent.
 3. **`null` options equal `new()`, and `new()` equals the documented default.**
    Every overload of a converter gives the same output for the same options,
-   whatever the destination. Profile factories that return `new()` unchanged
+   whatever the destination. The one exception is a default whose enum has an
+   explicit `Auto` member that is documented as destination-aware, such as
+   Markdown image delivery (`Auto` writes image files beside a path save and
+   embeds them elsewhere); an explicit value always gives the same output. A
+   string method such as `ToHtml` is a different output, not a destination, so
+   it can keep returning a fragment while every `SaveAsHtml` writes a document. Profile factories that return `new()` unchanged
    are deleted. Where the named profile is what callers actually want, its
    values become the `new()` defaults. That applies to Word, Excel and
    PowerPoint HTML, whose every factory enables styles that `new()` leaves off.
@@ -345,7 +350,9 @@ them.
    slide, sheet and chapter selection always use `PageSelector`. That deletes
    `PageIndex`, `PageCount`, `PageSelection`, `SlideNumbers`, `SheetNames`,
    `ChapterIndex`/`ChapterCount` and the `pageIndex` method arguments, all of
-   which the selector silently overrides today.
+   which the selector silently overrides today. The selector accepts names as
+   well as positions for formats with named parts (`"Summary,Data"` for
+   sheets), so a selection by sheet name survives reordering.
 5. **The same entry points for every converter.** Each converter offers
    `To<Format>` and `SaveAs<Format>` (path and stream), each with an async
    form. All of them take the same options type, and its `CancellationToken` is
@@ -361,7 +368,7 @@ them.
      output: the Excel to PDF `UseWorksheet*` set, the PowerPoint, OneNote and
      RTF `Include*` content sets, and the Excel image hidden-content pair.
    - Mutually exclusive booleans become one enum: Excel formula caching,
-     PDF-to-Word image import, CSV `NoClobber`/`Append`.
+     PDF-to-Word image import. CSV keeps `Append` as its write mode; `NoClobber` becomes `FileConflict = Fail`.
    - `bool?` tri-states become enums with an explicit `Auto` value.
    - A bool paired with a value becomes one nullable value
      (`ShowGridlines` + `GridlineColor`).
@@ -425,7 +432,7 @@ Each options type must be able to grow later without breaking callers.
 
 | Piece | Replaces |
 | --- | --- |
-| `OfficeFileConflictPolicy` (`Fail`, `Replace`), one default (`Replace`), on every path save | `OverwriteExisting`, `NoClobber`, `Append`, `SaveWithConflictPolicy`, `OfficeConversionFileConflictPolicy`, `OfficePublicationPolicy`, positional `overwrite` arguments |
+| `OfficeFileConflictPolicy` (`Fail`, `Replace`), one default (`Replace`), on every path save | `OverwriteExisting`, `NoClobber`, `SaveWithConflictPolicy`, `OfficeConversionFileConflictPolicy`, `OfficePublicationPolicy`, positional `overwrite` arguments |
 | `OfficeLimits` constants in Core: embedded image bytes, table rows, columns and cells, nesting depth, output bytes, pages | per-class constants that disagree for no reason (embedded images 1, 5, 8, 10, 16, 32 or 64 MiB; table rows 4,096 or 100,000; output 64, 128 or 256 MiB; pages 100 to 1,000) |
 | `OfficeImageSourcePolicy`: local, remote and data-URI permissions, allowed folders and hosts, per-image and total byte limits, resolver | the separate Allow*, Allowed* and resolver members of Markdown to Word, PowerPoint and PDF, and the HTML import allow-lists |
 | `MarkdownSaveOptions Output` on every *to-Markdown* options type | Markdown output settings that AsciiDoc, LaTeX, Jupyter, Word and OneNote can't set today, and the RTF and CHM encoding copies |
@@ -444,7 +451,10 @@ Each options type must be able to grow later without breaking callers.
 - Publisher loses `PublisherSvgOptions` and `ToSvg`, Project loses
   `ProjectReportWorkflow.ToSvg`/`ToPng`, and OneNote loses
   `OneNotePageBatchRenderingOptions`. In each case the regular image export
-  already does the job.
+  already does the job once it carries the two settings only
+  `PublisherSvgOptions` has today: point-sized SVG output and a resource ID
+  prefix for composing inline SVGs. Those move to the shared image options
+  first, then `ToSvg` goes.
 - `OfficeDrawingRasterRenderOptions` becomes internal; drawings render through
   `OfficeImageExportOptions`. `OneNoteMarkdownProjection` becomes internal.
 - `ReaderPdfOptions` keeps one `PdfLoadOptions` and no separate `Password`.
@@ -528,9 +538,9 @@ Each item below comes with the exact code location in the review notes.
 6. **Word HTML loses `UseSharedDocumentShell`.** It only exists for pre-4.0
    output compatibility; Word HTML then uses the shared shell whenever default
    styles are on, like the other exporters. This changes Word HTML's default CSS.
-7. **`DocumentTitleFallback` (PDF to HTML) goes.** `Title = null` already means
-   "use the source title, else the format's fallback"; a caller who wants a
-   different fallback sets `Title`.
+7. **`DocumentTitleFallback` (PDF to HTML) becomes `TitleFallback` on the
+   HTML group.** `Title` overrides the source title, while the fallback
+   applies only when the source has none, so they stay separate settings.
 8. **Cancellation is a method parameter only.** The 10 options types with a
    token lose it and their entry points gain a `CancellationToken` parameter
    where they lack one. `Progress` stays on options: there is no .NET
