@@ -13,6 +13,9 @@ public static partial class WordPdfConverterExtensions {
             alignment != "thaiDistribute" && MapNativeParagraphAlign(alignment) == global::OfficeIMO.OfficeAlignment.Justify;
         if (alignment != "both" && alignment != "distribute") return;
         style.UseWordJustificationSpacing = true;
+        // Word 2010 and earlier layout modes only stretch the spaces of a justified line; compressing them to admit
+        // one more word arrived with Word 2013 layout.
+        style.CompressJustifiedWordSpaces = UsesModernNativeWordLayout(paragraph._document);
         OfficeXmlNode suppression = paragraph._document
             .SettingsNode().WChild("compat").WChild("doNotExpandShiftReturn");
         style.JustifyExplicitLineBreaks = ReadNativeOnOff(suppression) != true;

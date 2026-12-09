@@ -411,6 +411,22 @@ including intermediate archive payloads. Shared chunk/block objects and asset by
 Rich-model limits are checked when the engine returns its model; retain the owning format's parser,
 archive, decompression and asset limits to control allocations inside that engine.
 
+### Large archives
+
+The archive handler extracts nothing to disk. It reads ZIP, 7z, RAR, TAR and ISO paths in place without copying them,
+and reads CAB and MSI files into memory. It lists the archive first and decodes only the selected members: one at a time
+for ZIP, TAR, ISO and single compressed files, and all selected members together for 7z, CAB, MSI and solid RAR groups.
+A stream input is first copied into a private snapshot (in memory up to 64 MiB when the stream reports its length, otherwise a
+private temporary file), so pass
+a path for large archives. By default an archive above 512 MiB is refused before it is read, a member above 128 MiB is
+skipped with a warning chunk, and once the selected members reach 512 MiB the read ends (a ZIP stops with a warning there instead,
+and a nested archive is skipped). Each read also has a
+cumulative operation budget (1 GiB input, 1 GiB selected, 2 GiB decoded, 4 GiB decompression work) that ends the read
+with `ReaderResourceLimitException`. `ReaderOptions.MaxInputBytes` lowers the archive limit, so `CreateSafeIngestion()`
+refuses archives above 64 MiB, and its `MaxNestedInputBytes` counts every decoded member. The
+[archive handler guide](../Sources/OfficeIMO.Reader.Archives/README.md#large-archives) lists every limit, what happens at
+each one and a worked 1 GB example in C# and PowerShell.
+
 `LayoutTimeout` bounds the time one read spends laying out or rendering pages, such as Word page locations and DjVu
 page images. It uses the same deadline as image export's `RenderTimeout`, so exceeding it throws
 `OfficeImageExportTimeoutException`, a `TimeoutException`, while cancelling your own token still throws

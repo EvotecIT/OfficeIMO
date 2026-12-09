@@ -21,7 +21,9 @@ public enum ArchiveContainer {
     /// <summary>An ordinary System V/GNU or BSD ar archive, including the outer container of a Debian binary package.</summary>
     Ar,
     /// <summary>A portable ASCII cpio archive using newc, crc or odc headers.</summary>
-    Cpio
+    Cpio,
+    /// <summary>An ISO 9660 optical-disc image.</summary>
+    Iso9660
 }
 
 /// <summary>A compression method: of a whole stream wrapped around a container, of a member, or of a member's folder.
@@ -64,7 +66,9 @@ public enum ArchiveCompression {
     /// <summary>Legacy RAR version 29, method 0x33, using a supported general LZ profile.</summary>
     RarLegacy,
     /// <summary>An unrecognized or unsupported compression method.</summary>
-    Unknown
+    Unknown,
+    /// <summary>Brotli streams (.br).</summary>
+    Brotli
 }
 
 /// <summary>A detected archive format: its member container and the compression wrapped around the whole stream.
@@ -97,6 +101,8 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     public static ArchiveFormat Ar => new(ArchiveContainer.Ar, ArchiveCompression.Stored);
     /// <summary>A cpio archive.</summary>
     public static ArchiveFormat Cpio => new(ArchiveContainer.Cpio, ArchiveCompression.Stored);
+    /// <summary>An ISO 9660 optical-disc image.</summary>
+    public static ArchiveFormat Iso9660 => new(ArchiveContainer.Iso9660, ArchiveCompression.Stored);
     /// <summary>An uncompressed TAR archive.</summary>
     public static ArchiveFormat Tar => new(ArchiveContainer.Tar, ArchiveCompression.Stored);
     /// <summary>A gzip-compressed TAR archive (.tar.gz, .tgz).</summary>
@@ -130,6 +136,11 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     /// <summary>A single file compressed with Unix compress (.Z).</summary>
     public static ArchiveFormat UnixCompress => new(ArchiveContainer.None, ArchiveCompression.UnixCompress);
 
+    /// <summary>A single Brotli-compressed file (.br).</summary>
+    public static ArchiveFormat Brotli => new(ArchiveContainer.None, ArchiveCompression.Brotli);
+    /// <summary>A Brotli-compressed TAR archive (.tar.br).</summary>
+    public static ArchiveFormat TarBrotli => new(ArchiveContainer.Tar, ArchiveCompression.Brotli);
+
     /// <inheritdoc />
     public bool Equals(ArchiveFormat other) => Container == other.Container && Compression == other.Compression;
     /// <inheritdoc />
@@ -154,11 +165,13 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         ArchiveFormatKind.Ar => Ar, ArchiveFormatKind.Cpio => Cpio, ArchiveFormatKind.TarBZip2 => TarBZip2,
         ArchiveFormatKind.BZip2 => BZip2, ArchiveFormatKind.RarLegacy => RarLegacy, ArchiveFormatKind.LzmaAlone => LzmaAlone,
         ArchiveFormatKind.TarUnixCompress => TarUnixCompress, ArchiveFormatKind.UnixCompress => UnixCompress,
+        ArchiveFormatKind.Iso9660 => Iso9660,
+        ArchiveFormatKind.Brotli => Brotli, ArchiveFormatKind.TarBrotli => TarBrotli,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     internal bool TryGetKind(out ArchiveFormatKind kind) {
-        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.UnixCompress; kind++) {
+        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.TarBrotli; kind++) {
             if (From(kind) == this) return true;
         }
         kind = default;

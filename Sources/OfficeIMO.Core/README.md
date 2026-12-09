@@ -36,7 +36,7 @@ OfficeColor rgb = accent.Resolve(theme);
 - **Conversion reports and diagnostics**: `OfficeConversionReport`, loss kinds and `ThrowIfLoss`, used by every converter.
 - **Document lifecycle and package safety**: shared load, create and persistence options, bounded package and embedded payload reads, and atomic saves.
 - **Data**: per-column row mapping, `RowsAs<T>`, JSON data and JSON Schema, and sequence and text comparison.
-- **Text**: TrueType, OpenType and variable font measurement, managed multilingual shaping, vertical text and hyphenation.
+- **Text**: TrueType, OpenType and variable font measurement, managed multilingual shaping, vertical text and hyphenation. Reads single-face WOFF 2 with managed Brotli on every target.
 - **Drawing and charts**: vector shapes, gradients, transforms and chart snapshots that the format packages and PDF render.
 - **Images**: PNG, JPEG, TIFF, WebP and SVG encoding and decoding, metadata reading and editing, frame selection, placement optimization and scanned-image preparation.
 - **Ink and math**: reusable ink strokes and structured equations with MathML and LaTeX conversion.

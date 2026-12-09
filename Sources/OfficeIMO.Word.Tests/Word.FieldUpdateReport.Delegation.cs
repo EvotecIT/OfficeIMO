@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             document.Settings.UpdateFieldsOnOpen = false;
             document.AddParagraph().Edit(p => p.Append(BuildSimpleField(" INDEX ", "stale-index")));
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateReport report = document.UpdateFields();
 
             WordFieldUpdateResult result = Assert.Single(report.Results);
             Assert.Equal(WordFieldType.Index, result.FieldType);
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                         "external-placeholder"));
             });
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateReport report = document.UpdateFields();
 
             Assert.Contains(report.Results, result =>
                 result.FieldType == WordFieldType.TOC

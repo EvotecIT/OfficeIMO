@@ -53,6 +53,33 @@ public sealed class PdfShapeGroupTests {
         Assert.DoesNotContain(result.Warnings, warning => warning.Code.StartsWith("native-shape-group-"));
     }
 
+    [Fact]
+    public void PageAnchoredGroupStartingLeftOfThePageDrawsItsVisiblePart() {
+        using WordDocument word = WordDocument.Create();
+        var paragraph = word.AddParagraph("Body");
+        paragraph.AddShapeGroup(new[] {
+            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("FF0000") },
+            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(60), OfficeLength.Points(0), OfficeLength.Points(20), OfficeLength.Points(12)) { FillColor = OfficeColor.Parse("0000FF") }
+        }, OfficeLength.Points(10), OfficeLength.Points(60));
+        paragraph.EditRun(run => {
+            var anchor = run.Descendants<DW.Anchor>().Single();
+            anchor.BehindDoc = true;
+            anchor.RemoveAllChildren<DW.WrapSquare>();
+            anchor.AddChild(new DW.WrapNone(), true);
+            anchor.HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.Page;
+            anchor.HorizontalPosition.PositionOffset = new DW.PositionOffset("-254000");
+            anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Page;
+        });
+
+        var result = word.ConvertToPdfWithEvidence();
+        var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
+        var bitmap = Render(pdf, 1);
+        // The group starts 20pt left of the page, so its red child shows from 0 to 40 and the blue one from 40 to 60.
+        AssertPixel(bitmap, 20, 66, 255, 0, 0);
+        AssertPixel(bitmap, 50, 66, 0, 0, 255);
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code.StartsWith("native-shape-group-"));
+    }
+
     // Public reporter fixture: https://github.com/EvotecIT/OfficeIMO/issues/2675
     [Theory]
     [InlineData(false)]

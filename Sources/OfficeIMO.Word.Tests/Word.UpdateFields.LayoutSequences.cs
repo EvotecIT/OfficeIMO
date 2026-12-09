@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             AddSequenceParagraph(document, "I", " SEQ Figure \\s 1 ");
             AddSequenceParagraph(document, "J", " SEQ Figure ");
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions().WithPdfLayoutPagination());
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions().WithPdfLayoutPagination());
 
             string[] sequence = report.Results.Where(result => result.FieldType == WordFieldType.Seq)
                 .OrderBy(result => result.Index).Select(result => result.ResultText!).ToArray();
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             AddNestedField(document, "C", " SEQ Figure ", " LISTNUM NumberDefault \\l 1 ");
             AddSequenceParagraph(document, "D", " SEQ Figure ");
             var options = new WordFieldUpdateOptions();
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(layout ? options.WithPdfLayoutPagination() : options);
+            WordFieldUpdateReport report = document.UpdateFields(layout ? options.WithPdfLayoutPagination() : options);
             return report.Results.Where(result => result.FieldType == WordFieldType.Seq)
                 .OrderBy(result => result.Index).Select(result => result.ResultText!).ToArray();
         }

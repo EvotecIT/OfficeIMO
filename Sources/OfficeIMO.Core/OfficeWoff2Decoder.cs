@@ -1,6 +1,4 @@
-#if NET8_0_OR_GREATER
-using System.IO.Compression;
-#endif
+using OfficeIMO.Compression;
 
 namespace OfficeIMO.Drawing;
 
@@ -32,9 +30,6 @@ internal static partial class OfficeWoff2Decoder {
     };
 
     internal static byte[] Decode(byte[] data, int maximumDecodedBytes) {
-#if !NET8_0_OR_GREATER
-        throw new PlatformNotSupportedException("WOFF 2 decoding requires the .NET 8 or newer OfficeIMO.Core asset.");
-#else
         ArgumentNullException.ThrowIfNull(data);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDecodedBytes);
         if (data.Length < HeaderLength) throw new InvalidDataException("The WOFF 2 header is truncated.");
@@ -141,7 +136,6 @@ internal static partial class OfficeWoff2Decoder {
         byte[] sfnt = BuildSfnt(flavor, records, tables, maximumDecodedBytes);
         if (sfnt.Length > maximumDecodedBytes) throw new InvalidDataException("The decoded WOFF 2 font exceeds the configured byte limit.");
         return sfnt;
-#endif
     }
 
     private static void ValidateTrailingBlocks(byte[] data, int compressedOffset, int compressedLength) {
@@ -205,7 +199,6 @@ internal static partial class OfficeWoff2Decoder {
         }
     }
 
-#if NET8_0_OR_GREATER
     private static byte[] Decompress(
         byte[] data,
         int offset,
@@ -213,21 +206,21 @@ internal static partial class OfficeWoff2Decoder {
         int expectedLength,
         int maximumDecodedBytes) {
         using var source = new MemoryStream(data, offset, length, writable: false);
-        using var brotli = new BrotliStream(source, CompressionMode.Decompress, leaveOpen: false);
-        using var output = new MemoryStream(Math.Min(expectedLength, maximumDecodedBytes));
-        var buffer = new byte[81920];
-        while (true) {
-            int read = brotli.Read(buffer, 0, buffer.Length);
-            if (read == 0) break;
-            if (output.Length > maximumDecodedBytes - read || output.Length > expectedLength - read) {
-                throw new InvalidDataException("The expanded WOFF 2 table stream exceeds its declared size.");
+        using var brotli = new ManagedBrotliReadStream(source, Math.Min(expectedLength, maximumDecodedBytes));
+        var output = new byte[expectedLength];
+        try {
+            int written = 0;
+            while (written != output.Length) {
+                int read = brotli.Read(output, written, output.Length - written);
+                if (read == 0) throw new InvalidDataException("The WOFF 2 Brotli stream length is invalid.");
+                written += read;
             }
-            output.Write(buffer, 0, read);
+            if (brotli.ReadByte() != -1) throw new InvalidDataException("The expanded WOFF 2 table stream exceeds its declared size.");
+        } catch (Exception ex) when (ex is ManagedBrotliFormatException or OfficeInspectionResourceLimitException) {
+            throw new InvalidDataException("The WOFF 2 Brotli stream is malformed or exceeds its declared size.", ex);
         }
-        if (output.Length != expectedLength) throw new InvalidDataException("The WOFF 2 Brotli stream length is invalid.");
-        return output.ToArray();
+        return output;
     }
-#endif
 
     private static void ReconstructTransformedTables(
         IReadOnlyList<TableRecord> records,

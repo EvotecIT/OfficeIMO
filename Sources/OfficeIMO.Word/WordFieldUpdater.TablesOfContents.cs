@@ -33,8 +33,8 @@ namespace OfficeIMO.Word {
         private static bool IsLockedToc(MutableFieldCandidate field) => field.IsLocked
             && WordFieldInventory.ParseInstruction(field.InstructionText).FieldType == WordFieldType.TOC;
 
-        private static bool IsInsideLockedToc(MutableFieldCandidate candidate, IEnumerable<MutableFieldCandidate> lockedFields) {
-            foreach (MutableFieldCandidate locked in lockedFields) {
+        private static bool IsInsideTocField(MutableFieldCandidate candidate, IEnumerable<MutableFieldCandidate> tocFields) {
+            foreach (MutableFieldCandidate locked in tocFields) {
                 if (!string.Equals(candidate.PartUri, locked.PartUri, StringComparison.Ordinal)) continue;
                 if (candidate.AnchorElement == locked.AnchorElement) return true;
                 if (locked.SimpleField.Exists && candidate.AnchorElement.IsInside(locked.SimpleField)) return true;

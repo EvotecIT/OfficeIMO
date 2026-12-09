@@ -146,7 +146,7 @@ internal static partial class PdfWriter {
                 options,
                 paragraphStyle.TabStops.ToArray(), lineSpacing: paragraphStyle.LineSpacing, purpose: purpose,
                 inlineRuleWidth: alignmentFrame.Width, firstLineInlineRuleWidth: alignmentFrame.FirstLineWidth,
-                wordJustificationMode: paragraphStyle.UseWordJustificationSpacing && paragraph.Align == OfficeAlignment.Justify ? paragraphStyle.JustificationMode : null,
+                wordJustificationMode: paragraphStyle.WordCompressionMode(paragraph.Align ?? OfficeAlignment.Left),
                 cancellationToken: cancellationToken);
             if (wrap.Lines.Count == 0) {
                 wrap.Lines.Add(new System.Collections.Generic.List<RichSeg>());

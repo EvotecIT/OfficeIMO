@@ -136,7 +136,7 @@ internal sealed class Lz4FrameDecoder {
 
         if (frame.ContentSize is long declared && _total - initial != declared)
             throw Corrupt(Offset - 4, "the declared frame content size");
-        if (contentHash != null) VerifyChecksum(contentHash.Finish(), "the frame content checksum");
+        if (contentHash != null) VerifyChecksum(contentHash.GetCurrentHash(), "the frame content checksum");
         return frame.BlockChecksum || frame.ContentChecksum;
     }
 
@@ -294,7 +294,7 @@ internal sealed class Lz4FrameDecoder {
         // A block checksum has its own state, independent of the frame's decoded-content checksum.
         hash.Reset();
         hash.Append(buffer, offset, count);
-        VerifyChecksum(hash.Finish(), "the block checksum");
+        VerifyChecksum(hash.GetCurrentHash(), "the block checksum");
     }
 
     private void VerifyChecksum(uint expected, string field) {

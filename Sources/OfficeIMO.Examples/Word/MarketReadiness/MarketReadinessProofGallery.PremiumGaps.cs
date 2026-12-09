@@ -68,7 +68,7 @@ namespace OfficeIMO.Examples.Word {
             }
 
             using (WordDocument document = WordDocument.Load(reviewPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordReviewReport report = document.InspectReviewReport();
+                WordReviewReport report = document.InspectReview();
                 File.WriteAllText(Path.Combine(scenarioPath, "review-report.md"), report.ToMarkdown(), Encoding.UTF8);
                 File.WriteAllText(Path.Combine(scenarioPath, "review-report.json"), report.ToJson(), Encoding.UTF8);
             }
@@ -179,7 +179,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph("Summary reference: ").AddField(WordFieldType.Ref, parameters: new List<string> { "ExecutiveSummary" });
                 document.AddParagraph("Summary page: ").AddField(WordFieldType.PageRef, parameters: new List<string> { "ExecutiveSummary" });
 
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+                WordFieldUpdateReport report = document.UpdateFields();
                 WriteFieldUpdateReport(Path.Combine(scenarioPath, "field-refresh-report.md"), report);
                 document.Save();
             }

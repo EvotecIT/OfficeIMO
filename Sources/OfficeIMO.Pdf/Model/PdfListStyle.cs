@@ -169,6 +169,9 @@ public sealed class PdfListStyle {
     /// <summary>Uses the imported Word ordinary-space resource when admitting justified lines.</summary>
     internal bool UseWordJustificationSpacing { get; set; }
 
+    /// <summary>Lets Word-justified lines admit a word by compressing their spaces, as Word 2013 and later layout does.</summary>
+    internal bool CompressJustifiedWordSpaces { get; set; } = true;
+
     /// <summary>Creates a copy of this list style.</summary>
     public PdfListStyle Clone() {
         return new PdfListStyle {
@@ -198,7 +201,8 @@ public sealed class PdfListStyle {
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,
             JustifyLastLine = JustifyLastLine,
             AlignJustifiedRemainderRight = AlignJustifiedRemainderRight,
-            UseWordJustificationSpacing = UseWordJustificationSpacing
+            UseWordJustificationSpacing = UseWordJustificationSpacing,
+            CompressJustifiedWordSpaces = CompressJustifiedWordSpaces
         };
     }
 

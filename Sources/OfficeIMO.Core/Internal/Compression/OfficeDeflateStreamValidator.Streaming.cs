@@ -17,7 +17,9 @@ internal static partial class OfficeDeflateStreamValidator {
     }
 
     /// <summary>Validates one complete Deflate stream that starts at the current position of a seekable stream and may be
-    /// followed by other data, as in gzip members. Reports its compressed length and decoded size, then restores the position.</summary>
+    /// followed by other data, as in gzip members. Reports its compressed length and decoded size, then restores the position.
+    /// When the stream is invalid, the counts cover the bytes examined and produced before the failure, so callers can
+    /// charge that work.</summary>
     internal static bool TryMeasure(Stream source, long count, long maximumOutputBytes, out long consumedBytes, out long outputBytes,
         out bool outputLimitExceeded, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
@@ -28,9 +30,9 @@ internal static partial class OfficeDeflateStreamValidator {
             cancellationToken.ThrowIfCancellationRequested();
             count = Math.Min(count, source.Length - position);
             var reader = new DeflateBitReader(source, count);
-            if (!TryValidateStream(reader, maximumOutputBytes, out outputLimitExceeded, out outputBytes, cancellationToken)) return false;
+            bool valid = TryValidateStream(reader, maximumOutputBytes, out outputLimitExceeded, out outputBytes, cancellationToken);
             consumedBytes = reader.ConsumedBytes;
-            return true;
+            return valid;
         } finally {
             source.Position = position;
         }

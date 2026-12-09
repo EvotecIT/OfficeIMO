@@ -8,14 +8,20 @@ internal sealed class SevenZipInput {
     private static readonly UnicodeEncoding Utf16 = new(bigEndian: false, byteOrderMark: false, throwOnInvalidBytes: true);
     private readonly byte[] _data;
     private readonly int _end;
+    private readonly long _origin;
     private int _offset;
 
-    internal SevenZipInput(byte[] data) : this(data, 0, data.Length) { }
+    /// <summary>Creates a cursor over <paramref name="data"/>.</summary>
+    /// <param name="data">The record bytes.</param>
+    /// <param name="origin">Archive offset of the first byte, or -1 when the record was decoded and has no archive
+    /// position; corruption errors then carry no offset.</param>
+    internal SevenZipInput(byte[] data, long origin = -1) : this(data, 0, data.Length, origin) { }
 
-    private SevenZipInput(byte[] data, int offset, int length) {
+    private SevenZipInput(byte[] data, int offset, int length, long origin) {
         _data = data;
         _offset = offset;
         _end = offset + length;
+        _origin = origin;
     }
 
     internal static uint UInt32At(byte[] data, int offset) =>
@@ -42,7 +48,7 @@ internal sealed class SevenZipInput {
 
     internal long Size() {
         ulong value = Number();
-        if (value > long.MaxValue) throw Invalid("A 7z size or offset exceeds the supported integer range.");
+        if (value > long.MaxValue) throw Corrupt("A 7z size or offset exceeds the supported integer range.");
         return (long)value;
     }
 
@@ -67,16 +73,16 @@ internal sealed class SevenZipInput {
     }
 
     internal void Expect(byte property) {
-        if (Byte() != property) throw Invalid($"Expected 7z field 0x{property:x2}.");
+        if (Byte() != property) throw Corrupt($"Expected 7z field 0x{property:x2}.");
     }
 
     internal void Finish() {
-        if (Remaining != 0) throw Invalid("A 7z metadata record contains trailing bytes.");
+        if (Remaining != 0) throw Corrupt("A 7z metadata record contains trailing bytes.");
     }
 
     internal SevenZipInput Property() {
         int length = TakeSize(Size());
-        var result = new SevenZipInput(_data, _offset, length);
+        var result = new SevenZipInput(_data, _offset, length, _origin);
         _offset += length;
         return result;
     }
@@ -133,36 +139,51 @@ internal sealed class SevenZipInput {
     }
 
     private int TakeSize(long size) {
-        if (size > Remaining) throw Invalid("A 7z property exceeds its containing header.");
+        if (size > Remaining) throw Corrupt("A 7z property exceeds its containing header.");
         return (int)size;
     }
 
     private void Need(int bytes) {
-        if (bytes < 0 || bytes > Remaining) throw Invalid("The 7z header is truncated.");
+        if (bytes < 0 || bytes > Remaining) throw Corrupt("The 7z header is truncated.");
     }
 
     internal static void Fill(Stream source, byte[] data, int offset, int count, CancellationToken token) {
         while (count > 0) {
             token.ThrowIfCancellationRequested();
             int read = source.Read(data, offset, Math.Min(count, 65536));
-            if (read <= 0) throw Invalid("The 7z archive ended before the declared stream size.");
+            if (read <= 0) {
+                const string message = "The 7z archive ended before the declared stream size.";
+                throw source.CanSeek ? ArchiveCorruptionException.At(Format, source.Position, message) : Invalid(message);
+            }
             offset += read;
             count -= read;
         }
     }
 
-    internal static void VerifyChecksum(byte[] data, int offset, int length, uint? expected, string field, CancellationToken token) {
+    // origin: archive offset of data[offset], or -1 for decoded data.
+    internal static void VerifyChecksum(byte[] data, int offset, int length, uint? expected, string field, CancellationToken token,
+        long origin = -1) {
+        long start = origin;
         if (!expected.HasValue) return;
-        uint crc = OfficePngCrc32.Begin();
+        uint crc = OfficeCrc32.Begin();
         while (length > 0) {
             token.ThrowIfCancellationRequested();
             int block = Math.Min(length, 65536);
-            crc = OfficePngCrc32.Append(crc, data, offset, block);
+            crc = OfficeCrc32.Append(crc, data, offset, block);
             length -= block;
             offset += block;
         }
-        if (OfficePngCrc32.Complete(crc) != expected.Value) throw Invalid("The 7z " + field + " checksum does not match.");
+        if (OfficeCrc32.Complete(crc) != expected.Value) {
+            string message = "The 7z " + field + " checksum does not match.";
+            throw start >= 0 ? ArchiveCorruptionException.At(Format, start, message) : Invalid(message);
+        }
     }
 
     internal static ArchiveCorruptionException Invalid(string message) => new(message);
+
+    /// <summary>Reports corruption at the cursor, with the archive offset when the record has one.</summary>
+    internal ArchiveCorruptionException Corrupt(string message) =>
+        _origin >= 0 ? ArchiveCorruptionException.At(Format, _origin + _offset, message) : new(message);
+
+    private const string Format = "7z";
 }

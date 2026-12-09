@@ -61,7 +61,7 @@ internal sealed class Rar5Block {
 
         var body = new byte[size];
         Rar5HeaderReader.Fill(input, body, body.Length, token);
-        uint crc = OfficePngCrc32.Append(OfficePngCrc32.Begin(), prefix, 4, encodedLength);
+        uint crc = OfficeCrc32.Append(OfficeCrc32.Begin(), prefix, 4, encodedLength);
         if (Rar5HeaderReader.Checksum(crc, body, token) != Rar5HeaderReader.UInt32At(prefix, 0))
             throw new ArchiveCorruptionException("The RAR5 header checksum does not match.");
 

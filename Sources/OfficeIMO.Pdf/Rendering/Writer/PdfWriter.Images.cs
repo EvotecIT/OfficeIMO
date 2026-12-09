@@ -852,17 +852,15 @@ internal static partial class PdfWriter {
     }
 
     private static uint Crc32(byte[] data, int offset, int length, CancellationToken cancellationToken) {
-        uint crc = 0xFFFFFFFF;
-        for (int i = 0; i < length; i++) {
+        const int Chunk = 0x1000;
+        uint crc = OfficeCrc32.Begin();
+        for (int i = 0; i < length; i += Chunk) {
             CheckPngLoopCancellation(PngRowLoopKind.CrcValidation, i, cancellationToken);
-            crc ^= data[offset + i];
-            for (int bit = 0; bit < 8; bit++) {
-                crc = (crc & 1) == 1 ? (crc >> 1) ^ 0xEDB88320U : crc >> 1;
-            }
+            crc = OfficeCrc32.Append(crc, data, offset + i, Math.Min(Chunk, length - i));
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return ~crc;
+        return OfficeCrc32.Complete(crc);
     }
 
     private static uint ReadUInt32BigEndian(byte[] data, int offset) =>

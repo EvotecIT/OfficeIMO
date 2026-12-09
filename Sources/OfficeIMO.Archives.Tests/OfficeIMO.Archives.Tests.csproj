@@ -24,9 +24,11 @@
     <None Update="Fixtures/IndependentTar/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentTarSparse/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentPackages/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/Iso9660/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentZstandard/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentTarWrappers/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentXzLzip/**" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/IndependentBrotli/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentLz4/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentBZip2/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentUnixCompress/*" CopyToOutputDirectory="PreserveNewest" />

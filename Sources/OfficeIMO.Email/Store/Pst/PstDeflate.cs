@@ -44,14 +44,7 @@ internal static class PstDeflate {
         int offset = compressed.Length - 4;
         uint expected = (uint)(compressed[offset] << 24 | compressed[offset + 1] << 16 |
             compressed[offset + 2] << 8 | compressed[offset + 3]);
-        const uint modulus = 65521;
-        uint a = 1;
-        uint b = 0;
-        for (int index = 0; index < decoded.Length; index++) {
-            a = (a + decoded[index]) % modulus;
-            b = (b + a) % modulus;
-        }
-        uint actual = b << 16 | a;
+        uint actual = OfficeIMO.Core.Internal.OfficeAdler32.Append(OfficeIMO.Core.Internal.OfficeAdler32.Begin(), decoded, 0, decoded.Length);
         if (actual != expected) {
             throw new InvalidDataException("A compressed OST block has an invalid Adler-32 checksum.");
         }

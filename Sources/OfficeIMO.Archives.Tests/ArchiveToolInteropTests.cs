@@ -4,9 +4,9 @@ using System.Diagnostics;
 namespace OfficeIMO.Archives.Tests;
 
 /// <summary>Checks that independent tools accept the writers' output. Opt in with OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1;
-/// it needs unzip, tar (GNU tar or bsdtar), gzip, python3, xz, bzip2 and lz4 on PATH. For Zstandard, set
+/// it needs unzip, tar (GNU tar or bsdtar), gzip, python3, xz, lzip, bzip2 and lz4 on PATH. For Zstandard, set
 /// OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 and provide zstd and a tar that supports .tar.zst. Set OFFICEIMO_7Z_TOOL for 7z checks or
-/// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks.</summary>
+/// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks. Set OFFICEIMO_BROTLI_TOOL for Brotli checks.</summary>
 public sealed class ArchiveToolInteropTests {
     [ToolInteropFact]
     public void UnzipTarGzipAndPythonAcceptWrittenArchives() {
@@ -92,6 +92,39 @@ public sealed class ArchiveToolInteropTests {
         }
     }
 
+    [BrotliToolInteropFact]
+    public void ReferenceBrotliReadsEveryWriterLevelAndTarWrapper() {
+        using var fixture = new ArchiveFixtures();
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_BROTLI_TOOL")!;
+        byte[] expected = BrotliArchiveTests.WriterPayload();
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string compressed = Path.Combine(fixture.Root, level + ".br");
+            string decoded = Path.Combine(fixture.Root, level + ".bin");
+            using (var input = new MemoryStream(expected, writable: false))
+            using (var output = File.Create(compressed)) BrotliArchive.Compress(input, output, level, default);
+            Run(tool, "-d", "-o", decoded, compressed);
+            Assert.Equal(expected, File.ReadAllBytes(decoded));
+        }
+
+        string empty = Path.Combine(fixture.Root, "empty.br");
+        using (var output = File.Create(empty)) BrotliArchive.Compress(Stream.Null, output);
+        Assert.Empty(Run(tool, "-d", "-c", empty));
+
+        string archive = Path.Combine(fixture.Root, "payload.tar.br");
+        string tar = Path.Combine(fixture.Root, "payload.tar");
+        var files = new[] { ArchiveWriteEntry.File("docs/note.txt", Encoding.UTF8.GetBytes("Brotli TAR\n")) };
+        TarArchiveWriter.Create(archive, files, new() { Compression = ArchiveCompression.Brotli });
+        Run(tool, "-d", "-o", tar, archive);
+        Assert.Equal("Brotli TAR\n", Run("tar", "-xOf", tar, "docs/note.txt"));
+    }
+
+    private sealed class BrotliToolInteropFactAttribute : FactAttribute {
+        public BrotliToolInteropFactAttribute() {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OFFICEIMO_BROTLI_TOOL")))
+                Skip = "Set OFFICEIMO_BROTLI_TOOL to the path to the Brotli CLI.";
+        }
+    }
+
     [SevenZipToolInteropFact]
     public void SevenZipAcceptsWrittenCopyAndLzma2Members() {
         using var fixture = new ArchiveFixtures();
@@ -108,11 +141,11 @@ public sealed class ArchiveToolInteropTests {
 
         string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
         foreach (ArchiveCompression method in new[] { ArchiveCompression.Stored, ArchiveCompression.Lzma2 }) {
-            foreach (bool solid in new[] { false, true }) {
-                string profile = solid ? method + "-solid" : method.ToString();
+            foreach ((bool solid, bool header) in new[] { (false, false), (true, false), (false, true), (true, true) }) {
+                string profile = method + (solid ? "-solid" : "") + (header ? "-header" : "");
                 string archive = Path.Combine(fixture.Root, profile + ".7z");
                 string destination = Path.Combine(fixture.Root, profile);
-                SevenZipArchiveWriter.Create(archive, entries, new() { Compression = method, Solid = solid });
+                SevenZipArchiveWriter.Create(archive, entries, new() { Compression = method, Solid = solid, CompressHeader = header });
                 Run(tool, "t", archive);
                 Run(tool, "x", "-y", "-o" + destination, archive);
                 Assert.Equal(prefix, File.ReadAllBytes(Path.Combine(destination, prefixName)));
@@ -165,6 +198,24 @@ public sealed class ArchiveToolInteropTests {
             using (var output = File.Create(archive)) XzArchive.Compress(source, output, level, default);
             Assert.Equal(Encoding.UTF8.GetString(input), Run("xz", "-dc", archive));
         }
+    }
+
+    [ToolInteropFact]
+    public void ReferenceLzipReadsEveryWriterLevelAndTarWrapper() {
+        using var fixture = new ArchiveFixtures();
+        byte[] input = LzipArchiveWriterTests.Input();
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string archive = Path.Combine(fixture.Root, level + ".lz");
+            using (var source = new MemoryStream(input, writable: false))
+            using (var output = File.Create(archive)) LzipArchive.Compress(source, output, level);
+            Run("lzip", "-t", archive);
+            Run("lzip", "-d", "-k", archive);
+            Assert.Equal(input, File.ReadAllBytes(Path.Combine(fixture.Root, level.ToString())));
+        }
+        string tarLz = Path.Combine(fixture.Root, "out.tar.lz");
+        TarArchiveWriter.Create(tarLz, ZipArchiveWriterTests.SampleEntries(), new TarArchiveWriterOptions { Compression = ArchiveCompression.Lzip });
+        Run("lzip", "-d", "-k", tarLz);
+        Assert.Equal(Encoding.UTF8.GetString(ZipArchiveWriterTests.Text), Run("tar", "-xOf", Path.Combine(fixture.Root, "out.tar"), "docs/readme.txt"));
     }
 
     private sealed class SevenZipToolInteropFactAttribute : FactAttribute {
@@ -226,10 +277,42 @@ public sealed class ArchiveToolInteropTests {
         Assert.Equal(Encoding.UTF8.GetString(expected), Run("tar", "-xOf", tar, "member.txt"));
     }
 
+    [IsoToolInteropFact]
+    public void BsdtarAndAppleDiskImagesReadTheWrittenIsoViews() {
+        using var fixture = new ArchiveFixtures();
+        string image = Path.Combine(fixture.Root, "officeimo.iso");
+        Iso9660ArchiveWriter.Create(image, Iso9660Tests.WriterEntries());
+        string rr = Run("bsdtar", "-tf", image).Normalize(NormalizationForm.FormC);
+        Assert.Contains(new string('n', 248) + "é.txt", rr);
+        Assert.Equal("ISO interop\n", Run("bsdtar", "-xOf", image, "docs/Résumé.txt"));
+        string joliet = Run("bsdtar", "--options", "iso9660:!rockridge", "-tf", image).Normalize(NormalizationForm.FormC);
+        Assert.Contains("docs/Résumé.txt", joliet);
+
+        if (!OperatingSystem.IsMacOS()) return;
+        string mount = Path.Combine(fixture.Root, "mounted");
+        Directory.CreateDirectory(mount);
+        Run("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-noverify", "-mountpoint", mount, image);
+        try {
+            Assert.Equal("ISO interop\n", File.ReadAllText(Path.Combine(mount, "docs", "Résumé.txt")));
+            Assert.True(Directory.Exists(Path.Combine(mount, "empty")));
+        } finally {
+            Run("/usr/bin/hdiutil", "detach", mount);
+        }
+    }
+
+    private sealed class IsoToolInteropFactAttribute : FactAttribute {
+        public IsoToolInteropFactAttribute() {
+            if (Environment.GetEnvironmentVariable("OFFICEIMO_RUN_ISO_TOOL_INTEROP") != "1")
+                Skip = "Set OFFICEIMO_RUN_ISO_TOOL_INTEROP=1 to check the written image with bsdtar and, on macOS, hdiutil.";
+        }
+    }
+
     private static string Run(string tool, params string[] arguments) {
         var start = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
             StandardOutputEncoding = Encoding.UTF8 };
         foreach (string argument in arguments) start.ArgumentList.Add(argument);
+        // Tools such as bsdtar print non-ASCII names as octal escapes unless the locale is UTF-8.
+        start.Environment["LC_ALL"] = "en_US.UTF-8";
         using Process process = Process.Start(start)!;
         string output = process.StandardOutput.ReadToEnd();
         string error = process.StandardError.ReadToEnd();

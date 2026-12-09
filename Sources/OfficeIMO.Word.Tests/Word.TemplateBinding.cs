@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             byte[] before = extension.OuterXml();
 
             WordTemplateResult template = WordTemplate.Apply(document, new Dictionary<string, object?> { ["Customer"] = "Ada" });
-            WordMailMergeExecutionReport merge = WordMailMerge.ExecuteWithReport(document,
+            WordMailMergeExecutionReport merge = WordMailMerge.Execute(document,
                 new Dictionary<string, string> { ["Customer"] = "Alice" });
 
             Assert.Equal(1, template.PlaceholderCount);

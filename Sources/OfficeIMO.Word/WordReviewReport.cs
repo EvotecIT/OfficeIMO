@@ -3,11 +3,16 @@ namespace OfficeIMO.Word {
     /// Summarizes comments, tracked revisions, unsupported review metadata, and optional accept/reject actions.
     /// </summary>
     public sealed class WordReviewReport {
-        private WordReviewReport(WordReviewInfo review, IReadOnlyList<WordRevisionOperationReport> actions) {
-            Comments = review.Comments.ToArray();
-            CommentThreads = BuildCommentThreads(Comments);
-            Revisions = review.Revisions.ToArray();
-            UnsupportedMetadata = review.UnsupportedMetadata.ToArray();
+        private IReadOnlyList<WordCommentThreadInfo>? _commentThreads;
+
+        internal WordReviewReport(
+            IReadOnlyList<WordCommentInfo> comments,
+            IReadOnlyList<WordRevisionInfo> revisions,
+            IReadOnlyList<string> unsupportedMetadata,
+            IReadOnlyList<WordRevisionOperationReport> actions) {
+            Comments = comments.ToArray();
+            Revisions = revisions.ToArray();
+            UnsupportedMetadata = unsupportedMetadata.ToArray();
             Actions = actions.ToArray();
         }
 
@@ -15,7 +20,7 @@ namespace OfficeIMO.Word {
         public IReadOnlyList<WordCommentInfo> Comments { get; }
 
         /// <summary>Gets top-level comments grouped with their replies.</summary>
-        public IReadOnlyList<WordCommentThreadInfo> CommentThreads { get; }
+        public IReadOnlyList<WordCommentThreadInfo> CommentThreads => _commentThreads ??= BuildCommentThreads(Comments);
 
         /// <summary>Gets parsed tracked revisions in deterministic document order.</summary>
         public IReadOnlyList<WordRevisionInfo> Revisions { get; }
@@ -52,15 +57,30 @@ namespace OfficeIMO.Word {
         /// <summary>Gets the number of detected unsupported review metadata entries.</summary>
         public int UnsupportedMetadataCount => UnsupportedMetadata.Count;
 
-        /// <summary>
-        /// Creates a review report from an existing review read model.
-        /// </summary>
-        /// <param name="review">Review metadata returned by <see cref="WordDocument.InspectReview()"/>.</param>
-        /// <param name="actions">Optional accept/reject operation reports to include.</param>
-        public static WordReviewReport From(WordReviewInfo review, params WordRevisionOperationReport[] actions) {
-            ArgumentNullException.ThrowIfNull(review);
+        /// <summary>Gets whether any review metadata was discovered.</summary>
+        public bool HasReviewMetadata => Comments.Count > 0 || Revisions.Count > 0 || UnsupportedMetadata.Count > 0;
 
-            return new WordReviewReport(review, actions ?? Array.Empty<WordRevisionOperationReport>());
+        /// <summary>Gets the number of comments marked as resolved where the metadata is available.</summary>
+        public int ResolvedCommentCount => Comments.Count(comment => comment.IsResolved == true);
+
+        /// <summary>Gets the number of comments that are known unresolved where the metadata is available.</summary>
+        public int UnresolvedCommentCount => Comments.Count(comment => comment.IsResolved == false);
+
+        /// <summary>Gets the number of comments that are replies to another comment.</summary>
+        public int ReplyCount => Comments.Count(comment => comment.IsReply);
+
+        /// <summary>
+        /// Returns revisions authored by the specified person using case-insensitive matching.
+        /// </summary>
+        /// <param name="author">Author name to match.</param>
+        public IReadOnlyList<WordRevisionInfo> GetRevisionsByAuthor(string author) {
+            if (string.IsNullOrWhiteSpace(author)) {
+                return Array.Empty<WordRevisionInfo>();
+            }
+
+            return Revisions
+                .Where(revision => string.Equals(revision.Author, author, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
         }
 
         /// <summary>

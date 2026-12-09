@@ -99,11 +99,11 @@ namespace OfficeIMO.Tests {
                 WordBookmark empty = document.AddParagraph("Signed by ").AddBookmark("Signer");
 
                 Assert.Equal("1,000 EUR", document.Bookmarks.Single(b => b.Name == "Amount").Text);
-                Assert.Contains(document.UpdateFieldsAndGetReport().Results, result => result.ResultText == "1,000 EUR");
+                Assert.Contains(document.UpdateFields().Results, result => result.ResultText == "1,000 EUR");
 
                 document.Bookmarks.Single(b => b.Name == "Amount").Text = "2,500 EUR";
                 empty.Text = "Przemysław";
-                Assert.Contains(document.UpdateFieldsAndGetReport().Results, result => result.ResultText == "2,500 EUR");
+                Assert.Contains(document.UpdateFields().Results, result => result.ResultText == "2,500 EUR");
                 document.Save();
             }
 

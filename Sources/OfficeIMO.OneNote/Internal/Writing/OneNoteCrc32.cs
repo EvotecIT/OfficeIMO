@@ -1,9 +1,9 @@
+using OfficeIMO.Drawing;
 using System.Text;
 
 namespace OfficeIMO.OneNote;
 
 internal static class OneNoteCrc32 {
-    private const uint OnePolynomial = 0xEDB88320U;
     private const uint MsoPolynomial = 0x000000AFU;
 
     internal static uint ComputeFileName(string? fileName) {
@@ -36,15 +36,8 @@ internal static class OneNoteCrc32 {
         throw new ArgumentOutOfRangeException(nameof(fileKind));
     }
 
-    private static uint ContinueOne(uint crc, byte[] data, int offset, int count) {
-        uint state = ~crc;
-        int end = offset + count;
-        for (int index = offset; index < end; index++) {
-            state ^= data[index];
-            for (int bit = 0; bit < 8; bit++) state = (state >> 1) ^ ((state & 1) != 0 ? OnePolynomial : 0U);
-        }
-        return ~state;
-    }
+    private static uint ContinueOne(uint crc, byte[] data, int offset, int count) =>
+        OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Complete(crc), data, offset, count));
 
     private static uint ContinueMso(uint crc, byte[] data, int offset, int count) {
         int end = offset + count;

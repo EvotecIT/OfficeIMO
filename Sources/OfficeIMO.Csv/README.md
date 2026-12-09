@@ -40,7 +40,7 @@ CsvDocument.Create()
 - **Schemas**: infer or declare required and typed columns, defaults and custom rules, and validate.
 - **Typed mapping** to objects without reflection.
 - **Stream large files** forward-only through a `DbDataReader`, with bounded parallel projection.
-- **Real-world imports**: duplicate or blank headers, null tokens, comments, W3C `#Fields:` headers, mismatched rows, gzip, deflate, Brotli and zlib.
+- **Real-world imports**: duplicate or blank headers, null tokens, comments, W3C `#Fields:` headers, mismatched rows, gzip, deflate, Brotli and zlib. Brotli CSV reading and writing are available on every target. The .NET 10 asset uses the runtime Brotli stream for throughput and asynchronous I/O. The portable and .NET Framework assets use the managed OfficeIMO codec.
 - **Safe exports**: escape formula-like values for files people open in spreadsheets.
 - **Tab-separated values** with the same API.
 
