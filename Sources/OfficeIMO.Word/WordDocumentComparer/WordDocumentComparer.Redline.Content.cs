@@ -89,6 +89,11 @@ namespace OfficeIMO.Word {
 
             PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del", RedlineStories.Active, keepPictures);
             WrapTrackedContent(holder, revisionName, options, date);
+            // A kept text box holds deleted text too: Word can't open deleted text outside a revision, so its paragraphs'
+            // runs are wrapped as well.
+            foreach (OfficeXmlNode box in holder.Descendants(W, "txbxContent").ToList()) {
+                foreach (OfficeXmlNode paragraph in box.Children(W, "p").ToList()) WrapTrackedContent(paragraph, revisionName, options, date);
+            }
             if (keepPictures) WrapUntrackedRuns(holder, revisionName, options, date);
             KeepOnlyTrackedContent(holder, revisionName);
             List<OfficeXmlNode> content = holder.Children().ToList();

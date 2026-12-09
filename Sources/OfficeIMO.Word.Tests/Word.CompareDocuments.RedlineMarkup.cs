@@ -256,6 +256,45 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsTextOfRemovedTextBoxesInsideRevisions() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_text_box_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+            // A paragraph that holds only a VML text box, as older documents write them.
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Body sourceBody = package.MainDocumentPart!.Document.Body!;
+                sourceBody.Elements<Paragraph>().First().InsertAfterSelf(new Paragraph(
+                    "<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:v=\"urn:schemas-microsoft-com:vml\">" +
+                    "<w:r><w:pict><v:shape id=\"Box1\" type=\"#_x0000_t202\" style=\"position:absolute;width:180pt;height:60pt\"><v:textbox><w:txbxContent>" +
+                    "<w:p><w:r><w:t>Boxed note</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>"));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_text_box_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_text_box_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The text box's text is deleted text inside a revision of its own paragraph: Word can't open deleted text
+            // outside one, even when the run holding the text box is deleted.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                List<DeletedText> boxed = redline.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>()
+                    .SelectMany(box => box.Descendants<DeletedText>()).ToList();
+                Assert.Contains(boxed, text => text.Text == "Boxed note");
+                Assert.All(boxed, text => Assert.NotNull(text.Ancestors().TakeWhile(ancestor => ancestor is not TextBoxContent).OfType<DeletedRun>().FirstOrDefault()));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineShowsUnrelatedParagraphsAsNewContentBeforeTheRemovedText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
