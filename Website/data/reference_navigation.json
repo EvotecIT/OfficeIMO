@@ -784,7 +784,7 @@
       "id": "work-with-archives",
       "category": "read",
       "title": "Work with archives",
-      "summary": "List, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files, and create ZIP and TAR archives.",
+      "summary": "List, read, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files, create and edit archives, and compress single streams.",
       "keywords": [
         "zip",
         "unzip",
@@ -809,7 +809,7 @@
             "Get-OfficeArchiveEntry"
           ],
           "dotnet": [
-            "OfficeIMO.Archives.ArchiveInspector.Open"
+            "OfficeIMO.Archives.ArchiveReader.Open"
           ]
         },
         {
@@ -818,7 +818,7 @@
             "Get-OfficeArchiveEntryContent"
           ],
           "dotnet": [
-            "OfficeIMO.Archives.ArchiveInspection.ReadFiles"
+            "OfficeIMO.Archives.ArchiveReader.OpenRead"
           ]
         },
         {
@@ -827,7 +827,7 @@
             "Expand-OfficeArchive"
           ],
           "dotnet": [
-            "OfficeIMO.Archives.ArchiveExtractor.Extract"
+            "OfficeIMO.Archives.ArchiveReader.Extract"
           ]
         },
         {
@@ -836,8 +836,7 @@
             "Compress-OfficeArchive"
           ],
           "dotnet": [
-            "OfficeIMO.Archives.ZipArchiveWriter.CreateFromDirectory",
-            "OfficeIMO.Archives.TarArchiveWriter.CreateFromDirectory"
+            "OfficeIMO.Archives.ArchiveWriter.Create"
           ]
         },
         {
@@ -848,7 +847,7 @@
             "Remove-OfficeArchiveEntry"
           ],
           "dotnet": [
-            "OfficeIMO.Archives.ZipArchiveEditor.Update"
+            "OfficeIMO.Archives.ArchiveEditor.Update"
           ]
         },
         {
@@ -858,8 +857,8 @@
             "ConvertFrom-OfficeCompressedData"
           ],
           "dotnet": [
-            "OfficeIMO.Archives.GZipArchive.Compress",
-            "OfficeIMO.Archives.GZipArchive.Decompress"
+            "OfficeIMO.Archives.ArchiveCodec.Compress",
+            "OfficeIMO.Archives.ArchiveCodec.Decompress"
           ]
         }
       ],
@@ -996,7 +995,43 @@
       "packages": [
         "OfficeIMO"
       ],
-      "fileFormats": ["DOCX", "DOCM", "DOTX", "DOTM", "XLSX", "XLSM", "XLTX", "XLTM", "PPTX", "PPTM", "POTX", "POTM", "PPSX", "PPSM", "VSDX", "VSDM", "VSTX", "VSTM", "VSSX", "VSSM", "ODT", "ODS", "ODP", "ODG", "OTT", "OTS", "OTP", "OTG", "EPUB", "PDF", "JPEG", "PNG", "WebP", "GIF", "TIFF"],
+      "fileFormats": [
+        "DOCX",
+        "DOCM",
+        "DOTX",
+        "DOTM",
+        "XLSX",
+        "XLSM",
+        "XLTX",
+        "XLTM",
+        "PPTX",
+        "PPTM",
+        "POTX",
+        "POTM",
+        "PPSX",
+        "PPSM",
+        "VSDX",
+        "VSDM",
+        "VSTX",
+        "VSTM",
+        "VSSX",
+        "VSSM",
+        "ODT",
+        "ODS",
+        "ODP",
+        "ODG",
+        "OTT",
+        "OTS",
+        "OTP",
+        "OTG",
+        "EPUB",
+        "PDF",
+        "JPEG",
+        "PNG",
+        "WebP",
+        "GIF",
+        "TIFF"
+      ],
       "examples": {
         "powershell": "PowerShell/PSWriteOffice/Examples/Tasks/Remove-HiddenData.ps1",
         "csharp": {
@@ -1440,7 +1475,7 @@
     {
       "id": "archives",
       "title": "Archives",
-      "summary": "Inspect, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files; create ZIP, 7z, TAR, gzip and CAB.",
+      "summary": "Inspect, verify and extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files; create ZIP, 7z, TAR, CAB, cpio, ar and ISO 9660; edit ZIP, TAR and 7z.",
       "guide": "/docs/archives/",
       "commandFamilies": [
         "archives"
@@ -1450,10 +1485,10 @@
         "OfficeIMO.Reader.Archives"
       ],
       "entryTypes": [
-        "OfficeIMO.Archives.ArchiveInspector",
-        "OfficeIMO.Archives.ArchiveExtractor",
-        "OfficeIMO.Archives.ZipArchiveWriter",
-        "OfficeIMO.Archives.TarArchiveWriter"
+        "OfficeIMO.Archives.ArchiveReader",
+        "OfficeIMO.Archives.ArchiveWriter",
+        "OfficeIMO.Archives.ArchiveEditor",
+        "OfficeIMO.Archives.ArchiveCodec"
       ]
     },
     {
