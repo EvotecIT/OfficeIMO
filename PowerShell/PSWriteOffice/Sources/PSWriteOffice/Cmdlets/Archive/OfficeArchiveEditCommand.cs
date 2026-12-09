@@ -53,12 +53,12 @@ public abstract class OfficeArchiveEditCommand : OfficeCmdlet {
 
 /// <summary>Adds or replaces one member of a ZIP, TAR or 7z archive.</summary>
 /// <para>The member takes the content of -Value (a string, written as UTF-8 unless -Encoding names another encoding, or a byte
-/// array) or of the file at -SourcePath. A member with the same path is replaced in place; otherwise the member is added at
+/// array) or of the file at -Path. A member with the same path is replaced in place; otherwise the member is added at
 /// the end. ZIP members that do not change keep their compressed bytes; TAR and 7z archives are rewritten. The archive is
 /// replaced only when the new one is complete.</para>
 /// <example><summary>Replace a configuration file and add a new one.</summary>
 /// <code>Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'config/app.json' -Value '{ "debug": false }'
-/// Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -SourcePath ./logo.png</code></example>
+/// Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png</code></example>
 [Cmdlet(VerbsCommon.Set, "OfficeArchiveEntry", SupportsShouldProcess = true, DefaultParameterSetName = "Value")]
 public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     /// <summary>The member's path with forward slashes.</summary>
@@ -73,9 +73,9 @@ public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     [Parameter(ParameterSetName = "Value")]
     public string? Encoding { get; set; }
 
-    /// <summary>A file whose content becomes the member's.</summary>
+    /// <summary>Literal path of a file whose content becomes the member's.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
-    public string SourcePath { get; set; } = string.Empty;
+    public string Path { get; set; } = string.Empty;
 
     /// <inheritdoc />
     protected override string Action => "Set archive member " + Entry;
@@ -84,7 +84,7 @@ public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     protected override void Edit(ArchiveEdits edits) {
         ArchiveWriteEntry content;
         if (ParameterSetName == "File") {
-            string source = OfficePath.ResolveInput(SessionState, SourcePath, literal: true).Single();
+            string source = OfficePath.ResolveInput(SessionState, Path, literal: true).Single();
             content = ArchiveWriteEntry.File(Entry, () => new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read));
         } else {
             content = ArchiveWriteEntry.File(Entry, OfficeArchiveCmdletSupport.ToBytes(Value, OfficeArchiveCmdletSupport.ResolveEncoding(Encoding)));

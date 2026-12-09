@@ -16,12 +16,12 @@ Set-OfficeArchiveEntry [-LiteralPath] <string> [-Entry] <string> [-Value] <Objec
 
 ### File
 ```powershell
-Set-OfficeArchiveEntry [-LiteralPath] <string> [-Entry] <string> -SourcePath <string> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficeArchiveEntry [-LiteralPath] <string> [-Entry] <string> -Path <string> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 The member takes the content of -Value (a string, written as UTF-8 unless -Encoding names another encoding, or a byte
-array) or of the file at -SourcePath. A member with the same path is replaced in place; otherwise the member is added at
+array) or of the file at -Path. A member with the same path is replaced in place; otherwise the member is added at
 the end. ZIP members that do not change keep their compressed bytes; TAR and 7z archives are rewritten. The archive is
 replaced only when the new one is complete.
 
@@ -30,7 +30,7 @@ replaced only when the new one is complete.
 ### EXAMPLE 1
 ```powershell
 Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'config/app.json' -Value '{ "debug": false }'
-            Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -SourcePath ./logo.png
+            Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png
 ```
 
 
@@ -116,8 +116,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -SourcePath
-A file whose content becomes the member's.
+### -Path
+Literal path of a file whose content becomes the member's.
 
 ```yaml
 Type: String

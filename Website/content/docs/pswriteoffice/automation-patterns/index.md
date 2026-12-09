@@ -49,7 +49,7 @@ Remove-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Entry 'drafts/old.md'
 
 `Compress-OfficeArchive` stores each file under its name and each folder under its own name with everything beneath it. The format follows the destination's extension (.zip, .7z, .tar, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar.bz2, .tar.lz4, .tar.lz, .cpio, .a, .iso or .cab) unless `-Format` names one. The archive is written beside the destination and published only when complete, and an existing destination is never replaced. File times are recorded only with `-PreserveFileTimes`.
 
-`Set-OfficeArchiveEntry`, `Rename-OfficeArchiveEntry` and `Remove-OfficeArchiveEntry` edit ZIP, TAR and 7z archives in place. `Set-OfficeArchiveEntry` takes the content from `-Value` (a string or a byte array) or from a file with `-SourcePath`, replacing a member with the same path or adding it at the end. ZIP members that do not change keep their compressed bytes; TAR and 7z archives are rewritten. The archive is replaced only when the new one is complete.
+`Set-OfficeArchiveEntry`, `Rename-OfficeArchiveEntry` and `Remove-OfficeArchiveEntry` edit ZIP, TAR and 7z archives in place. `Set-OfficeArchiveEntry` takes the content from `-Value` (a string or a byte array) or from a file with `-Path`, replacing a member with the same path or adding it at the end. ZIP members that do not change keep their compressed bytes; TAR and 7z archives are rewritten. The archive is replaced only when the new one is complete.
 
 ## Compress single files and data
 
