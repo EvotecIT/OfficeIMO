@@ -37,7 +37,7 @@ internal static class Iso9660BootCatalog {
                 Read(index, position, entry, token);
                 images.Add(Image(index, entry, position, platform, images.Count + 1, token));
                 // Selection criteria extensions (header 0x44) follow their entry and do not describe an image.
-                for (bool extension = true; extension;) {
+                for (bool extension = true; extension && position + 2 * EntrySize <= index.Length;) {
                     var next = new byte[EntrySize];
                     Read(index, position + EntrySize, next, token);
                     extension = next[0] == 0x44;

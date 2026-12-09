@@ -173,12 +173,17 @@ internal sealed partial class UdfArchiveDirectory {
     /// <summary>Reads a small file's content (directories and symbolic links) into memory, charged as metadata.</summary>
     private byte[] ReadContent(FileEntry entry) {
         if (entry.Length > int.MaxValue) throw Corrupt(entry.Offset + 56, "a directory or link no larger than 2 GiB");
+        // Admit the declared length before allocating for it.
+        _index.ChargeMetadata(entry.Length);
+        _index.ChargeWork(entry.Length);
         var content = new byte[entry.Length];
         int written = 0;
         foreach (var (offset, length) in entry.Extents) {
             if (offset >= 0) {
+                _index.CheckSpan(offset, length);
+                _index.Position = offset;
                 var part = new byte[length];
-                Fill(offset, part, part.Length);
+                _index.Fill(part, part.Length, _token);
                 Buffer.BlockCopy(part, 0, content, written, part.Length);
             }
             written += (int)length;
