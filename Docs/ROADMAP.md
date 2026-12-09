@@ -713,38 +713,10 @@ The [Core entity recognition guide](officeimo.entities.md) covers field validati
 
 These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel](officeimo.excel-support-matrix.md) and [PowerPoint](officeimo.powerpoint-support-matrix.md) support matrices list as missing or partial, ordered within each format by how often documents need them. Each item closes when the matrix row reads `Yes` with a test behind it.
 
-### Word
-
-- [ ] Record edits made through the API as tracked changes while `TrackChanges` is on: inserted and deleted text, paragraph insertion and removal, and run and paragraph formatting changes, with author and date. Today only `AddInsertedText` and `AddDeletedText` write revisions.
-- [ ] Replace the image of an existing picture in place, keeping its size, position, wrapping, crop and alt text, as picture content controls already allow.
-- [ ] Read and change whether a section's headers and footers are linked to the previous section, per header and footer type, materializing or removing the section's own parts.
-- [ ] Evaluate `IF` fields in field update and mail merge, and `NEXT`, `NEXTIF` and `SKIPIF` in record merges, instead of only reporting them.
-- [ ] Create content controls bound to custom XML parts: add and edit the custom XML part, set the XPath and namespace mapping, and keep the bound value and the control in step on save.
-- [ ] Complete document protection: SHA-512 password hashing, a restriction that keeps its type when the password changes, restrictions without a password, and editable regions for everyone or named editors.
-- [ ] Read and fill legacy text, check box and drop-down form fields, including their default values, formatting and protection behaviour.
-- [ ] Expose the effective formatting of a paragraph and run, resolved through direct formatting, styles, document defaults and the theme, using the resolver the PDF and HTML converters already share.
-- [ ] Add typed section settings for line numbering and vertical alignment, and document settings for automatic hyphenation and hyphenation zone.
-- [ ] Insert captions for tables, pictures and equations with a single call that writes the label, `SEQ` field and optional chapter numbering.
-- [ ] Write comment authors to the people part so that Word shows the same identity and presence information as for comments it created.
-- [ ] Author bubble, stock and surface charts and the newer chart types (waterfall, histogram, Pareto, box and whisker, treemap, sunburst, funnel), matching what `OfficeIMO.Excel` already writes.
-- [ ] Calculate `Statistics.Pages` from the layout engine when it's available, instead of returning the value saved in the extended properties.
-- [ ] Add an API for the glossary document (building blocks and AutoText entries) and for the attached template path.
-- [ ] Author WordArt text effects.
-
 ### Excel
 
-- [ ] Lock and unlock cells and hide formulas on cells, ranges and named styles, so a protected sheet can keep input cells editable.
-- [ ] Remove floating pictures and replace their image bytes in place, keeping anchors, size, crop and alt text.
-- [ ] Extend the calculation engine to the `LET` and `LAMBDA` family (`MAP`, `REDUCE`, `SCAN`, `BYROW`, `BYCOL`, `MAKEARRAY`), the array shaping functions (`CHOOSECOLS`, `CHOOSEROWS`, `TAKE`, `DROP`, `TOCOL`, `TOROW`, `WRAPROWS`, `WRAPCOLS`, `EXPAND`), the text functions `REPLACE`, `CHAR`, `CODE`, `CLEAN` and `UNICHAR`, `XOR`, the compatibility `STDEV` and `VAR` names, `FREQUENCY`, `TREND` and `LINEST`, trigonometry, the engineering and database (`D*`) functions and the remaining financial functions. Unsupported formulas keep their cached values until then.
-- [ ] Complete the cell style setters: indent, pattern fills, and borders and protection in `ExcelStyleDefinition`.
-- [ ] Author shapes and text boxes in worksheets, with a typed model to read and edit them on loaded workbooks: preset geometry, fill, outline, rich text and anchors.
-- [ ] Open workbooks protected with ECMA-376 Standard encryption. Only Agile encryption is accepted today.
-- [ ] Change the type, operator and criteria of an existing data validation rule in place, and write the Excel 2010 cross-sheet form where it's required.
-- [ ] Author table calculated columns, so that a formula entered once applies to the whole column and to rows added later.
-- [ ] Expose external workbook links: list targets and their cached values, update the cached values from a supplied workbook, and break links by converting formulas to values.
-- [ ] Author error bars on chart series and create chart sheets.
-- [ ] Author split panes, and slicers connected to tables.
-- [ ] Qualify Strict Open XML with workbooks saved by Excel in Strict mode, and add saving in Strict form.
+- [ ] Evaluate the `FORECAST.ETS` family, checked against workbooks Excel calculated. Excel's parameter search and season detection aren't reproduced yet, so formulas that use them keep their cached values.
+- [ ] Draw pattern and picture fills, pictures inside groups, and rotated or flipped groups in Excel image and PDF export.
 
 ### PowerPoint
 

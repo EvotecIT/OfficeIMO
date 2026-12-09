@@ -187,6 +187,10 @@ namespace OfficeIMO.Core.Internal {
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+            if (IsStandardEncryptionInfo(encryptionInfoBytes)) {
+                return DecryptStandardPackage(encryptionInfoBytes, encryptedPackage, password, cancellationToken,
+                    maximumDecryptedPackageBytes);
+            }
             var descriptor = AgileDescriptor.Parse(encryptionInfoBytes);
             byte[]? secretKey = null;
 

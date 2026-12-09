@@ -13,6 +13,7 @@ internal sealed partial class ExcelStylesheet {
     private static readonly string[] AlignmentAttributes = {
         "horizontal", "vertical", "textRotation", "wrapText", "indent", "relativeIndent", "justifyLastLine", "shrinkToFit", "readingOrder", "mergeCell"
     };
+    private static readonly string[] ProtectionAttributes = { "locked", "hidden" };
     private readonly Dictionary<(uint, ExcelStyleOperation.StyleKey), uint> _cellStyleOperations = new();
     private readonly Dictionary<(OfficeXmlNode, string), StyleEntries> _styleEntries = new();
     private bool _cellStylePrimitivesEnsured;
@@ -132,6 +133,12 @@ internal sealed partial class ExcelStylesheet {
                 return DeriveAlignment(baseStyle, alignment => alignment.SetBooleanAttribute("shrinkToFit", operation.Flag));
             case ExcelStyleOperationKind.TextRotation:
                 return DeriveAlignment(baseStyle, alignment => alignment.SetUInt32Attribute("textRotation", (uint)operation.Number));
+            case ExcelStyleOperationKind.Indent:
+                return DeriveAlignment(baseStyle, alignment => SetIndent(alignment, (uint)operation.Number));
+            case ExcelStyleOperationKind.Locked:
+                return DeriveProtection(baseStyle, protection => protection.SetBooleanAttribute("locked", operation.Flag ? null : false));
+            case ExcelStyleOperationKind.FormulaHidden:
+                return DeriveProtection(baseStyle, protection => protection.SetBooleanAttribute("hidden", operation.Flag ? true : null));
             default:
                 throw new InvalidOperationException("Unknown Excel cell style operation.");
         }
@@ -174,6 +181,33 @@ internal sealed partial class ExcelStylesheet {
             format.SetBooleanAttribute("applyAlignment", true);
         });
 
+    /// <summary>
+    /// Sets the indent level. Excel indents only left, right and distributed text, so a positive indent on text without
+    /// an explicit horizontal alignment also aligns it left, as Excel's Increase Indent command does.
+    /// </summary>
+    internal static void SetIndent(OfficeXmlNode alignment, uint indent) {
+        alignment.SetUInt32Attribute("indent", indent == 0U ? null : indent);
+        if (indent != 0U && alignment.Attribute("horizontal") is null or "general") alignment.SetAttribute("horizontal", "left");
+    }
+
+    /// <summary>
+    /// Derives a cell format whose <c>protection</c> element is edited. Attributes left at Excel's defaults (locked,
+    /// formula visible) are removed, and so is an element that no longer holds any.
+    /// </summary>
+    internal uint DeriveProtection(uint baseStyle, Action<OfficeXmlNode> edit) =>
+        DeriveCellFormat(baseStyle, format => {
+            OfficeXmlNode protection = StyleCollection(format, "protection");
+            if (protection.IsNone) protection = format.AddOrdered(Spreadsheet, "protection", FormatOrder);
+            edit(protection);
+            OrderStyleAttributes(protection, ProtectionAttributes);
+            if (!protection.HasAttribute("locked") && !protection.HasAttribute("hidden")) {
+                protection.Remove();
+                format.RemoveAttribute("applyProtection");
+            } else {
+                format.SetBooleanAttribute("applyProtection", true);
+            }
+        });
+
     internal uint DeriveFont(uint baseStyle, Action<OfficeXmlNode> edit) =>
         DeriveCellFormat(baseStyle, format => {
             uint id = DerivePrimitive(format, "fonts", "font", "fontId", edit);
@@ -209,6 +243,19 @@ internal sealed partial class ExcelStylesheet {
         pattern.SetAttribute("patternType", "solid");
         AddStyleElement(pattern, "fgColor").SetAttribute(color.Attribute, color.Value);
         AddStyleElement(pattern, "bgColor").SetAttribute(color.Attribute, color.Value);
+        return fill;
+    }
+
+    /// <summary>
+    /// A pattern fill: <paramref name="foreground"/> draws the pattern and <paramref name="background"/> fills behind it.
+    /// A missing colour is left to Excel's default (automatic pattern colour, no background).
+    /// </summary>
+    internal OfficeXmlNode PatternFill(string patternType, ExcelStyleColor? foreground, ExcelStyleColor? background) {
+        OfficeXmlNode fill = CreateStyleCandidate("fill");
+        OfficeXmlNode pattern = AddStyleElement(fill, "patternFill");
+        pattern.SetAttribute("patternType", patternType);
+        if (foreground is { } fg) AddStyleElement(pattern, "fgColor").SetAttribute(fg.Attribute, fg.Value);
+        if (background is { } bg) AddStyleElement(pattern, "bgColor").SetAttribute(bg.Attribute, bg.Value);
         return fill;
     }
 

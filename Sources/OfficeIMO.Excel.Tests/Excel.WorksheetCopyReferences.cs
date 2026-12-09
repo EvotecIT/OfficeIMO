@@ -10,7 +10,8 @@ public partial class Excel {
     [InlineData(false)]
     [InlineData(true)]
     public void SameWorkbookCopiesRebindSelfReferencesAcrossCopiedMetadata(bool copyFrom) {
-        const string otherReferences = "Other!A1+'[Other.xlsx]Original'!A1+[Other.xlsx]Original!A1";
+        // The file keeps Excel's link-number form of the other workbook's references.
+        const string otherReferences = "Other!A1+[1]Original!A1+[1]Original!A1";
         using var created = CreateSelfReferenceCopySource();
         using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
             WorksheetPart sourcePart = package.WorkbookPart!.WorksheetParts.Single(part => part.TableDefinitionParts.Any());

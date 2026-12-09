@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests
                 start.Wait();
                 try
                 {
-                    document.AddPivotSlicer("SalesPivot", "Region", data.Name, new ExcelSlicerViewOptions { Name = "SharedFilter", Row = 6, Column = 1 });
+                    document.AddSlicer("SalesPivot", "Region", data.Name, new ExcelSlicerViewOptions { Name = "SharedFilter", Row = 6, Column = 1 });
                     Interlocked.Increment(ref successes);
                 }
                 catch (InvalidOperationException)

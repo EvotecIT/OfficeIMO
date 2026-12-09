@@ -10,12 +10,10 @@ internal sealed partial class ExcelStylesheet {
         private readonly ExcelStylesheet _stylesheet;
         private readonly OfficeTheme? _theme;
         private readonly OfficeXmlNode _fonts;
-        private readonly OfficeXmlNode _fills;
         private readonly OfficeXmlNode _styleFormats;
         private readonly OfficeXmlNode _cellFormats;
         private readonly OfficeXmlNode _styles;
         private readonly uint[] _temporalFormats;
-        private readonly Dictionary<(string Attribute, string Value), uint> _fillIds = new();
         private readonly Dictionary<(bool Bold, bool Italic, string? Underline, double Size, string? ColorAttribute,
             string? ColorValue, string Family), uint> _fontIds = new();
         private uint _styleCount = 1;
@@ -26,7 +24,6 @@ internal sealed partial class ExcelStylesheet {
             _stylesheet = Parse(Encoding.UTF8.GetBytes(ExcelDocument.CreatedStylesXml(theme)));
             OfficeXmlNode root = _stylesheet.Root;
             _fonts = StyleCollection(root, "fonts");
-            _fills = StyleCollection(root, "fills");
             _styleFormats = StyleCollection(root, "cellStyleXfs");
             _cellFormats = StyleCollection(root, "cellXfs");
             _styles = StyleCollection(root, "cellStyles");
@@ -43,19 +40,11 @@ internal sealed partial class ExcelStylesheet {
             OfficeXmlNode format = AddStyleElement(_styleFormats, "xf");
             format.SetUInt32Attribute("numFmtId", numberFormat);
             format.SetUInt32Attribute("fontId", Font(definition));
-            format.SetUInt32Attribute("fillId", definition.BackgroundColor is { } fill
-                ? Fill(fill) : 0U);
+            format.SetUInt32Attribute("fillId", 0U);
             format.SetUInt32Attribute("borderId", 0U);
             if (definition.NumberFormat != null) format.SetBooleanAttribute("applyNumberFormat", true);
             format.SetBooleanAttribute("applyFont", true);
-            if (definition.BackgroundColor.HasValue) format.SetBooleanAttribute("applyFill", true);
-            if (definition.WrapText || definition.HorizontalAlignment.HasValue || definition.VerticalAlignment.HasValue) {
-                format.SetBooleanAttribute("applyAlignment", true);
-                OfficeXmlNode alignment = AddStyleElement(format, "alignment");
-                if (definition.HorizontalAlignment is { } horizontal) alignment.SetAttribute("horizontal", horizontal.ToOpenXmlToken());
-                if (definition.VerticalAlignment is { } vertical) alignment.SetAttribute("vertical", vertical.ToOpenXmlToken());
-                alignment.SetBooleanAttribute("wrapText", definition.WrapText);
-            }
+            _stylesheet.ApplyDefinitionFormatting(format, definition, _theme);
 
             OfficeXmlNode style = AddStyleElement(_styles, "cellStyle");
             style.SetAttribute("name", name);
@@ -81,25 +70,19 @@ internal sealed partial class ExcelStylesheet {
             cellFormat.SetUInt32Attribute("numFmtId", numberFormat ?? source.UInt32Attribute("numFmtId"));
             cellFormat.SetUInt32Attribute("fontId", source.UInt32Attribute("fontId"));
             cellFormat.SetUInt32Attribute("fillId", source.UInt32Attribute("fillId"));
-            cellFormat.SetUInt32Attribute("borderId", 0U);
+            cellFormat.SetUInt32Attribute("borderId", source.UInt32Attribute("borderId"));
             cellFormat.SetUInt32Attribute("xfId", styleId);
             if (numberFormat.HasValue || source.HasAttribute("applyNumberFormat")) cellFormat.SetBooleanAttribute("applyNumberFormat", true);
             if (source.HasAttribute("applyFont")) cellFormat.SetBooleanAttribute("applyFont", true);
             if (source.HasAttribute("applyFill")) cellFormat.SetBooleanAttribute("applyFill", true);
+            if (source.HasAttribute("applyBorder")) cellFormat.SetBooleanAttribute("applyBorder", true);
             if (source.HasAttribute("applyAlignment")) cellFormat.SetBooleanAttribute("applyAlignment", true);
+            if (source.HasAttribute("applyProtection")) cellFormat.SetBooleanAttribute("applyProtection", true);
             OfficeXmlNode alignment = StyleCollection(source, "alignment");
             if (alignment.Exists) cellFormat.Append(alignment.Clone());
+            OfficeXmlNode protection = StyleCollection(source, "protection");
+            if (protection.Exists) cellFormat.Append(protection.Clone());
             return _cellFormatCount++;
-        }
-
-        private uint Fill(OfficeColor color) {
-            ExcelStyleColor resolved = ExcelStyleColor.From(color, _theme);
-            var key = (resolved.Attribute, resolved.Value);
-            if (_fillIds.TryGetValue(key, out uint id)) return id;
-
-            id = _stylesheet.FindOrAppend(_fills, "fill", _stylesheet.SolidFill(resolved));
-            _fillIds.Add(key, id);
-            return id;
         }
 
         private uint Font(ExcelStyleDefinition definition) {

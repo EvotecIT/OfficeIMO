@@ -21,7 +21,11 @@ internal static class ExcelFormulaStorage {
         "BITLSHIFT", "BITRSHIFT", "WEIBULL.DIST", "ACOT", "ACOTH", "COT", "COTH",
         "CSC", "CSCH", "SEC", "SECH", "CONFIDENCE.NORM", "CONFIDENCE.T", "F.DIST",
         "F.DIST.RT", "F.INV", "F.INV.RT", "AGGREGATE", "CEILING.PRECISE", "FLOOR.PRECISE", "GAMMA",
-        "GAMMALN.PRECISE", "ERF.PRECISE", "ERFC.PRECISE"
+        "GAMMALN.PRECISE", "ERF.PRECISE", "ERFC.PRECISE", "IMCOSH", "IMCOT", "IMCSC", "IMCSCH", "IMSEC", "IMSECH",
+        "IMSINH", "IMTAN", "ARABIC", "BASE", "DECIMAL", "COMBINA", "MUNIT", "PERMUTATIONA", "BINOM.DIST.RANGE",
+        "BINOM.INV", "CHISQ.TEST", "F.TEST", "T.TEST", "Z.TEST", "HYPGEOM.DIST", "NEGBINOM.DIST", "SKEW.P",
+        "ARRAYTOTEXT", "VALUETOTEXT", "PERCENTOF", "GROUPBY", "PIVOTBY", "FORECAST.ETS", "FORECAST.ETS.CONFINT",
+        "FORECAST.ETS.SEASONALITY", "FORECAST.ETS.STAT", "VSTACK", "HSTACK", "TEXTSPLIT", "SORTBY"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
@@ -32,10 +36,25 @@ internal static class ExcelFormulaStorage {
             && (!qualifyArrayFunctions || !MayContainFunction(formula, QualifiedArrayFunctions))) return formula;
         ExcelFormulaSyntaxTree syntax = ExcelFormulaSyntaxTree.Parse(formula);
         IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = ExcelSheet.GetFormulaLexicalBindings(formula);
+        // GROUPBY and PIVOTBY take bare aggregation names, which Excel stores as eta-reduced lambdas.
+        bool groupsValues = formula.IndexOf("GROUPBY", StringComparison.OrdinalIgnoreCase) >= 0
+            || formula.IndexOf("PIVOTBY", StringComparison.OrdinalIgnoreCase) >= 0;
         var result = new StringBuilder(formula.Length + 6);
         bool changed = false;
         int offset = 0;
+        var calls = groupsValues ? new List<(string? Function, int Argument)>() : null;
+        string? pendingFunction = null;
+        int braceDepth = 0;
         foreach (ExcelFormulaSyntaxNode node in syntax.Nodes) {
+            if (calls != null) {
+                if (node is ExcelFormulaFunctionSyntax called) {
+                    pendingFunction = called.Name;
+                } else if (node is ExcelFormulaTextSyntax) {
+                    TrackCalls(node.Text, calls, ref pendingFunction, ref braceDepth);
+                } else {
+                    pendingFunction = null;
+                }
+            }
             if (containsSpillMarker && node is ExcelFormulaReferenceSyntax reference
                 && reference.Reference.Kind == ExcelReferenceKind.Cell && node.Text.EndsWith("#", StringComparison.Ordinal)) {
                 result.Append("_xlfn.ANCHORARRAY(").Append(node.Text, 0, node.Text.Length - 1).Append(')');
@@ -45,6 +64,12 @@ internal static class ExcelFormulaStorage {
                 && !node.Text.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase)
                 && bindings.Any(binding => binding.Shadows(node.Text, offset, node.Text.Length))) {
                 result.Append("_xlpm.").Append(node.Text);
+                changed = true;
+            } else if (calls != null && node is ExcelFormulaNameSyntax etaName
+                && (offset == 0 || formula[offset - 1] != '!')
+                && InAggregationArgument(calls)
+                && Array.Exists(ExcelSheet.GroupAggregationEtaFunctions, name => name.Equals(etaName.Name.Trim(), StringComparison.OrdinalIgnoreCase))) {
+                result.Append("_xleta.").Append(node.Text);
                 changed = true;
             } else {
                 if (node is ExcelFormulaFunctionSyntax function
@@ -58,6 +83,47 @@ internal static class ExcelFormulaStorage {
             offset += node.Text.Length;
         }
         return changed ? result.ToString() : formula;
+    }
+
+    // Follows the call nesting through the formula's punctuation: each '(' opens a call (or a plain group), each ','
+    // outside an array constant moves to the next argument, and each ')' closes the innermost call.
+    private static void TrackCalls(string text, List<(string? Function, int Argument)> calls, ref string? pendingFunction, ref int braceDepth) {
+        foreach (char character in text) {
+            if (character == '{') {
+                braceDepth++;
+            } else if (character == '}') {
+                if (braceDepth > 0) braceDepth--;
+            } else if (character == '(') {
+                calls.Add((pendingFunction, 0));
+            } else if (character == ')') {
+                if (calls.Count > 0) calls.RemoveAt(calls.Count - 1);
+            } else if (character == ',' && braceDepth == 0 && calls.Count > 0) {
+                (string? function, int argument) = calls[calls.Count - 1];
+                calls[calls.Count - 1] = (function, argument + 1);
+            }
+            if (!char.IsWhiteSpace(character)) pendingFunction = null;
+        }
+    }
+
+    /// <summary>
+    /// Whether the current position is the aggregation argument of GROUPBY (third) or PIVOTBY (fourth), directly or
+    /// inside HSTACK or VSTACK calls there. Bare names elsewhere stay ordinary defined-name references.
+    /// </summary>
+    private static bool InAggregationArgument(List<(string? Function, int Argument)> calls) {
+        for (int index = calls.Count - 1; index >= 0; index--) {
+            string function = BareFunctionName(calls[index].Function);
+            if (function == "GROUPBY") return calls[index].Argument == 2;
+            if (function == "PIVOTBY") return calls[index].Argument == 3;
+            if (function != "HSTACK" && function != "VSTACK") return false;
+        }
+        return false;
+    }
+
+    private static string BareFunctionName(string? function) {
+        if (function == null) return string.Empty;
+        int dot = function.LastIndexOf('.');
+        string bare = function.StartsWith("_xl", StringComparison.OrdinalIgnoreCase) && dot >= 0 ? function.Substring(dot + 1) : function;
+        return bare.ToUpperInvariant();
     }
 
     private static bool MayContainFunction(string formula, string[] functions) {

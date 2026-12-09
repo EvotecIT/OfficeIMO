@@ -325,7 +325,7 @@ public sealed class WordChartProjectionQualificationTests {
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
 
         Assert.Equal(new[] { 3d, 5d }, snapshot.Data.Series[0].Values);
-        Assert.Equal(new[] { 1d, 3d }, Assert.Single(snapshot.Data.Series[0].ErrorBars!).Plus);
+        Assert.Equal(new[] { 1d, 3d }, Assert.Single(snapshot.Data.Series[0].ErrorBars!).PlusValues);
     }
 
     private static WordChart AddChartWithTwoSeries(WordDocument document) =>

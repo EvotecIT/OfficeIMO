@@ -346,6 +346,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Writes the document as binary DOC, after applying the signature policy to a signed package.</summary>
         private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {
+            SettleFormattingRevisions();
             if (Model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
             return LegacyDocWriter.WriteDocument(this, options, isTemplate);
         }

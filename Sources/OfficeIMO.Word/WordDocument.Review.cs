@@ -24,6 +24,7 @@ namespace OfficeIMO.Word {
         /// <param name="actions">Optional accept/reject operation reports to include in the report.</param>
         public WordReviewReport InspectReview(CancellationToken cancellationToken, params WordRevisionOperationReport[] actions) {
             cancellationToken.ThrowIfCancellationRequested();
+            SettleFormattingRevisions();
             WordPartView mainPart = WordPackageView.For(this).Main
                 ?? throw new InvalidOperationException("MainDocumentPart is missing.");
 
@@ -201,9 +202,6 @@ namespace OfficeIMO.Word {
             WordPartView? durableIds = mainPart.FirstPart(WordPackageView.CommentsIdsRelationshipType);
             if (durableIds != null)
                 details.Add($"{durableIds.PartName}: durable comment ids are preserved but not yet mapped to comment readback.");
-            WordPartView? people = mainPart.FirstPart(WordPackageView.PeopleRelationshipType);
-            if (people != null)
-                details.Add($"{people.PartName}: people metadata is preserved but not yet mapped to authors.");
 
             var relatedParts = mainPart.Relationships.Select(relationship => mainPart.GetPartById(relationship.Id))
                 .OfType<WordPartView>().Where(IsModernReviewMetadataPart);
@@ -217,7 +215,7 @@ namespace OfficeIMO.Word {
         }
 
         private static bool IsModernReviewMetadataPart(WordPartView part) =>
-            IsCommentsExtensibleMetadataPart(part) || MatchesPartNameOrType(part, "commentsIds") || MatchesPartNameOrType(part, "people");
+            IsCommentsExtensibleMetadataPart(part) || MatchesPartNameOrType(part, "commentsIds");
 
         private static bool IsCommentsExtensibleMetadataPart(WordPartView part) => MatchesPartNameOrType(part, "commentsExtensible");
 

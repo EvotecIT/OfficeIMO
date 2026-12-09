@@ -315,7 +315,7 @@ namespace OfficeIMO.Tests
             Assert.Equal(new[] { "'Data'!A2", "'Data'!A4", "'Data'!A5" }, sharedCells.Select(cell => cell.CellFormula!.Text));
             Assert.All(sharedCells, cell => Assert.Null(cell.CellFormula!.FormulaType));
             Assert.Equal(
-                "[Other.xlsx]Data!A3+'[Other.xlsx]Data'!A3+Data:Other!A3+Other:Data!A3+'Data'!A4",
+                "[1]Data!A3+[1]Data!A3+Data:Other!A3+Other:Data!A3+'Data'!A4",
                 summaryPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "D1").CellFormula!.Text);
             Assert.Empty(new OpenXmlValidator().Validate(spreadsheet));
         }

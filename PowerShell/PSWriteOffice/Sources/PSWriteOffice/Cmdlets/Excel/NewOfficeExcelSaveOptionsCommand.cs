@@ -9,6 +9,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>$options = New-OfficeExcelSaveOptions -Preflight -EvaluateFormulas -FullCalculationOnOpen -ValidateOpenXml
 /// Save-OfficeExcel -Document $workbook -SaveOptions $options</code></example>
 /// <example>
+/// <summary>Save a workbook in the Strict Open XML form</summary>
+/// <code>$saveOptions = New-OfficeExcelSaveOptions -Strict
+/// Save-OfficeExcel -Document $workbook -Path .\Report-Strict.xlsx -SaveOptions $saveOptions</code>
+/// <para>Writes ISO/IEC 29500 Strict namespaces and relationship types, as Excel's "Strict Open XML Spreadsheet" format does.</para>
+/// </example>
+/// <example>
 /// <summary>Validate the package on save</summary>
 /// <code>$saveOptions = New-OfficeExcelSaveOptions -ValidateOpenXml</code>
 /// <para>Creates save options that check the written workbook against the Open XML schema.</para>
@@ -51,9 +57,13 @@ public sealed class NewOfficeExcelSaveOptionsCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter FullCalculationOnOpen { get; set; }
 
+    /// <summary>Write the workbook in the Strict Open XML form, as Excel's "Strict Open XML Spreadsheet" format does.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    public SwitchParameter Strict { get; set; }
+
     /// <inheritdoc />
     protected override void ProcessRecord() => WriteObject(ExcelDocumentService.CreateSaveOptions(
         Preflight.IsPresent, RepairDefinedNames.IsPresent, ValidateOpenXml.IsPresent,
         NoFastPackageWriter.IsPresent, EvaluateFormulas.IsPresent, ClearCachedFormulaResults.IsPresent,
-        MarkFormulasDirty.IsPresent, FullCalculationOnOpen.IsPresent) ?? new ExcelSaveOptions());
+        MarkFormulasDirty.IsPresent, FullCalculationOnOpen.IsPresent, Strict.IsPresent) ?? new ExcelSaveOptions());
 }

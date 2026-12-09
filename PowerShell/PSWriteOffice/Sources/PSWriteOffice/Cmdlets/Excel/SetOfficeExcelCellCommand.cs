@@ -10,7 +10,7 @@ using PSWriteOffice.Services.Excel;
 
 namespace PSWriteOffice.Cmdlets.Excel;
 
-/// <summary>Sets a cell value, formula, rich text, number format or fill.</summary>
+/// <summary>Sets a cell value, formula, rich text, number format, fill, indent or protection.</summary>
 /// <example>
 /// <summary>Write a value to a cell</summary>
 /// <code>New-OfficeExcel -Path .\Budget.xlsx {
@@ -46,6 +46,19 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// }</code>
 /// <para>Passes a block of text runs as the value, so one cell mixes bold and coloured text.</para>
 /// </example>
+/// <example>
+/// <summary>Leave input cells editable on a protected sheet</summary>
+/// <code>New-OfficeExcel -Path .\Estimates\Quote.xlsx {
+///     ExcelSheet 'Quote' {
+///         ExcelCell A1 'Quantity'
+///         ExcelCell B1 10 -Unlocked -BackgroundColor '#FFF2CC'
+///         ExcelCell A2 'Total'
+///         ExcelCell B2 -Formula '=B1*125' -HideFormula
+///         Protect-OfficeExcelSheet
+///     }
+/// }</code>
+/// <para>Users can change the quantity in B1, while B2 stays locked and its formula is hidden from the formula bar.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelCell", DefaultParameterSetName = "Address")]
 [Alias("ExcelCell")]
 public sealed class SetOfficeExcelCellCommand : PSCmdlet {
@@ -79,6 +92,29 @@ public sealed class SetOfficeExcelCellCommand : PSCmdlet {
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? BackgroundColor { get; set; }
+
+    /// <summary>Fill pattern drawn in PatternColor over BackgroundColor; Solid (the default) fills with BackgroundColor.</summary>
+    [Parameter()]
+    public ExcelPatternType? Pattern { get; set; }
+
+    /// <summary>Colour of the fill pattern; omission leaves Excel's automatic colour.</summary>
+    [Parameter()]
+    [OfficeColorTransformation]
+    [ArgumentCompleter(typeof(OfficeColorCompleter))]
+    public OfficeColor? PatternColor { get; set; }
+
+    /// <summary>Indent level from 0 to 250; zero removes the indent.</summary>
+    [Parameter()]
+    [ValidateRange(0, 250)]
+    public int? Indent { get; set; }
+
+    /// <summary>Unlocks the cell so it stays editable when the sheet is protected; -Unlocked:$false locks it again.</summary>
+    [Parameter()]
+    public SwitchParameter Unlocked { get; set; }
+
+    /// <summary>Hides the cell formula while the sheet is protected; -HideFormula:$false shows it again.</summary>
+    [Parameter()]
+    public SwitchParameter HideFormula { get; set; }
 
     /// <summary>First fill colour; GradientTo is required with it.</summary>
     [Parameter()]
@@ -121,7 +157,11 @@ public sealed class SetOfficeExcelCellCommand : PSCmdlet {
         else if (MyInvocation.BoundParameters.ContainsKey(nameof(Value))) cell.Value(PowerShellObjectNormalizer.NormalizeCellValueForTable(value) ?? string.Empty);
         if (Formula != null) cell.Formula(Formula);
         if (NumberFormat != null) cell.NumberFormat(NumberFormat);
-        if (BackgroundColor.HasValue) cell.FillColor(BackgroundColor.Value);
+        if (Pattern.HasValue && !BackgroundColor.HasValue) throw new PSArgumentException("Supply BackgroundColor with Pattern.");
+        if (BackgroundColor.HasValue) cell.FillColor(BackgroundColor.Value, Pattern ?? ExcelPatternType.Solid, PatternColor);
+        if (Indent.HasValue) cell.Indent(Indent.Value);
+        if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Unlocked)) is bool unlocked) cell.Locked(!unlocked);
+        if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(HideFormula)) is bool hideFormula) cell.FormulaHidden(hideFormula);
         if (GradientFrom.HasValue) cell.GradientFill(GradientFrom.Value, GradientTo!.Value, GradientAngle ?? 0);
         if (PassThru) WriteObject(cell);
     }

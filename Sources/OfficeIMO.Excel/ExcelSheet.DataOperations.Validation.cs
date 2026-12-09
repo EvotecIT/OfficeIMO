@@ -146,21 +146,17 @@ namespace OfficeIMO.Excel {
 
         private void AppendStandardDataValidation(string range, string type, ExcelDataValidationOperator? @operator,
             string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
-            AppendDataValidation(validations => {
-                OfficeXmlNode validation = validations.CreateElement(ValidationNamespace, "dataValidation");
-                validation.SetAttribute("type", type);
-                validation.SetBooleanAttribute("allowBlank", allowBlank);
-                if (@operator.HasValue) validation.SetAttribute("operator", @operator.Value.ToOpenXmlToken());
-                validation.SetAttribute("sqref", range);
-                if (!string.IsNullOrEmpty(errorTitle) || !string.IsNullOrEmpty(errorMessage)) {
-                    validation.SetBooleanAttribute("showErrorMessage", true);
-                    validation.SetAttribute("errorTitle", errorTitle);
-                    validation.SetAttribute("error", errorMessage);
-                }
-
-                validation.Append(validation.CreateElement(ValidationNamespace, "formula1")).SetInnerText(formula1);
-                if (formula2 != null) validation.Append(validation.CreateElement(ValidationNamespace, "formula2")).SetInnerText(formula2);
-                return validation;
+            bool showError = !string.IsNullOrEmpty(errorTitle) || !string.IsNullOrEmpty(errorMessage);
+            AppendDataValidationRule(new ExcelDataValidationInfo {
+                Range = range,
+                Type = type,
+                Operator = @operator?.ToOpenXmlToken(),
+                AllowBlank = allowBlank,
+                ShowErrorMessage = showError,
+                ErrorTitle = showError ? errorTitle : null,
+                Error = showError ? errorMessage : null,
+                Formula1 = formula1,
+                Formula2 = formula2
             });
         }
 

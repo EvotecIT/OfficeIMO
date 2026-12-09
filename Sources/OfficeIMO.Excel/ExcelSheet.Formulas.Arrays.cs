@@ -289,6 +289,7 @@ namespace OfficeIMO.Excel {
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
             if (function == "LET") return TryEvaluateLetArray(call!.Arguments, depth, out array, preserveScalarValue);
             if (IsLambdaArrayFunction(function)) return TryEvaluateLambdaArrayFunction(function, call!.Arguments, depth, out array);
+            if (IsGroupAggregationFunction(function)) return TryEvaluateGroupAggregation(function, call!.Arguments, depth, out array);
             if (function == "LAMBDA") {
                 array = ArrayError("#CALC!");
                 return true;
@@ -348,6 +349,7 @@ namespace OfficeIMO.Excel {
                 return TryEvaluateRandomArray(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out array);
             if (function == "FREQUENCY") return TryEvaluateFrequency(call!.Arguments, out array);
             if (function == "MODE.MULT") return TryEvaluateModeMultiple(call!.Arguments, out array);
+            if (IsMatrixArrayFunction(function)) return TryEvaluateMatrixArrayFunction(function, call!.Arguments, depth, out array);
             if (function[0] == 'G' && IsGammaFunction(function)) return TryEvaluateGammaArray(function, call!.Arguments, depth, out array);
             // An omitted SEQUENCE dimension keeps its position: SEQUENCE(,3) is one row of three columns.
             if (function == "SEQUENCE") return TryEvaluateSequence(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out array);

@@ -65,14 +65,21 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal static IReadOnlyList<XlsbGeneratedRecord> Create(XlsbWorksheetFeatureContext context) {
             OfficeXmlNode collection = XlsbWorksheetMarkup.Child(context.WorksheetMarkup, "dataValidations");
-            if (collection.IsNone) return Array.Empty<XlsbGeneratedRecord>();
             string sheetName = context.Sheet.Name;
-            OfficeXmlNode[] items = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "dataValidation").ToList().ToArray();
-            if (collection.Children().Count != items.Length
-                || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
-                || ExcelBinaryMarkup.HasUnsupportedFeatureContent(collection)) {
-                throw new NotSupportedException($"Native XLSB generation does not support data-validation extensions on worksheet '{sheetName}'.");
+            var rules = new List<OfficeXmlNode>();
+            if (collection.Exists) {
+                rules.AddRange(collection.Children(OfficeXmlNamespaces.SpreadsheetML, "dataValidation").ToList());
+                if (collection.Children().Count != rules.Count
+                    || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
+                    || ExcelBinaryMarkup.HasUnsupportedFeatureContent(collection)) {
+                    throw new NotSupportedException($"Native XLSB generation does not support data-validation extensions on worksheet '{sheetName}'.");
+                }
             }
+            // BrtDVal formulas can reference other sheets, so the Office 2010 extension rules are written as ordinary records.
+            foreach ((OfficeXmlNode rule, bool extended) in ExcelSheet.EnumerateDataValidationRules(context.WorksheetMarkup)) {
+                if (extended) rules.Add(ExcelSheet.ToStandardDataValidationForm(rule));
+            }
+            OfficeXmlNode[] items = rules.ToArray();
             // DVALS requires at least one BrtDVal; an empty collection has nothing to keep.
             if (items.Length == 0) return Array.Empty<XlsbGeneratedRecord>();
             if (items.Length > MaximumValidations) {

@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests
             sales.Cell(2, 1).Value("East");
             sales.Cell(2, 2).Value(10d);
             sales.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
-            document.AddPivotSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Name = "RegionFilter" });
+            document.AddSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Name = "RegionFilter" });
             Assert.Single(document.GetPivotInteractions());
             const int relationships = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships;
             string relationshipId = sales.SheetEntryMarkup.Attribute(relationships, "id")!;

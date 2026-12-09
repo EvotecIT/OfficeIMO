@@ -1,0 +1,50 @@
+{
+  "producer": "Microsoft Excel for Mac, version 16.115 (16.115.26112215)",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Inputs and formulas set through AppleScript with Range.Formula2 on a sheet named Cases (one formula per row in column B, matrix spills anchored in column L), then calculate full rebuild and Save As XLSX in Excel. The files are the unmodified Excel output.",
+  "workbooks": {
+    "complex-numbers-native.xlsx": {
+      "sha256": "bbd0e4b92d0806e9deaddccb39103484b0145e0463b544861d92e3398a438b0d",
+      "coverage": "COMPLEX and the 25 IM functions: construction, i and j suffixes, parsing edge cases, principal branches, overflow and #NUM!, #VALUE! and #DIV/0! errors."
+    },
+    "engineering-convert-bessel-native.xlsx": {
+      "sha256": "de1f4726532d602d1e2f16b67c5d2b67e0a3cafb91a907c2946a08fef59ce2d8",
+      "coverage": "CONVERT across every unit category and alias, temperature scales, incompatible and unknown units; BESSELI, BESSELJ, BESSELK and BESSELY across orders, signs, truncation and domain errors."
+    },
+    "convert-prefixes-native.xlsx": {
+      "sha256": "b6722b2e1b2aa5976fec0801729b8b5ef7dc25e9db4faa59cf891f4d59977b4e",
+      "coverage": "CONVERT decimal and binary prefixes on every prefixable unit, squared and cubed lengths, and units that reject prefixes."
+    },
+    "accrued-amortization-odd-coupon-native.xlsx": {
+      "sha256": "8aaf733f1dfaf28960f81fcdd4f72805f2d1cabb9227e05ccecf91dcadbd0975",
+      "coverage": "ACCRINT (both calculation methods, all bases and frequencies), ACCRINTM, AMORDEGRC and AMORLINC by period, ODDFPRICE, ODDFYIELD, ODDLPRICE and ODDLYIELD with short and long odd periods, plus argument validation errors."
+    },
+    "statistical-tests-native.xlsx": {
+      "sha256": "c85ff2bce754f145fdcfbd3ded1f37d5cb92d935b3c1264b5e19bf3544a9756f",
+      "coverage": "KURT, SKEW, SKEW.P, STDEVA, STDEVPA, VARA, VARPA, TRIMMEAN, PERMUT, PERMUTATIONA, BINOM.DIST.RANGE, BINOM.INV, CRITBINOM, HYPGEOM.DIST, NEGBINOM.DIST and their compatibility names, CHISQ.TEST, F.TEST, T.TEST and Z.TEST."
+    },
+    "regression-native.xlsx": {
+      "sha256": "72d40958bad45a27d44e554544d829d4afb55600ee2e6965cf8c3a7056f12047",
+      "coverage": "LINEST and LOGEST coefficients and statistics, with and without a constant and with collinear inputs; TREND and GROWTH predictions; MDETERM, MINVERSE and MUNIT, including spilled results."
+    },
+    "math-matrix-roman-native.xlsx": {
+      "sha256": "bd685ca96c7dd52264282340b06bf7fc72e3fbdb1259f81cc1c133c6e2dd713d",
+      "coverage": "ROMAN forms 0 to 4 and ARABIC, BASE and DECIMAL, COMBINA, MULTINOMIAL, SERIESSUM and PERCENTOF, with boundary and error cases."
+    },
+    "text-format-width-native.xlsx": {
+      "sha256": "879e33050007d2121a6dc2d8e01b019192f9815a0da8aa65d818d78c37bd0a41",
+      "coverage": "FIXED, DOLLAR, BAHTTEXT, VALUETOTEXT, ARRAYTOTEXT, ASC and DBCS, and the byte-counting text functions."
+    }
+  },
+  "exclusions": "Text results use the producer's regional separators and currency; the test maps them to the invariant forms. JIS is unavailable in Excel for Mac and caches #NAME?. FORECAST.ETS and FORECAST.ETS.SEASONALITY are not evaluated. The concise ARRAYTOTEXT of a range with an empty cell cached an empty string and is skipped. Two ACCRINT cases with calculation method FALSE and settlement before the first-interest coupon period are skipped because Excel's results there do not follow its documented rule.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/engineering-functions-reference",
+    "https://support.microsoft.com/en-us/excel/functions/convert-function",
+    "https://support.microsoft.com/en-us/excel/functions/accrint-function",
+    "https://support.microsoft.com/en-us/excel/functions/oddfprice-function",
+    "https://support.microsoft.com/en-us/excel/functions/oddlprice-function",
+    "https://support.microsoft.com/en-us/excel/functions/linest-function",
+    "https://support.microsoft.com/en-us/excel/statistical-functions-reference",
+    "https://support.microsoft.com/en-us/excel/text-functions-reference"
+  ]
+}

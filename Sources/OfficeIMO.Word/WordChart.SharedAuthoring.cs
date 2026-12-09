@@ -36,7 +36,8 @@ public partial class WordChart {
     /// <returns>The current chart.</returns>
     [PowerForge.Fluent.FluentMutator]
     internal WordChart SetData(OfficeChartType chartKind, OfficeChartData data) =>
-        ConfigureSharedData(chartKind, data, OfficeOpenXmlChartWriter.BuildWorkbook(data, chartKind));
+        TryReplaceChartExData(chartKind, data) ? this
+            : ConfigureSharedData(chartKind, data, OfficeOpenXmlChartWriter.BuildWorkbook(data, chartKind));
 
     internal WordChart ConfigureSharedData(OfficeChartType chartKind, OfficeChartData data, byte[] workbook) {
         IOfficeChartPart part = SharedChartPart ?? throw new InvalidOperationException("The chart has no native drawing part.");

@@ -1,0 +1,6 @@
+{
+  "producer": "Microsoft Excel for Mac 16.115.2 (26112215)",
+  "method": "AppleScript on a new workbook: Data!A1:A5 list validation with formula =Lists!$A$1:$A$3 (Lists!A1:A3 hold Red, Green, Blue) and Data!B1:B5 whole-number validation between 1 and 10, then Save As Excel XML workbook (XLSX).",
+  "sha256": "463d41b1f30b3e4495b3ec5681d7593bf69c1f1b12c71c3d0e8a3fa2d440a2ae",
+  "coverage": "Excel writes the list that refers to another sheet as an Office 2010 x14:dataValidation (formula in xm:f, range in xm:sqref) and keeps the same-sheet whole-number rule in the standard dataValidations collection."
+}

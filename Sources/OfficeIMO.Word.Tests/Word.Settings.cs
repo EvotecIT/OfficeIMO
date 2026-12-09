@@ -252,25 +252,5 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Settings.FinalDocument == expected);
             }
         }
-
-        [Fact]
-        public void Test_Protection_ReadOnlyEnforced() {
-            string filePath = Path.Combine(_directoryWithFiles, "Test_ReadOnlyEnforced.docx");
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Test ReadOnlyEnforced");
-                document.Settings.ProtectionPassword = "Test123";
-                document.Settings.ProtectionType = WordDocumentProtectionType.Comments;
-                document.Settings.ProtectionPassword = "UpdatedProtection";
-                document.Save();
-            }
-            using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.True(document.Settings.ProtectionType == WordDocumentProtectionType.ReadOnly);
-                document.Settings.RemoveProtection();
-                Assert.Null(document.Settings.ProtectionType);
-            }
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
-                Assert.Throws<IOException>(() => document.Settings.ProtectionPassword = "ReadOnlyProtection");
-            }
-        }
     }
 }

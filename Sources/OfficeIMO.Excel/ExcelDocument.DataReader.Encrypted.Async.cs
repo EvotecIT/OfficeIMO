@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
         /// Asynchronous input is followed by synchronous decryption, integrity verification and workbook discovery.
         /// Encrypted input and decrypted package sizes are each bounded by ExcelReaderOptions.MaxInputBytes.
         /// Opening buffers both complete packages and copies options before input begins. Both cancellation
-        /// tokens remain active until the reader is disposed. Only Office Agile encryption is supported.
+        /// tokens remain active until the reader is disposed. Office Agile and Standard encryption are supported.
         /// Legacy XLS password encryption uses LoadEncrypted.
         /// </remarks>
         internal static async Task<ExcelWorkbookDataReader> OpenEncryptedDataReaderAsync(
@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
         /// non-seekable sources advance through their remaining content. Both complete packages are buffered
         /// and each is bounded by ExcelReaderOptions.MaxInputBytes. Options are copied before asynchronous input.
         /// Decryption, integrity verification and workbook discovery run synchronously after input is read.
-        /// Both cancellation tokens remain active until reader disposal. This API supports Office Open XML packages protected by Agile encryption.
+        /// Both cancellation tokens remain active until reader disposal. This API supports Office Open XML packages protected by Agile or Standard encryption.
         /// </remarks>
         internal static Task<ExcelWorkbookDataReader> OpenEncryptedDataReaderAsync(
             Stream stream, string password, ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) {

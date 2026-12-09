@@ -179,8 +179,7 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
             throw new PSArgumentException("Chart data items cannot all be null.", nameof(InputObject));
         }
 
-        var chart = CreateChartTarget();
-        PopulateChart(chart, items);
+        var chart = CreateChart(BuildData(items));
         ApplyFormatting(chart);
 
         if (PassThru.IsPresent)
@@ -189,37 +188,37 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
         }
     }
 
-    private WordChart CreateChartTarget()
+    private WordChart CreateChart(OfficeChartData data)
     {
-        var title = Title ?? string.Empty;
+        var options = new WordChartOptions { Title = Title, Width = Width, Height = Height };
 
         if (Paragraph != null)
         {
-            return Paragraph.AddChart(title,width: Width,height: Height);
+            return Paragraph.AddChart(Type, data, options);
         }
 
         if (Document != null)
         {
-            return Document.AddChart(title,width: Width,height: Height);
+            return Document.AddChart(Type, data, options);
         }
 
         var context = WordDslContext.Require(this);
         if (context.CurrentParagraph != null)
         {
-            return context.CurrentParagraph.AddChart(title,width: Width,height: Height);
+            return context.CurrentParagraph.AddChart(Type, data, options);
         }
 
         var paragraph = context.RequireParagraphHost().AddParagraph();
-        return paragraph.AddChart(title,width: Width,height: Height);
+        return paragraph.AddChart(Type, data, options);
     }
 
-    private void PopulateChart(WordChart chart, IReadOnlyList<object> items)
+    private OfficeChartData BuildData(IReadOnlyList<object> items)
     {
         OfficeChartData source = PSWriteOffice.Services.OfficeChartDataBuilder.Build(items.ToArray(), Category, Value, Type);
         WordDocument document = Paragraph?._document ?? Document ?? WordDslContext.Require(this).Document;
         var series = source.Series.Select((item, index) => new OfficeSeries(item.Name, item.Values, item.XValues,
             OfficeColor.Parse(WordRunColor.Resolve(ResolveSeriesColor(index), document).ToRgbHex(), OfficeColorSyntax.Hex))).ToArray();
-        chart.Data(Type, new OfficeChartData(source.Categories, series));
+        return new OfficeChartData(source.Categories, series);
     }
 
     private void ApplyFormatting(WordChart chart)
@@ -227,6 +226,12 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
         if (FitToPageWidth.IsPresent)
         {
             chart.WidthToPageContent(WidthFraction,Height);
+        }
+
+        // Office 2016 chart types keep their own axes and legend.
+        if (chart.IsChartEx)
+        {
+            return;
         }
 
         if (Type != OfficeChartType.Pie)

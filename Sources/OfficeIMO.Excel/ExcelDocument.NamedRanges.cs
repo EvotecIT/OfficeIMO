@@ -210,7 +210,7 @@ namespace OfficeIMO.Excel {
                 foreach (OfficeXmlNode name in names.Children(ns, "definedName")) {
                     if (scope == null ? name.Attribute("localSheetId") != null
                         : !position.HasValue || name.UInt32Attribute("localSheetId") != position) continue;
-                    string text = name.InnerText;
+                    string text = ShowExternalWorkbookReferences(name.InnerText);
                     result[name.Attribute("name")!] = scope != null ? StripSheetPrefixIfMatches(text, scope) : text;
                 }
                 return result;
