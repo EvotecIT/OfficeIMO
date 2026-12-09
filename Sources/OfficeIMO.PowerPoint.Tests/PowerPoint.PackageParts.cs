@@ -172,7 +172,8 @@ public class PowerPointPackagePartTests {
         }
 
         using var stream = new MemoryStream();
-        stream.Write(source.ToBytes());
+        byte[] saved = source.ToBytes();
+        stream.Write(saved, 0, saved.Length);
         stream.Position = 0;
         using (PowerPointDocument presentation = PowerPointDocument.Load(stream)) {
             presentation.AddSlide();
