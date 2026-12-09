@@ -48,12 +48,13 @@ internal static class Validation {
                 ("Reader.ReadPowerPoint", () => ReaderWorkloads.Read(Fixtures.PowerPointDeck).ToString()),
                 ("Reader.ReadPdf", () => ReaderWorkloads.Read(Fixtures.PdfReport).ToString()),
                 ("Csv.Parse100k", () => CsvWorkloads.Parse().ToString()),
-                ("Csv.Write100k", () => Lines(CsvWorkloads.Write())),
+                ("Csv.Write100k", () => CsvFields(CsvWorkloads.Write())),
             };
 
-            int failures = 0;
+            int failures = 0, selected = 0;
             foreach ((string name, Func<string> observe) in lanes) {
                 if (filters.Length > 0 && !filters.Any(filter => name.StartsWith(filter, StringComparison.OrdinalIgnoreCase))) continue;
+                selected++;
                 var watch = Stopwatch.StartNew();
                 string result;
                 try {
@@ -64,6 +65,10 @@ internal static class Validation {
                 }
                 Console.WriteLine(name + "\t" + result);
                 Console.Error.WriteLine(name + " " + watch.ElapsedMilliseconds + " ms");
+            }
+            if (selected == 0) {
+                Console.Error.WriteLine("No lane matches " + string.Join(", ", filters) + ".");
+                return 2;
             }
             return failures == 0 ? 0 : 1;
         } finally {
@@ -109,6 +114,40 @@ internal static class Validation {
     }
 
     private static string Lines(string text) => "lines=" + text.Split('\n').Length + " contoso=" + CountOf(text, "Contoso");
+
+    /// <summary>Parses quoted CSV and reports rows, the distinct field counts and an ordered checksum of every field.</summary>
+    private static string CsvFields(string csv) {
+        int rows = 0, fields = 0;
+        var widths = new SortedSet<int>();
+        ulong hash = 14695981039346656037UL;
+        var field = new System.Text.StringBuilder();
+        bool quoted = false;
+        void EndField() {
+            foreach (char character in field.ToString()) hash = (hash ^ character) * 1099511628211UL;
+            hash = (hash ^ 0x1F) * 1099511628211UL;
+            field.Clear();
+            fields++;
+        }
+        void EndRow() {
+            EndField();
+            widths.Add(fields);
+            fields = 0;
+            rows++;
+        }
+        for (int index = 0; index < csv.Length; index++) {
+            char character = csv[index];
+            if (quoted) {
+                if (character != '"') field.Append(character);
+                else if (index + 1 < csv.Length && csv[index + 1] == '"') { field.Append('"'); index++; }
+                else quoted = false;
+            } else if (character == '"') quoted = true;
+            else if (character == ',') EndField();
+            else if (character == '\n') EndRow();
+            else if (character != '\r') field.Append(character);
+        }
+        if (field.Length > 0 || fields > 0) EndRow();
+        return "rows=" + rows + " fields=" + string.Join("/", widths) + " checksum=" + hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     private static string Tags(string html) =>
         "p=" + CountOf(html, "<p") + " table=" + CountOf(html, "<table") + " li=" + CountOf(html, "<li") + " contoso=" + CountOf(html, "Contoso");

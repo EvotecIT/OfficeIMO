@@ -43,7 +43,7 @@ dotnet OfficeIMO.ReleaseComparison.Benchmarks.dll --filter '*.WordBenchmarks.*'
 
 | Class | Lanes |
 |---|---|
-| `WordBenchmarks` | Create a 200-paragraph report with tables and images, 100 tables, 50 images; open and read all; open, edit and save; find and replace; template fill; mail merge; Compare |
+| `WordBenchmarks` | Create a 200-paragraph report with tables and images, 100 tables, 50 images; open and read all; open, edit and save; find and replace; template fill; mail merge |
 | `WordLargeBenchmarks` | Create and read about 1,000 pages (25,000 paragraphs, 100 tables) |
 | `ConversionBenchmarks` | Word to PDF, Word to and from Markdown and HTML, Markdown to HTML |
 | `ExcelBenchmarks` | Write, read, and open-edit-save at 100,000 rows of eight typed columns |
@@ -55,4 +55,5 @@ dotnet OfficeIMO.ReleaseComparison.Benchmarks.dll --filter '*.WordBenchmarks.*'
 
 Against 3.6.2, Word Compare is not like-for-like: the 3.6.2 comparer marks
 none of the 20 changed paragraphs in the revised fixture, so `validate` shows
-no tracked changes on that side.
+no tracked changes on that side. It isn't a benchmark for that reason; `validate`
+and `loop WordBenchmarks.Compare <count>` still run it.

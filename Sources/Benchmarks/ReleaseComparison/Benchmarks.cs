@@ -46,7 +46,9 @@ public class WordBenchmarks {
     [Benchmark] public byte[] FindAndReplace() => WordWorkloads.FindAndReplace();
     [Benchmark] public byte[] FillTemplate() => WordWorkloads.FillTemplate();
     [Benchmark] public byte[] MailMerge() => WordWorkloads.MailMerge();
-    [Benchmark] public long Compare() => WordWorkloads.Compare(_compareOutput);
+    // Not a benchmark: 3.6.2's comparer marks none of the changed paragraphs, so the two sides do different work.
+    // validate and loop still run it.
+    public long Compare() => WordWorkloads.Compare(_compareOutput);
 }
 
 [Config(typeof(LargeComparisonConfig))]

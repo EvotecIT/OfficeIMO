@@ -31,8 +31,8 @@ public static class Program {
     }
 
     private static int Loop(string[] args) {
-        if (args.Length < 3 || args[1].IndexOf('.') <= 0 || !int.TryParse(args[2], out int count)) {
-            Console.Error.WriteLine("Usage: loop <Class.Method> <count>");
+        if (args.Length < 3 || args[1].IndexOf('.') <= 0 || !int.TryParse(args[2], out int count) || count <= 0) {
+            Console.Error.WriteLine("Usage: loop <Class.Method> <count>, where count is at least 1");
             return 2;
         }
         Fixtures.EnsurePrepared();
