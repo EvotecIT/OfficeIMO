@@ -92,6 +92,14 @@ namespace OfficeIMO.Word {
                     $"The document contains content that cannot be represented as {destinationDescriptor.Id} under {compatibilityMode}. Inspect Result.Report.Compatibility.Findings for the blocked feature.");
             }
 
+            if (embedSourceCarrier && !string.IsNullOrEmpty(options.SaveOptions?.Password)) {
+                // The source carrier is a clear-text compound stream, so it would expose the content the password protects.
+                throw new WordDocumentConversionException(
+                    OfficeConversionFailureReason.DestinationFeatureUnsupported,
+                    assessment,
+                    "A password-protected destination cannot carry the unencrypted source. Turn off EmbedSourceWhenLossy and PreservationOnly, or remove SaveOptions.Password.");
+            }
+
             if (File.Exists(paths.Destination)
                 && options.FileConflictPolicy == OfficeConversionFileConflictPolicy.FailIfExists) {
                 throw new WordDocumentConversionException(

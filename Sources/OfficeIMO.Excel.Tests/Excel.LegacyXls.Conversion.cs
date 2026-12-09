@@ -263,6 +263,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Convert_RefusesToCarryTheSourceBesideAPassword() {
+            string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsx");
+            string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xls");
+            using (ExcelDocument document = ExcelDocument.Create(sourcePath)) {
+                document.AddSheet("Data").Cell(1, 1).Value("Confidential");
+                document.Save();
+            }
+
+            ExcelDocumentConversionException error = Assert.Throws<ExcelDocumentConversionException>(() =>
+                ExcelDocument.Convert(sourcePath, destinationPath, new ExcelDocumentConversionOptions {
+                    CompatibilityMode = OfficeCompatibilityMode.PreservationOnly,
+                    SaveOptions = new ExcelSaveOptions { Password = "convert-pass" }
+                }));
+
+            Assert.Equal(OfficeConversionFailureReason.DestinationFeatureUnsupported, error.Reason);
+            Assert.False(File.Exists(destinationPath));
+        }
+
+        [Fact]
         public void AnalyzeConversion_ReportsBlockedTargetWithoutCreatingOutput() {
             string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsx");
             string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlt");

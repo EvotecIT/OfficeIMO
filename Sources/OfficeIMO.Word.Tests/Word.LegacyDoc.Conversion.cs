@@ -600,6 +600,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyDoc_Convert_RefusesToCarryTheSourceBesideAPassword() {
+            string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
+            string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Confidential");
+                document.Save();
+            }
+
+            WordDocumentConversionException error = Assert.Throws<WordDocumentConversionException>(() =>
+                WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
+                    CompatibilityMode = OfficeCompatibilityMode.PreservationOnly,
+                    SaveOptions = new WordSaveOptions { Password = "convert-pass" }
+                }));
+
+            Assert.Equal(OfficeConversionFailureReason.DestinationFeatureUnsupported, error.Reason);
+            Assert.False(File.Exists(destinationPath));
+        }
+
+        [Fact]
         public void LegacyDoc_Convert_LegacyToModernPreservationOnlyRetainsImmediateSource() {
             string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
             string legacyPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
