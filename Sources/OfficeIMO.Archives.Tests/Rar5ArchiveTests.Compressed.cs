@@ -22,7 +22,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("observe-empty-compressed-member", 0, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")]
     [InlineData("filter-order-forward", 19, "ead83520215da869ce7ddd7e86bb4a1888fb301bf26ff89d21fee4099a093cb5")]
     public void ReadsCompressedWireVectorsWithIndependentlyVerifiedPlaintext(string fixture, long size, string hash) {
-        ArchiveMemberData decoded = Assert.Single(ArchiveReader.ReadRar5(Fixture(fixture + ".rar")));
+        ArchiveMemberData decoded = Assert.Single(ArchiveFormatReader.ReadRar5(Fixture(fixture + ".rar")));
         Assert.Equal(size, decoded.Length);
         using var plaintext = new MemoryStream(decoded.Data, writable: false);
         Assert.Equal(hash, Sha256(plaintext));
@@ -75,10 +75,10 @@ public sealed partial class Rar5ArchiveTests {
         data[field] = value;
         RefreshCrc(data, 16, 46);
         using var input = new MemoryStream(data, writable: false);
-        Rar5ArchiveEntry entry = Assert.Single(ArchiveReader.ListRar5(input));
+        Rar5ArchiveEntry entry = Assert.Single(ArchiveFormatReader.ListRar5(input));
         Assert.False(entry.CanRead);
 
-        var error = Assert.Throws<Rar5CompressionNotSupportedException>(() => ArchiveReader.ReadRar5(data));
+        var error = Assert.Throws<Rar5CompressionNotSupportedException>(() => ArchiveFormatReader.ReadRar5(data));
         Assert.Equal(entry.Name, error.EntryName);
         Assert.Equal(entry.CompressionMethod, error.Method);
         Assert.Equal(entry.DictionarySize, error.DictionarySize);
@@ -108,9 +108,9 @@ public sealed partial class Rar5ArchiveTests {
         RefreshCrc(data, 8, 16);
         using var input = new MemoryStream(data, writable: false);
         Stream[] volumes = { input };
-        Assert.True(Assert.Single(ArchiveReader.InspectRar5Volumes(volumes).Entries).CanRead);
+        Assert.True(Assert.Single(ArchiveFormatReader.InspectRar5Volumes(volumes).Entries).CanRead);
         input.Position = 0;
-        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRar5Volumes(volumes));
+        ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadRar5Volumes(volumes));
         Assert.Equal("DABCBAD", Encoding.ASCII.GetString(member.Data));
     }
 

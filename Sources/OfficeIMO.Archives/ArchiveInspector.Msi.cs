@@ -26,7 +26,7 @@ public static partial class ArchiveInspector {
             int directoryRecords = Math.Min(65536, requested.MaxDirectoryRecords);
             cancellationToken.ThrowIfCancellationRequested();
             if (!source.CanSeek) {
-                using Stream snapshot = ArchiveReader.Snapshot(source, limits, cancellationToken);
+                using Stream snapshot = ArchiveFormatReader.Snapshot(source, limits, cancellationToken);
                 return Read(snapshot);
             }
 

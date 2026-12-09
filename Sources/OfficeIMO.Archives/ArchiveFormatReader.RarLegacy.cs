@@ -2,7 +2,7 @@ using OfficeIMO.Archives.RarLegacy;
 
 namespace OfficeIMO.Archives;
 
-internal static partial class ArchiveReader {
+internal static partial class ArchiveFormatReader {
     /// <summary>Reads selected stored or supported compressed files from a standalone legacy RAR archive.
     /// The source is consumed from its current position through EOF and left open.</summary>
     public static IReadOnlyList<ArchiveMemberData> ReadRarLegacy(Stream source, ArchiveMemberReadOptions? options = null,

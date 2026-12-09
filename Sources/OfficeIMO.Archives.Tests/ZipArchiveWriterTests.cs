@@ -18,7 +18,7 @@ public sealed class ZipArchiveWriterTests {
     public void WrittenArchiveRoundTripsThroughOwnReaderExtractionAndTheRuntimeReader() {
         byte[] zip = Write(SampleEntries());
 
-        var files = ArchiveReader.ReadZip(zip);
+        var files = ArchiveFormatReader.ReadZip(zip);
         Assert.Equal(new[] { "data/random.bin", "docs/readme.txt", "docs/zażółć-gęślą-jaźń.txt", "empty.bin" }, files.Select(file => file.RelativePath));
         Assert.Equal(Text, files.Single(file => file.RelativePath == "docs/readme.txt").Data);
 
@@ -108,7 +108,7 @@ public sealed class ZipArchiveWriterTests {
         }
         byte[] zip = output.ToArray();
         Assert.Equal(0x08, zip[6] & 0x08);
-        Assert.Equal(Text, ArchiveReader.ReadZip(zip).Single(file => file.RelativePath == "docs/readme.txt").Data);
+        Assert.Equal(Text, ArchiveFormatReader.ReadZip(zip).Single(file => file.RelativePath == "docs/readme.txt").Data);
         using var runtime = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
         Assert.Equal(3, runtime.GetEntry("stored.bin")!.Length);
     }
@@ -136,7 +136,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Throws<IOException>(() => writer.AddFile("bad.txt", new FailingStream()));
         Assert.Throws<InvalidOperationException>(() => writer.AddFile("later.txt", new byte[] { 2 }));
         writer.Dispose();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(output.ToArray()));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(output.ToArray()));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Throws<IOException>(() => writer.AddFile("lost.txt", Text));
         Assert.Throws<InvalidOperationException>(() => writer.AddFile("later.txt", new byte[] { 2 }));
         writer.Dispose();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(output.ToArray()));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(output.ToArray()));
     }
 
     [Fact]

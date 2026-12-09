@@ -65,7 +65,7 @@ public sealed class RarLegacyMultiMemberTests {
     [Fact]
     public void ReadsFreshMembersOnEitherSideOfStoreDespiteTheFirstTerminalHint() {
         using var source = File.OpenRead(Fixture("authored-terminal-00-store-between"));
-        var members = ArchiveReader.ReadRarLegacy(source);
+        var members = ArchiveFormatReader.ReadRarLegacy(source);
         Assert.Equal(3, members.Count);
         Assert.Equal("A-FIRST.BIN", members[0].RelativePath);
         Assert.Equal("C-SECOND.BIN", members[2].RelativePath);

@@ -8,7 +8,7 @@ public sealed class ZipZstandardTests {
     [Fact]
     public void ReadsAndPublishesAllVerifiedMembersOfPythonZstandardZip() {
         byte[] zip = ReadFixture();
-        var read = ArchiveReader.ReadZip(zip);
+        var read = ArchiveFormatReader.ReadZip(zip);
         Assert.Equal(PayloadSha256, Sha256(read.Single(member => member.RelativePath == "compressed.txt").Data));
         Assert.Empty(read.Single(member => member.RelativePath == "empty.txt").Data);
 

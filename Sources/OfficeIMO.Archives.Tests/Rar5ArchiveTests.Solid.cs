@@ -12,7 +12,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("reset-to-larger-window", "05-06-07-08-09")]
     public void ReadsRequiredSolidStateWhenOnlyTheDependentFileIsSelected(string fixture, string expected) {
         var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "z.bin" };
-        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRar5(Fixture(fixture + ".rar"), options));
+        ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadRar5(Fixture(fixture + ".rar"), options));
         Assert.Equal("z.bin", member.RelativePath);
         Assert.Equal(expected, BitConverter.ToString(member.Data));
     }
@@ -117,10 +117,10 @@ public sealed partial class Rar5ArchiveTests {
     public void ReadsASecondSolidGroupWithoutTouchingCorruptEarlierPackedData() {
         byte[] bytes = Fixture("reset-after-two.rar");
         bytes[44] ^= 0x20; // Reserved bit in the first group's first compressed block.
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(bytes));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(bytes));
 
         var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "d.bin" };
-        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRar5(bytes, options));
+        ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadRar5(bytes, options));
         Assert.Equal("d.bin", member.RelativePath);
         using var content = new MemoryStream(member.Data, writable: false);
         Assert.Equal("5a1d1a0fd4dc82c0eb2d1710b887a3f641772304f52bacb064a71e938a9e1c25", Sha256(content));
@@ -130,8 +130,8 @@ public sealed partial class Rar5ArchiveTests {
     public void RejectsASolidContinuationWithNoGroupStarter() {
         byte[] bytes = Fixture("missing-solid-predecessor.rar");
         using var source = new MemoryStream(bytes, writable: false);
-        Assert.False(Assert.Single(ArchiveReader.InspectRar5(source).Entries).CanRead);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(bytes));
+        Assert.False(Assert.Single(ArchiveFormatReader.InspectRar5(source).Entries).CanRead);
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(bytes));
         Assert.Contains("no preceding compressed group", error.Message, StringComparison.Ordinal);
         source.Position = 0;
         using var inspection = ArchiveInspector.Open(source);
@@ -174,10 +174,10 @@ public sealed partial class Rar5ArchiveTests {
     public void RefusesUnqualifiedSolidContextWithoutHidingOtherFiles(string fixture, string reason) {
         byte[] bytes = Fixture(fixture + ".rar");
         using var source = new MemoryStream(bytes, writable: false);
-        Rar5ArchiveInfo inventory = ArchiveReader.InspectRar5(source);
+        Rar5ArchiveInfo inventory = ArchiveFormatReader.InspectRar5(source);
         Assert.True(inventory.Entries[0].CanRead);
         Assert.False(inventory.Entries.Last().CanRead);
-        var error = Assert.Throws<Rar5CompressionNotSupportedException>(() => ArchiveReader.ReadRar5(bytes));
+        var error = Assert.Throws<Rar5CompressionNotSupportedException>(() => ArchiveFormatReader.ReadRar5(bytes));
         Assert.Contains(reason, error.Message, StringComparison.Ordinal);
     }
 

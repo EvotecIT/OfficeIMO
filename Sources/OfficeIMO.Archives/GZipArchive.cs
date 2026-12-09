@@ -70,7 +70,7 @@ public static class GZipArchive {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(destination);
         var limits = (options ?? new ArchiveReadOptions()).Limits();
-        using Stream? snapshot = source.CanSeek ? null : ArchiveReader.Snapshot(source, limits, cancellationToken);
+        using Stream? snapshot = source.CanSeek ? null : ArchiveFormatReader.Snapshot(source, limits, cancellationToken);
         Stream input = snapshot ?? source;
         if (snapshot == null) {
             ArchiveLimits.Check(input.Length - input.Position, limits.Input, nameof(ArchiveReadOptions.MaxInputBytes));

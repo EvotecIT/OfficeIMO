@@ -148,10 +148,10 @@ public static partial class ComicReader {
             };
             if (format == ArchiveFormatKind.Rar5) {
                 // Recognize a comic by its primary file table. Import diagnoses unsupported selected entries.
-                return ArchiveReader.ListRar5(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
+                return ArchiveFormatReader.ListRar5(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
                     OfficeImageReader.IsKnownImageExtension(entry.RelativePath));
             }
-            return ArchiveReader.ListSevenZip(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
+            return ArchiveFormatReader.ListSevenZip(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
                 entry.Compression != ArchiveCompression.Unknown && OfficeImageReader.IsKnownImageExtension(entry.RelativePath));
         } catch (ArchivePasswordException) {
             // An explicit comic extension selected this container. Let import report the protected table's password failure.

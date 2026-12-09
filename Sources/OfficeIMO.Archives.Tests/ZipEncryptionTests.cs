@@ -13,7 +13,7 @@ public sealed class ZipEncryptionTests {
     [InlineData("aes256-7zip.zip")]
     [InlineData("aes256-7zip-stored.zip")]
     public void ReadsEveryMemberWrittenByTheReferenceTools(string fixture) {
-        IReadOnlyList<ArchiveMemberData> entries = ArchiveReader.ReadZip(ReadFixture(fixture), new ArchiveMemberReadOptions { Password = Password });
+        IReadOnlyList<ArchiveMemberData> entries = ArchiveFormatReader.ReadZip(ReadFixture(fixture), new ArchiveMemberReadOptions { Password = Password });
         Assert.Equal(Members.OrderBy(name => name, StringComparer.Ordinal), entries.Select(entry => entry.RelativePath).OrderBy(name => name, StringComparer.Ordinal));
         foreach (ArchiveMemberData entry in entries) Assert.Equal(ReadInput(entry.RelativePath), entry.Data);
     }
@@ -21,7 +21,7 @@ public sealed class ZipEncryptionTests {
     [Fact]
     public void ZipCryptoWithADataDescriptorChecksTheTimeByte() {
         // Info-ZIP reading standard input writes a descriptor and puts the time's high byte in the encryption header.
-        ArchiveMemberData entry = Assert.Single(ArchiveReader.ReadZip(ReadFixture("zipcrypto-infozip-descriptor.zip"),
+        ArchiveMemberData entry = Assert.Single(ArchiveFormatReader.ReadZip(ReadFixture("zipcrypto-infozip-descriptor.zip"),
             new ArchiveMemberReadOptions { Password = Password }));
         Assert.Equal(ReadInput("text.txt"), entry.Data);
     }
@@ -30,11 +30,11 @@ public sealed class ZipEncryptionTests {
     [InlineData("zipcrypto-infozip.zip")]
     [InlineData("aes256-7zip.zip")]
     public void MissingAndWrongPasswordsRaiseThePasswordError(string fixture) {
-        ArchivePasswordException missing = Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ReadZip(ReadFixture(fixture)));
+        ArchivePasswordException missing = Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ReadZip(ReadFixture(fixture)));
         Assert.False(missing.PasswordSupplied);
 
         ArchivePasswordException wrong = Assert.Throws<ArchivePasswordException>(() =>
-            ArchiveReader.ReadZip(ReadFixture(fixture), new ArchiveMemberReadOptions { Password = "battery staple" }));
+            ArchiveFormatReader.ReadZip(ReadFixture(fixture), new ArchiveMemberReadOptions { Password = "battery staple" }));
         Assert.True(wrong.PasswordSupplied);
     }
 
@@ -83,7 +83,7 @@ public sealed class ZipEncryptionTests {
         ZipMember member = FindMember(archive, "mixed.bin");
         archive[member.Payload + 16 + 2 + 100] ^= 0x01;
         ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
+            ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
         Assert.Equal("ZIP", error.Format);
         Assert.Equal(member.Payload + member.CompressedSize - 10, error.Offset);
     }
@@ -95,7 +95,7 @@ public sealed class ZipEncryptionTests {
         // Only the local header claims AE-1, which would otherwise decide nothing.
         SetAesVersion(archive, member.Local + 30 + member.NameLength, ReadUInt16(archive, member.Local + 28), 1);
 
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class ZipEncryptionTests {
         WriteUInt32(archive, member.Central + 16, crc);
         WriteUInt32(archive, member.Local + 14, crc);
 
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
     }
 
     [Fact]
@@ -120,11 +120,11 @@ public sealed class ZipEncryptionTests {
         WriteUInt32(archive, member.Local + 14, crc);
         WriteUInt32(archive, member.Central + 16, crc);
         var options = new ArchiveMemberReadOptions { Password = Password };
-        Assert.Equal(ReadInput("text.txt"), ArchiveReader.ReadZip(archive, options).Single(entry => entry.RelativePath == "text.txt").Data);
+        Assert.Equal(ReadInput("text.txt"), ArchiveFormatReader.ReadZip(archive, options).Single(entry => entry.RelativePath == "text.txt").Data);
 
         WriteUInt32(archive, member.Local + 14, crc ^ 1);
         WriteUInt32(archive, member.Central + 16, crc ^ 1);
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(archive, options));
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(archive, options));
         Assert.Contains("checksum", error.Message);
     }
 
@@ -136,7 +136,7 @@ public sealed class ZipEncryptionTests {
         archive[member.Local + 6] |= 0x40;
         using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(archive), new ArchiveInspectionOptions { Password = Password });
         Assert.Equal("ZIP_ENCRYPTION", inspection.Entries.Single(entry => entry.RawName == "text.txt").Diagnostic?.Code);
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
     }
 
     [Theory]
@@ -152,7 +152,7 @@ public sealed class ZipEncryptionTests {
             int position = random.Next(damaged.Length);
             damaged[position] ^= (byte)(1 << random.Next(8));
             IReadOnlyList<ArchiveMemberData>? entries = null;
-            Exception? error = Record.Exception(() => entries = ArchiveReader.ReadZip(damaged, options));
+            Exception? error = Record.Exception(() => entries = ArchiveFormatReader.ReadZip(damaged, options));
             if (error == null) {
                 // Bits no reader checks (timestamps, attributes, comments) leave the decoded members unchanged.
                 foreach (ArchiveMemberData entry in entries!) Assert.Equal(ReadInput(entry.RelativePath), entry.Data);
@@ -184,7 +184,7 @@ public sealed class ZipEncryptionTests {
         random.NextBytes(content);
         byte[] archive = ZipCryptoArchive("blocks.bin", content, StoredDeflate(content, 65535, 65535, 1));
 
-        ArchiveMemberData entry = Assert.Single(ArchiveReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
+        ArchiveMemberData entry = Assert.Single(ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
 
         Assert.Equal(content, entry.Data);
     }

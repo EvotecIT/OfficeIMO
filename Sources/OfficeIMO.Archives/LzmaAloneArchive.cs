@@ -11,7 +11,7 @@ public static class LzmaAloneArchive {
         CancellationToken cancellationToken = default) {
         CompressedInput.CheckStreams(source, destination);
         var limits = (options ?? new ArchiveReadOptions()).Limits();
-        using Stream input = ArchiveReader.Snapshot(source, limits, cancellationToken);
+        using Stream input = ArchiveFormatReader.Snapshot(source, limits, cancellationToken);
         using var decoded = new ArchiveSpillStream();
         long length = LzmaMemberDecoder.DecodeAlone(input, decoded, limits, new ArchiveBlockBudget(limits), cancellationToken);
         limits.Operation.Select(length);

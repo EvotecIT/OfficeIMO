@@ -27,7 +27,7 @@ public static class ZipArchiveEditor {
             Stream snapshot;
             using (var input = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read)) {
                 ArchiveLimits.Check(input.Length, limits.Input, nameof(ArchiveInspectionOptions.MaxInputBytes));
-                snapshot = ArchiveReader.Snapshot(input, limits, cancellationToken);
+                snapshot = ArchiveFormatReader.Snapshot(input, limits, cancellationToken);
             }
             using (Stream source = snapshot) {
                 if (ArchiveExtractor.Detect(source, cancellationToken) != ArchiveFormatKind.Zip)

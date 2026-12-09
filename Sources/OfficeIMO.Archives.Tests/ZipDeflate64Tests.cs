@@ -37,7 +37,7 @@ public sealed class ZipDeflate64Tests {
         copy.Position = 0;
         Assert.Equal(NativeHash, Hash(copy));
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
-        Assert.Equal(NativeHash, Hash(Assert.Single(ArchiveReader.ReadZip(zip)).Data));
+        Assert.Equal(NativeHash, Hash(Assert.Single(ArchiveFormatReader.ReadZip(zip)).Data));
 
         using var fixture = new ArchiveFixtures();
         var extracted = Assert.Single(ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination).Files);
@@ -49,21 +49,21 @@ public sealed class ZipDeflate64Tests {
     public void Deflate64ChecksTheEffectiveHistoryAtThe65536ByteBoundary() {
         byte[] far = Fixture("distance-65536.zip");
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveReader.ReadZip(far, new() { MaxWindowBytes = 65535 }));
+            ArchiveFormatReader.ReadZip(far, new() { MaxWindowBytes = 65535 }));
         Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), error.LimitName);
-        var member = Assert.Single(ArchiveReader.ReadZip(far, new() { MaxWindowBytes = 65536 }));
+        var member = Assert.Single(ArchiveFormatReader.ReadZip(far, new() { MaxWindowBytes = 65536 }));
         Assert.Equal(65539L, member.Length);
         Assert.Equal("23ca3ae2697864c9c10530d7d4aa3810d56a09ab2fd70e78086d3509c40eac6d", Hash(member.Data));
 
         byte[] small = Fixture("method9-hints-0.zip");
-        Assert.Equal("ZZZZ", Encoding.ASCII.GetString(Assert.Single(ArchiveReader.ReadZip(small, new() { MaxWindowBytes = 4 })).Data));
+        Assert.Equal("ZZZZ", Encoding.ASCII.GetString(Assert.Single(ArchiveFormatReader.ReadZip(small, new() { MaxWindowBytes = 4 })).Data));
         Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveReader.ReadZip(small, new() { MaxWindowBytes = 3 })).LimitName);
+            ArchiveFormatReader.ReadZip(small, new() { MaxWindowBytes = 3 })).LimitName);
     }
 
     [Fact]
     public void Deflate64AcceptsTheExtendedMatchLength() {
-        var member = Assert.Single(ArchiveReader.ReadZip(Fixture("length-65538.zip")));
+        var member = Assert.Single(ArchiveFormatReader.ReadZip(Fixture("length-65538.zip")));
         Assert.Equal(65539L, member.Length);
         Assert.Equal("82abcd7b965a2c75bef1461e9f5206f47621c1bdeda0aa75de8714ba73dabccc", Hash(member.Data));
     }
@@ -78,7 +78,7 @@ public sealed class ZipDeflate64Tests {
     [InlineData("empty-encoded.zip", "")]
     [InlineData("empty-encoded-descriptor.zip", "")]
     public void ZipReadsLevelHintsAndCompleteFinalBlocks(string name, string expected) {
-        var member = Assert.Single(ArchiveReader.ReadZip(Fixture(name)));
+        var member = Assert.Single(ArchiveFormatReader.ReadZip(Fixture(name)));
         Assert.Equal(Encoding.ASCII.GetBytes(expected), member.Data);
     }
 
@@ -91,7 +91,7 @@ public sealed class ZipDeflate64Tests {
     [InlineData("descriptor-global-zip64.zip")]
     [InlineData("descriptor-utf8-hints.zip")]
     public void Method9ReadsDescriptorsAtTheDeclaredWidth(string name) {
-        var member = Assert.Single(ArchiveReader.ReadZip(Fixture(name)));
+        var member = Assert.Single(ArchiveFormatReader.ReadZip(Fixture(name)));
         Assert.Equal(name == "descriptor-utf8-hints.zip" ? "żółć.bin" : NativePayload, member.RelativePath);
         Assert.Equal("ZZZZ", Encoding.ASCII.GetString(member.Data));
     }
@@ -100,7 +100,7 @@ public sealed class ZipDeflate64Tests {
     [InlineData("descriptor-sig-crc-signed.zip")]
     [InlineData("descriptor-sig-crc-unsigned.zip")]
     public void DescriptorCanUseTheSignatureValueAsTheMembersCrc(string name) {
-        var member = Assert.Single(ArchiveReader.ReadZip(Fixture(name)));
+        var member = Assert.Single(ArchiveFormatReader.ReadZip(Fixture(name)));
         Assert.Equal(92164L, member.Length);
         Assert.Equal(CollisionHash, Hash(member.Data));
     }
@@ -115,7 +115,7 @@ public sealed class ZipDeflate64Tests {
         // the classic prefix's CRC, compressed size or decoded size. One byte is ordinary padding.
         zip = WithDescriptorGap(zip, gap);
         if (anotherMember) zip = WithFollowingLocalMember(zip);
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(zip));
+        Assert.Throws<InvalidDataException>(() => ArchiveFormatReader.ReadZip(zip));
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class ZipDeflate64Tests {
         Assert.Equal(new[] { "żółć.bin", NativePayload }, inspection.Entries.Select(entry => entry.RawName));
         using var first = inspection.OpenRead(1);
         Assert.Equal(-1, first.ReadByte());
-        var files = ArchiveReader.ReadZip(zip);
+        var files = ArchiveFormatReader.ReadZip(zip);
         Assert.Empty(files.Single(f => f.RelativePath == NativePayload).Data);
         Assert.Equal("ZZZZ", Encoding.ASCII.GetString(files.Single(f => f.RelativePath == "żółć.bin").Data));
     }
@@ -135,7 +135,7 @@ public sealed class ZipDeflate64Tests {
         byte[] zip = WithDescriptorGap(Fixture("empty-encoded-descriptor.zip"), 1);
         // The independent empty payload uses the common Deflate and Deflate64 coding subset.
         zip[8] = zip[CentralOffset(zip) + 10] = 8;
-        Assert.Empty(Assert.Single(ArchiveReader.ReadZip(zip)).Data);
+        Assert.Empty(Assert.Single(ArchiveFormatReader.ReadZip(zip)).Data);
     }
 
     [Theory]
@@ -184,7 +184,7 @@ public sealed class ZipDeflate64Tests {
     [InlineData("classic-fields-wide-descriptor.zip")]
     public void Deflate64RejectsInconsistentLocalRecordsBeforeEntrySelection(string name) {
         int selections = 0;
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(Fixture(name), new() {
+        Assert.Throws<InvalidDataException>(() => ArchiveFormatReader.ReadZip(Fixture(name), new() {
             IncludeFile = _ => { selections++; return false; }
         }));
         Assert.Equal(0, selections);
@@ -201,7 +201,7 @@ public sealed class ZipDeflate64Tests {
         Assert.False(entry.CanRead);
         Assert.Equal("ZIP_FLAGS", entry.Diagnostic?.Code);
         Assert.Throws<NotSupportedException>(() => inspection.PlanRead(new[] { entry.Ordinal }));
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadZip(zip));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadZip(zip));
     }
 
     [Fact]

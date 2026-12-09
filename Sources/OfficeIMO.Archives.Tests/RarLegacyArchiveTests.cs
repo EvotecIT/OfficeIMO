@@ -9,7 +9,7 @@ public sealed class RarLegacyArchiveTests {
     [Fact]
     public void ReadsAStandaloneStoredArchiveEndingAtExactEof() {
         using var source = File.OpenRead(Fixture("stored-290.rar"));
-        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRarLegacy(source));
+        ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadRarLegacy(source));
         Assert.Equal("FULL.BIN", member.RelativePath);
         Assert.Equal(105600, member.Data.Length);
         Assert.Equal(FullHash, Hash(member.Data));
@@ -117,7 +117,7 @@ public sealed class RarLegacyArchiveTests {
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 1 });
         var options = new ArchiveMemberReadOptions { MaxEntryCount = 1, OperationBudget = budget };
 
-        var member = Assert.Single(ArchiveReader.ReadRarLegacyVolumes(volumes, options));
+        var member = Assert.Single(ArchiveFormatReader.ReadRarLegacyVolumes(volumes, options));
         Assert.Equal("FULL.BIN", member.RelativePath);
         Assert.Equal(FullHash, Hash(member.Data));
         Assert.Equal(1, budget.Usage.EntryCount);
@@ -156,7 +156,7 @@ public sealed class RarLegacyArchiveTests {
     [Fact]
     public void ReadsAStoredMemberWithCompleteExtendedTimeFields() {
         using var source = File.OpenRead(Fixture("extended-time-624.rar"));
-        var member = Assert.Single(ArchiveReader.ReadRarLegacy(source));
+        var member = Assert.Single(ArchiveFormatReader.ReadRarLegacy(source));
         Assert.Equal("FULL.BIN", member.RelativePath);
         Assert.Equal(Encoding.ASCII.GetBytes("RAR4 extended time\n"), member.Data);
     }
@@ -183,7 +183,7 @@ public sealed class RarLegacyArchiveTests {
             new[] { "split", "vol.part1.rar" }, new[] { "dos", "VOL.RAR" }
         }) {
             using var source = File.OpenRead(Fixture(names));
-            var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRarLegacy(source));
+            var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRarLegacy(source));
             Assert.Contains("successor volume", failure.Message, StringComparison.OrdinalIgnoreCase);
         }
     }

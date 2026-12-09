@@ -37,7 +37,7 @@ internal sealed class CompressedInput : IDisposable {
     }
 
     internal static CompressedInput Open(Stream source, ArchiveLimits limits, string formatName, CancellationToken cancellationToken) {
-        if (!source.CanSeek) return new CompressedInput(source, ArchiveReader.Snapshot(source, limits, cancellationToken), null, 0);
+        if (!source.CanSeek) return new CompressedInput(source, ArchiveFormatReader.Snapshot(source, limits, cancellationToken), null, 0);
         // The length is read once, so the start and the admitted range agree even if the source changes meanwhile, and
         // bytes appended later are never decoded.
         long end = source.Length;

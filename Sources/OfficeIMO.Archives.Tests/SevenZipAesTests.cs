@@ -38,7 +38,7 @@ public sealed class SevenZipAesTests {
             "empty" => "",
             _ => Password
         };
-        var members = ArchiveReader.ReadSevenZip(Fixture(fixture + ".7z"), new ArchiveMemberReadOptions { Password = password });
+        var members = ArchiveFormatReader.ReadSevenZip(Fixture(fixture + ".7z"), new ArchiveMemberReadOptions { Password = password });
         string[] payloads = expected.Split(',');
         Assert.Equal(payloads.Length, members.Count);
         for (int index = 0; index < payloads.Length; index++)
@@ -109,7 +109,7 @@ public sealed class SevenZipAesTests {
     [InlineData("hand-plaintext-crc-bad", Password)]
     [InlineData("hand-folder-crc-only", WrongPassword)]
     public void ReportsUnverifiedHeaderOrPayloadAsPasswordFailure(string fixture, string password) {
-        var failure = Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ReadSevenZip(Fixture(fixture + ".7z"),
+        var failure = Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(fixture + ".7z"),
             new ArchiveMemberReadOptions { Password = password }));
         Assert.True(failure.PasswordSupplied);
         Assert.Null(failure.InnerException);
@@ -125,7 +125,7 @@ public sealed class SevenZipAesTests {
     [InlineData("hand-truncated-iv")]
     [InlineData("hand-truncated-archive")]
     public void RefusesMalformedStoredDataBeforeNeedingACredential(string fixture) =>
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadSevenZip(Fixture(fixture + ".7z")));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(fixture + ".7z")));
 
     [Fact]
     public void VerificationReportsDamagedStoredPackWithoutACredential() {
@@ -147,7 +147,7 @@ public sealed class SevenZipAesTests {
         ArchiveEntry entry = Assert.Single(inspection.Entries);
         int[] selection = { entry.Ordinal };
         Action[] reads = {
-            () => ArchiveReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { Password = password }),
+            () => ArchiveFormatReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { Password = password }),
             () => inspection.OpenRead(entry.Ordinal).Dispose(),
             () => inspection.CopyTo(entry.Ordinal, Stream.Null),
             () => inspection.ReadMembers(selection, entry.Length).Dispose()
@@ -169,7 +169,7 @@ public sealed class SevenZipAesTests {
 
     [Fact]
     public void RequiresDecodedCrcCoverageAndCanReadHeaderWithDistinctDataCredential() {
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadSevenZip(Fixture("hand-no-plaintext-crc.7z"),
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadSevenZip(Fixture("hand-no-plaintext-crc.7z"),
             new ArchiveMemberReadOptions { Password = Password }));
         using var source = new MemoryStream(Fixture("hand-different-password.7z"), writable: false);
         using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = Password });
@@ -198,7 +198,7 @@ public sealed class SevenZipAesTests {
         byte[] source = Fixture("data-copy.7z");
         var limited = new ArchiveMemberReadOptions { Password = Password, MaxDecompressionWorkBytes = 100_000 };
         Assert.Equal(nameof(ArchiveMemberReadOptions.MaxDecompressionWorkBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ReadSevenZip(source, limited)).LimitName);
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadSevenZip(source, limited)).LimitName);
 
         using var stream = new MemoryStream(source, writable: false);
         using var inspection = ArchiveInspector.Open(stream, new ArchiveInspectionOptions {

@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
-internal static partial class ArchiveReader {
+internal static partial class ArchiveFormatReader {
     /// <summary>Reads the selected regular files of a TAR, plain or compressed with gzip, Zstandard, xz, lzip, LZ4 or bzip2, from bytes, with the same path
     /// safety, collision and limit checks as extraction. Links, devices and directories are not returned; use
     /// <see cref="ListTar(Stream, ArchiveMemberReadOptions?, CancellationToken)"/> for their metadata.</summary>

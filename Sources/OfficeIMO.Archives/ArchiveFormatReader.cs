@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>Reads selected archive content without filesystem publication or executing its contents.</summary>
-internal static partial class ArchiveReader {
+internal static partial class ArchiveFormatReader {
     /// <summary>Reads a ZIP from bytes using the same strict member validation as extraction.
     /// Returns only after every selected payload is fully verified. Do not modify the input during this call.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>

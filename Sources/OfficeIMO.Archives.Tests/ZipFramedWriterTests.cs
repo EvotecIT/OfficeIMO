@@ -91,7 +91,7 @@ public sealed class ZipFramedWriterTests {
             Assert.Equal((uint)source.Length, BitConverter.ToUInt32(zip, frameEnd + 12));
         }
         Assert.Equal(central, frameEnd + (descriptors ? 16 : 0));
-        var member = Assert.Single(ArchiveReader.ReadZip(zip));
+        var member = Assert.Single(ArchiveFormatReader.ReadZip(zip));
         Assert.Equal(name, member.RelativePath);
         Assert.Equal(source, member.Data);
     }
@@ -163,7 +163,7 @@ public sealed class ZipFramedWriterTests {
         byte[] zip = output.ToArray();
         Assert.Equal(30 + name.Length + headerBytes, zip.Length);
         Assert.Equal(magic, BitConverter.ToUInt32(zip, 30 + name.Length));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(zip));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(zip));
     }
 
     private sealed class HeaderProbeSource(long length) : MemoryStream {

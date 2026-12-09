@@ -23,10 +23,10 @@ public sealed partial class Rar5ArchiveTests {
     public void CompressedCommentDoesNotPreventListingOrReadingStoredFiles() {
         byte[] source = Fixture("compressed-comment.rar");
         using var input = new MemoryStream(source, writable: false);
-        Assert.Equal("page.txt", Assert.Single(ArchiveReader.ListRar5(input)).Name);
+        Assert.Equal("page.txt", Assert.Single(ArchiveFormatReader.ListRar5(input)).Name);
 
         input.Position = 0;
-        var archive = ArchiveReader.InspectRar5(input);
+        var archive = ArchiveFormatReader.InspectRar5(input);
         Assert.Equal("page.txt", Assert.Single(archive.Entries).Name);
         Assert.Equal(3, archive.CommentCompressionMethod);
         var error = Assert.Throws<Rar5CompressionNotSupportedException>(() => archive.Comment);
@@ -34,7 +34,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(3, error.Method);
         Assert.Equal(128L * 1024, error.DictionarySize);
 
-        var member = Assert.Single(ArchiveReader.ReadRar5(source));
+        var member = Assert.Single(ArchiveFormatReader.ReadRar5(source));
         Assert.Equal("page.txt", member.RelativePath);
         Assert.Equal(string.Concat(Enumerable.Repeat("Member payload.\n", 100)), Encoding.UTF8.GetString(member.Data));
     }
@@ -56,9 +56,9 @@ public sealed partial class Rar5ArchiveTests {
         const int stubSize = 31;
         byte[] padded = new byte[bound + 1 - stubSize + source.Length];
         Buffer.BlockCopy(source, 0, padded, bound - stubSize, source.Length);
-        Assert.Equal("notes/señal.txt", Assert.Single(ArchiveReader.ReadRar5(padded)).RelativePath);
+        Assert.Equal("notes/señal.txt", Assert.Single(ArchiveFormatReader.ReadRar5(padded)).RelativePath);
         Buffer.BlockCopy(source, 0, padded, bound + 1 - stubSize, source.Length);
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadRar5(padded));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadRar5(padded));
     }
 
     [Theory]
@@ -87,7 +87,7 @@ public sealed partial class Rar5ArchiveTests {
                 break;
         }
         using var stream = new MemoryStream(source, writable: false);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListRar5(stream));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListRar5(stream));
         Assert.Contains("byte offset 16", error.Message, StringComparison.Ordinal);
         Assert.Contains(diagnostic, error.Message, StringComparison.Ordinal);
     }
@@ -102,11 +102,11 @@ public sealed partial class Rar5ArchiveTests {
         Assert.True(another > start);
         ReplaceNameAndRefreshHeader(stored, start, old, "notes/sonal.txtq");
         using var stream = new MemoryStream(stored, writable: false);
-        var names = ArchiveReader.ListRar5(stream).Select(entry => entry.Name).ToArray();
+        var names = ArchiveFormatReader.ListRar5(stream).Select(entry => entry.Name).ToArray();
         Assert.Contains("notes/sonal.txtq", names);
         Assert.DoesNotContain("notes/señal.txt", names);
         var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "notes/sonal.txtq" };
-        Assert.Equal("notes/sonal.txtq", Assert.Single(ArchiveReader.ReadRar5(stored, options)).RelativePath);
+        Assert.Equal("notes/sonal.txtq", Assert.Single(ArchiveFormatReader.ReadRar5(stored, options)).RelativePath);
 
         byte[] unsafePath = Fixture("plain.rar");
         ReplaceNameAndRefreshHeader(unsafePath, Find(unsafePath, old), old, "../bad/file.txtq");
@@ -127,7 +127,7 @@ public sealed partial class Rar5ArchiveTests {
             ReplaceAndRefreshHeader(source, compressionInfo, new byte[] { 0xc0 });
         }
         using var input = new MemoryStream(source, writable: false);
-        var archive = ArchiveReader.InspectRar5(input);
+        var archive = ArchiveFormatReader.InspectRar5(input);
         Assert.Equal(0, archive.CommentCompressionMethod);
         Assert.Equal("RAR comment café\n", archive.Comment);
         Assert.Equal(new[] { "piece.bin", "linked.bin", "copy.bin", "directory-link", "empty-directory" }, archive.Entries.Select(entry => entry.Name));
@@ -147,19 +147,19 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(ArchiveEntryKind.Directory, archive.Entries[4].Kind);
 
         var readCopies = new ArchiveMemberReadOptions { IncludeFile = name => name == "copy.bin" };
-        Assert.Equal(Piece(), Assert.Single(ArchiveReader.ReadRar5(source, readCopies)).Data);
+        Assert.Equal(Piece(), Assert.Single(ArchiveFormatReader.ReadRar5(source, readCopies)).Data);
         byte[] corruptCopy = (byte[])source.Clone();
         int copyName = Find(corruptCopy, Encoding.ASCII.GetBytes("copy.bin"));
         byte[] emptyDigest = Blake2s.TreeDigest(Array.Empty<byte>(), 0, 0, CancellationToken.None);
         int digestOffset = Find(corruptCopy, emptyDigest, copyName + "copy.bin".Length);
         ReplaceAndRefreshHeader(corruptCopy, digestOffset, new[] { (byte)(emptyDigest[0] ^ 1) });
-        var copyError = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(corruptCopy, readCopies));
+        var copyError = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(corruptCopy, readCopies));
         Assert.Contains("copy.bin", copyError.Message, StringComparison.Ordinal);
         Assert.Contains("BLAKE2sp", copyError.Message, StringComparison.Ordinal);
 
         byte[] data = Piece();
         source[Find(source, data)] ^= 1;
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(source, readCopies));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(source, readCopies));
         Assert.Contains("BLAKE2sp", error.Message, StringComparison.Ordinal);
     }
 
@@ -167,7 +167,7 @@ public sealed partial class Rar5ArchiveTests {
     public void ListsWindowsSymlinksAndJunctionsAndNeverPublishesThem() {
         byte[] data = Fixture("windows-links.rar");
         using var stream = new MemoryStream(data, writable: false);
-        var entries = ArchiveReader.ListRar5(stream);
+        var entries = ArchiveFormatReader.ListRar5(stream);
         var link = Assert.Single(entries, entry => entry.Name == "file-link");
         Assert.Equal(ArchiveEntryKind.SymbolicLink, link.Kind);
         Assert.Equal(Rar5RedirectionKind.WindowsSymbolicLink, link.Redirection!.Kind);
@@ -187,7 +187,7 @@ public sealed partial class Rar5ArchiveTests {
     [Fact]
     public void ReadsNumericUnixOwnersWhenNamesAreAbsent() {
         using var source = new MemoryStream(Fixture("numeric-owner.rar"), writable: false);
-        var owner = Assert.IsType<Rar5UnixOwner>(Assert.Single(ArchiveReader.ListRar5(source)).UnixOwner);
+        var owner = Assert.IsType<Rar5UnixOwner>(Assert.Single(ArchiveFormatReader.ListRar5(source)).UnixOwner);
         Assert.Equal(42421UL, owner.UserId);
         Assert.Equal(42422UL, owner.GroupId);
         Assert.Null(owner.UserName);

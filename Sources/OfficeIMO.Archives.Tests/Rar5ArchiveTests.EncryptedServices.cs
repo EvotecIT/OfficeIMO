@@ -14,7 +14,7 @@ public sealed partial class Rar5ArchiveTests {
         Stream[] volumes = paths.Select(path => (Stream)new MemoryStream(File.ReadAllBytes(path), writable: false)).ToArray();
         Rar5ArchiveInfo archive;
         try {
-            archive = ArchiveReader.InspectRar5Volumes(volumes, options);
+            archive = ArchiveFormatReader.InspectRar5Volumes(volumes, options);
         } finally {
             foreach (Stream volume in volumes) volume.Dispose();
         }

@@ -10,7 +10,7 @@ public sealed class SevenZipArchiveTests {
     public void ReadsProducerArchivesWithTheirRealFolderAndMemberBoundaries(string fixture, ArchiveCompression compression, bool solid) {
         byte[] source = ReadFixture(fixture);
         using var stream = new MemoryStream(source, writable: false);
-        var entries = ArchiveReader.ListSevenZip(stream);
+        var entries = ArchiveFormatReader.ListSevenZip(stream);
         Assert.Equal(ArchiveEntryKind.Directory, Assert.Single(entries, entry => entry.RelativePath == "notes/empty-dir").Kind);
         SevenZipArchiveEntry empty = Assert.Single(entries, entry => entry.RelativePath == "notes/empty.txt");
         Assert.Equal(ArchiveEntryKind.File, empty.Kind);
@@ -24,7 +24,7 @@ public sealed class SevenZipArchiveTests {
         Assert.Equal(solid, first.FolderOrdinal == second.FolderOrdinal);
 
         var budget = new ArchiveOperationBudget();
-        var selected = ArchiveReader.ReadSevenZip(source, new ArchiveMemberReadOptions {
+        var selected = ArchiveFormatReader.ReadSevenZip(source, new ArchiveMemberReadOptions {
             OperationBudget = budget,
             MaxExpandedBytes = solid ? 64L * 1024 * 1024 : first.Length,
             IncludeFile = path => path == "notes/café.txt"
@@ -35,7 +35,7 @@ public sealed class SevenZipArchiveTests {
         Assert.Equal(file.Length, budget.Usage.SelectedBytes);
         if (solid) {
             Assert.True(budget.Usage.ExpandedBytes > 2 * 1024 * 1024);
-            ArchiveMemberData multiChunk = Assert.Single(ArchiveReader.ReadSevenZip(source, new ArchiveMemberReadOptions {
+            ArchiveMemberData multiChunk = Assert.Single(ArchiveFormatReader.ReadSevenZip(source, new ArchiveMemberReadOptions {
                 IncludeFile = path => path == "multi.txt"
             }));
             Assert.Equal("6851f897b10d1d714125ce8f22402779a1655c476cd41813e34fbaab7a9eed2d", ContentHash(multiChunk.Data));
@@ -44,7 +44,7 @@ public sealed class SevenZipArchiveTests {
 
     [Fact]
     public void ContinuesAnLzma2StreamAcrossAStoredChunkWithoutResettingItsModels() {
-        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadSevenZip(ReadFixture("mixed-lzma2.7z")));
+        ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadSevenZip(ReadFixture("mixed-lzma2.7z")));
 
         Assert.Equal("mixed.bin", member.RelativePath);
         Assert.Equal("091835e37b6448d55fac13bdc704637ef616b52f80cb620af73b0ad2e6d0fd16", ContentHash(member.Data));
@@ -54,10 +54,10 @@ public sealed class SevenZipArchiveTests {
     public void ListsAndReadsAnArchiveWithOnlyAnEmptyFile() {
         byte[] bytes = ReadFixture("copy.7z");
         using var stream = new MemoryStream(bytes, writable: false);
-        SevenZipArchiveEntry member = Assert.Single(ArchiveReader.ListSevenZip(stream));
+        SevenZipArchiveEntry member = Assert.Single(ArchiveFormatReader.ListSevenZip(stream));
         Assert.Equal(ArchiveEntryKind.File, member.Kind);
         Assert.Equal("notes/empty.txt", member.RelativePath);
-        Assert.Empty(Assert.Single(ArchiveReader.ReadSevenZip(bytes)).Data);
+        Assert.Empty(Assert.Single(ArchiveFormatReader.ReadSevenZip(bytes)).Data);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class SevenZipArchiveTests {
     [Fact]
     public void RestoresTheDeltaHistoryAcrossSolidMembersWhenReadingByName() {
         byte[] archive = ReadFixture("streaming-solid-delta.7z");
-        ArchiveMemberData selected = Assert.Single(ArchiveReader.ReadSevenZip(archive,
+        ArchiveMemberData selected = Assert.Single(ArchiveFormatReader.ReadSevenZip(archive,
             new ArchiveMemberReadOptions { IncludeFile = path => path == "z-large.bin" }));
 
         Assert.Equal("z-large.bin", selected.RelativePath);
@@ -140,7 +140,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var stream = new MemoryStream(archive, writable: false);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListSevenZip(stream));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListSevenZip(stream));
 
         Assert.Contains("bind pair", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -148,9 +148,9 @@ public sealed class SevenZipArchiveTests {
     [Fact]
     public void EncryptedFileTableRequiresAKeyWhileClearFileTableCanBeListed() {
         using var clear = new MemoryStream(ReadFixture("encrypted-member.7z"), writable: false);
-        Assert.Equal("notes/café.txt", Assert.Single(ArchiveReader.ListSevenZip(clear)).RelativePath);
+        Assert.Equal("notes/café.txt", Assert.Single(ArchiveFormatReader.ListSevenZip(clear)).RelativePath);
         using var encrypted = new MemoryStream(ReadFixture("encrypted-header.7z"), writable: false);
-        Assert.False(Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ListSevenZip(encrypted)).PasswordSupplied);
+        Assert.False(Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ListSevenZip(encrypted)).PasswordSupplied);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class SevenZipArchiveTests {
             data[start + 25] = 32;
         });
         var exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { Password = "Orbit!Fixture" }));
+            ArchiveFormatReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { Password = "Orbit!Fixture" }));
         Assert.Equal("MaxSevenZipAesKdfPower", exception.LimitName);
     }
 
@@ -183,7 +183,7 @@ public sealed class SevenZipArchiveTests {
             case "MaxExpandedBytes": options.MaxExpandedBytes = 1024 * 1024; break;
             case "MaxDecompressionWorkBytes": options.MaxDecompressionWorkBytes = 1024 * 1024; break;
         }
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ReadSevenZip(data, options));
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadSevenZip(data, options));
         Assert.Equal(limit, error.LimitName);
     }
 
@@ -197,7 +197,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var stream = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListSevenZip(stream));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListSevenZip(stream));
         Assert.Contains("Copy coder", error.Message, StringComparison.Ordinal);
     }
 
@@ -217,7 +217,7 @@ public sealed class SevenZipArchiveTests {
     public void ChecksBothEncodedHeaderSubstreamsWhenThePresenceFlagIsNonzero() {
         byte[] bytes = ReadFixture("split-encoded-header.7z");
         using var good = new MemoryStream(bytes, writable: false);
-        var list = ArchiveReader.ListSevenZip(good);
+        var list = ArchiveFormatReader.ListSevenZip(good);
         Assert.Contains(list, entry => entry.RelativePath == "notes/café.txt" && entry.Length == 23200);
 
         RewriteNextHeader(bytes, (data, start) => {
@@ -226,14 +226,14 @@ public sealed class SevenZipArchiveTests {
             data[start + 45] ^= 1;
         });
         using var bad = new MemoryStream(bytes, writable: false);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListSevenZip(bad));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListSevenZip(bad));
         Assert.Contains("member checksum", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AnEmptySelectionStillObservesCancellationFromTheLastSelector() {
         byte[] bytes = ReadFixture("stored.7z");
-        Assert.Empty(ArchiveReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { IncludeFile = _ => false }));
+        Assert.Empty(ArchiveFormatReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { IncludeFile = _ => false }));
 
         using var cancellation = new CancellationTokenSource();
         var options = new ArchiveMemberReadOptions {
@@ -243,7 +243,7 @@ public sealed class SevenZipArchiveTests {
             }
         };
 
-        Assert.Throws<OperationCanceledException>(() => ArchiveReader.ReadSevenZip(bytes, options, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => ArchiveFormatReader.ReadSevenZip(bytes, options, cancellation.Token));
     }
 
     private static string ContentHash(byte[] data) {

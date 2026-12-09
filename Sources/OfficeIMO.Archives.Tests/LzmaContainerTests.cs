@@ -29,7 +29,7 @@ public sealed class LzmaContainerTests {
     [InlineData("Descriptors/lzma-no-eos-offset64-wide-signed.zip")]
     [InlineData("Descriptors/lzma-no-eos-offset64-wide-unsigned.zip")]
     public void ReadsCompleteZipLzmaProfiles(string name, bool empty = false) {
-        var member = Assert.Single(ArchiveReader.ReadZip(Fixture(name)));
+        var member = Assert.Single(ArchiveFormatReader.ReadZip(Fixture(name)));
         Assert.Equal(Expected(empty), member.Data);
     }
 
@@ -232,7 +232,7 @@ public sealed class LzmaContainerTests {
         string streamedPath = Path.Combine(fixture.Root, "streamed");
         // XZ LZMA-alone output for 1,024 zero bytes, the two end blocks of an empty TAR.
         byte[] packedTar = Convert.FromBase64String("XQAAgAD//////////wAAb/3//6O3gAyC2///n/AAAA==");
-        Assert.Empty(ArchiveReader.ListTar(new MemoryStream(new byte[1024])));
+        Assert.Empty(ArchiveFormatReader.ListTar(new MemoryStream(new byte[1024])));
         using var source = new MemoryStream(new byte[] { 0xA5 }.Concat(packedTar).ToArray());
         source.Position = 1;
         var streamed = ArchiveExtractor.Extract(source, streamedPath, sourceName: "virtual.tar.LzMa");

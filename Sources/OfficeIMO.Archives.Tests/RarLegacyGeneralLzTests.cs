@@ -53,7 +53,7 @@ public sealed class RarLegacyGeneralLzTests {
     public void ReadsOrdinaryNativeLzThroughTheLegacyReader() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "literal-v29", "general-matches.rar");
         using var source = File.OpenRead(path);
-        var member = Assert.Single(ArchiveReader.ReadRarLegacy(source));
+        var member = Assert.Single(ArchiveFormatReader.ReadRarLegacy(source));
         Assert.Equal("PAYLOAD.BIN", member.RelativePath);
         Assert.Equal(23397, member.Data.Length);
         using var output = new MemoryStream(member.Data, writable: false);

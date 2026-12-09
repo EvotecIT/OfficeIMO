@@ -48,7 +48,7 @@ public sealed class XzCpuFilterTests {
 
     [Fact]
     public void RestoresMixedCpuFiltersBeforeReadingTarMembers() {
-        IReadOnlyList<ArchiveMemberData> files = ArchiveReader.ReadTar(Read("mixed-cpus.tar.xz"));
+        IReadOnlyList<ArchiveMemberData> files = ArchiveFormatReader.ReadTar(Read("mixed-cpus.tar.xz"));
 
         Assert.Equal(new[] { "arm.bin", "arm64.bin", "x86.bin" }, files.Select(file => file.RelativePath));
         foreach (ArchiveMemberData file in files) Assert.Equal(Read(file.RelativePath), file.Data);

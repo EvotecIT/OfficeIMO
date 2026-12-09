@@ -19,7 +19,7 @@ public sealed class Rar5AesTests {
     [InlineData("control-data-exponent-16", "stored.bin", true)]
     [InlineData("control-data-nonzero-padding", "stored.bin", true)]
     public void ReadsIndependentlyVerifiedEncryptedPayloads(string archive, string expectedNames, bool useUnicodePassword) {
-        IReadOnlyList<ArchiveMemberData> members = ArchiveReader.ReadRar5(Fixture(archive + ".rar"),
+        IReadOnlyList<ArchiveMemberData> members = ArchiveFormatReader.ReadRar5(Fixture(archive + ".rar"),
             new ArchiveMemberReadOptions { Password = useUnicodePassword ? UnicodePassword : Password });
 
         Assert.Equal(expectedNames.Split(','), members.Select(member => member.RelativePath));
@@ -69,7 +69,7 @@ public sealed class Rar5AesTests {
     [Fact]
     public void RejectsADamagedPasswordVerifierBeforeRequiringACredential() {
         var failure = Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveReader.ReadRar5(Fixture("control-data-bad-check-digest.rar")));
+            ArchiveFormatReader.ReadRar5(Fixture("control-data-bad-check-digest.rar")));
 
         Assert.Contains("verifier", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -79,7 +79,7 @@ public sealed class Rar5AesTests {
     [InlineData("control-data-truncated-ciphertext")]
     public void RejectsCiphertextOutsideTheExactPayloadExtent(string archive) {
         var options = new ArchiveMemberReadOptions { Password = UnicodePassword };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(Fixture(archive + ".rar"), options));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(Fixture(archive + ".rar"), options));
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class Rar5AesTests {
         using var source = new MemoryStream(Fixture("control-header-damaged-iv.rar"), writable: false);
         var options = new ArchiveMemberReadOptions { Password = Password };
 
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListRar5(source, options));
+        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListRar5(source, options));
         Assert.Contains("byte offset", failure.Message, StringComparison.Ordinal);
     }
 
@@ -95,7 +95,7 @@ public sealed class Rar5AesTests {
     public void RejectsAnExponentAboveTheSupportedProfileBeforeAskingForAPassword() {
         using var source = new MemoryStream(Fixture("control-data-exponent-255.rar"), writable: false);
 
-        var failure = Assert.Throws<Rar5EncryptionNotSupportedException>(() => ArchiveReader.ListRar5(source));
+        var failure = Assert.Throws<Rar5EncryptionNotSupportedException>(() => ArchiveFormatReader.ListRar5(source));
         Assert.Equal("stored.bin", failure.EntryName);
         Assert.Contains("exponent", failure.Message, StringComparison.OrdinalIgnoreCase);
     }

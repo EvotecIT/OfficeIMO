@@ -18,7 +18,7 @@ namespace OfficeIMO.Archives.Tests {
             bytes[30] = bytes[Central(bytes) + 46] = 0xe9;
             using var inspection = ArchiveInspector.Open(new MemoryStream(bytes), new() { ZipLegacyCodePage = 28591 });
             Assert.Equal("é.txt", Assert.Single(inspection.Entries).RawName);
-            Assert.Equal("é.txt", Assert.Single(ArchiveReader.ReadZip(bytes, new() { ZipLegacyCodePage = 28591 })).RelativePath);
+            Assert.Equal("é.txt", Assert.Single(ArchiveFormatReader.ReadZip(bytes, new() { ZipLegacyCodePage = 28591 })).RelativePath);
             Assert.Equal("é.txt", Assert.Single(inspection.Traverse().Entries).Path);
             using var fixture = new ArchiveFixtures();
             var extracted = ArchiveExtractor.Extract(fixture.Package(bytes), fixture.Destination, new() { ZipLegacyCodePage = 28591 });
@@ -110,7 +110,7 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal("Łódź.txt", inspection.Entries[0].RawName);
             using var content = inspection.OpenRead(0);
             Assert.Equal("content", Text(content));
-            Assert.Equal("Łódź.txt", Assert.Single(ArchiveReader.ReadZip(bytes, new() { ZipLegacyCodePage = 1250 })).RelativePath);
+            Assert.Equal("Łódź.txt", Assert.Single(ArchiveFormatReader.ReadZip(bytes, new() { ZipLegacyCodePage = 1250 })).RelativePath);
             using var fixture = new ArchiveFixtures();
             var extracted = ArchiveExtractor.Extract(fixture.Package(bytes), fixture.Destination, new() { ZipLegacyCodePage = 1250 });
             Assert.Equal("Łódź.txt", Assert.Single(extracted.Files).RelativePath);

@@ -210,7 +210,7 @@ public sealed class ZipVolumePrefixTests {
         try {
             foreach (MemoryStream stream in streams) stream.Position = 1;
             var readOptions = new ArchiveMemberReadOptions { IncludeFile = path => path == "large.bin" };
-            ArchiveMemberData member = Assert.Single(ArchiveReader.ReadZipVolumes(streams, readOptions));
+            ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadZipVolumes(streams, readOptions));
             Assert.Equal("large.bin", member.RelativePath);
             using var decoded = new MemoryStream(member.Data, writable: false);
             AssertPayload(decoded, 327680, LargeSha256);
@@ -356,7 +356,7 @@ public sealed class ZipVolumePrefixTests {
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
         AssertVerified(Assert.Single(inspection.Verify().Members));
 
-        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadZip(bytes, new ArchiveMemberReadOptions { MaxZipPrefixBytes = PrefixBytes }));
+        ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadZip(bytes, new ArchiveMemberReadOptions { MaxZipPrefixBytes = PrefixBytes }));
         Assert.Equal("late.bin", member.RelativePath);
         using var decoded = new MemoryStream(member.Data, writable: false);
         AssertPayload(decoded, 6642, LateSha256);

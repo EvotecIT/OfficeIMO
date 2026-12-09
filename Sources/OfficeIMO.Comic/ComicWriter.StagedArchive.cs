@@ -40,7 +40,7 @@ public static partial class ComicWriter {
             return WriteCbtToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token, sourceIsPrivateSnapshot);
         ArgumentNullException.ThrowIfNull(source);
         var options = ComicReader.ComicInspectionOptions(maximumInputBytes, ExpandedLimit(maximumInputBytes, maximumOutputBytes), sourcePassword);
-        using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveReader.Snapshot(source, ArchiveInspector.CreateLimits(options), token);
+        using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveFormatReader.Snapshot(source, ArchiveInspector.CreateLimits(options), token);
         Stream input = snapshot ?? source;
         input.Position = 0;
         ArchiveFormatKind? leading = ArchiveExtractor.DetectLeadingMagic(input, token);

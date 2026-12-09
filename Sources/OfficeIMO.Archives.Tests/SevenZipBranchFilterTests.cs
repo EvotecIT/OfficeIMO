@@ -18,7 +18,7 @@ public sealed class SevenZipBranchFilterTests {
     public void ReadsAndVerifiesNativeFilteredFolders(string archive, string source, ArchiveCompression compression) {
         byte[] expected = Fixture(source);
         byte[] wire = Fixture(archive);
-        Assert.Equal(expected, Assert.Single(ArchiveReader.ReadSevenZip(wire)).Data);
+        Assert.Equal(expected, Assert.Single(ArchiveFormatReader.ReadSevenZip(wire)).Data);
 
         using var stream = new MemoryStream(wire, writable: false);
         using var inspection = ArchiveInspector.Open(stream);
@@ -70,7 +70,7 @@ public sealed class SevenZipBranchFilterTests {
     [InlineData("arm64-property-misaligned-three.7z")]
     public void DeclinesUnqualifiedCoderLayouts(string archive) {
         using var stream = new MemoryStream(Fixture(archive), writable: false);
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ListSevenZip(stream));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ListSevenZip(stream));
     }
 
     private static byte[] Fixture(string name) =>

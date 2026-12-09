@@ -39,7 +39,7 @@ internal static class CabinetVolumeSources {
                 parts[index] = OfficeArchiveSafety.ReadEntryBytes(source, remaining, maximum, token);
             } else {
                 using var spool = new ArchiveSpillStream();
-                ArchiveReader.AppendSnapshot(source, spool, limits, buffer ??= new byte[65536], token, maximum);
+                ArchiveFormatReader.AppendSnapshot(source, spool, limits, buffer ??= new byte[65536], token, maximum);
                 spool.Position = 0;
                 parts[index] = OfficeArchiveSafety.ReadEntryBytes(spool, spool.Length, maximum, token);
             }

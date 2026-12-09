@@ -112,7 +112,7 @@ public sealed class ArchiveLifecycleTests {
         }, new ZipArchiveWriterOptions { Password = password, UseDataDescriptors = descriptors });
 
         Assert.False(EncryptedSalt(archive, 0).SequenceEqual(EncryptedSalt(archive, 1)));
-        Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ReadZip(archive));
+        Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ReadZip(archive));
         using var inventory = ArchiveInspector.Open(new MemoryStream(archive), new ArchiveInspectionOptions { Password = password });
         using var batch = inventory.ReadMembers(new[] { 1, 0, 2 }, data.Length * 2);
         foreach (var member in batch.Members.Take(2)) {
@@ -130,7 +130,7 @@ public sealed class ArchiveLifecycleTests {
         byte[] archive = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("empty", Array.Empty<byte>()) },
             new ZipArchiveWriterOptions { Password = "archive test password" });
         var budget = new ArchiveOperationBudget();
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ReadZip(archive, new ArchiveMemberReadOptions {
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions {
             MaxDecompressionWorkBytes = 128, OperationBudget = budget, Password = "incorrect password"
         }));
         Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);

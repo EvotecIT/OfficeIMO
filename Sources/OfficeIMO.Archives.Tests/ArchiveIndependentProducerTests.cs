@@ -12,7 +12,7 @@ namespace OfficeIMO.Archives.Tests {
             byte[] bytes = File.ReadAllBytes(path);
             int? encoding = codePage == 0 ? null : codePage;
             if (codePage != 0) {
-                Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadZip(bytes));
+                Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadZip(bytes));
                 Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(path));
                 Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(new MemoryStream(bytes)));
             }
@@ -24,7 +24,7 @@ namespace OfficeIMO.Archives.Tests {
             byte[] expected = Encoding.UTF8.GetBytes("Polish filename and payload: Zażółć gęślą jaźń.\n");
             using var actual = new MemoryStream(); batch.Members[0].Content.CopyTo(actual);
             Assert.Equal(expected, actual.ToArray());
-            Assert.Equal(expected, Assert.Single(ArchiveReader.ReadZip(bytes, new() { ZipLegacyCodePage = encoding })).Data);
+            Assert.Equal(expected, Assert.Single(ArchiveFormatReader.ReadZip(bytes, new() { ZipLegacyCodePage = encoding })).Data);
             using var output = new ArchiveFixtures();
             var result = ArchiveExtractor.Extract(path, output.Destination, new() { ZipLegacyCodePage = encoding });
             Assert.Equal(expected, File.ReadAllBytes(Path.Combine(output.Destination, Assert.Single(result.Files).RelativePath)));

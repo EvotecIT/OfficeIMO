@@ -8,12 +8,12 @@ public sealed class TarWrapperTests {
     [InlineData("archive.tar.lz4", nameof(ArchiveFormat.TarLz4))]
     public void CompressedTarsReadListAndExtractLikePlainTar(string fixture, string formatName) {
         ArchiveFormat format = ArchiveTestFormats.Named(formatName);
-        IReadOnlyList<ArchiveMemberData> expected = ArchiveReader.ReadTar(ReadFixture("archive.tar"));
-        IReadOnlyList<ArchiveMemberData> files = ArchiveReader.ReadTar(ReadFixture(fixture));
+        IReadOnlyList<ArchiveMemberData> expected = ArchiveFormatReader.ReadTar(ReadFixture("archive.tar"));
+        IReadOnlyList<ArchiveMemberData> files = ArchiveFormatReader.ReadTar(ReadFixture(fixture));
         Assert.Equal(expected.Select(file => file.RelativePath), files.Select(file => file.RelativePath));
         for (int index = 0; index < files.Count; index++) Assert.Equal(expected[index].Data, files[index].Data);
 
-        TarArchiveEntry link = ArchiveReader.ListTar(new MemoryStream(ReadFixture(fixture))).Single(entry => entry.Kind == ArchiveEntryKind.SymbolicLink);
+        TarArchiveEntry link = ArchiveFormatReader.ListTar(new MemoryStream(ReadFixture(fixture))).Single(entry => entry.Kind == ArchiveEntryKind.SymbolicLink);
         Assert.Equal("text.txt", link.LinkTarget);
 
         using var output = new ArchiveFixtures();
@@ -81,10 +81,10 @@ public sealed class TarWrapperTests {
     [Fact]
     public void DeclaredWindowsAboveTheLimitAreRefused() {
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveReader.ReadTar(ReadFixture("archive-window128m.tar.zst")));
+            ArchiveFormatReader.ReadTar(ReadFixture("archive-window128m.tar.zst")));
         Assert.Equal(nameof(ArchiveMemberReadOptions.MaxWindowBytes), error.LimitName);
 
-        IReadOnlyList<ArchiveMemberData> files = ArchiveReader.ReadTar(ReadFixture("archive-window128m.tar.zst"),
+        IReadOnlyList<ArchiveMemberData> files = ArchiveFormatReader.ReadTar(ReadFixture("archive-window128m.tar.zst"),
             new ArchiveMemberReadOptions { MaxWindowBytes = 128L * 1024 * 1024 });
         Assert.Equal(2, files.Count);
 
@@ -103,7 +103,7 @@ public sealed class TarWrapperTests {
     [InlineData("archive.tar.lz")]
     public void DecompressedTarIsBoundedByTheExpansionLimit(string fixture) {
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveReader.ReadTar(ReadFixture(fixture), new ArchiveMemberReadOptions { MaxExpandedBytes = 64 * 1024, MaxEntryCount = 4 }));
+            ArchiveFormatReader.ReadTar(ReadFixture(fixture), new ArchiveMemberReadOptions { MaxExpandedBytes = 64 * 1024, MaxEntryCount = 4 }));
         Assert.Equal(nameof(ArchiveMemberReadOptions.MaxExpandedBytes), error.LimitName);
     }
 
@@ -115,7 +115,7 @@ public sealed class TarWrapperTests {
     public void TruncatedCompressedTarsFailWithTheCodecError(string fixture, string codec) {
         byte[] whole = ReadFixture(fixture);
         byte[] truncated = whole.Take(whole.Length / 2).ToArray();
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadTar(truncated));
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadTar(truncated));
         Assert.Equal(codec, error.Format);
     }
 
@@ -136,7 +136,7 @@ public sealed class TarWrapperTests {
         using ArchiveInspection inspection = ArchiveInspector.Open(package);
         Assert.Equal(format, inspection.Format);
         Assert.Equal("harbour-log.txt", Assert.Single(inspection.Entries).RawName);
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadTar(File.ReadAllBytes(package)));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadTar(File.ReadAllBytes(package)));
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class TarWrapperTests {
         ArchiveExtractionResult result = ArchiveExtractor.Extract(package, output.Destination);
         Assert.Equal(ArchiveFormat.Xz, result.Format);
         Assert.Equal(content, File.ReadAllBytes(Path.Combine(output.Destination, "zeros.bin")));
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadTar(File.ReadAllBytes(package)));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadTar(File.ReadAllBytes(package)));
 
         string empty = Path.Combine(output.Root, "empty.tar.xz");
         File.WriteAllBytes(empty, XzLzipArchiveTests.UncompressedChunksStream(0x16, new byte[10240]));
@@ -207,7 +207,7 @@ public sealed class TarWrapperTests {
         using var tar = new MemoryStream();
         using (var writer = new TarArchiveWriter(tar, leaveOpen: true)) writer.AddFile("LZIP-notes.txt", new byte[] { 1, 2, 3 });
         byte[] bytes = tar.ToArray();
-        Assert.Equal("LZIP-notes.txt", Assert.Single(ArchiveReader.ReadTar(bytes)).RelativePath);
+        Assert.Equal("LZIP-notes.txt", Assert.Single(ArchiveFormatReader.ReadTar(bytes)).RelativePath);
 
         using var output = new ArchiveFixtures();
         string package = Path.Combine(output.Root, "notes.tar");

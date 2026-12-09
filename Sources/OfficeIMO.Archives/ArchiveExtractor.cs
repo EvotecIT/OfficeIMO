@@ -42,7 +42,7 @@ public static partial class ArchiveExtractor {
             var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
             cancellationToken.ThrowIfCancellationRequested();
             var output = ResolveDestination(destinationDirectory);
-            using Stream snapshot = ArchiveReader.Snapshot(source, limits, cancellationToken);
+            using Stream snapshot = ArchiveFormatReader.Snapshot(source, limits, cancellationToken);
             return Extract(snapshot, output, limits, sourceName == null ? null : Path.GetFileName(sourceName), cancellationToken, inputAdmitted: true);
         } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }

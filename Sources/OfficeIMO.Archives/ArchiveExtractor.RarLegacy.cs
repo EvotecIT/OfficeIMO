@@ -33,7 +33,7 @@ public static partial class ArchiveExtractor {
 
     private static long StageRarLegacy(RarLegacyArchive archive, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, CancellationToken token) {
-        var selected = ArchiveReader.SelectRarLegacy(archive, limits, token);
+        var selected = ArchiveFormatReader.SelectRarLegacy(archive, limits, token);
         if (archive.HasSolidGroups) {
             var selection = archive.PlanSelection(selected, token);
             archive.CopySelectedPayloads(selection, WriteMember, token);

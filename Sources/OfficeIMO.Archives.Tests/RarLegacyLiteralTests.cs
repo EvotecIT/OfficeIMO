@@ -25,7 +25,7 @@ public sealed class RarLegacyLiteralTests {
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
 
         using var archive = File.OpenRead(Fixture(fixture));
-        var sourceMember = Assert.Single(ArchiveReader.ReadRarLegacy(archive));
+        var sourceMember = Assert.Single(ArchiveFormatReader.ReadRarLegacy(archive));
         Assert.Equal(length, sourceMember.Data.Length);
         using var sha = SHA256.Create();
         Assert.Equal(digest, BitConverter.ToString(sha.ComputeHash(sourceMember.Data)).Replace("-", "").ToLowerInvariant());

@@ -99,7 +99,7 @@ public sealed class ZipXzTests {
         Assert.Equal(new[] { ArchiveCompression.Xz, ArchiveCompression.Stored, ArchiveCompression.Stored },
             inspection.Entries.Select(entry => entry.Compression));
         Assert.Equal(new[] { (long)plain.Length, 0, 0 }, inspection.Entries.Select(entry => entry.Length));
-        var entries = ArchiveReader.ReadZip(archive);
+        var entries = ArchiveFormatReader.ReadZip(archive);
         Assert.Collection(entries,
             empty => { Assert.Equal("known-empty.bin", empty.RelativePath); Assert.Empty(empty.Data); },
             empty => { Assert.Equal("streamed-empty.bin", empty.RelativePath); Assert.Empty(empty.Data); },
@@ -136,7 +136,7 @@ public sealed class ZipXzTests {
         using var source = new MemoryStream(Fixture("native-empty-store.zip"), writable: false);
         using var inspection = ArchiveInspector.Open(source);
         Assert.Equal(ArchiveCompression.Stored, Assert.Single(inspection.Entries).Compression);
-        Assert.Equal(Fixture("empty.bin"), Assert.Single(ArchiveReader.ReadZip(Fixture("native-empty-store.zip"))).Data);
+        Assert.Equal(Fixture("empty.bin"), Assert.Single(ArchiveFormatReader.ReadZip(Fixture("native-empty-store.zip"))).Data);
     }
 
     private static byte[] Write(bool descriptors, byte[] plain, int chunkSize) {

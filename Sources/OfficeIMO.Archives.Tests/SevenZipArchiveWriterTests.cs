@@ -78,7 +78,7 @@ public sealed class SevenZipArchiveWriterTests {
         Assert.Equal(0xe0, encoded[32]);
         int firstPacked = (encoded[35] << 8) + encoded[36] + 1;
         Assert.Equal(2, encoded[38 + firstPacked]);
-        Assert.Equal(plain, Assert.Single(ArchiveReader.ReadSevenZip(encoded)).Data);
+        Assert.Equal(plain, Assert.Single(ArchiveFormatReader.ReadSevenZip(encoded)).Data);
     }
 
     [Theory]
@@ -89,7 +89,7 @@ public sealed class SevenZipArchiveWriterTests {
         foreach (ArchiveCompression method in new[] { ArchiveCompression.Lzma, ArchiveCompression.Lzma2 }) {
             using var encoded = new MemoryStream();
             SevenZipArchiveWriter.Create(encoded, entries, new() { Compression = method, CompressionLevel = level });
-            var members = ArchiveReader.ReadSevenZip(encoded.ToArray());
+            var members = ArchiveFormatReader.ReadSevenZip(encoded.ToArray());
             Assert.Equal(plain, members.Single(member => member.RelativePath == "text").Data);
         }
     }
@@ -110,7 +110,7 @@ public sealed class SevenZipArchiveWriterTests {
         Assert.True(coded.Length < plain.Length / 2, $"{coded.Length} bytes with a coded header, {plain.Length} without.");
         long nextHeader = 32 + BitConverter.ToInt64(coded, 12);
         Assert.Equal(0x17, coded[nextHeader]);
-        var members = ArchiveReader.ReadSevenZip(coded);
+        var members = ArchiveFormatReader.ReadSevenZip(coded);
         Assert.Equal(200, members.Count);
         Assert.Equal(Encoding.ASCII.GetBytes("r57"), members.Single(member => member.RelativePath == "reports/2026/quarterly/region-057.txt").Data);
     }

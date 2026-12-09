@@ -149,7 +149,7 @@ public sealed class RarLegacySolidTests {
         using var source = File.OpenRead(Fixture(fixture));
         var options = new ArchiveMemberReadOptions { IncludeFile = path => path == name };
 
-        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRarLegacy(source, options));
+        ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadRarLegacy(source, options));
 
         Assert.Equal(name, member.RelativePath);
         Assert.Equal(length, member.Data.Length);

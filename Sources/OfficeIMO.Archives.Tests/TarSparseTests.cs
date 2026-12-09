@@ -11,12 +11,12 @@ public sealed class TarSparseTests {
     public void NativeSparseMembersRetainLogicalBytesAndTheFollowingHeader(string fixture) {
         string path = Fixture(fixture);
         using var source = File.OpenRead(path);
-        IReadOnlyList<TarArchiveEntry> entries = ArchiveReader.ListTar(source);
+        IReadOnlyList<TarArchiveEntry> entries = ArchiveFormatReader.ListTar(source);
         Assert.Equal(new[] { "docs/islands.bin", "docs/full.bin", "docs/enddata.bin", "docs/empty.bin", "docs/dense-zero.bin", "tail.txt" },
             entries.Select(member => member.Name));
         Assert.Equal(new long[] { 37007, 21233, 8215, 0, 25, 24 }, entries.Select(member => member.Length));
 
-        var files = ArchiveReader.ReadTar(File.ReadAllBytes(path)).ToDictionary(member => member.RelativePath);
+        var files = ArchiveFormatReader.ReadTar(File.ReadAllBytes(path)).ToDictionary(member => member.RelativePath);
         Assert.Equal("8847c0d859b70b52738e3d83732db68d7a5720a25feb60ad333addc0fcebe85f", Digest(files["docs/islands.bin"].Data));
         Assert.Equal("2e8147088d5b78f06ac70821cae0490b02204c43c46672a35fe8ed4e3930d635", Digest(files["docs/full.bin"].Data));
         Assert.Equal("36e18e285e58addf4d26d434f91ad2c4b94454b12a3f58f58c6844bf5ae00b5d", Digest(files["docs/enddata.bin"].Data));
@@ -55,7 +55,7 @@ public sealed class TarSparseTests {
     [InlineData("hand-0.1-path-before-sparse-name.tar", "docs/probe.bin")]
     [InlineData("hand-1.0-path-before-sparse-name.tar", "docs/probe.bin")]
     public void LogicalNamesAndContentsMatchTheIndependentSparseControls(string fixture, string name) {
-        var entries = ArchiveReader.ReadTar(File.ReadAllBytes(Fixture(fixture)));
+        var entries = ArchiveFormatReader.ReadTar(File.ReadAllBytes(Fixture(fixture)));
         Assert.Equal(new[] { name, "tail.txt" }, entries.Select(entry => entry.RelativePath));
         Assert.Equal("ac3a559cdffe08f2e5988e893515059675b9297ef1d679d0bf792dcfd4196764", Digest(entries[0].Data));
     }
@@ -64,7 +64,7 @@ public sealed class TarSparseTests {
     [InlineData("hand-dense-local-sparse-deletion.tar")]
     [InlineData("hand-dense-global-sparse-deletion.tar")]
     public void EmptyPaxSparseDeletionKeepsTheMemberDense(string fixture) {
-        var entry = Assert.Single(ArchiveReader.ReadTar(File.ReadAllBytes(Fixture(fixture))));
+        var entry = Assert.Single(ArchiveFormatReader.ReadTar(File.ReadAllBytes(Fixture(fixture))));
         Assert.Equal("dense.txt", entry.RelativePath);
         Assert.Equal("Dense PAX record\n", Encoding.ASCII.GetString(entry.Data));
     }
@@ -74,7 +74,7 @@ public sealed class TarSparseTests {
     [InlineData("hand-0.1-deleted-extent-fields.tar")]
     [InlineData("hand-1.0-deleted-extent-fields.tar")]
     public void InactiveExtentFieldsDoNotCompeteWithTheSparseMap(string fixture) {
-        var entries = ArchiveReader.ReadTar(File.ReadAllBytes(Fixture(fixture)));
+        var entries = ArchiveFormatReader.ReadTar(File.ReadAllBytes(Fixture(fixture)));
         Assert.Equal(new[] { "docs/probe.bin", "tail.txt" }, entries.Select(entry => entry.RelativePath));
         Assert.Equal(new byte[] { 0, 0, 0, 0, 65, 66, 67, 0, 0, 0, 0, 0 }, entries[0].Data);
         Assert.Equal("tail", Encoding.ASCII.GetString(entries[1].Data));
@@ -82,7 +82,7 @@ public sealed class TarSparseTests {
 
     [Fact]
     public void AZeroRegionMapUsesTheDeclaredLogicalLength() {
-        var entries = ArchiveReader.ReadTar(File.ReadAllBytes(Fixture("hand-0.1-fully-sparse-empty-map.tar")));
+        var entries = ArchiveFormatReader.ReadTar(File.ReadAllBytes(Fixture("hand-0.1-fully-sparse-empty-map.tar")));
         Assert.Equal("docs/probe.bin", entries[0].RelativePath);
         Assert.Equal("b1fb0079828ab653919011a9f8cfdd3704387eb08e1dc971155b33c03e0da1ef", Digest(entries[0].Data));
         Assert.Equal("tail.txt", entries[1].RelativePath);
@@ -119,7 +119,7 @@ public sealed class TarSparseTests {
     [InlineData("hand-1.2-unknown-single-version.tar")]
     public void UnknownSparseVersionIsUnsupported(string fixture) {
         using var source = File.OpenRead(Fixture(fixture));
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ListTar(source));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ListTar(source));
     }
 
     [Theory]
@@ -136,15 +136,15 @@ public sealed class TarSparseTests {
     [InlineData("hand-1.0-overflow-64-bit-value.tar")]
     public void InvalidSparseMapsAreRejectedBeforeContentIsOffered(string fixture) {
         using var source = File.OpenRead(Fixture(fixture));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListTar(source));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListTar(source));
     }
 
     [Fact]
     public void SmallStoredExtentCannotBypassLogicalEntryLimit() {
         using var source = File.OpenRead(Fixture("hand-0.0-logical-size-limit.tar"));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ListTar(source, new() { MaxEntryBytes = 1024 }));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ListTar(source, new() { MaxEntryBytes = 1024 }));
         source.Position = 0;
-        var entries = ArchiveReader.ListTar(source, new() { MaxEntryBytes = 3L * 1024 * 1024 * 1024 });
+        var entries = ArchiveFormatReader.ListTar(source, new() { MaxEntryBytes = 3L * 1024 * 1024 * 1024 });
         Assert.Equal(2147483649L, entries[0].Length);
         Assert.Equal("tail.txt", entries[1].Name);
     }

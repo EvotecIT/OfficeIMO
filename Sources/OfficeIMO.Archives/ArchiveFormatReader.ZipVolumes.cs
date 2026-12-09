@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-internal static partial class ArchiveReader {
+internal static partial class ArchiveFormatReader {
     /// <summary>Reads selected files from explicitly ordered ZIP volumes. Each input is consumed from its
     /// current position to EOF and left open. The selected payloads are independently verified before return.</summary>
     public static IReadOnlyList<ArchiveMemberData> ReadZipVolumes(IReadOnlyList<Stream> orderedVolumes,

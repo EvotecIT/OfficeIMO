@@ -33,7 +33,7 @@ public static partial class ComicWriter {
 
         var diagnostics = new List<OfficeDiagnostic>();
         token.ThrowIfCancellationRequested();
-        using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveReader.Snapshot(source, limits, token);
+        using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveFormatReader.Snapshot(source, limits, token);
         if (snapshot == null) {
             ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveMemberReadOptions.MaxInputBytes));
             limits.Operation.AdmitInput(source.Length);

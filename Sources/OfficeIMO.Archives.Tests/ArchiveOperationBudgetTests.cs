@@ -107,7 +107,7 @@ namespace OfficeIMO.Archives.Tests {
         public void MemoryReadAndExtractionUseTheSameBudgetAndRollbackOnFailure() {
             byte[] zip = ArchiveZipInspectionTests.Zip(("a.txt", "abc"));
             var budget = new ArchiveOperationBudget(new() { MaxSelectedBytes = 3 });
-            Assert.Single(ArchiveReader.ReadZip(zip, new() { OperationBudget = budget }));
+            Assert.Single(ArchiveFormatReader.ReadZip(zip, new() { OperationBudget = budget }));
             using var fixture = new ArchiveFixtures();
             var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(
                 fixture.Package(zip), fixture.Destination, new() { OperationBudget = budget }));

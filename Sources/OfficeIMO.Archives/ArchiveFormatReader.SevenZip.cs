@@ -2,7 +2,7 @@ using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
 
-internal static partial class ArchiveReader {
+internal static partial class ArchiveFormatReader {
     /// <summary>Lists the file table of the supplied 7z parts in order from their current positions, leaving every part open.</summary>
     public static IReadOnlyList<SevenZipArchiveEntry> ListSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes,
         ArchiveMemberReadOptions? options = null, CancellationToken cancellationToken = default) {

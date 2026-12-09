@@ -31,13 +31,13 @@ public sealed class SevenZipEnvelopeTests {
         var parts = new[] { beginning, empty, end };
         var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "b-solid-neighbor.bin" };
 
-        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadSevenZipVolumes(parts, options));
+        ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadSevenZipVolumes(parts, options));
 
         Assert.Equal(File.ReadAllBytes(Fixture("b-solid-neighbor.bin")), member.Data);
         Assert.All(parts, part => Assert.Equal(part.Length, part.Position));
         beginning.Position = 1;
         end.Position = 0;
-        Assert.Equal(13, ArchiveReader.ListSevenZipVolumes(parts).Count);
+        Assert.Equal(13, ArchiveFormatReader.ListSevenZipVolumes(parts).Count);
         beginning.Position = 1;
         end.Position = 0;
         using ArchiveInspection inspection = ArchiveInspector.OpenSevenZipVolumes(parts);
@@ -139,10 +139,10 @@ public sealed class SevenZipEnvelopeTests {
         var envelope = new byte[offset + archive.Length];
         Buffer.BlockCopy(archive, 0, envelope, offset, archive.Length);
         var options = new ArchiveMemberReadOptions { MaxSevenZipPrefixBytes = offset - 1, IncludeFile = path => path == "a-data.bin" };
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadSevenZip(envelope, options));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadSevenZip(envelope, options));
 
         options.MaxSevenZipPrefixBytes = offset;
-        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadSevenZip(envelope, options));
+        ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadSevenZip(envelope, options));
 
         Assert.Equal(File.ReadAllBytes(Fixture("a-data.bin")), member.Data);
     }

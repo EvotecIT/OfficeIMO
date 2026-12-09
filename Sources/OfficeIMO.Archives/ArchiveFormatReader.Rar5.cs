@@ -3,7 +3,7 @@ using OfficeIMO.Archives.RarLegacy;
 
 namespace OfficeIMO.Archives;
 
-internal static partial class ArchiveReader {
+internal static partial class ArchiveFormatReader {
     /// <summary>Reads ZIP, 7z or stored legacy RAR by its leading magic, with RAR5 (including SFX) as the fallback.</summary>
     internal static (ArchiveFormatKind Format, IReadOnlyList<ArchiveMemberData> Entries) ReadZipSevenZipOrRar(
         Stream source, ArchiveMemberReadOptions options, CancellationToken token) {
