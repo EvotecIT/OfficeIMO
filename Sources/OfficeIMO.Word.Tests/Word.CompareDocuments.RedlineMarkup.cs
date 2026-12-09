@@ -209,6 +209,77 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsTheFormattingOfDeletedTableRows() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_rows_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Introduction");
+                WordTable removed = document.AddTable(1, 1);
+                WordParagraph thesis = removed.Rows[0].Cells[0].Paragraphs[0];
+                thesis.Text = "Positioning thesis";
+                thesis.Bold = true;
+                thesis.ParagraphAlignment = WordParagraphAlignment.Center;
+                thesis.AddBreak().AddText("Word provides collaboration.");
+                removed.Rows[0].Cells[0].AddParagraph("Boxed").AddTextBox("Boxed note", WordImageTextWrapping.Square);
+                document.AddParagraph("Between");
+                WordTable kept = document.AddTable(2, 1);
+                kept.Rows[0].Cells[0].Paragraphs[0].Text = "Kept row";
+                kept.Rows[1].Cells[0].Paragraphs[0].Text = "Removed row";
+                kept.Rows[1].Cells[0].Paragraphs[0].Bold = true;
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_rows_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Between");
+                WordTable kept = document.AddTable(1, 1);
+                kept.Rows[0].Cells[0].Paragraphs[0].Text = "Kept row";
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_rows_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // As in Word's compare, a deleted row is marked deleted itself, and its paragraphs keep their properties, their
+            // run formatting and their line breaks, with deleted paragraph marks.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                List<Table> tables = redline.MainDocumentPart!.Document.Body!.Elements<Table>().ToList();
+                Assert.Equal(2, tables.Count);
+                TableRow[] deletedRows = { tables[0].Elements<TableRow>().Single(), tables[1].Elements<TableRow>().Last() };
+                foreach (TableRow row in deletedRows) {
+                    Assert.NotNull(row.TableRowProperties?.GetFirstChild<Deleted>());
+                    Paragraph paragraph = row.Descendants<Paragraph>().First();
+                    Assert.NotNull(paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
+                    Assert.NotNull(((Run)paragraph.Descendants<DeletedText>().First().Parent!).RunProperties?.Bold);
+                }
+                // Text in a kept text box is deleted text inside a revision too; Word can't open it otherwise.
+                Assert.Contains(deletedRows[0].Descendants<DeletedText>(), text => text.Text == "Boxed note");
+                Assert.All(deletedRows[0].Descendants<TextBoxContent>().SelectMany(box => box.Descendants<DeletedText>()),
+                    text => Assert.NotNull(text.Ancestors().TakeWhile(ancestor => ancestor is not TextBoxContent).OfType<DeletedRun>().FirstOrDefault()));
+                Paragraph thesis = deletedRows[0].Descendants<Paragraph>().First();
+                Assert.Equal(JustificationValues.Center, thesis.ParagraphProperties!.Justification!.Val!.Value);
+                Assert.Single(thesis.Descendants<Break>());
+                Assert.Null(tables[1].Elements<TableRow>().First().TableRowProperties?.GetFirstChild<Deleted>());
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                WordTable table = Assert.Single(accepted.Tables);
+                Assert.Equal("Kept row", Assert.Single(table.Rows).Cells[0].Paragraphs[0].Text);
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(2, rejected.Tables.Count);
+                Assert.Equal("Positioning thesis", rejected.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
+                Assert.True(rejected.Tables[0].Rows[0].Cells[0].Paragraphs[0].Bold);
+                Assert.Equal(new[] { "Kept row", "Removed row" }, rejected.Tables[1].Rows.Select(row => row.Cells[0].Paragraphs[0].Text).ToArray());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsRemovedEmptyParagraphsAsDeleted() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_empty_paragraphs_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

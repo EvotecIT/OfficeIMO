@@ -661,14 +661,24 @@ namespace OfficeIMO.Word {
         private static void InsertDeletedRow(OfficeXmlNode targetTable, OfficeXmlNode sourceRow, int rowIndex, WordComparisonOptions options) {
             OfficeXmlNode deletedRow = sourceRow.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceRow, deletedRow);
-            RewriteRowWithTrackedText(deletedRow, trackInserted: false, options, WordPackageView.OwnedPartContaining(targetTable));
+            WordPartView? targetPart = WordPackageView.OwnedPartContaining(targetTable);
+            // A plain row is placed with empty cells and filled in the target part, as a deleted table's rows are.
+            bool rebuild = targetPart != null && CanRebuildDeletedRow(sourceRow);
+            if (rebuild) {
+                foreach (OfficeXmlNode cell in ChildrenW(deletedRow, "tc")) {
+                    foreach (OfficeXmlNode child in cell.Children().ToList()) {
+                        if (!child.Is(W, "tcPr")) child.Remove();
+                    }
+                }
+            } else {
+                RewriteRowWithTrackedText(deletedRow, trackInserted: false, options, targetPart);
+            }
 
             List<OfficeXmlNode> targetRows = ChildrenW(targetTable, "tr");
-            if (rowIndex >= 0 && rowIndex < targetRows.Count) {
-                InsertRedlineCopy(targetRows[rowIndex].Parent, deletedRow, targetRows[rowIndex]);
-            } else {
-                InsertRedlineCopy(targetTable, deletedRow);
-            }
+            OfficeXmlNode placed = rowIndex >= 0 && rowIndex < targetRows.Count
+                ? InsertRedlineCopy(targetRows[rowIndex].Parent, deletedRow, targetRows[rowIndex])
+                : InsertRedlineCopy(targetTable, deletedRow);
+            if (rebuild) RebuildDeletedRows(targetPart!.Package, new[] { placed }, new[] { sourceRow }, options);
         }
 
         private static void AppendCellTrackedParagraphs(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options) {
