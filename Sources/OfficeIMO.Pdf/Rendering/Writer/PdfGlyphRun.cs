@@ -31,7 +31,6 @@ internal sealed class PdfGlyphRun {
     public bool HasCompleteVerticalAdvances { get; }
     internal OfficeTextShapingResult? SourceShapingResult { get; }
     public bool HasMissingGlyphs => Diagnostics.Count > 0;
-
     public int TotalAdvanceWidth1000 {
         get {
             int total = 0;
