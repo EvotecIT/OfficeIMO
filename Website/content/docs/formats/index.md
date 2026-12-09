@@ -13,7 +13,7 @@ Each format page lists the tasks, .NET packages, main types and every PSWriteOff
 | --- | ---: | --- | --- |
 | [Word](/docs/formats/word/) | 80 | OfficeIMO.Word, OfficeIMO.Word.Pdf, OfficeIMO.Word.Html, … | [Word guide](/docs/word/) |
 | [Excel](/docs/formats/excel/) | 104 | OfficeIMO.Excel, OfficeIMO.Excel.Pdf, OfficeIMO.Excel.Html, … | [Excel guide](/docs/excel/) |
-| [PowerPoint](/docs/formats/powerpoint/) | 54 | OfficeIMO.PowerPoint, OfficeIMO.PowerPoint.Pdf, OfficeIMO.PowerPoint.Html, … | [PowerPoint guide](/docs/powerpoint/) |
+| [PowerPoint](/docs/formats/powerpoint/) | 56 | OfficeIMO.PowerPoint, OfficeIMO.PowerPoint.Pdf, OfficeIMO.PowerPoint.Html, … | [PowerPoint guide](/docs/powerpoint/) |
 | [PDF](/docs/formats/pdf/) | 82 | OfficeIMO.Pdf, OfficeIMO.Pdf.Ocr, OfficeIMO.Pdf.Word, … | [PDF guide](/docs/pdf/) |
 | [Markdown and HTML](/docs/formats/markdown-html/) | 43 | OfficeIMO.Markdown, OfficeIMO.Markdown.Html, OfficeIMO.Markdown.Pdf, … | [Markdown and HTML guide](/docs/markdown/) |
 | [Visio](/docs/formats/visio/) | 20 | OfficeIMO.Visio, OfficeIMO.Visio.Pdf | [Visio guide](/docs/visio/) |
