@@ -39,26 +39,22 @@ namespace OfficeIMO.Word {
             OfficeDiffResult<string> diff = OfficeDiff.Compare(sourceKeys, targetKeys, WordDiffKeyComparer.For(options));
 
             // Each piece of output is anchored to the target run it replaces; deleted text goes before the next piece of
-            // target content, or after the last target run.
+            // target content, or after the last target run. Like Word, a replacement shows the new words before the old
+            // ones, and changes kept apart only by whitespace are shown as one change.
             var pieces = new List<WordDiffPiece>();
-            foreach (OfficeDiffEdit edit in diff.Edits) {
-                switch (edit.Operation) {
-                    case OfficeDiffOperation.Delete:
-                        for (int index = 0; index < edit.OldLength; index++) {
-                            AddPiece(pieces, WordDiffPieceKind.Deleted, sourceTokens[edit.OldStart + index], sourceRun: sourceTokens[edit.OldStart + index].Run, targetRun: -1);
-                        }
-                        break;
-                    case OfficeDiffOperation.Insert:
-                        for (int index = 0; index < edit.NewLength; index++) {
-                            AddPiece(pieces, WordDiffPieceKind.Inserted, targetTokens[edit.NewStart + index], sourceRun: -1, targetRun: targetTokens[edit.NewStart + index].Run);
-                        }
-                        break;
-                    default:
-                        for (int index = 0; index < edit.OldLength; index++) {
-                            AddPiece(pieces, WordDiffPieceKind.Equal, targetTokens[edit.NewStart + index],
-                                sourceRun: sourceTokens[edit.OldStart + index].Run, targetRun: targetTokens[edit.NewStart + index].Run);
-                        }
-                        break;
+            foreach (WordDiffRegion region in GetWordDiffRegions(diff, sourceTokens, targetTokens)) {
+                if (region.Equal) {
+                    for (int index = 0; index < region.OldLength; index++) {
+                        AddPiece(pieces, WordDiffPieceKind.Equal, targetTokens[region.NewStart + index],
+                            sourceRun: sourceTokens[region.OldStart + index].Run, targetRun: targetTokens[region.NewStart + index].Run);
+                    }
+                    continue;
+                }
+                for (int index = 0; index < region.NewLength; index++) {
+                    AddPiece(pieces, WordDiffPieceKind.Inserted, targetTokens[region.NewStart + index], sourceRun: -1, targetRun: targetTokens[region.NewStart + index].Run);
+                }
+                for (int index = 0; index < region.OldLength; index++) {
+                    AddPiece(pieces, WordDiffPieceKind.Deleted, sourceTokens[region.OldStart + index], sourceRun: sourceTokens[region.OldStart + index].Run, targetRun: -1);
                 }
             }
 
@@ -114,6 +110,8 @@ namespace OfficeIMO.Word {
                 run.RemoveKeepingLeadingMarkup();
             }
 
+            CarryParagraphBookmarks(sourceParagraph, targetParagraph);
+            CarryParagraphComments(sourceParagraph, targetParagraph);
             return true;
         }
 
@@ -149,16 +147,24 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static OfficeXmlNode CreateDeletedParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph, string deletedText, WordComparisonOptions options) {
             OfficeXmlNode paragraph = context.CreateElement(W, "p");
-            if (sourceParagraph.IsNone || !TryRewriteParagraphWithWordDiff(sourceParagraph, paragraph, options)) {
+            // The word diff leaves pictures out; a whole deleted paragraph keeps them, as Word's compare does.
+            // Only when the caller tracks images: otherwise deleted pictures are left out, as the image pass would leave them.
+            bool hasPictures = RedlineStories.TracksImages(options) && HasPictures(sourceParagraph);
+            if (sourceParagraph.IsNone || hasPictures || !TryRewriteParagraphWithWordDiff(sourceParagraph, paragraph, options)) {
                 List<OfficeXmlNode> content = sourceParagraph.IsNone
                     ? new List<OfficeXmlNode>()
-                    : CreateDeletedContent(sourceParagraph, paragraph, options, options.RevisionDate ?? DateTime.Now);
-                if (content.Count == 0) content.Add(CreateDeletedRun(paragraph, deletedText, options));
+                    : CreateDeletedContent(sourceParagraph, paragraph, options, options.RevisionDate ?? DateTime.Now, keepPictures: hasPictures);
+                if (content.Count == 0 && deletedText.Length > 0) content.Add(CreateDeletedRun(paragraph, deletedText, options));
                 foreach (OfficeXmlNode child in content) paragraph.Append(child);
             }
             TrackParagraphMark(paragraph, "del", options);
             return paragraph;
         }
+
+        /// <summary>True when <paramref name="paragraph"/> holds a picture, chart or embedded object in one of its runs.</summary>
+        private static bool HasPictures(OfficeXmlNode paragraph) =>
+            paragraph.Exists && paragraph.DescendantElements(excludeUnknownContent: false)
+                .Any(element => element.NamespaceId == W && PictureRunContent.Contains(element.LocalName) && element.Parent.Is(W, "r"));
 
         /// <summary>
         /// Marks an inserted target paragraph as the destination of a move: its runs go in a <c>w:moveTo</c> inside a
@@ -197,7 +203,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// The paragraph whose mark records a whole inserted or deleted paragraph. That is its own mark, except for the
-        /// last paragraph of a story or cell, whose mark can't go: Word then tracks the mark of the nearest paragraph
+        /// last paragraph of a story or cell (one before a table counts as followed), whose mark can't go: Word then tracks the mark of the nearest paragraph
         /// before it that isn't tracked already, so the added or removed paragraph break is the one before it.
         /// </summary>
         private static OfficeXmlNode TrackedMarkParagraph(OfficeXmlNode paragraph) {
@@ -206,6 +212,9 @@ namespace OfficeIMO.Word {
                 if (previous.Is(W, "p")) {
                     OfficeXmlNode mark = previous.Child(W, "pPr").Child(W, "rPr");
                     if (HasParagraphMarkRevision(mark)) continue;
+                    // A mark that ends a section stays: resolving the revision there would remove a section break
+                    // neither document removed.
+                    if (previous.Child(W, "pPr").Child(W, "sectPr").Exists) break;
                     return previous;
                 }
                 if (!IsParagraphNeighbor(previous)) break;
@@ -215,7 +224,8 @@ namespace OfficeIMO.Word {
 
         private static bool HasFollowingParagraph(OfficeXmlNode paragraph) {
             for (OfficeXmlNode next = paragraph.NextSibling; next.Exists; next = next.NextSibling) {
-                if (next.Is(W, "p")) return true;
+                // A table can follow a tracked mark: accepting or rejecting it removes the paragraph, as Word does.
+                if (next.Is(W, "p") || next.Is(W, "tbl")) return true;
                 if (!IsParagraphNeighbor(next)) return false;
             }
             return false;
@@ -260,6 +270,60 @@ namespace OfficeIMO.Word {
             if (sourceWords.Length + targetWords.Length == 0) return 0;
             OfficeDiffResult<string> diff = OfficeDiff.Compare(sourceWords, targetWords, StringComparer.Ordinal);
             return 2.0 * diff.EqualCount / (sourceWords.Length + targetWords.Length);
+        }
+
+        /// <summary>
+        /// The diff as alternating equal and changed regions, a changed region holding the words removed and the words added
+        /// at one place. Whitespace alone between two changed regions joins them.
+        /// </summary>
+        private static List<WordDiffRegion> GetWordDiffRegions(OfficeDiffResult<string> diff, List<WordDiffToken> sourceTokens, List<WordDiffToken> targetTokens) {
+            var regions = new List<WordDiffRegion>();
+            foreach (OfficeDiffEdit edit in diff.Edits) {
+                WordDiffRegion region = edit.Operation switch {
+                    OfficeDiffOperation.Delete => new WordDiffRegion(false, edit.OldStart, edit.OldLength, edit.NewStart, 0),
+                    OfficeDiffOperation.Insert => new WordDiffRegion(false, edit.OldStart, 0, edit.NewStart, edit.NewLength),
+                    _ => new WordDiffRegion(true, edit.OldStart, edit.OldLength, edit.NewStart, edit.OldLength)
+                };
+                if (region.OldLength == 0 && region.NewLength == 0) continue;
+                if (regions.Count > 0 && !region.Equal && !regions[regions.Count - 1].Equal) {
+                    regions[regions.Count - 1] = Join(regions[regions.Count - 1], region);
+                } else if (regions.Count > 1 && !region.Equal && regions[regions.Count - 1] is { Equal: true } gap &&
+                           !regions[regions.Count - 2].Equal && IsWhitespaceOnly(gap)) {
+                    regions.RemoveAt(regions.Count - 1);
+                    regions[regions.Count - 1] = Join(regions[regions.Count - 1], region);
+                } else {
+                    regions.Add(region);
+                }
+            }
+            return regions;
+
+            // Two changed regions with what lies between them, which both sides then drop and add again.
+            static WordDiffRegion Join(WordDiffRegion first, WordDiffRegion second) =>
+                new(false, first.OldStart, second.OldStart + second.OldLength - first.OldStart,
+                    first.NewStart, second.NewStart + second.NewLength - first.NewStart);
+
+            bool IsWhitespaceOnly(WordDiffRegion region) {
+                for (int index = region.OldStart; index < region.OldStart + region.OldLength; index++) {
+                    if (sourceTokens[index].Text is not { } text || !string.IsNullOrWhiteSpace(text)) return false;
+                }
+                return true;
+            }
+        }
+
+        private readonly struct WordDiffRegion {
+            internal WordDiffRegion(bool equal, int oldStart, int oldLength, int newStart, int newLength) {
+                Equal = equal;
+                OldStart = oldStart;
+                OldLength = oldLength;
+                NewStart = newStart;
+                NewLength = newLength;
+            }
+
+            internal bool Equal { get; }
+            internal int OldStart { get; }
+            internal int OldLength { get; }
+            internal int NewStart { get; }
+            internal int NewLength { get; }
         }
 
         private static void AddPiece(List<WordDiffPiece> pieces, WordDiffPieceKind kind, WordDiffToken token, int sourceRun, int targetRun) {

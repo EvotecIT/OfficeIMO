@@ -39,10 +39,7 @@ using OfficeIMO.Pdf;
 PdfDocument first = PdfDocument.Load("cover.pdf");
 PdfDocument second = PdfDocument.Load("report.pdf");
 
-PdfMergeResult result = PdfDocument.MergeResult(
-    new PdfMergeOptions(),
-    first,
-    second);
+PdfMergeResult result = first.Append(new[] { second }, new PdfMergeOptions());
 
 File.WriteAllBytes("combined.pdf", result.ToBytes());
 Console.WriteLine($"Pages: {result.Report.OutputPageCount}");

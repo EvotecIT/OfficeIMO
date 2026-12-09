@@ -1,0 +1,892 @@
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
+using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class Word {
+        [Fact]
+        public void CompareStructureRedlineShowsReplacementInsertedTextBeforeDeletedText() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_replacement_order_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Increase Indent Demo");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_replacement_order_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Insert Link Demo");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_replacement_order_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Paragraph paragraph = WordPartXml.Body(redline).Elements<Paragraph>().First();
+            // The two changed words and the space between them are one replacement, new text first, as Word writes it.
+            List<string> pieces = paragraph.ChildElements
+                .Where(child => child is InsertedRun or DeletedRun or Run)
+                .Select(child => child switch {
+                    InsertedRun inserted => "+" + inserted.InnerText,
+                    DeletedRun deleted => "-" + string.Concat(deleted.Descendants<DeletedText>().Select(text => text.Text)),
+                    _ => "=" + child.InnerText
+                })
+                .ToList();
+            Assert.Equal(new[] { "+Insert Link", "-Increase Indent", "= Demo" }, pieces);
+
+            redline.AcceptRevisions();
+            Assert.Equal("Insert Link Demo", string.Concat(redline.Paragraphs.Select(paragraph => paragraph.Text)));
+        }
+
+        [Theory]
+        [InlineData("Dana Editor", "Dana Editor")]
+        [InlineData(null, "Comparison")]
+        public void CompareStructureRedlineLabelsChangesWithTheEditedDocumentsLastAuthorByDefault(string? lastModifiedBy, string expectedAuthor) {
+            string name = lastModifiedBy == null ? "anonymous" : "named";
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_default_author_{name}_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Draft wording");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_default_author_{name}_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Final wording");
+                document.Properties.LastModifiedBy = lastModifiedBy;
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_default_author_{name}_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Body body = WordPartXml.Body(redline);
+            List<string?> authors = body.Descendants<InsertedRun>().Select(run => run.Author?.Value)
+                .Concat(body.Descendants<DeletedRun>().Select(run => run.Author?.Value)).ToList();
+            Assert.NotEmpty(authors);
+            Assert.All(authors, author => Assert.Equal(expectedAuthor, author));
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsSectionBreakOutOfParagraphPropertyChange() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_section_ppr_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Section one");
+                document.PageSetup.Footer.AddParagraph("Source footer");
+                document.AddSection();
+                document.AddParagraph("Section two");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_section_ppr_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Section one").ParagraphAlignment = WordParagraphAlignment.Center;
+                document.AddSection();
+                document.AddParagraph("Section two");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_section_ppr_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            List<ParagraphPropertiesChange> changes = WordPartXml.Body(redline).Descendants<ParagraphPropertiesChange>().ToList();
+            Assert.NotEmpty(changes);
+            // The previous properties hold neither a section break nor the source's footer reference.
+            Assert.All(changes, change => Assert.DoesNotContain(change.Descendants(), element => element is SectionProperties or FooterReference));
+
+            var errors = redline.ValidateDocument();
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsSectionBreakOfDeletedParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_section_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Cover page");
+                document.Sections[0].PageSetup.Header!.AddParagraph("Cover header");
+                document.Sections[0].PageSetup.Footer!.AddPageNumber();
+                document.AddSection();
+                document.AddParagraph("Body text");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_section_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body text");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_section_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                // Like Word, the deleted paragraph that ended the first section keeps its section break, and the cover page
+                // shows the deleted header too. The footer holds a page number field and stays off the break: Word can't
+                // open a deleted section break whose header or footer holds a field.
+                Paragraph deleted = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), paragraph => paragraph.ParagraphProperties?.SectionProperties != null);
+                Assert.NotNull(deleted.ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
+                SectionProperties section = deleted.ParagraphProperties.SectionProperties!;
+                Assert.Single(section.Elements<HeaderReference>());
+                Assert.Empty(section.Elements<FooterReference>());
+                Assert.Equal(2, redline.Sections.Count);
+
+                var errors = redline.ValidateDocument();
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+
+            using (WordprocessingDocument package = WordprocessingDocument.Open(outputPath, false)) {
+                SectionProperties section = package.MainDocumentPart!.Document.Body!.Descendants<SectionProperties>().First();
+                HeaderPart header = (HeaderPart)package.MainDocumentPart.GetPartById(section.GetFirstChild<HeaderReference>()!.Id!.Value!);
+                Assert.Equal("Cover header", string.Concat(header.Header.Descendants<DeletedText>().Select(text => text.Text)));
+            }
+
+            // Rejecting the deletion gives the source's sections back, with the cover page in its own section.
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            Assert.Equal(2, rejected.Sections.Count);
+            Assert.Contains(rejected.Sections[0].Paragraphs, paragraph => paragraph.Text == "Cover page");
+
+            // Accepting it gives the target's single section.
+            using WordDocument accepted = WordDocument.Load(outputPath);
+            accepted.AcceptRevisions();
+            Assert.Single(accepted.Sections);
+            Assert.Equal("Body text", Assert.Single(accepted.Paragraphs).Text);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsCommentThreadsOfDeletedTablesWhereTheSourceHadThem() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_comment_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Introduction");
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Table note";
+                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Comment on table.").AddReply("Bob Reviewer", "BR", "Reply on table.");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+            // The comment's range ends after the table, between it and the next paragraph, as Word writes a range over a
+            // whole table.
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Body sourceBody = package.MainDocumentPart!.Document.Body!;
+                Table sourceTable = sourceBody.Elements<Table>().Single();
+                string parentId = package.MainDocumentPart.WordprocessingCommentsPart!.Comments.Elements<Comment>().First().Id!.Value!;
+                CommentRangeEnd end = sourceTable.Descendants<CommentRangeEnd>().Single(marker => marker.Id?.Value == parentId);
+                end.Remove();
+                sourceTable.InsertAfterSelf(end);
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_comment_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_comment_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+            Body body = redline.MainDocumentPart!.Document.Body!;
+            List<Comment> comments = redline.MainDocumentPart.WordprocessingCommentsPart!.Comments.Elements<Comment>().ToList();
+            Comment parent = Assert.Single(comments, comment => comment.InnerText == "Comment on table.");
+            Comment reply = Assert.Single(comments, comment => comment.InnerText == "Reply on table.");
+
+            // The range starts in the deleted table's copy and ends right after it, where the source had it.
+            Table deletedTable = body.Elements<Table>().Single();
+            Assert.Contains(deletedTable.Descendants<CommentRangeStart>(), marker => marker.Id?.Value == parent.Id?.Value);
+            Assert.True(deletedTable.NextSibling() is CommentRangeEnd rangeEnd && rangeEnd.Id?.Value == parent.Id?.Value);
+
+            // The reply stays a reply of its comment.
+            string ParagraphId(Comment comment) => comment.Elements<Paragraph>().Last().ParagraphId!.Value!;
+            var extensions = redline.MainDocumentPart.WordprocessingCommentsExPart!.CommentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>().ToList();
+            DocumentFormat.OpenXml.Office2013.Word.CommentEx replyExtension = Assert.Single(extensions, extension => extension.ParaId?.Value == ParagraphId(reply));
+            Assert.Equal(ParagraphId(parent), replyExtension.ParaIdParent?.Value);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsTheFormattingOfDeletedTableRows() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_rows_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Introduction");
+                WordTable removed = document.AddTable(1, 1);
+                WordParagraph thesis = removed.Rows[0].Cells[0].Paragraphs[0];
+                thesis.Text = "Positioning thesis";
+                thesis.Bold = true;
+                thesis.ParagraphAlignment = WordParagraphAlignment.Center;
+                thesis.AddBreak().AddText("Word provides collaboration.");
+                removed.Rows[0].Cells[0].AddParagraph("Boxed").AddTextBox("Boxed note", WordImageTextWrapping.Square);
+                document.AddParagraph("Between");
+                WordTable kept = document.AddTable(2, 1);
+                kept.Rows[0].Cells[0].Paragraphs[0].Text = "Kept row";
+                kept.Rows[1].Cells[0].Paragraphs[0].Text = "Removed row";
+                kept.Rows[1].Cells[0].Paragraphs[0].Bold = true;
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_rows_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Between");
+                WordTable kept = document.AddTable(1, 1);
+                kept.Rows[0].Cells[0].Paragraphs[0].Text = "Kept row";
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_rows_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // As in Word's compare, a deleted row is marked deleted itself, and its paragraphs keep their properties, their
+            // run formatting and their line breaks, with deleted paragraph marks.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                List<Table> tables = redline.MainDocumentPart!.Document.Body!.Elements<Table>().ToList();
+                Assert.Equal(2, tables.Count);
+                TableRow[] deletedRows = { tables[0].Elements<TableRow>().Single(), tables[1].Elements<TableRow>().Last() };
+                foreach (TableRow row in deletedRows) {
+                    Assert.NotNull(row.TableRowProperties?.GetFirstChild<Deleted>());
+                    Paragraph paragraph = row.Descendants<Paragraph>().First();
+                    Assert.NotNull(paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
+                    Assert.NotNull(((Run)paragraph.Descendants<DeletedText>().First().Parent!).RunProperties?.Bold);
+                }
+                // Text in a kept text box is deleted text inside a revision too; Word can't open it otherwise.
+                Assert.Contains(deletedRows[0].Descendants<DeletedText>(), text => text.Text == "Boxed note");
+                Assert.All(deletedRows[0].Descendants<TextBoxContent>().SelectMany(box => box.Descendants<DeletedText>()),
+                    text => Assert.NotNull(text.Ancestors().TakeWhile(ancestor => ancestor is not TextBoxContent).OfType<DeletedRun>().FirstOrDefault()));
+                Paragraph thesis = deletedRows[0].Descendants<Paragraph>().First();
+                Assert.Equal(JustificationValues.Center, thesis.ParagraphProperties!.Justification!.Val!.Value);
+                Assert.Single(thesis.Descendants<Break>());
+                Assert.Null(tables[1].Elements<TableRow>().First().TableRowProperties?.GetFirstChild<Deleted>());
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                WordTable table = Assert.Single(accepted.Tables);
+                Assert.Equal("Kept row", Assert.Single(table.Rows).Cells[0].Paragraphs[0].Text);
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(2, rejected.Tables.Count);
+                Assert.Equal("Positioning thesis", rejected.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
+                Assert.True(rejected.Tables[0].Rows[0].Cells[0].Paragraphs[0].Bold);
+                Assert.Equal(new[] { "Kept row", "Removed row" }, rejected.Tables[1].Rows.Select(row => row.Cells[0].Paragraphs[0].Text).ToArray());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsRemovedEmptyParagraphsAsDeleted() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_empty_paragraphs_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("");
+                document.AddParagraph("Removed section");
+                document.AddParagraph("");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_empty_paragraphs_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_empty_paragraphs_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The source's second empty paragraph has no counterpart, so it stays as a deleted paragraph, as Word's compare
+            // keeps it; the first stands for the target's own.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                List<Paragraph> paragraphs = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                Assert.Equal(new[] { "Opening", "", "Removed section", "", "Closing" },
+                    paragraphs.Select(paragraph => string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)) +
+                        string.Concat(paragraph.Descendants<DeletedText>().Select(text => text.Text))).ToArray());
+                bool[] deletedMarks = paragraphs.Select(paragraph => paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Deleted>() != null).ToArray();
+                Assert.Equal(new[] { false, false, true, true, false }, deletedMarks);
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(new[] { "Opening", "", "Closing" }, accepted.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(new[] { "Opening", "", "Removed section", "", "Closing" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsTextOfRemovedTextBoxesInsideRevisions() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_text_box_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+            // A paragraph that holds only a VML text box, as older documents write them.
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Body sourceBody = package.MainDocumentPart!.Document.Body!;
+                sourceBody.Elements<Paragraph>().First().InsertAfterSelf(new Paragraph(
+                    "<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:v=\"urn:schemas-microsoft-com:vml\">" +
+                    "<w:r><w:pict><v:shape id=\"Box1\" type=\"#_x0000_t202\" style=\"position:absolute;width:180pt;height:60pt\"><v:textbox><w:txbxContent>" +
+                    "<w:p><w:r><w:t>Boxed note</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>"));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_text_box_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_text_box_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The text box's text is deleted text inside a revision of its own paragraph: Word can't open deleted text
+            // outside one, even when the run holding the text box is deleted.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                List<DeletedText> boxed = redline.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>()
+                    .SelectMany(box => box.Descendants<DeletedText>()).ToList();
+                Assert.Contains(boxed, text => text.Text == "Boxed note");
+                Assert.All(boxed, text => Assert.NotNull(text.Ancestors().TakeWhile(ancestor => ancestor is not TextBoxContent).OfType<DeletedRun>().FirstOrDefault()));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlinePlacesRemovedContentAfterNewContentAroundKeptTablesAndOutsideTextBoxes() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Removed opening");
+                document.AddParagraph("Boxed").AddTextBox("Shared note", WordImageTextWrapping.Square);
+                document.AddParagraph("Removed before table");
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Metric";
+                document.AddParagraph("Removed after table");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Figure").AddTextBox("Shared note", WordImageTextWrapping.Square);
+                document.AddParagraph("New summary");
+                WordTable table = document.AddTable(2, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Metric";
+                table.Rows[1].Cells[0].Paragraphs[0].Text = "Revenue";
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // As in Word's compare, removed text goes in beside a text box, never into it; the new text of a replaced block
+            // comes before what it replaced; and removed paragraphs stay on their side of a table both documents have.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                Assert.DoesNotContain(body.Descendants<TextBoxContent>().SelectMany(box => box.Descendants<DeletedText>()),
+                    text => text.Text.StartsWith("Removed", StringComparison.Ordinal));
+                List<OpenXmlElement> blocks = body.ChildElements.Where(element => element is Paragraph or Table).ToList();
+                int Place(string text) => blocks.FindIndex(block => block is Paragraph &&
+                    string.Concat(block.Descendants<Text>().Select(item => item.Text).Concat(block.Descendants<DeletedText>().Select(item => item.Text))) == text);
+                int table = blocks.FindIndex(block => block is Table);
+                Assert.True(Place("Removed opening") >= 0 && Place("Removed opening") < Place("Removed before table"));
+                Assert.True(Place("New summary") < Place("Removed before table"));
+                Assert.True(Place("Removed before table") < table);
+                Assert.True(table < Place("Removed after table"));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsStylesOfDeletedParagraphsTheTargetDoesNotDefine() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_source_styles_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("Removed callout");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+            // The removed paragraph uses a style of its own document, built on another one the target lacks too.
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Styles styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                styles.Append(new Style(new StyleName { Val = "Callout base" }, new StyleRunProperties(new Bold())) { Type = StyleValues.Paragraph, StyleId = "CalloutBase" });
+                styles.Append(new Style(new StyleName { Val = "Callout" }, new BasedOn { Val = "CalloutBase" },
+                    new StyleParagraphProperties(new SpacingBetweenLines { Before = "480" })) { Type = StyleValues.Paragraph, StyleId = "Callout" });
+                Paragraph removed = package.MainDocumentPart.Document.Body!.Elements<Paragraph>().ElementAt(1);
+                removed.PrependChild(new ParagraphProperties(new ParagraphStyleId { Val = "Callout" }));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_source_styles_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_source_styles_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // As in Word's compare, the deleted paragraph keeps its style, so the redline defines it and the style it is
+            // based on.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph removed = Assert.Single(redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>(),
+                    paragraph => paragraph.Descendants<DeletedText>().Any(text => text.Text == "Removed callout"));
+                Assert.Equal("Callout", removed.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
+                List<Style> styles = redline.MainDocumentPart.StyleDefinitionsPart!.Styles!.Elements<Style>().ToList();
+                Style callout = Assert.Single(styles, style => style.StyleId?.Value == "Callout");
+                Assert.Equal("CalloutBase", callout.BasedOn?.Val?.Value);
+                Assert.Single(styles, style => style.StyleId?.Value == "CalloutBase");
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineShowsUnrelatedParagraphsAsNewContentBeforeTheRemovedText() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Shared opening");
+                document.AddParagraph("Quarterly revenue grew");
+                document.AddParagraph("Margins held steady");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Shared opening");
+                document.AddParagraph("Hiring plans paused");
+                document.AddParagraph("Office relocation scheduled");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // Paragraphs that share no words aren't one edited paragraph: the new ones come first, whole, and the removed
+            // ones follow them, in their own order, before the next paragraph both documents keep.
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
+                Assert.Equal(new[] { "Shared opening", "Hiring plans paused", "Office relocation scheduled", "Quarterly revenue grew", "Margins held steady", "Shared closing" },
+                    body.Select(paragraph => paragraph.InnerText).ToArray());
+                Assert.All(body.Skip(1).Take(2), paragraph => Assert.Empty(paragraph.Descendants<DeletedRun>()));
+                Assert.All(body.Skip(3).Take(2), paragraph => Assert.Empty(paragraph.Descendants<InsertedRun>()));
+
+                var errors = redline.ValidateDocument();
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(new[] { "Shared opening", "Hiring plans paused", "Office relocation scheduled", "Shared closing" }, accepted.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(new[] { "Shared opening", "Quarterly revenue grew", "Margins held steady", "Shared closing" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsNumbersOfDeletedListItemsTheTargetHasNoListFor() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_list_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Steps");
+                WordList list = document.AddList(WordListStyle.Numbered);
+                list.AddItem("Open the valve");
+                list.AddItem("Close the valve");
+                document.AddParagraph("Done");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_list_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Steps");
+                document.AddParagraph("Done");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_list_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                // Like Word, the deleted items keep their numbers: the list they use is copied into the redline.
+                List<Paragraph> items = WordPartXml.Body(redline).Elements<Paragraph>()
+                    .Where(paragraph => paragraph.ParagraphProperties?.NumberingProperties != null).ToList();
+                Assert.Equal(new[] { "Open the valve", "Close the valve" }, items.Select(item => string.Concat(item.Descendants<DeletedText>().Select(text => text.Text))));
+                Numbering numbering = Assert.IsType<Numbering>(WordPartXml.Numbering(redline));
+                foreach (Paragraph item in items) {
+                    int numId = item.ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
+                    NumberingInstance instance = Assert.Single(numbering.Elements<NumberingInstance>(), num => num.NumberID?.Value == numId);
+                    Assert.Single(numbering.Elements<AbstractNum>(), definition => definition.AbstractNumberId?.Value == instance.AbstractNumId?.Val?.Value);
+                }
+
+                var errors = redline.ValidateDocument();
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+
+            // Rejecting the deletions gives the numbered list back.
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            Assert.Equal(new[] { "Open the valve", "Close the valve" }, rejected.Paragraphs.Where(paragraph => paragraph.IsListItem).Select(paragraph => paragraph.Text));
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsPictureOfDeletedParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_picture_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Overview");
+                WordParagraph figure = document.AddParagraph("Logo: ");
+                figure.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_picture_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Overview");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_picture_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                // Like Word, the deleted paragraph keeps its picture as deleted content, once, with its text.
+                Body body = WordPartXml.Body(redline);
+                DocumentFormat.OpenXml.Wordprocessing.Drawing drawing = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Paragraph deleted = Assert.IsType<Paragraph>(drawing.Ancestors<Paragraph>().First());
+                Assert.NotNull(drawing.Ancestors<DeletedRun>().FirstOrDefault());
+                Assert.Equal("Logo: ", string.Concat(deleted.Descendants<DeletedText>().Select(text => text.Text)));
+
+                var errors = redline.ValidateDocument();
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+
+            // The picture's image is part of the redline.
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                string embed = Assert.Single(package.MainDocumentPart!.Document!.Body!.Descendants<A.Blip>()).Embed!.Value!;
+                Assert.IsAssignableFrom<DocumentFormat.OpenXml.Packaging.ImagePart>(package.MainDocumentPart.GetPartById(embed));
+            }
+
+            // Rejecting the deletion gives the paragraph back with its picture.
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            Assert.Contains(rejected.Paragraphs, paragraph => paragraph.Text.StartsWith("Logo:", StringComparison.Ordinal));
+            Assert.Single(WordPartXml.Body(rejected).Descendants<A.Blip>());
+
+            // A caller that doesn't compare images gets no picture in the deleted paragraph.
+            string withoutImages = Path.Combine(_directoryWithFiles, "compare_redline_deleted_picture_no_images.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, withoutImages, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests", CompareImages = false });
+            using WordDocument filtered = WordDocument.Load(withoutImages, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Assert.Empty(WordPartXml.Body(filtered).Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsDeletedFieldInsideItsSection() {
+            // A table of contents whose field ends in the empty paragraph that ends its section, and more text after it.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_toc_section_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Contents");
+                document.AddParagraph("Entry one");
+                document.AddSection();
+                document.AddParagraph("Chapter one");
+                document.AddParagraph("Chapter two");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                List<Paragraph> paragraphs = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                paragraphs[1].InsertAt(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }), paragraphs[1].ParagraphProperties == null ? 0 : 1);
+                paragraphs[1].InsertAfter(new Run(new FieldCode(" TOC \\o \"1-3\" ") { Space = SpaceProcessingModeValues.Preserve }), paragraphs[1].Elements<Run>().First());
+                paragraphs[1].InsertAfter(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }), paragraphs[1].Elements<Run>().ElementAt(1));
+                Assert.NotNull(paragraphs[3].ParagraphProperties?.SectionProperties);
+                paragraphs[3].AppendChild(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_toc_section_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_toc_section_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The deleted paragraphs keep the source order, so the field ends where it did, before the chapters. A field
+            // left open over the rest of the document takes all of it as its result, and Word can stop responding on it.
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
+            int fieldEnd = body.FindIndex(paragraph => paragraph.Descendants<FieldChar>().Any(field => field.FieldCharType?.Value == FieldCharValues.End));
+            int chapter = body.FindIndex(paragraph => paragraph.InnerText.Contains("Chapter one", StringComparison.Ordinal));
+            Assert.True(fieldEnd >= 0 && chapter >= 0 && fieldEnd < chapter, $"field end at {fieldEnd}, chapter at {chapter}");
+            Assert.NotNull(body[fieldEnd].ParagraphProperties?.SectionProperties);
+
+            var errors = redline.ValidateDocument();
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsEmbeddedObjectsOnTheirOwnShapes() {
+            const string Vml = "xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"";
+            static string Picture(string shapeId, string? objectId) =>
+                $"<w:r xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:object {Vml}><v:shape id=\"{shapeId}\" style=\"width:20pt;height:20pt\" />" +
+                (objectId == null ? string.Empty : $"<o:OLEObject Type=\"Embed\" ProgID=\"Package\" ShapeID=\"{objectId}\" DrawAspect=\"Icon\" ObjectID=\"_1\" />") + "</w:object></w:r>";
+
+            // The edited paragraph keeps its objects as deleted content. The second shape's id is the one the first is renamed
+            // to, so a rename done shape by shape moves both objects onto it.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_ole_shapes_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                document.AddParagraph("Objects of the first draft");
+                document.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Paragraph edited = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ElementAt(1);
+                edited.AppendChild(new Run(Picture("sourceShape", "sourceShape")));
+                edited.AppendChild(new Run(Picture("OfficeIMOImageRedline2", "OfficeIMOImageRedline2")));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_ole_shapes_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                document.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(targetPath, true)) {
+                package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First().AppendChild(new Run(Picture("targetShape", null)));
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_ole_shapes_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+            Paragraph copy = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText.Contains("draft", StringComparison.Ordinal));
+            List<EmbeddedObject> objects = copy.Descendants<EmbeddedObject>().ToList();
+            Assert.Equal(2, objects.Count);
+            foreach (EmbeddedObject embedded in objects) {
+                string shapeId = embedded.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single().Id!.Value!;
+                string objectShapeId = embedded.Descendants<DocumentFormat.OpenXml.Vml.Office.OleObject>().Single().ShapeId!.Value!;
+                Assert.Equal(shapeId, objectShapeId);
+            }
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsSectionBreakBeforeDeletedLastParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_last_paragraph_section_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Heading");
+                document.AddSection();
+                document.AddParagraph("Tail");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_last_paragraph_section_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Heading");
+                document.AddSection();
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_last_paragraph_section_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The removed last paragraph can't take its own mark; the mark before it ends a section both documents keep,
+            // so accepting gives the target's two sections.
+            using WordDocument accepted = WordDocument.Load(outputPath);
+            accepted.AcceptRevisions();
+            Assert.Equal(2, accepted.Sections.Count);
+            Assert.DoesNotContain(accepted.Paragraphs, paragraph => paragraph.Text.Contains("Tail", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsCellCommentsWithTheirRows() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_cell_comments_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordTable products = document.AddTable(2, 2);
+                products.Rows[0].Cells[0].Paragraphs[0].Text = "Product A";
+                products.Rows[0].Cells[1].Paragraphs[0].Text = "100";
+                products.Rows[0].Cells[1].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Price of A.");
+                products.Rows[1].Cells[0].Paragraphs[0].Text = "Product B";
+                products.Rows[1].Cells[1].Paragraphs[0].Text = "100";
+                document.AddParagraph("Between");
+                WordTable amounts = document.AddTable(1, 1);
+                amounts.Rows[0].Cells[0].Paragraphs[0].Text = "Anchor";
+                amounts.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Anchor note.");
+                amounts.Rows[0].Cells[0].AddParagraph("Amount 100");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_cell_comments_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                WordTable products = document.AddTable(1, 2);
+                products.Rows[0].Cells[0].Paragraphs[0].Text = "Product B";
+                products.Rows[0].Cells[1].Paragraphs[0].Text = "100";
+                document.AddParagraph("Between");
+                WordTable amounts = document.AddTable(1, 1);
+                amounts.Rows[0].Cells[0].Paragraphs[0].Text = "Added before the anchor";
+                amounts.Rows[0].Cells[0].AddParagraph("Anchor");
+                amounts.Rows[0].Cells[0].AddParagraph("Amount 101");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_cell_comments_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Body body = WordPartXml.Body(redline);
+            List<WordComment> comments = WordComment.GetAllComments(redline).ToList();
+            // The removed row's comment isn't put on the row that is left.
+            TableRow productB = body.Descendants<TableRow>().First(row => row.InnerText.Contains("Product B", StringComparison.Ordinal));
+            Assert.DoesNotContain(productB.Descendants<CommentReference>(), reference =>
+                comments.Any(comment => comment.Text == "Price of A." && comment.Id == reference.Id?.Value));
+            // A comment in a cell whose text changed stays with that cell, though a paragraph was added before it.
+            WordComment anchor = Assert.Single(comments, comment => comment.Text == "Anchor note.");
+            TableCell anchorCell = body.Descendants<TableCell>().First(cell => cell.InnerText.Contains("Anchor", StringComparison.Ordinal));
+            Assert.Contains(anchorCell.Descendants<CommentReference>(), reference => reference.Id?.Value == anchor.Id);
+
+            var errors = redline.ValidateDocument();
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsBookmarksOfDeletedParagraphs() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_bookmark_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept paragraph").AddBookmark("Shared");
+                document.AddParagraph("Removed heading").AddBookmark("RemovedTarget");
+                document.AddParagraph("Closing paragraph");
+                document.Save();
+            }
+            // The removed bookmark runs on into the paragraph both documents keep.
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Body sourceBody = package.MainDocumentPart!.Document.Body!;
+                string id = sourceBody.Descendants<BookmarkStart>().Single(start => start.Name?.Value == "RemovedTarget").Id!.Value!;
+                sourceBody.Descendants<BookmarkEnd>().Single(end => end.Id?.Value == id).Remove();
+                sourceBody.Elements<Paragraph>().Last().AppendChild(new BookmarkEnd { Id = id });
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_bookmark_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept paragraph").AddBookmark("Shared");
+                document.AddParagraph("Closing paragraph");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_bookmark_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Body body = WordPartXml.Body(redline);
+            // A field or link that points at the deleted text still finds it; the target's own bookmark isn't repeated.
+            BookmarkStart removed = Assert.Single(body.Descendants<BookmarkStart>(), start => start.Name?.Value == "RemovedTarget");
+            Paragraph deleted = removed.Ancestors<Paragraph>().Single();
+            Assert.Contains(deleted.Descendants<DeletedText>(), text => text.Text.Contains("Removed heading", StringComparison.Ordinal));
+            BookmarkEnd removedEnd = Assert.Single(body.Descendants<BookmarkEnd>(), end => end.Id?.Value == removed.Id?.Value);
+            Assert.Equal("Closing paragraph", removedEnd.Ancestors<Paragraph>().Single().InnerText);
+            Assert.Single(body.Descendants<BookmarkStart>(), start => start.Name?.Value == "Shared");
+            Assert.Equal(body.Descendants<BookmarkStart>().Count(), body.Descendants<BookmarkStart>().Select(start => start.Id?.Value).Distinct().Count());
+
+            var errors = redline.ValidateDocument();
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsDeletedTableWhereItStood() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_place_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Figures follow");
+                WordTable table = document.AddTable(2, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Quarter";
+                table.Rows[1].Cells[0].Paragraphs[0].Text = "Q1";
+                document.AddParagraph("Closing remarks");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_place_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Closing remarks");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_place_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            // The deleted table stays between the deleted paragraph before it and the paragraph after it, not at the end.
+            List<string> blocks = WordPartXml.Body(redline).ChildElements
+                .Select(element => element switch {
+                    Table => "table",
+                    Paragraph paragraph => paragraph.InnerText,
+                    _ => null
+                })
+                .Where(block => !string.IsNullOrEmpty(block))
+                .Select(block => block!)
+                .ToList();
+            Assert.Equal(new[] { "Introduction", "Figures follow", "table", "Closing remarks" }, blocks);
+
+            var errors = redline.ValidateDocument();
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsSourceCommentsTheTargetDropped() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_source_comments_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept text").AddComment("Alice Reviewer", "AR", "Check the figures.");
+                document.AddParagraph("Removed text").AddComment("Alice Reviewer", "AR", "Why remove this?");
+                document.AddParagraph("Shared note").AddComment("Bob Reviewer", "BR", "Kept by both.");
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
+                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Cell note.");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_source_comments_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept text");
+                document.AddParagraph("Shared note").AddComment("Bob Reviewer", "BR", "Kept by both.");
+                document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_source_comments_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            // Like Word's compare, the redline keeps the comments of both documents, each once.
+            List<WordComment> comments = WordComment.GetAllComments(redline).ToList();
+            Assert.Equal(new[] { "Cell note.", "Check the figures.", "Kept by both.", "Why remove this?" }, comments.Select(comment => comment.Text).OrderBy(text => text, StringComparer.Ordinal));
+
+            Body body = WordPartXml.Body(redline);
+            Assert.Equal(4, body.Descendants<CommentReference>().Select(reference => reference.Id?.Value).Distinct().Count());
+            Assert.Single(Assert.Single(body.Descendants<TableCell>()).Descendants<CommentReference>());
+            Paragraph kept = body.Elements<Paragraph>().First(paragraph => paragraph.InnerText.StartsWith("Kept text", StringComparison.Ordinal));
+            Assert.Single(kept.Descendants<CommentReference>());
+            Paragraph removed = body.Elements<Paragraph>().First(paragraph => paragraph.Descendants<DeletedText>().Any(text => text.Text.Contains("Removed text", StringComparison.Ordinal)));
+            Assert.Single(removed.Descendants<CommentReference>());
+            Assert.Single(removed.Descendants<CommentRangeStart>());
+            Assert.Single(removed.Descendants<CommentRangeEnd>());
+
+            var errors = redline.ValidateDocument();
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+    }
+}

@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # New-OfficeWordImageOptions
 ## SYNOPSIS
-Creates discoverable page and rendering settings for Export-OfficeWordImage.
+Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents.
 
 ## SYNTAX
 ### Default (Default)
@@ -15,7 +15,7 @@ New-OfficeWordImageOptions [-MaximumOutputWidth <Int32>] [-ChartFidelity <Office
 ```
 
 ## DESCRIPTION
-Creates discoverable page and rendering settings for Export-OfficeWordImage.
+Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents.
 
 ## EXAMPLES
 

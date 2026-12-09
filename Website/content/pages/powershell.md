@@ -54,6 +54,8 @@ Convert-OfficeDocument -Path .\Report.docx -OutputPath .\Report.pdf
 
 The [DSL cookbook](/docs/pswriteoffice/dsl-cookbook/) builds on the same pattern for each format, and `Get-Help <command> -Full` shows every parameter.
 
+To find the cmdlet for a job, start from [Find by task](/docs/tasks/), which pairs each cmdlet with its .NET API and an example, or browse the [cmdlet index](/docs/cmdlets/), which lists every cmdlet by area.
+
 ## Where it runs
 
 | Platform | PowerShell | Supported |
