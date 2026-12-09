@@ -1888,6 +1888,8 @@
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -2109,6 +2111,8 @@
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -2342,6 +2346,8 @@
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -2611,6 +2617,8 @@
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -10095,6 +10103,8 @@
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -10256,6 +10266,8 @@
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -25768,6 +25780,8 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -25955,6 +25969,8 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -26142,6 +26158,8 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -39664,6 +39682,8 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -39855,6 +39875,8 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -40058,6 +40080,8 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -54198,6 +54222,8 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -54444,6 +54470,8 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -54690,6 +54718,8 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -54948,6 +54978,8 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -71313,7 +71345,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -71713,7 +71745,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -72089,7 +72121,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -72513,7 +72545,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ParseErrorAction</maml:name>
         <maml:description>
-          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
         <command:parameterValueGroup>
@@ -90850,6 +90882,8 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
             <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeChartType</maml:name>
@@ -91147,6 +91181,8 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
           <command:parameterValue required="false" variableLength="false">Treemap</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">SurfaceContourWireframe</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Sunburst</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Histogram</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pareto</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartType</maml:name>
@@ -109993,7 +110029,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</maml:para>
+            <maml:para>Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -110008,7 +110044,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -110020,7 +110056,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</maml:para>
+            <maml:para>Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -110059,7 +110095,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -110071,7 +110107,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</maml:para>
+            <maml:para>Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -110134,7 +110170,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -110146,7 +110182,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:parameter required="false" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
-          <maml:para>Printer name patterns; PaperSource requires one exact printer name or IPP printer URI.</maml:para>
+          <maml:para>Printer name patterns for the printer list; PaperSource and Status take one exact printer name or IPP printer URI, without wildcards.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -110289,7 +110325,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -110328,7 +110364,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -110414,7 +110450,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -110489,7 +110525,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -116872,7 +116908,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -117367,7 +117403,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -117864,7 +117900,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -118349,7 +118385,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -118810,7 +118846,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -119307,7 +119343,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -119711,7 +119747,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -120115,7 +120151,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -120555,7 +120591,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParseErrorAction</maml:name>
           <maml:description>
-            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+            <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -121076,7 +121112,7 @@ whole file into memory default to 256 MiB.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ParseErrorAction</maml:name>
         <maml:description>
-          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.</maml:para>
+          <maml:para>How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CsvParseErrorAction</command:parameterValue>
         <command:parameterValueGroup>
@@ -130704,6 +130740,182 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:example>
         <maml:title>EXAMPLE 3</maml:title>
         <dev:code>Move-OfficePdfPage -Page 'Value' -BeforePage 1 -LiteralPath @('C:\Path') -OutputDirectory 'Value'</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Move-OfficePowerPointSection</command:name>
+      <command:verb>Move</command:verb>
+      <command:noun>OfficePowerPointSection</command:noun>
+      <maml:description>
+        <maml:para>Moves the first section matching the supplied name, with its slides, to a new position.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Moves the first section matching the supplied name, with its slides, to a new position.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Document">
+        <maml:name>Move-OfficePowerPointSection</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CaseSensitive</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether name matching is case-sensitive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the live document; omission uses its enclosing content block.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PowerPointDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>PowerPointDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Index</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the zero-based position the section moves to.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the section name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether the moved section is returned.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CaseSensitive</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether name matching is case-sensitive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the live document; omission uses its enclosing content block.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PowerPointDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>PowerPointDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Index</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the zero-based position the section moves to.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the section name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether the moved section is returned.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.PowerPoint.PowerPointDocument</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.PowerPoint.PowerPointSectionInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Make a section the first one.</maml:title>
+        <dev:code>Move-OfficePowerPointSection -Document $deck -Name Summary -Index 0</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Return the moved section.</maml:title>
+        <dev:code>$section = Move-OfficePowerPointSection -Document $deck -Name Appendix -Index 3 -PassThru</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -175824,7 +176036,13 @@ options retain their owner password, permission mask, algorithm, metadata settin
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Reads supported documents once and projects text, structure or ingestion views.</maml:para>
+      <maml:para>Archives are read without extracting their members to a folder. A compressed TAR is decoded to a private temporary file once
+the decoded TAR passes 8 MiB, and a stream input is copied to one when it is over 64 MiB or cannot report its length, so pass a path for large archives. ZIP, 7z, RAR, TAR and ISO paths are read in place; CAB and MSI
+files are read into memory. Documents inside ZIP, TAR and ISO archives are decoded one at a time; 7z, CAB, MSI and solid RAR
+archives decode all selected documents together. By default an archive above 512 MiB is refused before it is read, a member
+above 128 MiB is skipped with a warning (7z, CAB and MSI end the read instead), the read ends once the selected documents reach
+512 MiB (a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass ReaderArchiveOptions,
+with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options to raise these limits for archives you trust.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -177316,6 +177534,16 @@ options retain their owner password, permission mask, algorithm, metadata settin
         <maml:title>Reuse a read result without opening its source again.</maml:title>
         <dev:code>$document = Read-OfficeDocument ./Report.docx
             $document | Read-OfficeDocument -As Tables</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Read the documents inside a 1 GB ZIP.</maml:title>
+        <dev:code>$limits = [OfficeIMO.Archives.ArchiveOperationLimits]@{ MaxInputBytes = 2GB; MaxSelectedBytes = 4GB; MaxExpandedBytes = 4GB; MaxDecompressionWorkBytes = 12GB }
+            $archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits) }
+            $traversal = [OfficeIMO.Archives.ArchiveTraversalOptions]@{ MaxEntryBytes = 512MB; MaxExpandedBytes = 4GB }
+            Read-OfficeDocument ./exports.zip -Options $archive, $traversal -As Text</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -183327,6 +183555,174 @@ are always refused.</maml:para>
       <command:example>
         <maml:title>Remove the last page in an editing block.</maml:title>
         <dev:code>Open-OfficePdf ./Report.pdf { Remove-OfficePdfPage -Page last }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Remove-OfficePowerPointSection</command:name>
+      <command:verb>Remove</command:verb>
+      <command:noun>OfficePowerPointSection</command:noun>
+      <maml:description>
+        <maml:para>Removes the first section matching the supplied name.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The section's slides join the section before it, or the one after it when it's the first. Removing the only section keeps its slides without a section. Use -RemoveSlides to delete them with the section.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Document">
+        <maml:name>Remove-OfficePowerPointSection</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CaseSensitive</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether name matching is case-sensitive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the live document; omission uses its enclosing content block.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PowerPointDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>PowerPointDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the section name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoveSlides</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether the section's slides are deleted with it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CaseSensitive</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether name matching is case-sensitive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the live document; omission uses its enclosing content block.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PowerPointDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>PowerPointDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the section name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RemoveSlides</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether the section's slides are deleted with it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.PowerPoint.PowerPointDocument</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues />
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Remove a section and keep its slides.</maml:title>
+        <dev:code>Remove-OfficePowerPointSection -Document $deck -Name Appendix</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Remove a section with its slides.</maml:title>
+        <dev:code>Remove-OfficePowerPointSection -Document $deck -Name Drafts -RemoveSlides</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -189957,7 +190353,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -190332,7 +190728,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -190707,7 +191103,7 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -223041,7 +223437,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -223114,7 +223510,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
