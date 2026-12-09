@@ -343,9 +343,14 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     internal IPdfGlyphTextPinner TextPinner => _textPins;
 
     // A caller passing shared treats the command as read-only, so a repeated run reuses its command.
-    internal PdfTextShowCommand ToTextShowCommand(PdfGlyphRun run, bool shared = false) => shared
-        ? run.GetSharedTextShowCommand(this) ?? run.ShareTextShowCommand(this, run.ToTextShowCommand().WithPinner(_textPins))
-        : run.ToTextShowCommand().WithPinner(_textPins);
+    private readonly PdfTextShowCommandMemo _sharedTextShowCommands = new();
+
+    internal PdfTextShowCommand ToTextShowCommand(PdfGlyphRun run, bool shared = false) {
+        if (!shared) return run.ToTextShowCommand().WithPinner(_textPins);
+        return _sharedTextShowCommands.TryGet(run, out PdfTextShowCommand sharedCommand)
+            ? sharedCommand
+            : _sharedTextShowCommands.Remember(run, run.ToTextShowCommand().WithPinner(_textPins));
+    }
 
     internal void MergeTextPinsFrom(PdfOpenTypeCffFontProgram source) {
         if (ReferenceEquals(this, source)) return;

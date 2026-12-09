@@ -22,11 +22,14 @@ internal sealed partial class PdfTrueTypeFontProgram {
 
     // A caller passing shared treats the command as read-only, so a run painted again can return the command built
     // the first time. Callers that set a layout advance on the command pass false.
+    private readonly PdfTextShowCommandMemo _sharedTextShowCommands = new();
+
     internal PdfTextShowCommand ToTextShowCommand(string text, PdfGlyphRun run, double fontMetricScale = 1D, bool shared = false) {
         // Without tracking the command depends only on the run and this program.
         if (shared && _tracking == null)
-            return run.GetSharedTextShowCommand(this)
-                ?? run.ShareTextShowCommand(this, WithColorGlyphArt(run.ToTextShowCommand().WithPinner(_textPins), run));
+            return _sharedTextShowCommands.TryGet(run, out PdfTextShowCommand sharedCommand)
+                ? sharedCommand
+                : _sharedTextShowCommands.Remember(run, WithColorGlyphArt(run.ToTextShowCommand().WithPinner(_textPins), run));
         PdfTextShowCommand command = run.ToTextShowCommand().WithPinner(_textPins);
         if (_tracking == null) return WithColorGlyphArt(command, run);
         return WithColorGlyphArt(new PdfTextShowCommand(command.GlyphHex, run.Glyphs, command.ActualText,
