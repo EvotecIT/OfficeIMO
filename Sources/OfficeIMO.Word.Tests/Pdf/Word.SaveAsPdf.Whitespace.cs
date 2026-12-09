@@ -7,6 +7,19 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
+    [Fact]
+    public void SaveAsPdf_WrapsACompoundWordAfterItsHyphen() {
+        // The line has room for "content-" but not for the whole compound, so Word breaks after the hyphen.
+        string text = string.Concat(Enumerable.Repeat("alpha beta gamma ", 4)) +
+            "delta xx content-specific developmentally appropriate words here";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>" + text + "</w:t></w:r></w:p>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        var head = Assert.Single(words, word => word.Text == "content-");
+        var tail = Assert.Single(words, word => word.Text == "specific");
+        Assert.True(head.BoundingBox.Bottom > tail.BoundingBox.Top, "The rest of the compound starts the next line.");
+    }
+
     [Theory]
     [InlineData(false, "none", 3)]
     [InlineData(true, "none", 3)]

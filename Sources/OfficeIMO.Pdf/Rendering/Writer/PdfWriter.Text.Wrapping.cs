@@ -1150,7 +1150,7 @@ internal static partial class PdfWriter {
                 // opportunity (hyphen, solidus, CJK boundary) or opt-in hyphenation point, unless the
                 // options keep a word that fits a fresh line whole.
                 if (MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance && lastLine.Count > 0
-                    && token.Length > 1 && continuation.Width <= 0D && !pendingLeadingIsTab && whitespaceMode != PdfTextWhitespaceMode.Preserve
+                    && token.Length > 1 && continuation.Width <= 0D && !pendingLeadingIsTab
                     && (options?.SplitWordsAtLineEnd != false || wrappingWidth > maxWidthPts + RichTextWidthTolerance)
                     && TrySplitTokenAtLineEnd(token, currentMaxWidth + RichTextWidthTolerance - lineWidth - boundaryAdvance -
                             (pendingLeadingSeparator ? pendingLeadingAdvance : 0D), options,
