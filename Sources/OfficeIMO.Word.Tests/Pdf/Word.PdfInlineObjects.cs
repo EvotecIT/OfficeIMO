@@ -68,14 +68,15 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData("1")]
-    [InlineData("0")]
-    public void SaveAsPdf_FloatingShapeIsDrawnAtItsAnchorOutsideTheFlow(string behindText) {
+    [InlineData("1", "page", 3810000, 300D)]
+    [InlineData("0", "page", 3810000, 300D)]
+    [InlineData("1", "paragraph", -381000, 42D)]
+    public void SaveAsPdf_FloatingShapeIsDrawnAtItsAnchorOutsideTheFlow(string behindText, string verticalFrom, long verticalOffset, double expectedTop) {
         string shape =
             "<w:r><w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" " +
             "behindDoc=\"" + behindText + "\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>" +
             "<wp:positionH relativeFrom=\"page\"><wp:posOffset>2540000</wp:posOffset></wp:positionH>" +
-            "<wp:positionV relativeFrom=\"page\"><wp:posOffset>3810000</wp:posOffset></wp:positionV>" +
+            "<wp:positionV relativeFrom=\"" + verticalFrom + "\"><wp:posOffset>" + verticalOffset + "</wp:posOffset></wp:positionV>" +
             "<wp:extent cx=\"1270000\" cy=\"381000\"/><wp:wrapNone/><wp:docPr id=\"7\" name=\"Shape 7\"/>" +
             "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:spPr>" +
             "<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1270000\" cy=\"381000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>" +
@@ -91,7 +92,7 @@ public partial class Word {
         var blue = Assert.Single(InlineObjectsFills(pdf, rgb => rgb.B > 0.9 && rgb.R < 0.1 && rgb.G < 0.1));
         double pageHeight = pdf.GetPage(1).Height;
         Assert.InRange(blue.Left, 199.9D, 200.1D);
-        Assert.InRange(pageHeight - blue.Top, 299.9D, 300.1D);
+        Assert.InRange(pageHeight - blue.Top, expectedTop - 0.1D, expectedTop + 0.1D);
         Assert.InRange(blue.Width, 99.9D, 100.1D);
         foreach (string word in new[] { "Lead", "Next" }) {
             double expected = Assert.Single(plainPdf.GetPage(1).GetWords(), candidate => candidate.Text == word).BoundingBox.Bottom;

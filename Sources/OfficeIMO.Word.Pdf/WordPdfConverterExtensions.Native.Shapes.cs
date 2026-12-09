@@ -60,7 +60,9 @@ namespace OfficeIMO.Word.Pdf {
                     size.Width, size.Height, out NativeAnchoredImagePlacement placement)) return false;
 
             var canvas = new PdfCore.PdfPageCanvas();
-            canvas.Shape(nativeShape, global::OfficeIMO.OfficeLength.Points(placement.X), global::OfficeIMO.OfficeLength.Points(placement.Y));
+            // An anchor may sit above or left of its origin, so the offset is a transform rather than a position.
+            canvas.Effect(OfficeTransform.Translate(placement.X, placement.Y), 1D,
+                content => content.Shape(nativeShape, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)));
             AddNativeGroupCanvas(style, canvas, placement.ParagraphY, layout.RelativeHeight,
                 placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout));
             return true;
