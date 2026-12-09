@@ -24,8 +24,10 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode sourceStyles = sourceMain.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
             OfficeXmlNode targetStyles = targetMain.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
+            // When the default paragraph styles differ, Word writes the edited one into its result with the edited
+            // document's defaults folded in, so its text keeps the edited document's look: the defaults stay as they are.
             OfficeXmlNode sourceDefaults = sourceStyles.Child(W, "docDefaults");
-            if (sourceDefaults.Exists && targetStyles.Exists) {
+            if (sourceDefaults.Exists && targetStyles.Exists && HaveSameDefaultParagraphStyle(sourceStyles, targetStyles)) {
                 OfficeXmlNode copy = ImportWordDiffElement(targetStyles, sourceDefaults);
                 OfficeXmlNode targetDefaults = targetStyles.Child(W, "docDefaults");
                 if (targetDefaults.Exists) {
@@ -49,6 +51,35 @@ namespace OfficeIMO.Word {
             if (sourceTheme != null && targetTheme != null && sourceTheme.Root.Exists && targetTheme.Root.Exists &&
                 sourceTheme.Root.NamespaceUri == targetTheme.Root.NamespaceUri && sourceTheme.Root.LocalName == targetTheme.Root.LocalName) {
                 targetTheme.ReplaceContent(sourceTheme.ReadBytes());
+            }
+        }
+
+        private static bool HaveSameDefaultParagraphStyle(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles) {
+            return string.Equals(Markup(DefaultParagraphStyle(sourceStyles)), Markup(DefaultParagraphStyle(targetStyles)), StringComparison.Ordinal);
+
+            static OfficeXmlNode DefaultParagraphStyle(OfficeXmlNode styles) => styles.Children(W, "style").ToList()
+                .FirstOrDefault(style => style.Attribute(W, "type") == "paragraph" && style.Attribute(W, "default") is "1" or "true" or "on");
+            // The style's settings as names, attributes and text, without the revision-save ids Word stamps on it.
+            static string Markup(OfficeXmlNode style) {
+                var text = new System.Text.StringBuilder();
+                if (style.Exists) Append(style);
+                return text.ToString();
+
+                void Append(OfficeXmlNode element) {
+                    text.Append('<').Append(element.NamespaceUri).Append(':').Append(element.LocalName);
+                    foreach (OfficeXmlAttribute attribute in element.Attributes()
+                                 .Where(attribute => attribute.NamespaceUri != "http://www.w3.org/2000/xmlns/" && !attribute.LocalName.StartsWith("rsid", StringComparison.Ordinal))
+                                 .OrderBy(attribute => attribute.NamespaceUri + ":" + attribute.LocalName, StringComparer.Ordinal)) {
+                        text.Append(' ').Append(attribute.NamespaceUri).Append(':').Append(attribute.LocalName).Append('=').Append(attribute.Value);
+                    }
+                    text.Append('>');
+                    List<OfficeXmlNode> children = element.Children().ToList();
+                    if (children.Count == 0) text.Append(element.InnerText);
+                    foreach (OfficeXmlNode child in children) {
+                        if (!child.Is(W, "rsid")) Append(child);
+                    }
+                    text.Append("</>");
+                }
             }
         }
 
