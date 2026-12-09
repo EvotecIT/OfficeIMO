@@ -100,6 +100,8 @@ namespace OfficeIMO.PowerPoint {
             cancellationToken.ThrowIfCancellationRequested();
             ValidateLegacyContentSecurity(legacy, loadOptions);
             using PowerPointDocument projected = CreateForImport();
+            // The binary file lists every placeholder each slide has; slides don't gain footers from their layouts here.
+            projected._projectingSlides = true;
             LegacyPptImportParts parts = LegacyPptImportParts.For(projected);
             if (!parts.IsPackageHeld) {
                 throw new InvalidOperationException("The scratch presentation of a binary import must start on its own package.");

@@ -1791,15 +1791,6 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/CompareOfficeExcelRangeCommand.cs#L34"
     },
     {
-      "name": "Compress-OfficeArchive",
-      "kind": "Cmdlet",
-      "synopsis": "Creates an archive from files and folders.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/CompressOfficeArchiveCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/CompressOfficeArchiveCommand.cs#L19"
-    },
-    {
       "name": "Convert-OfficeDocument",
       "kind": "Cmdlet",
       "synopsis": "Converts files through OfficeIMO's native routes and portable batch engine.",
@@ -1816,15 +1807,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Email/ConvertOfficeEmailStoreCommand.cs",
       "sourceLine": 20,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/ConvertOfficeEmailStoreCommand.cs#L20"
-    },
-    {
-      "name": "ConvertFrom-OfficeCompressedData",
-      "kind": "Cmdlet",
-      "synopsis": "Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 87,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L87"
     },
     {
       "name": "ConvertFrom-OfficeCsv",
@@ -1852,15 +1834,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Yaml/ConvertFromOfficeYamlCommand.cs",
       "sourceLine": 23,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/ConvertFromOfficeYamlCommand.cs#L23"
-    },
-    {
-      "name": "ConvertTo-OfficeCompressedData",
-      "kind": "Cmdlet",
-      "synopsis": "Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L17"
     },
     {
       "name": "ConvertTo-OfficeCsv",
@@ -1973,11 +1946,11 @@
     {
       "name": "Expand-OfficeArchive",
       "kind": "Cmdlet",
-      "synopsis": "Extracts verified archive members to a directory.",
+      "synopsis": "Extracts verified archive members to a new or empty directory.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs",
-      "sourceLine": 20,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs#L20"
+      "sourceLine": 18,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs#L18"
     },
     {
       "name": "Export-OfficeCsv",
@@ -2162,29 +2135,11 @@
     {
       "name": "Get-OfficeArchive",
       "kind": "Cmdlet",
-      "synopsis": "Summarizes an archive or runs the available integrity checks on its members.",
+      "synopsis": "Lists archive members or runs the available integrity checks on their payloads.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs",
-      "sourceLine": 22,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs#L22"
-    },
-    {
-      "name": "Get-OfficeArchiveEntry",
-      "kind": "Cmdlet",
-      "synopsis": "Lists the members of an archive.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveEntryCommand.cs",
-      "sourceLine": 16,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveEntryCommand.cs#L16"
-    },
-    {
-      "name": "Get-OfficeArchiveEntryContent",
-      "kind": "Cmdlet",
-      "synopsis": "Reads one archive member's content as text, as bytes, or into a file.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveEntryContentCommand.cs",
-      "sourceLine": 18,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveEntryContentCommand.cs#L18"
+      "sourceLine": 21,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs#L21"
     },
     {
       "name": "Get-OfficeConfluenceAttachment",
@@ -3048,6 +3003,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/MoveOfficePdfPageCommand.cs",
       "sourceLine": 11,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/MoveOfficePdfPageCommand.cs#L11"
+    },
+    {
+      "name": "Move-OfficePowerPointSection",
+      "kind": "Cmdlet",
+      "synopsis": "Moves the first section matching the supplied name, with its slides, to a new position.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/MoveOfficePowerPointSectionCommand.cs",
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/MoveOfficePowerPointSectionCommand.cs#L14"
     },
     {
       "name": "New-OfficeAccess",
@@ -4114,15 +4078,6 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/ReadOfficeDocumentCommand.cs#L34"
     },
     {
-      "name": "Remove-OfficeArchiveEntry",
-      "kind": "Cmdlet",
-      "synopsis": "Removes members from a ZIP, TAR or 7z archive.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/OfficeArchiveEditCommand.cs",
-      "sourceLine": 104,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/OfficeArchiveEditCommand.cs#L104"
-    },
-    {
       "name": "Remove-OfficeConfluencePage",
       "kind": "Cmdlet",
       "synopsis": "Plans or deletes a Confluence Cloud page.",
@@ -4204,6 +4159,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/RemoveOfficePdfPageCommand.cs#L16"
     },
     {
+      "name": "Remove-OfficePowerPointSection",
+      "kind": "Cmdlet",
+      "synopsis": "Removes the first section matching the supplied name.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/RemoveOfficePowerPointSectionCommand.cs",
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/RemoveOfficePowerPointSectionCommand.cs#L14"
+    },
+    {
       "name": "Remove-OfficePowerPointSlide",
       "kind": "Cmdlet",
       "synopsis": "Removes selected native slides or one-based slide positions.",
@@ -4238,15 +4202,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Yaml/RemoveOfficeYamlNodeCommand.cs",
       "sourceLine": 18,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/RemoveOfficeYamlNodeCommand.cs#L18"
-    },
-    {
-      "name": "Rename-OfficeArchiveEntry",
-      "kind": "Cmdlet",
-      "synopsis": "Renames one member of a ZIP, TAR or 7z archive.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/OfficeArchiveEditCommand.cs",
-      "sourceLine": 124,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/OfficeArchiveEditCommand.cs#L124"
     },
     {
       "name": "Rename-OfficeExcelNamedRange",
@@ -4474,15 +4429,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs",
       "sourceLine": 30,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L30"
-    },
-    {
-      "name": "Set-OfficeArchiveEntry",
-      "kind": "Cmdlet",
-      "synopsis": "Adds or replaces one member of a ZIP, TAR or 7z archive.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/OfficeArchiveEditCommand.cs",
-      "sourceLine": 63,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/OfficeArchiveEditCommand.cs#L63"
     },
     {
       "name": "Set-OfficeConfluenceManagedSection",

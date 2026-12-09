@@ -25,7 +25,7 @@ public sealed class StopOfficePrintJobCommand : AsyncPSCmdlet {
     [ValidateNotNullOrEmpty]
     public string JobId { get; set; } = string.Empty;
 
-    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>
+    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</summary>
     [Parameter] [System.Management.Automation.Credential] public PSCredential? Credential { get; set; }
 
     /// <summary>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</summary>

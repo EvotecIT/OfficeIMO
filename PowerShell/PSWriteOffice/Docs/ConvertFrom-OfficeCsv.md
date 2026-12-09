@@ -439,7 +439,7 @@ Accept wildcard characters: False
 ```
 
 ### -ParseErrorAction
-How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error; capture them with -ErrorVariable.
+How malformed records are handled. With SkipRow, each skipped record is written as a non-terminating error once the whole input has been read; capture them with -ErrorVariable. When parsing stops at -MaxParseErrors, only the terminating error is written, and rows already streamed stay in the pipeline.
 
 ```yaml
 Type: CsvParseErrorAction

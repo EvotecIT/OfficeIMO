@@ -166,9 +166,9 @@ internal static partial class PdfWriter {
     }
 
     private static System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> SliceTableCellLines(TableCellTextLayout layout, int startLine, int lineCount) {
-        var lines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>();
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));
+        var lines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>(System.Math.Max(1, visible));
         for (int i = 0; i < visible; i++) {
             lines.Add(layout.Lines[startLine + i]);
         }
@@ -201,9 +201,9 @@ internal static partial class PdfWriter {
     }
 
     private static System.Collections.Generic.List<double> SliceTableCellLineHeights(TableCellTextLayout layout, int startLine, int lineCount, double fallbackLeading) {
-        var heights = new System.Collections.Generic.List<double>();
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));
+        var heights = new System.Collections.Generic.List<double>(System.Math.Max(1, visible));
         for (int i = 0; i < visible; i++) {
             int lineIndex = startLine + i;
             heights.Add(lineIndex < layout.LineHeights.Count ? layout.LineHeights[lineIndex] : fallbackLeading);
@@ -221,9 +221,9 @@ internal static partial class PdfWriter {
             return null;
         }
 
-        var alignments = new System.Collections.Generic.List<OfficeAlignment?>();
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));
+        var alignments = new System.Collections.Generic.List<OfficeAlignment?>(System.Math.Max(1, visible));
         for (int i = 0; i < visible; i++) {
             int lineIndex = startLine + i;
             alignments.Add(lineIndex < layout.LineAlignments.Count ? layout.LineAlignments[lineIndex] : null);
@@ -241,9 +241,9 @@ internal static partial class PdfWriter {
             return null;
         }
 
-        var offsets = new System.Collections.Generic.List<double>();
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));
+        var offsets = new System.Collections.Generic.List<double>(System.Math.Max(1, visible));
         for (int i = 0; i < visible; i++) {
             int lineIndex = startLine + i;
             offsets.Add(lineIndex < layout.LineXOffsets.Count ? layout.LineXOffsets[lineIndex] : 0D);
@@ -261,9 +261,9 @@ internal static partial class PdfWriter {
             return null;
         }
 
-        var widths = new System.Collections.Generic.List<double>();
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));
+        var widths = new System.Collections.Generic.List<double>(System.Math.Max(1, visible));
         for (int i = 0; i < visible; i++) {
             int lineIndex = startLine + i;
             widths.Add(lineIndex < layout.LineWidths.Count ? layout.LineWidths[lineIndex] : fallbackWidth);

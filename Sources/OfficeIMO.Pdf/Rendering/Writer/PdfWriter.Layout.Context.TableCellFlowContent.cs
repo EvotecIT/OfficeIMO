@@ -23,6 +23,12 @@ internal static partial class PdfWriter {
             }
         }
 
+        // Kept out of the cell painter so the painter's frame captures nothing; the closure exists only for viewport cells.
+        private Action<PageImage> ViewportImageWriter(TableCellContentFrame clip) => image => WriteTableCellViewportImage(image, clip);
+
+        // Reused by every table cell line painted directly; see CanWriteRichLinesDirectly.
+        private ContentStreamBuilder? _directLineClip, _directLineText;
+
         private int RenderFlowTableCellContentCore(TableBlock table, PdfTableStyle style, TableCellLayout cell,
             TableCellTextLayout lines, int rowIndex, int sourceStartLine, int requestedLineCount,
             double cellX, double cellTop, double cellWidth, double cellHeight, double rowSize,
@@ -106,7 +112,7 @@ internal static partial class PdfWriter {
                 }
 
                 if (cell.TextRotation == 0)
-                    ReportRichPaintDiagnostics(PaintDiagnosticCodes.TableCell, "PdfTableCell[" + rowIndex + "," + c + "]", paragraph,
+                    ReportRichPaintDiagnostics(PaintDiagnosticCodes.TableCell, PaintDiagnosticSource.TableCell(rowIndex, c), paragraph,
                         visibleLines, visibleHeights, firstBaseline, rowSize, rowLeading, contentFrame.Left + cellPadLeft, innerW,
                         new TableCellContentFrame(textClipX, inkClip.Top + textClipBleed, textClipWidth, inkClip.Height + 2D * textClipBleed),
                         alignments: visibleAlignments, offsets: visibleXOffsets, widths: visibleWidths, baselineFont: cellFont);
@@ -116,6 +122,11 @@ internal static partial class PdfWriter {
                         inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height, rowLeading, rowSize, currentOpts, cellFont);
                 if (cell.TextRotation != 0)
                     RenderOrientedTableCellContent(cell, style, rowIndex, c, contentFrame, cellX, cellTop, cellWidth, cellHeight, cellFont, rowSize, rowLeading, runFontSizeScale, paragraph, markedStructureType, markedContentId, includeCellObjects: !suppressCellObjects);
+                else if (CanWriteRichLinesDirectly(paragraph, visibleLines, markedContentId))
+                    WriteClippedRichLinesDirectly(sb, _directLineClip ??= new ContentStreamBuilder(sb), _directLineText ??= new ContentStreamBuilder(sb),
+                        paragraph, visibleLines, visibleHeights, currentOpts, firstBaseline, rowSize, rowLeading,
+                        textClipX, inkClip.Top - inkClip.Height - textClipBleed, textClipWidth, inkClip.Height + (textClipBleed * 2D),
+                        contentFrame.Left + cellPadLeft, innerW, visibleAlignments, visibleXOffsets, visibleWidths, cellFont);
                 else
                     WriteClippedRichParagraph(sb, paragraph, visibleLines, visibleHeights, currentOpts, firstBaseline, rowSize, rowLeading, currentPage!.Annotations, textClipX, inkClip.Top - inkClip.Height - textClipBleed, textClipWidth, inkClip.Height + (textClipBleed * 2D), contentFrame.Left + cellPadLeft, innerW, structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, lineAlignments: visibleAlignments, lineXOffsets: visibleXOffsets, lineWidths: visibleWidths, baselineFont: cellFont, barClipFrame: inkClip, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
             }
@@ -126,7 +137,7 @@ internal static partial class PdfWriter {
                     double formFieldTop = textFrame.ContentTop - (string.IsNullOrEmpty(cell.Text) ? 0D : visibleTextHeight + TableCellCheckBoxGap);
                     TableCellContentFrame? clip = cell.Viewport == null ? null : new TableCellContentFrame(cellX, cellTop, cellWidth, cellHeight);
                     RenderTableCellObjects(currentPage!, cell, align, contentFrame.Left + cellPadLeft, innerW, formFieldTop,
-                        clip.HasValue ? image => WriteTableCellViewportImage(image, clip) : null, clip);
+                        clip.HasValue ? ViewportImageWriter(clip.Value) : null, clip);
                 }
             }
 

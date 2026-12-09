@@ -34,7 +34,7 @@ public sealed class GetOfficePrintJobCommand : AsyncPSCmdlet {
     /// <summary>Longest wait in seconds when Wait is set.</summary>
     [Parameter] [ValidateRange(1, 86400)] public int TimeoutSeconds { get; set; } = 300;
 
-    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>
+    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</summary>
     [Parameter] [System.Management.Automation.Credential] public PSCredential? Credential { get; set; }
 
     /// <summary>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</summary>

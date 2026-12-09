@@ -439,4 +439,31 @@ Describe 'PowerPointShapeEditing workflows' {
             }
         }
     }
+
+    It 'moves and removes sections with their slides' {
+        $path = Join-Path $TestDrive 'PowerPointSectionMoves.pptx'
+        $deck = New-OfficePowerPoint -Path $path
+        try {
+            foreach ($title in 'One', 'Two', 'Three') {
+                Set-OfficePowerPointSlide -Slide $deck.AddSlide(0, 1) -Title $title
+            }
+            Add-OfficePowerPointSection -Document $deck -Name 'Intro' -Slide 1 | Out-Null
+            Add-OfficePowerPointSection -Document $deck -Name 'Body' -Slide 2 | Out-Null
+            Add-OfficePowerPointSection -Document $deck -Name 'End' -Slide 3 | Out-Null
+
+            $moved = Move-OfficePowerPointSection -Document $deck -Name 'End' -Index 0 -PassThru
+            $moved.SlideIndices | Should -Be @(0)
+            (Get-OfficePowerPointSection -Document $deck).Name | Should -Be @('End', 'Intro', 'Body')
+
+            Remove-OfficePowerPointSection -Document $deck -Name 'Body'
+            (Get-OfficePowerPointSection -Document $deck | Where-Object Name -eq 'Intro').SlideIndices | Should -Be @(1, 2)
+            $deck.Slides.Count | Should -Be 3
+
+            Remove-OfficePowerPointSection -Document $deck -Name 'End' -RemoveSlides
+            $deck.Slides.Count | Should -Be 2
+            { Remove-OfficePowerPointSection -Document $deck -Name 'Missing' -ErrorAction Stop } | Should -Throw
+        } finally {
+            $deck.Dispose()
+        }
+    }
 }

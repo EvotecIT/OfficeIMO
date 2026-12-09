@@ -79,6 +79,42 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        /// <summary>The picture PowerPoint shows for the object until it's opened, or null when it has none.</summary>
+        public byte[]? PreviewImage {
+            get {
+                string? id = PreviewBlip.Attribute(OfficeXmlNamespaces.Relationships, "embed");
+                if (string.IsNullOrEmpty(id) || !OwnerPartRef.TryGetRelationship(id!, out PowerPointRelationship image)
+                    || image.TargetPart.IsNone) return null;
+                return image.TargetPart.ReadBytes();
+            }
+        }
+
+        /// <summary>Replaces the picture PowerPoint shows for the object; the previous picture goes when nothing else uses it.</summary>
+        public void SetPreviewImage(byte[] image, OfficeImageFormat format) {
+            ArgumentNullException.ThrowIfNull(image);
+            if (image.Length == 0) throw new ArgumentException("The preview image is empty.", nameof(image));
+            PowerPointPartRef part = OwnerPartRef;
+            if (part.Document is not { CanEditPackage: true } document) throw new InvalidOperationException("The presentation can't be edited.");
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode picture = OleElement.Child(p, "pic");
+            if (picture.IsNone) throw new InvalidOperationException("The OLE object has no preview picture element.");
+            OfficeXmlNode fill = picture.Child(p, "blipFill");
+            if (fill.IsNone) fill = picture.InsertBefore(picture.CreateElement(p, "blipFill"), picture.Child(p, "spPr"));
+            string? previous = fill.Child(a, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed");
+            if (!document.TryAddPackageImagePart(part.Name, (byte[])image.Clone(), PowerPointImageContentTypes.For(format), PowerPointImageContentTypes.GetExtension(format),
+                    out string id, out _, out _, reuse: true, rootedTarget: false)) {
+                throw new InvalidOperationException("The preview image could not be added.");
+            }
+            foreach (OfficeXmlNode child in fill.Children().ToList()) child.Remove();
+            fill.Append(fill.CreateElement(a, "blip")).SetAttribute(OfficeXmlNamespaces.Relationships, "embed", id);
+            fill.Append(fill.CreateElement(a, "stretch")).Append(fill.CreateElement(a, "fillRect"));
+            if (previous != null && previous != id) part.RemoveRelationshipIfUnused(previous, default);
+            part.MarkEdited();
+        }
+
+        private OfficeXmlNode PreviewBlip => OleElement.Child(OfficeXmlNamespaces.PresentationML, "pic")
+            .Child(OfficeXmlNamespaces.PresentationML, "blipFill").Child(OfficeXmlNamespaces.DrawingML, "blip");
+
         /// <summary>Gets the MIME content type of the embedded object part.</summary>
         public string ContentType => EmbeddedPartRef.ContentType
             ?? throw new InvalidOperationException("The OLE part has no content type.");

@@ -264,14 +264,25 @@ namespace OfficeIMO.PowerPoint {
                     string? shapeName = shapeId.HasValue && shapeNames.TryGetValue(shapeId.Value, out string? resolvedName)
                         ? resolvedName
                         : null;
+                    OfficeXmlNode preset = AnimationPresetNode(item.Common);
                     nodes.Add(new PowerPointAnimationNode(index + 1, MapAnimationKind(item.ElementName),
                         item.ElementName, ReadAnimationAttribute(item.Common, "id"), shapeId, shapeName,
                         ReadAnimationAttribute(item.Condition, "evt"), ReadAnimationAttribute(item.Condition, "delay"),
-                        ReadAnimationAttribute(item.Common, "dur"), ReadAnimationAttribute(item.Common, "presetClass"),
-                        ReadAnimationAttribute(item.Common, "presetID"), ReadAnimationAttribute(item.Common, "presetSubtype")));
+                        ReadAnimationAttribute(item.Common, "dur"), ReadAnimationAttribute(preset, "presetClass"),
+                        ReadAnimationAttribute(preset, "presetID"), ReadAnimationAttribute(preset, "presetSubtype")));
                 }
             }
             return new PowerPointAnimationReport(nodes);
+        }
+
+        // PowerPoint keeps an effect's preset on the timing node that groups its actions; older writers put it on the
+        // action itself. An action may sit in a compatibility branch inside the effect's action list.
+        private static OfficeXmlNode AnimationPresetNode(OfficeXmlNode actionTime) {
+            if (actionTime.IsNone || actionTime.Attribute("presetClass") != null) return actionTime;
+            OfficeXmlNode list = actionTime.Parent.Parent.Parent;
+            while (list.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) list = list.Parent;
+            OfficeXmlNode owner = list.Is(OfficeXmlNamespaces.PresentationML, "childTnLst") ? list.Parent : default;
+            return owner.Is(OfficeXmlNamespaces.PresentationML, "cTn") && owner.Attribute("presetClass") != null ? owner : actionTime;
         }
 
         private static Dictionary<uint, string?> ResolveAnimationShapeNames(
@@ -496,7 +507,7 @@ namespace OfficeIMO.PowerPoint {
         private static DateTime? ReadReviewDate(OfficeXmlNode node, string attribute) =>
             node.Attribute(attribute) is { } value ? XmlConvert.ToDateTime(value, XmlDateTimeSerializationMode.RoundtripKind) : null;
 
-        private static PowerPointAnimationKind MapAnimationKind(string localName) {
+        internal static PowerPointAnimationKind MapAnimationKind(string localName) {
             switch (localName) {
                 case "seq": return PowerPointAnimationKind.Sequence;
                 case "par": return PowerPointAnimationKind.Parallel;

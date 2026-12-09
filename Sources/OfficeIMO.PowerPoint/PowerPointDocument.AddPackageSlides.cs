@@ -125,6 +125,13 @@ namespace OfficeIMO.PowerPoint {
                     MarkPackageEdited();
                 }
             }
+            if (!_projectingSlides && added.Count > 0) {
+                // One pass for the slide numbers, rather than one search per added slide.
+                IReadOnlyList<PowerPointSlide> all = Slides;
+                var numbers = new Dictionary<PowerPointSlide, int>();
+                for (int index = 0; index < all.Count; index++) numbers[all[index]] = index + 1;
+                foreach (PowerPointSlide slide in added) ApplyInheritedHeaderFooter(slide, numbers.TryGetValue(slide, out int number) ? number : null);
+            }
             return added;
         }
 

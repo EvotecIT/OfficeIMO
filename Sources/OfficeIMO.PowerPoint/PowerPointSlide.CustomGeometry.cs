@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         private const int CustomGeometryDrawing = OfficeXmlNamespaces.DrawingML;
         private const long CustomGeometryCoordinateSize = 100000L;
-        private const int MaximumCustomGeometryCommands = 20000;
+        internal const int MaximumCustomGeometryCommands = 20000;
         private const int MaximumEvenOddIntersectionSegments = 2048;
 
         /// <summary>
@@ -68,21 +68,32 @@ namespace OfficeIMO.PowerPoint {
             return result;
         }
 
-        private static bool CanEncodeEvenOddFillAsNonZero(
+        // The contours a path draws: each move starts one, and so does drawing on after a close, from the closed
+        // contour's start.
+        internal static int ContourCount(IReadOnlyList<OfficePathCommand> commands) {
+            int contours = 0;
+            bool open = false;
+            foreach (OfficePathCommand command in commands) {
+                if (command.Kind == OfficePathCommandKind.MoveTo) {
+                    contours++;
+                    open = true;
+                } else if (command.Kind == OfficePathCommandKind.Close) {
+                    open = false;
+                } else if (!open) {
+                    contours++;
+                    open = true;
+                }
+            }
+            return contours;
+        }
+
+        internal static bool CanEncodeEvenOddFillAsNonZero(
             IReadOnlyList<OfficePathCommand> commands) {
-            if (commands.Count(command => command.Kind
-                    == OfficePathCommandKind.MoveTo) != 1
-                || commands.Any(command => command.Kind is not (
-                    OfficePathCommandKind.MoveTo or OfficePathCommandKind.LineTo
-                    or OfficePathCommandKind.Close))) {
+            if (ContourCount(commands) != 1) {
                 return false;
             }
 
-            List<OfficePoint> points = commands
-                .Where(command => command.Kind is OfficePathCommandKind.MoveTo
-                    or OfficePathCommandKind.LineTo)
-                .Select(command => command.Point)
-                .ToList();
+            List<OfficePoint> points = FlattenContour(commands);
             if (points.Count > 1 && PointsEqual(points[0],
                     points[points.Count - 1])) {
                 points.RemoveAt(points.Count - 1);
@@ -114,6 +125,38 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
             return true;
+        }
+
+        // A single contour as points, with each curve split into short lines, so the fill-rule check covers
+        // curved outlines too. A curve that crosses another part of the contour also crosses it once flattened.
+        internal static List<OfficePoint> FlattenContour(IReadOnlyList<OfficePathCommand> commands) {
+            const int CurveSteps = 8;
+            var points = new List<OfficePoint>();
+            OfficePoint current = default;
+            foreach (OfficePathCommand command in commands) {
+                switch (command.Kind) {
+                    case OfficePathCommandKind.MoveTo:
+                    case OfficePathCommandKind.LineTo:
+                        current = command.Point;
+                        points.Add(current);
+                        break;
+                    case OfficePathCommandKind.QuadraticBezierTo:
+                    case OfficePathCommandKind.CubicBezierTo:
+                        OfficePoint start = current;
+                        for (int step = 1; step <= CurveSteps; step++) {
+                            double t = step / (double)CurveSteps, u = 1D - t;
+                            points.Add(command.Kind == OfficePathCommandKind.QuadraticBezierTo
+                                ? new OfficePoint(u * u * start.X + 2D * u * t * command.ControlPoint1.X + t * t * command.Point.X,
+                                    u * u * start.Y + 2D * u * t * command.ControlPoint1.Y + t * t * command.Point.Y)
+                                : new OfficePoint(
+                                    u * u * u * start.X + 3D * u * u * t * command.ControlPoint1.X + 3D * u * t * t * command.ControlPoint2.X + t * t * t * command.Point.X,
+                                    u * u * u * start.Y + 3D * u * u * t * command.ControlPoint1.Y + 3D * u * t * t * command.ControlPoint2.Y + t * t * t * command.Point.Y));
+                        }
+                        current = command.Point;
+                        break;
+                }
+            }
+            return points;
         }
 
         private static bool SegmentsIntersect(OfficePoint firstStart,
@@ -151,7 +194,7 @@ namespace OfficeIMO.PowerPoint {
             OfficePoint second) => first.X.Equals(second.X)
                 && first.Y.Equals(second.Y);
 
-        private static IReadOnlyList<OfficePathCommand> GetCustomGeometryCommands(OfficeShape geometry) {
+        internal static IReadOnlyList<OfficePathCommand> GetCustomGeometryCommands(OfficeShape geometry) {
             if (geometry.Width <= 0 || geometry.Height <= 0 ||
                 double.IsNaN(geometry.Width) || double.IsInfinity(geometry.Width) ||
                 double.IsNaN(geometry.Height) || double.IsInfinity(geometry.Height)) {
@@ -185,7 +228,7 @@ namespace OfficeIMO.PowerPoint {
                 "Custom geometry accepts shared path or polygon descriptors.", nameof(geometry));
         }
 
-        private static OfficeXmlNode CreateCustomGeometry(OfficeXmlNode owner, OfficeShape geometry,
+        internal static OfficeXmlNode CreateCustomGeometry(OfficeXmlNode owner, OfficeShape geometry,
             IReadOnlyList<OfficePathCommand> commands) {
             OfficeXmlNode custom = owner.CreateElement(CustomGeometryDrawing, "custGeom");
             AppendGeometryChild(custom, "avLst");

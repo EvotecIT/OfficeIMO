@@ -19,16 +19,34 @@ namespace OfficeIMO.PowerPoint {
         public OfficeColor? FillColor {
             get => PowerPointDrawingColor.Read(ShapePropertiesElement(create: false).Child(D, "solidFill"));
             set {
-                OfficeTheme? theme = PowerPointDrawingColor.NeedsTheme(value) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, OwnerSlide) : null;
-                OfficeXmlNode properties = ShapePropertiesElement(create: value != null);
-                if (properties.IsNone) return;
-                if (value == null) {
-                    properties.RemoveChildren(D, "solidFill");
-                } else {
-                    RemoveFillChoiceChildren(properties);
-                    properties.InsertOrdered(PowerPointDrawingColor.CreateFill(properties, value.Value, theme), AShapePropertiesView.Order);
+                if (value != null) {
+                    if (!ShapePropertiesElement(create: true).IsNone) Fill = new PowerPointSolidFill(value.Value);
+                    return;
                 }
+                OfficeXmlNode properties = ShapePropertiesElement(create: false);
+                if (properties.IsNone) return;
+                properties.RemoveChildren(D, "solidFill");
                 OwnerPartRef.MarkEdited();
+            }
+        }
+
+        /// <summary>
+        ///     Gets or sets the shape's local fill: solid, gradient, pattern, picture, no fill, or unsupported for one this model can't describe. Null when the shape
+        ///     inherits its fill from its style, layout or theme; setting null removes the local fill.
+        /// </summary>
+        /// <remarks>A picture fill adds its image to the presentation; the image of a replaced picture fill goes when nothing else uses it.</remarks>
+        public PowerPointFill? Fill {
+            get => PowerPointFillXml.Read(ShapePropertiesElement(create: false), OwnerPartRef);
+            set {
+                OfficeXmlNode properties = ShapePropertiesElement(create: value != null);
+                if (properties.IsNone) {
+                    if (value == null) return;
+                    throw new NotSupportedException("This shape type has no fill.");
+                }
+                PowerPointPartRef part = OwnerPartRef;
+                PowerPointSlide? slide = OwnerSlide;
+                PowerPointFillXml.Write(properties, value, part,
+                    color => PowerPointDrawingColor.NeedsTheme(color) ? PowerPointDrawingColor.ThemeFor(part, slide) : null, AShapePropertiesView.Order);
             }
         }
 

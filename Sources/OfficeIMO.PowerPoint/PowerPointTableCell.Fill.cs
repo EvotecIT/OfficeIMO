@@ -4,7 +4,6 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointTableCell {
-        private static readonly string[] CellFills = { "noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill" };
 
         /// <summary>
         /// Gets or sets the local cell fill. Setting a color replaces other local fill choices.
@@ -13,15 +12,24 @@ namespace OfficeIMO.PowerPoint {
         public OfficeColor? FillColor {
             get => PowerPointDrawingColor.Read(PropertiesElement.Child(D, "solidFill"));
             set {
-                OfficeTheme? theme = ThemeFor(value);
-                OfficeXmlNode properties = EnsureProperties();
-                if (value == null) {
-                    properties.RemoveChildren(D, "solidFill");
-                } else {
-                    foreach (string name in CellFills) properties.RemoveChildren(D, name);
-                    properties.InsertOrdered(PowerPointDrawingColor.CreateFill(properties, value.Value, theme), ATableCellPropertiesView.Order);
+                if (value != null) {
+                    Fill = new PowerPointSolidFill(value.Value);
+                    return;
                 }
+                EnsureProperties().RemoveChildren(D, "solidFill");
                 MarkEdited();
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the cell's local fill: solid, gradient, pattern, picture, no fill, or unsupported for one this model can't describe. Null when the table style
+        /// fills the cell; setting null removes the local fill so the table style applies again.
+        /// </summary>
+        public PowerPointFill? Fill {
+            get => PowerPointFillXml.Read(PropertiesElement, OwnerPartRef);
+            set {
+                if (value == null && PropertiesElement.IsNone) return;
+                PowerPointFillXml.Write(EnsureProperties(), value, OwnerPartRef, color => ThemeFor(color), ATableCellPropertiesView.Order);
             }
         }
 
@@ -32,13 +40,11 @@ namespace OfficeIMO.PowerPoint {
         public bool NoFill {
             get => !PropertiesElement.Child(D, "noFill").IsNone;
             set {
-                if (!value) {
-                    PropertiesElement.RemoveChildren(D, "noFill");
-                } else {
-                    OfficeXmlNode properties = EnsureProperties();
-                    foreach (string name in CellFills) properties.RemoveChildren(D, name);
-                    properties.AddOrdered(D, "noFill", ATableCellPropertiesView.Order);
+                if (value) {
+                    Fill = PowerPointFill.NoFill;
+                    return;
                 }
+                PropertiesElement.RemoveChildren(D, "noFill");
                 MarkEdited();
             }
         }

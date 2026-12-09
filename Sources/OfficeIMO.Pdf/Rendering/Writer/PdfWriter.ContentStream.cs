@@ -4,7 +4,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 internal sealed partial class ContentStreamBuilder {
-    private readonly StringBuilder _sb;
+    private StringBuilder _sb;
 
     public ContentStreamBuilder(StringBuilder sb) {
         Guard.NotNull(sb, nameof(sb));

@@ -720,18 +720,7 @@ These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel]
 
 ### PowerPoint
 
-- [ ] Author and read gradient, picture and pattern fills on shapes, text boxes and table cells; the background API already writes gradients and pictures.
-- [ ] Add the header and footer settings for slides, notes and handouts: show or hide the footer, date and slide number per slide or for the whole presentation, read their current state, and apply them across layouts.
 - [ ] Author 3-D, stock, surface and pie-of-pie charts and the newer chart types (funnel, waterfall, box and whisker, treemap, sunburst), which `AddChart` currently refuses.
-- [ ] Author click and mouse-over actions for next, previous, first and last slide, end show, run program and run macro.
-- [ ] Author emphasis and exit animations and triggered sequences, beyond the classic entrance effects, motion paths, rotation and commands.
-- [ ] Remove and move sections.
-- [ ] Qualify embedded OLE objects through a PPTX save and reload, covering their preview image, program ID and payload update.
-- [ ] Add text columns (count and spacing) to text boxes and placeholders.
-- [ ] Add custom document properties.
-- [ ] Embed, list and remove fonts, and set, read and remove the password to modify.
-- [ ] Read and edit custom geometry paths and the adjustment values of preset shapes.
-- [ ] Read and replace the poster frame of an existing video.
 - [ ] Extend SmartArt authoring beyond the seven basic layouts.
 
 ## Document-format depth
