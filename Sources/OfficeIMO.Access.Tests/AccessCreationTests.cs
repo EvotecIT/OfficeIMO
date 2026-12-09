@@ -56,6 +56,20 @@ namespace OfficeIMO.Access.Tests {
             using AccessDocument source = AccessDocument.Load(destination); Assert.Empty(source.Tables);
         }
 
+        [Fact]
+        public void AssociatedSaveReplacesItsOwnFile() {
+            string path = Path.Combine(Path.GetTempPath(), "officeimo-access-" + Guid.NewGuid().ToString("N") + ".accdb");
+            try {
+                using (AccessDocument created = AccessDocument.Create(path)) { created.Save(); created.Tables.Add("Later").Columns.Add("Id", AccessDataType.Int32); created.Save(); }
+                byte[] saved = File.ReadAllBytes(path);
+                using (AccessDocument loaded = AccessDocument.Load(path)) loaded.Save();
+                Assert.Equal(saved, File.ReadAllBytes(path));
+                using AccessDocument reloaded = AccessDocument.Load(path);
+                Assert.Equal("Later", Assert.Single(reloaded.Tables).Name);
+                Assert.Throws<IOException>(() => reloaded.Save(path, new AccessSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.FailIfExists }));
+            } finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
         private sealed class FlushObservingStream : MemoryStream {
             internal int FlushCalls;
             public override void Flush() { FlushCalls++; base.Flush(); }

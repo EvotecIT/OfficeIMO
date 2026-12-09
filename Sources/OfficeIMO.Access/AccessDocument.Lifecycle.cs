@@ -177,15 +177,19 @@ namespace OfficeIMO.Access {
         /// <summary>Requests associated persistence. An unsupported writer fails before touching any destination.</summary>
         public void Save(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
             EnsureSaveAllowed();
-            if (_path != null) Save(_path, options, cancellationToken);
+            if (_path != null) SaveToPath(_path, options, cancellationToken, replaceAssociatedFile: true);
             else if (_destination != null) Save(_destination, options, cancellationToken);
             else throw new InvalidOperationException("Specify an Access destination path or stream.");
         }
         /// <summary>Requests native file output. Unsupported codecs fail before creating directories, files or temporary output.</summary>
-        public void Save(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        public void Save(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+            SaveToPath(path, options, cancellationToken, replaceAssociatedFile: false);
+
+        private void SaveToPath(string path, AccessSaveOptions? options, CancellationToken cancellationToken, bool replaceAssociatedFile) {
             EnsureSaveAllowed(); AssessSave(path, options, cancellationToken).ThrowIfLoss();
             options ??= new AccessSaveOptions(); ValidateSourceIdentity(cancellationToken);
-            OfficeFileCommit.ConflictPolicy conflict = options.FileConflictPolicy == OfficeConversionFileConflictPolicy.FailIfExists ? OfficeFileCommit.ConflictPolicy.FailIfExists : OfficeFileCommit.ConflictPolicy.Replace;
+            // Saving a document to the file it is associated with always replaces that file; FileConflictPolicy governs other destinations.
+            OfficeFileCommit.ConflictPolicy conflict = replaceAssociatedFile || options.FileConflictPolicy != OfficeConversionFileConflictPolicy.FailIfExists ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists;
             if (Inspection != null && _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace) {
                 // The unchanged source needs no replacement; identity was checked above.
                 if (_vbaMutation == null) return;
