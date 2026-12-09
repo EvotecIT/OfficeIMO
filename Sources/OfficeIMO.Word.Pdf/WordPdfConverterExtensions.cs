@@ -21,14 +21,14 @@ namespace OfficeIMO.Word.Pdf {
             EnsureNativeParagraphBudget(document, operation);
             // Rendering reads a snapshot so callers keep their editable Word story handles and field results.
             WordDocument snapshot = document.CreateWritableSnapshot();
-            if (operation.DateTimeFieldUpdateOptions != null) {
-                snapshot.UpdateFields(operation.DateTimeFieldUpdateOptions);
-                operation.CancellationToken.ThrowIfCancellationRequested();
-            }
             operation.ConversionSource = document;
             snapshot.FilePath = document.FilePath;
             document = snapshot;
             try {
+                if (operation.DateTimeFieldUpdateOptions != null) {
+                    snapshot.UpdateFields(operation.DateTimeFieldUpdateOptions);
+                    operation.CancellationToken.ThrowIfCancellationRequested();
+                }
                 PdfCore.PdfDocument pdf;
                 // The revision view decides which paragraphs Word projects, so it opens before any story snapshot.
                 using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.Markup);
