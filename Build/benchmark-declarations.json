@@ -301,7 +301,7 @@
     {
       "id": "PeachPDF",
       "package": "PeachPDF",
-      "version": "0.9.25",
+      "version": "0.10.1",
       "license": "BSD-3-Clause",
       "licenseUrl": "https://licenses.nuget.org/BSD-3-Clause",
       "restriction": "open"

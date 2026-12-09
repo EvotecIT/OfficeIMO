@@ -11,8 +11,7 @@
     <IsPackable>false</IsPackable>
     <!-- Docnet.Core's PDFium build fails fast under CET shadow stacks (0xC0000409). -->
     <CETCompat>false</CETCompat>
-    <!-- PeachPDF 0.10.1 fails the tagged report's semantic-owner order check in PdfHtmlBenchmarks; 0.9.25 passes it. -->
-    <PeachPdfBenchmarkVersion>0.9.25</PeachPdfBenchmarkVersion>
+    <PeachPdfBenchmarkVersion>0.10.1</PeachPdfBenchmarkVersion>
     <PdfPeckerBenchmarkVersion>1.22.0</PdfPeckerBenchmarkVersion>
     <KillerPdfBenchmarkVersion>1.9.10</KillerPdfBenchmarkVersion>
     <MiPdfBenchmarkVersion>1.8.2</MiPdfBenchmarkVersion>
