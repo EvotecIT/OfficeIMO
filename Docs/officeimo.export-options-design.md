@@ -1,11 +1,14 @@
 # Export and conversion options in 4.0
 
-OfficeIMO 4.0 is the one breaking release. Before it, each package named its
-export options on its own, so the same idea had several names: a fragment is
-`Fragment`, `FragmentOnly`, `Kind = Fragment` or `EmitDocumentShell = false`
-depending on the converter, and a size limit starts with `Max` in one package
-and `Maximum` in the next. This document fixes one name per concept, says which
-concepts live in shared option groups, and lists the renames that follow.
+OfficeIMO 4.0 is the one breaking release. Before it, each package designed its
+export options on its own, so the same idea had several names, and some options
+did nothing, did different things on different overloads, or duplicated another
+option. A fragment is `Fragment`, `FragmentOnly`, `Kind = Fragment` or
+`EmitDocumentShell = false` depending on the converter; a size limit starts with
+`Max` in one package and `Maximum` in the next; Word to PDF forgets `FailOnLoss`
+on four of its six overloads. This document fixes one name per concept, says
+which concepts live in shared option groups, lists the renames, and lists the
+cleanup that goes with them.
 
 The rules apply to every public `…Options` type that controls an export,
 conversion, render, save or write, and to the PSWriteOffice `New-Office*Options`
@@ -210,6 +213,217 @@ Changes in the 68 `New-Office*Options` cmdlets:
   the Excel and PowerPoint HTML cmdlets → `-Style`.
 - Excel HTML: new `-NoHeading` and `-NoSheetHeadings`.
 
+## Cleanup beyond names
+
+Renaming alone would leave options that do nothing, two switches for one job and
+defaults that change with the overload. Each option class in scope was reviewed
+against the code that consumes it, one format family at a time: HTML, Markdown,
+PDF, image and rendering, native saves, and the other writers. The review found
+297 problems:
+
+| Family | Ignored | Duplicate | Parity | Defaults | Validation | State | Shape |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| HTML | 10 | 19 | 2 | 6 | 6 | 5 | 5 |
+| Markdown | 7 | 14 | 5 | 7 | 6 | 5 | 6 |
+| PDF | 8 | 12 | 4 | 5 | 4 | 4 | 6 |
+| Image and rendering | 16 | 18 | 9 | 6 | 7 | 5 | 8 |
+| Native saves and router | 8 | 11 | 4 | 4 | 5 | 5 | 6 |
+| Other writers (Email, CSV, data, XML) | 5 | 13 | 7 | 7 | 2 | 3 | 8 |
+
+Most of them repeat a handful of patterns, so the fix is a set of rules applied
+everywhere, plus the concrete changes listed after them.
+
+### Bugs found along the way
+
+These are wrong today, whatever the naming. Each one gets a regression test.
+
+- Word to PDF: `WordPdfExportOptions.Clone()` drops `FailOnLoss`, so
+  `SaveAsPdf(path)`, `ToPdfAsync` and both `SaveAsPdfAsync` overloads never fail
+  on loss. The ODT wrapper inherits the same gap.
+- PDF page images: `PdfPageRenderOptions.Dpi` divides by 72 while `TargetDpi`
+  uses the base 96 units per inch, so `TargetDpi = 144` renders at 108 DPI.
+- `AccessDocument.Save()` back to its own path throws, because it uses the
+  default `FailIfExists` policy.
+- The converter router drops `PowerPointSave.Password` and
+  `SignatureMutationPolicy` on native routes. `OfficeConversionOptions.CsvSave`
+  is never read. Setting any per-route option drops `OutputProfile`.
+- Several page setups are ignored:
+  - The page size and margins in a nested `PdfOptions` are ignored by Word,
+    PowerPoint and HTML to PDF; Excel honours them.
+  - `MarkdownPdfExportOptions.ShowPageNumbers` is ignored whenever `PdfOptions`
+    is set.
+- The default changes with the overload:
+  - `SaveAsHtml(path, null)` writes a full document titled from the first
+    heading, while the stream overload and `ToHtml(null)` write a fragment
+    titled "Document".
+  - `WordDocument.SaveAsMarkdown(path, null)` switches images to files, while
+    `new()` embeds them.
+  - `CsvDocument.Save` with any options object resets the loaded dialect
+    (delimiter, culture, encoding) to comma, invariant culture and UTF-8.
+- Converters change their input or the caller's options:
+  - Word to PDF runs `UpdateFields` on the caller's document.
+  - Markdown to Word writes into the caller's `Template` document.
+  - The public `OfficeImageExportOptions.EnsureAccepted` rewrites `Scale`,
+    encoding resolution and shaping language.
+  - Visio validates one shared options instance per page while pages render in
+    parallel.
+- Options that are never read: `MarkdownHtmlExportOptions.InjectToc*` (six
+  properties), `RtfMarkdownExportOptions.InlineReaderOptions`,
+  `VisioImageExportOptions.SvgTextAsPaths` and Excel image `SvgTextAsPaths`.
+  `PdfPageRenderOptions` also ignores about ten inherited options, including
+  `PageSelector`, `FailOnLoss`, `Progress` and the output limits.
+- Options honoured on one path only:
+  - `JupyterMarkdownExportOptions.PreserveMarkdownSource` is ignored by
+    `ToMarkdown`.
+  - `MarkdownSaveOptions.AllowLoss` is ignored by `ToMarkdown`, RTF and CHM.
+  - Mbox mailbox conversion ignores `WriteManifest`.
+  - CHM to EPUB forces image embedding off.
+  - `PdfWordExportOptions.MaxPages` applies only in the visual lane.
+- Switches that are OR'd or min'd together, so one can never turn the other off:
+  - OneNote `EmbedImages` with its projection's flag, and Jupyter's two
+    `FailOnLoss` flags.
+  - Markdown to Word's `RemoteImageResolver` bypasses `AllowRemoteImages`.
+  - The Excel formula-cache booleans exist on both save and calculation options.
+
+### Rules
+
+1. **One snapshot per call.** Every entry point copies the options once into an
+   internal snapshot and works only on that copy. Every options type has one
+   public `Clone()` that copies every member, deep-copies nested options, never
+   validates and never throws. A test compares `Clone()` against every settable
+   property by reflection, so a new property can't be missed. Per-call state
+   moves to an internal context: diagnostic collectors, reports, caches, depth
+   counters and resolved values. That state currently sits on HTML, Markdown,
+   PDF and image options. Converters never change the caller's options or
+   input document.
+2. **One validation point.** Setters only store. `Validate()` runs on the
+   snapshot at every entry point, before any work, and covers every limit and
+   enum. Limits are positive. Null means "no limit" only where the property is
+   documented as unbounded, never "use the default". Negative values never mean
+   "unlimited" (Word, PowerPoint and Markdown to Word do that today). Nested
+   options validate as part of their parent.
+3. **`null` options equal `new()`, and `new()` equals the documented default.**
+   Every overload of a converter gives the same output for the same options,
+   whatever the destination. Profile factories that return `new()` unchanged
+   are deleted. Where the named profile is what callers actually want, its
+   values become the `new()` defaults. That applies to Word, Excel and
+   PowerPoint HTML, whose every factory enables styles that `new()` leaves off.
+4. **One owner per setting.** An option that a nested sub-step options type
+   already has is not repeated at the top level. Flags are never OR'd or min'd
+   together. The outer `FailOnLoss` is the only loss switch in a call. Page,
+   slide, sheet and chapter selection always use `PageSelector`. That deletes
+   `PageIndex`, `PageCount`, `PageSelection`, `SlideNumbers`, `SheetNames`,
+   `ChapterIndex`/`ChapterCount` and the `pageIndex` method arguments, all of
+   which the selector silently overrides today.
+5. **The same entry points for every converter.** Each converter offers
+   `To<Format>` and `SaveAs<Format>` (path and stream), each with an async
+   form. All of them take the same options type, and its `CancellationToken` is
+   the last parameter. The output format comes from the options, so
+   format-first overloads (`ToImage(format, options)`) go. Encoding moves from
+   method parameters (RTF, AsciiDoc and LaTeX saves) into the options. Where a
+   converter is missing one of the standard methods, it is added: Access, IWork
+   and Project async saves, `OneNoteNotebook.Save(Stream)`, path saves for
+   Parquet and FA3 invoices, sync Jupyter saves, Email PDF, `ExcelChart` async
+   images.
+6. **One shape for related switches.**
+   - Related booleans become a `[Flags]` enum when they toggle parts of one
+     output: the Excel to PDF `UseWorksheet*` set, the PowerPoint, OneNote and
+     RTF `Include*` content sets, and the Excel image hidden-content pair.
+   - Mutually exclusive booleans become one enum: Excel formula caching,
+     PDF-to-Word image import, CSV `NoClobber`/`Append`.
+   - `bool?` tri-states become enums with an explicit `Auto` value.
+   - A bool paired with a value becomes one nullable value
+     (`ShowGridlines` + `GridlineColor`).
+7. **Settable properties everywhere.** The Email store and writer options are
+   built through constructors with up to 16 parameters and three overloads told
+   apart by the first argument's type. They become settable properties like
+   every other options type. The static `Default` instances go, and callers use
+   `new()`.
+
+### New shared pieces
+
+| Piece | Replaces |
+| --- | --- |
+| `OfficeFileConflictPolicy` (`Fail`, `Replace`), one default (`Replace`), on every path save | `OverwriteExisting`, `NoClobber`, `Append`, `SaveWithConflictPolicy`, `OfficeConversionFileConflictPolicy`, `OfficePublicationPolicy`, positional `overwrite` arguments |
+| `OfficeLimits` constants in Core: embedded image bytes, table rows, columns and cells, nesting depth, output bytes, pages | per-class constants that disagree for no reason (embedded images 1, 5, 8, 10, 16, 32 or 64 MiB; table rows 4,096 or 100,000; output 64, 128 or 256 MiB; pages 100 to 1,000) |
+| `OfficeImageSourcePolicy`: local, remote and data-URI permissions, allowed folders and hosts, per-image and total byte limits, resolver | the separate Allow*, Allowed* and resolver members of Markdown to Word, PowerPoint and PDF, and the HTML import allow-lists |
+| `MarkdownSaveOptions Output` on every *to-Markdown* options type | Markdown output settings that AsciiDoc, LaTeX, Jupyter, Word and OneNote can't set today, and the RTF and CHM encoding copies |
+| `PdfCreateOptions.Metadata` (title, author, subject, keywords) and `PdfCreateOptions` text resources (font family, resource policy, text fallbacks) | the copies on Word, Excel, PowerPoint, Markdown, RTF, HTML, OneNote, Jupyter and PDF-from-EPUB options |
+| `HtmlImportLimits`, composed by every HTML importer | the flat limit copies on HTML to Word, RTF, Markdown, Excel and PowerPoint |
+| Email `EmailStoreSelection` and `EmailStoreOutput` groups | the same seven fields repeated in six store export and conversion options with different defaults |
+| `IWorkWriteLimits`; one Google Workspace replace-options type; one signature-handling enum; one output-encryption shape (`Preserve`, `Remove`, `Set`) | three IWork, three Google and four signature or encryption variants |
+
+### Types that merge or go
+
+- PDF page images: `PdfPageRenderOptions`, `PdfPageDisplayOptions` and
+  `PdfPagePrintOptions` merge into `PdfImageExportOptions`. The two render
+  engines become one. Display and print become presets.
+- Visio: `VisioPngSaveOptions` and `VisioSvgSaveOptions` merge into
+  `VisioImageExportOptions`.
+- Publisher loses `PublisherSvgOptions` and `ToSvg`, Project loses
+  `ProjectReportWorkflow.ToSvg`/`ToPng`, and OneNote loses
+  `OneNotePageBatchRenderingOptions`. In each case the regular image export
+  already does the job.
+- `OfficeDrawingRasterRenderOptions` becomes internal; drawings render through
+  `OfficeImageExportOptions`. `OneNoteMarkdownProjection` becomes internal.
+- `ReaderPdfOptions` keeps one `PdfLoadOptions` and no separate `Password`.
+- Excel and PowerPoint to HTML get one options group per profile (semantic and
+  visual review). Today each profile ignores most of the other's members.
+- Smaller removals:
+  - Word: `ExportFlatOpc`, folded into `Save` with `Format = FlatOpc`.
+  - OpenDocument: `OdfDocument.Serialize`, which duplicates `ToBytes`.
+  - The public `Profile`/`SharedProfile` bridges on the HTML exporters.
+  - The trivial `Create*Profile` factories.
+  - `HtmlConversionDocumentOptions.UntrustedDefaults`.
+  - Duplicate pairs: `CsvSaveOptions.DelimiterText`, `CslRenderOptions.RequireNoDataLoss`
+    and `OfficeMathRenderOptions.Dpi`.
+- Shared XML pieces: OPML and DocBook share one XML save options type and one
+  document-model limits group.
+
+### Format-specific fixes
+
+Each item below comes with the exact code location in the review notes.
+
+- **HTML.** `HtmlConversionDocumentOptions.NormalizationOptions` shrinks to the
+  four switches that are actually read. HTML importers stop repeating base URI,
+  URL policies and limits that the source `HtmlConversionDocument` already owns.
+  The HTML reader adapter stops overriding `InputEncoding`, `UseBodyContentsOnly`
+  and `IncludeNormalizedHtml`. Word HTML resolves the document theme through the
+  shared shell, as Excel and PowerPoint do. `OfficeDiffHtmlOptions` and
+  OneNote's visual HTML use the shared document group instead of writing their
+  own shell; the diff report hard-codes `lang="en"` today. Jupyter takes the
+  caller's `MarkdownHtmlExportOptions` like OneNote does, instead of building
+  its own.
+- **Markdown.** Markdown to AsciiDoc and LaTeX save through their writers. The
+  AsciiDoc and LaTeX writer options become one type. `Theme` with
+  `ApplyDefaultTheme` (and PDF's `Style`) collapse into one `Theme`. Four shapes
+  of unsupported-content handling become one enum. `WordMarkdownExportOptions.FontFamily`,
+  which sets the code font, becomes `CodeFontFamily`. Word image sizing keeps
+  only `ImageLayout`. Template targeting takes the target document as a
+  parameter instead of an option.
+- **PDF.** Neutral page styling is the default for every converter. Today, Word,
+  Excel and PowerPoint switch theme defaults off, the other converters switch
+  them on, and the neutral factory is internal. PDF-to-Excel and PDF-to-PowerPoint
+  compose `PdfLogicalTableContinuationOptions` and `PdfPageRenderOptions`
+  instead of copying their fields. Generation limits (pages, output bytes)
+  live only on `PdfCreateOptions`. Encryption is set at save time only.
+  `PdfLogicalTableTextExportOptions` keeps one entry family.
+- **Images.** One density input: `Scale`, where 1 is 96 DPI in every format;
+  `TargetDpi` goes. `MaxDegreeOfParallelism` works in every batch exporter
+  through the shared batch processor, or the option is removed. Background is
+  one non-null `BackgroundColor`. `OfficeChartImageExportOptions` sizes are final
+  pixel sizes.
+- **Native saves.** A path's extension and `Format` must agree, or the save
+  throws, as the router already does. The Excel shared-strings switch exists
+  once. `OfficeConversionOptions` takes EPUB settings as `EpubSave`, not as
+  loose `EpubReaderProfile`/`EpubGrayscale`. Word to OpenDocument and Word to
+  iWork accept the target's save options.
+- **Email and data.** One loss default (fail) across store exports. One
+  `MaxItems` default. Associated and orphaned items are excluded by default for
+  every export. `OutlookRecurrenceIcsExportOptions` derives `TZID` from
+  `TimeZone`. Data conversions use CRLF for every CSV output and one culture
+  setting.
+
 ## Judgement calls for review
 
 1. **`Max`, not `Maximum`.** `Max` is 85% of current use and matches .NET
@@ -244,20 +458,58 @@ Changes in the 68 `New-Office*Options` cmdlets:
    (`RenderFrontMatter`, `FrontMatterRenderMode`, `FrontMatterRendering`) is how
    a Markdown source is read, with different value sets per target; it gets its
    own change if it should be unified.
+10. **Images default to 96 DPI everywhere.** Default image output from PDF, Word,
+    PowerPoint and OneNote gets a third larger (72 to 96 DPI). Project images get
+    smaller (300 to 96 DPI). The alternative is a per-format scale, which is
+    the inconsistency being removed.
+11. **PDF output is neutral by default.** The default output of ODG, XPS, DjVu,
+    Publisher, Visio, Markdown and OneNote to PDF loses the themed headings and
+    colours. A theme becomes opt-in through `PdfCreateOptions.Theme`.
+12. **`new()` is the profile callers actually use.** For Word, Excel and
+    PowerPoint to HTML, `new()` takes the semantic profile's values: default
+    styles, header row and font and list styles. Output with `new()` changes;
+    output with the named profiles doesn't.
+13. **Path saves replace existing files by default.** This matches .NET's
+    `File.WriteAllBytes` and most current saves. Access, Publisher, Email store
+    exports and Markdown to PowerPoint fail on an existing file today and will
+    overwrite. Setting `FileConflict = Fail` keeps the old behaviour.
+14. **Email store exports fail on loss and skip associated and orphaned items by
+    default.** That changes PST conversion, which allows loss and includes those
+    items today. Strict and minimal is the safer default for data that leaves the
+    store.
+15. **HTML to PDF has two entry shapes, options and `HtmlRenderRequest`.** The
+    request carries the versioned render profile, media, surface, pagination and
+    page set, and wraps `HtmlRenderOptions`. My recommendation is to keep the
+    options overloads as the public entry, add the request axes to
+    `HtmlPdfExportOptions` as an optional `Profile` plus page-set members, and
+    build the request internally. This one needs Przemek's decision more than
+    the others, because the request type is the newer design.
+16. **`MaxDegreeOfParallelism` is implemented, not removed.** All batch image
+    exporters go through the shared ordered batch processor. Today only OneNote,
+    Visio and sync PDF honour it.
 
 ## Implementation order
 
 1. Start from master after the API defaults change (#4368) and the PSWriteOffice
    folding (#4371) merge; neither renames export option members, but both touch
    the same files and cmdlets.
-2. Core: move the HTML group, add `OfficeImageExportMode`, rename
-   `OfficeVisualThemeKind`.
-3. One commit per format family (HTML exporters, Markdown, PDF, OpenDocument,
-   Email, image and Visio, save options, text writers), each with its callers:
-   Tool, Studio, PSWriteOffice, website samples, `Build/DocumentationExamples`.
-4. Limit renames as one mechanical commit, scripted from the inventory.
-5. Regenerate cmdlet docs and synced README examples; add `MIGRATION.md`
-   entries with a rename table per package.
-6. Tests for the new Excel switches and for each behaviour that is not a pure
-   rename: the Markdown shell defaults, Word HTML's shared shell, the collapsed
-   loss levels.
+2. Core:
+   - Move the HTML group and rename `OfficeVisualThemeKind`.
+   - Add `OfficeImageExportMode`, `OfficeFileConflictPolicy`, `OfficeLimits` and
+     `OfficeImageSourcePolicy`.
+   - Add the reflection test that checks every options type's `Clone()`.
+3. The work is too large for one reviewable PR, so it is split into one PR per
+   format family. In order: image and rendering, PDF, HTML, Markdown, native
+   saves and router, Email and the other writers. Each PR:
+   - fixes its bugs from the list above, with regression tests first;
+   - applies the rules and renames;
+   - moves its callers: Tool, Studio, PSWriteOffice, website samples and
+     `Build/DocumentationExamples`.
+4. The limit renames go in as one mechanical commit, scripted from the
+   inventory, in the PR that touches each package.
+5. Regenerate the cmdlet docs and the synced README examples. Each PR adds its
+   `MIGRATION.md` entries, with a rename table per package.
+6. Add tests for every behaviour that is not a pure rename: the Excel heading
+   switches, the Markdown shell defaults, Word HTML's shared shell, the
+   collapsed loss levels, the new defaults above, and overload parity (the same
+   options give the same output on every overload).
