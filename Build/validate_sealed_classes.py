@@ -63,6 +63,7 @@ class Declaration:
     identity: TypeId
     modifiers: set[str]
     container_ids: tuple[TypeId, ...]
+    kind: str
     is_class: bool
     path: Path
     line: int
@@ -91,6 +92,7 @@ class SourceFile:
     declarations: list[Declaration] = field(default_factory=list)
     bases: list[BaseReference] = field(default_factory=list)
     global_usings: set[str] = field(default_factory=set)
+    global_aliases: dict[str, str] = field(default_factory=dict)
 
 
 def source_files(directory: Path):
@@ -222,7 +224,9 @@ def parse(path: Path, project: Path) -> SourceFile:
             target = match.group("target").replace("global::", "")
             frames = namespace_frames()
             usings, aliases = (frames[-1][2], frames[-1][3]) if frames else (file_usings, file_aliases)
-            if match.group("alias"):
+            if match.group("alias") and match.group("global"):
+                result.global_aliases[match.group("alias")] = target
+            elif match.group("alias"):
                 aliases[match.group("alias")] = target
             elif match.group("global"):
                 result.global_usings.add(target)
@@ -231,12 +235,15 @@ def parse(path: Path, project: Path) -> SourceFile:
         elif match.group("type"):
             modifiers = set(MODIFIERS_BEFORE.search(text, max(0, match.start() - 200), match.start()).group(0).split())
             outer = [frame[1] for frame in stack if frame[0] == "type"]
+            # Interface members are public unless they say otherwise.
+            if outer and outer[-1].kind == "interface" and not modifiers & {"public", "internal", "protected", "private"}:
+                modifiers.add("public")
             identity = TypeId(
                 current_namespace(),
                 tuple(f"{c.identity.name}`{c.identity.arity}" if c.identity.arity else c.identity.name for c in outer),
                 match.group("name").lstrip("@"), arity_of(match.group("generics")))
             declaration = Declaration(
-                identity, modifiers, tuple(c.identity for c in outer),
+                identity, modifiers, tuple(c.identity for c in outer), match.group("kind").split()[0],
                 match.group("kind").split()[0] in ("class", "record") and "struct" not in match.group("kind"),
                 path, text.count("\n", 0, match.start("name")) + 1)
             result.declarations.append(declaration)
@@ -282,9 +289,11 @@ def parse(path: Path, project: Path) -> SourceFile:
     return result
 
 
-def derives(candidate: TypeId, reference: BaseReference, global_usings: set[str]) -> bool:
+def derives(candidate: TypeId, reference: BaseReference, global_usings: set[str],
+            global_aliases: dict[str, str] | None = None) -> bool:
+    aliases = dict(global_aliases or {})
+    aliases.update(reference.aliases)
     if reference.name != candidate.name or reference.arity != candidate.arity:
-        aliases = dict(reference.aliases)
         target = aliases.get(reference.name) if not reference.qualifier else None
         if not target:
             return False
@@ -294,7 +303,7 @@ def derives(candidate: TypeId, reference: BaseReference, global_usings: set[str]
         return qualifier == candidate.prefix
     prefix = candidate.prefix
     if reference.qualifier:
-        qualifier = dict(reference.aliases).get(reference.qualifier, reference.qualifier)
+        qualifier = aliases.get(reference.qualifier, reference.qualifier)
         if prefix == qualifier or prefix.endswith("." + qualifier):
             return True
         return any(f"{scope}.{qualifier}" == prefix for scope in reference.scopes if scope)
@@ -346,14 +355,19 @@ def open_classes(root: Path) -> list[OpenClass]:
     for source in parsed:
         by_project.setdefault(source.project, []).append(source)
     scoped_usings: dict[Path, set[str]] = {}
+    scoped_aliases: dict[Path, dict[str, str]] = {}
     for project, sources in by_project.items():
         usings = set(shared_usings)
         for csproj in project.glob("*.csproj"):
             usings |= project_usings(csproj)
+        aliases: dict[str, str] = {}
         for source in sources:
             usings |= source.global_usings
+            aliases.update(source.global_aliases)
         scoped_usings[project] = usings
-    references = [(reference, scoped_usings[source.project]) for source in parsed for reference in source.bases]
+        scoped_aliases[project] = aliases
+    references = [(reference, scoped_usings[source.project], scoped_aliases[source.project])
+                  for source in parsed for reference in source.bases]
 
     found: list[OpenClass] = []
     for project, directory in packable_projects(root):
@@ -372,7 +386,7 @@ def open_classes(root: Path) -> list[OpenClass]:
             seen.add(identity)
             if identity.name in allowed and not identity.containers:
                 continue
-            if any(derives(identity, reference, usings) for reference, usings in references):
+            if any(derives(identity, reference, usings, aliases) for reference, usings, aliases in references):
                 continue
             found.append(OpenClass(project, declaration.path.relative_to(root).as_posix(), declaration.line, identity.name))
     return found

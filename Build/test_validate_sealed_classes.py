@@ -72,6 +72,12 @@ class SealedClassesTests(unittest.TestCase):
         self.write("Sources/Lib/Holder.cs", "namespace Lib;\npublic sealed class Holder<T, U> where T : class\n    where U : class { public class Item { } }\n")
         self.assertEqual(sorted(self.names()), ["Inner", "Item"])
 
+    def test_global_aliases_and_interface_members(self):
+        self.write("Sources/Lib/Options.cs", "namespace Lib;\npublic class Options { }\npublic interface IHost { class Nested { } }\n")
+        self.write("Sources/Lib/GlobalUsings.cs", "global using Base = Lib.Options;\n")
+        self.write("Sources/Lib/Derived.cs", "namespace Other;\npublic sealed class Derived : Base { }\n")
+        self.assertEqual(self.names(), ["Nested"])
+
     def test_skips_test_and_non_packable_projects(self):
         self.write("Sources/Lib.Tests/Lib.Tests.csproj", PROJECT)
         self.write("Sources/Lib.Tests/Fixture.cs", "public class Fixture { }\n")
