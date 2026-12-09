@@ -511,7 +511,7 @@ public sealed class ReaderArchivesModularTests {
     [Fact]
     public void IncludeFileSelectsNonZipMembersBeforeTheyCountTowardTheSelectionLimit() {
         using var tar = new MemoryStream();
-        TarArchiveWriter.Create(tar, new[] {
+        TestArchives.Write(ArchiveFormat.Tar, tar, new[] {
             ArchiveWriteEntry.File("alpha.md", Encoding.UTF8.GetBytes("# Alpha")),
             ArchiveWriteEntry.File("zeta.md", Encoding.UTF8.GetBytes("# Zeta"))
         });

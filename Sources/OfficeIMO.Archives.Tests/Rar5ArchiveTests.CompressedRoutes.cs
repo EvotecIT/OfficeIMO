@@ -70,7 +70,7 @@ public sealed partial class Rar5ArchiveTests {
     public void CancellationDuringThePackedReadStopsTheDecoderBeforeItWritesMemberBytes() {
         using var cancellation = new CancellationTokenSource();
         using var source = new CancelOnNextReadStream(Fixture("producer-m3.rar"), cancellation);
-        var options = new ArchiveReadOptions();
+        var options = new ArchiveDecompressionOptions();
         var archive = Rar5Archive.Open(source, options.Limits(), cancellation.Token);
         Rar5Archive.ReadSelection plan = archive.PlanSelection(new[] { 0 }, cancellation.Token);
         archive.AdmitSelection(plan, cancellation.Token);

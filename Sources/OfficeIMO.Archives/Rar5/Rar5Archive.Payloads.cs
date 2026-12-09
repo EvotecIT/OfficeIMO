@@ -82,7 +82,7 @@ internal sealed partial class Rar5Archive {
         if (source.Extras.Encryption != null && _limits.Rar5Password == null)
             throw Rar5EncryptionRecord.MissingPassword(member.Fields.Name, source.Parts[0].Offset);
         if (source.Fields.Method != 0)
-            ArchiveLimits.Check(source.Fields.Dictionary, _limits.Window, nameof(ArchiveReadOptions.MaxWindowBytes));
+            ArchiveLimits.Check(source.Fields.Dictionary, _limits.Window, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
     }
 
     internal long Work => _budget.Work;
@@ -119,7 +119,7 @@ internal sealed partial class Rar5Archive {
                 : checked(4 * size + 8 * member.PackedLength + (historyBytes ?? Math.Min(member.Fields.Dictionary, member.Fields.Size))
                     + hashes + PackedChecksumWork(member) + Rar5Decoder.TableWork + cryptoWork);
         } catch (OverflowException error) {
-            throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaximumBytes, error);
+            throw ArchiveLimits.Exceeded(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaximumBytes, error);
         }
     }
 

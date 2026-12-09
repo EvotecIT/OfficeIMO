@@ -247,7 +247,7 @@ public sealed class LzmaContainerTests {
         using var output = Prefilled();
         var low = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             LzmaAloneArchive.Decompress(new MemoryStream(zeroDictionary), output, new() { MaxWindowBytes = 4095 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), low.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), low.LimitName);
         AssertUnchanged(output);
         Assert.Equal(6126L, LzmaAloneArchive.Decompress(new MemoryStream(zeroDictionary), Stream.Null, new() { MaxWindowBytes = 4096 }));
 
@@ -257,7 +257,7 @@ public sealed class LzmaContainerTests {
         oversizedDictionary[4] = 32; // 512 MiB + 1 byte
         var cap = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             LzmaAloneArchive.Decompress(new MemoryStream(oversizedDictionary), output, new() { MaxWindowBytes = long.MaxValue }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), cap.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), cap.LimitName);
         Assert.Equal(512L * 1024 * 1024, cap.Maximum);
         AssertUnchanged(output);
 
@@ -267,7 +267,7 @@ public sealed class LzmaContainerTests {
             LzmaAloneArchive.Decompress(new MemoryStream(unsignedLength), output, new() {
                 MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue
             }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxEntryBytes), size.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), size.LimitName);
         AssertUnchanged(output);
     }
 
@@ -275,16 +275,16 @@ public sealed class LzmaContainerTests {
     public void UnknownLzmaAloneBoundsProducedBytesAndDecoderWorkBeforePublication() {
         byte[] packed = Fixture("xz-unknown.lzma");
         using var output = Prefilled();
-        ArchiveReadOptions limit = new() { MaxExpandedBytes = 6125 };
+        ArchiveDecompressionOptions limit = new() { MaxExpandedBytes = 6125 };
         var expanded = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             LzmaAloneArchive.Decompress(new MemoryStream(packed), output, limit));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxExpandedBytes), expanded.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), expanded.LimitName);
         limit.MaxExpandedBytes = 6126;
         Assert.Equal(6126L, LzmaAloneArchive.Decompress(new MemoryStream(packed), Stream.Null, limit));
         limit.MaxDecompressionWorkBytes = packed.Length + 1;
         var work = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             LzmaAloneArchive.Decompress(new MemoryStream(packed), output, limit));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), work.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), work.LimitName);
         AssertUnchanged(output);
     }
 

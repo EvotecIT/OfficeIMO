@@ -24,7 +24,7 @@ public sealed class XzLzipArchiveTests {
         var budget = new ArchiveOperationBudget();
         var output = new MemoryStream();
 
-        XzReadResult result = XzArchive.Decompress(Open(fixture), output, new ArchiveReadOptions { OperationBudget = budget });
+        XzReadResult result = XzArchive.Decompress(Open(fixture), output, new ArchiveDecompressionOptions { OperationBudget = budget });
 
         Assert.Equal(expected, output.ToArray());
         Assert.Equal(check, result.Check);
@@ -45,10 +45,10 @@ public sealed class XzLzipArchiveTests {
     public void DictionariesAboveTheWindowLimitAreRefusedBeforeDecoding() {
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             XzArchive.Decompress(Open("text-dict128m.xz"), new MemoryStream()));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
 
         var output = new MemoryStream();
-        XzArchive.Decompress(Open("text-dict128m.xz"), output, new ArchiveReadOptions { MaxWindowBytes = 128L * 1024 * 1024 });
+        XzArchive.Decompress(Open("text-dict128m.xz"), output, new ArchiveDecompressionOptions { MaxWindowBytes = 128L * 1024 * 1024 });
         Assert.Equal(ReadInput("text.txt"), output.ToArray());
     }
 
@@ -78,9 +78,9 @@ public sealed class XzLzipArchiveTests {
     [InlineData("text-preset6-crc64.xz")]
     [InlineData("text-level6.lz")]
     public void OutputBeyondTheEntryLimitIsRefused(string fixture) {
-        var options = new ArchiveReadOptions { MaxEntryBytes = 64 * 1024 };
+        var options = new ArchiveDecompressionOptions { MaxEntryBytes = 64 * 1024 };
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => Decompress(fixture, options));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxEntryBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), error.LimitName);
     }
 
     [Theory]
@@ -119,7 +119,7 @@ public sealed class XzLzipArchiveTests {
         byte[] original = ReadFixture(fixture);
         byte[] expected = ReadInput(input);
         var random = new Random(11);
-        var options = new ArchiveReadOptions { MaxEntryBytes = 1024 * 1024, MaxWindowBytes = 16L * 1024 * 1024 };
+        var options = new ArchiveDecompressionOptions { MaxEntryBytes = 1024 * 1024, MaxWindowBytes = 16L * 1024 * 1024 };
         for (int trial = 0; trial < 400; trial++) {
             byte[] damaged = (byte[])original.Clone();
             int position = trial < 48 ? trial : random.Next(damaged.Length);
@@ -166,8 +166,8 @@ public sealed class XzLzipArchiveTests {
         Assert.Equal(0, output.Length);
 
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveReadOptions { MaxDecompressionWorkBytes = 1024 * 1024 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+            XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 1024 * 1024 }));
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
     }
 
     [Fact]
@@ -177,8 +177,8 @@ public sealed class XzLzipArchiveTests {
 
         Assert.Equal(1000, XzArchive.Decompress(new MemoryStream(source), new MemoryStream()).StreamCount);
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveReadOptions { MaxDecompressionWorkBytes = 1024 * 1024 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+            XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 1024 * 1024 }));
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public sealed class XzLzipArchiveTests {
         var output = new MemoryStream();
 
         Assert.ThrowsAny<OperationCanceledException>(() => XzArchive.Decompress(new CancelAtStream(source, 6868, cancellation), output,
-            new ArchiveReadOptions { OperationBudget = budget }, cancellation.Token));
+            new ArchiveDecompressionOptions { OperationBudget = budget }, cancellation.Token));
 
         Assert.Equal(0, output.Length);
         Assert.Equal(0, budget.Usage.SelectedBytes);
@@ -213,11 +213,11 @@ public sealed class XzLzipArchiveTests {
     [Fact]
     public void XzStreamPaddingIsChargedAsDecodeWork() {
         byte[] source = ReadFixture("text-preset0.xz").Concat(new byte[4 * 1024 * 1024]).ToArray();
-        var options = new ArchiveReadOptions { MaxDecompressionWorkBytes = 1024 * 1024 };
+        var options = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 1024 * 1024 };
 
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), options));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
     }
 
     [Theory]
@@ -227,7 +227,7 @@ public sealed class XzLzipArchiveTests {
         using var cancellation = new CancellationTokenSource();
         var budget = new ArchiveOperationBudget();
 
-        Assert.ThrowsAny<OperationCanceledException>(() => Decompress(fixture, new ArchiveReadOptions { OperationBudget = budget },
+        Assert.ThrowsAny<OperationCanceledException>(() => Decompress(fixture, new ArchiveDecompressionOptions { OperationBudget = budget },
             new CancelAtStream(ReadFixture(fixture), headerEnd, cancellation), cancellationToken: cancellation.Token));
 
         Assert.InRange(budget.Usage.DecompressionWorkBytes, 0, LzmaFolderDecoder.StreamingSetupWork - 1);
@@ -241,9 +241,9 @@ public sealed class XzLzipArchiveTests {
         var budget = new ArchiveOperationBudget();
 
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            Decompress(fixture, new ArchiveReadOptions { MaxExpandedBytes = 1, OperationBudget = budget }));
+            Decompress(fixture, new ArchiveDecompressionOptions { MaxExpandedBytes = 1, OperationBudget = budget }));
 
-        Assert.Equal(nameof(ArchiveReadOptions.MaxExpandedBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), error.LimitName);
         Assert.InRange(budget.Usage.ExpandedBytes, 0, 1);
     }
 
@@ -257,7 +257,7 @@ public sealed class XzLzipArchiveTests {
         using var cancellation = new CancellationTokenSource();
 
         Assert.ThrowsAny<OperationCanceledException>(() => XzArchive.Decompress(new CancelAtStream(source, chunkSizesEnd, cancellation),
-            new MemoryStream(), new ArchiveReadOptions { MaxExpandedBytes = 1 }, cancellation.Token));
+            new MemoryStream(), new ArchiveDecompressionOptions { MaxExpandedBytes = 1 }, cancellation.Token));
     }
 
     [Fact]
@@ -266,8 +266,8 @@ public sealed class XzLzipArchiveTests {
         var whole = new ArchiveOperationBudget();
         var trickled = new ArchiveOperationBudget();
 
-        XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveReadOptions { OperationBudget = whole });
-        XzArchive.Decompress(new OneByteStream(source), new MemoryStream(), new ArchiveReadOptions { OperationBudget = trickled });
+        XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveDecompressionOptions { OperationBudget = whole });
+        XzArchive.Decompress(new OneByteStream(source), new MemoryStream(), new ArchiveDecompressionOptions { OperationBudget = trickled });
 
         Assert.Equal(whole.Usage.DecompressionWorkBytes, trickled.Usage.DecompressionWorkBytes);
     }
@@ -277,7 +277,7 @@ public sealed class XzLzipArchiveTests {
         var budget = new ArchiveOperationBudget();
 
         Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            Decompress("text-level6.lz", new ArchiveReadOptions { MaxExpandedBytes = 4097, OperationBudget = budget }));
+            Decompress("text-level6.lz", new ArchiveDecompressionOptions { MaxExpandedBytes = 4097, OperationBudget = budget }));
 
         // Everything decoded up to the symbol that would pass the limit is charged; that symbol is at most one match.
         Assert.InRange(budget.Usage.ExpandedBytes, 4097 - 273, 4097);
@@ -286,7 +286,7 @@ public sealed class XzLzipArchiveTests {
     [Fact]
     public void LzipChargesEachAdmittedSymbolBeforeTheSharedLimitRejectsTheNext() {
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 7 });
-        var options = new ArchiveReadOptions { OperationBudget = budget };
+        var options = new ArchiveDecompressionOptions { OperationBudget = budget };
 
         for (int attempt = 0; attempt < 2; attempt++) {
             var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => Decompress("text-level0.lz", options));
@@ -346,9 +346,9 @@ public sealed class XzLzipArchiveTests {
     public void UnusableDestinationsAreRejectedBeforeInputIsCharged() {
         var budget = new ArchiveOperationBudget();
         Assert.Throws<ArgumentException>(() => XzArchive.Decompress(Open("text-preset0.xz"), new MemoryStream(new byte[16], writable: false),
-            new ArchiveReadOptions { OperationBudget = budget }));
+            new ArchiveDecompressionOptions { OperationBudget = budget }));
         Stream same = Open("text-level0.lz");
-        Assert.Throws<ArgumentException>(() => LzipArchive.Decompress(same, same, new ArchiveReadOptions { OperationBudget = budget }));
+        Assert.Throws<ArgumentException>(() => LzipArchive.Decompress(same, same, new ArchiveDecompressionOptions { OperationBudget = budget }));
         Assert.Equal(0, budget.Usage.InputBytes);
     }
 
@@ -370,7 +370,7 @@ public sealed class XzLzipArchiveTests {
         Assert.Same(refused, error);
     }
 
-    private static object Decompress(string fixture, ArchiveReadOptions? options, Stream? source = null, Stream? output = null,
+    private static object Decompress(string fixture, ArchiveDecompressionOptions? options, Stream? source = null, Stream? output = null,
         CancellationToken cancellationToken = default) {
         source ??= Open(fixture);
         output ??= new MemoryStream();
@@ -394,7 +394,7 @@ public sealed class XzLzipArchiveTests {
         // history must stay within about one more output and two dictionaries, as a valid xz -6 file of any size needs.
         const int dictionary = 8 * 1024 * 1024;
         const int output = 64 * 1024 * 1024;
-        var options = new ArchiveReadOptions {
+        var options = new ArchiveDecompressionOptions {
             MaxEntryBytes = output,
             MaxExpandedBytes = output,
             MaxInputBytes = 2L * output,

@@ -2,7 +2,8 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Enumerates a source folder into archive entries in ordinal path order.</summary>
 internal static class ArchiveWriteSource {
-    internal static List<ArchiveWriteEntry> FromDirectory(string sourceDirectory, ArchiveWriterOptions options, CancellationToken token) {
+    internal static List<ArchiveWriteEntry> FromDirectory(string sourceDirectory, bool preserveFileTimes,
+        bool preserveUnixExecutePermissions, CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
         string root = Path.GetFullPath(sourceDirectory);
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException("The source directory does not exist: " + sourceDirectory);
@@ -19,7 +20,7 @@ internal static class ArchiveWriteSource {
                     throw new IOException("Archive sources must not contain symbolic links or reparse points: " + child);
                 string relative = child.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     .Replace(Path.DirectorySeparatorChar, '/');
-                DateTimeOffset? time = options.PreserveFileTimes ? new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero) : null;
+                DateTimeOffset? time = preserveFileTimes ? new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero) : null;
                 if ((info.Attributes & FileAttributes.Directory) != 0) {
                     entries.Add((relative + "/", ArchiveWriteEntry.Directory(relative, time)));
                     pending.Push(child);
@@ -27,7 +28,7 @@ internal static class ArchiveWriteSource {
                     string file = child;
                     int executeBits = 0;
 #if NET6_0_OR_GREATER
-                    if (options.PreserveUnixExecutePermissions && !OperatingSystem.IsWindows())
+                    if (preserveUnixExecutePermissions && !OperatingSystem.IsWindows())
                         executeBits = (int)File.GetUnixFileMode(file) & 0x49;
 #endif
                     entries.Add((relative, ArchiveWriteEntry.File(relative,
@@ -38,25 +39,4 @@ internal static class ArchiveWriteSource {
         return entries.OrderBy(item => item.Path, StringComparer.Ordinal).Select(item => item.Entry).ToList();
     }
 
-    internal static void WriteToFile(string destinationPath, Action<Stream> write) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        string full = Path.GetFullPath(destinationPath);
-        string? parent = Path.GetDirectoryName(full);
-        if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
-        var output = new FileStream(full, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        bool completed = false;
-        try {
-            write(output);
-            output.Dispose();
-            completed = true;
-        } finally {
-            if (!completed) {
-                try {
-                    output.Dispose();
-                } finally {
-                    try { File.Delete(full); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                }
-            }
-        }
-    }
 }

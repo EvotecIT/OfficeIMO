@@ -55,7 +55,7 @@ public sealed class LzipArchiveWriterTests {
     public void TarWriterWrapsTheArchiveInLzip() {
         ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("data.bin", Input(), new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero)) };
         using var packed = new MemoryStream();
-        TarArchiveWriter.Create(packed, entries, new TarArchiveWriterOptions { Compression = ArchiveCompression.Lzip });
+        TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, ArchiveCompression.Lzip), packed, entries);
 
         packed.Position = 0;
         Assert.Equal(ArchiveFormat.Lzip, ArchiveReader.Detect(packed));

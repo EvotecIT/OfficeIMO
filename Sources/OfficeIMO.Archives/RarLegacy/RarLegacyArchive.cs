@@ -159,7 +159,7 @@ internal sealed partial class RarLegacyArchive {
     internal byte[] ReadMember(int ordinal, CancellationToken token) {
         if (HasSolidGroups) return ReadSelectedPayloads(PlanSelection(new[] { ordinal }, token), token)[ordinal];
         Member member = _members[ordinal];
-        ArchiveLimits.Check(member.Length, int.MaxValue, nameof(ArchiveReadOptions.MaxEntryBytes));
+        ArchiveLimits.Check(member.Length, int.MaxValue, nameof(ArchiveDecompressionOptions.MaxEntryBytes));
         PrepareRead(member, token);
         var bytes = new byte[(int)member.Length];
         using var output = new MemoryStream(bytes, writable: true);

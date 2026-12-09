@@ -40,7 +40,7 @@ public class ArchiveReaderOptions {
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
     /// RAR5 supports declared dictionaries up to 64 MiB. For BCJ2 inputs, LZMA dictionaries are raised to at least
     /// 4 KiB. LZMA and LZMA2 then cap history at the decoded input size. Listing and planning read metadata only.</summary>
-    public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
+    public long MaxWindowBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum ratio of decoded bytes to input bytes for the whole operation, checked as content is decoded.
     /// Null, the default, disables the check; the expanded-size limits still apply.</summary>
     public double? MaxCompressionRatio { get; set; }

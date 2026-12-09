@@ -271,7 +271,7 @@ internal sealed class SevenZipFolder {
         _bcj2?.CheckResources(budget, token);
         if (Method is Deflate or Deflate64) {
             int historySize = OfficeDeflateStreamValidator.InflateHistorySize(Size, Method == Deflate64);
-            ArchiveLimits.Check(historySize, budget.MaximumWindow, nameof(ArchiveReadOptions.MaxWindowBytes));
+            ArchiveLimits.Check(historySize, budget.MaximumWindow, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
         }
         budget.Charge(Size, MinimumWork);
     }

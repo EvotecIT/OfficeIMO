@@ -39,21 +39,21 @@ public sealed class ReaderArchivesAllPresetTests {
         using var output = new MemoryStream();
         switch (name) {
             case "image.iso":
-                Iso9660ArchiveWriter.Create(output, Entries);
+                TestArchives.Write(ArchiveFormat.Iso9660, output, Entries);
                 break;
             case "bundle.tar.br":
-                TarArchiveWriter.Create(output, Entries, new TarArchiveWriterOptions { Compression = ArchiveCompression.Brotli });
+                TestArchives.Write(ArchiveFormat.TarBrotli, output, Entries);
                 break;
             case "bundle.tar.lz":
-                TarArchiveWriter.Create(output, Entries, new TarArchiveWriterOptions { Compression = ArchiveCompression.Lzip });
+                TestArchives.Write(ArchiveFormat.TarLzip, output, Entries);
                 break;
             case "note.md.br":
-                BrotliArchive.Compress(new MemoryStream(Encoding.UTF8.GetBytes(Note)), output);
+                ArchiveCodec.Compress(new MemoryStream(Encoding.UTF8.GetBytes(Note)), output, ArchiveCompression.Brotli);
                 break;
             case "repaired.zip":
                 // A ZIP whose central directory is gone is rebuilt by opt-in recovery; the rebuilt archive reads normally.
                 using (var damaged = new MemoryStream()) {
-                    ZipArchiveWriter.Create(damaged, Entries);
+                    TestArchives.Write(ArchiveFormat.Zip, damaged, Entries);
                     byte[] bytes = damaged.ToArray();
                     int directory = BitConverter.ToInt32(bytes, bytes.Length - 22 + 16);
                     ZipArchiveRecovery.Recover(new MemoryStream(bytes, 0, directory), output);
@@ -78,11 +78,9 @@ public sealed class ReaderArchivesAllPresetTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-limit-" + Guid.NewGuid().ToString("N") + "-" + name);
         try {
             using (FileStream output = File.Create(path)) {
-                if (name.EndsWith(".zip", StringComparison.Ordinal)) ZipArchiveWriter.Create(output, entries);
-                else if (name.EndsWith(".iso", StringComparison.Ordinal)) Iso9660ArchiveWriter.Create(output, entries);
-                else TarArchiveWriter.Create(output, entries, new TarArchiveWriterOptions {
-                    Compression = name.EndsWith(".gz", StringComparison.Ordinal) ? ArchiveCompression.GZip : ArchiveCompression.Stored
-                });
+                if (name.EndsWith(".zip", StringComparison.Ordinal)) TestArchives.Write(ArchiveFormat.Zip, output, entries);
+                else if (name.EndsWith(".iso", StringComparison.Ordinal)) TestArchives.Write(ArchiveFormat.Iso9660, output, entries);
+                else TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, name.EndsWith(".gz", StringComparison.Ordinal) ? ArchiveCompression.GZip : ArchiveCompression.Stored), output, entries);
             }
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
                 .AddAllOfficeIMOHandlers(new ReaderAllOptions { ArchiveTraversal = new ArchiveTraversalOptions { MaxEntryBytes = 1024 } })
@@ -122,7 +120,7 @@ public sealed class ReaderArchivesAllPresetTests {
     public void PathInputIsReadInPlaceAndAChangeDuringTheReadFailsIt() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-in-place-" + Guid.NewGuid().ToString("N") + ".zip");
         try {
-            ZipArchiveWriter.Create(path, new[] {
+            TestArchives.Write(ArchiveFormat.Zip, path, new[] {
                 ArchiveWriteEntry.File("first.txt", Encoding.UTF8.GetBytes(Note)),
                 ArchiveWriteEntry.File("second.txt", Encoding.UTF8.GetBytes(Note))
             });

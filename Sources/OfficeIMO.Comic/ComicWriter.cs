@@ -52,8 +52,7 @@ public static partial class ComicWriter {
 
         // Store already-encoded raster pages. Stage the complete ZIP before replacing a caller's output.
         using var staged = new OfficeBoundedMemoryStream(Math.Min(ComicReader.MaximumInputBytes, maximumOutputBytes));
-        ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored, MaxPathDepth = 16 },
-            cancellationToken);
+        WriteStoredZip(staged, entries, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeStreamWriter.WriteAllBytes(destination, new ArraySegment<byte>(staged.GetBuffer(), 0, (int)staged.Length));
         return report;

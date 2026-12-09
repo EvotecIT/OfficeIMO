@@ -11,7 +11,7 @@ public sealed class ArchiveCorruptionOffsetTests {
 
     [Fact]
     public void ZipCentralRecordWithAForeignSignatureIsReportedAtThatRecord() {
-        byte[] zip = Write(stream => ZipArchiveWriter.Create(stream, TwoFiles));
+        byte[] zip = Write(stream => TestArchives.Write(ArchiveFormat.Zip, stream, TwoFiles));
         int end = zip.Length - 22;
         int first = (int)BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(end + 16));
         int second = first + 46 + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(first + 28))
@@ -26,7 +26,7 @@ public sealed class ArchiveCorruptionOffsetTests {
 
     [Fact]
     public void ZipLocalHeaderThatDisagreesWithTheDirectoryIsReportedAtTheLocalHeader() {
-        byte[] zip = Write(stream => ZipArchiveWriter.Create(stream, TwoFiles));
+        byte[] zip = Write(stream => TestArchives.Write(ArchiveFormat.Zip, stream, TwoFiles));
         int end = zip.Length - 22;
         int first = (int)BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(end + 16));
         int second = first + 46 + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(first + 28))
@@ -43,7 +43,7 @@ public sealed class ArchiveCorruptionOffsetTests {
 
     [Fact]
     public void TarHeaderWithABadChecksumIsReportedAtItsBlock() {
-        byte[] tar = Write(stream => TarArchiveWriter.Create(stream, TwoFiles));
+        byte[] tar = Write(stream => TestArchives.Write(ArchiveFormat.Tar, stream, TwoFiles));
         tar[1024] ^= 0x01; // the second header follows one header block and one data block
 
         ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(tar)));
@@ -71,7 +71,7 @@ public sealed class ArchiveCorruptionOffsetTests {
 
     [Fact]
     public void SevenZipNextHeaderWithABadChecksumIsReportedAtTheHeader() {
-        byte[] archive = Write(stream => SevenZipArchiveWriter.Create(stream, TwoFiles));
+        byte[] archive = Write(stream => TestArchives.Write(ArchiveFormat.SevenZip, stream, TwoFiles));
         long header = 32 + BinaryPrimitives.ReadInt64LittleEndian(archive.AsSpan(12));
         archive[header + 1] ^= 0xFF;
 

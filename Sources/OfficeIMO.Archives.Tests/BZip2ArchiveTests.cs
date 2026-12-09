@@ -63,15 +63,15 @@ public sealed class BZip2ArchiveTests {
     [Fact]
     public void BlockCapacityExpansionAndWorkRespectSeparateLimits() {
         using var source = File.OpenRead(Fixture("rle1-max-bzh1.bz2"));
-        var limits = new ArchiveReadOptions { MaxWindowBytes = 99999 };
+        var limits = new ArchiveDecompressionOptions { MaxWindowBytes = 99999 };
         Assert.Equal(nameof(limits.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
         source.Position = 0;
-        limits = new ArchiveReadOptions { MaxEntryBytes = 5179999 };
+        limits = new ArchiveDecompressionOptions { MaxEntryBytes = 5179999 };
         Assert.Equal(nameof(limits.MaxEntryBytes), Assert.Throws<OfficeInspectionResourceLimitException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
         source.Position = 0;
-        limits = new ArchiveReadOptions { MaxDecompressionWorkBytes = 20 };
+        limits = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 20 };
         Assert.Equal(nameof(limits.MaxDecompressionWorkBytes), Assert.Throws<OfficeInspectionResourceLimitException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
     }
@@ -185,8 +185,7 @@ public sealed class BZip2ArchiveTests {
         byte[] payload = File.ReadAllBytes(Fixture("payload.bin"));
         using var output = new ArchiveFixtures();
         string path = Path.Combine(output.Root, "payload.tar.bz2");
-        TarArchiveWriter.Create(path, new[] { ArchiveWriteEntry.File("payload.bin", payload) },
-            new TarArchiveWriterOptions { Compression = ArchiveCompression.BZip2 });
+        TestArchives.Write(ArchiveFormat.TarBZip2, path, new[] { ArchiveWriteEntry.File("payload.bin", payload) });
         Assert.Equal(ArchiveFormat.TarBZip2, ArchiveReader.Extract(path, output.Destination).Format);
         Assert.Equal(payload, File.ReadAllBytes(Path.Combine(output.Destination, "payload.bin")));
     }

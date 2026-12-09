@@ -61,9 +61,7 @@ public static partial class ComicWriter {
         var report = new OfficeConversionReport(sourceName, Path.ChangeExtension(sourceName, ".cbz"),
             itemsWritten: pages.Length, diagnostics: diagnostics);
         if (failOnLoss) report.ThrowIfLoss();
-        ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions {
-            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicPathDepth
-        }, token);
+        WriteStoredZip(staged, entries, token);
         return report;
     }
 
@@ -77,7 +75,7 @@ public static partial class ComicWriter {
     internal static void VerifyStagedCbz(Stream output, long maximumOutputBytes, bool allowLargeComic, CancellationToken token) {
         var options = new ArchiveReaderOptions {
             MaxInputBytes = allowLargeComic ? maximumOutputBytes : Math.Min(ComicReader.MaximumInputBytes, maximumOutputBytes),
-            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveReadOptions.DefaultMaxEntryBytes,
+            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveDecompressionOptions.DefaultMaxEntryBytes,
             MaxExpandedBytes = allowLargeComic ? Math.Max(StandardComicExpandedBytes, maximumOutputBytes) : StandardComicExpandedBytes,
             MaxPathDepth = ComicPathDepth
         };

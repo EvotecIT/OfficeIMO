@@ -33,7 +33,7 @@ public sealed class ArchiveStagedSelectionTests {
     [Fact]
     public void MissingAndIncorrectZipPasswordsHaveDistinctVerificationOutcomes() {
         using var source = new MemoryStream();
-        ZipArchiveWriter.Create(source, new[] { ArchiveWriteEntry.File("private.txt", Encoding.UTF8.GetBytes("test content")) },
+        TestArchives.Write(ArchiveFormat.Zip, source, new[] { ArchiveWriteEntry.File("private.txt", Encoding.UTF8.GetBytes("test content")) },
             new ZipArchiveWriterOptions { Password = "fixture password" });
         using var missing = ArchiveReader.Open(source);
         Assert.False(Assert.Throws<ArchivePasswordException>(() => missing.ReadMembers(new[] { 0 }, 64, ArchiveMemberStorage.TemporaryFile)).PasswordSupplied);
@@ -45,7 +45,7 @@ public sealed class ArchiveStagedSelectionTests {
     [Fact]
     public void DiskBackedZipPrechecksTotalLocalWork() {
         using var source = new MemoryStream();
-        ZipArchiveWriter.Create(source, new[] {
+        TestArchives.Write(ArchiveFormat.Zip, source, new[] {
             ArchiveWriteEntry.File("first", new byte[64]), ArchiveWriteEntry.File("second", new byte[64])
         }, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });
         using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxDecompressionWorkBytes = 200 });
@@ -57,7 +57,7 @@ public sealed class ArchiveStagedSelectionTests {
     [Fact]
     public void ZipReadOnlyExpansionBoundsAdmitInventoryButStillLimitEverySelectedRead() {
         using var source = new MemoryStream();
-        ZipArchiveWriter.Create(source, new[] {
+        TestArchives.Write(ArchiveFormat.Zip, source, new[] {
             ArchiveWriteEntry.File("keep.txt", new byte[] { 1, 2 }),
             ArchiveWriteEntry.File("ignore.bin", new byte[8])
         }, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });

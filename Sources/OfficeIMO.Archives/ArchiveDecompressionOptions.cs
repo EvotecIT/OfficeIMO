@@ -1,8 +1,17 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>Finite limits for decompressing one compressed stream with the gzip, bzip2, xz, lzip, LZ4, Zstandard,
-/// LZMA-alone, Unix compress and Brotli readers.</summary>
-public sealed class ArchiveReadOptions {
+/// <summary>Settings and finite limits for <see cref="ArchiveCodec.Decompress(Stream, Stream, ArchiveDecompressionOptions?, CancellationToken)"/>:
+/// gzip, bzip2, xz, lzip, LZ4, Zstandard, LZMA-alone, Unix compress and Brotli streams.</summary>
+public sealed class ArchiveDecompressionOptions {
+    /// <summary>The stream's compression. Null (the default) detects gzip, bzip2, xz, lzip, LZ4, Zstandard and Unix
+    /// compress from their signatures. Brotli and LZMA-alone streams carry no signature and must be named.</summary>
+    public ArchiveCompression? Method { get; set; }
+    /// <summary>A Zstandard dictionary for frames compressed against shared content. Frames that name a different
+    /// dictionary are refused.</summary>
+    public ZstandardDictionary? ZstandardDictionary { get; set; }
+    /// <summary>Receives the decompressed byte count as output is written.</summary>
+    public IProgress<ArchiveProgress>? Progress { get; set; }
+
     internal const int DefaultMaxEntryBytes = 16 * 1024 * 1024;
     internal const long DefaultMaxWindowBytes = 64L * 1024 * 1024;
     /// <summary>Optional cumulative budget shared with related and nested archive operations.</summary>

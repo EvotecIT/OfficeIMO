@@ -13,7 +13,7 @@ public sealed class CabArchiveFilePublicationTests {
         string original = Directory.GetCurrentDirectory();
         try {
             Directory.SetCurrentDirectory(fixture.Root);
-            CabArchiveWriter.Create("created.cab", new[] {
+            TestArchives.Write(ArchiveFormat.Cab, "created.cab", new[] {
                 ArchiveWriteEntry.File("payload", () => {
                     Directory.SetCurrentDirectory(other);
                     return new MemoryStream(new byte[] { 42 });

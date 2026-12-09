@@ -167,7 +167,7 @@ public sealed class SevenZipEnvelopeTests {
         using var output = new ArchiveFixtures();
         string path = Path.Combine(output.Root, "mislabeled.7z.001");
         byte[] source = { 1, 2, 3 };
-        ZipArchiveWriter.Create(path, new[] { ArchiveWriteEntry.File("file.bin", source) });
+        TestArchives.Write(ArchiveFormat.Zip, path, new[] { ArchiveWriteEntry.File("file.bin", source) });
 
         using ArchiveReader inspection = ArchiveReader.Open(path);
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);

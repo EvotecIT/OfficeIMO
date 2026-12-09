@@ -14,7 +14,7 @@ public sealed class Lz4ArchiveTests {
         using var output = new MemoryStream();
         var budget = new ArchiveOperationBudget();
 
-        Lz4ReadResult result = Lz4Archive.Decompress(input, output, new ArchiveReadOptions { OperationBudget = budget });
+        Lz4ReadResult result = Lz4Archive.Decompress(input, output, new ArchiveDecompressionOptions { OperationBudget = budget });
 
         Assert.Equal(1, result.FrameCount);
         Assert.Equal(0, result.SkippableFrameCount);
@@ -70,7 +70,7 @@ public sealed class Lz4ArchiveTests {
 
         encoded.Position = 0;
         using var output = new MemoryStream();
-        Lz4Archive.Decompress(encoded, output, new ArchiveReadOptions { MaxEntryBytes = expected.Length });
+        Lz4Archive.Decompress(encoded, output, new ArchiveDecompressionOptions { MaxEntryBytes = expected.Length });
         Assert.Equal(expected, Encoding.ASCII.GetString(output.ToArray()));
     }
 
@@ -198,14 +198,14 @@ public sealed class Lz4ArchiveTests {
     }
 
     [Theory]
-    [InlineData(nameof(ArchiveReadOptions.MaxEntryBytes))]
-    [InlineData(nameof(ArchiveReadOptions.MaxWindowBytes))]
-    [InlineData(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes))]
+    [InlineData(nameof(ArchiveDecompressionOptions.MaxEntryBytes))]
+    [InlineData(nameof(ArchiveDecompressionOptions.MaxWindowBytes))]
+    [InlineData(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes))]
     public void LimitsRejectOutputBeforeItIsPublished(string limit) {
-        var options = new ArchiveReadOptions();
+        var options = new ArchiveDecompressionOptions();
         switch (limit) {
-            case nameof(ArchiveReadOptions.MaxEntryBytes): options.MaxEntryBytes = 100; break;
-            case nameof(ArchiveReadOptions.MaxWindowBytes): options.MaxWindowBytes = 65535; break;
+            case nameof(ArchiveDecompressionOptions.MaxEntryBytes): options.MaxEntryBytes = 100; break;
+            case nameof(ArchiveDecompressionOptions.MaxWindowBytes): options.MaxWindowBytes = 65535; break;
             default: options.MaxDecompressionWorkBytes = 64; break;
         }
         using var output = new MemoryStream();

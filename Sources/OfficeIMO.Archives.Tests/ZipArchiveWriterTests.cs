@@ -160,25 +160,25 @@ public sealed class ZipArchiveWriterTests {
         File.WriteAllBytes(Path.Combine(source, "b", "two.txt"), Text);
         File.WriteAllBytes(Path.Combine(source, "a", "one.txt"), new byte[] { 1 });
         string first = Path.Combine(fixture.Root, "first.zip");
-        ZipArchiveWriter.CreateFromDirectory(source, first);
+        TestArchives.Write(ArchiveFormat.Zip, first, ArchiveWriteEntry.FromDirectory(source));
         File.SetLastWriteTimeUtc(Path.Combine(source, "a", "one.txt"), new DateTime(2020, 5, 6, 7, 8, 10, DateTimeKind.Utc));
         string second = Path.Combine(fixture.Root, "second.zip");
-        ZipArchiveWriter.CreateFromDirectory(source, second);
+        TestArchives.Write(ArchiveFormat.Zip, second, ArchiveWriteEntry.FromDirectory(source));
 
         Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(second));
-        Assert.Throws<IOException>(() => ZipArchiveWriter.CreateFromDirectory(source, second));
+        Assert.Throws<IOException>(() => TestArchives.Write(ArchiveFormat.Zip, second, ArchiveWriteEntry.FromDirectory(source)));
         using var runtime = new ZipArchive(File.OpenRead(first), ZipArchiveMode.Read);
         Assert.Equal(new[] { "a/", "a/empty/", "a/one.txt", "b/", "b/two.txt" }, runtime.Entries.Select(entry => entry.FullName));
 
         string preserved = Path.Combine(fixture.Root, "preserved.zip");
-        ZipArchiveWriter.CreateFromDirectory(source, preserved, new ZipArchiveWriterOptions { PreserveFileTimes = true });
+        TestArchives.Write(ArchiveFormat.Zip, preserved, ArchiveWriteEntry.FromDirectory(source, preserveFileTimes: true));
         using var withTimes = new ZipArchive(File.OpenRead(preserved), ZipArchiveMode.Read);
         Assert.Equal(new DateTime(2020, 5, 6, 7, 8, 10), withTimes.GetEntry("a/one.txt")!.LastWriteTime.DateTime);
     }
 
     internal static byte[] Write(IEnumerable<ArchiveWriteEntry> entries, ZipArchiveWriterOptions? options = null) {
         using var output = new MemoryStream();
-        ZipArchiveWriter.Create(output, entries, options);
+        TestArchives.Write(ArchiveFormat.Zip, output, entries, options);
         return output.ToArray();
     }
 

@@ -32,7 +32,7 @@ internal static partial class ZipArchiveContent {
         long work = 0;
         foreach (var (record, path) in SelectFiles(source, limits, ref work, token, volumeStarts: volumeStarts)) {
             token.ThrowIfCancellationRequested();
-            ArchiveLimits.Check(record.UncompressedSize, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveReadOptions.MaxEntryBytes));
+            ArchiveLimits.Check(record.UncompressedSize, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveDecompressionOptions.MaxEntryBytes));
             Charge(record, limits, ref work);
             consume(path, ReadVerified(source, record, limits, path, ref work, token, fromStrictReader: true));
         }
@@ -136,7 +136,7 @@ internal static partial class ZipArchiveContent {
         ZipMemberScheme scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
         if (scheme.Method == ZipEncryption.Deflate64) {
             int historySize = OfficeDeflateStreamValidator.InflateHistorySize(record.UncompressedSize, deflate64: true);
-            ArchiveLimits.Check(historySize, limits.Window, nameof(ArchiveReadOptions.MaxWindowBytes));
+            ArchiveLimits.Check(historySize, limits.Window, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
         }
         Stream decoded = IsFramedMethod(scheme.Method)
             ? OpenFramedMember(source, record, scheme, limits, ref work, token)
@@ -150,7 +150,7 @@ internal static partial class ZipArchiveContent {
     internal static void Charge(OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, ref long work) {
         long next = work;
         long charge = Work(record);
-        ArchiveLimits.Add(ref next, charge, limits.DecompressionWork.MaximumBytes, nameof(ArchiveReadOptions.MaxDecompressionWorkBytes));
+        ArchiveLimits.Add(ref next, charge, limits.DecompressionWork.MaximumBytes, nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes));
         limits.Operation.ReserveRead(record.UncompressedSize, record.UncompressedSize, charge);
         work = next;
     }
@@ -187,7 +187,7 @@ internal static partial class ZipArchiveContent {
     internal static byte[] ReadVerified(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, string name,
         ref long work, CancellationToken token, bool fromStrictReader = false) {
         if (record.UncompressedSize > int.MaxValue) throw ArchiveLimits.Exceeded("MaxEntryBytes", int.MaxValue);
-        bool smallMember = record.UncompressedSize <= ArchiveReadOptions.DefaultMaxEntryBytes;
+        bool smallMember = record.UncompressedSize <= ArchiveDecompressionOptions.DefaultMaxEntryBytes;
         if (IsFramedMethod(record.CompressionMethod) && (record.Flags & 1) == 0) {
             if (smallMember) {
                 var bytes = new byte[(int)record.UncompressedSize];

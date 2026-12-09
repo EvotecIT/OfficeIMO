@@ -126,7 +126,7 @@ public sealed class BrotliArchiveTests {
         Assert.Equal(length, operation.Usage.ExpandedBytes);
         Assert.Equal(length, operation.Usage.SelectedBytes);
 
-        void Check(ArchiveReadOptions options, string limit) {
+        void Check(ArchiveDecompressionOptions options, string limit) {
             using var input = new MemoryStream(encoded);
             using var sink = new MemoryStream();
             var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => BrotliArchive.Decompress(input, sink, options));
@@ -170,8 +170,7 @@ public sealed class BrotliArchiveTests {
         const string member = "docs/zażółć.txt";
         byte[] plain = Encoding.UTF8.GetBytes("Brotli wrapped TAR\n");
         using var packed = new MemoryStream();
-        TarArchiveWriter.Create(packed, new[] { ArchiveWriteEntry.File(member, plain) },
-            new() { Compression = ArchiveCompression.Brotli });
+        TestArchives.Write(ArchiveFormat.TarBrotli, packed, new[] { ArchiveWriteEntry.File(member, plain) });
 
         packed.Position = 1;
         Assert.Null(ArchiveReader.Detect(packed));

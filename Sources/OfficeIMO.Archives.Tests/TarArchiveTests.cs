@@ -35,12 +35,12 @@ public sealed class TarArchiveTests {
         ArchiveFormat format = ArchiveTestFormats.Named(formatName);
         using var fixture = new ArchiveFixtures();
         string destination = fixture.Destination;
-        TarArchiveWriter.Create(destination, new[] {
+        TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, compression), destination, new[] {
             ArchiveWriteEntry.File("data.txt", () => {
                 Assert.False(File.Exists(destination));
                 return new MemoryStream(new byte[] { 42 });
             })
-        }, new() { Compression = compression });
+        });
         using var archive = ArchiveReader.Open(destination);
         Assert.Equal(format, archive.Format);
         using var member = archive.OpenRead(0);
@@ -112,7 +112,7 @@ public sealed class TarArchiveTests {
             ArchiveWriteEntry.File("failed.bin", () => throw new IOException("Cannot open source."))
         };
 
-        Assert.Throws<IOException>(() => TarArchiveWriter.Create(destination, entries, new() { Compression = ArchiveCompression.Xz }));
+        Assert.Throws<IOException>(() => TestArchives.Write(ArchiveFormat.TarXz, destination, entries));
 
         Assert.False(File.Exists(destination));
         Assert.Empty(Directory.EnumerateFileSystemEntries(fixture.Root));
@@ -183,18 +183,18 @@ public sealed class TarArchiveTests {
         foreach (byte[] bad in new[] { badCrc, badSize, trailing, truncated, reserved })
             Assert.Throws<ArchiveCorruptionException>(() => GZipArchive.Decompress(new MemoryStream(bad), Stream.Null));
         Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => GZipArchive.Decompress(new MemoryStream(joined), Stream.Null,
-            new ArchiveReadOptions { MaxEntryBytes = 8 }));
+            new ArchiveDecompressionOptions { MaxEntryBytes = 8 }));
     }
 
     [Fact]
     public void GZipOutputIsBoundedByTheTotalLimitAndChargedAsSelected() {
         byte[] gzip = GZip(Encoding.ASCII.GetBytes("first second"));
         var expanded = Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => GZipArchive.Decompress(new MemoryStream(gzip),
-            Stream.Null, new ArchiveReadOptions { MaxExpandedBytes = 8 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxExpandedBytes), expanded.LimitName);
+            Stream.Null, new ArchiveDecompressionOptions { MaxExpandedBytes = 8 }));
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), expanded.LimitName);
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = 4 });
         Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => GZipArchive.Decompress(new MemoryStream(gzip),
-            Stream.Null, new ArchiveReadOptions { OperationBudget = budget }));
+            Stream.Null, new ArchiveDecompressionOptions { OperationBudget = budget }));
     }
 
     [Fact]
@@ -299,7 +299,7 @@ public sealed class TarArchiveTests {
 
     internal static byte[] Write(IEnumerable<ArchiveWriteEntry> entries, TarArchiveWriterOptions? options = null) {
         using var output = new MemoryStream();
-        TarArchiveWriter.Create(output, entries, options);
+        TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, options?.Compression ?? ArchiveCompression.Stored), output, entries, options);
         return output.ToArray();
     }
 

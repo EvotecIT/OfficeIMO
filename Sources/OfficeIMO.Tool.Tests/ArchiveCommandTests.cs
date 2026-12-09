@@ -66,7 +66,7 @@ public sealed class ArchiveCommandTests : IDisposable {
     public async Task ArchiveCommandListsVerifiesAndExtractsTheSameMember() {
         string archive = Path.Combine(_directory, "bundle.tar");
         byte[] content = [1, 2, 3];
-        TarArchiveWriter.Create(archive, [
+        TestArchives.Write(ArchiveFormat.Tar, archive, [
             ArchiveWriteEntry.Directory("nested"),
             ArchiveWriteEntry.File("nested/first.bin", content),
             ArchiveWriteEntry.File("nested/second.bin", [4, 5])

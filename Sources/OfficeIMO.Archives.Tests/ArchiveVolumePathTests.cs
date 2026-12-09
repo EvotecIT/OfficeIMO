@@ -94,7 +94,7 @@ public sealed class ArchiveVolumePathTests {
         }
 
         using var zip = new MemoryStream();
-        ZipArchiveWriter.Create(zip, new[] { ArchiveWriteEntry.File("note.txt", Encoding.ASCII.GetBytes("prefixed")) });
+        TestArchives.Write(ArchiveFormat.Zip, zip, new[] { ArchiveWriteEntry.File("note.txt", Encoding.ASCII.GetBytes("prefixed")) });
         byte[] prefixed = Encoding.ASCII.GetBytes("MZ launcher stub").Concat(zip.ToArray()).ToArray();
         Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new[] { new MemoryStream(prefixed) }));
         var options = new ArchiveReaderOptions { MaxZipPrefixBytes = 64 };
@@ -110,7 +110,7 @@ public sealed class ArchiveVolumePathTests {
     [Fact]
     public void AnEmptyZipIsAOneVolumeSet() {
         using var zip = new MemoryStream();
-        ZipArchiveWriter.Create(zip, Array.Empty<ArchiveWriteEntry>());
+        TestArchives.Write(ArchiveFormat.Zip, zip, Array.Empty<ArchiveWriteEntry>());
         Assert.Equal(new byte[] { (byte)'P', (byte)'K', 5, 6 }, zip.ToArray().Take(4).ToArray());
 
         using (ArchiveReader inspection = ArchiveReader.Open(new[] { new MemoryStream(zip.ToArray()) }))

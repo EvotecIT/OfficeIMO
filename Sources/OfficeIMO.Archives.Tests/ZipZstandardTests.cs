@@ -43,7 +43,7 @@ public sealed class ZipZstandardTests {
 
             string edited = Path.Combine(root, "edited.zip");
             File.WriteAllBytes(edited, zip);
-            ZipArchiveEditor.Update(edited, edits => edits.Rename(0, "renamed.txt"));
+            ArchiveEditor.Update(edited, edits => edits.Rename(0, "renamed.txt"));
             using var reopened = ArchiveReader.Open(edited);
             Assert.Equal("renamed.txt", reopened.Entries[0].RawName);
             Assert.Equal(ArchiveCompression.Zstandard, reopened.Entries[0].Compression);

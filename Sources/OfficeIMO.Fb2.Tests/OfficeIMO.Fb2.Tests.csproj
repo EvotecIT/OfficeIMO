@@ -41,4 +41,9 @@
     <RestoreAdditionalProjectFallbackFolders></RestoreAdditionalProjectFallbackFolders>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\TestSupport\Archives\TestArchives.cs" Link="TestSupport\TestArchives.cs" />
+    <Using Include="OfficeIMO.Tests.Archives" />
+    <Using Include="OfficeIMO.Archives" />
+  </ItemGroup>
 </Project>

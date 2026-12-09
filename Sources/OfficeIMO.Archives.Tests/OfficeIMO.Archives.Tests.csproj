@@ -54,4 +54,9 @@
     <None Include="../OfficeIMO.OneNote.Tests/Fixtures/testOneNoteFromOffice365-2.one" Link="Fixtures/testOneNoteFromOffice365-2.one" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.OneNote.Tests/Fixtures/makecab-lzx*-e8.cab" Link="Fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\Archives\TestArchives.cs" Link="TestSupport\TestArchives.cs" />
+    <Using Include="OfficeIMO.Tests.Archives" />
+    <Using Include="OfficeIMO.Archives" />
+  </ItemGroup>
 </Project>

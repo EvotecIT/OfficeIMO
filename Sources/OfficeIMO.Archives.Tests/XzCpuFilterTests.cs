@@ -63,7 +63,7 @@ public sealed class XzCpuFilterTests {
         using var output = new MemoryStream();
         var budget = new ArchiveOperationBudget();
 
-        XzReadResult result = XzArchive.Decompress(source, output, new ArchiveReadOptions { OperationBudget = budget });
+        XzReadResult result = XzArchive.Decompress(source, output, new ArchiveDecompressionOptions { OperationBudget = budget });
 
         Assert.Equal(expected, output.ToArray());
         Assert.Equal(expected.LongLength, result.Length);
@@ -77,11 +77,11 @@ public sealed class XzCpuFilterTests {
         using var output = new MemoryStream();
         // 4 KiB for the Stream, 68 KiB for the LZMA2 decoder and 32 bytes for one raw 16-byte LZMA2 chunk.
         // The three CPU-filter passes are additional work.
-        var options = new ArchiveReadOptions { MaxDecompressionWorkBytes = 73760 };
+        var options = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 73760 };
 
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => XzArchive.Decompress(source, output, options));
 
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
         Assert.Equal(0, output.Length);
     }
 

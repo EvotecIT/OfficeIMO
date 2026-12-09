@@ -118,16 +118,16 @@ public sealed class UnixCompressTests {
         using var output = new MemoryStream();
 
         var window = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            UnixCompressArchive.Decompress(source, output, new ArchiveReadOptions { MaxWindowBytes = 524287 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), window.LimitName);
+            UnixCompressArchive.Decompress(source, output, new ArchiveDecompressionOptions { MaxWindowBytes = 524287 }));
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), window.LimitName);
         Assert.Equal(524287L, window.Maximum);
         source.Position = 0;
         var work = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            UnixCompressArchive.Decompress(source, output, new ArchiveReadOptions { MaxDecompressionWorkBytes = 3 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), work.LimitName);
+            UnixCompressArchive.Decompress(source, output, new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 3 }));
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), work.LimitName);
         Assert.Equal(0, output.Length);
         source.Position = 0;
-        Assert.Equal(1, UnixCompressArchive.Decompress(source, output, new ArchiveReadOptions { MaxWindowBytes = 524288 }));
+        Assert.Equal(1, UnixCompressArchive.Decompress(source, output, new ArchiveDecompressionOptions { MaxWindowBytes = 524288 }));
         Assert.Equal(new byte[] { (byte)'A' }, output.ToArray());
     }
 

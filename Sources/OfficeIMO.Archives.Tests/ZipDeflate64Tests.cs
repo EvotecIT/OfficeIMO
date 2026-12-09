@@ -50,14 +50,14 @@ public sealed class ZipDeflate64Tests {
         byte[] far = Fixture("distance-65536.zip");
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             ArchiveFormatReader.ReadZip(far, new() { MaxWindowBytes = 65535 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
         var member = Assert.Single(ArchiveFormatReader.ReadZip(far, new() { MaxWindowBytes = 65536 }));
         Assert.Equal(65539L, member.Length);
         Assert.Equal("23ca3ae2697864c9c10530d7d4aa3810d56a09ab2fd70e78086d3509c40eac6d", Hash(member.Data));
 
         byte[] small = Fixture("method9-hints-0.zip");
         Assert.Equal("ZZZZ", Encoding.ASCII.GetString(Assert.Single(ArchiveFormatReader.ReadZip(small, new() { MaxWindowBytes = 4 })).Data));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             ArchiveFormatReader.ReadZip(small, new() { MaxWindowBytes = 3 })).LimitName);
     }
 
@@ -214,7 +214,7 @@ public sealed class ZipDeflate64Tests {
 
         using var fixture = new ArchiveFixtures();
         string path = fixture.Package(zip);
-        Assert.Throws<NotSupportedException>(() => ZipArchiveEditor.Update(path, edit => edit.Rename(0, "renamed.bin")));
+        Assert.Throws<NotSupportedException>(() => ArchiveEditor.Update(path, edit => edit.Rename(0, "renamed.bin")));
         Assert.Equal(zip, File.ReadAllBytes(path));
 
         // Add the traditional encryption flag consistently while leaving method 9.

@@ -29,7 +29,7 @@ public sealed class TarWrapperTests {
     [Fact]
     public void TarInspectionDeferralPreservesDefaultAndAggregateSizeChecks() {
         using var source = new MemoryStream();
-        TarArchiveWriter.Create(source, [
+        TestArchives.Write(ArchiveFormat.Tar, source, [
             ArchiveWriteEntry.File("selected.txt", new byte[] { 1, 2 }),
             ArchiveWriteEntry.File("other.bin", new byte[5])
         ]);
@@ -62,10 +62,10 @@ public sealed class TarWrapperTests {
     [Fact]
     public void TarInspectionDeferralStillChargesActualCompressedWrapperExpansion() {
         using var source = new MemoryStream();
-        TarArchiveWriter.Create(source, [
+        TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, ArchiveCompression.BZip2), source, [
             ArchiveWriteEntry.File("selected.txt", new byte[] { 1, 2 }),
             ArchiveWriteEntry.File("other.bin", new byte[5])
-        ], new TarArchiveWriterOptions { Compression = ArchiveCompression.BZip2 });
+        ]);
         var operation = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 7 });
         var options = new ArchiveReaderOptions {
             DeferTarEntrySizeLimitUntilRead = true, MaxEntryBytes = 2, MaxExpandedBytes = 7,

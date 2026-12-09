@@ -56,7 +56,7 @@ internal sealed class SevenZipBcj2Folder {
         ArchiveLimits.Check(TemporaryBytes, budget.MaximumTemporary, nameof(ArchiveReaderOptions.MaxTemporaryBytes));
         foreach (SevenZipBcj2Lane lane in _lanes) {
             if (lane.NeedsStaging)
-                ArchiveLimits.Check(lane.Dictionary, budget.MaximumWindow, nameof(ArchiveReadOptions.MaxWindowBytes));
+                ArchiveLimits.Check(lane.Dictionary, budget.MaximumWindow, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
         }
     }
 

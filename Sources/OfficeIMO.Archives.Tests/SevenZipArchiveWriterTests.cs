@@ -13,8 +13,8 @@ public sealed class SevenZipArchiveWriterTests {
 
         using var first = new MemoryStream();
         using var second = new MemoryStream();
-        SevenZipArchiveWriter.Create(first, entries);
-        SevenZipArchiveWriter.Create(second, entries);
+        TestArchives.Write(ArchiveFormat.SevenZip, first, entries);
+        TestArchives.Write(ArchiveFormat.SevenZip, second, entries);
         Assert.Equal(first.ToArray(), second.ToArray());
         Assert.True(first.CanWrite);
 
@@ -70,8 +70,8 @@ public sealed class SevenZipArchiveWriterTests {
         };
         using var first = new MemoryStream();
         using var repeated = new MemoryStream();
-        SevenZipArchiveWriter.Create(first, entries, options);
-        SevenZipArchiveWriter.Create(repeated, entries, options);
+        TestArchives.Write(ArchiveFormat.SevenZip, first, entries, options);
+        TestArchives.Write(ArchiveFormat.SevenZip, repeated, entries, options);
         byte[] encoded = first.ToArray();
         Assert.Equal(encoded, repeated.ToArray());
         Assert.InRange(encoded.Length, 65536, 72000);
@@ -88,7 +88,7 @@ public sealed class SevenZipArchiveWriterTests {
         ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("zeros", Array.Empty<byte>()), ArchiveWriteEntry.File("text", plain) };
         foreach (ArchiveCompression method in new[] { ArchiveCompression.Lzma, ArchiveCompression.Lzma2 }) {
             using var encoded = new MemoryStream();
-            SevenZipArchiveWriter.Create(encoded, entries, new() { Compression = method, CompressionLevel = level });
+            TestArchives.Write(ArchiveFormat.SevenZip, encoded, entries, new SevenZipArchiveWriterOptions { Compression = method, CompressionLevel = level });
             var members = ArchiveFormatReader.ReadSevenZip(encoded.ToArray());
             Assert.Equal(plain, members.Single(member => member.RelativePath == "text").Data);
         }
@@ -117,7 +117,7 @@ public sealed class SevenZipArchiveWriterTests {
 
     private static byte[] Write(ArchiveWriteEntry[] entries, SevenZipArchiveWriterOptions options) {
         using var output = new MemoryStream();
-        SevenZipArchiveWriter.Create(output, entries, options);
+        TestArchives.Write(ArchiveFormat.SevenZip, output, entries, options);
         return output.ToArray();
     }
 
@@ -135,11 +135,11 @@ public sealed class SevenZipArchiveWriterTests {
         };
         using var destination = new MemoryStream();
         destination.WriteByte(42);
-        Assert.Throws<IOException>(() => SevenZipArchiveWriter.Create(destination, entries, options));
+        Assert.Throws<IOException>(() => TestArchives.Write(ArchiveFormat.SevenZip, destination, entries, options));
         Assert.Equal(new byte[] { 42 }, destination.ToArray());
 
         using var fixtures = new ArchiveFixtures();
-        Assert.Throws<IOException>(() => SevenZipArchiveWriter.Create(fixtures.Destination, entries, options));
+        Assert.Throws<IOException>(() => TestArchives.Write(ArchiveFormat.SevenZip, fixtures.Destination, entries, options));
         Assert.False(File.Exists(fixtures.Destination));
         Assert.Empty(Directory.EnumerateFileSystemEntries(fixtures.Root));
     }

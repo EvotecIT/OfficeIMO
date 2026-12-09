@@ -81,10 +81,17 @@ public static partial class ComicWriter {
         var report = new OfficeConversionReport(sourceName, Path.ChangeExtension(sourceName, ".cbz"),
             itemsWritten: pages.Length, diagnostics: diagnostics);
         if (failOnLoss) report.ThrowIfLoss();
-        ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions {
-            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicReader.ComicPathDepth
-        }, token);
+        WriteStoredZip(staged, entries, token);
         return report;
+    }
+
+    /// <summary>Writes already-encoded pages as a stored ZIP.</summary>
+    private static void WriteStoredZip(Stream destination, IEnumerable<ArchiveWriteEntry> entries, CancellationToken token) {
+        using ArchiveWriter writer = ArchiveWriter.Create(destination, ArchiveFormat.Zip, new ZipArchiveWriterOptions {
+            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicReader.ComicPathDepth
+        }, leaveOpen: true);
+        foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, token);
+        writer.Finish();
     }
 
     private static long ExpandedLimit(long maximumInputBytes, long maximumOutputBytes) =>
