@@ -155,7 +155,7 @@ internal sealed partial class Iso9660ArchiveDirectory {
                 nameof(ArchiveReaderOptions.MaxPathLength));
             string path = parent + name;
             ArchiveEntryKind kind = MemberKind(node);
-            string? link = kind == ArchiveEntryKind.SymbolicLink ? rr?.Link : null;
+            string? link = kind == ArchiveEntryKind.SymbolicLink ? rr?.Link ?? ContentLink(member) : null;
             if (kind == ArchiveEntryKind.File && !member.Record.IsAssociated && rr?.Links > 1 && TryFindHardLink(member, path, serials, links, out link))
                 kind = ArchiveEntryKind.HardLink;
             long length = kind == ArchiveEntryKind.File ? member.Length : 0;
@@ -188,6 +188,19 @@ internal sealed partial class Iso9660ArchiveDirectory {
         }
     }
 
+    private const int MaximumContentLinkBytes = 4096;
+
+    private string ContentLink(Member member) {
+        var data = new byte[(int)member.Length];
+        Fill(member.Extents[0].Offset, data, data.Length);
+        try {
+            string target = RockRidgeEncoding.GetString(data);
+            if (target.IndexOf('\0') < 0) return target;
+        } catch (System.Text.DecoderFallbackException) {
+        }
+        throw Corrupt(member.Extents[0].Offset, "a UTF-8 symbolic link target");
+    }
+
     private static void PushChildren(Stack<(Node Node, Node? Supplement, string Parent)> pending, Node node, Node? supplement, string path) {
         var matches = supplement == null ? null : MatchChildren(node, supplement);
         for (int i = node.Children.Count - 1; i >= 0; i--) {
@@ -207,7 +220,9 @@ internal sealed partial class Iso9660ArchiveDirectory {
             return ArchiveEntryKind.Directory;
         }
         if (type == 0xA000 || type is null or 0 && rr?.Link != null) {
-            if (rr?.Link == null) throw Corrupt(offset, "an SL target for the Rock Ridge symbolic link");
+            // The macOS writer omits SL and stores the target as the link's content instead.
+            if (rr?.Link == null && (node.Member.Length is <= 0 or > MaximumContentLinkBytes || node.Member.Extents.Count != 1))
+                throw Corrupt(offset, "an SL target for the Rock Ridge symbolic link");
             return ArchiveEntryKind.SymbolicLink;
         }
         if (type is 0x2000 or 0x6000 && rr?.Device == null) throw Corrupt(offset, "a PN device number for the Rock Ridge device");
