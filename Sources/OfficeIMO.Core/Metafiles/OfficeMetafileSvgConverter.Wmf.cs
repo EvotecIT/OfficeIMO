@@ -16,7 +16,7 @@ internal static partial class OfficeMetafileSvgConverter {
             right = ReadInt16(data, 10);
             bottom = ReadInt16(data, 12);
             unitsPerInch = ReadUInt16(data, 14);
-        } else if (TryFindWmfWindow(data, header, out left, out top, out right, out bottom)) {
+        } else if (TryFindWmfWindow(data, header, cancellationToken, out left, out top, out right, out bottom)) {
             unitsPerInch = 1440;
         } else {
             return null;
@@ -56,19 +56,26 @@ internal static partial class OfficeMetafileSvgConverter {
             (right - left) / unitsPerInch * 72D, (bottom - top) / unitsPerInch * 72D);
     }
 
-    private static bool TryFindWmfWindow(byte[] data, int header, out double left, out double top, out double right, out double bottom) {
+    private static bool TryFindWmfWindow(byte[] data, int header, CancellationToken cancellationToken,
+        out double left, out double top, out double right, out double bottom) {
         left = top = right = bottom = 0;
         bool hasOrigin = false, hasExtent = false;
         int offset = header + ReadUInt16(data, header + 2) * 2;
+        int records = 0;
         while (offset <= data.Length - 6 && !(hasOrigin && hasExtent)) {
+            // The scan reads the same records as playback, so it runs under the same limits.
+            if (++records > MaximumRecordCount) throw new InvalidDataException("The metafile has too many records.");
+            if ((records & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
             long words = ReadUInt32(data, offset);
             int function = ReadUInt16(data, offset + 4);
             if (words < 3 || words * 2 > data.Length - offset || function == 0) break;
-            if (function == 0x020B && !hasOrigin) {
+            // A record too short for its parameters is skipped rather than read from the next record.
+            bool complete = words * 2 - 6 >= WmfFixedParameterBytes(function);
+            if (function == 0x020B && !hasOrigin && complete) {
                 top = ReadInt16(data, offset + 6);
                 left = ReadInt16(data, offset + 8);
                 hasOrigin = true;
-            } else if (function == 0x020C && !hasExtent) {
+            } else if (function == 0x020C && !hasExtent && complete) {
                 bottom = ReadInt16(data, offset + 6);
                 right = ReadInt16(data, offset + 8);
                 hasExtent = true;
@@ -107,10 +114,26 @@ internal static partial class OfficeMetafileSvgConverter {
         }
     }
 
+    /// <summary>The fixed parameter bytes a supported record reads before any variable-length payload.</summary>
+    private static int WmfFixedParameterBytes(int function) => function switch {
+        0x0102 or 0x0104 or 0x0106 or 0x012E or 0x0127 or 0x012D or 0x01F0 or 0x0324 or 0x0325 or 0x0538 or 0x0521 => 2,
+        0x020B or 0x020C or 0x0209 or 0x0201 or 0x0214 or 0x0213 => 4,
+        0x02FC => 6,
+        0x041B or 0x0418 or 0x0416 or 0x0A32 => 8,
+        0x02FA => 10,
+        0x061C => 12,
+        0x0940 => 16,
+        0x0B41 => 20,
+        0x0F43 => 22,
+        _ => 0
+    };
+
     private static void PlayWmfRecord(SvgCanvas canvas, WmfObjectTable objects, byte[] data, int offset, int size, int function) {
         DeviceContext state = canvas.State;
         int parameters = offset + 6;
         int end = offset + size;
+        // A record shorter than its fixed parameters would read them from the record after it.
+        if (end - parameters < WmfFixedParameterBytes(function)) return;
         switch (function) {
             case 0x020B: state.WindowOrigin = (ReadInt16(data, parameters + 2), ReadInt16(data, parameters)); break;
             case 0x020C: state.WindowExtent = (ReadInt16(data, parameters + 2), ReadInt16(data, parameters)); break;
@@ -168,6 +191,7 @@ internal static partial class OfficeMetafileSvgConverter {
             }
             case 0x0538: { // POLYPOLYGON
                 int polygons = ReadUInt16(data, parameters);
+                if (2L + polygons * 2L > end - parameters) break;
                 int pointsOffset = parameters + 2 + polygons * 2;
                 var path = new StringBuilder();
                 for (int polygon = 0; polygon < polygons; polygon++) {
@@ -216,6 +240,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 int count = ReadInt16(data, parameters);
                 if (count <= 0 || parameters + 2 + count > end) break;
                 int positionOffset = parameters + 2 + (count + 1) / 2 * 2;
+                if (positionOffset > end - 4) break;
                 double y = ReadInt16(data, positionOffset), x = ReadInt16(data, positionOffset + 2);
                 DrawText(canvas, x, y, DecodeAnsi(data, parameters + 2, count, state.Font.Charset), null);
                 break;
@@ -261,6 +286,7 @@ internal static partial class OfficeMetafileSvgConverter {
         int position = parameters + 8;
         (double Left, double Top, double Right, double Bottom)? clip = null;
         if ((options & 0x0006) != 0) {
+            if (position > end - 8) return;
             double left = ReadInt16(data, position), top = ReadInt16(data, position + 2);
             double right = ReadInt16(data, position + 4), bottom = ReadInt16(data, position + 6);
             if (right > left && bottom > top) {

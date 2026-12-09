@@ -143,19 +143,23 @@ public sealed class WordPdfJustificationPolicyTests {
         return bytes;
     }
 
+    // 240pt holds 33 Courier characters at 12pt.
+    // 35 characters with two spaces overflow by 12pt, one em: WordPerfect justification squeezes "bbb" in.
+    // 35 characters with four spaces need 12pt, more than the spaces' own 7.2pt allowance but within the fixed one.
+    // 35 characters with one space would need more than that space's width, so the word wraps.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void SaveAsPdf_WordPerfectJustificationSqueezesAnOverflowingWordOntoTheLine(bool wordPerfect) {
+    [InlineData(true, "aaaaaaaaaaaaaaa aaaaaaaaaaaaaaa bbb cccc dddd eeee ffff gggg", "bbb", true)]
+    [InlineData(false, "aaaaaaaaaaaaaaa aaaaaaaaaaaaaaa bbb cccc dddd eeee ffff gggg", "bbb", false)]
+    [InlineData(true, "aaaaaaaa aaaaaaaa aaaaaa aaaaaa bbb cccc dddd eeee ffff", "bbb", true)]
+    [InlineData(true, "aaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbb cccc dddd eeee ffff", "bbbbbbbbbbbbbb", false)]
+    public void SaveAsPdf_WordPerfectJustificationSqueezesAnOverflowingWordOntoTheLine(bool wordPerfect, string text, string word, bool onFirstLine) {
         using WordDocument document = WordDocument.Create();
         if (wordPerfect)
             WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification()));
-        // 240pt holds 33 Courier characters at 12pt. The first line's natural 35 characters overflow by 12pt, one em:
-        // WordPerfect justification squeezes that in, while the line's two spaces alone can't make room.
         var paragraph = new W.Paragraph(
             new W.ParagraphProperties(new W.Justification { Val = W.JustificationValues.Both }),
             new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Courier", HighAnsi = "Courier" }, new W.FontSize { Val = "24" }),
-                new W.Text("aaaaaaaaaaaaaaa aaaaaaaaaaaaaaa bbb cccc dddd eeee ffff gggg")));
+                new W.Text(text)));
         document.AddParagraph();
         WordPartXml.EditBody(document, body => {
             W.Paragraph target = body.Elements<W.Paragraph>().Last();
@@ -165,9 +169,12 @@ public sealed class WordPdfJustificationPolicyTests {
 
         using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
         var words = pdf.GetPage(1).GetWords().ToList();
-        double first = words.First(word => word.Text.StartsWith("aaaa", StringComparison.Ordinal)).BoundingBox.Bottom;
-        double squeezed = Assert.Single(words, word => word.Text == "bbb").BoundingBox.Bottom;
-        Assert.Equal(wordPerfect, Math.Abs(first - squeezed) < 1D);
-        if (wordPerfect) Assert.True(Assert.Single(words, word => word.Text == "bbb").BoundingBox.Right <= 270.5D);
+        var first = words.First(item => item.Text.StartsWith("aaaa", StringComparison.Ordinal));
+        var probe = Assert.Single(words, item => item.Text == word);
+        Assert.Equal(onFirstLine, Math.Abs(first.BoundingBox.Bottom - probe.BoundingBox.Bottom) < 1D);
+        // A squeezed line stays inside the frame and its words never overlap.
+        var line = words.Where(item => Math.Abs(item.BoundingBox.Bottom - first.BoundingBox.Bottom) < 1D).OrderBy(item => item.BoundingBox.Left).ToList();
+        Assert.True(line[line.Count - 1].BoundingBox.Right <= 270.5D);
+        for (int index = 1; index < line.Count; index++) Assert.True(line[index].BoundingBox.Left >= line[index - 1].BoundingBox.Right);
     }
 }

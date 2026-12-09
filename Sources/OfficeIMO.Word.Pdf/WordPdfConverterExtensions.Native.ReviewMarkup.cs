@@ -235,8 +235,9 @@ namespace OfficeIMO.Word.Pdf {
                 if (pane) AddDeletedCellBalloons(document, body);
             }
 
-            // Word gives each deleted table cell a balloon of its own, anchored at the cell's first visible text. The
-            // cell's tcPrChange keeps the previous properties, so only a cellDel in the current properties counts.
+            // Word gives each deleted table cell a balloon of its own, anchored at the cell's first visible text: not
+            // hidden, and not inside a field instruction. The cell's tcPrChange keeps the previous properties, so only
+            // a cellDel in the current properties counts.
             private void AddDeletedCellBalloons(WordDocument document, OfficeXmlNode body) {
                 var covered = new HashSet<string>(StringComparer.Ordinal);
                 foreach (OfficeXmlNode cell in body.DescendantElements().Where(element => element.IsW("tc")).ToList()) {
@@ -244,7 +245,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (!deleted.Exists) continue;
                     OfficeXmlNode run = cell.DescendantElements()
                         .FirstOrDefault(element => element.IsW("r") && HasNativeReviewText(element) && element.Ancestor(WordXml.W, "tc") == cell &&
-                            !IsNativeHiddenRunContent(document, element));
+                            !IsNativeHiddenRunContent(document, element) && WordConverterNodes.IsFieldVisibleBefore(element));
                     if (!run.Exists) continue;
                     string id = DeletedCellPrefix + _deletedCells.Count.ToString(CultureInfo.InvariantCulture);
                     string? author = deleted.WAttr("author");

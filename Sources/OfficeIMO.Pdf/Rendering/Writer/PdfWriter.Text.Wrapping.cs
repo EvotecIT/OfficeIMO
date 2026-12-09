@@ -119,8 +119,7 @@ internal static partial class PdfWriter {
         double CurrentLineOriginOffset() => currentFrame?.Origin ?? (lines.Count == 1 ? firstLineOriginOffsetPts ?? 0D : 0D);
         double MinimumLineWidth(IReadOnlyList<RichSeg> candidate, double naturalWidth) => compressWordSpaces
             ? naturalWidth - LineCompression(MeasureWordCompressionCapacity(candidate)) : naturalWidth;
-        // A fixed allowance applies to any line with an ordinary space to squeeze; otherwise each space gives a quarter.
-        double LineCompression(double spaceCapacity) => fixedCompression > 0D && spaceCapacity > 0D ? fixedCompression : spaceCapacity;
+        double LineCompression(double spaceCapacity) => EffectiveWordCompression(spaceCapacity, fixedCompression);
         double CompressionCandidateCapacity(RichSeg probe, IReadOnlyList<RichSeg>? continuation) {
             bool includeLeading = lines[lines.Count - 1].Count > 0 || preserveWhitespace || pendingLeadingIsTab;
             return MeasureWordCompressionCandidateCapacity(lines[lines.Count - 1],
@@ -912,11 +911,13 @@ internal static partial class PdfWriter {
                 double? completeWordCapacity = compressWordSpaces && token.Length > 0
                     ? CompressionCandidateCapacity(tokenProbe!, continuation.Parts) : null;
                 double completeWordNaturalWidth = lineWidth + candidateLeading + wordWidth + candidateBoundary;
+                // Feasibility uses the line's effective allowance; the expansion preference below keeps the spaces' own.
                 bool completeWordFits = completeWordCapacity.HasValue &&
-                    completeWordNaturalWidth - completeWordCapacity.Value <= CurrentMaxWidth() + RichTextWidthTolerance;
+                    completeWordNaturalWidth - LineCompression(completeWordCapacity.Value) <= CurrentMaxWidth() + RichTextWidthTolerance;
                 // Stateful frame callbacks cannot be replayed to compare alternatives. In a
                 // fixed frame, keep selection separate from feasibility and source consumption.
-                bool preferEarlierWordBreak = wordJustificationMode == PdfJustificationMode.Words && lineLayout == null &&
+                // A fixed squeeze allowance (WordPerfect justification) takes any word it fits rather than weighing expansion.
+                bool preferEarlierWordBreak = wordJustificationMode == PdfJustificationMode.Words && lineLayout == null && fixedCompression <= 0D &&
                     completeWordFits && pendingLeadingSeparator && pendingLeadingIsOrdinarySpace && !pendingLeadingIsTab &&
                     wordWidth <= maxWidthPts + RichTextWidthTolerance &&
                     PreferWordExpansionBreak(trialLine, completeWordCapacity!.Value, lineWidth, completeWordNaturalWidth, CurrentMaxWidth());

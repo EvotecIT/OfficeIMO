@@ -186,4 +186,41 @@ public partial class Word {
         double withoutRule = AfterTop(string.Empty);
         Assert.InRange(withRule - withoutRule, 2.5D, 4.5D);
     }
+
+    [Theory]
+    [InlineData(14D)]
+    [InlineData(0D)]
+    public void SaveAsPdf_RuleLeadingOffsetMovesToTheNextPageWithItsStroke(double leadingOffset) {
+        // 110pt of content: the 14pt intro line and 81pt after it leave 15pt, room for a 14pt offset but not its 3pt stroke.
+        var options = new OfficeIMO.Pdf.PdfCreateOptions {
+            PageSetup = {
+                Size = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260), OfficeIMO.OfficeLength.Points(170)),
+                Margins = { Left = OfficeIMO.OfficeLength.Points(30), Right = OfficeIMO.OfficeLength.Points(30), Top = OfficeIMO.OfficeLength.Points(30), Bottom = OfficeIMO.OfficeLength.Points(30) }
+            },
+            DefaultFont = OfficeIMO.Pdf.PdfStandardFont.Helvetica,
+            DefaultFontSize = OfficeIMO.OfficeLength.Points(10),
+            DefaultParagraphStyle = new OfficeIMO.Pdf.PdfParagraphStyle {
+                LineHeight = 1.4, SpacingBefore = OfficeIMO.OfficeLength.Zero, SpacingAfter = OfficeIMO.OfficeLength.Zero, WidowControl = false
+            }
+        };
+        byte[] bytes = OfficeIMO.Pdf.PdfDocument.Create(options)
+            .Paragraph(p => p.AddText("IntroMarker"), style: new OfficeIMO.Pdf.PdfParagraphStyle { SpacingAfter = OfficeIMO.OfficeLength.Points(81) })
+            .HR(style: new OfficeIMO.Pdf.PdfHorizontalRuleStyle {
+                Thickness = OfficeIMO.OfficeLength.Points(3), SpacingBefore = OfficeIMO.OfficeLength.Zero,
+                SpacingAfter = OfficeIMO.OfficeLength.Zero, LeadingOffset = leadingOffset
+            })
+            .ToBytes();
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        if (leadingOffset == 0D) {
+            // Without an offset the stroke fits under the intro line.
+            Assert.Equal(1, pdf.NumberOfPages);
+            return;
+        }
+        // The offset and stroke move together: nothing is drawn on page 1 and the stroke sits 14pt below the top margin.
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.DoesNotContain(pdf.GetPage(1).Paths, path => path.IsStroked);
+        var stroke = Assert.Single(pdf.GetPage(2).Paths, path => path.IsStroked).GetBoundingRectangle()!.Value;
+        Assert.InRange(stroke.Bottom, 124.5D - 0.5D, 124.5D + 0.5D);
+    }
 }

@@ -84,7 +84,7 @@ internal static partial class PdfWriter {
                     case HorizontalRuleBlock rule:
                         PdfHorizontalRuleStyle ruleStyle = ResolveHorizontalRuleStyle(rule, currentOpts);
                         ValidateHorizontalRule(ruleStyle);
-                        units.Add(new FootnoteUnit { Block = rule, Before = ruleStyle.SpacingBefore.ToPoints(), Advance = ruleStyle.Thickness.ToPoints(),
+                        units.Add(new FootnoteUnit { Block = rule, Before = ruleStyle.SpacingBefore.ToPoints(), Advance = ruleStyle.FrameHeight,
                             After = ruleStyle.SpacingAfter.ToPoints(), X = frameX, Width = frameWidth, Panels = panels });
                         keepWithNext = ruleStyle.KeepWithNext;
                         break;
@@ -128,7 +128,7 @@ internal static partial class PdfWriter {
             } else if (unit.Block is HorizontalRuleBlock rule) {
                 PdfHorizontalRuleStyle style = ResolveHorizontalRuleStyle(rule, currentOpts);
                 DrawHLine(sb, style.Color, style.Thickness.ToPoints(), (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X,
-                    (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X + unit.Width, top - style.Thickness.ToPoints() / 2D, emitGeneratedStructure);
+                    (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X + unit.Width, top - style.LeadingOffset - style.Thickness.ToPoints() / 2D, emitGeneratedStructure);
             }
             pageDirty = true;
             top -= unit.Advance + unit.After;

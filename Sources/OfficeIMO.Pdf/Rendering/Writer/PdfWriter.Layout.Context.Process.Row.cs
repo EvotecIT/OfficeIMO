@@ -501,7 +501,7 @@ internal static partial class PdfWriter {
                             PdfHorizontalRuleStyle hr2 = ResolveHorizontalRuleStyle(cr.Block, currentOpts);
                             ValidateHorizontalRule(hr2);
                             double spacingBefore = ResolveColumnSpacingBefore(hr2.SpacingBefore.ToPoints(), consumed);
-                            double needed = spacingBefore + hr2.Thickness.ToPoints() + hr2.SpacingAfter.ToPoints();
+                            double needed = spacingBefore + hr2.FrameHeight + hr2.SpacingAfter.ToPoints();
                             EnsureFixedFlowBlockFits("Horizontal rule", wCol, needed, wCol, activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D)));
                             if (line == 0 && hr2.KeepWithNext && idx + 1 < items.Count) {
                                 double nextHeight = MeasureColKeepWithNextChainHeight(items, idx + 1);
@@ -517,11 +517,11 @@ internal static partial class PdfWriter {
                             if (needed > remainingForFinalItem && consumed > 0) break;
                             if (needed > remainingForFinalItem && consumed == 0) { remain = 0; break; }
                             if (spacingBefore > 0) yCol -= spacingBefore;
-                            double x1 = xCol, x2 = xCol + wCol, yLine = yCol - hr2.Thickness.ToPoints() * 0.5;
+                            double x1 = xCol, x2 = xCol + wCol, yLine = yCol - hr2.LeadingOffset - hr2.Thickness.ToPoints() * 0.5;
                             RecordFlowPlacement(yCol);
                             pageDirty = true;
                             DrawHLine(sb, hr2.Color, hr2.Thickness.ToPoints(), x1, x2, yLine, emitGeneratedStructure);
-                            yCol -= hr2.Thickness.ToPoints() + hr2.SpacingAfter.ToPoints(); remain -= needed; consumed += needed; idx++;
+                            yCol -= hr2.FrameHeight + hr2.SpacingAfter.ToPoints(); remain -= needed; consumed += needed; idx++;
                         } else if (it is ColImg ciimg) {
                             var ib2 = ciimg.Block;
                             PdfImageStyle imageStyle = ciimg.Style;

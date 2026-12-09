@@ -340,6 +340,8 @@ namespace OfficeIMO.Word {
                 element.Remove();
                 OfficeXmlNode moved = hyperlink.Append(element);
                 if (moved.IsModel("r")) WordHyperLink.ApplyHyperlinkStyle(moved);
+                // A promoted smart tag or custom XML wrapper carries its runs into the link: style them too.
+                else foreach (OfficeXmlNode run in moved.ContentDescendants(W, "r")) WordHyperLink.ApplyHyperlinkStyle(run);
             }
             return new WordHyperLink(_document, _startParagraph, hyperlink);
         }

@@ -92,6 +92,12 @@ public sealed partial class PdfDocument {
     /// Checks whether image bytes can be embedded by the first-party PDF writer.
     /// </summary>
     public static bool TryValidateImageBytes(byte[] data, out OfficeImageInfo? imageInfo, out string? unsupportedReason) {
+        // Image placement draws Windows metafiles as vectors, so they are validated through the same conversion and
+        // SVG admission; a metafile that cannot be converted still falls back to raster preparation there.
+        if (OfficeMetafileSvgConverter.IsMetafile(data)) {
+            return TryPrepareImageKeepingSvg(data, CancellationToken.None, out _, out imageInfo, out unsupportedReason);
+        }
+
         bool prepared = TryPrepareImageBytes(data, out _, out imageInfo, out _, out unsupportedReason);
         return prepared;
     }

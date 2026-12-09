@@ -232,17 +232,26 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordPdfMarkupView.AllMarkup, true, false)]
-    [InlineData(WordPdfMarkupView.AllMarkup, true, true)]
-    [InlineData(WordPdfMarkupView.Final, false, false)]
-    public void SaveAsPdf_DrawsADeletedCellsBalloonForEachDeletedCell(WordPdfMarkupView view, bool balloon, bool hiddenFirstRun) {
+    [InlineData(WordPdfMarkupView.AllMarkup, true, "")]
+    [InlineData(WordPdfMarkupView.AllMarkup, true, "hidden")]
+    [InlineData(WordPdfMarkupView.AllMarkup, true, "instruction")]
+    [InlineData(WordPdfMarkupView.Final, false, "")]
+    public void SaveAsPdf_DrawsADeletedCellsBalloonForEachDeletedCell(WordPdfMarkupView view, bool balloon, string before) {
         // The second cellDel sits in the previous properties kept by tcPrChange, so it is the same cell.
-        // A hidden first run isn't drawn, so the balloon anchors at the visible text after it.
+        // A hidden first run, or a simple field nested in a field's instruction, isn't drawn, so the balloon
+        // anchors at the visible text after it.
+        string prefix = before switch {
+            "hidden" => "<w:r><w:rPr><w:vanish/></w:rPr><w:t>Hidden</w:t></w:r>",
+            "instruction" => "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>" +
+                "<w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple>" +
+                "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>Result</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>",
+            _ => ""
+        };
         string body =
             "<w:p><w:r><w:t>Reviewed</w:t></w:r></w:p>" +
             "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:cellDel w:id=\"1\" " + ReviewMarkupRevision + "/>" +
             "<w:tcPrChange w:id=\"2\" " + ReviewMarkupRevision + "><w:tcPr><w:cellDel w:id=\"3\" " + ReviewMarkupRevision + "/></w:tcPr></w:tcPrChange></w:tcPr>" +
-            "<w:p>" + (hiddenFirstRun ? "<w:r><w:rPr><w:vanish/></w:rPr><w:t>Hidden</w:t></w:r>" : "") +
+            "<w:p>" + prefix +
             "<w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
         using WordDocument document = LoadReviewMarkupDocument(body);
 

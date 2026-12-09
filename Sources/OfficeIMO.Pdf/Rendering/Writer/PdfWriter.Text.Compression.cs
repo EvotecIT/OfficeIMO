@@ -91,12 +91,20 @@ internal static partial class PdfWriter {
         }
     }
 
+    /// <summary>
+    /// The compression a line may take. Without a fixed allowance each ordinary space gives up a quarter of its width.
+    /// A fixed allowance replaces that, but only the spaces absorb it, so it is capped at nine tenths of their width
+    /// (3.6 times the quarter allowance): every space keeps a tenth of its width and a word never overlaps the one before it.
+    /// </summary>
+    private static double EffectiveWordCompression(double spaceCapacity, double fixedCompression) =>
+        fixedCompression > 0D && spaceCapacity > 0D ? Math.Min(fixedCompression, spaceCapacity * 3.6D) : spaceCapacity;
+
     /// <summary>Binds the final kerned natural line to its actual admission frame, including zero-demand native lines.</summary>
     private static void BindWordCompressionPlan(List<RichSeg> line, double availableWidth, double fixedCompression = 0D) {
         double naturalWidth = MeasureRichLineWidth(line);
         var deltas = new double[line.Count];
         double spaceCapacity = naturalWidth > availableWidth ? MeasureWordCompressionCapacity(line) : 0D;
-        double lineCapacity = fixedCompression > 0D && spaceCapacity > 0D ? fixedCompression : spaceCapacity;
+        double lineCapacity = EffectiveWordCompression(spaceCapacity, fixedCompression);
         if (naturalWidth > availableWidth && naturalWidth - lineCapacity <= availableWidth + RichTextWidthTolerance) {
             var resources = new List<OfficeTextSpacingResource>();
             for (int index = WordCompressionStart(line); index < line.Count; index++) {

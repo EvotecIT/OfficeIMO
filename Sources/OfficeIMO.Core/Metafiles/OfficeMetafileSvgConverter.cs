@@ -18,8 +18,13 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeMetafileSvgConverter {
     private const int MaximumRecordCount = 2_000_000;
     private const int MaximumSvgCharacters = 64 * 1024 * 1024;
-    // Deeper intersections keep the current clip, so each element carries a bounded number of clip groups.
-    private const int MaximumClipDepth = 64;
+    // The SVG drawing reader rejects a document whose elements nest deeper than 64 levels below the root.
+    private const int SvgReaderNestingDepth = 64;
+    // The deepest element markup nests one level: a cropped bitmap is an inner svg around its image.
+    private const int ElementNestingDepth = 1;
+    // Deeper intersections keep the current clip, so each element carries a bounded number of clip groups and the
+    // deepest element still fits under the reader's nesting limit.
+    private const int MaximumClipDepth = SvgReaderNestingDepth - ElementNestingDepth;
     // The root element, its attributes and the definitions wrapper written around the collected output.
     private const int SvgFrameCharacters = 512;
 
@@ -326,6 +331,12 @@ internal static partial class OfficeMetafileSvgConverter {
         return Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture);
     }
 
+    // Unit direction components keep more digits than coordinates: they are multiplied by the full edge length.
+    private static string Direction(double value) {
+        if (double.IsNaN(value) || double.IsInfinity(value)) return "0";
+        return Math.Round(value, 6).ToString("0.######", CultureInfo.InvariantCulture);
+    }
+
     private static string Color(int colorRef) =>
         "#" + (colorRef & 0xFF).ToString("x2", CultureInfo.InvariantCulture) +
         (colorRef >> 8 & 0xFF).ToString("x2", CultureInfo.InvariantCulture) +
@@ -514,7 +525,9 @@ internal static partial class OfficeMetafileSvgConverter {
         IReadOnlyList<double>? verticalAdvances = null) {
         DeviceContext state = canvas.State;
         text = CleanText(text);
-        if (text.Trim().Length == 0) return;
+        if (text.Length == 0) return;
+        // Blank text draws no glyphs but still paints its background and moves the current position.
+        bool blank = text.Trim().Length == 0;
         bool updatePosition = (state.TextAlign & 1) != 0;
         if (updatePosition) (x, y) = state.Position;
         MetafileFont font = state.Font;
@@ -596,7 +609,7 @@ internal static partial class OfficeMetafileSvgConverter {
         if (font.Italic) element.Append(" font-style=\"italic\"");
         if (anchor != "start") element.Append(" text-anchor=\"").Append(anchor).Append('"');
         element.Append(" fill=\"").Append(Color(state.TextColor)).Append("\" xml:space=\"preserve\">").Append(EscapeXml(text)).Append("</text>");
-        canvas.AddElement(element.ToString());
+        if (!blank) canvas.AddElement(element.ToString());
 
         // Decorations are drawn as filled bars: the SVG drawing reader does not paint text-decoration.
         double thickness = Math.Max(size * 0.05D, 0.5D);
@@ -695,9 +708,13 @@ internal static partial class OfficeMetafileSvgConverter {
             // so the bitmap keeps its orientation instead of being mirrored into the rotated box.
             double determinant = (xu - x0) * (yv - y0) - (yu - y0) * (xv - x0);
             if (Math.Abs(determinant) < 1e-12) return;
-            string matrix = "<g transform=\"matrix(" + Number(xu - x0) + " " + Number(yu - y0) + " " + Number(xv - x0) + " " +
-                Number(yv - y0) + " " + Number(x0) + " " + Number(y0) + ")\">";
-            canvas.AddElement(matrix + BitmapElement(0, 0, 1, 1, string.Empty) + "</g>");
+            // The image carries the device size of each edge, so the matrix holds only unit-length edge directions:
+            // the SVG reader bounds transform coefficients, which a scaled unit square would exceed.
+            double edgeWidth = Math.Sqrt((xu - x0) * (xu - x0) + (yu - y0) * (yu - y0));
+            double edgeHeight = Math.Sqrt((xv - x0) * (xv - x0) + (yv - y0) * (yv - y0));
+            string matrix = " transform=\"matrix(" + Direction((xu - x0) / edgeWidth) + " " + Direction((yu - y0) / edgeWidth) + " " +
+                Direction((xv - x0) / edgeHeight) + " " + Direction((yv - y0) / edgeHeight) + " " + Number(x0) + " " + Number(y0) + ")\"";
+            canvas.AddElement(BitmapElement(0, 0, edgeWidth, edgeHeight, matrix));
             return;
         }
 
