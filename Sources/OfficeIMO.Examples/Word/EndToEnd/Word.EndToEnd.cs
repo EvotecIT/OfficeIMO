@@ -74,9 +74,9 @@ namespace OfficeIMO.Examples.Word.EndToEnd
                 string mdPath = Path.Combine(outDir, "EndToEnd.md");
                 doc.SaveAsMarkdown(mdPath, new WordMarkdownExportOptions());
                 Console.WriteLine($"✓ Markdown: {mdPath}");
-                // 4) Export to styled HTML (via Markdown) with TOC at top using simple options
+                // 4) Export to styled HTML (via Markdown); the Word TOC becomes the HTML TOC
                 string htmlPath = Path.Combine(outDir, "EndToEnd.html");
-                doc.ToMarkdown().TocAtTop().SaveAsHtml(htmlPath, new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document, Style = MarkdownHtmlStyle.Word, Title = "End-to-End Demo", IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
+                doc.ToMarkdown().SaveAsHtml(htmlPath, new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document, Style = MarkdownHtmlStyle.Word, Title = "End-to-End Demo", IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
                 Console.WriteLine($"✓ Styled HTML (via Markdown+Word style): {htmlPath}");
             }
 
