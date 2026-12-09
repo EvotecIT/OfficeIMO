@@ -378,7 +378,7 @@ foreach ($task in $navigation.tasks) {
     # A task whose cmdlets need more than the module as a whole states its own requirement.
     $body.Add("- **PowerShell:** $(if ($task.powershellRequires) { $task.powershellRequires } else { $powerShellPlatforms })")
     if ($task.platformNote) { $body.Add("- $($task.platformNote)") }
-    $limits = @($task.packages | Where-Object { $packageFormats.ContainsKey($_) } | ForEach-Object { "[$_](/compatibility/#package-$($packageFormats[$_].slug))" })
+    $limits = @($task.packages | Where-Object { $packageFormats.ContainsKey($_) } | ForEach-Object { "[$_ support](/compatibility/#package-$($packageFormats[$_].slug))" })
     if ($limits.Count -gt 0) { $body.Add("- **Support matrix:** $($limits -join ', ')") }
     $body.Add('')
 

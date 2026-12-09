@@ -89,7 +89,7 @@ Source: [Build/DocumentationExamples/Markdown/Program.cs](https://github.com/Evo
 - **Formats:** HTML, Markdown
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
 - **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
-- **Support matrix:** [OfficeIMO.Markdown](/compatibility/#package-markdown)
+- **Support matrix:** [OfficeIMO.Markdown support](/compatibility/#package-markdown)
 
 ## Related
 

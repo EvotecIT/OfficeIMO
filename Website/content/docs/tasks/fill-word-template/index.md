@@ -77,7 +77,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 - **Formats:** DOC, DOCX, HEIC, Word, Word Open XML
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
 - **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
-- **Support matrix:** [OfficeIMO.Word](/compatibility/#package-word)
+- **Support matrix:** [OfficeIMO.Word support](/compatibility/#package-word)
 
 ## Related
 

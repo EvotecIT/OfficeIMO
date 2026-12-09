@@ -81,7 +81,7 @@ Source: [Build/DocumentationExamples/Visio/Program.cs](https://github.com/Evotec
 - **Formats:** Binary Visio, Binary Visio stencil, Binary Visio template, JPEG, PNG, SVG, TIFF, Visio, Visio Open XML, VSDX, VSSX, VSTX, WebP
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
 - **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
-- **Support matrix:** [OfficeIMO.Visio](/compatibility/#package-visio)
+- **Support matrix:** [OfficeIMO.Visio support](/compatibility/#package-visio)
 
 ## Related
 

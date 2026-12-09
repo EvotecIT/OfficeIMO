@@ -60,7 +60,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 - **Formats:** DOC, DOCM, DOCX, DOTM, DOTX, Email, EPUB, Excel, PDF, Plain text, POT, POTM, POTX, PowerPoint, PPAM, PPS, PPSM, PPSX, PPT, PPTM, PPTX, Visio, Word, Word XML, XLAM, XLS, XLSB, XLSM, XLSX, XLTM, XLTX, XML Spreadsheet 2003
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
 - **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
-- **Support matrix:** [OfficeIMO](/compatibility/#package-officeimo)
+- **Support matrix:** [OfficeIMO support](/compatibility/#package-officeimo)
 
 ## Related
 
