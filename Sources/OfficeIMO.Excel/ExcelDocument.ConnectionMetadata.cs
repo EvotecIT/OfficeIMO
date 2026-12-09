@@ -137,40 +137,6 @@ namespace OfficeIMO.Excel {
             return DescribePart(workbook, canonicalPart);
         }
 
-        /// <summary>
-        /// Adds caller-supplied XML as a workbook package metadata part.
-        /// </summary>
-        /// <param name="relationshipType">Open XML relationship type.</param>
-        /// <param name="contentType">Package part content type.</param>
-        /// <param name="xml">Metadata XML.</param>
-        /// <param name="targetExtension">Target extension for the generated package part.</param>
-        /// <returns>Information identifying the added package part.</returns>
-        public ExcelPackagePartInfo AddWorkbookMetadataPart(string relationshipType, string contentType, string xml, string targetExtension = "xml") {
-            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
-            ExcelPartRef part = AddMetadataPart(workbook, relationshipType, contentType, xml, targetExtension);
-            return DescribePart(workbook, part);
-        }
-
-        /// <summary>
-        /// Adds caller-supplied XML as a worksheet package metadata part.
-        /// </summary>
-        /// <param name="sheet">Worksheet that owns the metadata part.</param>
-        /// <param name="relationshipType">Open XML relationship type.</param>
-        /// <param name="contentType">Package part content type.</param>
-        /// <param name="xml">Metadata XML.</param>
-        /// <param name="targetExtension">Target extension for the generated package part.</param>
-        /// <returns>Information identifying the added package part.</returns>
-        public ExcelPackagePartInfo AddWorksheetMetadataPart(ExcelSheet sheet, string relationshipType, string contentType, string xml, string targetExtension = "xml") {
-            ArgumentNullException.ThrowIfNull(sheet);
-            if (!ReferenceEquals(sheet.Document, this)) {
-                throw new ArgumentException("Worksheet metadata can only be added to a worksheet owned by this workbook.", nameof(sheet));
-            }
-
-            ExcelPartRef worksheet = ExcelPartRef.Worksheet(sheet);
-            ExcelPartRef part = AddMetadataPart(worksheet, relationshipType, contentType, xml, targetExtension);
-            return DescribePart(worksheet, part);
-        }
-
         private ExcelPartRef AddMetadataPart(ExcelPartRef owner, string relationshipType, string contentType, string xml, string targetExtension) {
             if (string.IsNullOrWhiteSpace(relationshipType)) throw new ArgumentNullException(nameof(relationshipType));
             if (string.IsNullOrWhiteSpace(contentType)) throw new ArgumentNullException(nameof(contentType));
@@ -267,6 +233,26 @@ namespace OfficeIMO.Excel {
                 text.Append(buffer, 0, read);
             }
             return text.ToString();
+        }
+
+        private ExcelPackageParts? _packageParts;
+
+        /// <summary>
+        /// Raw access to the package parts: list them, read or replace their XML or bytes, add parts related from the
+        /// workbook, a worksheet or the package, and remove parts the workbook model does not own.
+        /// </summary>
+        public ExcelPackageParts Parts => _packageParts ??= new ExcelPackageParts(this);
+
+        internal void MarkRawPartChanged() => MarkMetadataPartChanged();
+
+        /// <summary>A detached copy of the package with every pending edit written, as validation reads it.</summary>
+        internal Stream CapturePackageSnapshot() {
+            Stream? snapshot = Locking.ExecuteWrite(EnsureLock(), () => CaptureValidationPackage(normalizeWorksheetOrder: false));
+            if (snapshot != null) return snapshot;
+            var bytes = new MemoryStream();
+            Locking.ExecuteWrite(EnsureLock(), () => CopyMaterializedPackage(bytes));
+            bytes.Position = 0;
+            return bytes;
         }
 
         private void MarkMetadataPartChanged() {

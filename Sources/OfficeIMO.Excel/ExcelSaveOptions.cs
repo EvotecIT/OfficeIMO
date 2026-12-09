@@ -94,6 +94,15 @@ namespace OfficeIMO.Excel {
         public bool ForceFullCalculationOnOpen { get; set; }
 
         /// <summary>
+        /// When true, writes this save in the Strict Open XML form (ISO/IEC 29500-1, Strict conformance), as Excel's
+        /// "Strict Open XML Spreadsheet" format does: Strict namespaces and relationship types and the workbook marked as
+        /// Strict. Applies to XLSX-family output only. When false, a workbook loaded in the Strict form is saved
+        /// in the Strict form again, including parts added since it was loaded, and every other workbook is saved in the
+        /// Transitional form, which every spreadsheet application reads.
+        /// </summary>
+        public bool StrictOpenXml { get; set; }
+
+        /// <summary>
         /// Controls saves of workbooks projected from legacy XLS files when known legacy-only
         /// content cannot be represented by the selected output format. The default blocks the save.
         /// </summary>
@@ -135,6 +144,7 @@ namespace OfficeIMO.Excel {
                 ClearCachedFormulaResultsBeforeSave = ClearCachedFormulaResultsBeforeSave,
                 MarkFormulasDirtyBeforeSave = MarkFormulasDirtyBeforeSave,
                 ForceFullCalculationOnOpen = ForceFullCalculationOnOpen,
+                StrictOpenXml = StrictOpenXml,
                 LossPolicy = lossPolicy,
                 SignatureMutationPolicy = SignatureMutationPolicy
             };

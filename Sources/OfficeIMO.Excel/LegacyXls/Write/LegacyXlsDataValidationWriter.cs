@@ -19,15 +19,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             out string? reason) {
             reason = null;
             OfficeXmlNode validations = GetWorksheetDataValidationCollection(sheet);
-            if (validations.IsNone) {
-                return true;
-            }
-
-            if (!SupportsDataValidationCollection(validations, out reason)) {
+            if (validations.Exists && !SupportsDataValidationCollection(validations, out reason)) {
                 return false;
             }
 
-            foreach (OfficeXmlNode validation in validations.Children(Spreadsheet, "dataValidation")) {
+            foreach (OfficeXmlNode validation in ReadRules(sheet)) {
                 if (!TryCreateRule(validation, sheetIndex, formulaNameIndex, out _, out reason)) {
                     return false;
                 }
@@ -38,7 +34,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool TryCreateCollectionPayload(ExcelSheet sheet, out byte[]? payload) {
             payload = null;
-            int count = GetWorksheetDataValidationCollection(sheet).Children(Spreadsheet, "dataValidation").Count;
+            int count = ReadRules(sheet).Count;
             if (count == 0) {
                 return false;
             }
@@ -58,13 +54,25 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex) {
             var payloads = new List<byte[]>();
-            foreach (OfficeXmlNode validation in GetWorksheetDataValidationCollection(sheet).Children(Spreadsheet, "dataValidation")) {
+            foreach (OfficeXmlNode validation in ReadRules(sheet)) {
                 if (TryCreateRule(validation, sheetIndex, formulaNameIndex, out DataValidationRule rule, out _)) {
                     payloads.Add(BuildRulePayload(rule));
                 }
             }
 
             return payloads;
+        }
+
+        /// <summary>
+        /// The worksheet's rules in standard form; BIFF8 validation records hold references to other sheets, so the
+        /// Office 2010 extension rules are written like the others.
+        /// </summary>
+        private static List<OfficeXmlNode> ReadRules(ExcelSheet sheet) {
+            var rules = new List<OfficeXmlNode>();
+            foreach ((OfficeXmlNode rule, bool extended) in ExcelSheet.EnumerateDataValidationRules(sheet.WorksheetMetadataRoot)) {
+                rules.Add(extended ? ExcelSheet.ToStandardDataValidationForm(rule) : rule);
+            }
+            return rules;
         }
 
         private static OfficeXmlNode GetWorksheetDataValidationCollection(ExcelSheet sheet) =>

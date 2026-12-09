@@ -548,6 +548,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Strict",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -2719,6 +2725,24 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "SplitLeft",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SplitTop",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SplitTopLeftCell",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -2902,6 +2926,36 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Pattern",
+              "type": "ExcelPatternType",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PatternColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Indent",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Unlocked",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "HideFormula",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -2978,6 +3032,36 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Pattern",
+              "type": "ExcelPatternType",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PatternColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Indent",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Unlocked",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "HideFormula",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -4672,6 +4756,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "CalculatedColumn",
+              "type": "hashtable",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -6298,6 +6388,205 @@
       ]
     },
     {
+      "name": "Set-OfficeExcelChartErrorBar",
+      "alias": "ExcelChartErrorBar",
+      "status": "new",
+      "synopsis": "Adds, replaces or removes series error bars.",
+      "outputType": "OfficeIMO.Excel.ExcelChart",
+      "shouldProcess": false,
+      "notes": "-Index is 1-based. -Remove clears the series error bars, or only those in -Direction.",
+      "examples": [
+        {
+          "title": "Show a 5 percent margin",
+          "description": "Adds plus and minus error bars of 5 percent of each value to the first series.",
+          "code": "New-OfficeExcel -Path .\\Reports\\Latency.xlsx {\n    ExcelSheet 'Latency' {\n        ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Latency.csv) -Category Day -Value Milliseconds -Type Column -Address A1 -PassThru | ExcelChartErrorBar -Index 1 -ValueType Percentage -Value 5\n    }\n}"
+        },
+        {
+          "title": "Use measured spreads from cells",
+          "description": "Draws error bars whose plus and minus lengths come from columns C and D.",
+          "code": "New-OfficeExcel -Path .\\Reports\\Latency.xlsx {\n    ExcelSheet 'Latency' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Latency.csv) -Category Day -Value Milliseconds -Type Line -Address E1 -PassThru\n        ExcelChartErrorBar -Chart $chart -Name Milliseconds -ValueType Custom -PlusRange 'C2:C8' -MinusRange 'D2:D8' -LineColor '#7F7F7F'\n    }\n}"
+        }
+      ],
+      "parameterSets": [
+        {
+          "name": "Index",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Chart",
+              "type": "ExcelChart",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value"
+            },
+            {
+              "name": "Index",
+              "type": "int",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "ValueType",
+              "type": "OfficeChartErrorBarValueType",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Value",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "OfficeChartErrorBarType",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Direction",
+              "type": "OfficeChartErrorBarDirection",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PlusRange",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MinusRange",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoEndCap",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LineColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LineWidth",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Remove",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "Name",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Chart",
+              "type": "ExcelChart",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value"
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ValueType",
+              "type": "OfficeChartErrorBarValueType",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Value",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "OfficeChartErrorBarType",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Direction",
+              "type": "OfficeChartErrorBarDirection",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PlusRange",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MinusRange",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoEndCap",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LineColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LineWidth",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Remove",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Add-OfficeExcelImage",
       "alias": "ExcelImage",
       "status": "existing",
@@ -6719,6 +7008,150 @@
           "title": "Add an image from a URL",
           "description": "Downloads a published status badge and places it at a fixed width on the summary sheet.",
           "code": "Open-OfficeExcel -Path .\\Reports\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelImage -Url https://status.example.com/badge/production.png -Address H1 -Width 4cm -AltText 'Production status'\n    }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Add-OfficeExcelShape",
+      "alias": "ExcelShape",
+      "status": "new",
+      "synopsis": "Draws a native preset shape or text box at a worksheet cell or over a range.",
+      "outputType": "OfficeIMO.Excel.ExcelShape",
+      "shouldProcess": false,
+      "parameterSets": [
+        {
+          "name": "Default",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "ExcelDocument",
+              "mandatory": false,
+              "pipeline": "value"
+            },
+            {
+              "name": "Sheet",
+              "type": "OfficeSheetSelector",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Address",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "OfficePresetShapeType",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TextBox",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "position": 0
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FillColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "GradientColor",
+              "type": "OfficeColor[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "GradientAngle",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutlineColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutlineWidth",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Width",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Height",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TextAlignment",
+              "type": "OfficeTextAlignment",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TextVerticalAlignment",
+              "type": "OfficeTextVerticalAlignment",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Placement",
+              "type": "ExcelImagePlacement",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "notes": "A cell address uses a one-cell anchor; a range uses a two-cell anchor and sets the size. The returned ExcelShape edits text, paint and position.",
+      "examples": [
+        {
+          "title": "Add a status badge",
+          "description": "Draws a gold rounded rectangle with centered text next to the summary figures.",
+          "code": "Open-OfficeExcel -Path .\\Reports\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelShape 'On track' -Address F2 -Type RoundRectangle -FillColor Gold -Width 4cm -Height 1cm -TextAlignment Center -TextVerticalAlignment Center\n    }\n}"
+        },
+        {
+          "title": "Add a note box over a range",
+          "description": "Places a text box over E2:H6 so it moves and resizes with those cells.",
+          "code": "New-OfficeExcel -Path .\\Reports\\Q3-Review.xlsx {\n    ExcelSheet 'Review' {\n        ExcelShape \"Revenue grew 12%`nCosts are flat\" -Address E2:H6 -TextBox -FillColor White -OutlineColor Navy\n    }\n}"
         }
       ]
     },
@@ -7940,6 +8373,66 @@
               "pipeline": "none"
             }
           ]
+        },
+        {
+          "name": "Table",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "ExcelDocument",
+              "mandatory": false,
+              "pipeline": "value"
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SourceName",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Table",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Worksheet",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Row",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Column",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Caption",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
         }
       ],
       "notes": "Absorbs Add-OfficeExcelTimeline (-Timeline).",
@@ -8955,6 +9448,42 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Operator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Formula1",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Formula2",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowBlank",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SuppressDropDown",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -9036,6 +9565,42 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Operator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Formula1",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Formula2",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowBlank",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SuppressDropDown",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"

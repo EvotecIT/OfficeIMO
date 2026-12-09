@@ -395,7 +395,7 @@ namespace OfficeIMO.Excel {
                 int sheetPivotCount = worksheetPart.PartsOfKind(ExcelPartKind.Pivot).Count();
                 pivotCount += sheetPivotCount;
                 if (worksheetMarkup.Exists) {
-                    dataValidationCount += worksheetMarkup.Descendants(spreadsheet, "dataValidation").Count;
+                    dataValidationCount += ExcelSheet.EnumerateDataValidationRules(worksheetMarkup).Count();
                     conditionalFormattingCount += worksheetMarkup.Descendants(spreadsheet, "cfRule").Count;
                     conditionalFormattingCount += ExcelWorksheetMarkupScan.SelfAndDescendants(worksheetMarkup).Skip(1)
                         .Count(element => element.Is("http://schemas.microsoft.com/office/spreadsheetml/2009/9/main", "cfRule"));

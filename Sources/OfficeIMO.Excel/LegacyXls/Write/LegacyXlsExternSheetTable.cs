@@ -12,6 +12,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private readonly Dictionary<string, ushort> _rangeIndexes;
         private readonly Dictionary<string, ushort> _externalSheetIndexes;
         private readonly Dictionary<string, ExternalNameIndex> _externalNameIndexes;
+        private readonly IReadOnlyList<string> _linkTargets;
 
         private LegacyXlsExternSheetTable(
             string[] sheetNames,
@@ -19,7 +20,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             Dictionary<string, ushort> externalSheetIndexes,
             Dictionary<string, ExternalNameIndex> externalNameIndexes,
             IReadOnlyList<SupportingLinkRecord> supportingLinkRecords,
-            byte[] payload) {
+            byte[] payload,
+            IReadOnlyList<string>? linkTargets = null) {
+            _linkTargets = linkTargets ?? Array.Empty<string>();
             SheetNames = sheetNames ?? throw new ArgumentNullException(nameof(sheetNames));
             _rangeIndexes = rangeIndexes ?? throw new ArgumentNullException(nameof(rangeIndexes));
             _externalSheetIndexes = externalSheetIndexes ?? throw new ArgumentNullException(nameof(externalSheetIndexes));
@@ -47,7 +50,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ArgumentNullException.ThrowIfNull(sheets);
 
             string[] sheetNames = sheets.Select(sheet => sheet.Name).ToArray();
-            IReadOnlyList<ExternalWorkbookReference> externalReferences = CollectExternalWorkbookReferences(document, sheets);
+            IReadOnlyList<ExternalWorkbookReference> externalReferences = CollectExternalWorkbookReferences(document, sheets, out IReadOnlyList<string> linkTargets);
             var supportingLinkRecords = new List<SupportingLinkRecord>();
             if (sheets.Count > 0) {
                 supportingLinkRecords.Add(new SupportingLinkRecord(0x01ae, BuildSelfSupBookPayload(checked((ushort)sheets.Count))));
@@ -107,7 +110,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            return new LegacyXlsExternSheetTable(sheetNames, rangeIndexes, externalSheetIndexes, externalNameIndexes, supportingLinkRecords, BuildPayload(entries));
+            return new LegacyXlsExternSheetTable(sheetNames, rangeIndexes, externalSheetIndexes, externalNameIndexes, supportingLinkRecords, BuildPayload(entries), linkTargets);
         }
 
         internal static LegacyXlsExternSheetTable CreateDirectTabular(string sheetName) {
@@ -132,6 +135,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return TryCollectDeclaredExternalWorkbookReferences(
                 workbookPart,
                 new Dictionary<string, ExternalWorkbookReference>(StringComparer.OrdinalIgnoreCase),
+                new List<string>(),
                 out reason);
         }
 
@@ -142,7 +146,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (TryParseExternalSheetName(sheetName, out string? externalTarget, out string? externalSheetName)) {
-                return _externalSheetIndexes.TryGetValue(CreateExternalSheetKey(externalTarget!, externalSheetName!), out externSheetIndex);
+                return _externalSheetIndexes.TryGetValue(CreateExternalSheetKey(ResolveLinkNumber(externalTarget!, _linkTargets), externalSheetName!), out externSheetIndex);
             }
 
             for (int i = 0; i < SheetNames.Length; i++) {
@@ -187,9 +191,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static IReadOnlyList<ExternalWorkbookReference> CollectExternalWorkbookReferences(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
+        private static IReadOnlyList<ExternalWorkbookReference> CollectExternalWorkbookReferences(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets,
+            out IReadOnlyList<string> linkTargets) {
             var references = new Dictionary<string, ExternalWorkbookReference>(StringComparer.OrdinalIgnoreCase);
-            if (!TryCollectDeclaredExternalWorkbookReferences(ExcelPartRef.Workbook(document), references, out string? reason)) {
+            var declaredTargets = new List<string>();
+            linkTargets = declaredTargets;
+            if (!TryCollectDeclaredExternalWorkbookReferences(ExcelPartRef.Workbook(document), references, declaredTargets, out string? reason)) {
                 throw new NotSupportedException($"Native XLS saving does not support {reason ?? "external workbook link metadata"}.");
             }
 
@@ -198,6 +205,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     if (!TryParseExternalSheetName(sheetName, out string? target, out string? externalSheetName)) {
                         continue;
                     }
+
+                    target = ResolveLinkNumber(target!, declaredTargets);
 
                     if (!references.TryGetValue(target!, out ExternalWorkbookReference? reference)) {
                         reference = new ExternalWorkbookReference(target!);
@@ -230,9 +239,23 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return references.Values.ToArray();
         }
 
+        /// <summary>
+        /// The target of link <c>[n]</c> for a stored qualifier such as <c>[1]Sheet1</c>; other targets, which formulas
+        /// write by file name, are returned unchanged.
+        /// </summary>
+        private static string ResolveLinkNumber(string target, IReadOnlyList<string> linkTargets) {
+            if (target.Length == 0 || target.Length > 9) return target;
+            foreach (char character in target) {
+                if (character is < '0' or > '9') return target;
+            }
+            int index = int.Parse(target, System.Globalization.CultureInfo.InvariantCulture);
+            return index >= 1 && index <= linkTargets.Count ? linkTargets[index - 1] : target;
+        }
+
         private static bool TryCollectDeclaredExternalWorkbookReferences(
             ExcelPartRef workbookPart,
             Dictionary<string, ExternalWorkbookReference> references,
+            List<string> linkTargets,
             out string? reason) {
             reason = null;
             OfficeXmlNode workbook = workbookPart.Root;
@@ -249,7 +272,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 referencedParts.Add(externalWorkbookPart);
-                if (!TryCollectDeclaredExternalWorkbookReference(externalWorkbookPart, references, out reason)) return false;
+                if (!TryCollectDeclaredExternalWorkbookReference(externalWorkbookPart, references, linkTargets, out reason)) return false;
             }
 
             foreach (ExcelPartRef linkedWorkbook in workbookPart.PartsOfKind(ExcelPartKind.ExternalWorkbook)) {
@@ -265,6 +288,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool TryCollectDeclaredExternalWorkbookReference(
             ExcelPartRef externalWorkbookPart,
             Dictionary<string, ExternalWorkbookReference> references,
+            List<string> linkTargets,
             out string? reason) {
             reason = null;
             OfficeXmlNode externalLink = externalWorkbookPart.Root;
@@ -279,7 +303,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (externalBook.Children().ToList().Any(child => !child.Is(Spreadsheet, "sheetNames") && !child.Is(Spreadsheet, "definedNames"))) {
+            // Cached values are left behind: Excel reads the linked workbook again when it opens the XLS file.
+            if (externalBook.Children().ToList().Any(child => !child.Is(Spreadsheet, "sheetNames") && !child.Is(Spreadsheet, "definedNames")
+                && !child.Is(Spreadsheet, "sheetDataSet"))) {
                 reason = "external workbook link metadata";
                 return false;
             }
@@ -304,6 +330,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
+            linkTargets.Add(target);
             if (!references.TryGetValue(target, out ExternalWorkbookReference? reference)) {
                 reference = new ExternalWorkbookReference(target);
                 references[target] = reference;
@@ -365,10 +392,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             foreach (ExcelSheet sheet in sheets) {
                 OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
                 if (worksheet.IsNone) continue;
-                OfficeXmlNode validations = worksheet.Child(Spreadsheet, "dataValidations");
-                foreach (OfficeXmlNode validation in validations.Children(Spreadsheet, "dataValidation")) {
-                    foreach (OfficeXmlNode formula in validation.Children(Spreadsheet, "formula1")) yield return formula.InnerText;
-                    foreach (OfficeXmlNode formula in validation.Children(Spreadsheet, "formula2")) yield return formula.InnerText;
+                foreach ((OfficeXmlNode validation, bool extended) in ExcelSheet.EnumerateDataValidationRules(worksheet)) {
+                    yield return ExcelSheet.ReadDataValidationFormula(validation, extended, "formula1") ?? string.Empty;
+                    yield return ExcelSheet.ReadDataValidationFormula(validation, extended, "formula2") ?? string.Empty;
                 }
                 foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
                     foreach (OfficeXmlNode rule in formatting.Children(Spreadsheet, "cfRule")) {

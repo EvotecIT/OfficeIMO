@@ -1,49 +1,85 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>How an error bar's length is calculated.</summary>
-internal enum OfficeChartErrorBarValueType {
+public enum OfficeChartErrorBarValueType {
+    /// <summary>A fixed amount in value-axis units (<c>fixedVal</c>).</summary>
     Fixed,
+    /// <summary>A percentage of each point's value (<c>percentage</c>).</summary>
     Percentage,
+    /// <summary>A number of standard deviations around the series mean (<c>stdDev</c>).</summary>
     StandardDeviation,
+    /// <summary>The standard error of the series values (<c>stdErr</c>).</summary>
     StandardError,
+    /// <summary>Per-point amounts from plus and minus sources (<c>cust</c>).</summary>
     Custom
 }
 
 /// <summary>Which side of a value an error bar extends to.</summary>
-internal enum OfficeChartErrorBarDirection {
+public enum OfficeChartErrorBarType {
+    /// <summary>Both the plus and the minus side (<c>both</c>).</summary>
     Both,
+    /// <summary>Only the plus side (<c>plus</c>).</summary>
     Plus,
+    /// <summary>Only the minus side (<c>minus</c>).</summary>
     Minus
 }
 
-/// <summary>Native error bars read from a chart; drawn by the static chart renderer.</summary>
-internal sealed class OfficeChartErrorBars {
-    internal OfficeChartErrorBars(OfficeChartErrorBarValueType valueType, double amount, OfficeChartErrorBarDirection direction,
+/// <summary>The axis an error bar runs along.</summary>
+public enum OfficeChartErrorBarDirection {
+    /// <summary>Along the horizontal (x) values of a scatter or bubble chart (<c>x</c>).</summary>
+    X,
+    /// <summary>Along the value (y) axis (<c>y</c>).</summary>
+    Y
+}
+
+/// <summary>Error bars of a chart series, as stored in the chart.</summary>
+public sealed class OfficeChartErrorBars {
+    internal OfficeChartErrorBars(OfficeChartErrorBarValueType valueType, double amount, OfficeChartErrorBarType type,
         bool endCaps, bool alongCategoryAxis, IReadOnlyList<double>? plus = null, IReadOnlyList<double>? minus = null,
-        OfficeColor? color = null, double? width = null, OfficeStrokeDashStyle? dashStyle = null) {
+        OfficeColor? color = null, double? width = null, OfficeStrokeDashStyle? dashStyle = null,
+        OfficeChartErrorBarDirection? direction = null, string? plusReference = null, string? minusReference = null) {
         ValueType = valueType;
-        Amount = amount;
-        Direction = direction;
-        EndCaps = endCaps;
+        Value = amount;
+        Type = type;
+        EndCap = endCaps;
         AlongCategoryAxis = alongCategoryAxis;
-        Plus = plus;
-        Minus = minus;
+        PlusValues = plus;
+        MinusValues = minus;
         Color = color;
-        Width = width;
+        WidthPoints = width;
         DashStyle = dashStyle;
+        Direction = direction ?? (alongCategoryAxis ? OfficeChartErrorBarDirection.X : OfficeChartErrorBarDirection.Y);
+        PlusReference = plusReference;
+        MinusReference = minusReference;
     }
 
-    internal OfficeChartErrorBarValueType ValueType { get; }
-    internal double Amount { get; }
-    internal OfficeChartErrorBarDirection Direction { get; }
-    internal bool EndCaps { get; }
+    /// <summary>How the bar length is calculated.</summary>
+    public OfficeChartErrorBarValueType ValueType { get; }
+    /// <summary>The fixed amount, percentage or number of standard deviations; not used by standard error and custom bars.</summary>
+    public double Value { get; }
+    /// <summary>Which side of each value the bars extend to.</summary>
+    public OfficeChartErrorBarType Type { get; }
+    /// <summary>The axis the bars run along.</summary>
+    public OfficeChartErrorBarDirection Direction { get; }
+    /// <summary>Whether the bars end in caps.</summary>
+    public bool EndCap { get; }
     /// <summary>Whether the bars run along the x (category or horizontal value) axis of a scatter chart.</summary>
     internal bool AlongCategoryAxis { get; }
-    internal IReadOnlyList<double>? Plus { get; }
-    internal IReadOnlyList<double>? Minus { get; }
-    internal OfficeColor? Color { get; }
-    internal double? Width { get; }
-    internal OfficeStrokeDashStyle? DashStyle { get; }
+    /// <summary>The cached custom plus amounts, when the bars are custom and the chart stores them.</summary>
+    public IReadOnlyList<double>? PlusValues { get; }
+    /// <summary>The cached custom minus amounts, when the bars are custom and the chart stores them.</summary>
+    public IReadOnlyList<double>? MinusValues { get; }
+    /// <summary>The worksheet reference of the custom plus amounts, when they come from cells.</summary>
+    public string? PlusReference { get; }
+    /// <summary>The worksheet reference of the custom minus amounts, when they come from cells.</summary>
+    public string? MinusReference { get; }
+    /// <summary>The line colour, when the bars set one.</summary>
+    public OfficeColor? Color { get; }
+    internal double? WidthPoints { get; }
+    /// <summary>The line width, when the bars set one.</summary>
+    public OfficeLength? Width => WidthPoints.HasValue ? OfficeLength.Points(WidthPoints.Value) : null;
+    /// <summary>The line dash style, when the bars set one.</summary>
+    public OfficeStrokeDashStyle? DashStyle { get; }
 
     /// <summary>
     /// Resolves the drawn span for one point, as Office does: percentage and fixed bars surround the value,
@@ -55,10 +91,10 @@ internal sealed class OfficeChartErrorBars {
         double plus, minus;
         switch (ValueType) {
             case OfficeChartErrorBarValueType.Fixed:
-                plus = minus = Math.Abs(Amount);
+                plus = minus = Math.Abs(Value);
                 break;
             case OfficeChartErrorBarValueType.Percentage:
-                plus = minus = Math.Abs(value * Amount / 100D);
+                plus = minus = Math.Abs(value * Value / 100D);
                 break;
             case OfficeChartErrorBarValueType.StandardError:
             case OfficeChartErrorBarValueType.StandardDeviation:
@@ -69,17 +105,17 @@ internal sealed class OfficeChartErrorBars {
                 } else {
                     center = statistics.Mean;
                     low = high = statistics.Mean;
-                    plus = minus = Math.Abs(Amount) * Math.Sqrt(statistics.Squares / (statistics.Count - 1D));
+                    plus = minus = Math.Abs(Value) * Math.Sqrt(statistics.Squares / (statistics.Count - 1D));
                 }
                 break;
             default:
-                plus = Plus != null && index < Plus.Count ? Plus[index] : 0D;
-                minus = Minus != null && index < Minus.Count ? Minus[index] : 0D;
+                plus = PlusValues != null && index < PlusValues.Count ? PlusValues[index] : 0D;
+                minus = MinusValues != null && index < MinusValues.Count ? MinusValues[index] : 0D;
                 break;
         }
         if (double.IsNaN(plus) || double.IsInfinity(plus) || double.IsNaN(minus) || double.IsInfinity(minus)) return false;
-        if (Direction != OfficeChartErrorBarDirection.Minus) high = center + plus;
-        if (Direction != OfficeChartErrorBarDirection.Plus) low = center - minus;
+        if (Type != OfficeChartErrorBarType.Minus) high = center + plus;
+        if (Type != OfficeChartErrorBarType.Plus) low = center - minus;
         return true;
     }
 

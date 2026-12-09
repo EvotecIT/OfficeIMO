@@ -63,10 +63,76 @@ namespace OfficeIMO.Word {
                     OfficeXmlNode visible = before.GetVisibleRun(run, out var updated);
                     VisibleRunNode = visible == run ? default : visible;
                     VisibleRunSourceChildren = updated;
+                } else if (_document.RecordsRevisions) {
+                    WriteTrackedText(run, value ?? string.Empty, sourceRuns);
                 } else {
                     WordOwnedText.Write(run, value ?? string.Empty, sourceRuns);
                 }
                 ApplyDefaultTableNumberAlignment();
+            }
+        }
+
+        /// <summary>
+        /// Replaces run text as a tracked change: the old text is kept as deleted text before the run and the run with the
+        /// new text is marked inserted. Text the current author inserted is replaced in place; replacing field results
+        /// isn't recorded.
+        /// </summary>
+        private void WriteTrackedText(OfficeXmlNode run, string value, IReadOnlyList<OfficeXmlNode>? sourceRuns) {
+            IReadOnlyList<OfficeXmlNode> runs = sourceRuns ?? new[] { run };
+            if (WordRevisionRecorder.HasFieldMarkup(runs) ||
+                runs.All(source => WordRevisionRecorder.IsOwnInsertion(_document, source))) {
+                WordOwnedText.Write(run, value, sourceRuns);
+                return;
+            }
+            string current = string.Concat(runs.Select(source =>
+                source.Tree is { } tree && WordOwnedText.TryRead(tree, source.Node, out string text) ? text : ReadVisibleText(source)));
+            if (string.Equals(current, value.Replace("\r\n", "\n").Replace('\r', '\n'), StringComparison.Ordinal)) return;
+            OfficeXmlNode deleted = WordRevisionRecorder.CaptureReplacedText(_document, runs);
+            HashSet<OfficeXmlNode> leading = KeptContentBeforeText(run);
+            WordOwnedText.Write(run, value, sourceRuns);
+            if (!deleted.IsNone) run.Parent.InsertBefore(deleted, run);
+            if (value.Length > 0) {
+                KeepUnchangedContentOutsideInsertion(run, deleted.IsNone ? run : deleted, leading);
+                WordRevisionRecorder.MarkInserted(_document, run);
+            }
+        }
+
+        private static bool IsKeptContent(OfficeXmlNode child) => !(child.NamespaceId == W &&
+            child.LocalName is "rPr" or "t" or "tab" or "ptab" or "br" or "cr" or "noBreakHyphen" or "softHyphen" or "extLst");
+
+        /// <summary>The content a text edit keeps, such as a symbol or picture, that comes before the run's text.</summary>
+        private static HashSet<OfficeXmlNode> KeptContentBeforeText(OfficeXmlNode run) {
+            var leading = new HashSet<OfficeXmlNode>();
+            foreach (OfficeXmlNode child in run.Elements()) {
+                if (child.Is(W, "rPr") || child.Is(W, "extLst")) continue;
+                if (!IsKeptContent(child)) break;
+                leading.Add(child);
+            }
+            return leading;
+        }
+
+        /// <summary>
+        /// Moves what the text edit kept, such as pictures and note references, into runs of their own, so rejecting the
+        /// insertion removes only the new text. Content that came before the old text goes before the deleted text, and
+        /// the rest after the inserted text, so both accepting and rejecting keep the original order.
+        /// </summary>
+        private static void KeepUnchangedContentOutsideInsertion(OfficeXmlNode run, OfficeXmlNode deletedText, HashSet<OfficeXmlNode> leading) {
+            List<OfficeXmlNode> kept = run.Elements().Where(IsKeptContent).ToList();
+            if (kept.Count == 0) return;
+            List<OfficeXmlNode> before = kept.Where(leading.Contains).ToList();
+            List<OfficeXmlNode> after = kept.Where(child => !leading.Contains(child)).ToList();
+            if (before.Count > 0) run.Parent.InsertBefore(UnchangedRun(before), deletedText);
+            if (after.Count > 0) run.Parent.InsertBefore(UnchangedRun(after), run.NextSibling);
+
+            OfficeXmlNode UnchangedRun(List<OfficeXmlNode> content) {
+                OfficeXmlNode unchanged = run.CreateElement(W, "r");
+                OfficeXmlNode properties = run.WChild("rPr");
+                if (!properties.IsNone) unchanged.Append(properties.Clone());
+                foreach (OfficeXmlNode child in content) {
+                    child.Remove();
+                    unchanged.Append(child);
+                }
+                return unchanged;
             }
         }
 

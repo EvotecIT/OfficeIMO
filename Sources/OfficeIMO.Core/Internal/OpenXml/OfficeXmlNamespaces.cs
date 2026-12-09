@@ -170,6 +170,33 @@ internal static class OfficeXmlNamespaces {
         return namespaceId;
     }
 
+    /// <summary>The Strict (ISO/IEC 29500-1) spelling of a listed transitional namespace URI, or null when it has none.</summary>
+    internal static string? StrictUri(string transitionalUri) {
+        for (int index = 0; index + 1 < KnownUris.Length; index++) {
+            if (string.Equals(KnownUris[index].Key, transitionalUri, StringComparison.Ordinal)
+                && KnownUris[index + 1].Value == KnownUris[index].Value
+                && KnownUris[index + 1].Key.StartsWith("http://purl.oclc.org/ooxml/", StringComparison.Ordinal)) {
+                return KnownUris[index + 1].Key;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Rewrites a transitional relationship type to its Strict spelling; other types are returned unchanged.</summary>
+    /// <remarks>The reverse of <see cref="NormalizeRelationshipType"/>. The core-properties type is the same in both.</remarks>
+    internal static string StrictRelationshipType(string type) {
+        if (string.Equals(type, "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail", StringComparison.Ordinal)) {
+            return StrictRelationshipTypePrefix + "metadata/thumbnail";
+        }
+        if (!type.StartsWith(TransitionalRelationshipTypePrefix, StringComparison.Ordinal)) return type;
+        string name = type.Substring(TransitionalRelationshipTypePrefix.Length);
+        return name switch {
+            "extended-properties" => StrictRelationshipTypePrefix + "extendedProperties",
+            "custom-properties" => StrictRelationshipTypePrefix + "customProperties",
+            _ => StrictRelationshipTypePrefix + name
+        };
+    }
+
     /// <summary>Whether a URI id is a Strict spelling (ISO/IEC 29500-1) of a listed namespace.</summary>
     internal static bool IsStrictUriId(int uriId) =>
         uriId >= KnownUriIdBase && KnownUris[uriId - KnownUriIdBase].Key.StartsWith("http://purl.oclc.org/ooxml/", StringComparison.Ordinal);

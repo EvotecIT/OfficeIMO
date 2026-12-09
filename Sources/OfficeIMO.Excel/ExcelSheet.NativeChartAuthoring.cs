@@ -5,8 +5,8 @@ public partial class ExcelSheet {
     [PowerForge.Fluent.FluentScope]
     public ExcelChart AddChart(OfficeChartType type, ExcelChartData data, OfficeChartOptions? options = null) {
         var native = options as ExcelChartOptions;
-        return AddChart(data, native?.Row ?? 1, native?.Column ?? 1,
-            options?.Width, options?.Height, type, options?.Title);
+        return PlaceChart(AddChart(data, native?.Row ?? 1, native?.Column ?? 1,
+            options?.Width, options?.Height, type, options?.Title), options);
     }
 
     /// <summary>Adds an editable chart linked to a worksheet range, including horizontal ranges and ranges on other sheets.</summary>
@@ -14,8 +14,8 @@ public partial class ExcelSheet {
     [PowerForge.Fluent.FluentScope]
     public ExcelChart AddChart(OfficeChartType type, ExcelChartDataRange data, OfficeChartOptions? options = null) {
         var native = options as ExcelChartOptions;
-        return AddChart(data, native?.Row ?? 1, native?.Column ?? 1,
-            options?.Width, options?.Height, type, native?.CachedData, options?.Title);
+        return PlaceChart(AddChart(data, native?.Row ?? 1, native?.Column ?? 1,
+            options?.Width, options?.Height, type, native?.CachedData, options?.Title), options);
     }
 
     /// <summary>Adds an editable chart linked to an A1 range or a native table on this worksheet.</summary>
@@ -28,10 +28,16 @@ public partial class ExcelSheet {
         int column = native?.Column ?? 1;
         bool includeCache = native?.IncludeCachedData ?? true;
         if (ExcelA1.TryParseRange(rangeOrTable, out _, out _, out _, out _)) {
-            return AddChartFromRange(rangeOrTable, row, column, options?.Width, options?.Height,
-                type, native?.HasHeaders ?? true, options?.Title, includeCache);
+            return PlaceChart(AddChartFromRange(rangeOrTable, row, column, options?.Width, options?.Height,
+                type, native?.HasHeaders ?? true, options?.Title, includeCache), options);
         }
-        return AddChartFromTable(rangeOrTable, row, column, options?.Width, options?.Height,
-            type, options?.Title, includeCache);
+        return PlaceChart(AddChartFromTable(rangeOrTable, row, column, options?.Width, options?.Height,
+            type, options?.Title, includeCache), options);
     }
+
+    // Moves the chart to a new chart sheet when the options ask for one.
+    private ExcelChart PlaceChart(ExcelChart chart, OfficeChartOptions? options) =>
+        options is ExcelChartOptions { ChartSheetName: { } chartSheetName }
+            ? _excelDocument.MoveChartToNewChartSheet(chart, chartSheetName)
+            : chart;
 }

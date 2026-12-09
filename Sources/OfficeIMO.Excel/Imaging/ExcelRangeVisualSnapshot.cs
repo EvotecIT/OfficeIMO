@@ -818,6 +818,15 @@ namespace OfficeIMO.Excel {
         /// <summary>DrawingML outer shadow effect mapped to the shared dependency-free Drawing renderer, when supported.</summary>
         public OfficeShadow? Shadow { get; }
 
+        /// <summary>The gradient fill drawn instead of <see cref="FillColorArgb"/>, or null for a solid or empty fill.</summary>
+        public OfficeShapeFill? Fill { get; internal set; }
+
+        /// <summary>The arrowhead drawn at the start of a line or connector.</summary>
+        public OfficeLineMarkerKind StartArrow { get; internal set; }
+
+        /// <summary>The arrowhead drawn at the end of a line or connector.</summary>
+        public OfficeLineMarkerKind EndArrow { get; internal set; }
+
         /// <summary>Source reference used by export diagnostics.</summary>
         public string Source { get; }
     }

@@ -323,7 +323,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             }
 
             if (source.MainPart(WordPackageView.CommentsIdsRelationshipType) != null
-                || source.MainPart(WordPackageView.PeopleRelationshipType) != null
+                || HasDirectoryPeople(source)
                 || source.MainRelatedParts().Any(part => IsUnsupportedModernCommentMetadataPart(source, part.PartName))) {
                 throw new NotSupportedException(
                     "Native DOC saving currently does not support modern comment identity, people, or extensible metadata. "
@@ -338,6 +338,21 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     "Native DOC saving currently supports comment references in the main document body only. "
                     + "Remove comments from headers, footers, footnotes, and endnotes, or save as DOCX before saving as DOC.");
             }
+        }
+
+        // DOC keeps comment author names itself, so people entries without a directory identity add nothing to lose.
+        private static bool HasDirectoryPeople(LegacyDocSourcePackage source) {
+            var part = source.MainPart(WordPackageView.PeopleRelationshipType);
+            if (part == null) return false;
+            LegacyDocElement people = source.Root(part);
+            foreach (LegacyDocElement person in people.Elements()) {
+                if (!person.Is(Word2012Namespace, "person")) continue;
+                foreach (LegacyDocElement presence in person.Elements()) {
+                    if (!presence.Is(Word2012Namespace, "presenceInfo")) continue;
+                    if (!string.Equals(presence.AttrNs(Word2012Namespace, "providerId"), "None", StringComparison.Ordinal)) return true;
+                }
+            }
+            return false;
         }
 
         private static bool IsUnsupportedModernCommentMetadataPart(LegacyDocSourcePackage source, string partName) {

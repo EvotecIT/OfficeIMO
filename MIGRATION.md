@@ -42,7 +42,7 @@
   - `MarkdownTranscriptPreparation`: `MarkdownRendererPresets.CreateIntelligenceXTranscript(...)` or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`.
   - `OneNotePageTraversal.Flatten(...)`: `notebook.GetPageReferences()` or `section.GetPageReferences()`.
 
-- **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph or `document.ExportFlatOpc()` to inspect the package XML. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.
+- **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph. `document.PackageParts` lists every part with its relationships, reads its bytes or XML, replaces parts the object model doesn't edit (settings, custom XML, web settings and similar) and adds new parts with a relationship. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.
 
 - **`WordDocument.ValidateDocument(...)`.** Move schema checks to your test or build project. Save the document, reopen the saved package with `WordprocessingDocument.Open`, and pass it to the SDK's `OpenXmlValidator` for the Office version you target.
 - **`WordDocument.DocumentValidationErrors`.** Enumerate the schema errors from that test or build validator.
@@ -55,6 +55,9 @@
   - The earlier `Compare(sourcePath, targetPath)` that returned a `WordDocument` is removed. Pass an output path and load that file to get the tracked-changes document.
   - The `sourceLabel` and `targetLabel` arguments are removed; results are labelled with the documents' file paths.
   - Effective formatting now resolves theme fonts and colours, conditional table styles and numbering levels, so the `EffectiveFormattingThemeResolution`, `EffectiveFormattingConditionalTableStyles` and `EffectiveFormattingNumberingLevelStyles` codes are removed from `OfficeDiagnosticCodes` and no longer appear in `Limitations`. A formatting change inside a table cell is reported as a `Table cell formatting changed.` finding; turn off `CompareRunFormatting` and `CompareEffectiveFormatting` to compare cell text only.
+- **Word document protection.** Setting `Settings.ProtectionPassword` no longer turns the restriction into read only, and a restriction no longer needs a password: set `ProtectionType` for the restriction and `ProtectionPassword` for the password, in either order. An empty password removes the password and keeps the restriction. New passwords are stored as SHA-512; documents protected with older SHA-1 hashes still verify.
+- **Word mail merge preflight.** `WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField` is removed, because `IF`, `NEXT`, `NEXTIF` and `SKIPIF` are now evaluated. Code that compares the numeric values of `UnsupportedMergeFieldFormatting` and `MalformedMergeField` needs the new values 9 and 10.
+- **Word edits with `TrackChanges` on.** Text, paragraph and formatting edits made through the API on a document with change tracking turned on are now written as tracked changes by `WordDocument.RevisionAuthor`. Turn `TrackChanges` off before editing to change the document directly.
 - **Word revisions in every part.** `AcceptRevisions` and `RejectRevisions` also resolve tracked changes in comments, style definitions and numbering definitions, so `WordReviewLocationKind` has three new values: `Comment`, `Styles` and `Numbering`. Code that switches over the location kind of a `WordRevisionInfo` or sets `WordRevisionFilter.LocationKind` should handle them; to keep the earlier scope, resolve with one filter per earlier location (`Body`, `Header`, `Footer`, `Footnote` and `Endnote`), since a filter takes one location kind. Rejecting an inserted paragraph mark, or accepting a deleted one, now joins the paragraph with the next one, and rejected row insertions or accepted row deletions remove the row, as in Word; code that counted paragraphs or rows after resolving revisions sees the joined result.
 - **Word comparison redlines mark words.** In the tracked-changes output of `WordDocumentComparer.Compare`, a changed paragraph marks only the changed words, with the formatting of their runs, and formatting-only changes become run property revisions. Paragraphs the word diff can't split (fields, hyperlinks, math) keep their runs, hyperlinks and fields on both sides. A paragraph moved elsewhere is written as a tracked move (`w:moveFrom`/`w:moveTo`); set `WordComparisonOptions.DetectMoves = false` (`-NoMoves`) for a deletion and an insertion. The tracked-changes document no longer gets a "Tracked Review Changes" section at the end: hyperlink changes are tracked in place, and comment, revision, bookmark, list, field and shape findings stay in `WordComparisonResult.Findings` with the `redline-report-only-findings` (or `redline-shape-in-place-text-fallback`) limitation. Code that read a whole paragraph's old or new text from one `w:del` or `w:ins`, or the appended section, should read `WordComparisonFinding.SourceText` and `TargetText` instead.
 - **`Compare-OfficeDocument -OutputPath`** for Word writes the reference-to-difference changes as tracked changes in a copy of the difference document. For the earlier review report, pass `-Options (New-OfficeWordComparisonOptions -OutputMode Report)`.
@@ -9914,10 +9917,12 @@ identify the part.
 `OfficeIMO.Excel` no longer depends on `DocumentFormat.OpenXml`, and
 `ExcelDocument` has no Open XML SDK package behind it. Use
 `ExcelDocument.Sheets` to edit worksheets and `ExcelDocument.Inspect()` to
-read workbook metadata. Use `AddWorkbookMetadataPart` or
-`AddWorksheetMetadataPart` to attach custom XML. For other low-level edits,
-save the workbook with `ToBytes()`, open those bytes with the package library of
-your choice, and load the edited result as a new `ExcelDocument`. Projects that
+read workbook metadata. `ExcelDocument.Parts` gives raw access to the package:
+`List()` and `GetRelatedParts(...)` list parts and relationships, `ReadXml` and
+`ReadBytes` read a part, `Replace` replaces one the workbook model does not own,
+`Add` adds a part related from the workbook, a worksheet or the package (it
+replaces `AddWorkbookMetadataPart` and `AddWorksheetMetadataPart`), and `Remove`
+deletes one. Projects that
 used SDK types through the OfficeIMO.Excel package reference
 `DocumentFormat.OpenXml` directly.
 

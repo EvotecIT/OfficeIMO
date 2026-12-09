@@ -1,0 +1,9 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "fileVersion": "16.115.2",
+  "files": {
+    "excel-mac-shapes.xlsx": "183ac877b05545c835f5ddbab16430e548fd6a7accabb3970f45ffa0533ba1e2"
+  },
+  "method": "Created in a new Excel workbook through Excel's AppleScript object model (make new shape / make new shape textbox), then saved by Excel as .xlsx. No OfficeIMO code touched the file.",
+  "coverage": "Worksheet shapes on two-cell anchors: a rounded rectangle with a direct solid fill, a 2 pt dashed solid outline and text; an ellipse that takes its fill and outline from the shape style (theme accent1); a rectangle with two text paragraphs; and a text box (txBox) with a scheme-color fill and outline, an italic run and centered paragraph alignment."
+}

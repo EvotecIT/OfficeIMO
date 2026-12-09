@@ -1,0 +1,10 @@
+{
+  "createdUtc": "2026-12-08",
+  "nativeProducer": "Microsoft Excel for Mac 16.115.2, en-US",
+  "source": "OfficeIMO-created Transitional workbook (sheet Data with values, table Sales, SUM formula, bold/fill/number-format and italic styles, comment, defined name Revenue and a clustered column chart)",
+  "method": "Excel opened the OfficeIMO workbook through AppleScript and saved it with 'save workbook as' using file format 61 (Strict Open XML Spreadsheet; the AppleScript dictionary has no named enumerator for it). The absolute source folder in workbook.xml (x15ac:absPath) was afterwards replaced with /Users/Shared/Links/; no other bytes of any part were changed.",
+  "coverage": "Strict conformance workbook: purl.oclc.org namespaces and relationship types, conformance=\"strict\", Transitional vmlDrawing relationship, DrawingML percentages as n%, chart gapWidth/overlap as integers, shared strings, styles, table, chart, legacy comment with VML, defined names and calcChain.",
+  "files": {
+    "strict-excel-mac.xlsx": "118e2c2d29c032cf0cc3c60c6e9c00d1f0a5cb97e92d7864b13921f30d1e692e"
+  }
+}

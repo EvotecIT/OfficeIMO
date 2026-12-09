@@ -31,10 +31,6 @@ namespace OfficeIMO.Tests {
                 WordprocessingCommentsIdsPart commentsIdsPart = mainPart.AddNewPart<WordprocessingCommentsIdsPart>();
                 commentsIdsPart.CommentsIds = new W16Cid.CommentsIds();
                 commentsIdsPart.CommentsIds.Save();
-
-                WordprocessingPeoplePart peoplePart = mainPart.AddNewPart<WordprocessingPeoplePart>();
-                peoplePart.People = new W15.People();
-                peoplePart.People.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
@@ -45,7 +41,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, review.ReplyCount);
                 Assert.Equal(1, review.ResolvedCommentCount);
                 Assert.Contains(review.UnsupportedMetadata, detail => detail.Contains("commentsIds", StringComparison.OrdinalIgnoreCase));
-                Assert.Contains(review.UnsupportedMetadata, detail => detail.Contains("people", StringComparison.OrdinalIgnoreCase));
+                Assert.DoesNotContain(review.UnsupportedMetadata, detail => detail.Contains("people", StringComparison.OrdinalIgnoreCase));
 
                 WordCommentInfo parent = Assert.Single(review.Comments, comment => comment.Author == "Alice Reviewer");
                 Assert.Equal("Please review this.", parent.Text);
@@ -310,7 +306,7 @@ namespace OfficeIMO.Tests {
                     revision.AffectedText == "Word-authored inserted revision");
 
                 Assert.Contains(review.UnsupportedMetadata, metadata => metadata.Contains("commentsIds", StringComparison.OrdinalIgnoreCase));
-                Assert.Contains(review.UnsupportedMetadata, metadata => metadata.Contains("people", StringComparison.OrdinalIgnoreCase));
+                Assert.DoesNotContain(review.UnsupportedMetadata, metadata => metadata.Contains("people", StringComparison.OrdinalIgnoreCase));
                 Assert.Contains(review.UnsupportedMetadata, metadata => metadata.Contains("commentsExtensible", StringComparison.OrdinalIgnoreCase));
 
                 WordReviewReport report = document.InspectReview();
@@ -623,10 +619,6 @@ namespace OfficeIMO.Tests {
                 WordprocessingCommentsIdsPart commentsIdsPart = mainPart.AddNewPart<WordprocessingCommentsIdsPart>();
                 commentsIdsPart.CommentsIds = new W16Cid.CommentsIds();
                 commentsIdsPart.CommentsIds.Save();
-
-                WordprocessingPeoplePart peoplePart = mainPart.AddNewPart<WordprocessingPeoplePart>();
-                peoplePart.People = new W15.People();
-                peoplePart.People.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
@@ -644,7 +636,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(comment.IsResolved);
                 Assert.Contains(review.UnsupportedMetadata, detail => detail.Contains("commentsIds", StringComparison.OrdinalIgnoreCase));
-                Assert.Contains(review.UnsupportedMetadata, detail => detail.Contains("people", StringComparison.OrdinalIgnoreCase));
+                Assert.DoesNotContain(review.UnsupportedMetadata, detail => detail.Contains("people", StringComparison.OrdinalIgnoreCase));
 
                 document.Comments.Single().MarkUnresolved();
                 document.Save();

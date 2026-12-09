@@ -450,8 +450,11 @@ namespace OfficeIMO.Word {
         private static void AddSeriesText(OfficeXmlNode series, string name) =>
             AddText(AddC(series, "tx"), NsC, "v", name);
 
-        /// <summary>A detached inline <c>w:drawing</c> showing the chart <paramref name="id"/>, made for <paramref name="run"/>.</summary>
-        internal OfficeXmlNode CreateChartDrawing(OfficeXmlNode run, string id, OfficeLength width, OfficeLength height) {
+        /// <summary>
+        /// A detached inline <c>w:drawing</c> showing the chart <paramref name="id"/>, made for <paramref name="run"/>: a
+        /// classic chart part, or with <paramref name="chartEx"/> a ChartEx part.
+        /// </summary>
+        internal OfficeXmlNode CreateChartDrawing(OfficeXmlNode run, string id, OfficeLength width, OfficeLength height, bool chartEx = false) {
             OfficeXmlNode drawing = run.CreateElement(OfficeXmlNamespaces.WordprocessingML, "drawing");
 
             OfficeXmlNode inline = drawing.AppendNew(NsWp, "inline");
@@ -471,6 +474,14 @@ namespace OfficeIMO.Word {
             OfficeXmlNode graphic = AddA(inline, "graphic");
             graphic.DeclareNamespace("a", "http://schemas.openxmlformats.org/drawingml/2006/main");
             OfficeXmlNode graphicData = AddA(graphic, "graphicData");
+            if (chartEx) {
+                graphicData.SetAttribute("uri", OfficeOpenXmlChartExWriter.Namespace);
+                OfficeXmlNode reference = graphicData.Append(graphicData.CreateElement(OfficeOpenXmlChartExWriter.Namespace, "chart", ChartExPrefix));
+                reference.DeclareNamespace(ChartExPrefix, OfficeOpenXmlChartExWriter.Namespace);
+                reference.DeclareNamespace("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
+                reference.SetAttribute(NsR, "id", id);
+                return drawing;
+            }
             graphicData.SetAttribute("uri", ChartNamespaceUri);
             OfficeXmlNode chartReference = AddC(graphicData, "chart");
             chartReference.SetAttribute(NsR, "id", id);

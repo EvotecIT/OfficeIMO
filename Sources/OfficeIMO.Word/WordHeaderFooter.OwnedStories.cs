@@ -45,6 +45,7 @@ public partial class WordHeaderFooter {
             tree.Append(paragraph, run);
         }
         tree.Append(tree.Root, paragraph);
+        WordRevisionRecorder.RecordInsertedParagraph(_document, new OfficeXmlNode(tree, paragraph));
         model!.MarkChanged();
         _document.RegisterRunningStory(_ownedPartName!, tree);
         WordParagraph result = WordParagraph.CreateOwned(_document, tree, paragraph, run);

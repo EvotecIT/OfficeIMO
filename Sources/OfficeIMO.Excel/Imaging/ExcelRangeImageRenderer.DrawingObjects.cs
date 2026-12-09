@@ -86,11 +86,21 @@ namespace OfficeIMO.Excel {
             shape.StrokeLineJoin = drawingObject.StrokeLineJoin;
             shape.Glow = ScaleGlow(drawingObject.Glow, scale);
             shape.Shadow = ScaleShadow(drawingObject.Shadow, scale);
+            ApplyGradientFill(shape, drawingObject.Fill);
+            shape.StrokeStartMarker = CreateLineMarker(drawingObject.StartArrow, shape.StrokeWidth);
+            shape.StrokeEndMarker = CreateLineMarker(drawingObject.EndArrow, shape.StrokeWidth);
             double offsetX = 0D;
             double offsetY = 0D;
             if (drawingObject.HasRotation) {
                 shape.Transform = OfficeTransform.RotateDegrees(drawingObject.RotationDegrees, width / 2D, height / 2D);
                 ExpandRotatedShapeBounds(width, height, drawingObject.RotationDegrees, shape.StrokeWidth, out offsetX, out offsetY);
+            }
+
+            // Arrowheads reach past a line's frame; keep room for them so they are not clipped.
+            double markerReach = Math.Max(shape.StrokeStartMarker?.Width ?? 0D, shape.StrokeEndMarker?.Width ?? 0D);
+            if (markerReach > 0D) {
+                offsetX += markerReach;
+                offsetY += markerReach;
             }
 
             ExpandEffectBounds(shape, ref offsetX, ref offsetY);
@@ -125,6 +135,33 @@ namespace OfficeIMO.Excel {
             }
 
             return new DrawingObjectScene(drawing, offsetX, offsetY);
+        }
+
+        // DrawingML gradients: a linear angle runs clockwise from left to right, and a path gradient's first stop is
+        // at its center.
+        private static void ApplyGradientFill(OfficeShape shape, OfficeShapeFill? fill) {
+            if (fill == null || fill.GradientStops.Count < 2) return;
+            IReadOnlyList<OfficeGradientStop> stops = SpanUnitRange(fill.GradientStops);
+            if (fill.Kind == OfficeShapeFillKind.LinearGradient) {
+                shape.FillGradient = OfficeLinearGradient.FromAngle(stops, fill.GradientAngleDegrees);
+            } else if (fill.Kind == OfficeShapeFillKind.PathGradient) {
+                shape.FillRadialGradient = new OfficeRadialGradient(0.5D, 0.5D, 0D, 0.5D, 0.5D, 0.5D, stops);
+            }
+        }
+
+        private static IReadOnlyList<OfficeGradientStop> SpanUnitRange(IReadOnlyList<OfficeGradientStop> stops) {
+            var spanned = new List<OfficeGradientStop>(stops.Count + 2);
+            if (stops[0].Offset > 0D) spanned.Add(new OfficeGradientStop(0D, stops[0].Color));
+            spanned.AddRange(stops);
+            if (stops[stops.Count - 1].Offset < 1D) spanned.Add(new OfficeGradientStop(1D, stops[stops.Count - 1].Color));
+            return spanned;
+        }
+
+        // Office's default medium arrowhead is 4.5 line widths wide and 6 long; small lines keep a visible head.
+        private static OfficeLineMarker? CreateLineMarker(OfficeLineMarkerKind kind, double strokeWidth) {
+            if (kind == OfficeLineMarkerKind.None) return null;
+            double width = Math.Max(1D, strokeWidth);
+            return new OfficeLineMarker(kind, Math.Max(4D, width * 4.5D), Math.Max(5D, width * 6D));
         }
 
         private static double ClampTextInset(double value, double maximum) {

@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
         /// <remarks>
         /// The encrypted input and the decrypted package are each bounded by ExcelReaderOptions.MaxInputBytes.
         /// Opening buffers the complete input and decrypted package, verifies package integrity, and copies
-        /// the options. Only Office Agile encryption is supported. Legacy XLS password encryption uses LoadEncrypted.
+        /// the options. Office Agile and Standard encryption are supported. Legacy XLS password encryption uses LoadEncrypted.
         /// </remarks>
         internal static ExcelWorkbookDataReader OpenEncryptedDataReader(
             string path, string password, ExcelReaderOptions? options = null) {
@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel {
         /// The source remains open on success, failure, and reader disposal. Its seekable position is restored.
         /// Non-seekable sources advance through their remaining content. The complete encrypted input and
         /// decrypted package are buffered, each bounded by ExcelReaderOptions.MaxInputBytes. Agile package integrity
-        /// is verified and options are copied. This API supports Office Open XML packages protected by Agile encryption.
+        /// is verified and options are copied. This API supports Office Open XML packages protected by Agile or Standard encryption.
         /// </remarks>
         internal static ExcelWorkbookDataReader OpenEncryptedDataReader(
             Stream stream, string password, ExcelReaderOptions? options = null) {
@@ -59,8 +59,8 @@ namespace OfficeIMO.Excel {
         /// <returns>A reader owned by the caller.</returns>
         /// <remarks>
         /// Encrypted input and decrypted package sizes are each bounded by ExcelReaderOptions.MaxInputBytes.
-        /// The complete decrypted package is buffered, integrity is verified, and options are copied.
-        /// Only Office Agile encryption is supported.
+        /// The complete decrypted package is buffered, Agile integrity is verified, and options are copied.
+        /// Office Agile and Standard encryption are supported.
         /// Legacy XLS password encryption is handled by LoadEncrypted.
         /// </remarks>
         internal static ExcelWorkbookDataReader OpenEncryptedDataReader(

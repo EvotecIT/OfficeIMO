@@ -6,21 +6,21 @@ schema: 2.0.0
 ---
 # Set-OfficeExcelValidation
 ## SYNOPSIS
-Sets prompt and error messages on existing validation rules.
+Changes existing validation rules: their criteria, prompt and error messages.
 
 ## SYNTAX
 ### Range (Default)
 ```powershell
-Set-OfficeExcelValidation [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-PassThru] [<CommonParameters>]
+Set-OfficeExcelValidation [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <string>] [-Operator <string>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank] [-SuppressDropDown] [-PassThru] [<CommonParameters>]
 ```
 
 ### Header
 ```powershell
-Set-OfficeExcelValidation -Header <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-PassThru] [-Table <string>] [-HeaderRow <Int32>] [-IncludeHeader] [<CommonParameters>]
+Set-OfficeExcelValidation -Header <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <string>] [-Operator <string>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank] [-SuppressDropDown] [-PassThru] [-Table <string>] [-HeaderRow <Int32>] [-IncludeHeader] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Sets prompt and error messages on existing validation rules.
+Rules keep their range. Parameters that are not supplied leave the matching setting unchanged.
 
 ## EXAMPLES
 
@@ -46,7 +46,45 @@ Open-OfficeExcel -Path .\Forms\Equipment-Requests.xlsx {
 
 Replaces the generic error text of the cost-centre rule in an existing form with guidance for the requester.
 
+### EXAMPLE 3
+```powershell
+Open-OfficeExcel -Path .\Forms\Equipment-Requests.xlsx {
+    ExcelSheet 'Requests' {
+        Set-OfficeExcelValidation -Range E2:E500 -Formula1 'Lists!$A$2:$A$40'
+    }
+}
+```
+
+Keeps the rule and its messages but reads the dropdown items from the Lists sheet.
+
+### EXAMPLE 4
+```powershell
+Open-OfficeExcel -Path .\Forms\Budget.xlsx {
+    ExcelSheet 'Budget' {
+        Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank:$false
+    }
+}
+```
+
+Accepts amounts from 0 to 25,000 and no longer allows empty cells.
+
 ## PARAMETERS
+
+### -AllowBlank
+Lets empty cells pass validation; -AllowBlank:$false rejects them. Omit it to keep the rule's setting.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Range, Header
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Document
 Caller-owned workbook; omission uses the enclosing Excel content block.
@@ -82,6 +120,38 @@ Accept wildcard characters: False
 
 ### -ErrorTitle
 Error title. Omit or pass null to clear the title.
+
+```yaml
+Type: String
+Parameter Sets: Range, Header
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Formula1
+First criterion: a value, a formula, a list source such as Lists!$A$1:$A$10, or a quoted item list.
+
+```yaml
+Type: String
+Parameter Sets: Range, Header
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Formula2
+Second criterion, for the between and notBetween operators.
 
 ```yaml
 Type: String
@@ -136,6 +206,22 @@ Type: SwitchParameter
 Parameter Sets: Header
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Operator
+Comparison operator for whole, decimal, date, time and text-length rules. Pass null to use Excel's default (between).
+
+```yaml
+Type: String
+Parameter Sets: Range, Header
+Aliases: None
+Possible values: between, notBetween, equal, notEqual, greaterThan, lessThan, greaterThanOrEqual, lessThanOrEqual
 
 Required: False
 Position: named
@@ -256,6 +342,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SuppressDropDown
+Hides the in-cell dropdown of a list rule; -SuppressDropDown:$false shows it again. Omit it to keep the rule's setting.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Range, Header
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Table
 Native Excel table used to resolve the source range or header.
 
@@ -264,6 +366,22 @@ Type: String
 Parameter Sets: Header
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Type
+Validation type.
+
+```yaml
+Type: String
+Parameter Sets: Range, Header
+Aliases: None
+Possible values: none, whole, decimal, list, date, time, textLength, custom
 
 Required: False
 Position: named

@@ -138,6 +138,45 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// Gets the regions that stay editable while the document is restricted, in the body, headers, footers,
+        /// footnotes, endnotes and comments.
+        /// </summary>
+        public IReadOnlyList<WordEditableRegion> EditableRegions => WordEditableRegion.Collect(this, EnumerateBookmarkStoryRoots());
+
+        /// <summary>
+        /// Gets the legacy text, check box and drop-down form fields in the body, headers, footers, footnotes, endnotes and comments.
+        /// </summary>
+        public IReadOnlyList<WordFormField> FormFields => WordFormField.Collect(this, EnumerateBookmarkStoryRoots());
+
+        /// <summary>Finds a legacy form field by name.</summary>
+        /// <param name="name">Field name, compared without regard to case as Word does.</param>
+        /// <returns>The first field with the name, or <see langword="null"/>.</returns>
+        public WordFormField? GetFormField(string name) {
+            ArgumentNullException.ThrowIfNull(name);
+            return FormFields.FirstOrDefault(field => string.Equals(field.Name, name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Gets the custom XML data parts related to the main document.</summary>
+        public IReadOnlyList<WordCustomXmlPart> CustomXmlParts => WordCustomXmlPart.Collect(this);
+
+        /// <summary>Adds a custom XML data part with a new store item identifier.</summary>
+        /// <param name="xml">XML of the part. The root element's namespace is recorded as the part's schema reference.</param>
+        /// <returns>The added part.</returns>
+        /// <exception cref="System.Xml.XmlException">The value is not well-formed XML.</exception>
+        public WordCustomXmlPart AddCustomXmlPart(string xml) => WordCustomXmlPart.Add(this, xml);
+
+        /// <summary>Finds a custom XML data part by its store item identifier or by the namespace of its root element.</summary>
+        /// <param name="storeItemIdOrNamespace">Store item identifier, with or without braces, or root namespace.</param>
+        /// <returns>The first matching part, or <see langword="null"/>.</returns>
+        public WordCustomXmlPart? GetCustomXmlPart(string storeItemIdOrNamespace) {
+            ArgumentNullException.ThrowIfNull(storeItemIdOrNamespace);
+            string key = storeItemIdOrNamespace.Trim();
+            string id = key.Trim('{', '}');
+            return CustomXmlParts.FirstOrDefault(part => string.Equals(part.StoreItemId?.Trim('{', '}'), id, StringComparison.OrdinalIgnoreCase))
+                ?? CustomXmlParts.FirstOrDefault(part => string.Equals(part.RootNamespace, key, StringComparison.Ordinal));
+        }
+
+        /// <summary>
         /// Provides a list of all tables within the document from all the sections, excluding nested tables
         /// </summary>
         public IReadOnlyList<WordTable> Tables {

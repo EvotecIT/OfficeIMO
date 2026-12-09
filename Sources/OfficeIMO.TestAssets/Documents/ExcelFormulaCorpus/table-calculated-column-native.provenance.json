@@ -1,0 +1,6 @@
+{
+  "producer": "Microsoft Excel for Mac 16.115.2 (26112215)",
+  "method": "An OfficeIMO workbook with table Sales (A1:D5: Region, Qty, Price, Total) was opened in Excel; AppleScript set Data!D2 to =[@Qty]*[@Price], Excel filled the column (D5 = 160), and the workbook was saved as XLSX.",
+  "sha256": "9a42a55978fb968857edd45e73d0ce02195c2e00380c53183f01e8531b0c012f",
+  "coverage": "Excel stores the calculated column as tableColumn/calculatedColumnFormula with the qualified form Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]], and writes the same formula text in every data cell of the column."
+}
