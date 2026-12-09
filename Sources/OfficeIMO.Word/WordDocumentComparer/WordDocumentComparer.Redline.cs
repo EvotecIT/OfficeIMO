@@ -130,6 +130,7 @@ namespace OfficeIMO.Word {
                     RemoveUnpairedCarriedBookmarks(target.Main.FirstPart(type), static _ => default);
                 }
             }
+            CarryStyles(source, target);
             FinishCarryingNumbering(target);
 
             document.Save(outputPath,

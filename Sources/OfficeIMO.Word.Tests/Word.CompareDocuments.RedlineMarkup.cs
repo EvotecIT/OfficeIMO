@@ -366,6 +366,50 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsStylesOfDeletedParagraphsTheTargetDoesNotDefine() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_source_styles_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("Removed callout");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+            // The removed paragraph uses a style of its own document, built on another one the target lacks too.
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(sourcePath, true)) {
+                Styles styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                styles.Append(new Style(new StyleName { Val = "Callout base" }, new StyleRunProperties(new Bold())) { Type = StyleValues.Paragraph, StyleId = "CalloutBase" });
+                styles.Append(new Style(new StyleName { Val = "Callout" }, new BasedOn { Val = "CalloutBase" },
+                    new StyleParagraphProperties(new SpacingBetweenLines { Before = "480" })) { Type = StyleValues.Paragraph, StyleId = "Callout" });
+                Paragraph removed = package.MainDocumentPart.Document.Body!.Elements<Paragraph>().ElementAt(1);
+                removed.PrependChild(new ParagraphProperties(new ParagraphStyleId { Val = "Callout" }));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_source_styles_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Opening");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_source_styles_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // As in Word's compare, the deleted paragraph keeps its style, so the redline defines it and the style it is
+            // based on.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph removed = Assert.Single(redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>(),
+                    paragraph => paragraph.Descendants<DeletedText>().Any(text => text.Text == "Removed callout"));
+                Assert.Equal("Callout", removed.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
+                List<Style> styles = redline.MainDocumentPart.StyleDefinitionsPart!.Styles!.Elements<Style>().ToList();
+                Style callout = Assert.Single(styles, style => style.StyleId?.Value == "Callout");
+                Assert.Equal("CalloutBase", callout.BasedOn?.Val?.Value);
+                Assert.Single(styles, style => style.StyleId?.Value == "CalloutBase");
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineShowsUnrelatedParagraphsAsNewContentBeforeTheRemovedText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
