@@ -46,6 +46,17 @@ namespace OfficeIMO.Word {
                     case WordComparisonChangeKind.Modified:
                         int modifiedSourceIndex = GetSourceImageIndex(finding);
                         int modifiedTargetIndex = GetTargetImageIndex(finding);
+                        // The old picture is already in the redline when its paragraph went in whole as a deleted copy:
+                        // the new one is only inserted.
+                        if (modifiedSourceIndex >= 0 && modifiedSourceIndex < sourceImages.Count &&
+                            deletedParagraphs.ContainsKey(AncestorW(sourceImages[modifiedSourceIndex].Run, "p"))) {
+                            if (modifiedTargetIndex >= 0 && modifiedTargetIndex < targetImages.Count && !rewrittenTargetImages.Contains(modifiedTargetIndex) &&
+                                WrapImageRunAsInserted(targetImages[modifiedTargetIndex], options)) {
+                                rewrittenTargetImages.Add(modifiedTargetIndex);
+                            }
+                            insertedSourceImages.Add(modifiedSourceIndex);
+                            break;
+                        }
                         if (modifiedSourceIndex >= 0 &&
                             modifiedSourceIndex < sourceImages.Count &&
                             modifiedTargetIndex >= 0 &&

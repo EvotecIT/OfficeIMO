@@ -23,6 +23,18 @@ namespace OfficeIMO.Word {
                 unrelated.Count > 0 || sourceParagraphs.Any(IsEmptyBodyParagraph)
                 ? new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelated, PairedBodyTables(sourceDocument, targetDocument, result))
                 : null;
+            IReadOnlyList<RedlineParagraphEntry> targetEntries = targetParagraphs;
+            // Whether a removed paragraph has its own place. One that would end the story gives its mark to the story's last
+            // paragraph; when that paragraph is new as well, rejecting the changes would leave it behind empty.
+            bool HasPlaceBefore(RedlineParagraphEntry sourceEntry) {
+                if (deletedParagraphPlaces!.FindTable(sourceEntry).Exists) return true;
+                List<RedlineParagraphEntry> part = targetEntries.Where(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal)).ToList();
+                if (deletedParagraphPlaces.Find(sourceEntry) < part.Count) return true;
+                OfficeXmlNode last = part.Count == 0 ? default : part[0].Container.Children().ToList().LastOrDefault(child => child.Is(W, "p") || child.Is(W, "tbl"));
+                if (!last.Exists || last.Is(W, "tbl")) return true;
+                RedlineParagraphEntry? lastEntry = part.LastOrDefault(entry => entry.Paragraph == last);
+                return lastEntry == null || deletedParagraphPlaces.IsMatched(lastEntry);
+            }
             PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces,
                 out Dictionary<int, RedlineParagraphEntry> pairedInsertions, out HashSet<int> pairedDeletions);
             PairMovedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, pairedInsertions, pairedDeletions,
@@ -50,6 +62,12 @@ namespace OfficeIMO.Word {
                             }
 
                             OfficeXmlNode modifiedParagraph = targetParagraphs[modifiedIndex].Paragraph;
+                            if (unrelated.Contains(finding) && finding.SourceIndex is int splitSourceIndex &&
+                                !HasPlaceBefore(sourceParagraphs[splitSourceIndex])) {
+                                // With nothing after it to go before, the removed paragraph would end the story and its mark
+                                // would fall on a new paragraph, so the pair stays one edited paragraph.
+                                unrelated.Remove(finding);
+                            }
                             if (unrelated.Contains(finding) && finding.SourceIndex is int unrelatedSourceIndex) {
                                 // Paragraphs that share no words are a new paragraph and a removed one, as in Word's
                                 // compare, not one paragraph rewritten word by word.
@@ -220,6 +238,9 @@ namespace OfficeIMO.Word {
                     !string.Equals(sourceParagraphs[sourceIndex].PartKey, targetParagraphs[targetIndex].PartKey, StringComparison.Ordinal) ||
                     IsContentControlParagraph(sourceParagraphs[sourceIndex].Paragraph) ||
                     IsContentControlParagraph(targetParagraphs[targetIndex].Paragraph) ||
+                    // A picture in either paragraph stays where it is, in one edited paragraph: it isn't part of the text
+                    // that changed.
+                    HasPicture(sourceParagraphs[sourceIndex].Paragraph) || HasPicture(targetParagraphs[targetIndex].Paragraph) ||
                     !HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph) ||
                     GetWordSimilarity(finding.SourceText, finding.TargetText) > 0) {
                     continue;
@@ -228,6 +249,9 @@ namespace OfficeIMO.Word {
             }
             return pairs;
         }
+
+        private static bool HasPicture(OfficeXmlNode paragraph) =>
+            paragraph.DescendantElements(W, "drawing").Any() || paragraph.DescendantElements(W, "pict").Any() || paragraph.DescendantElements(W, "object").Any();
 
         // How alike a deleted and an inserted paragraph must be for the pair to be shown as one edited paragraph.
         private const double ReplacedParagraphSimilarity = 0.5;
