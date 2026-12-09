@@ -31,7 +31,11 @@ public sealed class ExcelChartImageExportTests {
         }
 
         Assert.Contains(">Quarterly<", Svg(paths: false), StringComparison.Ordinal);
-        Assert.DoesNotContain(">Quarterly<", Svg(paths: true), StringComparison.Ordinal);
+        string drawn = Svg(paths: true);
+        Assert.DoesNotContain(">Quarterly<", drawn, StringComparison.Ordinal);
+        int title = drawn.IndexOf("aria-label=\"Quarterly\"", StringComparison.Ordinal);
+        Assert.True(title >= 0, "The chart title is missing from the SVG.");
+        Assert.Contains("<path", drawn.Substring(title, Math.Min(2000, drawn.Length - title)), StringComparison.Ordinal);
     }
 
     [Fact]
