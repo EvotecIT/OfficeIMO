@@ -28,7 +28,7 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>Inspects final composed paint without changing text operators or line admission.</summary>
-        private void ReportRichPaintDiagnostics(PaintDiagnosticCodes codes, string source, RichParagraphBlock block,
+        private void ReportRichPaintDiagnostics(PaintDiagnosticCodes codes, PaintDiagnosticSource source, RichParagraphBlock block,
             List<List<RichSeg>> lines, IReadOnlyList<double> heights, double firstBaseline,
             double fontSize, double leading, double textX, double textWidth,
             TableCellContentFrame frame, bool clipsToFrame = true,
@@ -326,9 +326,9 @@ internal static partial class PdfWriter {
             }
             var bounds = transform.TransformRectangleBounds(frame.Left, frame.Top - frame.Height, frame.Width, frame.Height);
             void Report(string diagnosticCode, string message, PdfLayoutDiagnosticKind kind, PdfConversionWarningSeverity severity = PdfConversionWarningSeverity.Warning) =>
-                ReportAuthoredLayoutDiagnostic(diagnosticCode, source, message, kind, bounds.Left, bounds.Bottom,
+                ReportAuthoredLayoutDiagnostic(diagnosticCode, source.ToString(), message, kind, bounds.Left, bounds.Bottom,
                     bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, severity);
-            if (unmeasuredReason != null) currentOpts.AddUnassessedLayoutWarning(codes.Unmeasured, source, unmeasuredReason);
+            if (unmeasuredReason != null) currentOpts.AddUnassessedLayoutWarning(codes.Unmeasured, source.ToString(), unmeasuredReason);
             if (inspection.Clipped) Report(codes.Clipped, "Paint extends outside the text clip and was clipped or omitted.", PdfLayoutDiagnosticKind.ClippedContent);
             if (inspection.OuterClipped) Report(codes.AncestorClipped, "Text or inline paint was clipped by an enclosing canvas path.", PdfLayoutDiagnosticKind.ClippedContent);
             if (inspection.OutsidePage) Report(codes.PageClipped, "Text or inline paint extends outside the physical page.", PdfLayoutDiagnosticKind.ClippedContent);

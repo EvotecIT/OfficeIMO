@@ -31,8 +31,47 @@ internal sealed partial class ContentStreamBuilder {
         internal int _textObjectStart;
         internal OfficeColor _textEntryFillColor = OfficeColor.Black;
         internal int _textEntryRenderingMode;
+
+        // Every field back to its initial value, keeping only the code buffer's storage.
+        internal void Reset() {
+            _textA = 1; _textB = 0; _textC = 0; _textD = 1; _textE = 0; _textF = 0; _lineE = 0; _lineF = 0;
+            _textScale = 1; _textLeading = 0; _textWordSpacing = 0; _textCharacterSpacing = 0;
+            _syntheticOblique = false; _hasTextMatrix = false;
+            _isolatedText = false;
+            _inText = false; _positionKnown = false; _wordSpacingKnown = false; _characterSpacingKnown = false;
+            _fontResource = null;
+            _fontSize = 0;
+            _fontPrecise = false;
+            _fillColor = null;
+            _ownedLength = -1;
+            _showStart = -1; _showEnd = -1; _showElements = 0; _lastNumberStart = 0;
+            _showArray = false; _showEndsWithNumber = false;
+            _showFontSize = 0; _lastNumber = 0;
+            _lastNumberPrecise = false;
+            _syntheticBold = false; _syntheticWeightScope = false;
+            _textObjectStart = 0;
+            _textEntryFillColor = OfficeColor.Black;
+            _textEntryRenderingMode = 0;
+        }
     }
 
     private TextState? _text;
     private TextState T => _text ??= new TextState();
+
+    /// <summary>
+    /// Returns the builder to the state of a new one writing to <paramref name="sb"/>, keeping its text state and
+    /// code buffer so a writer that paints many small text objects can reuse one builder for all of them.
+    /// </summary>
+    internal ContentStreamBuilder Reset(StringBuilder sb) {
+        Guard.NotNull(sb, nameof(sb));
+        _sb = sb;
+        _paintFillColor = OfficeColor.Black;
+        _deferredGlyphArt?.Clear();
+        _textRenderingMode = 0;
+        _savedStates = 0;
+        _outerSavedState = default;
+        _textStates?.Clear();
+        _text?.Reset();
+        return this;
+    }
 }

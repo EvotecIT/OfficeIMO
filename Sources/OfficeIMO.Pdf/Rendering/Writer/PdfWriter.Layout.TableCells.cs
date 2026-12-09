@@ -524,10 +524,10 @@ internal static partial class PdfWriter {
         var layouts = new System.Collections.Generic.List<TableCellLayout>[table.Cells.Count];
         var activeRowSpans = new int[columnCount];
         for (int currentRow = 0; currentRow < table.Cells.Count; currentRow++) {
-            var rowLayouts = new System.Collections.Generic.List<TableCellLayout>();
+            var row = table.Cells[currentRow];
+            var rowLayouts = new System.Collections.Generic.List<TableCellLayout>(System.Math.Min(row.Count, columnCount));
             layouts[currentRow] = rowLayouts;
             int column = 0;
-            var row = table.Cells[currentRow];
             for (int cellIndex = 0; cellIndex < row.Count && column < columnCount; cellIndex++) {
                 while (column < columnCount && activeRowSpans[column] > 0) {
                     column++;
