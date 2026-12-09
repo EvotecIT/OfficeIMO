@@ -35,7 +35,7 @@ public sealed class DrawPdfWorkflowTests {
                 ConflictPolicy = OfficePublicationPolicy.Replace,
                 ConversionOptions = new() {
                     FailOnLoss = true,
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { Draw = options }
+                    RouteOptions = new OfficeWorkflowRouteOptions { Draw = options }
                 }
             });
             Assert.False(result.Succeeded);
@@ -94,13 +94,13 @@ public sealed class DrawPdfWorkflowTests {
     [Fact]
     public void DrawSettingsSnapshotAndMixedBatchSelectionStayRouteSpecific() {
         var settings = new OfficeConversionOptions {
-            RegisteredSettings = new OfficeWorkflowRouteSettings { Draw = new OdgPdfExportOptions { ForPrint = false, MaximumPages = 3 } }
+            RouteOptions = new OfficeWorkflowRouteOptions { Draw = new OdgPdfExportOptions { ForPrint = false, MaximumPages = 3 } }
         };
         OfficeConversionOptions copy = settings.ForRoute("odg-pdf");
-        var native = Assert.IsType<OfficeWorkflowRouteSettings>(settings.RegisteredSettings).Draw!;
-        var copied = Assert.IsType<OfficeWorkflowRouteSettings>(copy.RegisteredSettings).Draw!;
+        var native = Assert.IsType<OfficeWorkflowRouteOptions>(settings.RouteOptions).Draw!;
+        var copied = Assert.IsType<OfficeWorkflowRouteOptions>(copy.RouteOptions).Draw!;
         native.MaximumPages = 50; Assert.Equal(3, copied.MaximumPages);
-        Assert.Null(settings.ForRoute("txt-pdf").RegisteredSettings);
+        Assert.Null(settings.ForRoute("txt-pdf").RouteOptions);
     }
 
     [Theory]
@@ -124,7 +124,7 @@ public sealed class DrawPdfWorkflowTests {
                 ConversionRouteId = "odg-pdf",
                 ConflictPolicy = OfficePublicationPolicy.Replace,
                 ConversionOptions = new OfficeConversionOptions {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { Draw = new() { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported } }
+                    RouteOptions = new OfficeWorkflowRouteOptions { Draw = new() { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported } }
                 }
             });
             Assert.False(result.Succeeded);
@@ -153,7 +153,7 @@ public sealed class DrawPdfWorkflowTests {
                 ConversionRouteId = "odg-pdf",
                 Limits = new OfficeOperationLimits { MaximumOutputBytes = pageLimit ? 1024 * 1024 : 64 },
                 ConversionOptions = new OfficeConversionOptions {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { Draw = new() { MaximumPages = pageLimit ? 1 : 2 } }
+                    RouteOptions = new OfficeWorkflowRouteOptions { Draw = new() { MaximumPages = pageLimit ? 1 : 2 } }
                 }
             });
             Assert.False(result.Succeeded);

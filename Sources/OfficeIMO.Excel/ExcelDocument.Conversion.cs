@@ -219,7 +219,7 @@ namespace OfficeIMO.Excel {
             return await LoadAsync(
                 sourcePath,
                 new ExcelLoadOptions {
-                    OpenSettings = options.OpenSettings
+                    PackageOptions = options.PackageOptions
                 },
                 cancellationToken).ConfigureAwait(false);
         }

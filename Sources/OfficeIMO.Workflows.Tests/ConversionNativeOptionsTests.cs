@@ -17,7 +17,7 @@ public sealed class ConversionNativeOptionsTests {
         await OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Rtf, output, OfficeDocumentFormat.Pdf,
             new OfficeConversionOptions {
                 Theme = theme,
-                RegisteredSettings = new OfficeWorkflowRouteSettings {
+                RouteOptions = new OfficeWorkflowRouteOptions {
                     Rtf = new RtfPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None }
                 }
             });
@@ -46,7 +46,7 @@ public sealed class ConversionNativeOptionsTests {
         OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Pdf,
             output, OfficeDocumentFormat.Markdown, new OfficeConversionOptions {
                 PdfLoad = new PdfLoadOptions { Password = encrypted ? "reader" : null },
-                RegisteredSettings = new OfficeWorkflowRouteSettings { PdfMarkdown = native }
+                RouteOptions = new OfficeWorkflowRouteOptions { PdfMarkdown = native }
             });
         string markdown = Encoding.UTF8.GetString(output.ToArray());
         Assert.Contains("First Markdown content marker", markdown);
@@ -97,7 +97,7 @@ public sealed class ConversionNativeOptionsTests {
             using var input = new MemoryStream(Encoding.UTF8.GetBytes("<p>Import marker</p>"));
             using var output = new MemoryStream();
             OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Html, output,
-                OfficeDocumentFormat.Rtf, new OfficeConversionOptions { RegisteredSettings = new OfficeWorkflowRouteSettings { HtmlRtfImport = import } });
+                OfficeDocumentFormat.Rtf, new OfficeConversionOptions { RouteOptions = new OfficeWorkflowRouteOptions { HtmlRtfImport = import } });
             output.Position = 0;
             using RtfDocument document = RtfDocument.Load(output).Document;
             Assert.Contains(document.Fonts, font => font.Name == "Courier New");
@@ -116,7 +116,7 @@ public sealed class ConversionNativeOptionsTests {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes("---\ntitle: Cover marker\nsubtitle: Subtitle marker\nauthor: Author marker\n---\n\n# First\n\nBody marker\n\n> Private speaker marker\n\n---\n\n# Second\n\n- List marker\n"));
         using var output = new MemoryStream();
         await OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, output, OfficeDocumentFormat.PowerPoint,
-            new OfficeConversionOptions { RegisteredSettings = new OfficeWorkflowRouteSettings {
+            new OfficeConversionOptions { RouteOptions = new OfficeWorkflowRouteOptions {
                 MarkdownPowerPoint = new MarkdownToPowerPointOptions { SlideBreak = split,
                     SlideSize = PowerPointSlideSizePreset.Screen4x3 }
             } });

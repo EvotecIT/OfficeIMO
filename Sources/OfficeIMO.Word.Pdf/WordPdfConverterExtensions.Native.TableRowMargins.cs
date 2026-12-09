@@ -1,3 +1,4 @@
+using System.Linq;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
@@ -24,8 +25,8 @@ namespace OfficeIMO.Word.Pdf {
             // Spaced cells use their independent border-frame geometry instead.
             if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) return;
             IReadOnlyList<WordTableRow> sourceRows = table.Rows;
-            var minimums = style.RowMinHeights?.ConvertAll(static length => length?.ToPoints()) ?? new List<double?>();
-            var fixedHeights = style.FixedRowHeights?.ConvertAll(static length => length?.ToPoints()) ?? new List<double?>();
+            var minimums = style.RowMinHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
+            var fixedHeights = style.FixedRowHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
             while (minimums.Count < sourceRows.Count) minimums.Add(null);
             while (fixedHeights.Count < sourceRows.Count) fixedHeights.Add(null);
             bool hasMinimum = false, hasFixed = false;
@@ -86,14 +87,13 @@ namespace OfficeIMO.Word.Pdf {
                         // cell retains its authored top margin inside that frame.
                         PdfCore.PdfCellBorder prepared = border.Clone();
                         prepared.PaintTopInset = top - ownTop;
-                        style.CellBorders[(row, column)] = prepared;
+                        style.SetCellBorder(row, column, prepared);
                     }
                     if (ownTop < top || ownBottom < bottom) {
                         // Replace the effective PDF value without modifying source cells or caller-owned padding objects.
-                        style.CellPaddings ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
-                        style.CellPaddings[(row, column)] = new PdfCore.PdfCellPadding {
+                        style.SetCellPadding(row, column, new PdfCore.PdfCellPadding {
                             Left = padding?.Left, Right = padding?.Right, Bottom = global::OfficeIMO.OfficeLength.Points(bottom), Top = global::OfficeIMO.OfficeLength.Points(top)
-                        };
+                        });
                     }
                 }
                 column += span;

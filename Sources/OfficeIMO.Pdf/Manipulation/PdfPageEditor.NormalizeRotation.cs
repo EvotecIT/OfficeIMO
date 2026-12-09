@@ -12,7 +12,7 @@ internal static partial class PdfPageEditor {
         var geometries = new Dictionary<int, PdfPageGeometry>();
         foreach (int number in selected.Distinct()) {
             PdfReadPage page = document.Pages[number - 1];
-            int rotation = NormalizeRotation(page.GetRotationDegrees());
+            int rotation = NormalizeRotation(page.RotationDegrees);
             if (rotation == 0) continue;
             PdfPageGeometry geometry = page.GetGeometry();
             geometries.Add(page.ObjectNumber, geometry);

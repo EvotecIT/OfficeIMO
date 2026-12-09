@@ -10,8 +10,8 @@ using OfficeIMO.Xps;
 
 namespace OfficeIMO.Workflows;
 
-/// <summary>Settings for the additional format routes registered by <see cref="OfficeWorkflow.RegisterConversions"/>.</summary>
-public sealed partial class OfficeWorkflowRouteSettings : IOfficeConversionSettings {
+/// <summary>Options for the additional format routes registered by <see cref="OfficeWorkflow.RegisterConversions"/>.</summary>
+public sealed partial class OfficeWorkflowRouteOptions : IOfficeConversionRouteOptions {
     /// <summary>RTF projection and PDF settings.</summary>
     public RtfPdfExportOptions? Rtf { get; set; }
     /// <summary>OpenDocument drawing projection and PDF settings.</summary>
@@ -37,9 +37,9 @@ public sealed partial class OfficeWorkflowRouteSettings : IOfficeConversionSetti
     }.Clone();
 
     /// <inheritdoc />
-    public IOfficeConversionSettings Snapshot() {
+    public IOfficeConversionRouteOptions Snapshot() {
         OfficeWorkflowRenderingOptions copy = Capture(false);
-        return CopyPairSettingsTo(new OfficeWorkflowRouteSettings { Rtf = copy.Rtf, Draw = copy.Draw, Visio = copy.Visio,
+        return CopyPairSettingsTo(new OfficeWorkflowRouteOptions { Rtf = copy.Rtf, Draw = copy.Draw, Visio = copy.Visio,
             PublisherRead = copy.PublisherRead, PublisherPdf = copy.PublisherPdf, Xps = copy.Xps,
             DjVu = copy.DjVu, Chm = copy.Chm, ChmHtml = copy.Html });
     }

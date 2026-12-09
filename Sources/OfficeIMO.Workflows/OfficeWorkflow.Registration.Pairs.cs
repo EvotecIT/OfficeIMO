@@ -22,7 +22,7 @@ public static partial class OfficeWorkflow {
         public async Task<OfficeConversionReport> ConvertAsync(Stream source, Stream destination, OfficeConversionOptions options,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            OfficeWorkflowRouteSettings settings = CaptureSettings(options);
+            OfficeWorkflowRouteOptions settings = CaptureSettings(options);
             if (options.OutputProfile != OfficeConversionProfile.Faithful)
                 throw new ArgumentException("The selected pair supports the Faithful output profile.", nameof(options));
             OfficeConversionReport report = Id switch {
@@ -52,14 +52,14 @@ public static partial class OfficeWorkflow {
             return report;
         }
 
-        private OfficeWorkflowRouteSettings CaptureSettings(OfficeConversionOptions options) => options.RegisteredSettings switch {
-            null => new OfficeWorkflowRouteSettings(),
-            OfficeWorkflowRouteSettings settings => settings.ForRoute(Id),
-            _ => throw new ArgumentException("The selected pair requires OfficeWorkflowRouteSettings.", nameof(options))
+        private OfficeWorkflowRouteOptions CaptureSettings(OfficeConversionOptions options) => options.RouteOptions switch {
+            null => new OfficeWorkflowRouteOptions(),
+            OfficeWorkflowRouteOptions settings => settings.ForRoute(Id),
+            _ => throw new ArgumentException("The selected pair requires OfficeWorkflowRouteOptions.", nameof(options))
         };
 
         private static async Task<OfficeConversionReport> ConvertMarkdownPowerPointAsync(Stream input, Stream output,
-            OfficeConversionOptions options, OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeConversionOptions options, OfficeWorkflowRouteOptions settings, CancellationToken token) {
             MarkdownToPowerPointOptions conversion = settings.MarkdownPowerPoint ?? new();
             conversion.FailOnLoss |= options.FailOnLoss;
             conversion.BaseDirectory ??= options.ResourceDirectory;
@@ -93,7 +93,7 @@ public static partial class OfficeWorkflow {
                 OfficeConversionFidelityDiagnostics.Flatten(new[] { source, target }));
 
         public PdfCreateOptions? GetOutputCreationOptions(OfficeConversionOptions options) {
-            if (options.RegisteredSettings is not OfficeWorkflowRouteSettings settings) return null;
+            if (options.RouteOptions is not OfficeWorkflowRouteOptions settings) return null;
             return Id switch {
                 "asciidoc-pdf" => settings.AsciiDocPdf?.MarkdownOptions.PdfOptions,
                 "latex-pdf" => settings.LatexPdf?.MarkdownOptions.PdfOptions,

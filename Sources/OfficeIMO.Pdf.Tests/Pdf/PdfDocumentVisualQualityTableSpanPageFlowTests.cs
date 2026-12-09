@@ -59,8 +59,8 @@ public partial class PdfDocumentVisualQualityTests {
         style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(0);
         style.BorderColor = style.RowSeparatorColor = style.RowStripeFill = null;
-        style.CellFills = new() { [(0, 0)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.31, .41, .51) };
-        style.CellBorders = new() { [(0, 0)] = new PdfCellBorder { Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.61, .21, .11), Width = global::OfficeIMO.OfficeLength.Points(.5) } };
+        style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>() { [(0, 0)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.31, .41, .51) };
+        style.CellBorders = new Dictionary<(int Row, int Column), PdfCellBorder>() { [(0, 0)] = new PdfCellBorder { Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.61, .21, .11), Width = global::OfficeIMO.OfficeLength.Points(.5) } };
         PdfTableCell[][] rows = {
             new[] { PdfTableCell.Merge(string.Join("\n", Enumerable.Range(1, tokenCount).Select(n => $"Token{n}")), rowSpan: 3), PdfTableCell.TextCell("Neighbour0") },
             new[] { PdfTableCell.TextCell("Neighbour1") },

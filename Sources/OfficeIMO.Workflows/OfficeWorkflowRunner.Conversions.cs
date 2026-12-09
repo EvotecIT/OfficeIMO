@@ -27,7 +27,7 @@ public sealed partial class OfficeWorkflowRunner {
         return security;
     }
 
-    private static OfficeOpenXmlLoadSettings CreateOpenXmlLoadSettings(OfficeOperationLimits limits) => new() {
+    private static OfficeOpenXmlPackageOptions CreateOpenXmlLoadSettings(OfficeOperationLimits limits) => new() {
         MaxCharactersInPart = limits.MaximumXmlCharactersInPart
     };
 
@@ -35,21 +35,21 @@ public sealed partial class OfficeWorkflowRunner {
         AccessMode = DocumentAccessMode.ReadOnly,
         MaxInputBytes = limits.MaximumInputBytes,
         PackageSecurity = CreateOpenXmlPackageSecurity(limits),
-        OpenSettings = CreateOpenXmlLoadSettings(limits)
+        PackageOptions = CreateOpenXmlLoadSettings(limits)
     };
 
     private static ExcelLoadOptions CreateExcelLoadOptions(OfficeOperationLimits limits) => new() {
         AccessMode = DocumentAccessMode.ReadOnly,
         MaxInputBytes = limits.MaximumInputBytes,
         PackageSecurity = CreateOpenXmlPackageSecurity(limits),
-        OpenSettings = CreateOpenXmlLoadSettings(limits)
+        PackageOptions = CreateOpenXmlLoadSettings(limits)
     };
 
     private static PowerPointLoadOptions CreatePowerPointLoadOptions(OfficeOperationLimits limits) => new() {
         AccessMode = DocumentAccessMode.ReadOnly,
         MaxInputBytes = limits.MaximumInputBytes,
         PackageSecurity = CreateOpenXmlPackageSecurity(limits),
-        OpenSettings = CreateOpenXmlLoadSettings(limits)
+        PackageOptions = CreateOpenXmlLoadSettings(limits)
     };
 
     private static OperationArtifact Convert(

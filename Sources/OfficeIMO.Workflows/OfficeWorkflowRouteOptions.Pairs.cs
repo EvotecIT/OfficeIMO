@@ -1,6 +1,6 @@
 namespace OfficeIMO.Workflows;
 
-public sealed partial class OfficeWorkflowRouteSettings {
+public sealed partial class OfficeWorkflowRouteOptions {
     /// <summary>Markdown outline parsing, slide boundaries, front matter, notes and native presentation resource policy.</summary>
     public MarkdownToPowerPointOptions? MarkdownPowerPoint { get; set; }
     /// <summary>Markdown parsing, encoding and syntax settings.</summary>
@@ -131,60 +131,60 @@ public sealed partial class OfficeWorkflowRouteSettings {
     public PdfEpubOptions? PdfEpub { get; set; }
 
     /// <summary>Returns an independent snapshot containing only settings accepted by the selected canonical route.</summary>
-    public OfficeWorkflowRouteSettings ForRoute(string routeId) {
-        var copy = (OfficeWorkflowRouteSettings)Snapshot();
+    public OfficeWorkflowRouteOptions ForRoute(string routeId) {
+        var copy = (OfficeWorkflowRouteOptions)Snapshot();
         return routeId switch {
-            "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "docx-azw3" or "markdown-azw3" or "html-azw3" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript },
-            "rtf-epub" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript, RtfLoad = copy.RtfLoad, RtfWord = copy.RtfWord },
-            "odt-epub" => new OfficeWorkflowRouteSettings { EpubManuscript = copy.EpubManuscript, OpenDocumentLoad = copy.OpenDocumentLoad, WordOpenDocument = copy.WordOpenDocument },
-            "epub-docx" or "epub-html" => new OfficeWorkflowRouteSettings(),
-            "markdown-pptx" => new OfficeWorkflowRouteSettings { MarkdownPowerPoint = copy.MarkdownPowerPoint },
-            "xlsx-html" => new OfficeWorkflowRouteSettings { ExcelHtml = copy.ExcelHtml },
-            "pdf-epub" => new OfficeWorkflowRouteSettings { PdfEpub = copy.PdfEpub },
-            "web-articles-epub" => new OfficeWorkflowRouteSettings { WebArticleEpub = copy.WebArticleEpub },
-            "pdf-markdown" => new OfficeWorkflowRouteSettings { PdfMarkdown = copy.PdfMarkdown },
-            "html-xlsx" => new OfficeWorkflowRouteSettings { HtmlExcel = copy.HtmlExcel },
-            "rtf-pdf" => new OfficeWorkflowRouteSettings { Rtf = copy.Rtf },
-            "odg-pdf" => new OfficeWorkflowRouteSettings { Draw = copy.Draw },
-            "visio-pdf" => new OfficeWorkflowRouteSettings { Visio = copy.Visio },
-            "xps-pdf" => new OfficeWorkflowRouteSettings { Xps = copy.Xps },
-            "djvu-pdf" => new OfficeWorkflowRouteSettings { DjVu = copy.DjVu },
-            "chm-pdf" => new OfficeWorkflowRouteSettings { Chm = copy.Chm, ChmHtml = copy.ChmHtml },
-            "chm-markdown" => new OfficeWorkflowRouteSettings { Chm = copy.Chm },
-            "chm-epub" => new OfficeWorkflowRouteSettings { Chm = copy.Chm },
-            "publisher-pdf" => new OfficeWorkflowRouteSettings { PublisherRead = copy.PublisherRead, PublisherPdf = copy.PublisherPdf },
-            "asciidoc-markdown" => new OfficeWorkflowRouteSettings { AsciiDocLoad = copy.AsciiDocLoad, AsciiDocMarkdown = copy.AsciiDocMarkdown },
-            "markdown-asciidoc" => new OfficeWorkflowRouteSettings { MarkdownLoad = copy.MarkdownLoad, MarkdownAsciiDoc = copy.MarkdownAsciiDoc },
-            "latex-markdown" => new OfficeWorkflowRouteSettings { LatexLoad = copy.LatexLoad, LatexMarkdown = copy.LatexMarkdown },
-            "markdown-latex" => new OfficeWorkflowRouteSettings { MarkdownLoad = copy.MarkdownLoad, MarkdownLatex = copy.MarkdownLatex },
-            "rtf-html" => new OfficeWorkflowRouteSettings { RtfLoad = copy.RtfLoad, RtfHtml = copy.RtfHtml },
-            "html-rtf" => new OfficeWorkflowRouteSettings { HtmlRtf = copy.HtmlRtf, HtmlRtfImport = copy.HtmlRtfImport, WordRtf = copy.WordRtf, RtfSave = copy.RtfSave },
-            "rtf-markdown" => new OfficeWorkflowRouteSettings { RtfLoad = copy.RtfLoad, RtfMarkdown = copy.RtfMarkdown },
-            "markdown-rtf" => new OfficeWorkflowRouteSettings { MarkdownLoad = copy.MarkdownLoad, MarkdownRtf = copy.MarkdownRtf, RtfSave = copy.RtfSave },
-            "rtf-docx" => new OfficeWorkflowRouteSettings { RtfLoad = copy.RtfLoad, RtfWord = copy.RtfWord },
-            "docx-rtf" => new OfficeWorkflowRouteSettings { WordRtf = copy.WordRtf, RtfSave = copy.RtfSave },
-            "pdf-rtf" => new OfficeWorkflowRouteSettings { PdfRtf = copy.PdfRtf, RtfSave = copy.RtfSave },
-            "docx-odt" => new OfficeWorkflowRouteSettings { WordOpenDocument = copy.WordOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
-            "odt-docx" => new OfficeWorkflowRouteSettings { OpenDocumentLoad = copy.OpenDocumentLoad, WordOpenDocument = copy.WordOpenDocument },
-            "xlsx-ods" => new OfficeWorkflowRouteSettings { ExcelOpenDocument = copy.ExcelOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
-            "ods-xlsx" => new OfficeWorkflowRouteSettings { OpenDocumentLoad = copy.OpenDocumentLoad, ExcelOpenDocument = copy.ExcelOpenDocument },
-            "pptx-odp" => new OfficeWorkflowRouteSettings { PowerPointOpenDocument = copy.PowerPointOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
-            "odp-pptx" => new OfficeWorkflowRouteSettings { OpenDocumentLoad = copy.OpenDocumentLoad, PowerPointOpenDocument = copy.PowerPointOpenDocument },
-            "onenote-html" => new OfficeWorkflowRouteSettings { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNoteHtml = copy.OneNoteHtml, OneNoteHtmlRendering = copy.OneNoteHtmlRendering, OneNoteVisualHtml = copy.OneNoteVisualHtml },
-            "html-onenote" => new OfficeWorkflowRouteSettings { HtmlOneNote = copy.HtmlOneNote, OneNoteSave = copy.OneNoteSave },
-            "onenote-markdown" => new OfficeWorkflowRouteSettings { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown },
-            "onenote-pdf" => new OfficeWorkflowRouteSettings { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNotePdf = copy.OneNotePdf, OneNoteVisualPdf = copy.OneNoteVisualPdf },
-            "asciidoc-pdf" => new OfficeWorkflowRouteSettings { AsciiDocLoad = copy.AsciiDocLoad, AsciiDocPdf = copy.AsciiDocPdf },
-            "latex-pdf" => new OfficeWorkflowRouteSettings { LatexLoad = copy.LatexLoad, LatexPdf = copy.LatexPdf },
-            "odt-pdf" => new OfficeWorkflowRouteSettings { OpenDocumentLoad = copy.OpenDocumentLoad, OdtPdf = copy.OdtPdf },
-            "ods-pdf" => new OfficeWorkflowRouteSettings { OpenDocumentLoad = copy.OpenDocumentLoad, OdsPdf = copy.OdsPdf },
-            "odp-pdf" => new OfficeWorkflowRouteSettings { OpenDocumentLoad = copy.OpenDocumentLoad, OdpPdf = copy.OdpPdf },
-            "heic-pdf" or "book-project-epub" or "csv-xlsx" or "xlsx-csv" or "epub-azw3" => new OfficeWorkflowRouteSettings(),
+            "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "docx-azw3" or "markdown-azw3" or "html-azw3" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript },
+            "rtf-epub" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript, RtfLoad = copy.RtfLoad, RtfWord = copy.RtfWord },
+            "odt-epub" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript, OpenDocumentLoad = copy.OpenDocumentLoad, WordOpenDocument = copy.WordOpenDocument },
+            "epub-docx" or "epub-html" => new OfficeWorkflowRouteOptions(),
+            "markdown-pptx" => new OfficeWorkflowRouteOptions { MarkdownPowerPoint = copy.MarkdownPowerPoint },
+            "xlsx-html" => new OfficeWorkflowRouteOptions { ExcelHtml = copy.ExcelHtml },
+            "pdf-epub" => new OfficeWorkflowRouteOptions { PdfEpub = copy.PdfEpub },
+            "web-articles-epub" => new OfficeWorkflowRouteOptions { WebArticleEpub = copy.WebArticleEpub },
+            "pdf-markdown" => new OfficeWorkflowRouteOptions { PdfMarkdown = copy.PdfMarkdown },
+            "html-xlsx" => new OfficeWorkflowRouteOptions { HtmlExcel = copy.HtmlExcel },
+            "rtf-pdf" => new OfficeWorkflowRouteOptions { Rtf = copy.Rtf },
+            "odg-pdf" => new OfficeWorkflowRouteOptions { Draw = copy.Draw },
+            "visio-pdf" => new OfficeWorkflowRouteOptions { Visio = copy.Visio },
+            "xps-pdf" => new OfficeWorkflowRouteOptions { Xps = copy.Xps },
+            "djvu-pdf" => new OfficeWorkflowRouteOptions { DjVu = copy.DjVu },
+            "chm-pdf" => new OfficeWorkflowRouteOptions { Chm = copy.Chm, ChmHtml = copy.ChmHtml },
+            "chm-markdown" => new OfficeWorkflowRouteOptions { Chm = copy.Chm },
+            "chm-epub" => new OfficeWorkflowRouteOptions { Chm = copy.Chm },
+            "publisher-pdf" => new OfficeWorkflowRouteOptions { PublisherRead = copy.PublisherRead, PublisherPdf = copy.PublisherPdf },
+            "asciidoc-markdown" => new OfficeWorkflowRouteOptions { AsciiDocLoad = copy.AsciiDocLoad, AsciiDocMarkdown = copy.AsciiDocMarkdown },
+            "markdown-asciidoc" => new OfficeWorkflowRouteOptions { MarkdownLoad = copy.MarkdownLoad, MarkdownAsciiDoc = copy.MarkdownAsciiDoc },
+            "latex-markdown" => new OfficeWorkflowRouteOptions { LatexLoad = copy.LatexLoad, LatexMarkdown = copy.LatexMarkdown },
+            "markdown-latex" => new OfficeWorkflowRouteOptions { MarkdownLoad = copy.MarkdownLoad, MarkdownLatex = copy.MarkdownLatex },
+            "rtf-html" => new OfficeWorkflowRouteOptions { RtfLoad = copy.RtfLoad, RtfHtml = copy.RtfHtml },
+            "html-rtf" => new OfficeWorkflowRouteOptions { HtmlRtf = copy.HtmlRtf, HtmlRtfImport = copy.HtmlRtfImport, WordRtf = copy.WordRtf, RtfSave = copy.RtfSave },
+            "rtf-markdown" => new OfficeWorkflowRouteOptions { RtfLoad = copy.RtfLoad, RtfMarkdown = copy.RtfMarkdown },
+            "markdown-rtf" => new OfficeWorkflowRouteOptions { MarkdownLoad = copy.MarkdownLoad, MarkdownRtf = copy.MarkdownRtf, RtfSave = copy.RtfSave },
+            "rtf-docx" => new OfficeWorkflowRouteOptions { RtfLoad = copy.RtfLoad, RtfWord = copy.RtfWord },
+            "docx-rtf" => new OfficeWorkflowRouteOptions { WordRtf = copy.WordRtf, RtfSave = copy.RtfSave },
+            "pdf-rtf" => new OfficeWorkflowRouteOptions { PdfRtf = copy.PdfRtf, RtfSave = copy.RtfSave },
+            "docx-odt" => new OfficeWorkflowRouteOptions { WordOpenDocument = copy.WordOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
+            "odt-docx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, WordOpenDocument = copy.WordOpenDocument },
+            "xlsx-ods" => new OfficeWorkflowRouteOptions { ExcelOpenDocument = copy.ExcelOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
+            "ods-xlsx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, ExcelOpenDocument = copy.ExcelOpenDocument },
+            "pptx-odp" => new OfficeWorkflowRouteOptions { PowerPointOpenDocument = copy.PowerPointOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
+            "odp-pptx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, PowerPointOpenDocument = copy.PowerPointOpenDocument },
+            "onenote-html" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNoteHtml = copy.OneNoteHtml, OneNoteHtmlRendering = copy.OneNoteHtmlRendering, OneNoteVisualHtml = copy.OneNoteVisualHtml },
+            "html-onenote" => new OfficeWorkflowRouteOptions { HtmlOneNote = copy.HtmlOneNote, OneNoteSave = copy.OneNoteSave },
+            "onenote-markdown" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown },
+            "onenote-pdf" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNotePdf = copy.OneNotePdf, OneNoteVisualPdf = copy.OneNoteVisualPdf },
+            "asciidoc-pdf" => new OfficeWorkflowRouteOptions { AsciiDocLoad = copy.AsciiDocLoad, AsciiDocPdf = copy.AsciiDocPdf },
+            "latex-pdf" => new OfficeWorkflowRouteOptions { LatexLoad = copy.LatexLoad, LatexPdf = copy.LatexPdf },
+            "odt-pdf" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdtPdf = copy.OdtPdf },
+            "ods-pdf" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdsPdf = copy.OdsPdf },
+            "odp-pdf" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdpPdf = copy.OdpPdf },
+            "heic-pdf" or "book-project-epub" or "csv-xlsx" or "xlsx-csv" or "epub-azw3" => new OfficeWorkflowRouteOptions(),
             _ => throw new ArgumentException("Choose a Workflows conversion route.", nameof(routeId))
         };
     }
 
-    private OfficeWorkflowRouteSettings CopyPairSettingsTo(OfficeWorkflowRouteSettings copy) {
+    private OfficeWorkflowRouteOptions CopyPairSettingsTo(OfficeWorkflowRouteOptions copy) {
         copy.EpubManuscript = EpubManuscript?.Clone();
         copy.WebArticleEpub = WebArticleEpub?.Snapshot();
         copy.MarkdownPowerPoint = MarkdownPowerPoint?.Clone();

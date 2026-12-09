@@ -69,7 +69,7 @@ internal static class MarkdownToRtfConverter {
                 ConvertRawHtml(document, html.Html, context, "Markdown raw HTML block", footnoteDefinitions);
                 break;
             case QuoteBlock quote:
-                ConvertChildBlocks(document, quote.ChildBlocks, context, "Markdown quote flattened to paragraphs.", footnoteDefinitions);
+                ConvertChildBlocks(document, quote.ChildBlocks.AsReadOnlyList(), context, "Markdown quote flattened to paragraphs.", footnoteDefinitions);
                 break;
             case DefinitionListBlock definitionList:
                 ConvertDefinitionList(document, definitionList, context, footnoteDefinitions);
@@ -323,7 +323,7 @@ internal static class MarkdownToRtfConverter {
                 break;
             case QuoteBlock quote:
                 context.Report("MDRTF012", RtfMarkdownDiagnosticSeverity.Info, "Markdown quote inside list item flattened to continuation paragraphs.", action: RtfConversionAction.Flattened);
-                ConvertNestedContinuationBlocks(document, quote.ChildBlocks, parentLevel, context, footnoteDefinitions);
+                ConvertNestedContinuationBlocks(document, quote.ChildBlocks.AsReadOnlyList(), parentLevel, context, footnoteDefinitions);
                 break;
             case CodeBlock code:
                 ConvertNestedCodeBlock(document, code, parentLevel);

@@ -12,7 +12,7 @@ public sealed partial class PdfReadPage {
         int totalCount = 0;
         int unrepresentedCount = 0;
         // Keep only scalar geometry; the parser's path command buffers are borrowed.
-        var tableStrokeSamples = GetRotationDegrees() is 90 or 270 && detectedTables.Count <= 128
+        var tableStrokeSamples = RotationDegrees is 90 or 270 && detectedTables.Count <= 128
             ? new List<TableStrokeSample>() : null;
         var textOutputBudget = CreateTextOutputBudget();
         var visibilityBudget = new VisualGeometryBudget();
@@ -87,7 +87,7 @@ public sealed partial class PdfReadPage {
 
         const double minimumHorizontalPadding = 8D;
         const double maximumHorizontalPadding = 48D;
-        int rotationDegrees = GetRotationDegrees();
+        int rotationDegrees = RotationDegrees;
         double primitiveLeft = primitive.X;
         double primitiveTop = primitive.Y;
         double primitiveRight = primitive.X + primitive.Width;

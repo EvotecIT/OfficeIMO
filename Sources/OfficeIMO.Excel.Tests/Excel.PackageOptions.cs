@@ -12,12 +12,12 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            var settings = new OfficeOpenXmlLoadSettings {
+            var settings = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2016
             };
 
-            using (var document = ExcelDocument.Load(filePath, new ExcelLoadOptions { OpenSettings = settings })) {
+            using (var document = ExcelDocument.Load(filePath, new ExcelLoadOptions { PackageOptions = settings })) {
                 OfficeIMO.Excel.OpenXml.ExcelPackage package = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document).Package!;
                 Assert.Equal(OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, package.CompatibilityMode);
                 Assert.Equal(OfficeOpenXmlFileFormatVersion.Office2016, package.CompatibilityTarget);
@@ -35,12 +35,12 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            var settings = new OfficeOpenXmlLoadSettings {
+            var settings = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2007
             };
 
-            await using (var document = await ExcelDocument.LoadAsync(filePath, new ExcelLoadOptions { OpenSettings = settings })) {
+            await using (var document = await ExcelDocument.LoadAsync(filePath, new ExcelLoadOptions { PackageOptions = settings })) {
                 OfficeIMO.Excel.OpenXml.ExcelPackage package = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document).Package!;
                 Assert.Equal(OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, package.CompatibilityMode);
                 Assert.Equal(OfficeOpenXmlFileFormatVersion.Office2007, package.CompatibilityTarget);

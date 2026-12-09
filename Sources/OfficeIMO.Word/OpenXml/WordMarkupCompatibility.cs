@@ -4,7 +4,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>
-/// Markup-compatibility processing requested through <see cref="OfficeOpenXmlLoadSettings"/>: the processed parts keep
+/// Markup-compatibility processing requested through <see cref="OfficeOpenXmlPackageOptions"/>: the processed parts keep
 /// the branches and ignorable markup the target Office version understands, and are saved in that form.
 /// </summary>
 internal static class WordMarkupCompatibility {
@@ -196,7 +196,7 @@ internal static class WordMarkupCompatibility {
     /// </summary>
     /// <exception cref="XmlException">A processed element requires, through <c>mc:MustUnderstand</c>, a namespace the
     /// target version does not understand.</exception>
-    internal static void Apply(OfficeOpcEditablePackage package, string mainPartName, OfficeOpenXmlLoadSettings? settings) {
+    internal static void Apply(OfficeOpcEditablePackage package, string mainPartName, OfficeOpenXmlPackageOptions? settings) {
         if (settings == null || settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.NoProcess) return;
         OfficeOpenXmlFileFormatVersion target = settings.MarkupCompatibilityTargetVersion;
         Func<string?, bool> understands = uri => uri != null && Versions.TryGetValue(uri, out OfficeOpenXmlFileFormatVersion? version)

@@ -1,3 +1,4 @@
+using System.Linq;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
@@ -29,7 +30,7 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfTableStyle style = CreateNativeTableStyle(table, layout.Rows.Count, options, null,
             defaults, tableDefaults, layout, fonts);
         if (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null || style.ShrinkTextToFit ||
-            style.FixedRowHeights?.ConvertAll(static length => length?.ToPoints())?.Any(height => height.HasValue) == true)
+            style.FixedRowHeights?.Select(static length => length?.ToPoints()).ToList()?.Any(height => height.HasValue) == true)
             return false;
         foreach (IReadOnlyList<WordTableCell> row in layout.Rows) {
             foreach (WordTableCell cell in row) {

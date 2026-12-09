@@ -47,7 +47,7 @@ public sealed partial class OfficeConversionOptions {
         if (id != "email-pdf") { copy.ReaderEmail = null; copy.EmailPdf = null; }
         if (id != "epub-pdf") copy.ReaderEpub = null;
         if (id != "reader-visio-pdf") copy.ReaderVisio = null;
-        if (OfficeConverter.IsBuiltinRoute(id)) copy.RegisteredSettings = null;
+        if (OfficeConverter.IsBuiltinRoute(id)) copy.RouteOptions = null;
         return copy;
     }
 }

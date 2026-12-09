@@ -274,7 +274,7 @@ static void IndexChunk(ReaderChunk chunk) => Console.WriteLine(chunk.Id);
 Plain text supports paths and forward-only streams. CSV and Excel provide incremental path output through
 their existing row-extraction engines. Excel still opens the owning workbook model and metadata; incremental
 output avoids building the complete Reader result graph. Other handlers use a materialized fallback.
-Check `SupportsIncrementalPath` and `SupportsIncrementalStream` in `GetCapabilities()`.
+Check `SupportsIncrementalPath` and `SupportsIncrementalStream` in `Capabilities`.
 
 Document processors require a complete result and therefore use the materialized path. Source hashing reads
 the entire source before output; forward-only inputs use a materialized fallback to preserve the source hash.

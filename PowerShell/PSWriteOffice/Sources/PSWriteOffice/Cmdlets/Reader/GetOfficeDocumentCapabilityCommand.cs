@@ -53,9 +53,9 @@ public sealed partial class GetOfficeDocumentCapabilityCommand : PSCmdlet {
         if (ParameterSetName == "Conversion") { WriteConversions(); return; }
         if (ParameterSetName == "Protection") { WriteProtection(); return; }
         var reader = Reader ?? ReaderCommandUtilities.Reader;
-        var capabilities = reader.GetCapabilities().Where(capability => !Origin.HasValue || capability.Origin == Origin.Value).ToArray();
+        var capabilities = reader.Capabilities.Where(capability => !Origin.HasValue || capability.Origin == Origin.Value).ToArray();
         if (Manifest) {
-            var manifest = reader.GetCapabilityManifest(); manifest.Handlers = capabilities; WriteObject(manifest);
+            var manifest = reader.CapabilityManifest; manifest.Handlers = capabilities; WriteObject(manifest);
         } else WriteObject(capabilities, enumerateCollection: true);
     }
 }

@@ -43,7 +43,7 @@ public sealed class IWorkSavedJobPlanTests {
             Assert.Contains(checkpointPlan.Items, item => item.Disposition == "Blocked" && item.Message.Contains("without checkpoints"));
             Assert.False(Directory.Exists(output)); Assert.False(Directory.Exists(state));
             job.ResumeFrom = null;
-            job.ConversionOptions.RegisteredSettings = new IWorkWorkflowSettings { ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true } };
+            job.ConversionOptions.RouteOptions = new IWorkWorkflowOptions { ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true } };
             OfficeBatchSummary result = (await OfficeConverter.ConvertAsync(job)).Summary;
             Assert.Equal(1, result.Completed); Assert.Equal(0, result.Failed); Assert.Null(result.FailureSummary);
             Assert.True(File.Exists(Path.Combine(output, "source." + target)));

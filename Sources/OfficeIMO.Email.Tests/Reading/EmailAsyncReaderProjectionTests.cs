@@ -123,7 +123,7 @@ public sealed class EmailAsyncReaderProjectionTests {
     [Fact]
     public void DirectArtifactHandlersAdvertiseNativeAsyncEntryPoints() {
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler().Build();
-        Assert.All(reader.GetCapabilities(), capability => {
+        Assert.All(reader.Capabilities, capability => {
             Assert.True(capability.SupportsAsyncPath);
             Assert.True(capability.SupportsAsyncStream);
         });

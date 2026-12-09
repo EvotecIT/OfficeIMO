@@ -37,7 +37,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(30);
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(2);
         style.BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.61, .21, .11);
-        style.CellFills = new() { [(0, 0)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.31, .41, .51) };
+        style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>() { [(0, 0)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.31, .41, .51) };
         PdfDocument document = PdfDocument.Create(Options(200));
         AddTable(document, new[] {
             new[] { PdfTableCell.Merge("Alpha", rowSpan: 2), PdfTableCell.TextCell("Ready") },
@@ -58,11 +58,11 @@ public partial class PdfDocumentVisualQualityTests {
         PdfTableStyle style = Style();
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(30);
         style.BorderColor = null;
-        style.CellBorders = new() { [(0, 0)] = new PdfCellBorder {
+        style.CellBorders = new Dictionary<(int Row, int Column), PdfCellBorder>() { [(0, 0)] = new PdfCellBorder {
             Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.61, .21, .11), Width = global::OfficeIMO.OfficeLength.Points(4),
             Top = false, Bottom = false, Left = false, Right = true
         } };
-        style.CellFills = new() { [(0, 1)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.71, .81, .61) };
+        style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>() { [(0, 1)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.71, .81, .61) };
         PdfDocument document = PdfDocument.Create(Options(200));
         AddTable(document, new[] {
             new[] { mergedNeighbor ? PdfTableCell.Merge("Alpha", rowSpan: 2) : PdfTableCell.TextCell("Alpha"),
@@ -86,7 +86,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void MergedTailRespectsDisabledRowBreaks(bool inRow, bool perRow) {
         PdfTableStyle style = Style();
         style.AllowRowBreakAcrossPages = perRow;
-        if (perRow) style.RowAllowBreakAcrossPages = new() { false, false, false };
+        if (perRow) style.RowAllowBreakAcrossPages = new List<bool?>() { false, false, false };
         PdfDocument document = PdfDocument.Create(Options(140));
         AddTable(document, new[] {
             new[] { PdfTableCell.Merge(string.Join("\n", Enumerable.Range(1, 30).Select(n => $"L{n}")), rowSpan: 3), PdfTableCell.TextCell("Ready") },

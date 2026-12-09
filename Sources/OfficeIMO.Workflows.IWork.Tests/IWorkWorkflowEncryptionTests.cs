@@ -15,13 +15,13 @@ public sealed partial class IWorkWorkflowTests {
     public async Task Registered_pdf_encryption_is_rejected_before_capture_or_publication(string kind, string route, bool compress) {
         using var files = new Files(kind, "pdf");
         File.WriteAllText(files.Output, "keep existing");
-        var settings = new IWorkWorkflowSettings();
+        var settings = new IWorkWorkflowOptions();
         var pdf = new PdfCreateOptions().Encryption("synthetic-document-password");
         if (kind == "pages") settings.PagesPdfOptions.PdfOptions = pdf;
         else if (kind == "numbers") settings.NumbersPdfOptions.PdfOptions = pdf;
         else settings.KeynotePdfOptions.PdfOptions = pdf;
         OfficeWorkflowRequest request = files.Request(route);
-        request.RegisteredConversionSettings = settings;
+        request.RouteOptions = settings;
         request.ConversionOptions = new() { CompressPdfOutput = compress };
         request.ConflictPolicy = OfficePublicationPolicy.Replace;
         var result = await IWorkWorkflow.CreateRunner().RunAsync(request);

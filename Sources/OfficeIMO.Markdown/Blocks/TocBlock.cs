@@ -98,7 +98,7 @@ public sealed class TocBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlo
     private sealed class Node {
         public int Level { get; set; }
         public Entry? Entry { get; set; }
-        public System.Collections.Generic.List<Node> Children { get; } = new System.Collections.Generic.List<Node>();
+        public System.Collections.Generic.IList<Node> Children { get; } = new System.Collections.Generic.List<Node>();
     }
 
     MarkdownSyntaxNode ISyntaxMarkdownBlock.BuildSyntaxNode(MarkdownSourceSpan? span) =>

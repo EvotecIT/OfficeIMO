@@ -73,7 +73,7 @@ internal static partial class PdfPageEditor {
             double sourceHeight = sourceBox?.Height ?? document.Pages[i].GetPageSize().Height;
             ValidateSourcePageSize(sourceWidth, sourceHeight, pageNumber);
 
-            int rotationDegrees = NormalizeResizeRotation(document.Pages[i].GetRotationDegrees());
+            int rotationDegrees = NormalizeResizeRotation(document.Pages[i].RotationDegrees);
             var transform = CalculateResizeTransform(pageObjectNumber, sourceLeft, sourceBottom, sourceWidth, sourceHeight, rotationDegrees, options);
             transformsByPageObjectNumber[pageObjectNumber] = transform;
             int prefixPseudoObjectNumber = AllocateResizePseudoObjectNumber(ref nextPseudoObjectNumber);

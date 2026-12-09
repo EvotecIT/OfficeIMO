@@ -13,7 +13,7 @@ public partial class Word {
         using var input = new MemoryStream(CreateStrictSharedCloneInput(true, propertiesPadding: 4096));
         using WordDocument document = WordDocument.Load(input, new WordLoadOptions {
             AccessMode = DocumentAccessMode.ReadOnly,
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 1024 }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 1024 }
         });
 
         Exception failure = Assert.ThrowsAny<Exception>(() => document.AssessLegacyDocWrite());
@@ -35,7 +35,7 @@ public partial class Word {
         using var input = new MemoryStream(bytes);
         using WordDocument document = WordDocument.Load(input, new WordLoadOptions {
             AccessMode = DocumentAccessMode.ReadOnly,
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 1024 }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 1024 }
         });
 
         Exception failure = Assert.ThrowsAny<Exception>(() => document.AssessLegacyDocWrite());

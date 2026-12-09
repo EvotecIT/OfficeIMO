@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
             string targetPath = Path.GetFullPath(filePath);
             return Load(targetPath, new ExcelLoadOptions {
                 PersistenceMode = resolved.PersistenceMode,
-                OpenSettings = resolved.OpenSettings
+                PackageOptions = resolved.PackageOptions
             });
         }
 
@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel {
             string targetPath = Path.GetFullPath(filePath);
             return Load(targetPath, new ExcelLoadOptions {
                 PersistenceMode = resolved.PersistenceMode,
-                OpenSettings = resolved.OpenSettings
+                PackageOptions = resolved.PackageOptions
             });
         }
 

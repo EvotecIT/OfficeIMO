@@ -37,7 +37,7 @@ public static partial class OfficeWorkflow {
         : WorkflowRoute(registration.RouteId, registration), IOfficeConversionDirectoryOwner {
         public OfficeConversionExecutionInput CaptureDirectoryInput(string path, OfficeConversionOptions options, OfficeOperationLimits limits) {
             OfficeWorkflowStreamInput input = Registration!.DirectoryPackageInput!(path, limits,
-                Registration.SnapshotSettings(options.RegisteredSettings));
+                Registration.SnapshotSettings(options.RouteOptions));
             return new OfficeConversionExecutionInput(input.Name, input.OpenRead, input.ExpectedSha256, input.SourcePublicationGuard);
         }
     }

@@ -82,7 +82,7 @@ internal static class ManuscriptImportFixtures {
             OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, sourceFormat, output, OfficeDocumentFormat.Epub,
                 new OfficeConversionOptions {
                     SourceName = "manuscript" + extension,
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { EpubManuscript = options }
+                    RouteOptions = new OfficeWorkflowRouteOptions { EpubManuscript = options }
                 });
             VerifyReport(report, expectedLoss);
             catalog.Add("catalog-manuscript-" + format, output.ToArray());

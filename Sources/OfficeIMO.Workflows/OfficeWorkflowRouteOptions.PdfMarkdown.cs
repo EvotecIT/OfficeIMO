@@ -3,7 +3,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 [PowerForge.Fluent.Fluent]
-public sealed partial class OfficeWorkflowRouteSettings {
+public sealed partial class OfficeWorkflowRouteOptions {
     /// <summary>Native logical Markdown projection settings for PDF input.</summary>
     public PdfLogicalMarkdownOptions? PdfMarkdown { get; set; }
 

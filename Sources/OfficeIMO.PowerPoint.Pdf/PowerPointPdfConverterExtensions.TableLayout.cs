@@ -1,3 +1,4 @@
+using System.Linq;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
@@ -13,8 +14,8 @@ public static partial class PowerPointPdfConverterExtensions {
             ?? OfficeDrawingTextLayout.CreateMetrics(null).MeasureText;
         double gap = style.CellSpacing.ToPoints();
         if (width <= Math.Max(0, table.ColumnCount - 1) * gap || height <= Math.Max(0, table.RowCount - 1) * gap) return height;
-        double[] widths = NormalizeTableLayoutSegments(style.ColumnWidths?.ConvertAll(static length => length?.ToPoints())!, width - Math.Max(0, table.ColumnCount - 1) * gap);
-        double[] heights = NormalizeTableLayoutSegments(style.RowMinHeights?.ConvertAll(static length => length?.ToPoints())!, height - Math.Max(0, table.RowCount - 1) * gap);
+        double[] widths = NormalizeTableLayoutSegments(style.ColumnWidths?.Select(static length => length?.ToPoints()).ToList()!, width - Math.Max(0, table.ColumnCount - 1) * gap);
+        double[] heights = NormalizeTableLayoutSegments(style.RowMinHeights?.Select(static length => length?.ToPoints()).ToList()!, height - Math.Max(0, table.RowCount - 1) * gap);
         bool reportedFit = false;
         var cellIndexes = new int[rows.Count];
         foreach (var anchor in table.EnumerateAnchorCells()) {

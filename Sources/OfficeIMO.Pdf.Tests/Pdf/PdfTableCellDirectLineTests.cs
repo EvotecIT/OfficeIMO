@@ -22,7 +22,7 @@ public class PdfTableCellDirectLineTests {
     public void WrappedPlainCellsArePaintedDirectly() {
         PdfTableCell[][] rows = { new[] { new PdfTableCell("A plain cell that wraps over several lines in a narrow column"), new PdfTableCell("x") } };
         var style = PdfTableStyles.Minimal();
-        style.ColumnWidths = new() { global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(60) };
+        style.ColumnWidths = new List<OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(60) };
         byte[] general = Generate(rows, style, embedFonts: false, throughParagraphWriter: true, out _);
         byte[] direct = Generate(rows, style, embedFonts: false, throughParagraphWriter: false, out int directLines);
 

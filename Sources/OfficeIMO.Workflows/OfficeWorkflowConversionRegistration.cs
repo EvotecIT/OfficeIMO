@@ -44,9 +44,9 @@ public sealed class OfficeWorkflowConversionRegistration {
         : this(routeId, Adapt(converter), null) { }
 
     private OfficeWorkflowConversionRegistration(string routeId,
-        Func<Stream, Stream, OfficeOperationLimits, IOfficeConversionSettings?, CancellationToken, OfficeWorkflowConversionEvidence> converter,
-        Func<IOfficeConversionSettings, bool>? acceptsSettings,
-        Func<string, OfficeOperationLimits, IOfficeConversionSettings?, OfficeWorkflowStreamInput>? directoryPackageInput = null) {
+        Func<Stream, Stream, OfficeOperationLimits, IOfficeConversionRouteOptions?, CancellationToken, OfficeWorkflowConversionEvidence> converter,
+        Func<IOfficeConversionRouteOptions, bool>? acceptsSettings,
+        Func<string, OfficeOperationLimits, IOfficeConversionRouteOptions?, OfficeWorkflowStreamInput>? directoryPackageInput = null) {
         OfficeWorkflowRoute route = OfficeWorkflowCatalog.Find(routeId)
             ?? throw new ArgumentException("Choose an existing canonical conversion route.", nameof(routeId));
         if (route.CanExecute) throw new ArgumentException("Built-in conversion routes cannot be replaced.", nameof(routeId));
@@ -60,13 +60,13 @@ public sealed class OfficeWorkflowConversionRegistration {
 
     /// <summary>Canonical capability identifier.</summary>
     public string RouteId { get; }
-    internal Func<Stream, Stream, OfficeOperationLimits, IOfficeConversionSettings?, CancellationToken, OfficeWorkflowConversionEvidence> Converter { get; }
-    private readonly Func<IOfficeConversionSettings, bool>? _acceptsSettings;
-    internal Func<string, OfficeOperationLimits, IOfficeConversionSettings?, OfficeWorkflowStreamInput>? DirectoryPackageInput { get; }
+    internal Func<Stream, Stream, OfficeOperationLimits, IOfficeConversionRouteOptions?, CancellationToken, OfficeWorkflowConversionEvidence> Converter { get; }
+    private readonly Func<IOfficeConversionRouteOptions, bool>? _acceptsSettings;
+    internal Func<string, OfficeOperationLimits, IOfficeConversionRouteOptions?, OfficeWorkflowStreamInput>? DirectoryPackageInput { get; }
 
     /// <summary>Registers a canonical route with an explicit adapter-owned settings contract.</summary>
     public static OfficeWorkflowConversionRegistration Create<TSettings>(string routeId,
-        OfficeWorkflowConfiguredConverter<TSettings> converter) where TSettings : class, IOfficeConversionSettings =>
+        OfficeWorkflowConfiguredConverter<TSettings> converter) where TSettings : class, IOfficeConversionRouteOptions =>
         Create(routeId, converter, null);
 
     /// <summary>Registers a canonical route with an explicit adapter-owned settings contract.</summary>
@@ -75,24 +75,24 @@ public sealed class OfficeWorkflowConversionRegistration {
     /// <param name="directoryPackageInput">Optional local directory-package owner. It must create a bounded, repeatable snapshot stream, verify membership/content on every reopen, and preserve source identity. Called after request settings are validated.</param>
     public static OfficeWorkflowConversionRegistration Create<TSettings>(string routeId,
         OfficeWorkflowConfiguredConverter<TSettings> converter,
-        Func<string, OfficeOperationLimits, TSettings?, OfficeWorkflowStreamInput>? directoryPackageInput) where TSettings : class, IOfficeConversionSettings {
+        Func<string, OfficeOperationLimits, TSettings?, OfficeWorkflowStreamInput>? directoryPackageInput) where TSettings : class, IOfficeConversionRouteOptions {
         ArgumentNullException.ThrowIfNull(converter);
         return new(routeId, (input, output, limits, settings, token) => converter(input, output, limits, (TSettings?)settings, token),
             settings => settings is TSettings, directoryPackageInput is null ? null
                 : (path, limits, settings) => directoryPackageInput(path, limits, (TSettings?)settings));
     }
 
-    internal IOfficeConversionSettings? SnapshotSettings(IOfficeConversionSettings? settings) {
+    internal IOfficeConversionRouteOptions? SnapshotSettings(IOfficeConversionRouteOptions? settings) {
         if (settings is null) return null;
         if (_acceptsSettings?.Invoke(settings) != true)
             throw new ArgumentException("The registered conversion route does not accept these settings.");
-        IOfficeConversionSettings snapshot = settings.Snapshot()
+        IOfficeConversionRouteOptions snapshot = settings.Snapshot()
             ?? throw new ArgumentException("The conversion settings returned no snapshot.");
         if (!_acceptsSettings(snapshot)) throw new ArgumentException("The conversion settings snapshot changed its contract type.");
         return snapshot;
     }
 
-    private static Func<Stream, Stream, OfficeOperationLimits, IOfficeConversionSettings?, CancellationToken, OfficeWorkflowConversionEvidence>
+    private static Func<Stream, Stream, OfficeOperationLimits, IOfficeConversionRouteOptions?, CancellationToken, OfficeWorkflowConversionEvidence>
         Adapt(OfficeWorkflowConverter converter) {
         ArgumentNullException.ThrowIfNull(converter);
         return (input, output, limits, _, token) => converter(input, output, limits, token);

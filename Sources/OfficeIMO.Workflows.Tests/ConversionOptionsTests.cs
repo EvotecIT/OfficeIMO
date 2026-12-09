@@ -23,11 +23,11 @@ public sealed class ConversionOptionsTests {
 
     [Fact]
     public void PdfMarkdownRouteSettingsSnapshotKeepsInlineEmphasis() {
-        var source = new OfficeWorkflowRouteSettings {
+        var source = new OfficeWorkflowRouteOptions {
             PdfMarkdown = new PdfLogicalMarkdownOptions { IncludeInlineEmphasis = true }
         };
 
-        var snapshot = Assert.IsType<OfficeWorkflowRouteSettings>(source.Snapshot());
+        var snapshot = Assert.IsType<OfficeWorkflowRouteOptions>(source.Snapshot());
         source.PdfMarkdown!.IncludeInlineEmphasis = false;
 
         Assert.True(snapshot.PdfMarkdown!.IncludeInlineEmphasis);

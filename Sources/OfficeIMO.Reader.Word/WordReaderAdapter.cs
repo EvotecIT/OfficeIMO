@@ -76,8 +76,8 @@ internal static class WordReaderAdapter {
             AllowLegacyProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
             PackageSecurity = OpenXmlReaderAdmission.Policy(options, WordLoadOptions.DefaultMaxInputBytes),
-            OpenSettings = options.OpenXmlMaxCharactersInPart.HasValue
-                ? new OfficeOpenXmlLoadSettings { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
+            PackageOptions = options.OpenXmlMaxCharactersInPart.HasValue
+                ? new OfficeOpenXmlPackageOptions { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
                 : null
         };
         try {
@@ -94,8 +94,8 @@ internal static class WordReaderAdapter {
             AllowLegacyProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
             PackageSecurity = OpenXmlReaderAdmission.Policy(options, WordLoadOptions.DefaultMaxInputBytes),
-            OpenSettings = options.OpenXmlMaxCharactersInPart.HasValue
-                ? new OfficeOpenXmlLoadSettings { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
+            PackageOptions = options.OpenXmlMaxCharactersInPart.HasValue
+                ? new OfficeOpenXmlPackageOptions { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
                 : null
         };
         long position = stream.CanSeek ? stream.Position : 0;

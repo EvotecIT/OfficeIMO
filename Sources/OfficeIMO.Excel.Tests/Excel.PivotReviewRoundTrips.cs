@@ -87,7 +87,7 @@ public partial class Excel {
 
         using var saved = new MemoryStream();
         using (var document = ExcelDocument.Load(input, new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 64 * 1024 }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 64 * 1024 }
         })) {
             Assert.Equal("SalesPivot", Assert.Single(document.GetPivotTables()).Name);
             ExcelSheet sheet = document["Sales"];

@@ -17,7 +17,7 @@ public sealed class ReaderEmailStoreModularTests {
             .AddEmailStoreHandler()
             .Build();
 
-        ReaderHandlerCapability capability = Assert.Single(reader.GetCapabilities(), item =>
+        ReaderHandlerCapability capability = Assert.Single(reader.Capabilities, item =>
             item.Id == OfficeDocumentReaderBuilderEmailStoreExtensions.HandlerId);
 
         Assert.Equal(ReaderInputKind.Email, capability.Kind);

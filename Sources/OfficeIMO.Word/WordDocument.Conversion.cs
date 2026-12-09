@@ -245,7 +245,7 @@ namespace OfficeIMO.Word {
                 sourcePath,
                 new WordLoadOptions {
                     OverrideStyles = options.OverrideStyles,
-                    OpenSettings = options.OpenSettings
+                    PackageOptions = options.PackageOptions
                 },
                 cancellationToken).ConfigureAwait(false);
         }

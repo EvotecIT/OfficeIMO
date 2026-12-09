@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(package, writable: false);
             var options = new ExcelLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly,
-                OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 128 }
+                PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 128 }
             };
 
             IOException exception = Assert.Throws<IOException>(() => ExcelDocument.Load(input, options));
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
                 }
                 var options = new ExcelLoadOptions {
                     AccessMode = DocumentAccessMode.ReadOnly,
-                    OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 128 }
+                    PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 128 }
                 };
 
                 InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>

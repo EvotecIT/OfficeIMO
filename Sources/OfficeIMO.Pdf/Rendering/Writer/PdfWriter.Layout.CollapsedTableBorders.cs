@@ -26,7 +26,7 @@ internal static partial class PdfWriter {
 
         public void Add(bool top, PdfCellBorderPriority priority, bool enabled, PdfCellBorderSide? side,
             double left, double right, double y, Action<StringBuilder, double, double> paint,
-            HashSet<int>? hidden = null, double[]? widths = null) {
+            ISet<int>? hidden = null, double[]? widths = null) {
             if (right <= left || priority != PdfCellBorderPriority.Nil && (!enabled || !IsRenderableCellBorderSide(side))) return;
             if (hidden == null || hidden.Count == 0 || widths == null) {
                 edges.Add(new Edge(top, priority, left, right, y, paint));

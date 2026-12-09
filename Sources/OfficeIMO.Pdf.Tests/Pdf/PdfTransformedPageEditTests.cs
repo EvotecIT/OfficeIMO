@@ -323,7 +323,7 @@ public class PdfTransformedPageEditTests {
         byte[] stamped = PdfStamper.StampText(rotated, "EDITMARK", new PdfTextStampOptions { Color = Red, FontSize = OfficeIMO.OfficeLength.Points(14) });
 
         PdfReadPage page = PdfReadDocument.Open(stamped).Pages[0];
-        Assert.Equal(180, page.GetRotationDegrees());
+        Assert.Equal(180, page.RotationDegrees);
         Assert.Equal("Square", Assert.Single(page.GetAnnotations()).Subtype);
         PdfPageGeometry geometry = page.GetGeometry();
         Assert.Equal((100D, 200D, 500D, 500D), (geometry.MediaBox!.Left, geometry.MediaBox.Bottom, geometry.MediaBox.Right, geometry.MediaBox.Top));

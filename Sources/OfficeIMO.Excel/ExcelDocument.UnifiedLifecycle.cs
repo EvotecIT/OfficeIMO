@@ -71,7 +71,7 @@ public partial class ExcelDocument {
         var loadOptions = new ExcelLoadOptions {
             AccessMode = DocumentAccessMode.ReadWrite,
             PersistenceMode = DocumentPersistenceMode.Explicit,
-            OpenSettings = options.OpenSettings
+            PackageOptions = options.PackageOptions
         };
         if (options.Template != null) {
             using var source = File.OpenRead(options.Template);

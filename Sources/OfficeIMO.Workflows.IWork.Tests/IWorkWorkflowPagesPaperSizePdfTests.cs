@@ -11,7 +11,7 @@ public sealed partial class IWorkWorkflowTests {
         using var files = new Files("pages", "pdf");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Corpus", "field-notes.pages"), files.Input, overwrite: true);
         OfficeWorkflowRequest request = files.Request("pages-pdf");
-        request.RegisteredConversionSettings = NativePdfSettings();
+        request.RouteOptions = NativePdfSettings();
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 

@@ -186,7 +186,7 @@ public sealed class OfficeWorkflowBuilder {
             ComparisonActualPages = _request.ComparisonActualPages,
             ConversionRouteId = _request.ConversionRouteId,
             ConversionOptions = _request.ConversionOptions?.Clone(),
-            RegisteredConversionSettings = _request.RegisteredConversionSettings?.Snapshot(),
+            RouteOptions = _request.RouteOptions?.Snapshot(),
             OutputPath = _request.OutputPath,
             ConflictPolicy = _request.ConflictPolicy,
             OutputProfile = _request.OutputProfile,

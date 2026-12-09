@@ -34,7 +34,7 @@ namespace OfficeIMO.PowerPoint {
 
         private OfficeOpcEditablePackage OpenModelPackage(Stream source) {
             OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true,
-                maximumPartXmlCharacters: _deferredOpenSettings?.MaxCharactersInPart ?? 0);
+                maximumPartXmlCharacters: _deferredPackageOptions?.MaxCharactersInPart ?? 0);
             try {
                 if (_loadedPackage?.HasInterleavedParts == true) {
                     AssemblePackagePieces(package, default);
@@ -90,8 +90,8 @@ namespace OfficeIMO.PowerPoint {
             if (GetPackage(edit: false) is not { } package || !package.PartExists(partName)) return null;
             try {
                 return package.GetXml(partName, enforceCharacterLimit);
-            } catch (System.Xml.XmlException) when (!enforceCharacterLimit || _deferredOpenSettings?.MaxCharactersInPart is not > 0 ||
-                !package.TryGetStoredLength(partName, out long length) || length <= _deferredOpenSettings.MaxCharactersInPart) {
+            } catch (System.Xml.XmlException) when (!enforceCharacterLimit || _deferredPackageOptions?.MaxCharactersInPart is not > 0 ||
+                !package.TryGetStoredLength(partName, out long length) || length <= _deferredPackageOptions.MaxCharactersInPart) {
                 return null;
             } catch (InvalidDataException) {
                 return null;

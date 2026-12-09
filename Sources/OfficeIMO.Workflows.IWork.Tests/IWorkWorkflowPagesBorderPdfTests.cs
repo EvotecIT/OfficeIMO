@@ -13,7 +13,7 @@ public sealed partial class IWorkWorkflowTests {
         string sourceHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(files.Input)));
         var request = files.Request("pages-pdf");
         var settings = NativePdfSettings();
-        request.RegisteredConversionSettings = settings;
+        request.RouteOptions = settings;
 
         var result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 
@@ -47,7 +47,7 @@ public sealed partial class IWorkWorkflowTests {
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Corpus", "pages-table-borders-v15.4.pages"), files.Input, overwrite: true);
         string sourceHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(files.Input)));
         var request = files.Request("pages-docx");
-        request.RegisteredConversionSettings = new IWorkWorkflowSettings();
+        request.RouteOptions = new IWorkWorkflowOptions();
         var result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 
         Assert.True(result.Succeeded, result.Summary);

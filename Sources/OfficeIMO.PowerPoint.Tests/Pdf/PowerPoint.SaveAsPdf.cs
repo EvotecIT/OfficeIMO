@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -1474,9 +1475,9 @@ public partial class PowerPointSaveAsPdfTests {
         Assert.Null(style.RowStripeFill);
         Assert.Equal(12.5D, style.FontSize?.ToPoints());
         Assert.Equal(11D, style.SpacingAfter.ToPoints());
-        Assert.Equal(new double?[] { 90D, 60D }, style.ColumnWidths?.ConvertAll(static length => length?.ToPoints()));
+        Assert.Equal(new double?[] { 90D, 60D }, style.ColumnWidths?.Select(static length => length?.ToPoints()).ToList());
         Assert.NotNull(style.RowMinHeights);
-        Assert.Equal(2, style.RowMinHeights?.ConvertAll(static length => length?.ToPoints())!.Count);
+        Assert.Equal(2, style.RowMinHeights?.Select(static length => length?.ToPoints()).ToList()!.Count);
         Assert.Equal(28D, style.RowMinHeights[0]?.ToPoints());
         Assert.True(style.RowMinHeights[0]?.ToPoints() >= 12.5D * 1.2D + 12D);
         Assert.Equal(42D, style.RowMinHeights[1]?.ToPoints());

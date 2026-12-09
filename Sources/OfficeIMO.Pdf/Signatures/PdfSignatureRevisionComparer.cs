@@ -124,7 +124,7 @@ internal sealed class PdfSignatureRevisionComparer {
             CheckBudget();
             PdfReadPage page = document.Pages[index];
             int pageNumber = index + 1;
-            AddPage(page.ObjectNumber, pageNumber).Rotation = page.GetRotationDegrees();
+            AddPage(page.ObjectNumber, pageNumber).Rotation = page.RotationDegrees;
             foreach (var annotation in page.GetAnnotationsUnchecked(_token)) {
                 if (annotation.ObjectNumber is int number) AddPage(number, pageNumber).Annotation = true;
             }

@@ -7,13 +7,13 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word {
     /// <summary>How a document was opened: read-only or not, and the load settings it was read with.</summary>
     internal sealed class WordLoadState {
-        internal WordLoadState(bool readOnly, OfficeOpenXmlLoadSettings? openSettings) {
+        internal WordLoadState(bool readOnly, OfficeOpenXmlPackageOptions? openSettings) {
             ReadOnly = readOnly;
-            OpenSettings = openSettings;
+            PackageOptions = openSettings;
         }
 
         internal bool ReadOnly { get; }
-        internal OfficeOpenXmlLoadSettings? OpenSettings { get; }
+        internal OfficeOpenXmlPackageOptions? PackageOptions { get; }
     }
 
     public partial class WordDocument {
@@ -34,7 +34,7 @@ namespace OfficeIMO.Word {
         // Where each element of the disposed tree sits in document order, and the copy's element at each position.
         private int[]? _disposedElementPositions;
         private int[]? _disposedElementsByPosition;
-        private OfficeOpenXmlLoadSettings? _disposedOpenSettings;
+        private OfficeOpenXmlPackageOptions? _disposedOpenSettings;
 
         internal WordPackageModel? DisposedReadModel {
             get {
@@ -81,7 +81,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Loads <paramref name="sourceBytes"/>, a Word package, on OfficeIMO's own package.</summary>
         private static WordDocument LoadOwned(byte[] sourceBytes, WordLoadOptions options, string? filePath, Stream? originalStream) =>
-            LoadOwned(WordPackageModel.Open(sourceBytes, options.OpenSettings?.MaxCharactersInPart ?? 0, options.OpenSettings),
+            LoadOwned(WordPackageModel.Open(sourceBytes, options.PackageOptions?.MaxCharactersInPart ?? 0, options.PackageOptions),
                 options, filePath, originalStream,
                 // A package converted with its original source keeps that source readable.
                 OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(sourceBytes) ? sourceBytes : null);
@@ -91,7 +91,7 @@ namespace OfficeIMO.Word {
         /// disposes. Parts are read from the view as they are used, so the package is never copied as a whole.
         /// </summary>
         private static WordDocument LoadOwned(Stream packageStream, WordLoadOptions options) =>
-            LoadOwned(WordPackageModel.Open(packageStream, options.OpenSettings?.MaxCharactersInPart ?? 0, options.OpenSettings),
+            LoadOwned(WordPackageModel.Open(packageStream, options.PackageOptions?.MaxCharactersInPart ?? 0, options.PackageOptions),
                 options, filePath: null, originalStream: null, originalPackageBytes: null);
 
         private static WordDocument LoadOwned(WordPackageModel model, WordLoadOptions options, string? filePath, Stream? originalStream,
@@ -102,7 +102,7 @@ namespace OfficeIMO.Word {
                 OriginalStream = originalStream,
                 _persistenceMode = options.PersistenceMode,
                 _ownedModel = model,
-                _loadState = new WordLoadState(readOnly, options.OpenSettings),
+                _loadState = new WordLoadState(readOnly, options.PackageOptions),
                 _openXmlOriginalPackageBytes = originalPackageBytes,
             };
             try {

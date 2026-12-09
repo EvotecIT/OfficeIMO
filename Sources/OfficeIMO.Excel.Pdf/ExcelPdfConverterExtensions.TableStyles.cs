@@ -358,10 +358,10 @@ namespace OfficeIMO.Excel.Pdf {
             return icons;
         }
 
-        private static Dictionary<(int Row, int Column), PdfCore.PdfCellPadding> CreateIconCellPaddings(IReadOnlyDictionary<(int Row, int Column), PdfCore.PdfCellIcon> icons, Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>? existingPaddings, double defaultLeftPadding) {
+        private static Dictionary<(int Row, int Column), PdfCore.PdfCellPadding> CreateIconCellPaddings(IReadOnlyDictionary<(int Row, int Column), PdfCore.PdfCellIcon> icons, IReadOnlyDictionary<(int Row, int Column), PdfCore.PdfCellPadding>? existingPaddings, double defaultLeftPadding) {
             var paddings = existingPaddings == null
                 ? new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>()
-                : new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>(existingPaddings);
+                : existingPaddings.ToDictionary(entry => entry.Key, entry => entry.Value);
 
             foreach (KeyValuePair<(int Row, int Column), PdfCore.PdfCellIcon> icon in icons) {
                 if (!paddings.TryGetValue(icon.Key, out PdfCore.PdfCellPadding? padding)) {

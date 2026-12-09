@@ -222,7 +222,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
             + "<mc:Fallback><c r=\"A1\"><v>1</v></c></mc:Fallback></mc:AlternateContent>"
             + "<c r=\"B1\"><v>3</v></c></row></sheetData></worksheet>";
         using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(markup)), new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
                 MarkupCompatibilityTargetVersion = version
             }

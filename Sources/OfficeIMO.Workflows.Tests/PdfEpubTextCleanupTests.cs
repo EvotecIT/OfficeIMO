@@ -102,7 +102,7 @@ public sealed class PdfEpubTextCleanupTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionOptions = new OfficeConversionOptions {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { PdfEpub = new PdfEpubOptions { Layout = PdfEpubLayout.Reflowable } }
+                    RouteOptions = new OfficeWorkflowRouteOptions { PdfEpub = new PdfEpubOptions { Layout = PdfEpubLayout.Reflowable } }
                 }
             });
             Assert.True(result.Succeeded, result.Summary);

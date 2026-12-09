@@ -35,7 +35,7 @@ public sealed class IWorkReaderDirectoryBundleTests {
         });
         Assert.Equal(result.Chunks.Count, ((await reader.ReadDocumentAsync(bundle.Path)).Chunks).Count);
         Assert.Equal(result.Chunks.Select(chunk => chunk.Text), reader.Enumerate(bundle.Path).Select(chunk => chunk.Text));
-        Assert.True(Assert.Single(reader.GetCapabilities()).SupportsDirectoryBundle);
+        Assert.True(Assert.Single(reader.Capabilities).SupportsDirectoryBundle);
         using JsonDocument manifest = JsonDocument.Parse(reader.GetCapabilityManifestJson());
         JsonElement capability = Assert.Single(manifest.RootElement.GetProperty("handlers").EnumerateArray());
         Assert.True(capability.GetProperty("supportsDirectoryBundle").GetBoolean());

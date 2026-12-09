@@ -17,13 +17,15 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets the drawing name shown in Excel's selection pane.</summary>
         public abstract string Name { get; set; }
 
-        /// <summary>Returns the group that holds this drawing, or null when it sits directly on the worksheet.</summary>
-        public ExcelGroupShape? GetParentGroup() {
-            ExcelDrawingHandle handle = DrawingHandle;
-            return Locking.ExecuteRead(handle.Sheet.Document.EnsureLock(), () => {
-                OfficeXmlNode parent = handle.Element.Parent;
-                return parent.Is(Xdr, "grpSp") ? new ExcelGroupShape(parent, handle.Part, handle.Sheet) : null;
-            });
+        /// <summary>Gets the group that holds this drawing, or null when it sits directly on the worksheet.</summary>
+        public ExcelGroupShape? ParentGroup {
+            get {
+                ExcelDrawingHandle handle = DrawingHandle;
+                return Locking.ExecuteRead(handle.Sheet.Document.EnsureLock(), () => {
+                    OfficeXmlNode parent = handle.Element.Parent;
+                    return parent.Is(Xdr, "grpSp") ? new ExcelGroupShape(parent, handle.Part, handle.Sheet) : null;
+                });
+            }
         }
 
         /// <summary>Removes the drawing from the worksheet; a group goes with everything in it. The object cannot be used afterwards.</summary>

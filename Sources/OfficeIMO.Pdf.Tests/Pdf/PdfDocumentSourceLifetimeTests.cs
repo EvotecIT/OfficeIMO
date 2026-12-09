@@ -137,7 +137,7 @@ public sealed class PdfDocumentSourceLifetimeTests {
         Assert.True(rotated.Length > original.Length);
         Assert.True(rotated.AsSpan(0, original.Length).SequenceEqual(original));
         Assert.Equal(original, pdf);
-        Assert.Equal(90, PdfReadDocument.Open(rotated, new PdfLoadOptions { Password = "open" }).Pages[1].GetRotationDegrees());
+        Assert.Equal(90, PdfReadDocument.Open(rotated, new PdfLoadOptions { Password = "open" }).Pages[1].RotationDegrees);
     }
 
     [Fact]

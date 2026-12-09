@@ -284,7 +284,7 @@ namespace OfficeIMO.Excel {
 
         private static ExcelDocument OpenMaterializedFileBackedPackage(Stream packageStream, string filePath,
             ExcelLoadOptions options, CancellationToken cancellationToken) {
-            OfficeOpenXmlLoadSettings? settings = options.OpenSettings;
+            OfficeOpenXmlPackageOptions? settings = options.PackageOptions;
             long maximum = ReadMaxCharactersInPart(settings);
             bool normalized = ExcelPackageUtilities.NormalizeContentTypes(packageStream, leaveOpen: true, maxCharactersInPart: maximum);
             cancellationToken.ThrowIfCancellationRequested();
@@ -350,7 +350,7 @@ namespace OfficeIMO.Excel {
         private static ExcelDocument OpenMaterializedDocument(
             Stream normalizedStream,
             bool readOnly,
-            OfficeOpenXmlLoadSettings? loadSettings,
+            OfficeOpenXmlPackageOptions? loadSettings,
             string? filePath,
             bool retainPackageStream,
             Stream? associatedStream,
@@ -386,10 +386,10 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>The part size limit the settings apply, 0 for none.</summary>
-        private static long ReadMaxCharactersInPart(OfficeOpenXmlLoadSettings? settings) => settings?.MaxCharactersInPart ?? 0;
+        private static long ReadMaxCharactersInPart(OfficeOpenXmlPackageOptions? settings) => settings?.MaxCharactersInPart ?? 0;
 
         /// <summary>Whether the settings read parts as written: no size limit and no markup-compatibility processing.</summary>
-        private static bool IsPlainLoadSettings(OfficeOpenXmlLoadSettings? settings) =>
+        private static bool IsPlainLoadSettings(OfficeOpenXmlPackageOptions? settings) =>
             settings == null || settings.MaxCharactersInPart == 0 && settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.NoProcess;
 
         // ---- Document type ----------------------------------------------------------------------------------------

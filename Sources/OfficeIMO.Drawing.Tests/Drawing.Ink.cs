@@ -44,7 +44,7 @@ public class DrawingInkTests {
         Assert.Equal(21, bounds.Y, 6);
         Assert.Equal(28, bounds.Width, 6);
         Assert.Equal(48, bounds.Height, 6);
-        Assert.Equal((8D, 18D), stroke.GetTransformedTipDimensions());
+        Assert.Equal((8D, 18D), stroke.TransformedTipDimensions);
     }
 
     [Fact]
@@ -89,10 +89,10 @@ public class DrawingInkTests {
             Transform = new OfficeTransform(1, 0, 0.5, 1, 0, 0)
         };
 
-        Assert.Equal((6D, 4D), rotated.GetTransformedTipDimensions());
-        Assert.Equal((7D, 6D), shearedRectangle.GetTransformedTipDimensions());
-        Assert.Equal(Math.Sqrt(25D), shearedEllipse.GetTransformedTipDimensions().Width, 6);
-        Assert.Equal(6D, shearedEllipse.GetTransformedTipDimensions().Height, 6);
+        Assert.Equal((6D, 4D), rotated.TransformedTipDimensions);
+        Assert.Equal((7D, 6D), shearedRectangle.TransformedTipDimensions);
+        Assert.Equal(Math.Sqrt(25D), shearedEllipse.TransformedTipDimensions.Width, 6);
+        Assert.Equal(6D, shearedEllipse.TransformedTipDimensions.Height, 6);
         Assert.Equal(5D, shearedEllipse.GetTransformedTipExtent(1D, 0D), 6);
         Assert.Equal(6D, shearedEllipse.GetTransformedTipExtent(0D, 1D), 6);
         OfficePoint support = shearedEllipse.GetTransformedTipSupport(1D, 0D);

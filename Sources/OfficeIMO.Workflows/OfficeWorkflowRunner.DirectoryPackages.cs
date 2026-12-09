@@ -19,7 +19,7 @@ public sealed partial class OfficeWorkflowRunner {
 
             // The format owner reads only the private member snapshot. Provider access remains in the shared layer.
             OfficeWorkflowStreamInput source = request.Registration!.DirectoryPackageInput!(captured.Path,
-                request.Limits.CloneAndValidate(), request.RegisteredConversionSettings);
+                request.Limits.CloneAndValidate(), request.RouteOptions);
             if (source is null || source.SnapshotKind != OfficeWorkflowSourceSnapshotKind.DirectoryPackage || source.SourcePublicationGuard is null)
                 throw new ArgumentException("A directory-package owner must provide a directory snapshot input and package output-separation guard.");
             source = new(package.Name, source.OpenRead, source.ExpectedSha256, source.SnapshotKind, source.SourcePublicationGuard);
