@@ -41,6 +41,7 @@ internal sealed class TarArchiveEntry {
     public int Mode { get; }
     private readonly long _dataOffset;
     internal long DataOffset => _dataOffset;
+    internal bool IsSparse => _sparse != null;
     private readonly TarSparseMap? _sparse;
     internal long BodySize { get; }
     internal long ReadExpansion(bool staged) => staged ? Length - (_sparse?.StoredBytes ?? Length) : Length;

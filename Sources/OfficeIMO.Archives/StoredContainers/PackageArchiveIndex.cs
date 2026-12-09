@@ -77,6 +77,10 @@ internal sealed class PackageArchiveIndex {
 
     internal long PayloadOffset(int ordinal) => _payloads[ordinal].Offset;
 
+    /// <summary>The byte ranges that hold a member's payload, in order.</summary>
+    internal IReadOnlyList<(long Offset, long Length)> Extents(int ordinal) =>
+        _splitPayloads.TryGetValue(ordinal, out var extents) ? extents : new[] { (_payloads[ordinal].Offset, Entries[ordinal].Length) };
+
     internal void MarkHardLink(int ordinal, string linkTarget) {
         ArchiveEntry entry = _entries[ordinal];
         _entries[ordinal] = CreateEntry(ordinal, entry.RawName, entry.Length, ArchiveEntryKind.HardLink, entry.LastWriteTime,
