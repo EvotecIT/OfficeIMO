@@ -94,7 +94,8 @@ internal static partial class PdfWriter {
         public int LineCount => System.Math.Max(1, Lines.Count);
     }
     private readonly record struct TableCellParagraphRange(PdfTableCellParagraph Paragraph, int StartLine, int LineCount);
-    private readonly struct TableCellLayout {
+    // A class rather than a struct: rows hold a dozen references per cell, and layout reads cells from their lists many times.
+    private sealed class TableCellLayout {
         public TableCellLayout(int column, int columnSpan, int rowSpan, string text, System.Collections.Generic.IReadOnlyList<PdfTextRun> runs, System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> paragraphs, string? linkUri, string? linkDestinationName, string? linkContents, string? namedDestinationName, System.Collections.Generic.IReadOnlyList<PdfTableCellCheckBox> checkBoxes, System.Collections.Generic.IReadOnlyList<PdfTableCellFormField> formFields, System.Collections.Generic.IReadOnlyList<PdfTableCellImage> images, bool noWrap, PdfTableCellViewport? viewport, int textRotation) {
             Column = column;
             ColumnSpan = columnSpan;
