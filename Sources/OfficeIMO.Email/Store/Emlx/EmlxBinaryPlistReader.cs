@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Reads the bplist00 object and offset tables without native libraries.</summary>
@@ -100,7 +101,7 @@ internal sealed class EmlxBinaryPlistReader {
                     ChargeDecodedBytes(2L * length);
                     try {
                         value = (type == 6 ? new UnicodeEncoding(true, false, true) :
-                            Encoding.GetEncoding("us-ascii", EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback))
+                            OfficeCodePages.GetEncoding("us-ascii", EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback))
                             .GetString(_data, position, (int)bytes);
                     } catch (DecoderFallbackException) { throw Invalid("A binary plist string has invalid encoding."); }
                 }

@@ -1,12 +1,9 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
 
 internal static class PstPropertyValueWriter {
-    static PstPropertyValueWriter() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
-
     internal static bool IsInline(MapiPropertyType type) =>
         type == MapiPropertyType.Null ||
         type == MapiPropertyType.Integer16 ||
@@ -158,7 +155,7 @@ internal static class PstPropertyValueWriter {
         OfficeDecimalConversion.FromObject(value ?? 0m, CultureInfo.InvariantCulture) * 10000m);
 
     private static Encoding GetEncoding(int codePage) {
-        try { return Encoding.GetEncoding(codePage > 0 ? codePage : 1252); }
-        catch (ArgumentException) { return Encoding.GetEncoding(1252); }
+        try { return OfficeCodePages.GetEncoding(codePage > 0 ? codePage : 1252); }
+        catch (ArgumentException) { return OfficeCodePages.GetEncoding(1252); }
     }
 }

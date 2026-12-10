@@ -255,7 +255,8 @@ namespace OfficeIMO.Core.Internal {
             }
 
             try {
-                return Encoding.GetEncoding(codePage).GetString(bytes, offset, length);
+                return OfficeCodePages.GetEncoding(codePage, EncoderFallback.ReplacementFallback, DecoderFallback.ReplacementFallback)
+                    .GetString(bytes, offset, length);
             } catch (ArgumentException) {
                 return DecodeWindows1252Fallback(bytes, offset, length);
             } catch (NotSupportedException) {

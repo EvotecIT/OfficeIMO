@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Provenance;
 
@@ -640,7 +641,7 @@ internal static class OfficeProvenanceZip {
             byte[] comment = new byte[commentLength];
             if (commentLength != 0) Buffer.BlockCopy(data, cursor + 46 + nameLength + extraLength, comment, 0, commentLength);
             if ((flags & 0x0800) == 0) {
-                comment = TryReadUnicodeComment(centralExtraField, comment, out byte[]? unicodeComment)
+                comment = OfficeZipUnicodeExtraFields.TryReadUnicodeComment(centralExtraField, comment, out byte[]? unicodeComment)
                     ? unicodeComment!
                     : TranscodeLegacyZipComment(comment);
             }
@@ -695,7 +696,7 @@ internal static class OfficeProvenanceZip {
             try { return new UTF8Encoding(false, true).GetString(rawName); }
             catch (DecoderFallbackException exception) { throw new InvalidDataException("A UTF-8 ZIP entry name is malformed.", exception); }
         }
-        if (TryReadUnicodePath(extraField, rawName, out string? unicodeName)) return unicodeName!;
+        if (OfficeZipUnicodeExtraFields.TryReadUnicodePath(extraField, rawName, out string? unicodeName)) return unicodeName!;
         return new string(DecodeCp437(rawName));
     }
 
@@ -715,48 +716,6 @@ internal static class OfficeProvenanceZip {
             }
         }
         return true;
-    }
-
-    private static bool TryReadUnicodePath(byte[] extraField, byte[] rawName, out string? name) {
-        name = null;
-        int cursor = 0;
-        while (cursor <= extraField.Length - 4) {
-            ushort fieldId = OfficeProvenanceBinary.ReadUInt16(extraField, cursor, littleEndian: true);
-            int dataLength = OfficeProvenanceBinary.ReadUInt16(extraField, cursor + 2, littleEndian: true);
-            cursor += 4;
-            if (dataLength > extraField.Length - cursor) return false;
-            if (fieldId == 0x7075 && dataLength >= 5 && extraField[cursor] == 1 &&
-                OfficeProvenanceBinary.ReadUInt32(extraField, cursor + 1, littleEndian: true) == ComputeCrc32(rawName)) {
-                try {
-                    name = new UTF8Encoding(false, true).GetString(extraField, cursor + 5, dataLength - 5);
-                    return true;
-                } catch (DecoderFallbackException) { return false; }
-            }
-            cursor += dataLength;
-        }
-        return false;
-    }
-
-    private static bool TryReadUnicodeComment(byte[] extraField, byte[] rawComment, out byte[]? comment) {
-        comment = null;
-        int cursor = 0;
-        while (cursor <= extraField.Length - 4) {
-            ushort fieldId = OfficeProvenanceBinary.ReadUInt16(extraField, cursor, littleEndian: true);
-            int dataLength = OfficeProvenanceBinary.ReadUInt16(extraField, cursor + 2, littleEndian: true);
-            cursor += 4;
-            if (dataLength > extraField.Length - cursor) return false;
-            if (fieldId == 0x6375 && dataLength >= 5 && extraField[cursor] == 1 &&
-                OfficeProvenanceBinary.ReadUInt32(extraField, cursor + 1, littleEndian: true) == ComputeCrc32(rawComment)) {
-                try {
-                    new UTF8Encoding(false, true).GetCharCount(extraField, cursor + 5, dataLength - 5);
-                    comment = new byte[dataLength - 5];
-                    Buffer.BlockCopy(extraField, cursor + 5, comment, 0, comment.Length);
-                    return true;
-                } catch (DecoderFallbackException) { return false; }
-            }
-            cursor += dataLength;
-        }
-        return false;
     }
 
     private static char[] DecodeCp437(byte[] bytes) {

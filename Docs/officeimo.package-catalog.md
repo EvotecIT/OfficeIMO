@@ -65,7 +65,7 @@ Every checked item below is implemented today. Detailed behavior, examples, and 
 - [x] Single and batch image-export builders with dimensions, source metadata, and diagnostics
 - [x] Reproducible, output-validated identification, decode, encode, resize, and placement-optimization benchmarks with opt-in library comparisons isolated from runtime packages
 
-_Dependency footprint:_ zero third-party runtime dependencies.
+_Dependency footprint:_ no third-party runtime dependencies; Microsoft's `System.Text.Encoding.CodePages` on netstandard2.0 and net472 only, for double-byte legacy code pages.
 
 #### [OfficeIMO.Archives](../Sources/OfficeIMO.Archives/README.md)
 
@@ -80,7 +80,7 @@ _Dependency footprint:_ zero third-party runtime dependencies.
 - [x] Opt-in recovery of verified members from damaged ZIPs, with a report of skipped ranges
 - [x] Public CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32 and xxHash64, and corruption errors that give the byte offset
 
-_Dependency footprint:_ only `OfficeIMO.Core`; extraction does not execute installers or custom actions. Cabinet sets, external MSI payloads, and action-dependent installation layouts are unsupported; see the [support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
+_Dependency footprint:_ `OfficeIMO.Core`, plus Microsoft compatibility packages (`System.Memory`, `Microsoft.Bcl.AsyncInterfaces`, `System.Text.Encoding.CodePages`) on netstandard2.0 and net472 only; extraction does not execute installers or custom actions. Cabinet sets, external MSI payloads, and action-dependent installation layouts are unsupported; see the [support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
 
 #### [OfficeIMO.IWork](../Sources/OfficeIMO.IWork/README.md)
 

@@ -39,8 +39,13 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
     Require(inputHash == fixture.GetProperty("sha256").GetString(), "Fixture hash mismatch: " + name);
     int? codePage = fixture.GetProperty("legacyCodePage").ValueKind == JsonValueKind.Null ? null : fixture.GetProperty("legacyCodePage").GetInt32();
     if (codePage.HasValue) {
-        try { ArchiveReader.Open(path).Dispose(); throw new InvalidDataException("Unflagged non-ASCII name accepted without a policy"); }
-        catch (NotSupportedException) { }
+        // Without a policy an unflagged non-ASCII name is refused, unless a matching Info-ZIP Unicode Path field names it.
+        try {
+            using var unpoliced = ArchiveReader.Open(path);
+            Require(unpoliced.Entries.Select(e => e.RawName).SequenceEqual(
+                fixture.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("name").GetString())),
+                "Unflagged non-ASCII name accepted without a policy or a matching Unicode Path");
+        } catch (NotSupportedException) { }
     }
     using var inspection = ArchiveReader.Open(path, new() { ZipLegacyCodePage = codePage });
     var traversal = inspection.Traverse(new() { DeterministicOrder = false });

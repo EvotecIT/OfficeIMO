@@ -73,6 +73,42 @@ public sealed class HtmlConversionLimitTests {
     }
 
     [Fact]
+    public async Task HtmlConversionDocument_SourceLimitBoundsTheUndeclaredEncodingCheck() {
+        // 1 MiB of undeclared ASCII: the UTF-8 check must stop near the character limit instead of reading it all.
+        byte[] html = Encoding.ASCII.GetBytes("<p>" + new string('a', 1024 * 1024) + "</p>");
+        var sync = new ReadCountingStream(html);
+        var async = new ReadCountingStream(html);
+
+        Assert.Throws<HtmlDomLimitException>(() =>
+            HtmlConversionDocument.Load(sync, Options(limits => limits.MaxInputCharacters = 100)));
+        await Assert.ThrowsAsync<HtmlDomLimitException>(() =>
+            HtmlConversionDocument.LoadAsync(async, Options(limits => limits.MaxInputCharacters = 100)));
+
+        Assert.All(new[] { sync, async }, stream => Assert.True(stream.BytesRead < 64 * 1024, stream.BytesRead + " bytes read"));
+    }
+
+    private sealed class ReadCountingStream : MemoryStream {
+        public ReadCountingStream(byte[] buffer) : base(buffer, writable: false) { }
+        public long BytesRead { get; private set; }
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = base.Read(buffer, offset, count);
+            BytesRead += read;
+            return read;
+        }
+#if NET8_0_OR_GREATER
+        public override int Read(Span<byte> buffer) {
+            int read = base.Read(buffer);
+            BytesRead += read;
+            return read;
+        }
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Task.FromResult(Read(buffer, offset, count));
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            new(Read(buffer.Span));
+#endif
+    }
+
+    [Fact]
     public void HtmlConversionDocument_RejectsSourceAndDomBeforeAnalysis() {
         HtmlDomLimitException sourceException = Assert.Throws<HtmlDomLimitException>(() =>
             HtmlConversionDocument.Parse("<p>too long</p>", Options(limits => limits.MaxInputCharacters = 8)));

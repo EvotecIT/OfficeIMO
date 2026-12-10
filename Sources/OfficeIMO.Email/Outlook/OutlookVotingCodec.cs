@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>MS-OXOMSG PidLidVerbStream codec.</summary>
@@ -6,10 +7,6 @@ internal static class OutlookVotingCodec {
     private const ushort ExtrasVersion = 0x0104;
     private const uint VotingVerbType = 4;
     private const int MaximumOptions = 255;
-
-    static OutlookVotingCodec() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
 
     internal static bool TryDecode(byte[] value, int codePage, IList<OutlookVoteOption> options,
         out string? error) {
@@ -166,7 +163,7 @@ internal static class OutlookVotingCodec {
         writer.Write(new UnicodeEncoding(false, false, true).GetBytes(value));
     }
 
-    private static Encoding StrictEncoding(int codePage) => Encoding.GetEncoding(
+    private static Encoding StrictEncoding(int codePage) => OfficeCodePages.GetEncoding(
         codePage > 0 ? codePage : 1252,
         EncoderFallback.ExceptionFallback,
         DecoderFallback.ExceptionFallback);

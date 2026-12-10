@@ -53,6 +53,8 @@ internal sealed class ExternalCorpusArtifactEvidence {
 }
 
 internal static class ExternalEmailCorpusHarness {
+    static ExternalEmailCorpusHarness() => MsgReaderOracle.RegisterCodePages();
+
     private static readonly EmailDocumentReader Reader = new EmailDocumentReader();
     private static readonly EmailDocumentWriter Writer = new EmailDocumentWriter(new EmailWriterOptions(
         conversionLossPolicy: EmailConversionLossPolicy.Warn));

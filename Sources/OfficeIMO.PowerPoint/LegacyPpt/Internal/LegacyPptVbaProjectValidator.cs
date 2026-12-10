@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 using System.Text;
 
@@ -7,10 +8,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         private const int MaximumDirectoryLength = 16 * 1024 * 1024;
         private const int MaximumModuleCount = 1024;
         private const long MaximumModuleValidationBytes = 64L * 1024L * 1024L;
-
-        static LegacyPptVbaProjectValidator() {
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        }
 
         internal static bool TryValidate(
             IReadOnlyDictionary<string, byte[]> streams, out string? reason) {
@@ -450,7 +447,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             }
             if (ascii) return Encoding.ASCII.GetString(bytes, offset, length);
             try {
-                return Encoding.GetEncoding(codePage)
+                return OfficeCodePages.GetEncoding(codePage)
                     .GetString(bytes, offset, length);
             } catch (Exception exception) when (exception is ArgumentException
                 || exception is NotSupportedException) {

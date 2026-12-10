@@ -4,6 +4,8 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailMsgRoundTripTests {
+    static EmailMsgRoundTripTests() => MsgReaderOracle.RegisterCodePages();
+
     // 0.29 is stored as a double just below 0.29; scaling its full binary value by 10000 would
     // truncate the currency to 0.2899.
     [Fact]

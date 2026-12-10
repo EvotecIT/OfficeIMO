@@ -40,14 +40,23 @@ internal static partial class OfficeArchiveSafety {
         ushort method = ReadZipUInt16(header, 10);
         bool zip64Compressed = ReadZipUInt32(header, 20) == uint.MaxValue;
         bool zip64Uncompressed = ReadZipUInt32(header, 24) == uint.MaxValue;
-        // Only WinZip AES members need their extra field after the directory scan.
-        return new ZipCentralDirectoryRecord(ReadZipUInt16(header, 8), method, ReadZipUInt32(header, 16),
+        ushort flags = ReadZipUInt16(header, 8);
+        // Only WinZip AES members and unflagged names that may take an Info-ZIP Unicode Path need their extra field
+        // after the directory scan. The fallback name can be ASCII (cafe.txt for café.txt), so the field decides.
+        bool keepExtra = method == 99 || ((flags & 0x0800) == 0 &&
+            (HasNonAsciiByte(name) || OfficeZipUnicodeExtraFields.HasField(extra, OfficeZipUnicodeExtraFields.UnicodePathId)));
+        return new ZipCentralDirectoryRecord(flags, method, ReadZipUInt32(header, 16),
             (long)coordinates.Compressed, (long)coordinates.Expanded, name, localOffset, memberBound, coordinates.Zip64,
-            ReadZipUInt16(header, 12), ReadZipUInt16(header, 14), method == 99 ? extra : null,
+            ReadZipUInt16(header, 12), ReadZipUInt16(header, 14), keepExtra ? extra : null,
             ReadZipUInt16(header, 4), ReadZipUInt32(header, 38), centralOffset, centralLength,
             usesZip64Sizes: zip64Compressed || zip64Uncompressed,
             usesZip64Offset: ReadZipUInt32(header, 42) == uint.MaxValue,
             usesPairedZip64Sizes: zip64Compressed && zip64Uncompressed);
+    }
+
+    private static bool HasNonAsciiByte(byte[] bytes) {
+        foreach (byte value in bytes) if (value > 0x7F) return true;
+        return false;
     }
 
     private static bool TryResolveZip64Coordinates(ulong compressed, ulong expanded, ulong offset, uint disk,

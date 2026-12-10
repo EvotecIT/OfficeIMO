@@ -188,13 +188,13 @@ Get-Module PSWriteOffice
 
 OfficeIMO.Word, OfficeIMO.Excel and OfficeIMO.PowerPoint depend on:
 
-- **OfficeIMO.Core** — The zero-dependency shared lifecycle, package-safety, data-mapping, color, image, and drawing foundation used by the document packages.
+- **OfficeIMO.Core** — The shared lifecycle, package-safety, data-mapping, color, image, and drawing foundation used by the document packages.
 
 OfficeIMO.Word, OfficeIMO.Excel and OfficeIMO.PowerPoint also use a compatibility helper on older targets:
 
 - **Microsoft.Bcl.AsyncInterfaces** (`10.0.9`) — Async interface compatibility for `netstandard2.0` and `net472`.
 
-OfficeIMO.Excel additionally uses **System.Text.Json** (`[10.0.9,11.0.0)`) for JSON support on `netstandard2.0` and `net472`, and OfficeIMO.Excel and OfficeIMO.PowerPoint use **System.Text.Encoding.CodePages** for legacy code pages there.
+OfficeIMO.Excel additionally uses **System.Text.Json** (`[10.0.9,11.0.0)`) for JSON support on `netstandard2.0` and `net472`, and OfficeIMO.Core, OfficeIMO.Excel and OfficeIMO.PowerPoint use **System.Text.Encoding.CodePages** (`10.0.16`) for legacy code pages there.
 
 OfficeIMO.Word.Html uses the first-party OfficeIMO.Html package, which depends on:
 

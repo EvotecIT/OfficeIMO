@@ -71,6 +71,30 @@ public class RtfHtmlEncapsulationTests {
         Assert.Equal(System.Net.WebUtility.HtmlDecode(expected), System.Net.WebUtility.HtmlDecode(html));
     }
 
+    [Theory]
+    [InlineData("", "\u30BD")]
+    [InlineData(@"\f1 ", "\uFFFD\\")]
+    [InlineData(@"\plain ", "\uFFFD\\")]
+    public void Read_Does_Not_Pair_A_Lead_Byte_With_A_Trail_Byte_From_Another_Font(string fontChange, string expected) {
+        // 0x83 0x5C is ソ in Shift-JIS. After a switch to a windows-1252 font the lead byte has no trail byte of its own.
+        string rtf = @"{\rtf1\ansi\ansicpg1252\deff1\fromhtml1{\fonttbl{\f0\fcharset128 J;}{\f1\fcharset0 W;}}\f0{\*\htmltag <p>}\'83" +
+            fontChange + @"\\{\*\htmltag </p>}}";
+
+        RtfDocument document = RtfDocument.Parse(rtf).Document;
+
+        Assert.Equal("<p>" + expected + "</p>", document.HtmlEncapsulation!.Html);
+    }
+
+    [Fact]
+    public void Read_Keeps_A_Lead_Byte_Pending_Across_A_Suppressed_Font_Change() {
+        // The hidden group switches fonts on its own copy of the state, so the visible lead byte still pairs with 0x5C.
+        const string rtf = @"{\rtf1\ansi\ansicpg1252\fromhtml1{\fonttbl{\f0\fcharset128 J;}{\f1\fcharset0 W;}}\f0{\*\htmltag <p>}\'83{\htmlrtf1\f1 Hidden}\'5c{\*\htmltag </p>}}";
+
+        RtfDocument document = RtfDocument.Parse(rtf).Document;
+
+        Assert.Equal("<p>\u30BD</p>", document.HtmlEncapsulation!.Html);
+    }
+
     [Fact]
     public void Read_Models_Outlook_Html_Encapsulation_And_Preserves_Lossless_Source() {
         const string rtf = @"{\rtf1\ansi\fromhtml1{\*\htmltag <p><b>Rich</b> message</p>}\htmlrtf1 Plain fallback}";

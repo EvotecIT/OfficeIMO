@@ -1,13 +1,10 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.AddressBook;
 
 internal static class OabV4RecordReader {
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
-
-    static OabV4RecordReader() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
 
     internal static OabRecordEnvelope ReadEnvelope(OabSource source, Stream stream,
         OfflineAddressBookReaderOptions options, string location) {
@@ -64,7 +61,7 @@ internal static class OabV4RecordReader {
 
         Encoding string8;
         try {
-            string8 = Encoding.GetEncoding(options.String8CodePage);
+            string8 = OfficeCodePages.GetEncoding(options.String8CodePage);
         } catch (ArgumentException exception) {
             throw new NotSupportedException(string.Concat(
                 "The configured OAB String8 code page is unavailable: ",

@@ -1,10 +1,7 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal static class MsgValueWriter {
-    static MsgValueWriter() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
-
     internal static bool IsVariable(MapiPropertyType type) {
         return type == MapiPropertyType.String8 || type == MapiPropertyType.Unicode ||
             type == MapiPropertyType.Binary || type == MapiPropertyType.Guid || type == MapiPropertyType.Object;
@@ -58,13 +55,13 @@ internal static class MsgValueWriter {
 
     /// <summary>Encodes PT_STRING8 text with the code page declared by the owning MSG or TNEF artifact.</summary>
     internal static byte[] EncodeString8(string value, int codePage) {
-        Encoding encoding = Encoding.GetEncoding(codePage,
+        Encoding encoding = OfficeCodePages.GetEncoding(codePage,
             EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
         return encoding.GetBytes(value);
     }
 
     internal static byte[] EncodeString8WithReplacement(string value, int codePage) {
-        Encoding encoding = Encoding.GetEncoding(codePage,
+        Encoding encoding = OfficeCodePages.GetEncoding(codePage,
             EncoderFallback.ReplacementFallback, DecoderFallback.ReplacementFallback);
         return encoding.GetBytes(value);
     }

@@ -55,7 +55,12 @@ internal static partial class RtfSemanticReader {
                 }
             }
 
-            entry.Name = CollectDirectPlainText(nodes, ansiCodePage, unicodeSkipCount).Trim().TrimEnd(';').Trim();
+            // A font name is written in its own font's code page, so Word's \fcharset128 entry names a Japanese font
+            // in Shift-JIS even in a \ansicpg1252 document.
+            int nameCodePage = entry.CodePage is int codePage && RtfAnsiCodePage.IsSupported(codePage)
+                ? codePage
+                : RtfAnsiCodePage.GetCodePageForCharset(entry.Charset) ?? ansiCodePage;
+            entry.Name = CollectDirectPlainText(nodes, nameCodePage, unicodeSkipCount).Trim().TrimEnd(';').Trim();
             return entry;
         }
 

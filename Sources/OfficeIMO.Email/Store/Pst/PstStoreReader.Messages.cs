@@ -52,12 +52,13 @@ internal sealed partial class PstStoreReader {
         if (folderId != null) document.Properties["EmailStore:FolderId"] = folderId;
         foreach (MapiProperty property in properties) document.MapiProperties.Add(property);
 
+        int? messageCodePage = PstPropertyContextReader.TryResolveCodePage(properties);
         if (options.Includes(EmailStoreItemReadParts.Recipients)) {
-            ReadItemRecipients(document, subnodes, location, decodedObjectBudget);
+            ReadItemRecipients(document, subnodes, location, decodedObjectBudget, messageCodePage);
         }
         if (options.Includes(EmailStoreItemReadParts.AttachmentMetadata)) {
             ReadItemAttachments(document, subnodes, format, location, nestedDepth, options,
-                attachmentBudget, decodedObjectBudget);
+                attachmentBudget, decodedObjectBudget, messageCodePage);
         }
         if (options.Parts != EmailStoreItemReadParts.None) {
             ProjectItem(document, properties, location,
@@ -106,7 +107,7 @@ internal sealed partial class PstStoreReader {
 
     private void ReadItemRecipients(EmailDocument document,
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes, string location,
-        PstDecodedObjectBudget? decodedObjectBudget) {
+        PstDecodedObjectBudget? decodedObjectBudget, int? messageCodePage) {
         foreach (PstSubnodeReference recipientTable in subnodes.Values
             .Where(item => item.Type == 0x12).OrderBy(item => item.Nid)) {
             string recipientLocation = string.Concat(location, "/recipients/", FormatId(recipientTable.Nid));
@@ -120,7 +121,8 @@ internal sealed partial class PstStoreReader {
                 foreach (EmailRecipient recipient in ReadRecipients(
                     recipientTable,
                     recipientLocation,
-                    maximumRecipientBytes)) {
+                    maximumRecipientBytes,
+                    messageCodePage)) {
                     decodedObjectBudget?.AddProperties(recipient.MapiProperties);
                     document.Recipients.Add(recipient);
                 }
@@ -140,7 +142,7 @@ internal sealed partial class PstStoreReader {
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes, EmailStoreFormat format,
         string location, int nestedDepth, EmailStoreItemReadOptions readOptions,
         PstAttachmentAggregateBudget attachmentBudget,
-        PstDecodedObjectBudget? decodedObjectBudget) {
+        PstDecodedObjectBudget? decodedObjectBudget, int? messageCodePage) {
         int attachmentCount = 0;
         foreach (PstSubnodeReference attachmentNode in subnodes.Values
             .Where(item => item.Type == 0x05).OrderBy(item => item.Nid)) {
@@ -169,7 +171,8 @@ internal sealed partial class PstStoreReader {
             IReadOnlyList<MapiProperty> attachmentProperties = ReadProperties(
                 heap, attachmentLocation, sourceHnids, includedPropertyIds,
                 DeferredAttachmentPropertyIds,
-                maximumDecodedBytes: maximumAttachmentMetadataBytes);
+                maximumDecodedBytes: maximumAttachmentMetadataBytes,
+                fallbackCodePage: messageCodePage);
             decodedObjectBudget?.AddProperties(attachmentProperties);
             MapiProperty? attachData = attachmentProperties.GetMapiProperty(
                 MapiKnownProperties.PidTag.AttachData);
@@ -344,7 +347,7 @@ internal sealed partial class PstStoreReader {
     }
 
     private IReadOnlyList<EmailRecipient> ReadRecipients(PstSubnodeReference table, string location,
-        long? maximumDecodedBytes = null) {
+        long? maximumDecodedBytes = null, int? messageCodePage = null) {
         long effectiveMaximum = maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem;
         PstDataTree data = Ndb.ReadDataTree(
             table.DataBid, effectiveMaximum, _cancellationToken);
@@ -354,7 +357,7 @@ internal sealed partial class PstStoreReader {
         IReadOnlyList<IReadOnlyList<MapiProperty>> rows = new PstTableContextReader(
             heap, Ndb.IsUnicode, _options, _cancellationToken,
             message => AddTableCellDiagnostic(message, location),
-            effectiveMaximum).ReadRows();
+            effectiveMaximum, messageCodePage).ReadRows();
         var recipients = new List<EmailRecipient>(rows.Count);
         foreach (IReadOnlyList<MapiProperty> row in rows) {
             _namedProperties.Apply(row);
@@ -417,12 +420,12 @@ internal sealed partial class PstStoreReader {
     private IReadOnlyList<MapiProperty> ReadProperties(PstHeap heap, string location,
         IDictionary<ushort, uint>? sourceHnids, ISet<ushort>? includedPropertyIds,
         ISet<ushort>? deferredPropertyIds, bool applyNamedProperties = true,
-        long? maximumDecodedBytes = null) {
+        long? maximumDecodedBytes = null, int? fallbackCodePage = null) {
         try {
             IReadOnlyList<MapiProperty> properties =
                 new PstPropertyContextReader(heap, _options, _cancellationToken)
                     .ReadProperties(sourceHnids, includedPropertyIds, deferredPropertyIds,
-                        maximumDecodedBytes);
+                        maximumDecodedBytes, fallbackCodePage);
             if (applyNamedProperties) _namedProperties.Apply(properties);
             return properties;
         } catch (EmailStoreLimitExceededException) {

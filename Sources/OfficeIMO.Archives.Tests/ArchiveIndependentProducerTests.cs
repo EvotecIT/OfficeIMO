@@ -2,16 +2,18 @@ namespace OfficeIMO.Archives.Tests {
 
     public sealed class ArchiveIndependentProducerTests {
         [Theory]
-        [InlineData("7zip-utf8.zip", 0)]
-        [InlineData("7zip-unflagged-utf8.zip", 65001)]
-        [InlineData("python-cp1250.zip", 1250)]
-        [InlineData("python-streaming.zip", 0)]
-        [InlineData("python-streaming-zip64.zip", 0)]
-        public void IndependentZipProducersRetainNamesAndCompletePayloadsAcrossPublicRoutes(string fixture, int codePage) {
+        [InlineData("7zip-utf8.zip", 0, false)]
+        // 7-Zip writes an Info-ZIP Unicode Path field next to the unflagged name, so no code page is needed.
+        [InlineData("7zip-unflagged-utf8.zip", 0, false)]
+        [InlineData("7zip-unflagged-utf8.zip", 1250, false)]
+        [InlineData("python-cp1250.zip", 1250, true)]
+        [InlineData("python-streaming.zip", 0, false)]
+        [InlineData("python-streaming-zip64.zip", 0, false)]
+        public void IndependentZipProducersRetainNamesAndCompletePayloadsAcrossPublicRoutes(string fixture, int codePage, bool requiresCodePage) {
             string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentZip", fixture);
             byte[] bytes = File.ReadAllBytes(path);
             int? encoding = codePage == 0 ? null : codePage;
-            if (codePage != 0) {
+            if (requiresCodePage) {
                 Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadZip(bytes));
                 Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(path));
                 Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(bytes)));

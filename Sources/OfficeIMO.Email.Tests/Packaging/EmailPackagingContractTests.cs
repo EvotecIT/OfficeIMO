@@ -14,7 +14,7 @@ public sealed class EmailPackagingContractTests {
 
         var packageReference = Assert.Single(project.Descendants(ns + "PackageReference"));
         Assert.Equal("System.Text.Encoding.CodePages", (string?)packageReference.Attribute("Include"));
-        Assert.Equal("8.0.0", (string?)packageReference.Attribute("Version"));
+        Assert.Equal("10.0.16", (string?)packageReference.Attribute("Version"));
         string[] projectReferences = project.Descendants(ns + "ProjectReference")
             .Select(element => ((string?)element.Attribute("Include") ?? string.Empty).Replace('\\', '/'))
             .ToArray();
@@ -44,7 +44,6 @@ public sealed class EmailPackagingContractTests {
         Assert.Contains(references, name => string.Equals(name, "OfficeIMO.Rtf", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(references, name => string.Equals(name, "OfficeIMO.Core", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(references, name => string.Equals(name, "OfficeIMO.Security", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(references, name => string.Equals(name, "System.Text.Encoding.CodePages", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

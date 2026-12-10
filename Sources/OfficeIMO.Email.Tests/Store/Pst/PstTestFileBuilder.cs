@@ -11,7 +11,7 @@ internal static class PstTestFileBuilder {
         bool includeFixedNidSearchFolder = false, uint? inboxParentNid = null,
         long? attachmentDeclaredLength = null,
         (byte[] Bytes, int InternetCodePage, int? MessageCodePage)? ansiSubject = null,
-        bool includeFallbackArchive = false) {
+        bool includeFallbackArchive = false, byte[]? string8AttachmentFileName = null) {
         if (fourK && (!ost || ansi)) throw new ArgumentException("4K test stores must use the Unicode OST variant.");
         if (compressBlocks && !fourK) throw new ArgumentException("Only 4K test blocks can be compressed.");
         if (compressBlocks && cryptMethod != 0) throw new ArgumentException("The fixture does not combine compression and encoding.");
@@ -53,7 +53,7 @@ internal static class PstTestFileBuilder {
         if (includeEmbeddedMessage) AddEmbeddedMessageBlocks(nodes[3], blocks, ansi);
         if (attachmentContent != null) {
             AddByValueAttachmentBlocks(nodes[3], blocks, attachmentContent, ansi,
-                attachmentDeclaredLength ?? attachmentContent.LongLength);
+                attachmentDeclaredLength ?? attachmentContent.LongLength, string8AttachmentFileName);
         }
 
         int bbtOffset = fourK ? 4096 : BbtOffset;
@@ -272,11 +272,11 @@ internal static class PstTestFileBuilder {
     }
 
     private static void AddByValueAttachmentBlocks(TestNode messageNode,
-        ICollection<TestBlock> blocks, byte[] content, bool ansi, long declaredLength) {
+        ICollection<TestBlock> blocks, byte[] content, bool ansi, long declaredLength, byte[]? string8FileName) {
         const uint attachmentNid = 0x205;
         const uint contentNid = 0x321;
         var attachment = new TestBlock(0x110,
-            CreateByValueAttachmentPropertyContext(contentNid, declaredLength));
+            CreateByValueAttachmentPropertyContext(contentNid, declaredLength, string8FileName));
         var contentBlock = new TestBlock(0x114, content.ToArray());
         var attachmentSubnodes = new TestBlock(0x11A,
             CreateSubnodeBlock(contentNid, contentBlock.Bid, 0, ansi));
@@ -309,9 +309,10 @@ internal static class PstTestFileBuilder {
         return CreateHeapBlock(allocations);
     }
 
-    private static byte[] CreateByValueAttachmentPropertyContext(uint contentNid, long contentLength) {
+    private static byte[] CreateByValueAttachmentPropertyContext(uint contentNid, long contentLength,
+        byte[]? string8FileName = null) {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(contentLength, int.MaxValue);
-        byte[] fileName = Encoding.Unicode.GetBytes("payload.bin\0");
+        byte[] fileName = string8FileName?.Concat(new byte[] { 0 }).ToArray() ?? Encoding.Unicode.GetBytes("payload.bin\0");
         var allocations = new List<byte[]> {
             new byte[] { 0xB5, 0x02, 0x06, 0x00, 0x40, 0x00, 0x00, 0x00 },
             new byte[32],
@@ -328,7 +329,7 @@ internal static class PstTestFileBuilder {
         WriteUInt16(records, 18, 0x0003);
         WriteUInt32(records, 20, 1);
         WriteUInt16(records, 24, 0x3707);
-        WriteUInt16(records, 26, 0x001F);
+        WriteUInt16(records, 26, string8FileName == null ? (ushort)0x001F : (ushort)0x001E);
         WriteUInt32(records, 28, 0x60);
         return CreateHeapBlock(allocations);
     }
