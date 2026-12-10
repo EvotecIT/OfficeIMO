@@ -74,6 +74,17 @@ public sealed class CabinetFormatCompatibilityTests {
         Assert.Equal("CAB_NAME_ENCODING", exception.Code);
     }
 
+    [Fact]
+    public void DoesNotGuessUtf8ForUnflaggedNamesInGeneralCabinets() {
+        // expand, 7-Zip and libmspack decode unflagged names in a legacy code page, so a valid
+        // UTF-8 byte sequence still does not identify the producer's encoding. Only OneNote
+        // packages, whose producer is known to write UTF-8, accept these names.
+        OfficeCabinetException exception = Assert.Throws<OfficeCabinetException>(() =>
+            Read(Cabinet(Encoding.UTF8.GetBytes("szablony-ą.admx"))));
+
+        Assert.Equal("CAB_NAME_ENCODING", exception.Code);
+    }
+
     [Theory]
     [InlineData(0, 0x40674067u)]
     [InlineData(1, 0x406740C6u)]

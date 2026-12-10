@@ -38,7 +38,7 @@ section.Save();
 - **Page history**: list a page's retained revisions with `GetPageRevisions` and read the page as of any of them with `LoadPageRevision`.
 - **Create** native sections and notebooks, reproducibly when you pass a fixed identity seed and timestamp.
 - **Ink and math**: author ink strokes and editable equations.
-- **Notebooks and packages**: read and write `.onetoc2` tables of contents and `.onepkg` Cabinet exports, stored or MSZIP-compressed, with bounded expansion.
+- **Notebooks and packages**: read and write `.onetoc2` tables of contents and `.onepkg` Cabinet exports, stored or MSZIP-compressed, with bounded expansion. Non-ASCII section and notebook names in packages exported by OneNote are read as UTF-8 even though OneNote leaves the Cabinet UTF-8 name flag unset.
 - **Render** pages to images.
 - **Bounded input** and streaming reads for large notebooks.
 
