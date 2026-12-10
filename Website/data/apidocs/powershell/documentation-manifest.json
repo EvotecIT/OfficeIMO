@@ -2,23 +2,23 @@
   "schemaVersion": 2,
   "moduleName": "PSWriteOffice",
   "moduleVersion": "3.6.2",
-  "sourceRef": "41eeae0a0ecd44a196dcbf658ec9588c529bf335",
-  "sourceCommit": "41eeae0a0ecd44a196dcbf658ec9588c529bf335",
+  "sourceRef": "e4d2fc66c76a31f8749aa3218c2814891c7ff3c3",
+  "sourceCommit": "e4d2fc66c76a31f8749aa3218c2814891c7ff3c3",
   "normalization": "utf8-no-bom-lf",
   "producer": {
     "path": "Build/Export-WebsiteDocumentationCatalog.ps1",
     "fingerprint": {
-      "bytes": 20052,
-      "sha256": "dd57bcb54790ac4aea0b301fd868fe005e9823bb8f8daf392de086548ad1a64c"
+      "bytes": 20193,
+      "sha256": "982c07936b10a55d9d883616cc2922a8d7ae71ecfcce43d905ce70a7adbd092d"
     }
   },
   "sourceCatalog": {
-    "bytes": 35110,
-    "sha256": "75687e43467abc95e9dbb1a058a46de41a9804371028e91df6a262e9efb469eb"
+    "bytes": 35629,
+    "sha256": "3df00cb09110ad46a97889f83b1d99c03c762024c2f1f66f9f7a702a2610bc2a"
   },
   "derivedCatalog": {
-    "bytes": 36052,
-    "sha256": "e2d065a6a8842f52de85e795e0453247488988a7175ed69ba454b45c98dee961"
+    "bytes": 36571,
+    "sha256": "f1e37f28946bdf74dc779659ee3baff4c3c2afb8b366679f937b522686a8d477"
   },
   "documentation": [
     {
@@ -30,7 +30,7 @@
       "sitePath": "content/docs/pswriteoffice/index.md",
       "derived": {
         "bytes": 4376,
-        "sha256": "381bc2b41b79326f274e69bd1b1617eb221503984b6b392a31575b03da743b5f"
+        "sha256": "efd86310e315bc5f8fb86beceda81c75b7570b687d7c23e61c10a08e02fb1738"
       }
     },
     {
@@ -42,7 +42,7 @@
       "sitePath": "content/docs/pswriteoffice/automation-patterns/index.md",
       "derived": {
         "bytes": 6988,
-        "sha256": "99d4d59875686c57c36afbbd5b59d5f831a7d2e0f3b4cf5e53347da3e14147e0"
+        "sha256": "9d90fb762454b46281e7366d13fc13995e9f39aece3e7b054761fa31eb46a8c6"
       }
     },
     {
@@ -54,7 +54,7 @@
       "sitePath": "content/docs/pswriteoffice/before-sharing/index.md",
       "derived": {
         "bytes": 13932,
-        "sha256": "28e13ac76180323ae7d2570e51fee0f8a392cbed726b1d234460d144b2b10c25"
+        "sha256": "96e84be53218a9f3b6a78b1f74a6865b09334f1716c1cfe079dabc1fa85e9e72"
       }
     },
     {
@@ -72,13 +72,13 @@
     {
       "sourcePath": "Website/content/project-docs/docs/command-families.md",
       "source": {
-        "bytes": 4188,
-        "sha256": "3e613975dbb2bafd2a0e8ede38acc84945c9f276ade209e84fde437e873a949f"
+        "bytes": 4189,
+        "sha256": "daf1786ae265d032f41b85f9c136d78f37a5e87bb31b3d92ece9474dc20771c9"
       },
       "sitePath": "content/docs/pswriteoffice/command-families/index.md",
       "derived": {
-        "bytes": 4188,
-        "sha256": "3e613975dbb2bafd2a0e8ede38acc84945c9f276ade209e84fde437e873a949f"
+        "bytes": 4189,
+        "sha256": "daf1786ae265d032f41b85f9c136d78f37a5e87bb31b3d92ece9474dc20771c9"
       }
     },
     {
@@ -90,7 +90,7 @@
       "sitePath": "content/docs/pswriteoffice/compare-importexcel-excelfast/index.md",
       "derived": {
         "bytes": 6856,
-        "sha256": "76ec408dca568446a4da85c31e79a419b30dd305b8c3b294bf851a5f892afa87"
+        "sha256": "1cabeacac20deef58ad8a605b36c78a2598fa8c46ba36d060cc059b2f7a7aa33"
       }
     },
     {
@@ -114,7 +114,7 @@
       "sitePath": "content/docs/pswriteoffice/config-data-formats/index.md",
       "derived": {
         "bytes": 11534,
-        "sha256": "e9eab10b7c822ea81b44ebfb8027593410303217cb4bb54a414cfedaf445de41"
+        "sha256": "78c13f7e8b5e244259b522fefb0090340def89d621e009d5da1b8c40de43d80e"
       }
     },
     {
@@ -126,7 +126,7 @@
       "sitePath": "content/docs/pswriteoffice/confluence/index.md",
       "derived": {
         "bytes": 2088,
-        "sha256": "adc3aed62eed1bc835922560ca6ddff4e0a958afa7780be640bdd689e14f0683"
+        "sha256": "6575a5a69d0bfb8ff12951a181d83c140aad74307edb934b6023b22e300d7edd"
       }
     },
     {
@@ -150,7 +150,7 @@
       "sitePath": "content/docs/pswriteoffice/document-layout/index.md",
       "derived": {
         "bytes": 3101,
-        "sha256": "15bb2d361953734cf7fa92b612361e36f03cbb89c288ddf427345908a15b0b1b"
+        "sha256": "d2da846b4bccc97742bca57edddc0a224684b3e54d27cc74b9a337aee472d179"
       }
     },
     {
@@ -162,7 +162,7 @@
       "sitePath": "content/docs/pswriteoffice/dsl-cookbook/index.md",
       "derived": {
         "bytes": 14326,
-        "sha256": "3f74e907931276f6caf380a1db5e5fad8726b3e89b4348717b32b7388f94f3f2"
+        "sha256": "68005481c29be6e735b7cf3d7349b8e0464575ee861263f17138e4fb7f024ab2"
       }
     },
     {
@@ -174,7 +174,7 @@
       "sitePath": "content/docs/pswriteoffice/excel-export-publish/index.md",
       "derived": {
         "bytes": 1680,
-        "sha256": "cf3582e9b4e49b6ead0ac0b885d8989c71c23fba3c2f368ae505c50b19378880"
+        "sha256": "d830a48aa7495e4139f726ce91b5a04c4c4c47e29a6aac43735f3754cfd72af9"
       }
     },
     {
@@ -186,7 +186,7 @@
       "sitePath": "content/docs/pswriteoffice/excel-merge-compare/index.md",
       "derived": {
         "bytes": 1795,
-        "sha256": "a65d7c817e335bd111ec7150f8d559dfdffa8c8ffc638d784dc4b2a24a0c11cd"
+        "sha256": "b3a19752cc5c0e1c390cdbf650e78b72fa2e777ca363690b301714929edbfca6"
       }
     },
     {
@@ -198,7 +198,7 @@
       "sitePath": "content/docs/pswriteoffice/excel-read-import/index.md",
       "derived": {
         "bytes": 1627,
-        "sha256": "6903681685ff51f9595aeb9430cddd2d5b483b5b1917773b785874362f00a6f0"
+        "sha256": "3a2719a8ca9236f3fa30386ed5c8eb6daacf0a60a37b113ca0449431de9a4af0"
       }
     },
     {
@@ -210,7 +210,7 @@
       "sitePath": "content/docs/pswriteoffice/excel-update-existing/index.md",
       "derived": {
         "bytes": 1570,
-        "sha256": "48b695929208c204b5db016f35afef99184370d4a67ba65f84b688df0a085547"
+        "sha256": "c2c6127118e4573d82e4fda3c24c520cfc5df2ad82cb56f07762dd8a893ccc53"
       }
     },
     {
@@ -222,7 +222,7 @@
       "sitePath": "content/docs/pswriteoffice/excel-validation-repair/index.md",
       "derived": {
         "bytes": 1900,
-        "sha256": "0fc615eb4262c0cbac6a4748686cab6d1d5011ff10f142de3a2127d2ea1e8f61"
+        "sha256": "3ad2780a6d6547c079dd95d00a1e2284fcbc6a090184a217749b982a68e9fe26"
       }
     },
     {
@@ -234,7 +234,7 @@
       "sitePath": "content/docs/pswriteoffice/excel/index.md",
       "derived": {
         "bytes": 5538,
-        "sha256": "504e4863fd1686779d6b84a57d7d10b648f4ad1a473ec2a3edab5e4ad546a425"
+        "sha256": "b9ee3778216d3a054e236981076158795d1c32c6b0e410e3cedec7c6d76ccfce"
       }
     },
     {
@@ -246,7 +246,7 @@
       "sitePath": "content/docs/pswriteoffice/install/index.md",
       "derived": {
         "bytes": 1729,
-        "sha256": "20a3fd2c334ed43b0c5a7cc0d66a95897a1be566b10190ec554e7220916bf883"
+        "sha256": "9dd5713ede7c1800393780cc807dfcc126c74dc45e7ee1fa7d4c2fab9b70f3a3"
       }
     },
     {
@@ -258,7 +258,7 @@
       "sitePath": "content/docs/pswriteoffice/markdown-convert-publish/index.md",
       "derived": {
         "bytes": 1451,
-        "sha256": "c4bebcfc881a30845ab85ec33446966939a16fd3b6dbc2af68b5dee508ffd04d"
+        "sha256": "507e21e616c41e215c4691f4f29cdd2d96c538b1af9cbe48cb3bb9591c5c05dc"
       }
     },
     {
@@ -270,7 +270,7 @@
       "sitePath": "content/docs/pswriteoffice/markdown-read-parse/index.md",
       "derived": {
         "bytes": 1193,
-        "sha256": "8b1d8c067cb0c05f28a0ccef777045ee0493620b3119a4a50de1f72ab34436e4"
+        "sha256": "97b60e88744217883be01d19ebc98a7fa7be0a2c81f4e3eedf397611f6bf5ff4"
       }
     },
     {
@@ -282,7 +282,7 @@
       "sitePath": "content/docs/pswriteoffice/markdown-word-roundtrip/index.md",
       "derived": {
         "bytes": 1963,
-        "sha256": "6cbbf68cc94a6410ccde845307eaa1bb78fab06e11e47ee70ef2301b33c477b9"
+        "sha256": "fa93926a200c930bd599ac9960202e8be18086da204ae33e2009f974872782ab"
       }
     },
     {
@@ -342,7 +342,7 @@
       "sitePath": "content/docs/pswriteoffice/object-workflows/index.md",
       "derived": {
         "bytes": 6392,
-        "sha256": "8fb8e290e7bb9836d207ee9cba447878b63497b6f5b796c91e9d2fdddf926082"
+        "sha256": "bc271ba6b6c63ca33a306de2b701cda4b2a9eaf8d15dc18a4fbbd02f4b1f7e21"
       }
     },
     {
@@ -354,19 +354,19 @@
       "sitePath": "content/docs/pswriteoffice/open-text-formats/index.md",
       "derived": {
         "bytes": 7234,
-        "sha256": "2a0dbcc21d44621966a959cf13f63eccdb015c48e6731150a25be65bbc9012e2"
+        "sha256": "ce279ef70f91419c4dacac147c1d546659c312f004ce1fc1587e84b2b7eee2cd"
       }
     },
     {
       "sourcePath": "Website/content/project-docs/docs/overview.md",
       "source": {
-        "bytes": 7262,
-        "sha256": "9d3c505dff7c093e4a395a5a710884df3dbcdf8c7d9e12796774c0d8ae6519d3"
+        "bytes": 7318,
+        "sha256": "f1745fa0b872b859ad58741177fdfff33dfe9c9dd5643f051c0ba9c1b751cbed"
       },
       "sitePath": "content/docs/pswriteoffice/overview/index.md",
       "derived": {
-        "bytes": 7296,
-        "sha256": "2056663db1fca5281982617789b55eae30cbbc78e65f72d05b9e6e17c4fb7ba5"
+        "bytes": 7352,
+        "sha256": "38fabdc6fbf26b5095c6c72775f5d1fee2a93da1b8c281131aa8e4075c8aa155"
       }
     },
     {
@@ -378,7 +378,7 @@
       "sitePath": "content/docs/pswriteoffice/pdf-forms-annotations/index.md",
       "derived": {
         "bytes": 1617,
-        "sha256": "640a48ecccc3d3d9e91ab8b40a72a55284e15290c5e33de155d60d67bb781da9"
+        "sha256": "fe26151a4c92c54ace4417185a27019f13dac48918b898b4e05c4c7674828c80"
       }
     },
     {
@@ -390,7 +390,7 @@
       "sitePath": "content/docs/pswriteoffice/pdf-merge-split-pages/index.md",
       "derived": {
         "bytes": 1772,
-        "sha256": "c6fd4ad7089263d966b2673421a743f454077150b258b653f77cca3db95f6281"
+        "sha256": "bd7953502934ee7f44e44965927ac9824ffd4b5363a9c08bc54d6742acdf7c17"
       }
     },
     {
@@ -402,7 +402,7 @@
       "sitePath": "content/docs/pswriteoffice/pdf-positioned-content/index.md",
       "derived": {
         "bytes": 2273,
-        "sha256": "9505c9ef308000f0afff305c83bd26d82b4ca4eb03edb8449b33be77d2575df2"
+        "sha256": "3d7d56ac59c3dbdcc778765dc7fed067bf304ba1ddb8e7a7e8e3a8f71e88dc6d"
       }
     },
     {
@@ -414,7 +414,7 @@
       "sitePath": "content/docs/pswriteoffice/pdf-read-preflight/index.md",
       "derived": {
         "bytes": 1537,
-        "sha256": "70ee5d90f68d86c381feaee5a54b745eace2306603077163a57e908b62a13d45"
+        "sha256": "552f7defc378b11c494b233f183b39ad8e889db2bd3a2d469038aaf1843222eb"
       }
     },
     {
@@ -426,7 +426,7 @@
       "sitePath": "content/docs/pswriteoffice/pdf-redact-sanitize/index.md",
       "derived": {
         "bytes": 1982,
-        "sha256": "d85a9234ef64114ae54ba9d21d5a7b1f95aabba33ab64a1e11303b957d6791ac"
+        "sha256": "8a42d108668af982b37215ac9f5515e741d5a6fe6385013c28e3bd6e69bd67b7"
       }
     },
     {
@@ -450,7 +450,7 @@
       "sitePath": "content/docs/pswriteoffice/pdf/index.md",
       "derived": {
         "bytes": 5124,
-        "sha256": "ce0737569ed6f516e2106e752551caaa547262e0ee5f08f974fa3f8d8a175bb9"
+        "sha256": "8000f4e32ca9c07427ab3b8216b13fba9bf38b5335b73bed0e942cc748123c4f"
       }
     },
     {
@@ -462,7 +462,7 @@
       "sitePath": "content/docs/pswriteoffice/powerpoint-export-review/index.md",
       "derived": {
         "bytes": 1413,
-        "sha256": "47f795146b69f28ed6208182d2651a74e72108df8ef396ea3692cf4decfd01f9"
+        "sha256": "6a14083186e825fc4077d64fb7cda5a62b6bab1bd99afb5c7a035cdb970c185f"
       }
     },
     {
@@ -474,7 +474,7 @@
       "sitePath": "content/docs/pswriteoffice/powerpoint-read-inspect/index.md",
       "derived": {
         "bytes": 1307,
-        "sha256": "61cf0916be34604a4995c64a4ccbd12101e268fd0e6537c307712c458a6c9c21"
+        "sha256": "34c6fdbff902b14a0bc12097bd78c05c34f4021a4472521ab26288b459892f38"
       }
     },
     {
@@ -486,7 +486,7 @@
       "sitePath": "content/docs/pswriteoffice/powerpoint-reuse-slides/index.md",
       "derived": {
         "bytes": 1878,
-        "sha256": "6592216283de56eaff8bdaba5362cfe8ebd574d0899aebf92ccff23ec6d4e9b2"
+        "sha256": "416e47f6277c5accf6f5c751539d970da7d4313b95175b6e91b5d2e6406b3492"
       }
     },
     {
@@ -498,7 +498,7 @@
       "sitePath": "content/docs/pswriteoffice/powerpoint-update-existing/index.md",
       "derived": {
         "bytes": 1131,
-        "sha256": "94f23dca774be074ff3433444bf591344418f396cec94a4c62f19ae3f942466f"
+        "sha256": "4e8f71c220815c66ebbcafe07c07a0bb54dcd923bbf91393686bae0054825d07"
       }
     },
     {
@@ -510,7 +510,7 @@
       "sitePath": "content/docs/pswriteoffice/powerpoint/index.md",
       "derived": {
         "bytes": 4836,
-        "sha256": "d14f688da9f70a7ae26be004c21d856915ac47f579549eb812da2c155bdf3fff"
+        "sha256": "8037aaa2740ad303c30dc6e063e1a96c7f5a688c890135c8ce864a81e8ac83d1"
       }
     },
     {
@@ -522,7 +522,7 @@
       "sitePath": "content/docs/pswriteoffice/project-access-epub/index.md",
       "derived": {
         "bytes": 5677,
-        "sha256": "7d4e7a56890f23a459fcaa33b27b745bae3420c6b9bf9db06c69e84a08c2678d"
+        "sha256": "64974929b81e11b96a6e4e66df4eefa419611fb75caf8456ddc690cdd027b444"
       }
     },
     {
@@ -534,7 +534,7 @@
       "sitePath": "content/docs/pswriteoffice/reader-chunks-tables/index.md",
       "derived": {
         "bytes": 1587,
-        "sha256": "8ac189f7997858d17838f183011cc832fc3bd0d280be885bb14d6ab99ad26304"
+        "sha256": "4274f7a74e3384a332e1d82fd2ad29c9fbbcc1e33a5521b0163ecfb762e7b6b0"
       }
     },
     {
@@ -546,7 +546,7 @@
       "sitePath": "content/docs/pswriteoffice/reader-ingest-pipelines/index.md",
       "derived": {
         "bytes": 1328,
-        "sha256": "c6d800bc7b840ff635633ad8fe0ebceea7ff5e57fed25634f65064a7dcfeccc6"
+        "sha256": "2bf2d243d7c1edc39d5df79df5bfbd82c99b709b436c04584cd914541c3be38a"
       }
     },
     {
@@ -558,7 +558,7 @@
       "sitePath": "content/docs/pswriteoffice/reader-search-corpus/index.md",
       "derived": {
         "bytes": 1409,
-        "sha256": "0c37d4ed4d491fe947c5e357c9df4a7841f23fe032fef7e53484760de2be67f6"
+        "sha256": "732e0d0732fce1dad1703f0c25f7de6651b5a11e58a3e22ff207cd23941cc2e2"
       }
     },
     {
@@ -570,7 +570,7 @@
       "sitePath": "content/docs/pswriteoffice/reader/index.md",
       "derived": {
         "bytes": 2846,
-        "sha256": "082bc0834960e8dd70dc0ee86059e2eaea8329dc8d82c73fcc01ebd2edb7478f"
+        "sha256": "3f4066658dbb1fa3dd3e6712d5004b1511785afd629d40d43ff94da92854d18e"
       }
     },
     {
@@ -582,7 +582,7 @@
       "sitePath": "content/docs/pswriteoffice/report-integrations/index.md",
       "derived": {
         "bytes": 3162,
-        "sha256": "2a248ff3a3d7d984a30fc155f6ce9d219da0638ca37c50dbf7e6069431bf553f"
+        "sha256": "429e7b0809399859d1ba77676956507ac18af9fd77bc04aafa199decfb01e4e3"
       }
     },
     {
@@ -618,7 +618,7 @@
       "sitePath": "content/docs/pswriteoffice/visio/index.md",
       "derived": {
         "bytes": 1945,
-        "sha256": "1c9173878d4ababeaa56be4fbd3c244d6e2d09bc098bcea4ecaaffb8d18e9873"
+        "sha256": "bd9f160c52c27008c9800a73fdb148175608bc6a8bf9925ccf808ab39d6f4874"
       }
     },
     {
@@ -630,7 +630,7 @@
       "sitePath": "content/docs/pswriteoffice/word-merge-mailmerge/index.md",
       "derived": {
         "bytes": 1768,
-        "sha256": "6c7734f7aba88f57c8d706dc6c4e29f5edabe4e67b844470807c774ef1ca22cf"
+        "sha256": "6ae4de8fb389d85f9d06f92c64e593227ee89655a1c487c3548aefd156bbe7e7"
       }
     },
     {
@@ -642,7 +642,7 @@
       "sitePath": "content/docs/pswriteoffice/word-read-inspect/index.md",
       "derived": {
         "bytes": 2009,
-        "sha256": "45f601bce63b7d35e617ec1b6c97755d3e94dcd5705fa47ed2d261febbe6741e"
+        "sha256": "3da510beda2df95c466be0d195524b85e1dbac217b72007fb5f98684ccc2012e"
       }
     },
     {
@@ -654,7 +654,7 @@
       "sitePath": "content/docs/pswriteoffice/word-review-delivery/index.md",
       "derived": {
         "bytes": 1757,
-        "sha256": "e6b6f7dfeb202674b6be44ffc2c9bcafa086dec7b1d764c39d5e197e9e801a26"
+        "sha256": "5ca8616fb16a8ebd86092372617f742eb4239137b91f371aa6d53bbec7b58475"
       }
     },
     {
@@ -666,7 +666,7 @@
       "sitePath": "content/docs/pswriteoffice/word-update-existing/index.md",
       "derived": {
         "bytes": 1976,
-        "sha256": "1e84b05c0998485f9363e28308bc7ceace3a32ebc6093a293a29597bf72a6b8d"
+        "sha256": "85b1f375745b18c1336b3db06259e6f6bedf4b1644e60b34af8d5f2a7b2317f8"
       }
     },
     {
@@ -678,7 +678,7 @@
       "sitePath": "content/docs/pswriteoffice/word/index.md",
       "derived": {
         "bytes": 5156,
-        "sha256": "07b263642e3f05fc139cb58f856d0691a0b3f5b28f494a73d527f509d3a4a61f"
+        "sha256": "dcfeec981113d74f61eecb5c0e416321d21d32b36ce1dfa3839a3e0c668a6744"
       }
     }
   ],

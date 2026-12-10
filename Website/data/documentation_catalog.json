@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 422,
+    "projectCount": 423,
     "productionComponentCount": 191,
     "testProjectCount": 77,
-    "benchmarkProjectCount": 51,
+    "benchmarkProjectCount": 52,
     "validationProjectCount": 105,
     "apiReferenceCount": 170,
     "conceptualPageCount": 245,
-    "conceptualWordCount": 154926
+    "conceptualWordCount": 156056
   },
   "categories": [
     {
@@ -368,7 +368,7 @@
       "description": "Managed inspection, verification and extraction for ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR, gzip, Zstandard, xz, lzip, LZ4 and bzip2. Deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 creation, with ZIP AES support and ZIP editing.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Archives/OfficeIMO.Archives.csproj",
-      "sourceFileCount": 224,
+      "sourceFileCount": 241,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/archives/",
       "apiUrl": "/api/archives/",
@@ -2013,7 +2013,7 @@
       "description": "First-party PDF builder, reader, editor, renderer, and signature workflow for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-      "sourceFileCount": 1860,
+      "sourceFileCount": 1862,
       "referencingTestProjectCount": 15,
       "docsUrl": "/docs/pdf/",
       "apiUrl": "/api/pdf/",
@@ -3655,7 +3655,7 @@
       "description": "PSWriteOffice is a focused component in the OfficeIMO managed document platform.",
       "kind": "library",
       "projectPath": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj",
-      "sourceFileCount": 823,
+      "sourceFileCount": 829,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/pswriteoffice/",
       "apiUrl": null,
