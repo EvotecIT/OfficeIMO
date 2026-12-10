@@ -570,19 +570,25 @@ namespace OfficeIMO.Word {
             /// <summary>
             /// Whether a source picture is in a table of a removed block content control that brings the table back with its
             /// pictures in their cells, so the image pass leaves it alone. The control restores its own tables when it is in
-            /// no table cell or text box, where a later pass may rewrite its place. A table in a text box of the control is
-            /// left to the table pass, which copies it with its pictures when it tracks tables.
+            /// no table cell or text box, where a later pass may rewrite its place; a text box in one of those tables' cells
+            /// comes back with it. A table in a text box of the control is left to the table pass, which copies it with its
+            /// pictures when it tracks tables.
             /// </summary>
             internal bool KeepsPictureInDeletedBlockControlTable(OfficeXmlNode sourceRun) {
                 if (!_tracksImages) return false;
-                bool inCell = false, inTextBox = false, inTextBoxTable = false;
+                bool inCell = false, inTextBox = false, inTextBoxTable = false, textBoxInCell = false;
                 for (OfficeXmlNode ancestor = sourceRun.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
-                    if (ancestor.Is(W, "tc")) inCell = true;
+                    if (ancestor.Is(W, "tc")) {
+                        if (inTextBox) textBoxInCell = true;
+                        inCell = true;
+                    }
                     if (ancestor.Is(W, "txbxContent")) {
                         if (!inTextBox) inTextBoxTable = inCell;
                         inTextBox = true;
                     }
                     if (!_deletedBlockControls.Any(control => control.SourceContent == ancestor)) continue;
+                    // A text box in a cell of the control's own table comes back with that cell's paragraph.
+                    if (textBoxInCell && RestoresTablePictures(ancestor)) return true;
                     if (inTextBox) {
                         return inTextBoxTable && IncludesScope(_options, WordComparisonScope.Table) && _options.TrackTextFindings;
                     }
