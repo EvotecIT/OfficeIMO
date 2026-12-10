@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Globalization;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -80,7 +81,7 @@ namespace OfficeIMO.Word.Pdf {
                 layout.ColumnWidths.Length > 0 && layout.ColumnWidths.All(width => width >= 0F)) {
                 double gapWidth = Math.Max(0, layout.ColumnWidths.Length - 1) * style.CellSpacing.ToPoints();
                 style.MaxWidth = global::OfficeIMO.OfficeLength.Points(Math.Max(layout.ColumnWidths.Sum(width => (double)width),
-                    style.ColumnMinWidths?.ConvertAll(static length => length?.ToPoints())?.Sum(width => width ?? 0D) ?? 0D) + gapWidth);
+                    style.ColumnMinWidths?.Select(static length => length?.ToPoints()).ToList()?.Sum(width => width ?? 0D) ?? 0D) + gapWidth);
                 style.PreserveWidth = true;
                 style.AllowWidthBeyondFrame = true;
             }
@@ -115,7 +116,7 @@ namespace OfficeIMO.Word.Pdf {
             foreach (var cell in EnumerateNativeTableCellPositions(layout)) {
                 double? width = WordTableWidthNative.AbsoluteCellPoints(cell.Cell);
                 if (cell.Cell.WrapText || width is not > 0D) continue;
-                minimums ??= style.ColumnMinWidths?.ConvertAll(static length => length?.ToPoints()) ?? new List<double?>();
+                minimums ??= style.ColumnMinWidths?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
                 while (minimums.Count < layout.ColumnWidths.Length) minimums.Add(null);
                 double borderWidth = style.BorderFrame?.Border == null ? 0D : 2D * (
                     GetNativeTableCellBorderInset(style, cell.Row, cell.Column, right: false) +
@@ -165,7 +166,7 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            var mergedMinimums = style.ColumnMinWidths?.ConvertAll(static length => length?.ToPoints()) ?? new List<double?>();
+            var mergedMinimums = style.ColumnMinWidths?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
             while (mergedMinimums.Count < derivedMinimums.Count) {
                 mergedMinimums.Add(null);
             }

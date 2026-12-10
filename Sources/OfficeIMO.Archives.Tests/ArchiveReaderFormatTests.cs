@@ -288,7 +288,7 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     private static string[] Extensions(OfficeDocumentReader reader) =>
-        reader.GetCapabilities().Single(capability => capability.Id == OfficeDocumentReaderBuilderArchiveExtensions.HandlerId).Extensions.ToArray();
+        reader.Capabilities.Single(capability => capability.Id == OfficeDocumentReaderBuilderArchiveExtensions.HandlerId).Extensions.ToArray();
 
     private static ReaderChunk[] Read(byte[] bytes, string name, ReaderArchiveOptions? options = null) {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()

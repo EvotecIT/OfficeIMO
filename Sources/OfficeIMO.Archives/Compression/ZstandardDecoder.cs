@@ -158,7 +158,7 @@ internal sealed class ZstandardDecoder {
         // window descriptor, as the reference decoder does.
         if (singleSegment) window = contentSize;
         if (window > _settings.MaximumWindow)
-            throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxWindowBytes), _settings.MaximumWindow);
+            throw ArchiveLimits.Exceeded(nameof(ArchiveDecompressionOptions.MaxWindowBytes), _settings.MaximumWindow);
 
         ZstandardDictionaryData? dictionary = _settings.Dictionary;
         if (dictionaryId != 0) {
@@ -679,7 +679,7 @@ internal sealed class ZstandardDictionaryData {
 
     /// <summary>Dictionary content becomes history in every frame, so it is held to the window limit before it is copied.</summary>
     private static void CheckContent(long length, long maxContent) {
-        if (length > maxContent) throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxWindowBytes), maxContent);
+        if (length > maxContent) throw ArchiveLimits.Exceeded(nameof(ArchiveDecompressionOptions.MaxWindowBytes), maxContent);
     }
 
     internal static ZstandardDictionaryData Parse(byte[] bytes, long maxContent) {

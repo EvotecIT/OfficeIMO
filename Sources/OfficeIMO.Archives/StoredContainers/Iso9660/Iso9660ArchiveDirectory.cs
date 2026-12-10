@@ -10,6 +10,8 @@ internal sealed partial class Iso9660ArchiveDirectory {
     private readonly SortedSet<Allocation> _allocations = new(Comparer<Allocation>.Create(Allocation.Compare));
     private readonly Dictionary<long, Allocation> _fileSections = new();
     private long _volumeLength;
+    private long _descriptorEnd;
+    private uint? _bootCatalog;
     private int _blockSize;
 
     private Iso9660ArchiveDirectory(PackageArchiveIndex index, CancellationToken token) {
@@ -20,13 +22,30 @@ internal sealed partial class Iso9660ArchiveDirectory {
         new Iso9660ArchiveDirectory(index, token).Read();
 
     private void Read() {
-        var descriptors = ReadDescriptors();
-        var primary = ReadTree(descriptors[0]);
-        Tree? joliet = null;
-        foreach (var descriptor in descriptors.Skip(1)) {
-            joliet = ReadTree(descriptor);
+        var identifier = new byte[6];
+        Fill(FirstDescriptor, identifier, identifier.Length);
+        bool iso = HasIdentifier(identifier.AsSpan(1));
+        List<Descriptor>? descriptors = iso ? ReadDescriptors() : null;
+        // UDF carries full Unicode names and members above 4 GiB, so it takes precedence in a hybrid image. A UDF layout
+        // this reader does not support leaves a hybrid image on its ISO 9660 tree.
+        if (UdfArchiveDirectory.Recognizes(_index, iso ? _descriptorEnd : FirstDescriptor, _token)) {
+            try {
+                foreach (var (entry, extents) in UdfArchiveDirectory.Read(_index, _token)) _index.AddIsoMember(entry, extents);
+                descriptors = null;
+            } catch (NotSupportedException) when (iso) {
+            }
+        } else if (!iso) {
+            throw Corrupt(FirstDescriptor + 1, "the CD001 volume descriptor identifier");
         }
-        Publish(primary, joliet);
+        if (descriptors != null) {
+            var primary = ReadTree(descriptors[0]);
+            Tree? joliet = null;
+            foreach (var descriptor in descriptors.Skip(1)) {
+                joliet = ReadTree(descriptor);
+            }
+            Publish(primary, joliet);
+        }
+        if (_bootCatalog is uint catalog) Iso9660BootCatalog.Publish(_index, catalog, _token);
     }
 
     private List<Descriptor> ReadDescriptors() {
@@ -40,7 +59,10 @@ internal sealed partial class Iso9660ArchiveDirectory {
             int type = sector[0];
             if (sector[6] != 1 && !(type == 2 && sector[6] == 2)) throw Corrupt(offset + 6, "volume descriptor version 1");
             if (type == 255) break;
-            if (type == 1) {
+            if (type == 0 && sector.AsSpan(7, 23).SequenceEqual("EL TORITO SPECIFICATION"u8)) {
+                if (_bootCatalog.HasValue) throw Corrupt(offset, "one El Torito boot record");
+                _bootCatalog = BinaryPrimitives.ReadUInt32LittleEndian(sector.AsSpan(71));
+            } else if (type == 1) {
                 Descriptor descriptor = ParseDescriptor(sector, offset, false);
                 if (primary != null && primary != descriptor) throw Corrupt(offset, "matching primary volume descriptors");
                 primary = descriptor;
@@ -58,6 +80,7 @@ internal sealed partial class Iso9660ArchiveDirectory {
         if (_volumeLength > _index.Length || _volumeLength < offset + Sector)
             throw Corrupt(pvd.Root.Offset - 76, "a declared volume containing the descriptor set within the image");
         Allocate(0, offset + Sector, offset);
+        _descriptorEnd = offset + Sector;
         var descriptors = new List<Descriptor> { pvd };
         foreach (Descriptor descriptor in joliet.Values) {
             if (descriptor.Blocks != pvd.Blocks || descriptor.BlockSize != pvd.BlockSize)

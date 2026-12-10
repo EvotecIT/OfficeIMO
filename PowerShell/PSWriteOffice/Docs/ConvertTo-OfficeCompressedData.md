@@ -1,0 +1,163 @@
+---
+external help file: PSWriteOffice-help.xml
+Module Name: PSWriteOffice
+online version: https://github.com/EvotecIT/OfficeIMO
+schema: 2.0.0
+---
+# ConvertTo-OfficeCompressedData
+## SYNOPSIS
+Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.
+
+## SYNTAX
+### Data (Default)
+```powershell
+ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-Encoding <string>] [<CommonParameters>]
+```
+
+### File
+```powershell
+ConvertTo-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [<CommonParameters>]
+```
+
+## DESCRIPTION
+Strings are encoded as UTF-8 unless -Encoding names another encoding. With -LiteralPath, the file is compressed into
+-DestinationPath, which is published only when complete.
+
+## EXAMPLES
+
+### EXAMPLE 1
+```powershell
+$bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
+ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard
+```
+
+
+## PARAMETERS
+
+### -CompressionLevel
+Encoder effort.
+
+```yaml
+Type: ArchiveCompressionLevel
+Parameter Sets: Data, File
+Aliases: None
+Possible values: Default, Fastest, Fast, Best, Smallest
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DestinationPath
+The compressed file to create. It must not exist unless -Force is given.
+
+```yaml
+Type: String
+Parameter Sets: File
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Encoding
+The text encoding name for a string. Defaults to UTF-8 without a byte order mark.
+
+```yaml
+Type: String
+Parameter Sets: Data
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Force
+Replaces an existing destination file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: File
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -InputObject
+A string or byte array to compress.
+
+```yaml
+Type: Object
+Parameter Sets: Data
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -LiteralPath
+The file to compress.
+
+```yaml
+Type: String
+Parameter Sets: File
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Method
+GZip, Zstandard, Xz, BZip2, Lz4, Lzip or Brotli.
+
+```yaml
+Type: ArchiveCompression
+Parameter Sets: Data, File
+Aliases: None
+Possible values: Stored, Deflate, Deflate64, BZip2, Lzma, Lzma2, Xz, Zstandard, Lz4, GZip, Lzip, UnixCompress, MsZip, Lzx, Quantum, Bcj2, Rar5, RarLegacy, Unknown, Brotli
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### CommonParameters
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+
+## INPUTS
+
+- `System.Object`
+
+## OUTPUTS
+
+- `System.Byte[]`
+- `System.IO.FileInfo`
+
+## RELATED LINKS
+
+- None

@@ -19,10 +19,10 @@ public sealed class ReaderQualifiedCapabilityTests {
         preservation[0] = "mutated";
         profiles[0] = new ReaderFormatQualification("test", "changed");
         var reader = builder.Build();
-        var custom = reader.GetCapabilities().Single(c => c.Id == "custom");
+        var custom = reader.Capabilities.Single(c => c.Id == "custom");
         Assert.Equal("text", custom.FormatQualifications.Single(p => p.Extension == ".test").Preservation[0]);
         Assert.Equal(ReaderFormatSupport.Unqualified, custom.FormatQualifications.Single(p => p.Extension == ".unqualified").Support);
-        var word = reader.GetCapabilities().Single(c => c.Id == OfficeDocumentReaderBuilderWordExtensions.HandlerId);
+        var word = reader.Capabilities.Single(c => c.Id == OfficeDocumentReaderBuilderWordExtensions.HandlerId);
         Assert.Equal(global::OfficeIMO.Word.WordFormatCatalog.All.Select(f => f.Id).OrderBy(id => id, StringComparer.Ordinal), word.FormatQualifications.Select(f => f.FormatId).OrderBy(id => id, StringComparer.Ordinal));
         using var json = JsonDocument.Parse(reader.GetCapabilityManifestJson());
         Assert.Equal(7, json.RootElement.GetProperty("schemaVersion").GetInt32());

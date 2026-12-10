@@ -123,7 +123,7 @@ internal static class ReaderComparisonScorer {
             });
             return search.Hits.Any(hit => hit.Block.Text.AsSpan(hit.StartIndex, hit.Length).SequenceEqual(probe.Marker.AsSpan())
                 && hit.Pages.Count == 1
-                && MatchesLocation(hit.Pages[0].Page.GetResolvedLocation(), expected));
+                && MatchesLocation(hit.Pages[0].Page.ResolvedLocation, expected));
         }
 
         return document.EnumerateContent().Any(item =>

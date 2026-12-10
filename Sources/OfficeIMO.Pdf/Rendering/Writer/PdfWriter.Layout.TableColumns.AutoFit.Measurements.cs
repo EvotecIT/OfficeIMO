@@ -231,9 +231,9 @@ internal static partial class PdfWriter {
                     !cell.Runs.Any(run => run.InlineElement != null && run.InlineElement is not PdfInlineBox { IsTextSpacer: true });
                 AutoFitTextProfile textProfile = textProfiles[rowIndex * cols + cell.Column];
                 bool splitMinimumCamelCase = useLargeDenseCamelCaseCap || useLargeDenseDelimitedCodeCap;
-                string[] tokens = GetAutoFitMinimumWidthTokens(cell.Text, splitCamelCase: splitMinimumCamelCase);
+                List<string> tokens = GetAutoFitMinimumWidthTokens(cell.Text, splitCamelCase: splitMinimumCamelCase);
                 // The preferred width splits camel case; without a camel-case break the minimum tokens are the same split.
-                string[]? preferredSegments = splitMinimumCamelCase || !HasAutoFitCamelCaseBoundary(cell.Text) ? tokens : null;
+                List<string>? preferredSegments = splitMinimumCamelCase || !HasAutoFitCamelCaseBoundary(cell.Text) ? tokens : null;
                 double orientedTextWidth = cell.TextRotation != 0
                     ? MeasureOrientedTableTextWidth(cell, rowStandardFont, rowSize, GetTableLeading(style, rowSize), options) : 0D;
                 double measuredTextWidth = cell.TextRotation != 0 ? orientedTextWidth : style.AutoFitWidthUsesContentMinimum
@@ -326,10 +326,10 @@ internal static partial class PdfWriter {
                 AutoFitRunFontMeasure? runFonts = AutoFitRunFontMeasure.TryCreate(cell.Runs, cell.Text, rowStandardFont, rowSize, options);
                 Func<string, double> measureRowText = runFonts != null ? runFonts.Measure : measureRowFont;
                 double tokenWidth = 0D;
-                if (tokens.Length == 0) {
+                if (tokens.Count == 0) {
                     tokenWidth = measureRowText(cell.Text);
                 } else {
-                    for (int tokenIndex = 0; tokenIndex < tokens.Length; tokenIndex++) {
+                    for (int tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++) {
                         tokenWidth = Math.Max(tokenWidth, measureRowText(tokens[tokenIndex]));
                     }
                 }

@@ -6,7 +6,7 @@ namespace OfficeIMO.Workflows;
 public static partial class OfficeWorkflow {
     private sealed partial class PairRoute {
         private static async Task<OfficeConversionReport> ConvertPdfMarkdownAsync(Stream input, Stream output,
-            OfficeConversionOptions options, OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeConversionOptions options, OfficeWorkflowRouteOptions settings, CancellationToken token) {
             PdfLoadOptions load = (options.PdfLoad ?? new()).Clone(options.MaximumInputBytes,
                 options.PdfLoad?.Password ?? options.SourcePassword);
             using PdfDocument document = await PdfDocument.LoadAsync(input, load, token).ConfigureAwait(false);

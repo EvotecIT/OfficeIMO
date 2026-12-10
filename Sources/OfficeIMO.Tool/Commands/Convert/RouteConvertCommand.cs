@@ -95,7 +95,7 @@ internal static class RouteConvertCommand {
         OfficePackageSecurityOptions packageSecurity = OfficePackageSecurityOptions.SecureDefaults;
         packageSecurity.MaxPackageBytes = arguments.MaxInputBytes;
         packageSecurity.MaxXmlCharactersInPart = arguments.MaxCharactersInPart;
-        var openSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = arguments.MaxCharactersInPart };
+        var openSettings = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = arguments.MaxCharactersInPart };
         return new OfficeConversionOptions {
             RouteId = arguments.RouteId,
             EpubReaderProfile = arguments.EpubProfile ?? EpubReaderProfile.Standard,
@@ -108,20 +108,20 @@ internal static class RouteConvertCommand {
             MaximumXmlCharactersInPart = arguments.MaxCharactersInPart,
             WordLoad = new WordLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
-                PackageSecurity = packageSecurity, OpenSettings = openSettings,
+                PackageSecurity = packageSecurity, PackageOptions = openSettings,
                 FailOnLoss = Path.GetExtension(arguments.InputPath!).Equals(".doc", StringComparison.OrdinalIgnoreCase) && !arguments.AllowLegacyLoss
             },
             ExcelLoad = new ExcelLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
-                PackageSecurity = packageSecurity, OpenSettings = openSettings
+                PackageSecurity = packageSecurity, PackageOptions = openSettings
             },
             PowerPointLoad = new PowerPointLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
-                PackageSecurity = packageSecurity, OpenSettings = openSettings
+                PackageSecurity = packageSecurity, PackageOptions = openSettings
             },
             Data = arguments.IsDataRoute ? CreateDataOptions(arguments) : null,
             PlainText = new PdfTextImportOptions { EncodingName = arguments.TextEncoding, TabSize = arguments.TabSize },
-            RegisteredSettings = new OfficeWorkflowRouteSettings {
+            RouteOptions = new OfficeWorkflowRouteOptions {
                 PdfEpub = CreatePdfEpubOptions(arguments),
                 DjVu = arguments.IsDjVuInput ? new OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions() : null,
                 Draw = arguments.IsDrawInput ? new OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions {

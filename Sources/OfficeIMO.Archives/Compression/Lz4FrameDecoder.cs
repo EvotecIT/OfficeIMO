@@ -158,7 +158,7 @@ internal sealed class Lz4FrameDecoder {
         int actual = _source.ReadByte();
         if (actual != expected) throw Corrupt(checksumOffset, "the frame descriptor checksum");
         if (hasDictionaryId) throw new NotSupportedException("LZ4 frames with a preset dictionary ID are unsupported.");
-        ArchiveLimits.Check(WindowSize, _settings.MaximumWindow, nameof(ArchiveReadOptions.MaxWindowBytes));
+        ArchiveLimits.Check(WindowSize, _settings.MaximumWindow, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
 
         long? contentSize = null;
         if (hasSize) {

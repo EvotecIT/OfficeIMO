@@ -5,7 +5,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Archives;
 
 /// <summary>Settings for writing a gzip (RFC 1952) member.</summary>
-public sealed class GZipWriterOptions {
+internal sealed class GZipWriterOptions {
     private ArchiveCompressionLevel _compressionLevel;
 
     /// <summary>Encoder effort for compressed output. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
@@ -22,7 +22,7 @@ public sealed class GZipWriterOptions {
 }
 
 /// <summary>The outcome of decompressing a gzip stream.</summary>
-public sealed class GZipReadResult {
+internal sealed class GZipReadResult {
     internal GZipReadResult(string? fileName, DateTimeOffset? modificationTime, int members, long length) {
         FileName = fileName; ModificationTime = modificationTime; MemberCount = members; Length = length;
     }
@@ -38,7 +38,7 @@ public sealed class GZipReadResult {
 
 /// <summary>Reads and writes gzip (RFC 1952) streams. Writing uses the same deterministic Deflate encoder as the ZIP writer;
 /// reading verifies every member's CRC-32 and length and accepts concatenated members.</summary>
-public static class GZipArchive {
+internal static class GZipArchive {
     /// <summary>Returns a stream that compresses everything written to it as one gzip member. Disposing it writes the trailer.</summary>
     public static Stream CreateWriter(Stream destination, GZipWriterOptions? options = null, bool leaveOpen = false) {
         ArgumentNullException.ThrowIfNull(destination);
@@ -59,26 +59,26 @@ public static class GZipArchive {
     }
 
     /// <summary>Decompresses every member of a gzip stream into the destination, verifying checksums and lengths.
-    /// Input is bounded by <see cref="ArchiveReadOptions.MaxInputBytes"/>; output by the smaller of
-    /// <see cref="ArchiveReadOptions.MaxEntryBytes"/> and <see cref="ArchiveReadOptions.MaxExpandedBytes"/>, and it is charged to
+    /// Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by the smaller of
+    /// <see cref="ArchiveDecompressionOptions.MaxEntryBytes"/> and <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>, and it is charged to
     /// the operation budget as selected bytes.
     /// Nonseekable input is snapshotted first. The source stays open.</summary>
     /// <exception cref="ArchiveCorruptionException">The input is not gzip, is truncated, or fails a checksum.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
-    public static GZipReadResult Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
+    public static GZipReadResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(destination);
-        var limits = (options ?? new ArchiveReadOptions()).Limits();
-        using Stream? snapshot = source.CanSeek ? null : ArchiveReader.Snapshot(source, limits, cancellationToken);
+        var limits = (options ?? new ArchiveDecompressionOptions()).Limits();
+        using Stream? snapshot = source.CanSeek ? null : ArchiveFormatReader.Snapshot(source, limits, cancellationToken);
         Stream input = snapshot ?? source;
         if (snapshot == null) {
-            ArchiveLimits.Check(input.Length - input.Position, limits.Input, nameof(ArchiveReadOptions.MaxInputBytes));
+            ArchiveLimits.Check(input.Length - input.Position, limits.Input, nameof(ArchiveDecompressionOptions.MaxInputBytes));
             limits.Operation.AdmitInput(input.Length - input.Position);
         }
         bool entryLimit = limits.Entry <= limits.Expanded;
         return GZipContent.Decompress(input, destination, entryLimit ? limits.Entry : limits.Expanded, limits,
-            entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes), cancellationToken, selected: true);
+            entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes), cancellationToken, selected: true);
     }
 }
 

@@ -91,6 +91,7 @@ OfficeIMO.PowerPoint.PowerPointFillKind.None = 0 -> OfficeIMO.PowerPoint.PowerPo
 OfficeIMO.PowerPoint.PowerPointFillKind.Pattern = 4 -> OfficeIMO.PowerPoint.PowerPointFillKind
 OfficeIMO.PowerPoint.PowerPointFillKind.Picture = 3 -> OfficeIMO.PowerPoint.PowerPointFillKind
 OfficeIMO.PowerPoint.PowerPointFillKind.Solid = 1 -> OfficeIMO.PowerPoint.PowerPointFillKind
+OfficeIMO.PowerPoint.PowerPointFillKind.Unsupported = 6 -> OfficeIMO.PowerPoint.PowerPointFillKind
 OfficeIMO.PowerPoint.PowerPointFontStyle
 OfficeIMO.PowerPoint.PowerPointFontStyle.Bold = 1 -> OfficeIMO.PowerPoint.PowerPointFontStyle
 OfficeIMO.PowerPoint.PowerPointFontStyle.BoldItalic = 3 -> OfficeIMO.PowerPoint.PowerPointFontStyle
@@ -134,6 +135,10 @@ OfficeIMO.PowerPoint.PowerPointImageScope.ClickAction(System.Action<OfficeIMO.Po
 OfficeIMO.PowerPoint.PowerPointImageScope.Fill(OfficeIMO.PowerPoint.PowerPointFill? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
 OfficeIMO.PowerPoint.PowerPointImageScope.HoverAction(OfficeIMO.PowerPoint.PowerPointAction? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
 OfficeIMO.PowerPoint.PowerPointImageScope.HoverAction(System.Action<OfficeIMO.PowerPoint.PowerPointAction!>! configure) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointLoadOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointLoadOptions.OpenSettings.set -> void
+OfficeIMO.PowerPoint.PowerPointLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPackageOptions?
+OfficeIMO.PowerPoint.PowerPointLoadOptions.PackageOptions.set -> void
 OfficeIMO.PowerPoint.PowerPointOleObject.PreviewImage.get -> byte[]?
 OfficeIMO.PowerPoint.PowerPointOleObject.SetPreviewImage(byte[]! image, OfficeIMO.Drawing.OfficeImageFormat format) -> void
 OfficeIMO.PowerPoint.PowerPointPackagePart
@@ -292,6 +297,10 @@ static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowDate(this OfficeIMO
 static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowFooter(this OfficeIMO.PowerPoint.PowerPointHeaderFooter! powerPointHeaderFooter, bool value = true) -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
 static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowHeader(this OfficeIMO.PowerPoint.PowerPointHeaderFooter! powerPointHeaderFooter, bool value = true) -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
 static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowSlideNumber(this OfficeIMO.PowerPoint.PowerPointHeaderFooter! powerPointHeaderFooter, bool value = true) -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.OpenSettings(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.OpenSettings(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlLoadSettings!>! configure) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
+static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.PackageOptions(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
+static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.PackageOptions(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
 static OfficeIMO.PowerPoint.PowerPointPictureFill.FromFile(string! path) -> OfficeIMO.PowerPoint.PowerPointPictureFill!
 static OfficeIMO.PowerPoint.PowerPointShapeFluent.ClickAction<TSelf>(this TSelf! powerPointShape, OfficeIMO.PowerPoint.PowerPointAction? value) -> TSelf!
 static OfficeIMO.PowerPoint.PowerPointShapeFluent.ClickAction<TSelf>(this TSelf! powerPointShape, System.Action<OfficeIMO.PowerPoint.PowerPointAction!>! configure) -> TSelf!
@@ -305,4 +314,3 @@ static OfficeIMO.PowerPoint.PowerPointTextBoxFluent.TextColumnCount(this OfficeI
 static OfficeIMO.PowerPoint.PowerPointTextBoxFluent.TextColumnSpacing(this OfficeIMO.PowerPoint.PowerPointTextBox! powerPointTextBox, OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextBox!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, OfficeIMO.PowerPoint.PowerPointShape? value) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, System.Action<OfficeIMO.PowerPoint.PowerPointShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
-OfficeIMO.PowerPoint.PowerPointFillKind.Unsupported = 6 -> OfficeIMO.PowerPoint.PowerPointFillKind

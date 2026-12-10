@@ -67,6 +67,8 @@ namespace OfficeIMO.Word.Pdf {
             };
             private const string UnknownAuthorColor = "605E5C";
             private const string LabelFont = "Times New Roman";
+            // Comment ids are numbers, so a deleted cell's balloon id cannot collide with one.
+            private const string DeletedCellPrefix = "cellDel";
             private const string RevisionAnchor = "r";
             // Unrevised text, marked when the document has revisions so change bars break around it.
             private const string PlainAnchor = "p";
@@ -103,6 +105,7 @@ namespace OfficeIMO.Word.Pdf {
             private readonly HashSet<string> _leadingPoints = new(StringComparer.Ordinal);
             private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _revisionRuns = new();
             private readonly Dictionary<string, NativeComment> _comments = new(StringComparer.Ordinal);
+            private readonly Dictionary<string, NativeComment> _deletedCells = new(StringComparer.Ordinal);
             private bool _hasRevisions;
 
             internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view) {
@@ -113,8 +116,8 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>True when the output needs a page overlay: change bars or the markup pane.</summary>
             internal bool HasMarkup => _hasRevisions || ShowsPane;
 
-            // The pane opens only for balloons it can draw.
-            private bool ShowsPane => _view == WordPdfMarkupView.AllMarkup && _comments.Count > 0;
+            // The pane opens for the balloons it draws: comments, and a "Deleted Cells" balloon for each deleted table cell.
+            private bool ShowsPane => _view == WordPdfMarkupView.AllMarkup && (_comments.Count > 0 || _deletedCells.Count > 0);
 
             /// <summary>The number of comments, replies included, drawn in the markup pane.</summary>
             internal int ShownCommentCount => ShowsPane ? _comments.Count : 0;
@@ -229,6 +232,37 @@ namespace OfficeIMO.Word.Pdf {
                     }
                 }
                 NumberComments();
+                if (pane) AddDeletedCellBalloons(document, body);
+            }
+
+            // Word gives each deleted table cell a balloon of its own, anchored at the cell's first visible text: not
+            // hidden, and not inside a field instruction. The cell's tcPrChange keeps the previous properties, so only
+            // a cellDel in the current properties counts.
+            private void AddDeletedCellBalloons(WordDocument document, OfficeXmlNode body) {
+                var covered = new HashSet<string>(StringComparer.Ordinal);
+                foreach (OfficeXmlNode cell in body.DescendantElements().Where(element => element.IsW("tc")).ToList()) {
+                    OfficeXmlNode deleted = cell.WChild("tcPr").WChild("cellDel");
+                    if (!deleted.Exists) continue;
+                    OfficeXmlNode run = cell.DescendantElements()
+                        .FirstOrDefault(element => element.IsW("r") && HasNativeReviewText(element) && element.Ancestor(WordXml.W, "tc") == cell &&
+                            !IsNativeHiddenRunContent(document, element) && HasNativeFieldVisibleRunContent(element));
+                    if (!run.Exists) continue;
+                    string id = DeletedCellPrefix + _deletedCells.Count.ToString(CultureInfo.InvariantCulture);
+                    string? author = deleted.WAttr("author");
+                    GetAuthorColor(author);
+                    _deletedCells[id] = new NativeComment(id, author, _deletedCells.Count);
+                    AddCommentAnchor(run, id, covered);
+                }
+            }
+
+            // A run's field markers apply in order, so a run that holds fldChar separate and then its result text
+            // draws that text. Check the field state at each content child, after the markers before it.
+            private static bool HasNativeFieldVisibleRunContent(OfficeXmlNode run) {
+                foreach (OfficeXmlNode child in run.Elements()) {
+                    if (child.IsW("rPr") || child.IsW("fldChar") || child.IsW("instrText") || child.IsW("delInstrText")) continue;
+                    if (WordConverterNodes.IsFieldVisibleBefore(child)) return true;
+                }
+                return false;
             }
 
             // Word draws no balloon for a comment whose range crosses a table boundary: it starts in a table and ends
@@ -387,7 +421,7 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            private OfficeColor AuthorColorOf(NativeComment comment) => OfficeColor.Parse(GetAuthorColor(comment.Source.Author), OfficeColorSyntax.Hex);
+            private OfficeColor AuthorColorOf(NativeComment comment) => OfficeColor.Parse(GetAuthorColor(comment.Author), OfficeColorSyntax.Hex);
 
             internal void PrepareBalloons(NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
                 if (!ShowsPane) return;
@@ -415,6 +449,13 @@ namespace OfficeIMO.Word.Pdf {
                     runs.Insert(0, label);
                     comment.Runs = runs;
                     comment.FallbackFontSize = OfficeLength.Points(nativeDefaults.FontSize > 0 ? nativeDefaults.FontSize : 10D);
+                }
+                foreach (NativeComment cell in _deletedCells.Values) {
+                    var label = nativeFontMap.TryGetNamedFontFamily(LabelFont, out string? labelFamily)
+                        ? new PdfCore.PdfTextRun("Deleted Cells", bold: true, fontSize: OfficeLength.Points(nativeDefaults.FontSize), fontFamily: labelFamily)
+                        : new PdfCore.PdfTextRun("Deleted Cells", bold: true, fontSize: OfficeLength.Points(nativeDefaults.FontSize), standardFont: PdfCore.PdfStandardFont.TimesBold);
+                    cell.Runs = new List<PdfCore.PdfTextRun> { label };
+                    cell.FallbackFontSize = OfficeLength.Points(nativeDefaults.FontSize > 0 ? nativeDefaults.FontSize : 10D);
                 }
             }
 
@@ -481,6 +522,9 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
+            private NativeComment? FindBalloon(string id) =>
+                _comments.TryGetValue(id, out NativeComment? comment) ? comment : _deletedCells.TryGetValue(id, out NativeComment? cell) ? cell : null;
+
             private bool DrawBalloons(PdfCore.PdfPageCanvas canvas, PdfCore.PdfPageOverlayContext page, double scale, double left, double top) {
                 // Each comment's balloon starts level with the last line of its text on this page, where its connector leaves.
                 var anchors = new Dictionary<string, (double Top, double Left, double FirstBottom, double Right, double Bottom)>(StringComparer.Ordinal);
@@ -497,8 +541,9 @@ namespace OfficeIMO.Word.Pdf {
                     if (!anchors.ContainsKey(borrowed.Key) && anchors.TryGetValue(borrowed.Value, out var parentAnchor)) anchors[borrowed.Key] = parentAnchor;
                 }
                 var balloons = anchors
-                    .Where(pair => _comments.TryGetValue(pair.Key, out NativeComment? comment) && comment.Runs != null)
-                    .Select(pair => (Comment: _comments[pair.Key], Anchor: pair.Value))
+                    .Select(pair => (Comment: FindBalloon(pair.Key), Anchor: pair.Value))
+                    .Where(item => item.Comment?.Runs != null)
+                    .Select(item => (Comment: item.Comment!, item.Anchor))
                     .OrderBy(item => item.Anchor.Bottom).ThenBy(item => item.Comment.Sequence).ToList();
                 if (balloons.Count == 0) return false;
 
@@ -562,7 +607,8 @@ namespace OfficeIMO.Word.Pdf {
                         return scaled;
                     }).ToList();
                     var style = new PdfCore.PdfCanvasTextBoxStyle {
-                        Background = comment.Resolved ? ResolvedFill(author) : Tint(author),
+                        // A deleted-cell balloon is white; comment balloons take the reviewer's tint.
+                        Background = comment.IsDeletedCell ? OfficeColor.White : comment.Resolved ? ResolvedFill(author) : Tint(author),
                         BorderColor = comment.Resolved ? Tint(author) : author,
                         BorderWidth = OfficeLength.Points(scale * BalloonBorderWidth),
                         CornerRadius = OfficeLength.Points(scale * BalloonCornerRadius),
@@ -640,12 +686,24 @@ namespace OfficeIMO.Word.Pdf {
             private sealed class NativeComment {
                 internal NativeComment(string id, WordComment source, int order) {
                     Id = id;
-                    Source = source;
+                    _source = source;
+                    Author = source.Author;
                     Order = order;
                 }
 
+                // A deleted table cell's balloon: no comment behind it, only the author of the deletion.
+                internal NativeComment(string id, string? author, int order) {
+                    Id = id;
+                    Author = author;
+                    Order = order;
+                }
+
+                private readonly WordComment? _source;
+
                 internal string Id { get; }
-                internal WordComment Source { get; }
+                internal WordComment Source => _source ?? throw new InvalidOperationException("A deleted-cell balloon has no comment.");
+                internal bool IsDeletedCell => _source == null;
+                internal string? Author { get; }
                 internal int Order { get; }
                 internal int Sequence { get; set; }
                 internal string Label { get; set; } = string.Empty;

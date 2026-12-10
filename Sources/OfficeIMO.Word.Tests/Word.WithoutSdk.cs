@@ -481,7 +481,7 @@ public sealed class WordWithoutSdkTests {
             documentRelationships: "<Relationship Id=\"rHeader\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/header\" Target=\"header1.xml\"/>");
         // A header over the limit rejects the document, as the body would.
         WordDocument Load(long limit) =>
-            WordDocument.Load(new MemoryStream(source), new WordLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = limit } });
+            WordDocument.Load(new MemoryStream(source), new WordLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = limit } });
         Assert.Throws<System.Xml.XmlException>(() => Load(2000));
         using WordDocument permitted = Load(8000);
     }

@@ -311,8 +311,8 @@ namespace OfficeIMO.Tests
                 memory.Write(bytes, 0, bytes.Length);
                 memory.Seek(0, SeekOrigin.Begin);
 
-                var openSettings = new OfficeOpenXmlLoadSettings();
-                using (var document = ExcelDocument.Load(memory, new ExcelLoadOptions { OpenSettings = openSettings }))
+                var openSettings = new OfficeOpenXmlPackageOptions();
+                using (var document = ExcelDocument.Load(memory, new ExcelLoadOptions { PackageOptions = openSettings }))
                 {
                     var sheet = document.Sheets[0];
                     sheet.Cell(1, 1).Value("Updated Settings");
@@ -352,8 +352,8 @@ namespace OfficeIMO.Tests
                 memory.Write(bytes, 0, bytes.Length);
                 memory.Seek(0, SeekOrigin.Begin);
 
-                var openSettings = new OfficeOpenXmlLoadSettings();
-                await using (var document = await ExcelDocument.LoadAsync(memory, new ExcelLoadOptions { OpenSettings = openSettings }))
+                var openSettings = new OfficeOpenXmlPackageOptions();
+                await using (var document = await ExcelDocument.LoadAsync(memory, new ExcelLoadOptions { PackageOptions = openSettings }))
                 {
                     var sheet = document.Sheets[0];
                     sheet.Cell(1, 1).Value("Updated Settings Async");

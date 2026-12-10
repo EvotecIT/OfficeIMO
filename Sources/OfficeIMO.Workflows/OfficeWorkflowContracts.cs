@@ -173,7 +173,7 @@ public sealed class OfficeWorkflowRequest {
     /// <summary>Optional route-specific settings, independently copied and validated before asynchronous execution.</summary>
     public OfficeConversionOptions? ConversionOptions { get; set; }
     /// <summary>Adapter-owned conversion settings, validated and independently copied by the selected registration before execution.</summary>
-    public IOfficeConversionSettings? RegisteredConversionSettings { get; set; }
+    public IOfficeConversionRouteOptions? RouteOptions { get; set; }
     /// <summary>Explicit scan preparation and raster-output acknowledgement for ScanCleanup.</summary>
     public OfficeScanCleanupOptions? ScanCleanup { get; set; }
 

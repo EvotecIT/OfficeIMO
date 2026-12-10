@@ -84,7 +84,7 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         Assert.Equal(Png, pictureFill.ImageBytes);
         ExcelConnector groupedDown = Assert.IsType<ExcelConnector>(lower.Children[2]);
         Assert.Equal((ExcelConnectorKind.Curved, "Linear", "Pattern"), (groupedDown.Kind, groupedDown.StartShape!.Name, groupedDown.EndShape!.Name));
-        Assert.Equal("Lower", groupedDown.GetParentGroup()!.Name);
+        Assert.Equal("Lower", groupedDown.ParentGroup!.Name);
     }
 
     [Fact]

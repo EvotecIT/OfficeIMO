@@ -10,8 +10,8 @@ public static partial class OfficeWorkflow {
 
         public async Task<OfficeConversionReport> ConvertAsync(Stream source, Stream destination, OfficeConversionOptions options,
             CancellationToken cancellationToken = default) {
-            if (Registration == null && options.RegisteredSettings != null && options.RegisteredSettings is not OfficeWorkflowRouteSettings)
-                throw new ArgumentException("This route requires OfficeWorkflowRouteSettings.", nameof(options));
+            if (Registration == null && options.RouteOptions != null && options.RouteOptions is not OfficeWorkflowRouteOptions)
+                throw new ArgumentException("This route requires OfficeWorkflowRouteOptions.", nameof(options));
             OfficeConversionOptions capturedOptions = options.Clone();
             // The front door owns post-conversion compression and final encryption.
             capturedOptions.CompressPdfOutput = false;
@@ -29,7 +29,7 @@ public static partial class OfficeWorkflow {
                         token.ThrowIfCancellationRequested(); return Task.FromResult<Stream>(new MemoryStream(input, false));
                     }),
                     ConversionRouteId = Id, ConversionOptions = capturedOptions, OutputProfile = options.OutputProfile,
-                    RegisteredConversionSettings = Registration?.SnapshotSettings(options.RegisteredSettings),
+                    RouteOptions = Registration?.SnapshotSettings(options.RouteOptions),
                     ConflictPolicy = OfficePublicationPolicy.Fail,
                     Limits = new OfficeOperationLimits { MaximumInputBytes = options.MaximumInputBytes,
                         MaximumOutputBytes = options.MaximumOutputBytes, MaximumXmlCharactersInPart = options.MaximumXmlCharactersInPart }
@@ -80,7 +80,7 @@ public static partial class OfficeWorkflow {
         }
 
         public PdfCreateOptions? GetOutputCreationOptions(OfficeConversionOptions options) {
-            if (options.RegisteredSettings is not OfficeWorkflowRouteSettings settings) return null;
+            if (options.RouteOptions is not OfficeWorkflowRouteOptions settings) return null;
             return Id switch {
                 "rtf-pdf" => settings.Rtf?.PdfOptions, "odg-pdf" => settings.Draw?.PdfOptions,
                 "visio-pdf" => settings.Visio?.PdfOptions, "xps-pdf" => settings.Xps?.PdfOptions,

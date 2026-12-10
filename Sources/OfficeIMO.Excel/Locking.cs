@@ -54,6 +54,21 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>Serialize the short apply-to-DOM stage only, passing state so a hot caller needs no closure.</summary>
+        public static void ExecuteWrite<TState>(ReaderWriterLockSlim? lck, TState state, Action<TState> apply) {
+            if (IsNoLock || lck is null || lck.IsWriteLockHeld) {
+                apply(state);
+                return;
+            }
+
+            lck.EnterWriteLock();
+            try {
+                apply(state);
+            } finally {
+                lck.ExitWriteLock();
+            }
+        }
+
         /// <summary>Serialize the short apply-to-DOM stage only with return value.</summary>
         public static T ExecuteWrite<T>(ReaderWriterLockSlim? lck, Func<T> apply) {
             if (IsNoLock || lck is null || lck.IsWriteLockHeld) {

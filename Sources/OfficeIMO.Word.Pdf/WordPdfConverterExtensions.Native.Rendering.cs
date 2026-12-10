@@ -254,8 +254,14 @@ namespace OfficeIMO.Word.Pdf {
             if (!needsAnchorLine && marker == null &&
                 paragraphFootnoteNumbers.Count == 0 &&
                 IsNativeHorizontalRuleParagraph(paragraph, runs, renderContent) &&
-                CreateNativeHorizontalRuleStyle(paragraph, style) is { } horizontalRuleStyle) {
+                CreateNativeHorizontalRuleStyle(paragraph, style, nativeDefaults, nativeFontMap) is { } horizontalRuleStyle) {
                 RecordNativeParagraphBarTabDiagnostics(paragraph, options, "horizontal-rule paragraph", omitted: true);
+                // Only the paragraph spacing collapses at a page or column start: it is the rule's own spacing
+                // before, while the mark's line and the border space stay above the rule as its leading offset.
+                double ruleSpacingBefore = pdf is NativeSpacingCollapseFlow collapse
+                    ? collapse.ResolveSpacingBefore(style.SpacingBefore.ToPoints())
+                    : style.SpacingBefore.ToPoints();
+                horizontalRuleStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, ruleSpacingBefore));
                 pdf.HR(style: horizontalRuleStyle);
                 return;
             }
@@ -369,6 +375,17 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (TryRenderNativeBarEmptyParagraph(pdf, paragraph, style, nativeDefaults, nativeFontMap)) return;
+
+            // A boxed or shaded empty paragraph paints its panel around the mark's line, and joins the border
+            // group of matching paragraphs around it instead of breaking the group's box.
+            if (DrawsNativeEmptyParagraphPanel(paragraph) && CreateNativeParagraphPanelStyle(paragraph, style) is { } panelStyle) {
+                PdfCore.PdfParagraphStyle panelParagraphStyle = style.Clone();
+                panelParagraphStyle.LeftIndent -= panelStyle.LeftInset;
+                panelParagraphStyle.RightIndent -= panelStyle.RightInset;
+                PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
+                pdf.PanelParagraph(builder => builder.AddRuns(new[] { mark }), panelStyle, ResolveNativeParagraphAlign(paragraph), null, panelParagraphStyle);
+                return;
+            }
 
             double height = MeasureNativeEmptyParagraphLineHeight(
                 paragraph,
@@ -708,8 +725,9 @@ namespace OfficeIMO.Word.Pdf {
             bool projectedContentOnly = false,
             IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null) {
             if (needsAnchorLine) {
-                // An image-only paragraph still participates in pagination and decoration.
-                builder.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphFontSize(paragraph,
+                // An image-only paragraph still participates in pagination and decoration. Its line is the mark's, as
+                // for an empty paragraph: a run that holds only a floating object does not size it.
+                builder.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphLayoutFontSize(paragraph,
                     nativeDefaults, GetNativeParagraphStyleDefaults(paragraph)));
                 builder.AddLineBreak();
                 return;

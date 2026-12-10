@@ -15,7 +15,7 @@ public sealed class ArchiveInspectionTests {
         int dataOffset = BitConverter.ToInt32(cabinet, 36);
         cabinet[dataOffset + 6] = 5;
         using var source = new MemoryStream(cabinet);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         Assert.Equal(ArchiveCompression.MsZip, Assert.Single(inspection.Entries).Compression);
         using ArchiveReadBatch? batch = grouped ? inspection.ReadMembers(new[] { 0 }, 5) : null;
         using Stream member = batch == null ? inspection.OpenRead(0) : batch.Members[0].Content;
@@ -27,7 +27,7 @@ public sealed class ArchiveInspectionTests {
         using var source = new MemoryStream();
         using (var zip = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) { }
         source.Position = 3;
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
         Assert.Empty(inspection.Entries);
         Assert.Equal(3, source.Position);
@@ -39,7 +39,7 @@ public sealed class ArchiveInspectionTests {
         byte[] cabinet = ArchiveFixtures.StoredCab(("../escape.txt", Encoding.UTF8.GetBytes("first")),
             ("../escape.txt", Encoding.UTF8.GetBytes("second")));
         using var source = new MemoryStream(cabinet);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         Assert.Equal(ArchiveFormat.Cab, inspection.Format);
         Assert.Empty(inspection.StorageStreams);
         Assert.Equal(new[] { "../escape.txt", "../escape.txt" }, inspection.Entries.Select(entry => entry.RawName));
@@ -63,7 +63,7 @@ public sealed class ArchiveInspectionTests {
     public void MicrosoftMakecabPayloadMatchesTheIndependentOriginalThroughPublicApi(string cabinet, string original) {
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
         byte[] expected = File.ReadAllBytes(Path.Combine(fixtures, original));
-        using ArchiveInspection inspection = ArchiveInspector.Open(Path.Combine(fixtures, cabinet));
+        using ArchiveReader inspection = ArchiveReader.Open(Path.Combine(fixtures, cabinet));
         ArchiveEntry entry = Assert.Single(inspection.Entries);
         Assert.Equal(original, entry.RawName); Assert.Equal(expected.LongLength, entry.Length);
         Assert.Equal(ArchiveCompression.Lzx, entry.Compression); Assert.True(entry.CanRead);
@@ -75,7 +75,7 @@ public sealed class ArchiveInspectionTests {
     [Fact]
     public void MsiInventoryKeepsFileRowsAndReadsBothMappedPayloadsAndRawStorageStreams() {
         using var source = new MemoryStream(ArchiveFixtures.Msi(twoCabinets: true));
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         Assert.Equal(ArchiveFormat.Msi, inspection.Format);
         Assert.Equal(new[] { "PayloadKey", "PayloadTwo" }, inspection.Entries.Select(entry => entry.RawName));
         Assert.Equal("TEMPLA~1.ADM|Template.adml", inspection.Entries[0].RawFileName);
@@ -98,14 +98,14 @@ public sealed class ArchiveInspectionTests {
         const string filename = "SHORT~1|Template.admx . ";
         byte[] bytes = ArchiveFixtures.MsiAliasFiles(false, new MsiFixtureFile(filename, "A", parent: directory));
         using var source = new MemoryStream(bytes);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         ArchiveEntry entry = Assert.Single(inspection.Entries);
         Assert.Equal(filename, entry.RawFileName);
         Assert.Equal(directory + "/Template.admx . ", entry.AuthoredPath);
         using Stream payload = inspection.OpenRead(entry.Ordinal);
         Assert.Equal("A", Text(payload));
         using var fixture = new ArchiveFixtures();
-        ArchiveExtractionResult extracted = ArchiveExtractor.Extract(fixture.Package(bytes), fixture.Destination);
+        ArchiveExtractionResult extracted = ArchiveReader.Extract(fixture.Package(bytes), fixture.Destination);
         Assert.Equal("Templates/PolicyDefinitions/Template.admx", Assert.Single(extracted.Files).RelativePath);
         Assert.Equal("A", File.ReadAllText(Path.Combine(fixture.Destination, "Templates", "PolicyDefinitions", "Template.admx")));
     }
@@ -114,7 +114,7 @@ public sealed class ArchiveInspectionTests {
     public void MsiAliasesAreInventoriedIndependentlyEvenWhenTheirBytesDiffer() {
         byte[] msi = ArchiveFixtures.Msi(twoCabinets: true, editDatabase: (_, rows) => rows["File"][1][2] = "Template.adml");
         using var source = new MemoryStream(msi);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         Assert.Equal(2, inspection.Entries.Count);
         Assert.Equal(inspection.Entries[0].AuthoredPath, inspection.Entries[1].AuthoredPath);
         using Stream first = inspection.OpenRead(0); using Stream second = inspection.OpenRead(1);
@@ -130,7 +130,7 @@ public sealed class ArchiveInspectionTests {
             else rows["File"][0][6] = 0x2000;
         });
         using var source = new MemoryStream(msi);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         ArchiveEntry entry = Assert.Single(inspection.Entries);
         Assert.Equal("PayloadKey", entry.RawName); Assert.Equal(5, entry.Length); Assert.False(entry.CanRead);
         Assert.Equal(external ? "MSI_EXTERNAL_CABINET" : "MSI_LOOSE_SOURCE", entry.Diagnostic!.Code);
@@ -146,7 +146,7 @@ public sealed class ArchiveInspectionTests {
         byte[] cabinet = ArchiveFixtures.StoredCab("file", new byte[] { 1 });
         cabinet[42] = (byte)rawCompression; cabinet[43] = (byte)(rawCompression >> 8);
         using var source = new MemoryStream(cabinet);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         ArchiveEntry entry = Assert.Single(inspection.Entries);
         Assert.Equal(compression, entry.Compression); Assert.Equal((ushort)rawCompression, entry.RawCompression);
         Assert.False(entry.CanRead); Assert.Equal(code, entry.Diagnostic!.Code);
@@ -159,7 +159,7 @@ public sealed class ArchiveInspectionTests {
         byte[] cabinet = ArchiveFixtures.StoredCab("file", new byte[] { 1, 2, 3 });
         cabinet[BitConverter.ToInt32(cabinet, 36)] = 1;
         using var source = new MemoryStream(cabinet);
-        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        using ArchiveReader inspection = ArchiveReader.Open(source);
         Assert.True(Assert.Single(inspection.Entries).CanRead);
         Assert.Equal(1, inspection.Entries[0].FolderChecksumFrameCount);
         Assert.StartsWith("CAB_CHECKSUM:", Assert.Throws<ArchiveCorruptionException>(() => inspection.OpenRead(0)).Message);
@@ -168,12 +168,12 @@ public sealed class ArchiveInspectionTests {
 
     [Fact]
     public void SnapshotOwnsItsBytesAndReturnedMemberStreamsSurviveDisposal() {
-        var options = new ArchiveInspectionOptions();
+        var options = new ArchiveReaderOptions();
         using var openCancellation = new CancellationTokenSource();
         byte[] msi = ArchiveFixtures.Msi();
         using var source = new MemoryStream(msi, writable: true);
         source.Position = 9;
-        ArchiveInspection inspection = ArchiveInspector.Open(source, options, openCancellation.Token);
+        ArchiveReader inspection = ArchiveReader.Open(source, options, openCancellation.Token);
         Assert.Equal(9, source.Position); Assert.True(source.CanRead);
         Array.Clear(msi, 0, msi.Length); source.Dispose(); openCancellation.Cancel();
         options.MaxEntryBytes = 1; options.MaxExpandedBytes = 1;

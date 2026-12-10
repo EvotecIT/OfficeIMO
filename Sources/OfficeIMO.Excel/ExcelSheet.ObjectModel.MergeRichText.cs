@@ -12,38 +12,44 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal void MergeRange(string a1Range) {
             ExcelA1.ParseRange(a1Range);
-            WriteLock(() => {
-                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode worksheet = WorksheetMetadataRoot;
-                OfficeXmlNode merges = worksheet.Child(spreadsheet, "mergeCells");
-                if (merges.IsNone) {
-                    OfficeXmlNode reference = worksheet.Child(spreadsheet, "customSheetViews");
-                    if (reference.IsNone) {
-                        OfficeXmlNode terminal = worksheet.LastChild;
-                        if (terminal.Is(spreadsheet, "extLst")) reference = terminal;
-                    }
-                    merges = worksheet.InsertBefore(worksheet.CreateElement(spreadsheet, "mergeCells"), reference);
-                }
-
-                MergeReferenceIndex index = MergeIndexFor(merges);
-                bool? contains = index.Contains(merges, a1Range, out uint mergeCount);
-                if (contains == null) {
-                    // A remembered merge is no longer what the worksheet holds, so answer from the worksheet itself.
-                    index = new MergeReferenceIndex(merges);
-                    Persistence.MergeReferences = index;
-                    contains = index.Contains(merges, a1Range, out mergeCount);
-                }
-                if (contains == true) {
-                    return;
-                }
-
-                OfficeXmlNode merge = merges.CreateElement(spreadsheet, "mergeCell");
-                merge.SetAttribute("ref", a1Range);
-                OfficeXmlNode last = merges.LastChild;
-                merge = merges.InsertBefore(merge, last.Is(spreadsheet, "extLst") ? last : default);
-                merges.SetUInt32Attribute("count", mergeCount + 1U);
-                index.Appended(merge, a1Range);
+            // Merging is often done once per row of a large sheet, so the lock takes static state rather than closures.
+            Locking.ExecuteWrite(_excelDocument.EnsureLock(), (Sheet: this, Range: a1Range), static state => {
+                state.Sheet.MergeRangeLocked(state.Range);
+                state.Sheet.MarkRequiresSavePreparation();
             });
+        }
+
+        private void MergeRangeLocked(string a1Range) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            OfficeXmlNode merges = worksheet.Child(spreadsheet, "mergeCells");
+            if (merges.IsNone) {
+                OfficeXmlNode reference = worksheet.Child(spreadsheet, "customSheetViews");
+                if (reference.IsNone) {
+                    OfficeXmlNode terminal = worksheet.LastChild;
+                    if (terminal.Is(spreadsheet, "extLst")) reference = terminal;
+                }
+                merges = worksheet.InsertBefore(worksheet.CreateElement(spreadsheet, "mergeCells"), reference);
+            }
+
+            MergeReferenceIndex index = MergeIndexFor(merges);
+            bool? contains = index.Contains(merges, a1Range, out uint mergeCount);
+            if (contains == null) {
+                // A remembered merge is no longer what the worksheet holds, so answer from the worksheet itself.
+                index = new MergeReferenceIndex(merges);
+                Persistence.MergeReferences = index;
+                contains = index.Contains(merges, a1Range, out mergeCount);
+            }
+            if (contains == true) {
+                return;
+            }
+
+            OfficeXmlNode merge = merges.CreateElement(spreadsheet, "mergeCell");
+            merge.SetAttribute("ref", a1Range);
+            OfficeXmlNode last = merges.LastChild;
+            merge = merges.InsertBefore(merge, last.Is(spreadsheet, "extLst") ? last : default);
+            merges.SetUInt32Attribute("count", mergeCount + 1U);
+            index.Appended(merge, a1Range);
         }
 
         private MergeReferenceIndex MergeIndexFor(OfficeXmlNode merges) {

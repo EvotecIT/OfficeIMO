@@ -65,17 +65,44 @@ namespace OfficeIMO.Word {
 
             paragraph = ParagraphNode;
             if (paragraph.Parent.IsNone) return;
-            OfficeXmlNode first = paragraph.WChild("r");
-            bool multipleRuns = !first.IsNone && !first.NextSiblingNamed(W, "r").IsNone;
+            bool multipleRuns = CountWrappedRuns(paragraph, 2) > 1;
             OfficeXmlNode removal = multipleRuns ? InlineRunNode : paragraph;
             if (removal.IsNone) return;
             if (multipleRuns && removal.Parent != paragraph) {
+                OfficeXmlNode wrapper = removal.Parent;
+                if (IsTransparentRunWrapper(wrapper)) {
+                    // A run in a smart tag or custom XML wrapper goes on its own, with any wrapper it leaves empty.
+                    _document.RemoveContentWithOwnedParts(removal);
+                    while (wrapper != paragraph && IsTransparentRunWrapper(wrapper) &&
+                           !wrapper.Elements().Any(child => !child.IsW("smartTagPr") && !child.IsW("customXmlPr"))) {
+                        OfficeXmlNode parent = wrapper.Parent;
+                        wrapper.Remove();
+                        wrapper = parent;
+                    }
+                    return;
+                }
                 // The image can be in an insertion or another inline wrapper with its own sibling content.
                 Image?.Remove();
                 return;
             }
             _document.RemoveContentWithOwnedParts(removal);
         }
+
+        /// <summary>
+        /// Counts the runs the paragraph holds directly or through smart tag and custom XML wrappers, which the paragraph
+        /// projection shows as its own runs, stopping at <paramref name="limit"/>.
+        /// </summary>
+        private static int CountWrappedRuns(OfficeXmlNode container, int limit) {
+            int count = 0;
+            foreach (OfficeXmlNode child in container.Elements()) {
+                if (child.IsW("r")) count++;
+                else if (IsTransparentRunWrapper(child)) count += CountWrappedRuns(child, limit - count);
+                if (count >= limit) break;
+            }
+            return count;
+        }
+
+        private static bool IsTransparentRunWrapper(OfficeXmlNode element) => element.IsW("smartTag") || element.IsW("customXml");
 
         /// <summary>
         /// Records the removal as a tracked change: the run this paragraph wraps when the paragraph holds other runs, or

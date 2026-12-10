@@ -140,7 +140,7 @@
               <TextBlock TextWrapping="Wrap" Text="{loc:Loc SearchablePdfOcr.OCRRuntime}" FontWeight="SemiBold" />
               <TextBlock Text="{loc:Loc SearchablePdfOcr.TesseractMustBeInstalledOnThisComputerOfficeIMODiscoversIt}"
                          Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
-              <Button Classes="tool" Content="{loc:Loc OcrSetup.OpenSettings}" Command="{Binding ShowSettingsCommand}"
+              <Button Classes="tool" Content="{loc:Loc OcrSetup.PackageOptions}" Command="{Binding ShowSettingsCommand}"
                       HorizontalAlignment="Left" />
             </StackPanel>
           </Border>

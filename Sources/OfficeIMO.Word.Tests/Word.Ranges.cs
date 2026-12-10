@@ -288,6 +288,34 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_Range_ReplaceAllAcrossSmartTagReplacesTheWrappedText() {
+            using WordDocument document = LoadReviewMarkupDocument(
+                "<w:p><w:r><w:t>A</w:t></w:r><w:smartTag w:uri=\"urn:schemas-microsoft-com:office:smarttags\" w:element=\"place\"><w:r><w:t>B</w:t></w:r></w:smartTag><w:r><w:t>C</w:t></w:r></w:p>");
+
+            Assert.Equal(1, document.ReplaceAll(new Regex("ABC"), "X"));
+
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>());
+            Assert.Equal("X", paragraph.InnerText);
+            Assert.DoesNotContain("smartTag", paragraph.OuterXml, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void Test_Range_HyperlinkOverASmartTagStylesTheWrappedRun() {
+            using WordDocument document = LoadReviewMarkupDocument(
+                "<w:p><w:r><w:t>A</w:t></w:r><w:smartTag w:uri=\"urn:schemas-microsoft-com:office:smarttags\" w:element=\"place\"><w:r><w:t>B</w:t></w:r></w:smartTag><w:r><w:t>C</w:t></w:r></w:p>");
+
+            document.Find("B").Ranges.Single().AddHyperLink(new Uri("https://officeimo.com"));
+
+            // The link takes the whole smart tag, and the run inside it gets the link's character style.
+            var xml = System.Xml.Linq.XElement.Parse(WordPartXml.Body(document).OuterXml);
+            System.Xml.Linq.XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+            System.Xml.Linq.XElement link = Assert.Single(xml.Descendants(w + "hyperlink"));
+            System.Xml.Linq.XElement run = Assert.Single(link.Descendants(w + "r"));
+            Assert.Equal("B", run.Value);
+            Assert.Equal("Hyperlink", run.Element(w + "rPr")?.Element(w + "rStyle")?.Attribute(w + "val")?.Value);
+        }
+
+        [Fact]
         public void Test_Range_FieldResultSpanningParagraphsIsNotEditable() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Contents ").Edit(p => p.Append(

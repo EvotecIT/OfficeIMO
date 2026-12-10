@@ -1,3 +1,4 @@
+using System.Linq;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
@@ -48,9 +49,9 @@ public static partial class WordPdfConverterExtensions {
                     double leftInset = GetNativeTableCellBorderInset(style, row, column, right: false);
                     double rightInset = GetNativeTableCellBorderInset(style, row, column, right: true);
                     if (left < leftInset || right < rightInset) {
-                        style.CellPaddings ??= new();
-                        if (!style.CellPaddings.TryGetValue((row, column), out PdfCore.PdfCellPadding? padding))
-                            style.CellPaddings[(row, column)] = padding = new();
+                        PdfCore.PdfCellPadding? padding = null;
+                        if (style.CellPaddings?.TryGetValue((row, column), out padding) != true || padding == null)
+                            style.SetCellPadding(row, column, padding = new());
                         padding.Left = global::OfficeIMO.OfficeLength.Points(Math.Max(left, leftInset));
                         padding.Right = global::OfficeIMO.OfficeLength.Points(Math.Max(right, rightInset));
                     }
@@ -88,18 +89,28 @@ public static partial class WordPdfConverterExtensions {
                 GetNativeTableCellHorizontalMargin(style, cell.Row, cell.Column, right: true);
             required[cell.Column] = Math.Max(required[cell.Column], margins + NativeMinimumCellTextWidth);
         }
+        List<OfficeLength?>? minimumWidths = style.ColumnMinWidths?.ToList();
+        List<OfficeLength?>? maximumWidths = style.ColumnMaxWidths?.ToList();
+        List<OfficeLength?>? columnWidths = style.ColumnWidths?.ToList();
+        bool raised = false;
         for (int column = 0; column < columns; column++) {
             if (required[column] <= 0D) continue;
-            style.ColumnMinWidths ??= new List<OfficeLength?>();
-            while (style.ColumnMinWidths.Count < columns) style.ColumnMinWidths.Add(null);
-            if ((style.ColumnMinWidths[column]?.ToPoints() ?? 0D) < required[column])
-                style.ColumnMinWidths[column] = OfficeLength.Points(required[column]);
-            if (style.ColumnMaxWidths != null && column < style.ColumnMaxWidths.Count &&
-                style.ColumnMaxWidths[column] is OfficeLength maximum && maximum.ToPoints() < required[column])
-                style.ColumnMaxWidths[column] = OfficeLength.Points(required[column]);
-            if (style.ColumnWidths != null && column < style.ColumnWidths.Count &&
-                style.ColumnWidths[column] is OfficeLength width && width.ToPoints() < required[column])
-                style.ColumnWidths[column] = OfficeLength.Points(required[column]);
+            raised = true;
+            minimumWidths ??= new List<OfficeLength?>();
+            while (minimumWidths.Count < columns) minimumWidths.Add(null);
+            if ((minimumWidths[column]?.ToPoints() ?? 0D) < required[column])
+                minimumWidths[column] = OfficeLength.Points(required[column]);
+            if (maximumWidths != null && column < maximumWidths.Count &&
+                maximumWidths[column] is OfficeLength maximum && maximum.ToPoints() < required[column])
+                maximumWidths[column] = OfficeLength.Points(required[column]);
+            if (columnWidths != null && column < columnWidths.Count &&
+                columnWidths[column] is OfficeLength width && width.ToPoints() < required[column])
+                columnWidths[column] = OfficeLength.Points(required[column]);
+        }
+        if (raised) {
+            style.ColumnMinWidths = minimumWidths;
+            style.ColumnMaxWidths = maximumWidths;
+            style.ColumnWidths = columnWidths;
         }
         if (style.MaxWidth is OfficeLength maxWidth) {
             double minimumTotal = style.ColumnMinWidths?.Sum(width => width?.ToPoints() ?? 0D) ?? 0D;

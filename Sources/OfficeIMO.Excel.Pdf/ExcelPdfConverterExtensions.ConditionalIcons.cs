@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.Pdf {
             if (data.ConditionalFills == null || data.ConditionalFills.Icons.Count == 0) return;
             var paddings = style.CellPaddings == null
                 ? new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>()
-                : new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>(style.CellPaddings);
+                : style.CellPaddings.ToDictionary(static pair => pair.Key, static pair => pair.Value);
             foreach (var entry in data.ConditionalFills.Icons) {
                 if (entry.Value.Kind == OfficeConditionalIconKind.None) continue;
                 var key = entry.Key;

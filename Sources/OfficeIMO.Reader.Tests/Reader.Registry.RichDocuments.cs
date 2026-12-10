@@ -17,7 +17,7 @@ public sealed partial class ReaderRegistryTests {
             .Build();
 
         Assert.Equal(16, reader.GetHandlerDefaultMaxInputBytes("message.eml"));
-        ReaderHandlerCapability capability = Assert.Single(reader.GetCapabilities());
+        ReaderHandlerCapability capability = Assert.Single(reader.Capabilities);
         Assert.True(capability.SupportsPath);
         Assert.False(capability.SupportsStream);
     }
@@ -51,7 +51,7 @@ public sealed partial class ReaderRegistryTests {
 
         Assert.Equal(1_024, reader.GetHandlerDefaultMaxInputBytes("sample.wide"));
         Assert.Equal(16, reader.GetHandlerDefaultMaxInputBytes("sample.tiny"));
-        ReaderHandlerCapability capability = Assert.Single(reader.GetCapabilities());
+        ReaderHandlerCapability capability = Assert.Single(reader.Capabilities);
         Assert.Equal(16, capability.DefaultMaxInputBytesByExtension[".tiny"]);
 
         Assert.Throws<ArgumentException>(() => new OfficeDocumentReaderBuilder().AddHandler(new ReaderHandlerRegistration {
@@ -109,7 +109,7 @@ public sealed partial class ReaderRegistryTests {
             Assert.Equal("https://example.test/rich", Assert.Single(result.Links).Uri);
 
             ReaderHandlerCapability capability = Assert.Single(
-                reader.GetCapabilities(),
+                reader.Capabilities,
                 item => item.Id == handlerId);
             Assert.True(capability.SupportsPath);
             Assert.False(capability.SupportsStream);

@@ -399,7 +399,7 @@ internal sealed class WordPackageModel : IDisposable {
     /// Transitional form. A package that isn't one is rejected with <see cref="OfficePackageSecurityException"/> for a
     /// malformed package, and a part that isn't well-formed XML with <see cref="XmlException"/>.
     /// </summary>
-    internal static WordPackageModel Open(byte[] bytes, long maximumCharactersInPart, OfficeOpenXmlLoadSettings? settings = null) =>
+    internal static WordPackageModel Open(byte[] bytes, long maximumCharactersInPart, OfficeOpenXmlPackageOptions? settings = null) =>
         Open(new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true), bytes,
             maximumCharactersInPart, settings, encodedSourceBytes: null);
 
@@ -407,11 +407,11 @@ internal sealed class WordPackageModel : IDisposable {
     /// Opens the package over <paramref name="source"/>, a readable, seekable stream the model takes and disposes. Parts
     /// are read from it as they are used; the stream must stay readable and unchanged until the model is disposed.
     /// </summary>
-    internal static WordPackageModel Open(Stream source, long maximumCharactersInPart, OfficeOpenXmlLoadSettings? settings = null) =>
+    internal static WordPackageModel Open(Stream source, long maximumCharactersInPart, OfficeOpenXmlPackageOptions? settings = null) =>
         Open(source, bytes: null, maximumCharactersInPart, settings, encodedSourceBytes: null);
 
     private static WordPackageModel Open(Stream source, byte[]? bytes, long maximumCharactersInPart,
-        OfficeOpenXmlLoadSettings? settings, byte[]? encodedSourceBytes) {
+        OfficeOpenXmlPackageOptions? settings, byte[]? encodedSourceBytes) {
         if (source.Length < 4) {
             source.Dispose();
             throw Malformed("The package is too short to be a Word document.");

@@ -89,7 +89,7 @@ public static class OfficeInkRenderer {
         if (stroke.Points.Count == 0 || stroke.Opacity <= 0D || stroke.Color.A == 0) return;
 
         OfficeTransform transform = stroke.Transform ?? OfficeTransform.Identity;
-        (double transformedTipWidth, double transformedTipHeight) = stroke.GetTransformedTipDimensions();
+        (double transformedTipWidth, double transformedTipHeight) = stroke.TransformedTipDimensions;
         var points = new List<OfficeInkPoint>(stroke.Points.Count);
         for (int index = 0; index < stroke.Points.Count; index++) {
             OfficeInkPoint transformed = stroke.Points[index].Transform(transform);
@@ -220,7 +220,7 @@ public static class OfficeInkRenderer {
         OfficeInkPoint point,
         double opacity,
         double pressure) {
-        (double transformedWidth, double transformedHeight) = stroke.GetTransformedTipDimensions();
+        (double transformedWidth, double transformedHeight) = stroke.TransformedTipDimensions;
         transformedWidth *= pressure;
         transformedHeight *= pressure;
         double left = point.X - transformedWidth / 2D;

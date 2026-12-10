@@ -20,68 +20,53 @@ public sealed class CpioArchiveWriterOptions : ArchiveWriterOptions {
 
 /// <summary>Writes deterministic newc, crc or odc cpio archives of portable regular files and directories.</summary>
 /// <remarks>Members are stored in input order with fixed numeric UID and GID. There are no links or special files.</remarks>
-public sealed class CpioArchiveWriter : ArchiveWriter {
+internal sealed class CpioArchiveWriter : ArchiveWriter {
     private const long MaximumOdcFileSize = 8_589_934_591L;
     private const int MaximumOdcShortField = 262_143;
 
     private readonly ArchiveWriteBuffer _buffer;
 
     /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
-    /// written by <see cref="Finish"/> or Dispose; file content is copied when it is added.</summary>
-    public CpioArchiveWriter(Stream destination, CpioArchiveWriterOptions? options = null, bool leaveOpen = false) {
+    /// written by <see cref="ArchiveWriter.Finish"/> or Dispose; file content is copied when it is added.</summary>
+    public CpioArchiveWriter(Stream destination, CpioArchiveWriterOptions? options = null, bool leaveOpen = false)
+        : base(ArchiveFormat.Cpio, options) {
         CpioArchiveWriterOptions settings = options ?? new CpioArchiveWriterOptions();
-        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) => Create(output, entries, settings));
+        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
+            StoredArchiveWriter.Create(output, staged => Write(staged, entries, settings, CancellationToken.None), CancellationToken.None));
     }
 
     /// <inheritdoc />
-    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) => _buffer.Add(entry, cancellationToken);
+    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) => _buffer.Add(entry, cancellationToken);
 
     /// <inheritdoc />
-    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
+    internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
         ArgumentNullException.ThrowIfNull(content);
         _buffer.Add(ArchiveWriteEntry.File(path, content, lastWriteTime), default);
     }
 
     /// <inheritdoc />
-    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
+    internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
         CancellationToken cancellationToken = default) => _buffer.AddFile(path, content, lastWriteTime, cancellationToken);
 
     /// <inheritdoc />
-    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
+    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
         _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime), default);
 
     /// <inheritdoc />
-    public override void Finish() => _buffer.Finish();
+    private protected override void FinishCore() => _buffer.Finish();
+
+    /// <inheritdoc />
+    private protected override bool CoreFaulted => _buffer.Faulted;
 
     /// <inheritdoc />
     protected override void Dispose(bool disposing) {
-        if (disposing) _buffer.Dispose();
+        if (!disposing) return;
+        try {
+            FinishOnDispose();
+        } finally {
+            _buffer.Dispose();
+        }
     }
-
-    /// <summary>Archives a folder's files and subfolders in ordinal path order. Symbolic links and reparse points are rejected.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, Stream destination, CpioArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new CpioArchiveWriterOptions();
-        Create(destination, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
-    }
-
-    /// <summary>Atomically archives a folder into a new file. An existing destination causes an I/O error.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, string destinationPath, CpioArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new CpioArchiveWriterOptions();
-        Create(destinationPath, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
-    }
-
-    /// <summary>Writes to the current position of a writable stream and leaves it open. The stream need not seek.
-    /// Member preparation finishes before the first destination write. An output I/O failure can leave a partial result.</summary>
-    public static void Create(Stream destination, IEnumerable<ArchiveWriteEntry> entries,
-        CpioArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) =>
-        StoredArchiveWriter.Create(destination, output => Write(output, entries, options, cancellationToken), cancellationToken);
-
-    /// <summary>Atomically creates a new cpio file. An existing file is not overwritten.</summary>
-    public static void Create(string destinationPath, IEnumerable<ArchiveWriteEntry> entries,
-        CpioArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) =>
-        StoredArchiveWriter.Create(destinationPath, output => Write(output, entries, options, cancellationToken), cancellationToken);
 
     private static void Write(Stream output, IEnumerable<ArchiveWriteEntry> entries, CpioArchiveWriterOptions? options, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(entries);

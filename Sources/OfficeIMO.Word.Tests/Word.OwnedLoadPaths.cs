@@ -53,7 +53,7 @@ public sealed partial class WordOwnedLoadPaths {
         byte[] source = PackageEntries.RewriteAll(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
             .Replace("<w:body>", "<w:body><w:p w14:paraId=\"0A0B0C0D\" w15:extra=\"1\"><w:r><mc:AlternateContent><mc:Choice Requires=\"w14\"><w:t>choice</w:t></mc:Choice><mc:Fallback><w:t>fallback</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>"));
         var options = new WordLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = target
             }
@@ -203,7 +203,7 @@ public sealed partial class WordOwnedLoadPaths {
 
     [Fact]
     public void PartsOverTheCharacterLimitAreRejectedWhereTheyAreRead() {
-        var limited = new WordLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 100_000 } };
+        var limited = new WordLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 100_000 } };
         string padding = "<!--" + new string('p', 120_000) + "-->";
         byte[] source = Create("Plain", header: true);
 

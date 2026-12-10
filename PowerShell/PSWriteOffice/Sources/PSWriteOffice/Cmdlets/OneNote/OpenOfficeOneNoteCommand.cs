@@ -37,15 +37,15 @@ public sealed class OpenOfficeOneNoteCommand : PSCmdlet
     }
     private void ReadPath(string inputPath) {
         var path = inputPath;
-        var settings = new OfficeWorkflowRouteSettings();
+        var settings = new OfficeWorkflowRouteOptions();
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
         foreach (var input in Options ?? Array.Empty<object>()) {
             var slots = new[] {
-                ((object)settings, typeof(OfficeWorkflowRouteSettings).GetProperty(nameof(OfficeWorkflowRouteSettings.OneNoteLoad))!),
-                ((object)settings, typeof(OfficeWorkflowRouteSettings).GetProperty(nameof(OfficeWorkflowRouteSettings.OneNoteNotebookLoad))!)
+                ((object)settings, typeof(OfficeWorkflowRouteOptions).GetProperty(nameof(OfficeWorkflowRouteOptions.OneNoteLoad))!),
+                ((object)settings, typeof(OfficeWorkflowRouteOptions).GetProperty(nameof(OfficeWorkflowRouteOptions.OneNoteNotebookLoad))!)
             };
             OfficeOptionPropertyBinding.Apply(engine, OfficeArgumentValue.Unwrap(input), slots);
-            settings = (OfficeWorkflowRouteSettings)settings.Snapshot();
+            settings = (OfficeWorkflowRouteOptions)settings.Snapshot();
         }
         WriteObject(OneNoteCommandUtilities.Read(path, settings.OneNoteLoad, settings.OneNoteNotebookLoad));
     }

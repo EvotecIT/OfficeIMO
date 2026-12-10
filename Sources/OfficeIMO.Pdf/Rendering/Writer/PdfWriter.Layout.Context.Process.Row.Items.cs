@@ -347,7 +347,7 @@ internal static partial class PdfWriter {
             if (item is ColRule rule) {
                 PdfHorizontalRuleStyle ruleStyle = ResolveHorizontalRuleStyle(rule.Block, currentOpts);
                 ValidateHorizontalRule(ruleStyle);
-                return ResolveColumnSpacingBefore(ruleStyle.SpacingBefore.ToPoints(), consumedBefore) + ruleStyle.Thickness.ToPoints() + ruleStyle.SpacingAfter.ToPoints();
+                return ResolveColumnSpacingBefore(ruleStyle.SpacingBefore.ToPoints(), consumedBefore) + ruleStyle.FrameHeight + ruleStyle.SpacingAfter.ToPoints();
             }
 
             if (item is ColImg image) {
@@ -410,7 +410,7 @@ internal static partial class PdfWriter {
 
             if (item is ColRule rule) {
                 PdfHorizontalRuleStyle ruleStyle = ResolveHorizontalRuleStyle(rule.Block, currentOpts);
-                return ruleStyle.SpacingBefore.ToPoints() + ruleStyle.Thickness.ToPoints() + ruleStyle.SpacingAfter.ToPoints();
+                return ruleStyle.SpacingBefore.ToPoints() + ruleStyle.FrameHeight + ruleStyle.SpacingAfter.ToPoints();
             }
 
             if (item is ColImg image) {

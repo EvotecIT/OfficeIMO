@@ -6,7 +6,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Archives;
 
 /// <summary>Settings for <see cref="TarArchiveWriter"/>.</summary>
-public sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
+internal sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>Compression wrapped around the whole archive: <see cref="ArchiveCompression.Stored"/> (plain TAR, the default),
     /// <see cref="ArchiveCompression.GZip"/> (no file name, zero MTIME), <see cref="ArchiveCompression.Zstandard"/>,
     /// <see cref="ArchiveCompression.Lz4"/>, <see cref="ArchiveCompression.BZip2"/>, <see cref="ArchiveCompression.Xz"/>,
@@ -19,7 +19,7 @@ public sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
 /// owner and group are 0 with empty names, modes are 0644 for files and 0755 for directories, and times are fixed.</summary>
 /// <remarks>The archive ends with two zero blocks and is padded to a 10,240-byte record, as GNU tar and bsdtar do.
 /// Member names pass the same path checks as extraction.</remarks>
-public sealed class TarArchiveWriter : ArchiveWriter {
+internal sealed class TarArchiveWriter : ArchiveWriter {
     private const int Block = 512;
     private const int Record = 20 * Block;
     // Largest value of an eleven-digit octal field (077777777777 octal); C# has no octal literals.
@@ -36,7 +36,8 @@ public sealed class TarArchiveWriter : ArchiveWriter {
     private bool _disposed;
 
     /// <summary>Starts an archive at the destination's current position.</summary>
-    public TarArchiveWriter(Stream destination, TarArchiveWriterOptions? options = null, bool leaveOpen = false) {
+    public TarArchiveWriter(Stream destination, TarArchiveWriterOptions? options = null, bool leaveOpen = false)
+        : base(new ArchiveFormat(ArchiveContainer.Tar, options?.Compression ?? ArchiveCompression.Stored), options) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination; _leaveOpen = leaveOpen;
@@ -57,7 +58,7 @@ public sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Adds an explicit directory member.</summary>
-    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
+    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         string normalized = path.Replace('\\', '/').TrimEnd('/');
@@ -66,7 +67,7 @@ public sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Adds one file member from memory.</summary>
-    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
+    internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
         ArgumentNullException.ThrowIfNull(content);
         using var source = new MemoryStream(content, writable: false);
         AddFile(path, source, lastWriteTime);
@@ -74,7 +75,7 @@ public sealed class TarArchiveWriter : ArchiveWriter {
 
     /// <summary>Adds one file member from the stream's current position to its end. A nonseekable stream is staged first
     /// so the header can carry its size. The stream is left open.</summary>
-    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, CancellationToken cancellationToken = default) {
+    internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(content);
         string normalized = ValidateFile(path);
@@ -109,7 +110,7 @@ public sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Adds one described entry.</summary>
-    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
+    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(entry);
         if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime); return; }
         ThrowIfUnavailable();
@@ -122,7 +123,7 @@ public sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Writes the end-of-archive blocks, record padding and the wrapper trailer, if any. Dispose also finishes.</summary>
-    public override void Finish() {
+    private protected override void FinishCore() {
         if (_finished) return;
         ThrowIfUnavailable();
         Guard(() => {
@@ -136,59 +137,17 @@ public sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     /// <inheritdoc />
+    private protected override bool CoreFaulted => _faulted;
+
+    /// <inheritdoc />
     protected override void Dispose(bool disposing) {
         if (_disposed || !disposing) return;
         try {
-            if (!_faulted) Finish();
+            FinishOnDispose();
         } finally {
             _disposed = true;
             if (!_leaveOpen) _destination.Dispose();
         }
-    }
-
-    /// <summary>Writes the entries, in the given order, to a TAR stream.</summary>
-    public static void Create(Stream destination, IEnumerable<ArchiveWriteEntry> entries, TarArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(entries);
-        cancellationToken.ThrowIfCancellationRequested();
-        using var writer = new TarArchiveWriter(destination, options, leaveOpen: true);
-        try {
-            foreach (ArchiveWriteEntry entry in entries) {
-                cancellationToken.ThrowIfCancellationRequested();
-                writer.Add(entry, cancellationToken);
-            }
-            cancellationToken.ThrowIfCancellationRequested();
-            writer.Finish();
-        } catch {
-            writer._faulted = true;
-            throw;
-        }
-    }
-
-    /// <summary>Atomically writes the entries, in the given order, to a new TAR file.</summary>
-    public static void Create(string destinationPath, IEnumerable<ArchiveWriteEntry> entries, TarArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(entries);
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        string target = Path.GetFullPath(destinationPath);
-        if (File.Exists(target) || Directory.Exists(target)) throw new IOException("TAR creation requires a new destination path.");
-        OfficeFileCommit.Write(target, output => Create(output, entries, options, cancellationToken), cancellationToken,
-            OfficeFileCommit.ConflictPolicy.FailIfExists);
-    }
-
-    /// <summary>Archives a folder's files and subfolders in ordinal path order. Symbolic links and reparse points are rejected.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, Stream destination, TarArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new TarArchiveWriterOptions();
-        Create(destination, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
-    }
-
-    /// <summary>Atomically archives a folder into a new plain or compressed TAR file.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, string destinationPath, TarArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new TarArchiveWriterOptions();
-        List<ArchiveWriteEntry> entries = ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken);
-        Create(destinationPath, entries, options, cancellationToken);
     }
 
     private string ValidateFile(string path) {

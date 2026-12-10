@@ -73,6 +73,33 @@ public static partial class WordPdfConverterExtensions {
                 (neighbor.IndentationAfter?.ToPoints() ?? neighborDefaults.RightIndent ?? 0D);
     }
 
+    // An empty paragraph with the same borders, drawn as a bottom rule, belongs to the paragraph's border group.
+    private static bool HasNativeMatchingEmptyRuleAfter(WordParagraph paragraph, NativeParagraphBorders borders) {
+        OfficeXmlNode source = paragraph.Node();
+        if (source.IsNone || !CanJoinNativeParagraphBorderGroup(paragraph) || HasNativeBorder(borders.Top.Style) ||
+            !HasNativeBorder(borders.Bottom.Style) || source.WChild("pPr").WChild("sectPr").Exists ||
+            HasNativeParagraphBorderFlowBreak(paragraph)) return false;
+        OfficeXmlNode neighborSource = source.NextSibling;
+        // A section mark is never drawn, so it cannot carry the group's closing rule.
+        if (!neighborSource.IsW("p") || IsSectionMarkOnly(neighborSource) || HasNativeBorderGroupText(neighborSource) ||
+            neighborSource.HasDescendant(WordXml.W, "drawing") || neighborSource.HasDescendant(WordXml.W, "pict")) return false;
+        WordParagraph neighbor = paragraph._document.ParagraphView(neighborSource);
+        // A neighbour with a page or column break is consumed as a flow break, so it would not draw the rule either.
+        if (HasNativePageBreakBefore(neighbor) || HasNativeParagraphBorderFlowBreak(neighbor) ||
+            WordDocumentTraversal.GetListInfo(neighbor) != null) return false;
+        NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(neighbor);
+        if (!NativeParagraphBordersMatch(borders.Top, other.Top) || !NativeParagraphBordersMatch(borders.Right, other.Right) ||
+            !NativeParagraphBordersMatch(borders.Bottom, other.Bottom) || !NativeParagraphBordersMatch(borders.Left, other.Left) ||
+            HasNativeBorder(other.Left.Style) || HasNativeBorder(other.Right.Style)) return false;
+        // Paragraphs with different indents have different border extents, so each keeps its own rule.
+        NativeParagraphStyleDefaults currentDefaults = GetNativeParagraphStyleDefaults(paragraph);
+        NativeParagraphStyleDefaults neighborDefaults = GetNativeParagraphStyleDefaults(neighbor);
+        return ResolveNativeParagraphBorderGroupLeft(paragraph, currentDefaults) ==
+                ResolveNativeParagraphBorderGroupLeft(neighbor, neighborDefaults) &&
+            (paragraph.IndentationAfter?.ToPoints() ?? currentDefaults.RightIndent ?? 0D) ==
+                (neighbor.IndentationAfter?.ToPoints() ?? neighborDefaults.RightIndent ?? 0D);
+    }
+
     private static bool HasNativeParagraphBorderFlowBreak(WordParagraph paragraph) =>
         paragraph.Node().DescendantElements(WordXml.W, "br").Any(b => b.WAttr("type") is "page" or "column");
 
@@ -80,11 +107,22 @@ public static partial class WordPdfConverterExtensions {
         paragraph.DescendantElements(WordXml.W, "t").Any(text => !string.IsNullOrEmpty(text.InnerText));
 
     private static bool CanJoinNativeParagraphBorderGroup(WordParagraph paragraph) =>
-        paragraph.Node() is { Exists: true } source && HasNativeBorderGroupText(source) && GetHeadingLevel(paragraph) == 0 &&
+        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
+        GetHeadingLevel(paragraph) == 0 &&
         // Mixed text boxes emit separate flow segments. Numbering can use a list
         // block or change the frame indents after paragraph style resolution.
         // Neither route currently owns a compatible shared paragraph frame.
         !source.HasDescendant(WordXml.W, "txbxContent") && WordDocumentTraversal.GetListInfo(paragraph) == null;
+
+    // An empty paragraph paints a panel when side borders make it a visible piece of a box, or when it is
+    // shaded without borders. Top and bottom edges alone are rules, which keep the empty line's own height.
+    // A hidden or section-only mark draws nothing, so it can't carry a group edge either.
+    private static bool DrawsNativeEmptyParagraphPanel(WordParagraph paragraph) {
+        if (IsSectionMarkOnly(paragraph.Node()) || !ShouldRenderNativeEmptyParagraphLineBox(paragraph)) return false;
+        NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
+        if (HasNativeBorder(borders.Left.Style) || HasNativeBorder(borders.Right.Style)) return true;
+        return !HasNativeParagraphBorder(borders) && ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue;
+    }
 
     private static double ResolveNativeParagraphBorderGroupLeft(WordParagraph paragraph, NativeParagraphStyleDefaults defaults) {
         double firstLine = paragraph.IndentationHanging?.ToPoints() is { } hanging ? -hanging :

@@ -134,7 +134,7 @@ public class PowerPointPackagePartTests {
 
         stream.Position = 0;
         using PowerPointDocument limited = PowerPointDocument.Load(stream, new PowerPointLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 4096 }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 4096 }
         });
         Assert.Throws<InvalidDataException>(() => limited.GetPackagePart("/customXml/item9.xml")!.ReadXml());
     }
@@ -162,7 +162,7 @@ public class PowerPointPackagePartTests {
         using PowerPointDocument source = PowerPointDocument.Create();
         source.AddSlide().Transition = PowerPointSlideTransition.Morph;
         using (PowerPointDocument projected = PowerPointDocument.Load(new MemoryStream(source.ToBytes()), new PowerPointLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2013
             }

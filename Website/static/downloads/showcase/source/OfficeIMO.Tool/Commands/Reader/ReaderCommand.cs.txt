@@ -108,7 +108,7 @@ The dependency-bounded tool does not configure OCR or hosted providers.
                 cancellationToken: cancellationToken).ConfigureAwait(false);
         } else {
             sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.InputPath!));
-            bool directoryBundle = Directory.Exists(sourcePath) && reader.GetCapabilities().Any(capability =>
+            bool directoryBundle = Directory.Exists(sourcePath) && reader.Capabilities.Any(capability =>
                 capability.SupportsDirectoryBundle && capability.Extensions.Contains(
                     Path.GetExtension(sourcePath), StringComparer.OrdinalIgnoreCase));
             if (!File.Exists(sourcePath) && !directoryBundle) {
@@ -207,7 +207,7 @@ The dependency-bounded tool does not configure OCR or hosted providers.
     internal static IEnumerable<string> SupportedExtensions() => new OfficeDocumentReaderBuilder()
         .AddAllOfficeIMOHandlers()
         .Build()
-        .GetCapabilities()
+        .Capabilities
         .SelectMany(static capability => capability.Extensions);
 
     private static async Task<int> RunCapabilitiesAsync(
@@ -219,7 +219,7 @@ The dependency-bounded tool does not configure OCR or hosted providers.
             return (int)OfficeImoToolExitCode.Success;
         }
 
-        foreach (ReaderHandlerCapability capability in reader.GetCapabilities()) {
+        foreach (ReaderHandlerCapability capability in reader.Capabilities) {
             await standardOutput.WriteLineAsync(
                 capability.Id + "\t" + capability.Origin + "\t" + string.Join(",", capability.Extensions)).ConfigureAwait(false);
         }

@@ -4,73 +4,58 @@ using System.Text;
 namespace OfficeIMO.Archives;
 
 /// <summary>Metadata settings for writing an ordinary ar archive.</summary>
-public sealed class ArArchiveWriterOptions : ArchiveWriterOptions {
+internal sealed class ArArchiveWriterOptions : ArchiveWriterOptions {
 }
 
 /// <summary>Writes deterministic ordinary ar archives with one flat set of files. Long names use BSD inline name records.</summary>
 /// <remarks>Output contains no linker index. The bytes of each file are stored without compression or checksums.</remarks>
-public sealed class ArArchiveWriter : ArchiveWriter {
+internal sealed class ArArchiveWriter : ArchiveWriter {
     private const long MaximumMemberBytes = 9_999_999_999L;
     private static readonly byte[] Signature = Encoding.ASCII.GetBytes("!<arch>\n");
 
     private readonly ArchiveWriteBuffer _buffer;
 
     /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
-    /// written by <see cref="Finish"/> or Dispose; file content is copied when it is added.</summary>
-    public ArArchiveWriter(Stream destination, ArArchiveWriterOptions? options = null, bool leaveOpen = false) {
+    /// written by <see cref="ArchiveWriter.Finish"/> or Dispose; file content is copied when it is added.</summary>
+    public ArArchiveWriter(Stream destination, ArArchiveWriterOptions? options = null, bool leaveOpen = false)
+        : base(ArchiveFormat.Ar, options) {
         ArArchiveWriterOptions settings = options ?? new ArArchiveWriterOptions();
-        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) => Create(output, entries, settings));
+        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
+            StoredArchiveWriter.Create(output, staged => Write(staged, entries, settings, CancellationToken.None), CancellationToken.None));
     }
 
     /// <inheritdoc />
-    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) => _buffer.Add(entry, cancellationToken);
+    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) => _buffer.Add(entry, cancellationToken);
 
     /// <inheritdoc />
-    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
+    internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
         ArgumentNullException.ThrowIfNull(content);
         _buffer.Add(ArchiveWriteEntry.File(path, content, lastWriteTime), default);
     }
 
     /// <inheritdoc />
-    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
+    internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
         CancellationToken cancellationToken = default) => _buffer.AddFile(path, content, lastWriteTime, cancellationToken);
 
     /// <inheritdoc />
-    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
+    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
         _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime), default);
 
     /// <inheritdoc />
-    public override void Finish() => _buffer.Finish();
+    private protected override void FinishCore() => _buffer.Finish();
+
+    /// <inheritdoc />
+    private protected override bool CoreFaulted => _buffer.Faulted;
 
     /// <inheritdoc />
     protected override void Dispose(bool disposing) {
-        if (disposing) _buffer.Dispose();
+        if (!disposing) return;
+        try {
+            FinishOnDispose();
+        } finally {
+            _buffer.Dispose();
+        }
     }
-
-    /// <summary>Archives a folder's files in ordinal path order. Only files are recorded.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, Stream destination, ArArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new ArArchiveWriterOptions();
-        Create(destination, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken).Where(entry => !entry.IsDirectory).ToList(), options, cancellationToken);
-    }
-
-    /// <summary>Atomically archives a folder into a new file. An existing destination causes an I/O error.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, string destinationPath, ArArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new ArArchiveWriterOptions();
-        Create(destinationPath, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken).Where(entry => !entry.IsDirectory).ToList(), options, cancellationToken);
-    }
-
-    /// <summary>Writes to the current position of a writable stream and leaves it open. The stream need not seek.
-    /// Member preparation finishes before the first destination write. An output I/O failure can leave a partial result.</summary>
-    public static void Create(Stream destination, IEnumerable<ArchiveWriteEntry> entries,
-        ArArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) =>
-        StoredArchiveWriter.Create(destination, output => Write(output, entries, options, cancellationToken), cancellationToken);
-
-    /// <summary>Atomically writes a new ar archive. An existing file is not overwritten.</summary>
-    public static void Create(string destinationPath, IEnumerable<ArchiveWriteEntry> entries,
-        ArArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) =>
-        StoredArchiveWriter.Create(destinationPath, output => Write(output, entries, options, cancellationToken), cancellationToken);
 
     private static void Write(Stream output, IEnumerable<ArchiveWriteEntry> entries, ArArchiveWriterOptions? options, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(entries);

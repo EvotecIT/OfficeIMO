@@ -33,7 +33,7 @@ public static partial class ComicWriter {
 
         var diagnostics = new List<OfficeDiagnostic>();
         token.ThrowIfCancellationRequested();
-        using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveReader.Snapshot(source, limits, token);
+        using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveFormatReader.Snapshot(source, limits, token);
         if (snapshot == null) {
             ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveMemberReadOptions.MaxInputBytes));
             limits.Operation.AdmitInput(source.Length);
@@ -61,9 +61,7 @@ public static partial class ComicWriter {
         var report = new OfficeConversionReport(sourceName, Path.ChangeExtension(sourceName, ".cbz"),
             itemsWritten: pages.Length, diagnostics: diagnostics);
         if (failOnLoss) report.ThrowIfLoss();
-        ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions {
-            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicPathDepth
-        }, token);
+        WriteStoredZip(staged, entries, token);
         return report;
     }
 
@@ -75,9 +73,9 @@ public static partial class ComicWriter {
     }
 
     internal static void VerifyStagedCbz(Stream output, long maximumOutputBytes, bool allowLargeComic, CancellationToken token) {
-        var options = new ArchiveInspectionOptions {
+        var options = new ArchiveReaderOptions {
             MaxInputBytes = allowLargeComic ? maximumOutputBytes : Math.Min(ComicReader.MaximumInputBytes, maximumOutputBytes),
-            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveReadOptions.DefaultMaxEntryBytes,
+            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveDecompressionOptions.DefaultMaxEntryBytes,
             MaxExpandedBytes = allowLargeComic ? Math.Max(StandardComicExpandedBytes, maximumOutputBytes) : StandardComicExpandedBytes,
             MaxPathDepth = ComicPathDepth
         };
@@ -86,7 +84,7 @@ public static partial class ComicWriter {
             long work = output.Length > long.MaxValue / 3 ? long.MaxValue : 3 * output.Length;
             options.MaxDecompressionWorkBytes = Math.Max(options.MaxDecompressionWorkBytes, work);
         }
-        using var inspection = ArchiveInspector.OpenZipSnapshot(output, options, token, leaveOpen: true);
+        using var inspection = ArchiveReader.OpenZipSnapshot(output, options, token, leaveOpen: true);
         if (inspection.Entries.Count == 0 ||
             inspection.Verify(cancellationToken: token).Members.Any(member => member.Status != ArchiveVerificationStatus.Verified))
             throw new InvalidDataException("The staged CBZ failed ZIP integrity verification.");

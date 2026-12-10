@@ -9,7 +9,7 @@ namespace OfficeIMO.Word.Pdf {
 
             Dictionary<(int Row, int Column), PdfCore.PdfCellPadding> cellPaddings = style.CellPaddings == null
                 ? new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>()
-                : new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>(style.CellPaddings);
+                : style.CellPaddings.ToDictionary(static pair => pair.Key, static pair => pair.Value);
             bool changed = false;
             int footerStartRowIndex = table.ConditionalFormattingLastRow == true && layout.Rows.Count > style.HeaderRowCount
                 ? layout.Rows.Count - 1 : layout.Rows.Count;

@@ -64,8 +64,8 @@ public sealed partial class ConversionJobViewModel {
         }
     }
 
-    internal IOfficeConversionSettings? CreateRegisteredConversionSettings() => SupportsIWorkOptions
-        ? new IWorkWorkflowSettings {
+    internal IOfficeConversionRouteOptions? CreateRouteOptions() => SupportsIWorkOptions
+        ? new IWorkWorkflowOptions {
             ConversionOptions = new IWorkConversionOptions {
                 Mode = IWorkMode,
                 AllowPartialEditableReconstruction = AllowPartialEditableReconstruction,

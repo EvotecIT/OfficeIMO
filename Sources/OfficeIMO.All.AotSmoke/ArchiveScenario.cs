@@ -5,23 +5,18 @@ internal static class ArchiveScenario {
     internal static void Run() {
         byte[] content = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Archive verification fixture.\n", 128)));
         var entries = new[] { ArchiveWriteEntry.File("archive/żółć.txt", content) };
-        foreach (var (compression, format) in new[] {
-            (ArchiveCompression.GZip, ArchiveFormat.TarGZip),
-            (ArchiveCompression.Zstandard, ArchiveFormat.TarZstandard),
-            (ArchiveCompression.Lz4, ArchiveFormat.TarLz4)
-        }) {
-            using var tar = new MemoryStream();
-            TarArchiveWriter.Create(tar, entries, new TarArchiveWriterOptions { Compression = compression });
-            Check(tar, format, content);
+        foreach (ArchiveFormat format in new[] { ArchiveFormat.TarGZip, ArchiveFormat.TarZstandard, ArchiveFormat.TarLz4, ArchiveFormat.SevenZip }) {
+            using var archive = new MemoryStream();
+            using (ArchiveWriter writer = ArchiveWriter.Create(archive, format, leaveOpen: true)) {
+                foreach (ArchiveWriteEntry entry in entries) writer.Add(entry);
+            }
+            archive.Position = 0;
+            Check(archive, format, content);
         }
-
-        using var sevenZip = new MemoryStream();
-        SevenZipArchiveWriter.Create(sevenZip, entries);
-        Check(sevenZip, ArchiveFormat.SevenZip, content);
     }
 
     private static void Check(Stream archive, ArchiveFormat expectedFormat, byte[] content) {
-        using var inspection = ArchiveInspector.Open(archive);
+        using var inspection = ArchiveReader.Open(archive);
         ArchiveEntry entry = inspection.Entries.Single();
         if (inspection.Format != expectedFormat || entry.AuthoredPath != "archive/żółć.txt" ||
             inspection.PlanRead(new[] { entry.Ordinal }).SelectedBytes != content.Length ||

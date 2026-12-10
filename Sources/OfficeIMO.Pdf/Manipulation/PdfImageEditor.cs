@@ -62,7 +62,7 @@ internal static partial class PdfImageEditor {
         PdfImageEditOptions snapshot = (options ?? new PdfImageEditOptions()).Snapshot();
         // The image fills the region upright on the displayed page: anchor it at the region corner shown lower-left.
         double left = target.X + originX, bottom = target.Y + originY, right = left + target.Width, top = bottom + target.Height;
-        int rotation = (int)(Math.Round(page.GetRotationDegrees() / 90D) % 4D) * 90;
+        int rotation = (int)(Math.Round(page.RotationDegrees / 90D) % 4D) * 90;
         (double x, double y, double width, double height) = rotation switch {
             90 => (right, bottom, target.Height, target.Width),
             180 => (right, top, target.Width, target.Height),

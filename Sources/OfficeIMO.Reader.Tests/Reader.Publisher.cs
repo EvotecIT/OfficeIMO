@@ -55,7 +55,7 @@ public sealed class ReaderPublisherTests {
         Assert.Equal(ReaderInputKind.Publisher, result.Kind);
         Assert.Equal(ReaderInputKind.Publisher,
             OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result)).Kind);
-        ReaderHandlerCapability capability = Assert.Single(reader.GetCapabilities(), item => item.Id == "officeimo.reader.publisher");
+        ReaderHandlerCapability capability = Assert.Single(reader.Capabilities, item => item.Id == "officeimo.reader.publisher");
         Assert.Equal(ReaderFormatSupport.ReadConvert, Assert.Single(capability.FormatQualifications).Support);
     }
 

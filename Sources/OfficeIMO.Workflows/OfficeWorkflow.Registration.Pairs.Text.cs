@@ -11,7 +11,7 @@ namespace OfficeIMO.Workflows;
 public static partial class OfficeWorkflow {
     private sealed partial class PairRoute {
         private async Task<OfficeConversionReport> ConvertTextAsync(Stream input, Stream output, OfficeConversionOptions options,
-            OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeWorkflowRouteOptions settings, CancellationToken token) {
             if (Id.StartsWith("asciidoc-", StringComparison.Ordinal)) {
                 var read = AsciiDocDocument.Load(input, settings.AsciiDocLoad, null, token);
                 var source = new OfficeConversionReport("AsciiDoc", "AsciiDoc", diagnostics: read.Document.Diagnostics.Select(diagnostic =>
@@ -53,7 +53,7 @@ public static partial class OfficeWorkflow {
         }
 
         private static Task<MarkdownDocument> LoadMarkdownAsync(Stream input, OfficeConversionOptions options,
-            OfficeWorkflowRouteSettings settings, CancellationToken token, bool captureSyntaxTree = false) {
+            OfficeWorkflowRouteOptions settings, CancellationToken token, bool captureSyntaxTree = false) {
             // The document is converted and disposed; reader options the caller passed keep their own setting.
             MarkdownLoadOptions load = settings.MarkdownLoad ?? new() { CaptureSyntaxTree = captureSyntaxTree };
             load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaximumInputBytes, options.MaximumInputBytes);

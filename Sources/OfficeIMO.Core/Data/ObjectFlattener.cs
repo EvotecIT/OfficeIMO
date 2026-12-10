@@ -84,7 +84,7 @@ namespace OfficeIMO.Data {
         /// Example: map path "ScoreBreakdown" with KeyProperty="Name", ValueProperty="Value" to produce columns like
         /// "ScoreBreakdown.HasMX" = 2, "ScoreBreakdown.EffectiveSPFSends" = 2.
         /// </summary>
-        public System.Collections.Generic.Dictionary<string, CollectionColumnMapping> CollectionMapColumns { get; } = new(System.StringComparer.OrdinalIgnoreCase);
+        public System.Collections.Generic.IDictionary<string, CollectionColumnMapping> CollectionMapColumns { get; } = new System.Collections.Generic.Dictionary<string, CollectionColumnMapping>(System.StringComparer.OrdinalIgnoreCase);
 
         // Convenience fluent helpers ------------------------------------------------------------
         /// <summary>Adds or appends to <see cref="PinnedFirst"/> while preserving order and uniqueness.</summary>

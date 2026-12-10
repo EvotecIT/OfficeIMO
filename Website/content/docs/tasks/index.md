@@ -35,7 +35,7 @@ Each task page puts the PSWriteOffice cmdlets and the .NET entry points for one 
 | [Read data from Excel](/docs/tasks/read-excel-data/) | [`Import-OfficeExcel`](/api/powershell/import-officeexcel/) | [`ExcelDocument.Load`](/api/excel/officeimo-excel-exceldocument/#method-load-io-stream-officeimo-excel-excelloadoptions) |
 | [Extract text and tables](/docs/tasks/extract-content/) | [`Read-OfficeDocument`](/api/powershell/read-officedocument/) | [`OfficeDocumentReader.Enumerate`](/api/reader/officeimo-reader-officedocumentreader/#method-enumerate-byte-string-officeimo-reader-readeroptions-threading-cancellationtoken) |
 | [Compare two documents](/docs/tasks/compare-documents/) | [`Compare-OfficeDocument`](/api/powershell/compare-officedocument/) | [`WordDocumentComparer.Compare`](/api/word/officeimo-word-worddocumentcomparer/#method-compare-officeimo-word-worddocument-officeimo-word-worddocument-string-officeimo-word-wordcomparisonoptions) |
-| [Work with archives](/docs/tasks/work-with-archives/) | [`Get-OfficeArchive`](/api/powershell/get-officearchive/) | [`ArchiveInspector.Open`](/api/archives/officeimo-archives-archiveinspector/#method-open-io-stream-officeimo-archives-archiveinspectionoptions-threading-cancellationtoken) |
+| [Work with archives](/docs/tasks/work-with-archives/) | [`Get-OfficeArchive`](/api/powershell/get-officearchive/) | [`ArchiveReader.Open`](/api/archives/officeimo-archives-archivereader/#method-open-collections-generic-ireadonlylist-system-io-stream-officeimo-archives-archivereaderoptions-threading-cancellationtoken) |
 
 ## Protect, clean and print
 

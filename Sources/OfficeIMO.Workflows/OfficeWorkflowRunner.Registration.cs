@@ -55,7 +55,7 @@ public sealed partial class OfficeWorkflowRunner {
         using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaximumOutputBytes);
         OfficeWorkflowConversionEvidence evidence;
         try {
-            evidence = request.Registration!.Converter(source, output, request.Limits.CloneAndValidate(), request.RegisteredConversionSettings, token)
+            evidence = request.Registration!.Converter(source, output, request.Limits.CloneAndValidate(), request.RouteOptions, token)
                 ?? throw new InvalidOperationException("The registered converter returned no evidence.");
         } catch (OfficeConversionException exception) {
             var failed = exception.Report as OfficeWorkflowConversionEvidence ?? new OfficeWorkflowConversionEvidence(exception.Report);

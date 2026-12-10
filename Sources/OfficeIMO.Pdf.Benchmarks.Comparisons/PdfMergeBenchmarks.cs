@@ -40,6 +40,9 @@ public class PdfMergeBenchmarks {
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdf), OnePdf());
 #endif
+#if !NETFRAMEWORK
+        Validate(nameof(MiPdf), MiPdf());
+#endif
     }
 
     [Benchmark(Baseline = true)]
@@ -58,6 +61,12 @@ public class PdfMergeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OnePDF", "case:Default")]
     public byte[] OnePdf() => PdfManipulationEngines.MergeWithOnePdf(_sources);
+#endif
+
+#if !NETFRAMEWORK
+    [Benchmark]
+    [BenchmarkCategory("library:miPDFlib", "case:Default")]
+    public byte[] MiPdf() => PdfManipulationEngines.MergeWithMiPdf(_sources);
 #endif
 
     // Reopens the merged document with PdfPig: total page count and each page's title, narrative and table rows in

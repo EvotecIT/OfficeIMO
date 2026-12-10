@@ -2,12 +2,16 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
+        private TableTextLayoutReuse? _tableTextLayouts;
+
         /// <summary>Prepares table cell text for the current frame, optionally retaining an unfinished row's cursor.</summary>
         private PreparedFlowTableRows PrepareFlowTableRows(TableBlock table, PdfTableStyle style, int columns,
             double[] columnWidths, double columnGap, double rowGap, int headerCount, int footerStart,
             PreparedFlowTableRows? previous = null, int continuingRow = -1, int consumedLines = 0, double? fallbackFontSize = null, TableSpanFlow? spanFlow = null) {
             var result = new PreparedFlowTableRows(table.Rows.Count);
-            var textLayouts = new TableTextLayoutReuse(currentOpts, cancellationToken);
+            // Plain cell text repeats across a document's tables (headers, statuses, names), so the plans outlive one table.
+            if (_tableTextLayouts == null || !_tableTextLayouts.Serves(currentOpts)) _tableTextLayouts = new TableTextLayoutReuse(currentOpts, cancellationToken);
+            TableTextLayoutReuse textLayouts = _tableTextLayouts;
             for (int row = 0; row < table.Rows.Count; row++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 bool continued = row == continuingRow && consumedLines > 0 && previous != null;
@@ -26,9 +30,6 @@ internal static partial class PdfWriter {
                 result.Lines[row] = new TableCellTextLayout[columns];
                 int maxLines = 1;
                 double maxHeight = GetTableRowInitialTextHeight(table, row, columns, leading) + GetTableRowMaxPaddingTop(table, style, row, columns) + GetTableRowMaxPaddingBottom(table, style, row, columns);
-                for (int column = 0; column < columns; column++) {
-                    result.Lines[row][column] = new TableCellTextLayout(new() { new() }, new() { leading });
-                }
                 foreach (TableCellLayout cell in GetTableCellLayouts(table, row, columns)) {
                     var font = GetTableRowFont(currentOpts, bold);
                     double cellWidth = GetTableCellWidth(columnWidths, cell.Column, cell.ColumnSpan, columnGap);
@@ -50,6 +51,10 @@ internal static partial class PdfWriter {
                             continued ? Math.Max(0, lines.LineCount - consumedLines) : lines.LineCount, leading, innerWidth, includeObjects: !continued) +
                             GetTableCellPaddingTop(style, row, cell.Column) + GetTableCellPaddingBottom(style, row, cell.Column));
                     }
+                }
+                // Columns covered by another row's span or left without a cell hold one empty line.
+                for (int column = 0; column < columns; column++) {
+                    result.Lines[row][column] ??= new TableCellTextLayout(new() { new() }, new() { leading });
                 }
                 result.LineCounts[row] = maxLines;
                 result.Heights[row] = ResolveTableRowHeight(style, row, maxHeight);

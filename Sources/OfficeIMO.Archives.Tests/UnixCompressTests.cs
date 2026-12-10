@@ -68,7 +68,7 @@ public sealed class UnixCompressTests {
     [Fact]
     public void InspectsAndExtractsTheNativeTarWrapper() {
         string path = Fixture("native-ustar.tar.Z");
-        using var inspection = ArchiveInspector.Open(path);
+        using var inspection = ArchiveReader.Open(path);
         Assert.Equal(ArchiveFormat.TarUnixCompress, inspection.Format);
         Assert.Equal(new[] { "intro.txt", "nested/page.dat" }, inspection.Entries.Select(entry => entry.RawName));
         var selected = inspection.Entries[1];
@@ -82,7 +82,7 @@ public sealed class UnixCompressTests {
         });
 
         using var destination = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(path, destination.Destination);
+        var result = ArchiveReader.Extract(path, destination.Destination);
         Assert.Equal(ArchiveFormat.TarUnixCompress, result.Format);
         Assert.Equal(2, result.Files.Count);
         Assert.Equal(pageDigest, Sha(File.ReadAllBytes(Path.Combine(destination.Destination, "nested", "page.dat"))));
@@ -102,7 +102,7 @@ public sealed class UnixCompressTests {
     [Fact]
     public void StandaloneInspectionUsesTheSourceNameAndReportsStructureOnly() {
         const string name = "native-byte.Z";
-        using var inspection = ArchiveInspector.Open(Fixture(name));
+        using var inspection = ArchiveReader.Open(Fixture(name));
         Assert.Equal(ArchiveFormat.UnixCompress, inspection.Format);
         var member = Assert.Single(inspection.Entries);
         Assert.Equal("native-byte", member.RawName);
@@ -118,16 +118,16 @@ public sealed class UnixCompressTests {
         using var output = new MemoryStream();
 
         var window = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            UnixCompressArchive.Decompress(source, output, new ArchiveReadOptions { MaxWindowBytes = 524287 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), window.LimitName);
+            UnixCompressArchive.Decompress(source, output, new ArchiveDecompressionOptions { MaxWindowBytes = 524287 }));
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), window.LimitName);
         Assert.Equal(524287L, window.Maximum);
         source.Position = 0;
         var work = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            UnixCompressArchive.Decompress(source, output, new ArchiveReadOptions { MaxDecompressionWorkBytes = 3 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), work.LimitName);
+            UnixCompressArchive.Decompress(source, output, new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 3 }));
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), work.LimitName);
         Assert.Equal(0, output.Length);
         source.Position = 0;
-        Assert.Equal(1, UnixCompressArchive.Decompress(source, output, new ArchiveReadOptions { MaxWindowBytes = 524288 }));
+        Assert.Equal(1, UnixCompressArchive.Decompress(source, output, new ArchiveDecompressionOptions { MaxWindowBytes = 524288 }));
         Assert.Equal(new byte[] { (byte)'A' }, output.ToArray());
     }
 

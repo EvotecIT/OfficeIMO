@@ -61,7 +61,7 @@ public sealed partial class IWorkWorkflowTests {
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Corpus", fixture), files.Input, overwrite: true);
         string sourceHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(files.Input)));
         OfficeWorkflowRequest request = files.Request(route);
-        request.RegisteredConversionSettings = NativePdfSettings();
+        request.RouteOptions = NativePdfSettings();
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 
@@ -220,7 +220,7 @@ public sealed partial class IWorkWorkflowTests {
         File.WriteAllText(files.Output, "keep existing");
         var request = files.Request("numbers-pdf");
         request.ConflictPolicy = OfficePublicationPolicy.Replace;
-        request.RegisteredConversionSettings = NativePdfSettings();
+        request.RouteOptions = NativePdfSettings();
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 
@@ -247,7 +247,7 @@ public sealed partial class IWorkWorkflowTests {
         Assert.Empty(Directory.GetFiles(files.Root, "*.tmp"));
     }
 
-    private static IWorkWorkflowSettings NativePdfSettings() {
+    private static IWorkWorkflowOptions NativePdfSettings() {
         string fontRoot = Path.Combine(AppContext.BaseDirectory, "Fonts");
         var fonts = new OfficeFontFaceCollection();
         foreach (var (name, style) in new[] {
@@ -260,7 +260,7 @@ public sealed partial class IWorkWorkflowTests {
             .AddFallbackFamily("Noto JP Common");
         fonts.AddFallbackFamily("Carlito");
         var profile = new OfficeRenderingProfile("native-iwork-pdf", fonts);
-        var settings = new IWorkWorkflowSettings();
+        var settings = new IWorkWorkflowOptions();
         settings.PagesPdfOptions.RenderingProfile(profile);
         settings.NumbersPdfOptions.RenderingProfile(profile);
         settings.KeynotePdfOptions.RenderingProfile(profile);

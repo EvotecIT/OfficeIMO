@@ -18,7 +18,7 @@ public sealed class ZipArchiveWriterTests {
     public void WrittenArchiveRoundTripsThroughOwnReaderExtractionAndTheRuntimeReader() {
         byte[] zip = Write(SampleEntries());
 
-        var files = ArchiveReader.ReadZip(zip);
+        var files = ArchiveFormatReader.ReadZip(zip);
         Assert.Equal(new[] { "data/random.bin", "docs/readme.txt", "docs/zażółć-gęślą-jaźń.txt", "empty.bin" }, files.Select(file => file.RelativePath));
         Assert.Equal(Text, files.Single(file => file.RelativePath == "docs/readme.txt").Data);
 
@@ -32,7 +32,7 @@ public sealed class ZipArchiveWriterTests {
         }
 
         using var fixture = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination);
+        var result = ArchiveReader.Extract(fixture.Package(zip), fixture.Destination);
         Assert.Equal(ArchiveFormat.Zip, result.Format);
         Assert.Equal(Text, File.ReadAllBytes(Path.Combine(fixture.Destination, "docs", "readme.txt")));
     }
@@ -108,7 +108,7 @@ public sealed class ZipArchiveWriterTests {
         }
         byte[] zip = output.ToArray();
         Assert.Equal(0x08, zip[6] & 0x08);
-        Assert.Equal(Text, ArchiveReader.ReadZip(zip).Single(file => file.RelativePath == "docs/readme.txt").Data);
+        Assert.Equal(Text, ArchiveFormatReader.ReadZip(zip).Single(file => file.RelativePath == "docs/readme.txt").Data);
         using var runtime = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
         Assert.Equal(3, runtime.GetEntry("stored.bin")!.Length);
     }
@@ -124,7 +124,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Equal(0x07064b50u, BitConverter.ToUInt32(zip, end - 20));
         using var runtime = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
         Assert.Equal(65_600, runtime.Entries.Count);
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip), new ArchiveInspectionOptions { MaxEntryCount = 70_000 });
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip), new ArchiveReaderOptions { MaxEntryCount = 70_000 });
         Assert.Equal(65_600, inspection.Entries.Count);
     }
 
@@ -136,7 +136,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Throws<IOException>(() => writer.AddFile("bad.txt", new FailingStream()));
         Assert.Throws<InvalidOperationException>(() => writer.AddFile("later.txt", new byte[] { 2 }));
         writer.Dispose();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(output.ToArray()));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(output.ToArray()));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Throws<IOException>(() => writer.AddFile("lost.txt", Text));
         Assert.Throws<InvalidOperationException>(() => writer.AddFile("later.txt", new byte[] { 2 }));
         writer.Dispose();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(output.ToArray()));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(output.ToArray()));
     }
 
     [Fact]
@@ -160,25 +160,25 @@ public sealed class ZipArchiveWriterTests {
         File.WriteAllBytes(Path.Combine(source, "b", "two.txt"), Text);
         File.WriteAllBytes(Path.Combine(source, "a", "one.txt"), new byte[] { 1 });
         string first = Path.Combine(fixture.Root, "first.zip");
-        ZipArchiveWriter.CreateFromDirectory(source, first);
+        TestArchives.Write(ArchiveFormat.Zip, first, ArchiveWriteEntry.FromDirectory(source));
         File.SetLastWriteTimeUtc(Path.Combine(source, "a", "one.txt"), new DateTime(2020, 5, 6, 7, 8, 10, DateTimeKind.Utc));
         string second = Path.Combine(fixture.Root, "second.zip");
-        ZipArchiveWriter.CreateFromDirectory(source, second);
+        TestArchives.Write(ArchiveFormat.Zip, second, ArchiveWriteEntry.FromDirectory(source));
 
         Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(second));
-        Assert.Throws<IOException>(() => ZipArchiveWriter.CreateFromDirectory(source, second));
+        Assert.Throws<IOException>(() => TestArchives.Write(ArchiveFormat.Zip, second, ArchiveWriteEntry.FromDirectory(source)));
         using var runtime = new ZipArchive(File.OpenRead(first), ZipArchiveMode.Read);
         Assert.Equal(new[] { "a/", "a/empty/", "a/one.txt", "b/", "b/two.txt" }, runtime.Entries.Select(entry => entry.FullName));
 
         string preserved = Path.Combine(fixture.Root, "preserved.zip");
-        ZipArchiveWriter.CreateFromDirectory(source, preserved, new ZipArchiveWriterOptions { PreserveFileTimes = true });
+        TestArchives.Write(ArchiveFormat.Zip, preserved, ArchiveWriteEntry.FromDirectory(source, preserveFileTimes: true));
         using var withTimes = new ZipArchive(File.OpenRead(preserved), ZipArchiveMode.Read);
         Assert.Equal(new DateTime(2020, 5, 6, 7, 8, 10), withTimes.GetEntry("a/one.txt")!.LastWriteTime.DateTime);
     }
 
     internal static byte[] Write(IEnumerable<ArchiveWriteEntry> entries, ZipArchiveWriterOptions? options = null) {
         using var output = new MemoryStream();
-        ZipArchiveWriter.Create(output, entries, options);
+        TestArchives.Write(ArchiveFormat.Zip, output, entries, options);
         return output.ToArray();
     }
 

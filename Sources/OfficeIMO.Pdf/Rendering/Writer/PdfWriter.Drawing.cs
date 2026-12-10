@@ -870,7 +870,7 @@ internal static partial class PdfWriter {
         return segments;
     }
 
-    private static void DrawCellHBorderSegments(StringBuilder sb, PdfCellBorderSide? side, double x1, double x2, double y, double doubleLineDirection, System.Collections.Generic.HashSet<int>? hidden, double[]? widths, bool artifact, PdfCellBorderSide? leftSide, PdfCellBorderSide? rightSide) {
+    private static void DrawCellHBorderSegments(StringBuilder sb, PdfCellBorderSide? side, double x1, double x2, double y, double doubleLineDirection, System.Collections.Generic.ISet<int>? hidden, double[]? widths, bool artifact, PdfCellBorderSide? leftSide, PdfCellBorderSide? rightSide) {
         if (hidden == null || hidden.Count == 0 || widths == null) {
             DrawCellHBorder(sb, side, x1, x2, y, doubleLineDirection, artifact, leftSide, rightSide);
             return;
@@ -888,7 +888,7 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static void DrawCellVBorderSegments(StringBuilder sb, PdfCellBorderSide? side, double x, double yTop, double yBottom, double doubleLineDirection, System.Collections.Generic.HashSet<int>? hidden, double[]? heights, bool artifact, PdfCellBorderSide? topSide, PdfCellBorderSide? bottomSide) {
+    private static void DrawCellVBorderSegments(StringBuilder sb, PdfCellBorderSide? side, double x, double yTop, double yBottom, double doubleLineDirection, System.Collections.Generic.ISet<int>? hidden, double[]? heights, bool artifact, PdfCellBorderSide? topSide, PdfCellBorderSide? bottomSide) {
         if (hidden == null || hidden.Count == 0 || heights == null) {
             DrawCellVBorder(sb, side, x, yTop, yBottom, doubleLineDirection, artifact, topSide, bottomSide);
             return;

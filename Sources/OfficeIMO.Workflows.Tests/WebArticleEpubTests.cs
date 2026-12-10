@@ -575,7 +575,7 @@ public sealed class WebArticleEpubTests {
             OfficeWorkflow.RegisterConversions();
             var options = new OfficeConversionOptions {
                 FailOnLoss = failOnLoss,
-                RegisteredSettings = new OfficeWorkflowRouteSettings {
+                RouteOptions = new OfficeWorkflowRouteOptions {
                     EpubManuscript = new EpubManuscriptOptions { RetentionLimits = new EpubPublicationLoadOptions { MaxEntries = 1 } },
                     WebArticleEpub = new WebArticleEpubOptions {
                         HttpClient = client, Title = "Weekend reading", Web = new ReaderWebOptions { MaxResponseBytes = 2048 }

@@ -140,7 +140,7 @@ internal static partial class PdfWriter {
         PdfTableStyle copy = style.Clone();
         var merged = copy.CellAlignments == null
             ? new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>()
-            : new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>(copy.CellAlignments);
+            : System.Linq.Enumerable.ToDictionary(copy.CellAlignments, entry => entry.Key, entry => entry.Value);
         foreach (var entry in aligned) merged[entry.Key] = entry.Value;
         copy.CellAlignments = merged;
         return copy;
@@ -706,12 +706,11 @@ internal static partial class PdfWriter {
                 double padLeft = GetTableCellPaddingLeft(style, rowIndex, cell.Column);
                 double padRight = GetTableCellPaddingRight(style, rowIndex, cell.Column);
                 if (cellWidth - padLeft - padRight <= 0.001 && style.DropPaddingInNarrowColumns) {
-                    var paddings = style.CellPaddings ?? new Dictionary<(int Row, int Column), PdfCellPadding>();
+                    var paddings = style.EditableCellPaddings;
                     if (!paddings.TryGetValue((rowIndex, cell.Column), out PdfCellPadding? padding)) padding = new PdfCellPadding();
                     padding.Left = global::OfficeIMO.OfficeLength.Zero;
                     padding.Right = global::OfficeIMO.OfficeLength.Zero;
                     paddings[(rowIndex, cell.Column)] = padding;
-                    style.CellPaddings = paddings;
                     padLeft = GetTableCellPaddingLeft(style, rowIndex, cell.Column);
                     padRight = GetTableCellPaddingRight(style, rowIndex, cell.Column);
                 }
@@ -822,7 +821,7 @@ internal static partial class PdfWriter {
             }
         }
 
-        layout = default;
+        layout = null!;
         return false;
     }
 

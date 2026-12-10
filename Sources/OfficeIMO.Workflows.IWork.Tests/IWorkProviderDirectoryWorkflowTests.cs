@@ -156,7 +156,7 @@ public sealed class IWorkProviderDirectoryWorkflowTests {
         internal OfficeWorkflowRequest Request(string route, int maximumEntries = 10000) => new() {
             Operation = OfficeWorkflowOperation.Convert, ConversionRouteId = route,
             InputPath = "provider://selected/package", OutputPath = Output,
-            RegisteredConversionSettings = new IWorkWorkflowSettings {
+            RouteOptions = new IWorkWorkflowOptions {
                 ConversionOptions = new() { AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = true }
             },
             InputDirectoryPackage = new("source." + _kind, new(Enumerate), new Guard(() => { RootChecks++; return !RootChanged; }), maximumEntries)

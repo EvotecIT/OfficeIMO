@@ -301,8 +301,8 @@
     {
       "id": "onepdf",
       "name": "OnePDF",
-      "packages": [ { "id": "RecursiveAI.OnePdf", "version": "1.23.0" }, { "id": "RecursiveAI.OnePdf.Layout", "version": "1.23.0" } ],
-      "declare": [ { "id": "OnePDF", "package": "RecursiveAI.OnePdf", "version": "1.23.0" } ],
+      "packages": [ { "id": "RecursiveAI.OnePdf", "version": "1.26.3" }, { "id": "RecursiveAI.OnePdf.Layout", "version": "1.26.3" } ],
+      "declare": [ { "id": "OnePDF", "package": "RecursiveAI.OnePdf", "version": "1.26.3" } ],
       "license": { "expression": "(MIT OR Apache-2.0) AND OFL-1.1", "url": "https://licenses.nuget.org/(MIT%20OR%20Apache-2.0)%20AND%20OFL-1.1" },
       "licenseSource": "package",
       "restriction": "open",
@@ -322,8 +322,8 @@
     {
       "id": "onerender",
       "name": "OneRender",
-      "packages": [ { "id": "RecursiveAI.OneRender", "version": "1.4.0" }, { "id": "RecursiveAI.OneRender.Pdf", "version": "1.4.0" } ],
-      "declare": [ { "id": "OneRender", "package": "RecursiveAI.OneRender.Pdf", "version": "1.4.0" } ],
+      "packages": [ { "id": "RecursiveAI.OneRender", "version": "1.7.0" }, { "id": "RecursiveAI.OneRender.Pdf", "version": "1.7.0" } ],
+      "declare": [ { "id": "OneRender", "package": "RecursiveAI.OneRender.Pdf", "version": "1.7.0" } ],
       "license": { "expression": "(MIT OR Apache-2.0) AND OFL-1.1", "url": "https://licenses.nuget.org/(MIT%20OR%20Apache-2.0)%20AND%20OFL-1.1" },
       "licenseSource": "package",
       "restriction": "open",
@@ -473,7 +473,7 @@
     {
       "id": "peachpdf",
       "name": "PeachPDF",
-      "packages": [ { "id": "PeachPDF", "version": "0.9.25" } ],
+      "packages": [ { "id": "PeachPDF", "version": "0.10.1" } ],
       "license": { "expression": "BSD-3-Clause", "url": "https://licenses.nuget.org/BSD-3-Clause" },
       "licenseSource": "package",
       "restriction": "open",
@@ -518,8 +518,8 @@
     {
       "id": "mipdflib",
       "name": "miPDFlib",
-      "packages": [ { "id": "miPDFlib", "version": "1.7.2" }, { "id": "miPDFlib.Rendering", "version": "1.7.2" } ],
-      "declare": [ { "id": "miPDFlib", "package": "miPDFlib", "version": "1.7.2" } ],
+      "packages": [ { "id": "miPDFlib", "version": "1.8.2" }, { "id": "miPDFlib.Rendering", "version": "1.8.2" } ],
+      "declare": [ { "id": "miPDFlib", "package": "miPDFlib", "version": "1.8.2" } ],
       "license": { "expression": "Apache-2.0", "url": "https://licenses.nuget.org/Apache-2.0" },
       "licenseSource": "package",
       "restriction": "open",

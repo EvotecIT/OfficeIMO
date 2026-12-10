@@ -107,8 +107,8 @@ internal static class PowerPointReaderAdapter {
             AccessMode = DocumentAccessMode.ReadOnly,
             AllowLegacyProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
-            OpenSettings = options.OpenXmlMaxCharactersInPart.HasValue
-                ? new OfficeOpenXmlLoadSettings { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
+            PackageOptions = options.OpenXmlMaxCharactersInPart.HasValue
+                ? new OfficeOpenXmlPackageOptions { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
                 : null,
             PackageSecurity = OpenXmlReaderAdmission.Policy(options, maxInputBytes, requirePolicy: true),
             MaxInputBytes = maxInputBytes,

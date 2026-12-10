@@ -6,6 +6,7 @@ using RecursiveAI.OneArchive;
 using SharpCompress.Common;
 using SharpCompress.Readers;
 using SharpCompress.Writers;
+using OfficeArchiveFormat = OfficeIMO.Archives.ArchiveFormat;
 using OneArchiveEntry = RecursiveAI.OneArchive.ArchiveEntry;
 using OneEntryKind = RecursiveAI.OneArchive.ArchiveEntryKind;
 using ScArchiveFactory = SharpCompress.Archives.ArchiveFactory;
@@ -45,35 +46,35 @@ internal static class ContainerLanes {
         ArchiveCodecs.AddLz4();
     }
 
-    private static ArchiveInspectionOptions OfficeInspection => new();
+    private static ArchiveReaderOptions OfficeInspection => new();
 
     private static ArchiveOpenOptions OneOpen => new() {
         Limits = new ArchiveLimits { MaxTotalSize = 4L * 1024 * 1024 * 1024, MaxEntryCount = 1_000_000, MaxExpansionRatio = long.MaxValue }
     };
 
     internal static IReadOnlyList<CreateLane> Creators() => new CreateLane[] {
-        new("zip-stored", "OfficeIMO", input => OfficeWrite(input, stream => new ZipArchiveWriter(stream, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored }, leaveOpen: true))),
+        new("zip-stored", "OfficeIMO", input => OfficeWrite(input, OfficeArchiveFormat.Zip, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored })),
         new("zip-stored", "System.IO.Compression", input => SioZip(input, CompressionLevel.NoCompression)),
         new("zip-stored", "SharpCompress", input => ScWrite(input, ScArchiveType.Zip, new ScZipWriterOptions(CompressionType.None, SharpCompress.Compressors.Deflate.CompressionLevel.Default))),
         new("zip-stored", "SharpZipLib", input => SzlZip(input, stored: true)),
         new("zip-stored", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Zip, Zip = new() { Method = RecursiveAI.OneArchive.Zip.ZipMethod.Store } })),
 
-        new("zip-deflate", "OfficeIMO", input => OfficeWrite(input, stream => new ZipArchiveWriter(stream, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Deflate }, leaveOpen: true))),
+        new("zip-deflate", "OfficeIMO", input => OfficeWrite(input, OfficeArchiveFormat.Zip, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Deflate })),
         new("zip-deflate", "System.IO.Compression", input => SioZip(input, CompressionLevel.Optimal)),
         new("zip-deflate", "SharpCompress", input => ScWrite(input, ScArchiveType.Zip, new ScZipWriterOptions(CompressionType.Deflate, SharpCompress.Compressors.Deflate.CompressionLevel.Default))),
         new("zip-deflate", "SharpZipLib", input => SzlZip(input, stored: false)),
         new("zip-deflate", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Zip, Zip = new() { Method = RecursiveAI.OneArchive.Zip.ZipMethod.Deflate } })),
 
-        new("7z-lzma2", "OfficeIMO", input => OfficeWrite(input, stream => new SevenZipArchiveWriter(stream, new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 }, leaveOpen: true))),
+        new("7z-lzma2", "OfficeIMO", input => OfficeWrite(input, OfficeArchiveFormat.SevenZip, new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 })),
         new("7z-lzma2", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.SevenZip, SevenZip = new() { Method = RecursiveAI.OneArchive.SevenZip.SevenZipMethod.Lzma2 } })),
 
-        new("tar.gz", "OfficeIMO", input => OfficeWrite(input, stream => new TarArchiveWriter(stream, new TarArchiveWriterOptions { Compression = ArchiveCompression.GZip }, leaveOpen: true))),
+        new("tar.gz", "OfficeIMO", input => OfficeWrite(input, OfficeArchiveFormat.TarGZip)),
         new("tar.gz", "System.Formats.Tar + GZipStream", input => DotnetTar(input, stream => new GZipStream(stream, CompressionLevel.Optimal, leaveOpen: true))),
         new("tar.gz", "SharpCompress", input => ScWrite(input, ScArchiveType.Tar, new SharpCompress.Writers.Tar.TarWriterOptions(CompressionType.GZip, true, default))),
         new("tar.gz", "SharpZipLib", SzlTarGz),
         new("tar.gz", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Tar, Compression = RecursiveAI.OneArchive.ArchiveCompression.Gzip })),
 
-        new("tar.zst", "OfficeIMO", input => OfficeWrite(input, stream => new TarArchiveWriter(stream, new TarArchiveWriterOptions { Compression = ArchiveCompression.Zstandard }, leaveOpen: true))),
+        new("tar.zst", "OfficeIMO", input => OfficeWrite(input, OfficeArchiveFormat.TarZstandard)),
         new("tar.zst", "System.Formats.Tar + ZstdSharp", input => DotnetTar(input, stream => new ZstdSharp.CompressionStream(stream, 3, leaveOpen: true))),
         new("tar.zst", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Tar, Compression = RecursiveAI.OneArchive.ArchiveCompression.Zstd }))
     };
@@ -115,7 +116,7 @@ internal static class ContainerLanes {
         var lanes = new List<ListLane>();
         foreach (string format in new[] { "rar5", "cab" }) {
             lanes.Add(new(format, "OfficeIMO", static data => {
-                using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(data, writable: false), OfficeInspection);
+                using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(data, writable: false), OfficeInspection);
                 return inspection.Entries.Where(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static entry => (entry.Path, entry.Length)).ToList();
             }));
             lanes.Add(new(format, "OneArchive", static data => {
@@ -143,19 +144,19 @@ internal static class ContainerLanes {
 
     /// <summary>A cabinet built by OfficeIMO's MSZIP writer, the only cabinet writer among these libraries.</summary>
     internal static byte[] CreateCabinet(ContainerInput input) =>
-        OfficeWrite(input, stream => new CabArchiveWriter(stream, null, leaveOpen: true));
+        OfficeWrite(input, OfficeArchiveFormat.Cab);
 
-    private static byte[] OfficeWrite(ContainerInput input, Func<Stream, ArchiveWriter> open) {
+    private static byte[] OfficeWrite(ContainerInput input, OfficeArchiveFormat format, ArchiveWriterOptions? options = null) {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = open(output)) {
-            foreach ((string path, byte[] data) in input.Files) writer.AddFile(path, data, Timestamp);
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, format, options, leaveOpen: true)) {
+            foreach ((string path, byte[] data) in input.Files) writer.Add(ArchiveWriteEntry.File(path, data, Timestamp));
             writer.Finish();
         }
         return output.ToArray();
     }
 
     private static IReadOnlyList<(string, byte[])> OfficeRead(byte[] data) {
-        using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(data, writable: false), OfficeInspection);
+        using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(data, writable: false), OfficeInspection);
         return inspection.ReadFiles(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static file => (file.Entry.Path, file.Data.ToArray())).ToList();
     }
 

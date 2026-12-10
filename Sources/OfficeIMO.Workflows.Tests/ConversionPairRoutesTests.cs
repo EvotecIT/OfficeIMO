@@ -36,7 +36,7 @@ public sealed class ConversionPairRoutesTests {
     [InlineData("markdown-rtf", ".md", "# Marker\n\nVisible **bold**.\n")]
     public async Task RtfTargetsRetainNativeOutputOptions(string route, string extension, string text) {
         var (bytes, _) = await ConvertFileAsync(route, extension, Encoding.UTF8.GetBytes(text), ".rtf",
-            new OfficeWorkflowRouteSettings { RtfSave = new RtfSaveOptions { IncludeGenerator = false } });
+            new OfficeWorkflowRouteOptions { RtfSave = new RtfSaveOptions { IncludeGenerator = false } });
         using var stream = new MemoryStream(bytes);
         using RtfDocument document = RtfDocument.Load(stream).Document;
         Assert.Contains(document.Paragraphs, paragraph => paragraph.ToPlainText().Contains("Marker", StringComparison.Ordinal));
@@ -51,7 +51,7 @@ public sealed class ConversionPairRoutesTests {
         string sourceExtension, string targetExtension) {
         byte[] original = CreateOfficeDocument(sourceExtension);
         var (odf, _) = await ConvertFileAsync(forward, sourceExtension, original, targetExtension,
-            new OfficeWorkflowRouteSettings { OpenDocumentSave = new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 } });
+            new OfficeWorkflowRouteOptions { OpenDocumentSave = new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 } });
         string content = PackageXml(odf);
         Assert.Contains("Marker", content, StringComparison.Ordinal);
         Assert.Contains("version=\"1.3\"", content, StringComparison.Ordinal);
@@ -104,7 +104,7 @@ public sealed class ConversionPairRoutesTests {
     [Fact]
     public async Task OneNoteRoutesPreserveSectionOptionsAndSemanticProjection() {
         var (one, _) = await ConvertFileAsync("html-onenote", ".html", Encoding.UTF8.GetBytes("<h1>Marker</h1><p>Visible notes.</p>"), ".one",
-            new OfficeWorkflowRouteSettings { HtmlOneNote = new HtmlOneNoteExportOptions { SectionName = "Imported section" } });
+            new OfficeWorkflowRouteOptions { HtmlOneNote = new HtmlOneNoteExportOptions { SectionName = "Imported section" } });
         using var input = new MemoryStream(one);
         using OneNoteSection section = OneNoteSection.Load(input);
         Assert.Equal("Imported section", section.Name);
@@ -167,7 +167,7 @@ public sealed class ConversionPairRoutesTests {
         using var output = new MemoryStream();
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, output, OfficeDocumentFormat.AsciiDoc,
-                new OfficeConversionOptions { FailOnLoss = true, RegisteredSettings = new OfficeWorkflowRouteSettings {
+                new OfficeConversionOptions { FailOnLoss = true, RouteOptions = new OfficeWorkflowRouteOptions {
                     MarkdownAsciiDoc = new MarkdownAsciiDocExportOptions { PreserveUnsupportedAsSource = false }
                 } }));
         Assert.True(error.Report.HasLoss);
@@ -201,32 +201,32 @@ public sealed class ConversionPairRoutesTests {
 
     [Fact]
     public void RouteSnapshotsPreserveLossThresholdsWithoutSharingMutableLoadLimits() {
-        var original = new OfficeWorkflowRouteSettings {
+        var original = new OfficeWorkflowRouteOptions {
             WordOpenDocument = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported },
             RtfLoad = new RtfLoadOptions(),
             AsciiDocLoad = new AsciiDocParseOptions { MaxTableCellCount = 11 }
         };
-        OfficeWorkflowRouteSettings odf = original.ForRoute("docx-odt");
+        OfficeWorkflowRouteOptions odf = original.ForRoute("docx-odt");
         Assert.Equal(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported, odf.WordOpenDocument!.LossPolicy);
         original.WordOpenDocument.LossPolicy = OdfConversionLossPolicy.ReportOnly;
         Assert.Equal(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported, odf.WordOpenDocument.LossPolicy);
-        OfficeWorkflowRouteSettings rtf = original.ForRoute("rtf-markdown");
+        OfficeWorkflowRouteOptions rtf = original.ForRoute("rtf-markdown");
         original.RtfLoad.Limits.MaxDepth = 3;
         Assert.NotEqual(3, rtf.RtfLoad!.Limits.MaxDepth);
         Assert.Null(rtf.WordOpenDocument);
-        OfficeWorkflowRouteSettings asciiDoc = original.ForRoute("asciidoc-markdown");
+        OfficeWorkflowRouteOptions asciiDoc = original.ForRoute("asciidoc-markdown");
         original.AsciiDocLoad.MaxTableCellCount = 22;
         Assert.Equal(11, asciiDoc.AsciiDocLoad!.MaxTableCellCount);
     }
 
     private static async Task<(byte[] Bytes, OfficeConversionReport Report)> ConvertFileAsync(string route, string sourceExtension,
-        byte[] source, string targetExtension, OfficeWorkflowRouteSettings? settings = null) {
+        byte[] source, string targetExtension, OfficeWorkflowRouteOptions? settings = null) {
         string directory = Directory.CreateTempSubdirectory("officeimo-pair-route-").FullName;
         try {
             string input = Path.Combine(directory, "source" + sourceExtension), output = Path.Combine(directory, "target" + targetExtension);
             await File.WriteAllBytesAsync(input, source);
             OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions {
-                RouteId = route, RegisteredSettings = settings
+                RouteId = route, RouteOptions = settings
             });
             Assert.Equal(source, await File.ReadAllBytesAsync(input));
             return (await File.ReadAllBytesAsync(output), report);

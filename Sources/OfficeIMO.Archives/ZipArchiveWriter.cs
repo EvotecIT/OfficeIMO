@@ -39,7 +39,7 @@ public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
 /// <remarks>By default each member is compressed into a staging buffer (memory, then a private temporary file above 8 MiB) so its
 /// local header carries exact sizes and checksums. The destination needs to be writable but not seekable.
 /// Member names pass the same path checks as extraction.</remarks>
-public sealed partial class ZipArchiveWriter : ArchiveWriter {
+internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     private const uint Max32 = 0xFFFFFFFF;
     private const ushort MadeBy = (3 << 8) | 63;
     private const uint FileAttributes = 0x81A40000; // Unix regular file, rw-r--r--
@@ -59,7 +59,8 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
     private bool _disposed;
 
     /// <summary>Starts an archive at the destination's current position.</summary>
-    public ZipArchiveWriter(Stream destination, ZipArchiveWriterOptions? options = null, bool leaveOpen = false) {
+    public ZipArchiveWriter(Stream destination, ZipArchiveWriterOptions? options = null, bool leaveOpen = false)
+        : base(ArchiveFormat.Zip, options) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination; _leaveOpen = leaveOpen;
@@ -79,7 +80,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
         Begin(path, lastWriteTime, Method(compression, nameof(compression)), knownLength: null);
 
     /// <inheritdoc />
-    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
+    internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
         CancellationToken cancellationToken = default) =>
         AddFile(path, content, lastWriteTime, null, cancellationToken, 0);
 
@@ -106,7 +107,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
     }
 
     /// <inheritdoc />
-    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) =>
+    internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) =>
         AddFile(path, content, lastWriteTime, null);
 
     /// <summary>Adds one file member with its own compression from memory.</summary>
@@ -121,7 +122,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Adds an explicit directory member, written with a trailing '/'.</summary>
-    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
+    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         string normalized = path.Replace('\\', '/').TrimEnd('/');
@@ -135,16 +136,17 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Adds one described entry.</summary>
-    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
+    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(entry);
         if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime); return; }
         ThrowIfUnavailable();
+        ZipCompressionMethod? method = entry.Compression is { } compression ? Method(compression, nameof(entry)) : null;
         using Stream content = entry.OpenContent();
-        AddFile(entry.Path, content, entry.LastWriteTime, null, cancellationToken, entry.UnixExecuteBits);
+        AddFile(entry.Path, content, entry.LastWriteTime, method, cancellationToken, entry.UnixExecuteBits);
     }
 
     /// <summary>Writes the central directory and end records. Further additions are rejected. Dispose also finishes.</summary>
-    public override void Finish() {
+    private protected override void FinishCore() {
         if (_finished) return;
         ThrowIfUnavailable();
         _finished = true;
@@ -172,51 +174,18 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Completes any open member, finishes the archive and releases the destination unless it was left open.</summary>
+    private protected override bool CoreFaulted => _faulted;
+
+    /// <inheritdoc />
     protected override void Dispose(bool disposing) {
         if (_disposed || !disposing) return;
         try {
-            if (!_faulted) {
-                _open?.Dispose();
-                Finish();
-            }
+            if (!_faulted && !Faulted) _open?.Dispose();
+            FinishOnDispose();
         } finally {
             _disposed = true;
             if (!_leaveOpen) _destination.Dispose();
         }
-    }
-
-    /// <summary>Writes the entries, in the given order, to a new ZIP stream.</summary>
-    public static void Create(Stream destination, IEnumerable<ArchiveWriteEntry> entries, ZipArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(entries);
-        using var writer = new ZipArchiveWriter(destination, options, leaveOpen: true);
-        foreach (ArchiveWriteEntry entry in entries) {
-            cancellationToken.ThrowIfCancellationRequested();
-            writer.Add(entry, cancellationToken);
-        }
-        writer.Finish();
-    }
-
-    /// <summary>Writes the entries, in the given order, to a new ZIP file. An existing file is not overwritten.</summary>
-    public static void Create(string destinationPath, IEnumerable<ArchiveWriteEntry> entries, ZipArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(entries);
-        ArchiveWriteSource.WriteToFile(destinationPath, output => Create(output, entries, options, cancellationToken));
-    }
-
-    /// <summary>Archives a folder's files and subfolders in ordinal path order. Symbolic links and reparse points are rejected.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, Stream destination, ZipArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new ZipArchiveWriterOptions();
-        Create(destination, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
-    }
-
-    /// <summary>Archives a folder into a new ZIP file. An existing file is not overwritten.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, string destinationPath, ZipArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new ZipArchiveWriterOptions();
-        List<ArchiveWriteEntry> entries = ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken);
-        ArchiveWriteSource.WriteToFile(destinationPath, output => Create(output, entries, options, cancellationToken));
     }
 
     private EntryStream Begin(string path, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression, long? knownLength,

@@ -250,7 +250,7 @@ public static partial class HtmlRoundTripScorer {
     }
 
     private static int SumCounts(HtmlLogicalDocument document) {
-        return document.GetCounts().Values.Sum();
+        return document.Counts.Values.Sum();
     }
 
     private static double Ratio(int actual, int expected) {

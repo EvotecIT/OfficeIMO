@@ -1458,6 +1458,76 @@ public partial class Word {
         return firstY - secondY;
     }
 
+    [Fact]
+    public void SaveAsPdf_ContextualSpacingComparesTheLastCellParagraphWithTheNextCellInTheRow() {
+        double sameStyleNext = RenderContextualSpacingRowGap(nextCellUsesSameStyle: true, spacedParagraphInLastCell: false);
+        double otherStyleNext = RenderContextualSpacingRowGap(nextCellUsesSameStyle: false, spacedParagraphInLastCell: false);
+        double lastCell = RenderContextualSpacingRowGap(nextCellUsesSameStyle: true, spacedParagraphInLastCell: true);
+
+        Assert.True(otherStyleNext > sameStyleNext + 25D,
+            $"Expected the next cell's same-style first paragraph to suppress the spacing. Same style: {sameStyleNext:0.##}; other style: {otherStyleNext:0.##}.");
+        Assert.True(lastCell > sameStyleNext + 25D,
+            $"Expected the end of the row to keep the last cell's spacing. Last cell: {lastCell:0.##}; first cell: {sameStyleNext:0.##}.");
+    }
+
+    [Fact]
+    public void SaveAsPdf_ContextualSpacingReadsTheNextCellParagraphInsideAContentControl() {
+        static double Gap(bool contextual, bool wrapped) {
+            string neighbour = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr><w:r><w:t>Neighbour</w:t></w:r></w:p>";
+            if (wrapped) neighbour = "<w:sdt><w:sdtPr/><w:sdtContent>" + neighbour + "</w:sdtContent></w:sdt>";
+            string spaced = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"600\"/>" + (contextual ? "<w:contextualSpacing/>" : "") +
+                "</w:pPr><w:r><w:t>RowOneMarker</w:t></w:r></w:p>";
+            string body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/><w:gridCol w:w=\"3000\"/></w:tblGrid>" +
+                "<w:tr><w:tc>" + spaced + "</w:tc><w:tc>" + neighbour + "</w:tc></w:tr>" +
+                "<w:tr><w:tc><w:p><w:r><w:t>RowTwoMarker</w:t></w:r></w:p></w:tc><w:tc><w:p/></w:tc></w:tr></w:tbl><w:p/>";
+            using WordDocument document = LoadReviewMarkupDocument(body);
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            var words = pdf.GetPage(1).GetWords().ToList();
+            return Assert.Single(words, word => word.Text == "RowOneMarker").BoundingBox.Bottom -
+                Assert.Single(words, word => word.Text == "RowTwoMarker").BoundingBox.Bottom;
+        }
+
+        double wrapped = Gap(contextual: true, wrapped: true);
+        Assert.Equal(Gap(contextual: true, wrapped: false), wrapped, 1);
+        Assert.True(Gap(contextual: false, wrapped: true) > wrapped + 25D);
+    }
+
+    // Row one holds the spaced paragraph (30pt after, contextual) in the first or the last cell; row two starts with the same style.
+    private static double RenderContextualSpacingRowGap(bool nextCellUsesSameStyle, bool spacedParagraphInLastCell) {
+        using WordDocument document = WordDocument.Create();
+        WordPartXml.EditStyles(document, styles => {
+            styles.Append(new Style(new StyleName { Val = "Spaced contextual" },
+                new StyleParagraphProperties(new SpacingBetweenLines { Before = "0", After = "600" }, new ContextualSpacing())) {
+                Type = StyleValues.Paragraph, StyleId = "SpacedContextual", CustomStyle = true
+            });
+            styles.Append(new Style(new StyleName { Val = "Plain cell" },
+                new StyleParagraphProperties(new SpacingBetweenLines { Before = "0", After = "0" })) {
+                Type = StyleValues.Paragraph, StyleId = "PlainCell", CustomStyle = true
+            });
+        });
+
+        WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
+        WordParagraph spaced = table.Rows[0].Cells[spacedParagraphInLastCell ? 1 : 0].Paragraphs[0];
+        spaced.Text = "RowOneMarker";
+        spaced.StyleId("SpacedContextual");
+        WordParagraph other = table.Rows[0].Cells[spacedParagraphInLastCell ? 0 : 1].Paragraphs[0];
+        other.Text = "Neighbour";
+        other.StyleId(nextCellUsesSameStyle ? "SpacedContextual" : "PlainCell");
+        // The neighbour carries no spacing of its own, so only the marker paragraph's spacing can raise the row.
+        other.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        WordParagraph rowTwo = table.Rows[1].Cells[0].Paragraphs[0];
+        rowTwo.Text = "RowTwoMarker";
+        rowTwo.StyleId("SpacedContextual");
+        table.Rows[1].Cells[1].Paragraphs[0].StyleId("PlainCell");
+
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Helvetica" }).ToBytes();
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        double first = Assert.Single(words, word => word.Text == "RowOneMarker").BoundingBox.Bottom;
+        double second = Assert.Single(words, word => word.Text == "RowTwoMarker").BoundingBox.Bottom;
+        return first - second;
+    }
+
     private double RenderNativeTableCellContextualParagraphSpacingGap(string fileNamePrefix, bool contextualSpacing) {
         const string firstMarker = "CellContextFirst";
         const string secondMarker = "CellContextSecond";

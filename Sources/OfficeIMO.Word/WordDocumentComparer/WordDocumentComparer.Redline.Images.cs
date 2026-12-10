@@ -284,7 +284,7 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
-            if (TryInsertDeletedImageAtSourceParagraphGap(sourceEntry, targetContainer, deleted)) {
+            if (TryInsertDeletedImageAtSourceParagraphGap(sourceEntry, targetContainer, deleted, insertedBeforeImageAnchors)) {
                 return true;
             }
 
@@ -294,7 +294,31 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static bool TryInsertDeletedImageAtSourceParagraphGap(RedlineImageEntry sourceEntry, RedlineImageContainer targetContainer, OfficeXmlNode deleted) {
+        // Whether the paragraph has content before the picture (text, tabs, breaks, symbols): in earlier runs, or earlier in
+        // the picture's own run.
+        private static bool HasTextBeforeImage(RedlineImageEntry entry) {
+            OfficeXmlNode paragraph = AncestorW(entry.Run, "p");
+            foreach (OfficeXmlNode run in paragraph.DescendantElements(W, "r")) {
+                if (run == entry.Run) break;
+                if (run.Children().ToList().Any(IsRunContent)) return true;
+            }
+
+            OfficeXmlNode imageChild = entry.ImageElement;
+            while (imageChild.Exists && imageChild.Parent != entry.Run) imageChild = imageChild.Parent;
+            foreach (OfficeXmlNode child in entry.Run.Children().ToList()) {
+                if (child == imageChild) break;
+                if (IsRunContent(child)) return true;
+            }
+
+            return false;
+
+            static bool IsRunContent(OfficeXmlNode child) =>
+                child.Is(W, "t") ? child.InnerText.Length > 0
+                : child.NamespaceId == W && child.LocalName is "tab" or "ptab" or "br" or "cr" or "sym" or "noBreakHyphen" or "softHyphen";
+        }
+
+        private static bool TryInsertDeletedImageAtSourceParagraphGap(RedlineImageEntry sourceEntry, RedlineImageContainer targetContainer, OfficeXmlNode deleted,
+            Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeImageAnchors) {
             OfficeXmlNode sourceParagraph = AncestorW(sourceEntry.Run, "p");
             if (sourceParagraph.IsNone) {
                 return false;
@@ -305,6 +329,22 @@ namespace OfficeIMO.Word {
             int sourceParagraphIndex = sourceParagraphs.FindIndex(paragraph => paragraph == sourceParagraph);
             if (sourceParagraphIndex < 0 || targetParagraphs.Count == 0) {
                 return false;
+            }
+
+            // The last paragraphs of the two stories are one paragraph, as in Word's compare: its mark can't be tracked. A
+            // picture of the source's last paragraph goes into the target's, before its text when it came before any text.
+            if (sourceParagraphIndex == sourceParagraphs.Count - 1 && sourceParagraph.Parent == sourceEntry.Container &&
+                targetParagraphs[targetParagraphs.Count - 1] is { } lastParagraph && lastParagraph.Parent == targetContainer.Container) {
+                // Pictures that led the paragraph keep their order: each goes after the one placed before it.
+                OfficeXmlNode firstContent = lastParagraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+                if (HasTextBeforeImage(sourceEntry)) {
+                    lastParagraph.Append(deleted);
+                } else if (insertedBeforeImageAnchors.TryGetValue(lastParagraph, out OfficeXmlNode previous) && previous.IsAttached) {
+                    insertedBeforeImageAnchors[lastParagraph] = previous.InsertAfterSelf(deleted);
+                } else {
+                    insertedBeforeImageAnchors[lastParagraph] = lastParagraph.InsertBefore(deleted, firstContent);
+                }
+                return true;
             }
 
             int targetParagraphIndex = FindTargetGapByNeighborIdentity(

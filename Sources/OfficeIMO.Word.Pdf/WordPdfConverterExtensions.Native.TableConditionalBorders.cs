@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Pdf {
 
             Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? cellBorders = style.CellBorders == null
                 ? null
-                : new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>(style.CellBorders);
+                : style.CellBorders.ToDictionary(static pair => pair.Key, static pair => pair.Value);
             cellBorders ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>();
             bool changed = false;
 

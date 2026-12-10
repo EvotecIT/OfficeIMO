@@ -54,7 +54,7 @@ internal static class WordInlineCollections {
         foreach (OfficeXmlNode child in paragraph.SelectedChildren()) {
             if (child.NamespaceId != WordXml.W) continue;
             if (child.LocalName == name) yield return child;
-            if (child.LocalName is "ins" or "moveTo" or "customXml")
+            if (child.LocalName is "ins" or "moveTo" or "customXml" or "smartTag")
                 foreach (OfficeXmlNode nested in InlineElements(child, name, depth + 1)) yield return nested;
         }
     }

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     private static void ExtractPackage(Stream source, ArchiveFormatKind format, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, ref long total, CancellationToken token) {
         var index = PackageArchiveIndex.Open(source, limits, format, boundDeclaredMembers: false, token);
@@ -25,7 +25,7 @@ public static partial class ArchiveExtractor {
             index.ReservePayload(entry.Ordinal, token);
             using (var output = OpenStagedArchiveFile(staging, path))
                 index.CopyPayload(entry.Ordinal, output, buffer, token);
-            files.Add(new ExtractedArchiveFile(path, entry.Length));
+            Record(files, new ExtractedArchiveFile(path, entry.Length), limits);
             ApplyFileMetadata(staging, path, entry.LastWriteTime, entry.UnixMode, limits);
         }
         PublishDirectories(staging, directories, token);

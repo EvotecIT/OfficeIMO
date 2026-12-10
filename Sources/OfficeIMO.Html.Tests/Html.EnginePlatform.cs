@@ -888,11 +888,11 @@ public partial class Html {
 
         Assert.Equal(0, logical.Count(HtmlLogicalNodeKind.Unknown));
         Assert.True(logical.Count(HtmlLogicalNodeKind.Text) >= 1);
-        Assert.Equal(4, logical.GetCounts().Values.Sum());
+        Assert.Equal(4, logical.Counts.Values.Sum());
 
         HtmlLogicalDocument scriptBody = HtmlLogicalDocumentBuilder.FromHtml("<main><p>Hello</p><script>console.log('internal')</script><style>.x{display:none}</style></main>");
         Assert.Equal(0, scriptBody.Count(HtmlLogicalNodeKind.Metadata));
-        Assert.Equal(4, scriptBody.GetCounts().Values.Sum());
+        Assert.Equal(4, scriptBody.Counts.Values.Sum());
     }
 
     [Fact]

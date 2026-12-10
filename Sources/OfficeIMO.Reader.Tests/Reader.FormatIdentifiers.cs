@@ -19,7 +19,7 @@ public sealed class ReaderFormatIdentifierTests {
             ReadStream = (_, _, _, _) => new[] { new ReaderChunk { Kind = kind, Text = kind.ToString() } }
         });
         var reader = builder.Build();
-        Assert.Equal(formats.Length, reader.GetCapabilities().Select(capability => capability.Kind).Distinct().Count());
+        Assert.Equal(formats.Length, reader.Capabilities.Select(capability => capability.Kind).Distinct().Count());
         foreach (ReaderInputKind kind in formats) {
             OfficeDocumentReadResult result = reader.ReadDocument(new byte[] { 65 }, "proof." + kind.ToString().ToLowerInvariant());
             Assert.Equal(kind, result.Kind);

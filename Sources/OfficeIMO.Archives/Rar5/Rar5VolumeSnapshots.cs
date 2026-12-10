@@ -16,8 +16,8 @@ internal sealed class Rar5VolumeSnapshots : IDisposable {
             string path = paths[index];
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (source.Length > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveInspectionOptions.MaxInputBytes), limits.Input);
-            return ArchiveReader.Snapshot(source, limits, token, remaining, memoryLimit);
+            if (source.Length > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), limits.Input);
+            return ArchiveFormatReader.Snapshot(source, limits, token, remaining, memoryLimit);
         });
     }
 
@@ -27,13 +27,13 @@ internal sealed class Rar5VolumeSnapshots : IDisposable {
         return Create(volumes.Count, nameof(volumes), limits, token, (index, remaining, memoryLimit) => {
             Stream source = volumes[index] ?? throw new ArgumentException("A RAR5 volume stream cannot be null.", nameof(volumes));
             if (!restoreSeekablePositions || !source.CanSeek)
-                return ArchiveReader.Snapshot(source, limits, token, remaining, memoryLimit);
+                return ArchiveFormatReader.Snapshot(source, limits, token, remaining, memoryLimit);
             long originalPosition = source.Position;
             Stream? snapshot = null;
             try {
-                if (source.Length > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveInspectionOptions.MaxInputBytes), limits.Input);
+                if (source.Length > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), limits.Input);
                 source.Position = 0;
-                snapshot = ArchiveReader.Snapshot(source, limits, token, remaining, memoryLimit);
+                snapshot = ArchiveFormatReader.Snapshot(source, limits, token, remaining, memoryLimit);
                 return snapshot;
             } finally {
                 try { source.Position = originalPosition; }

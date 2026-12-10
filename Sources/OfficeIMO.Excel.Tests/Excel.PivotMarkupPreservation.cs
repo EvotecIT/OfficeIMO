@@ -118,7 +118,7 @@ public partial class Excel {
 
         input.Position = 0;
         var loadOptions = new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
                 MarkupCompatibilityTargetVersion = version
             }

@@ -53,7 +53,7 @@ public sealed class ZipRecoveryReport {
 /// and matches its CRC-32: stored and Deflate members, with sizes in the local header, in a ZIP64 extra field, or in a
 /// data descriptor after a Deflate payload. Encrypted members, other methods, stored members whose sizes are only in a
 /// data descriptor, unsafe or duplicate paths and members beyond the limits are skipped and reported. Unflagged non-ASCII
-/// names need <see cref="ArchiveExtractionOptions.ZipLegacyCodePage"/>, as for extraction. Recovered members
+/// names need <see cref="ArchiveReaderOptions.ZipLegacyCodePage"/>, as for extraction. Recovered members
 /// are written to a new deterministic archive by <see cref="ZipArchiveWriter"/>, so the repaired archive passes the
 /// normal inspection and extraction checks; their last-write times come from the local headers.</remarks>
 public static class ZipArchiveRecovery {

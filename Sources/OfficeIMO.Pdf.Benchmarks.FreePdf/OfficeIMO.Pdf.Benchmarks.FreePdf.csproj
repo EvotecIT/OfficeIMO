@@ -20,7 +20,7 @@
     <IsPackable>false</IsPackable>
     <RootNamespace>OfficeIMO.Pdf.Benchmarks.Comparisons</RootNamespace>
     <PdfSharpEngine Condition="'$(PdfSharpEngine)' == ''">FreePDF</PdfSharpEngine>
-    <FreePdfBenchmarkVersion>7.10.2</FreePdfBenchmarkVersion>
+    <FreePdfBenchmarkVersion>7.23.0</FreePdfBenchmarkVersion>
     <PdfSharpBenchmarkVersion>6.2.4</PdfSharpBenchmarkVersion>
     <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
   </PropertyGroup>
@@ -43,7 +43,7 @@
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageReference Include="PdfPig" Version="0.1.15" />
-    <!-- io7.FreePDF.Layout brings io7.FreePDF. Both are MIT (license file checked in the 7.10.2 packages). -->
+    <!-- io7.FreePDF.Layout brings io7.FreePDF. Both are MIT (license file checked in the 7.23.0 packages). -->
     <PackageReference Include="io7.FreePDF.Layout" Version="$(FreePdfBenchmarkVersion)" Condition="'$(PdfSharpEngine)' == 'FreePDF'" />
     <PackageReference Include="PDFsharp-MigraDoc" Version="$(PdfSharpBenchmarkVersion)" Condition="'$(PdfSharpEngine)' == 'PDFsharp'" />
   </ItemGroup>

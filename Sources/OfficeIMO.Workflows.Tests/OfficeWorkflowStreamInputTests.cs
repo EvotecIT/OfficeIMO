@@ -11,8 +11,7 @@ public sealed class OfficeWorkflowStreamInputTests {
     public async Task ProviderBundleUsesTheAuthoredCompoundArchiveSuffix() {
         using var root = new Scope();
         using var buffer = new MemoryStream();
-        TarArchiveWriter.Create(buffer, [ArchiveWriteEntry.File("source.pdf", CreatePdf(2))],
-            new TarArchiveWriterOptions { Compression = ArchiveCompression.BZip2 });
+        TestArchives.Write(ArchiveFormat.TarBZip2, buffer, [ArchiveWriteEntry.File("source.pdf", CreatePdf(2))]);
         var source = new Source(buffer.ToArray());
         const string reference = "content://provider/archive";
         string output = Path.Combine(root.Path, "assembled.pdf");

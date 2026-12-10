@@ -18,7 +18,7 @@ namespace OfficeIMO.Word.Pdf {
 
             var effective = style.CellBorders == null
                 ? new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>()
-                : new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>(style.CellBorders);
+                : style.CellBorders.ToDictionary(static pair => pair.Key, static pair => pair.Value);
 
             // The PDF table grid is drawn before cell borders. Convert it to cell borders
             // so an explicit Word nil or none side can suppress its own inherited line.
@@ -81,7 +81,8 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfTableStyle style,
             Dictionary<(int Row, int Column), WordTableCellBorder> directBorders,
             WordPdfExportOptions? options) {
-            Dictionary<(int Row, int Column), PdfCore.PdfCellBorder> borders = style.CellBorders!;
+            var borders = new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>();
+            foreach (var entry in style.CellBorders!) borders[entry.Key] = entry.Value;
             int headerRowCount = style.HeaderRowCount;
             bool hasHiddenEdge = false;
             foreach (PdfCore.PdfCellBorder border in borders.Values) {
@@ -150,6 +151,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             ReconcileNativeCellTableBorders(table, layout, tableStyleDefaults, headerRowCount, columnCount,
                 spans, occupied, borders, directBorders);
+            style.CellBorders = borders;
             style.CollapseHorizontalCellBorders = true;
         }
 
@@ -279,7 +281,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void MaterializeNativeTableBorderGrid(PdfCore.PdfTableStyle style, TableLayout layout) {
             var effective = style.CellBorders == null
                 ? new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>()
-                : new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>(style.CellBorders);
+                : style.CellBorders.ToDictionary(static pair => pair.Key, static pair => pair.Value);
             MaterializeNativeTableBorderGrid(style, layout, effective);
             style.CellBorders = effective;
         }

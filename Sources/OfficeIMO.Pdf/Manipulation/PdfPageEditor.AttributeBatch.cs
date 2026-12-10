@@ -36,7 +36,7 @@ internal static partial class PdfPageEditor {
     private static void ApplyPageAttributeEdit(PdfReadPage page, Dictionary<string, PdfObject> values,
         PdfPageAttributeEdit edit) {
         int rotation = values.TryGetValue("Rotate", out PdfObject? value)
-            ? (int)((PdfNumber)value).Value : NormalizeRotation(page.GetRotationDegrees());
+            ? (int)((PdfNumber)value).Value : NormalizeRotation(page.RotationDegrees);
         if (edit.Operation == PdfPageAttributeEdit.Kind.SetRotation || edit.Operation == PdfPageAttributeEdit.Kind.RotateBy) {
             int delta = NormalizeRotation(edit.Rotation);
             values["Rotate"] = new PdfNumber(edit.Operation == PdfPageAttributeEdit.Kind.RotateBy

@@ -9,7 +9,7 @@ internal static partial class PdfWriter {
             PdfHorizontalRuleStyle ruleStyle = ResolveHorizontalRuleStyle(hr, currentOpts);
             ValidateHorizontalRule(ruleStyle);
             if (ruleStyle.KeepWithNext && nextBlock != null) {
-                KeepFixedBlockWithNext(0D, ruleStyle.Thickness.ToPoints(), ruleStyle.SpacingBefore.ToPoints(), ruleStyle.SpacingAfter.ToPoints(), blockList, blockIndex);
+                KeepFixedBlockWithNext(0D, ruleStyle.FrameHeight, ruleStyle.SpacingBefore.ToPoints(), ruleStyle.SpacingAfter.ToPoints(), blockList, blockIndex);
             }
 
             RenderHorizontalRuleBlock(hr, currentOpts.MarginLeft.ToPoints(), width);

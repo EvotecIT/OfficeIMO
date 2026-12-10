@@ -12,7 +12,7 @@ public sealed class ReaderMhtmlModularTests {
     public void HtmlHandlerDoesNotClaimMhtmlExtensions() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddHtmlHandler().Build();
 
-        ReaderHandlerCapability capability = Assert.Single(reader.GetCapabilities(), item =>
+        ReaderHandlerCapability capability = Assert.Single(reader.Capabilities, item =>
             item.Id == OfficeDocumentReaderBuilderHtmlExtensions.HandlerId);
 
         Assert.DoesNotContain(".mht", capability.Extensions);
@@ -23,7 +23,7 @@ public sealed class ReaderMhtmlModularTests {
     public void EmailPackageRegistersDedicatedMhtmlHandler() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddMhtmlHandler().Build();
 
-        ReaderHandlerCapability capability = Assert.Single(reader.GetCapabilities(), item =>
+        ReaderHandlerCapability capability = Assert.Single(reader.Capabilities, item =>
             item.Id == OfficeDocumentReaderBuilderMhtmlExtensions.HandlerId);
 
         Assert.Contains(".mht", capability.Extensions);
@@ -37,7 +37,7 @@ public sealed class ReaderMhtmlModularTests {
     public void AggregateEmailRegistrationIncludesMhtml() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().Build();
 
-        Assert.Contains(reader.GetCapabilities(), item =>
+        Assert.Contains(reader.Capabilities, item =>
             item.Id == OfficeDocumentReaderBuilderMhtmlExtensions.HandlerId &&
             item.Extensions.Contains(".mhtml", StringComparer.OrdinalIgnoreCase));
     }

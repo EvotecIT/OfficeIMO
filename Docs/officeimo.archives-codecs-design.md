@@ -7,7 +7,7 @@
 1. **Every codec in managed code.** No native libraries, P/Invoke or new runtime dependencies. Codecs are written from their primary specifications; no code is copied, ported or adapted from other projects.
 2. **Hostile input is the normal case.** Limits on input, output, expansion, entries, metadata, dictionary/window size and decode work are on by default and reported through the existing `OfficeInspectionResourceLimitException`. Decoder memory is admitted from the declared window or dictionary before allocation. Malformed input fails with a typed error that names the format, the byte offset and what was expected; no truncated result is returned.
 3. **Deterministic output.** Every encoder writes the same bytes for the same input and options on every platform, target framework, CPU and thread count, as the ZIP, TAR and gzip writers already do. SHA-256 pins of reference outputs guard it. Encrypted output is the exception: each encrypted entry gets a fresh random salt (WinZip AES requires a different salt per file, and a reused salt shows whether two encrypted files are identical), so pins cover unencrypted output and encrypted entries are checked by decrypting them.
-4. **One API shape.** One-shot `Compress`/`Decompress` methods, a span-based encoder/decoder that reports `OperationStatus`, and a `Stream` wrapper, each taking an options object. Containers keep the existing `ArchiveInspector` / `ArchiveExtractor` / `ArchiveWriter` surfaces rather than gaining a parallel facade.
+4. **One API shape.** One-shot `Compress`/`Decompress` methods, a span-based encoder/decoder that reports `OperationStatus`, and a `Stream` wrapper, each taking an options object. Single streams go through `ArchiveCodec` (`Compress`, `Decompress`, `CreateCompressionStream`), and containers through `ArchiveReader` and `ArchiveWriter`, rather than gaining a parallel facade per format.
 5. **Portable.** `netstandard2.0`, `net472` and current .NET; NativeAOT, trimming and browser WebAssembly. A codec nobody calls is trimmed away: no static registry roots every codec.
 
 ## Current contracts
@@ -36,7 +36,7 @@ such as Brotli, need an explicit format or a source name.
 
 No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 
-- A codec starts as internal types in `OfficeIMO.Archives`. Single-stream facades such as `ZstandardArchive` sit next to `GZipArchive` in the `OfficeIMO.Archives` namespace. Lower-level public codec types (span encoders and decoders, checksums) go in `OfficeIMO.Archives.Compression`.
+- A codec starts as internal types in `OfficeIMO.Archives`. Per-format stream classes such as `ZstandardArchive` and `GZipArchive` are internal; callers reach them through `ArchiveCodec` and select the method with `ArchiveCompression`. Lower-level public codec types (span encoders and decoders, checksums) go in `OfficeIMO.Archives.Compression`.
 - A codec moves into `OfficeIMO.Core` (internal, like LZX and Deflate validation today) when a second package needs it. Core owns Brotli for WOFF2 fonts, portable CSV and the Archives codecs. LZ4 and Zstandard would follow if Arrow IPC buffer compression is added.
 
 ## Specifications

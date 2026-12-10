@@ -5204,7 +5204,7 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
   <data name="OcrSetup.LanguageHelp" xml:space="preserve">
     <value>Języki rozpoznawania wybiera się w każdym procesie OCR. Brakujące obsługiwane modele można pobierać z weryfikacją sum kontrolnych, gdy pobieranie języków jest włączone.</value>
   </data>
-  <data name="OcrSetup.OpenSettings" xml:space="preserve">
+  <data name="OcrSetup.PackageOptions" xml:space="preserve">
     <value>Skonfiguruj rozpoznawanie tekstu…</value>
   </data>
   <data name="PrintPreview.PageSubset" xml:space="preserve">

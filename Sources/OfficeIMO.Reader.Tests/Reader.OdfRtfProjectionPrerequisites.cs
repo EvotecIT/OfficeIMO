@@ -129,7 +129,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         Assert.Contains(lean.Chunks, chunk => chunk.Text!.Contains("visible text")); Assert.Equal("Source title", lean.Source.Title);
         Assert.Empty(lean.Assets); Assert.Empty(lean.Visuals); Assert.Empty(lean.Forms); Assert.Empty(lean.OcrCandidates);
         Assert.Contains(lean.Metadata, entry => entry.Value == "not-requested");
-        Assert.Contains(reader.GetCapabilityManifest().Handlers, handler => handler.SupportsTextAndMetadata);
+        Assert.Contains(reader.CapabilityManifest.Handlers, handler => handler.SupportsTextAndMetadata);
         Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bytes, name,
             new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 } }));
         Assert.NotEmpty(reader.ReadDocument(bytes, name).Assets);

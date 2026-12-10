@@ -174,12 +174,12 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional per-column background fills for body rows. Null or missing entries use the row fill.</summary>
-    public System.Collections.Generic.List<global::OfficeIMO.OfficeColor?>? BodyColumnFills {
+    public System.Collections.Generic.IReadOnlyList<global::OfficeIMO.OfficeColor?>? BodyColumnFills {
         get => _bodyColumnFills;
         set => _bodyColumnFills = value == null ? null : new System.Collections.Generic.List<global::OfficeIMO.OfficeColor?>(value);
     }
     /// <summary>Optional absolute per-cell background fills keyed by zero-based row and column.</summary>
-    public System.Collections.Generic.Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>? CellFills {
+    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>? CellFills {
         get => _cellFills;
         set {
             if (value != null) {
@@ -190,11 +190,11 @@ public sealed partial class PdfTableStyle {
                 }
             }
 
-            _cellFills = value == null ? null : new System.Collections.Generic.Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>(value);
+            _cellFills = value == null ? null : CopyCells(value);
         }
     }
     /// <summary>Optional proportional bars drawn inside cells, behind cell text, keyed by zero-based row and column.</summary>
-    public System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellDataBar>? CellDataBars {
+    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), PdfCellDataBar>? CellDataBars {
         get => _cellDataBars;
         set {
             if (value == null) {
@@ -219,7 +219,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional small vector icons drawn inside cells before cell text, keyed by zero-based row and column.</summary>
-    public System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellIcon>? CellIcons {
+    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), PdfCellIcon>? CellIcons {
         get => _cellIcons;
         set {
             if (value == null) {
@@ -244,7 +244,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional side-specific per-cell border overrides keyed by zero-based row and column.</summary>
-    public System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellBorder>? CellBorders {
+    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), PdfCellBorder>? CellBorders {
         get => _cellBorders;
         set {
             if (value == null) {
@@ -266,7 +266,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional per-cell padding overrides keyed by zero-based row and column.</summary>
-    public System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellPadding>? CellPaddings {
+    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), PdfCellPadding>? CellPaddings {
         get => _cellPaddings;
         set {
             if (value == null) {
@@ -288,7 +288,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional per-cell horizontal alignment overrides keyed by zero-based row and column.</summary>
-    public System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>? CellAlignments {
+    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeAlignment>? CellAlignments {
         get => _cellAlignments;
         set {
             if (value == null) {
@@ -309,7 +309,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional per-cell vertical alignment overrides keyed by zero-based row and column.</summary>
-    public System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellVerticalAlign>? CellVerticalAlignments {
+    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), PdfCellVerticalAlign>? CellVerticalAlignments {
         get => _cellVerticalAlignments;
         set {
             if (value == null) {
@@ -492,7 +492,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional per-row minimum heights as a physical length. Null entries fall back to <see cref="MinRowHeight"/>.</summary>
-    public System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? RowMinHeights {
+    public System.Collections.Generic.IReadOnlyList<global::OfficeIMO.OfficeLength?>? RowMinHeights {
         get => _rowMinHeights;
         set {
             if (value == null) {
@@ -510,7 +510,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional per-row fixed heights as a physical length. Null entries use content-driven row sizing and minimum row heights.</summary>
-    public System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? FixedRowHeights {
+    public System.Collections.Generic.IReadOnlyList<global::OfficeIMO.OfficeLength?>? FixedRowHeights {
         get => _fixedRowHeights;
         set {
             if (value == null) {
@@ -621,14 +621,14 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional per-column alignment; defaults to Left.</summary>
-    public System.Collections.Generic.List<OfficeAlignment>? Alignments {
+    public System.Collections.Generic.IReadOnlyList<OfficeAlignment>? Alignments {
         get => _alignments;
         set {
-            _alignments = value?.ConvertAll(alignment => Guard.TableColumnAlign(alignment, nameof(Alignments)));
+            _alignments = value == null ? null : System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(value, alignment => Guard.TableColumnAlign(alignment, nameof(Alignments))));
         }
     }
     /// <summary>Optional per-column vertical alignment; defaults to Top.</summary>
-    public System.Collections.Generic.List<PdfCellVerticalAlign>? VerticalAlignments {
+    public System.Collections.Generic.IReadOnlyList<PdfCellVerticalAlign>? VerticalAlignments {
         get => _verticalAlignments;
         set {
             if (value != null) {
@@ -641,7 +641,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional fixed column widths as a physical length. Null or missing entries are sized by relative weights.</summary>
-    public System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? ColumnWidths {
+    public System.Collections.Generic.IReadOnlyList<global::OfficeIMO.OfficeLength?>? ColumnWidths {
         get => _columnWidths;
         set {
             ValidateOptionalPositiveFiniteValues(value, nameof(ColumnWidths), "Table fixed column widths must be positive finite values.");
@@ -649,7 +649,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional minimum column widths as a physical length. Null or missing entries have no explicit minimum.</summary>
-    public System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? ColumnMinWidths {
+    public System.Collections.Generic.IReadOnlyList<global::OfficeIMO.OfficeLength?>? ColumnMinWidths {
         get => _columnMinWidths;
         set {
             ValidateOptionalPositiveFiniteValues(value, nameof(ColumnMinWidths), "Table minimum column widths must be positive finite values.");
@@ -657,7 +657,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional maximum column widths as a physical length. Null or missing entries have no explicit maximum.</summary>
-    public System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? ColumnMaxWidths {
+    public System.Collections.Generic.IReadOnlyList<global::OfficeIMO.OfficeLength?>? ColumnMaxWidths {
         get => _columnMaxWidths;
         set {
             ValidateOptionalPositiveFiniteValues(value, nameof(ColumnMaxWidths), "Table maximum column widths must be positive finite values.");
@@ -665,7 +665,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional relative column width weights. Missing columns default to 1.0.</summary>
-    public System.Collections.Generic.List<double>? ColumnWidthWeights {
+    public System.Collections.Generic.IReadOnlyList<double>? ColumnWidthWeights {
         get => _columnWidthWeights;
         set {
             ValidatePositiveFiniteValues(value, nameof(ColumnWidthWeights), "Table column width weights must be positive finite values.");
@@ -686,7 +686,7 @@ public sealed partial class PdfTableStyle {
     /// <summary>When true, a single row that is taller than the page frame may split across pages by wrapped text line.</summary>
     public bool AllowRowBreakAcrossPages { get; set; } = true;
     /// <summary>Optional per-row row-break overrides. Null entries fall back to <see cref="AllowRowBreakAcrossPages"/>.</summary>
-    public System.Collections.Generic.List<bool?>? RowAllowBreakAcrossPages {
+    public System.Collections.Generic.IReadOnlyList<bool?>? RowAllowBreakAcrossPages {
         get => _rowAllowBreakAcrossPages;
         set => _rowAllowBreakAcrossPages = value == null ? null : new System.Collections.Generic.List<bool?>(value);
     }
@@ -780,39 +780,19 @@ public sealed partial class PdfTableStyle {
             AllowRowBreakAcrossPages = AllowRowBreakAcrossPages,
             RowAllowBreakAcrossPages = RowAllowBreakAcrossPages
         };
-        if (BodyColumnFills != null) clone.BodyColumnFills = new System.Collections.Generic.List<global::OfficeIMO.OfficeColor?>(BodyColumnFills);
+        clone.BodyColumnFills = BodyColumnFills;
         if (AutoFitCellPreferredWidthPoints != null)
             clone.AutoFitCellPreferredWidthPoints = new System.Collections.Generic.Dictionary<(int Row, int Column), double>(AutoFitCellPreferredWidthPoints);
-        if (CellFills != null) clone.CellFills = new System.Collections.Generic.Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>(CellFills);
-        if (CellDataBars != null) {
-            clone.CellDataBars = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellDataBar>();
-            foreach (var cellDataBar in CellDataBars) {
-                clone.CellDataBars[cellDataBar.Key] = cellDataBar.Value.Clone();
-            }
-        }
-        if (CellIcons != null) {
-            clone.CellIcons = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellIcon>();
-            foreach (var cellIcon in CellIcons) {
-                clone.CellIcons[cellIcon.Key] = cellIcon.Value.Clone();
-            }
-        }
-        if (CellBorders != null) {
-            clone.CellBorders = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellBorder>();
-            foreach (var cellBorder in CellBorders) {
-                clone.CellBorders[cellBorder.Key] = cellBorder.Value.Clone();
-            }
-        }
-        if (CellPaddings != null) {
-            clone.CellPaddings = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellPadding>();
-            foreach (var cellPadding in CellPaddings) {
-                clone.CellPaddings[cellPadding.Key] = cellPadding.Value.Clone();
-            }
-        }
+        clone.CellFills = CellFills;
+        clone.CellDataBars = CellDataBars;
+        clone.CellIcons = CellIcons;
+        clone.CellBorders = CellBorders;
+        clone.CellPaddings = CellPaddings;
         clone.CellHeaderScopes = CellHeaderScopes;
-        if (CellAlignments != null) clone.CellAlignments = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>(CellAlignments);
-        if (CellVerticalAlignments != null) clone.CellVerticalAlignments = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellVerticalAlign>(CellVerticalAlignments);
-        if (Alignments != null) clone.Alignments = new System.Collections.Generic.List<OfficeAlignment>(Alignments);
-        if (VerticalAlignments != null) clone.VerticalAlignments = new System.Collections.Generic.List<PdfCellVerticalAlign>(VerticalAlignments);
+        clone.CellAlignments = CellAlignments;
+        clone.CellVerticalAlignments = CellVerticalAlignments;
+        clone.Alignments = Alignments;
+        clone.VerticalAlignments = VerticalAlignments;
         if (ColumnWidths != null) clone.ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnWidths);
         if (ColumnMinWidths != null) clone.ColumnMinWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnMinWidths);
         if (AutoFitColumnPreferredWidthPoints != null) clone.AutoFitColumnPreferredWidthPoints = new System.Collections.Generic.List<double?>(AutoFitColumnPreferredWidthPoints);
@@ -822,6 +802,15 @@ public sealed partial class PdfTableStyle {
         clone.RepeatFooterRows = RepeatFooterRows;
         clone.PageSummary = PageSummary?.Clone();
         return clone;
+    }
+
+    /// <summary>Per-cell padding overrides that the layout engine adjusts in place on a prepared copy of a style.</summary>
+    internal System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellPadding> EditableCellPaddings => _cellPaddings ??= new();
+
+    private static System.Collections.Generic.Dictionary<(int Row, int Column), TValue> CopyCells<TValue>(System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), TValue> values) {
+        var copy = new System.Collections.Generic.Dictionary<(int Row, int Column), TValue>(values.Count);
+        foreach (var item in values) copy[item.Key] = item.Value;
+        return copy;
     }
 
     private static void ValidateOptionalPositiveFiniteValues(System.Collections.Generic.IEnumerable<global::OfficeIMO.OfficeLength?>? values, string paramName, string message) {

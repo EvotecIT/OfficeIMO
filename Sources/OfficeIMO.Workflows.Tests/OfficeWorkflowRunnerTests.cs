@@ -569,7 +569,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = input,
             OutputPath = output,
             ConversionOptions = new OfficeConversionOptions {
-                RegisteredSettings = new OfficeWorkflowRouteSettings { EpubManuscript = options }
+                RouteOptions = new OfficeWorkflowRouteOptions { EpubManuscript = options }
             }
         });
 

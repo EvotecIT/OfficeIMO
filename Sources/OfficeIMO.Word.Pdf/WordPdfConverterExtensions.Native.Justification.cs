@@ -15,7 +15,8 @@ public static partial class WordPdfConverterExtensions {
         style.UseWordJustificationSpacing = true;
         // Word 2010 and earlier layout modes only stretch the spaces of a justified line; compressing them to admit
         // one more word arrived with Word 2013 layout.
-        style.CompressJustifiedWordSpaces = UsesModernNativeWordLayout(paragraph._document);
+        style.CompressJustifiedWordSpaces = UsesModernNativeWordLayout(paragraph._document) ||
+            UsesNativeWordPerfectJustification(paragraph._document);
         OfficeXmlNode suppression = paragraph._document
             .SettingsNode().WChild("compat").WChild("doNotExpandShiftReturn");
         style.JustifyExplicitLineBreaks = ReadNativeOnOff(suppression) != true;
@@ -25,4 +26,11 @@ public static partial class WordPdfConverterExtensions {
             style.JustifyLastLine = true;
         }
     }
+
+    // WordPerfect justification lets a justified line take a word that overflows by up to about 1.2em and squeezes the
+    // line back into the frame. Word documents measured with it overflow by 1.2em and never by 1.8em.
+    private const double NativeWordPerfectJustificationOverflowEms = 1.5D;
+
+    private static bool UsesNativeWordPerfectJustification(WordDocument document) =>
+        ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("wpJustification")) == true;
 }

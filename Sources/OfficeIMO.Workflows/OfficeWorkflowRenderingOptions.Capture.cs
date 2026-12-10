@@ -3,7 +3,7 @@ namespace OfficeIMO.Workflows;
 internal sealed partial class OfficeWorkflowRenderingOptions {
     internal static OfficeWorkflowRenderingOptions Capture(OfficeConversionOptions options) {
         OfficeConversionOptions source = options.Clone();
-        OfficeWorkflowRenderingOptions copy = (source.RegisteredSettings as OfficeWorkflowRouteSettings ?? new()).Capture(false);
+        OfficeWorkflowRenderingOptions copy = (source.RouteOptions as OfficeWorkflowRouteOptions ?? new()).Capture(false);
         copy.SourcePassword = source.SourcePassword;
         copy.Word = source.Word; copy.Excel = source.Excel; copy.PowerPoint = source.PowerPoint;
         copy.Html = source.Html ?? copy.Html; copy.Markdown = source.Markdown; copy.PlainText = source.PlainText;

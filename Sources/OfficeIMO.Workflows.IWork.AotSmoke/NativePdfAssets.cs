@@ -26,7 +26,7 @@ internal static class NativePdfAssets {
         return path;
     }
 
-    internal static IWorkWorkflowSettings PortableSettings() {
+    internal static IWorkWorkflowOptions PortableSettings() {
         var fonts = new OfficeFontFaceCollection();
         foreach (var (name, style, hash) in new[] {
             ("Regular", OfficeFontStyle.Regular, "F6418F708BAEDE9789DAEF5D458C0F53D2A888AF9820E8062934E504FEDC6595"),
@@ -40,7 +40,7 @@ internal static class NativePdfAssets {
             .AddFallbackFamily("Noto JP Common");
         fonts.AddFallbackFamily("Carlito");
         var profile = new OfficeRenderingProfile("iwork-pdf-native-aot", fonts);
-        var settings = new IWorkWorkflowSettings();
+        var settings = new IWorkWorkflowOptions();
         settings.PagesPdfOptions.RenderingProfile(profile);
         settings.NumbersPdfOptions.RenderingProfile(profile);
         settings.KeynotePdfOptions.RenderingProfile(profile);

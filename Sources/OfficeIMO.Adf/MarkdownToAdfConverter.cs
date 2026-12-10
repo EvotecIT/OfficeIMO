@@ -82,7 +82,7 @@ internal sealed class MarkdownToAdfConverter {
             case QuoteBlock quote:
                 var quoteNode = new AdfNode("blockquote");
                 if (quote.ChildBlocks.Count > 0) {
-                    AddBlocks(quoteNode, quote.ChildBlocks, path + ".children", diagnostics);
+                    AddBlocks(quoteNode, quote.ChildBlocks.AsReadOnlyList(), path + ".children", diagnostics);
                 } else {
                     foreach (string line in quote.Lines) quoteNode.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode(line) } });
                 }

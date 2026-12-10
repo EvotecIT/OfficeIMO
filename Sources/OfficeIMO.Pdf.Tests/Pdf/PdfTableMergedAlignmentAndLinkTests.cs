@@ -20,7 +20,7 @@ public partial class PdfDocumentVisualQualityTests {
         double Position(double height, out int markerPage) {
             PdfTableStyle style = Style();
             style.RowMinHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80) };
-            style.CellVerticalAlignments = new() { [(0, 0)] = alignment };
+            style.CellVerticalAlignments = new Dictionary<(int Row, int Column), PdfCellVerticalAlign>() { [(0, 0)] = alignment };
             style.CellSpacing = global::OfficeIMO.OfficeLength.Points(rowGap);
             PdfDocument document = PdfDocument.Create(Options(height));
             AddTable(document, new[] {

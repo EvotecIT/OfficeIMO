@@ -402,7 +402,7 @@ public sealed partial class PowerPointDocument {
             PersistenceMode = DocumentPersistenceMode.Explicit,
             PackageSecurity = source?.PackageSecurity,
             CaptureSourcePackageSecurity = source?.CaptureSourcePackageSecurity == true,
-            OpenSettings = source?.OpenSettings,
+            PackageOptions = source?.PackageOptions,
             MaxInputBytes = source == null
                 ? 512L * 1024L * 1024L
                 : source.MaxInputBytes,

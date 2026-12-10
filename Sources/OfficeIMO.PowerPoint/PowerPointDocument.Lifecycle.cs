@@ -541,18 +541,18 @@ namespace OfficeIMO.PowerPoint {
                 _loadedPackage = loadedPackage,
                 _loadedWithSignatureCarrier = hasSignatureCarrier,
                 _strictSource = strict,
-                _rootedAuthoringTargets = strict || useCloneRelationships || options.OpenSettings?.MaxCharactersInPart > 0,
+                _rootedAuthoringTargets = strict || useCloneRelationships || options.PackageOptions?.MaxCharactersInPart > 0,
                 _useSubtypeCloneRelationships = useCloneRelationships,
                 _deferredSlideCount = slideParts.Count,
-                _validatedSlideParts = sourceExtension == ".pptx" && !strict && options.OpenSettings == null &&
+                _validatedSlideParts = sourceExtension == ".pptx" && !strict && options.PackageOptions == null &&
                     !loadedPackage.HasInterleavedParts ? slideParts : null,
                 _packageStream = packageStream,
                 _sourceStream = associatedStream,
                 _persistenceMode = options.PersistenceMode,
                 // Keep the settings as they were when the document was opened.
-                _deferredOpenSettings = options.OpenSettings?.Snapshot(),
-                _maximumSlideXmlCharacters = options.OpenSettings?.MaxCharactersInPart > 0
-                    ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, options.OpenSettings.MaxCharactersInPart)
+                _deferredPackageOptions = options.PackageOptions?.Snapshot(),
+                _maximumSlideXmlCharacters = options.PackageOptions?.MaxCharactersInPart > 0
+                    ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, options.PackageOptions.MaxCharactersInPart)
                     : PowerPointXmlReader.MaximumPackageXmlCharacters
             };
             if (sourceExtension != ".pptx") deferred._loadedDocumentType = GetPresentationDocumentType(sourceExtension);

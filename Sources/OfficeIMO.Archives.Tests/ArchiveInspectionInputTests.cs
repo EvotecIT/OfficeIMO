@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void NonseekableRefusalReportsTheCompleteInputMaximum() {
             using var source = new ForwardOnlyInput(new byte[65537]);
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source,
+            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source,
                 new() { MaxInputBytes = 65536 }));
             Assert.Equal("MaxInputBytes", error.LimitName);
             Assert.Equal(65536, error.Maximum);
@@ -15,7 +15,7 @@ namespace OfficeIMO.Archives.Tests {
         public void LargeZipInspectionSnapshotsBeforeTheCallerClosesOrChangesItsSource() {
             using var source = new PaddedZipInput(64L * 1024 * 1024 + 4096);
             source.Position = 7;
-            using var inspection = ArchiveInspector.Open(source);
+            using var inspection = ArchiveReader.Open(source);
             Assert.Equal(7, source.Position);
             Assert.Equal(source.Length, inspection.InputLength);
             source.Dispose();
@@ -26,7 +26,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void OwnedZipSnapshotCanExceedArraySizeAndReturnsDetachedMembers() {
             var source = new PaddedZipInput((long)int.MaxValue + 4096);
-            var inspection = ArchiveInspector.OpenZipSnapshot(source,
+            var inspection = ArchiveReader.OpenZipSnapshot(source,
                 new() { MaxInputBytes = source.Length }, CancellationToken.None);
             Assert.Single(inspection.Traverse().Entries);
             using var payload = inspection.OpenRead(0);
@@ -38,7 +38,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void FailedZipInventoryClosesItsOwnedSnapshot() {
             var source = new MemoryStream(new byte[22]);
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenZipSnapshot(source, new(), CancellationToken.None));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipSnapshot(source, new(), CancellationToken.None));
             Assert.False(source.CanRead);
         }
 
@@ -46,7 +46,7 @@ namespace OfficeIMO.Archives.Tests {
         public void BorrowedZipSnapshotPreservesPositionAndLifetimeWithoutCopyingItsPadding() {
             using var source = new PaddedZipInput((long)int.MaxValue + 4096);
             source.Position = 7;
-            var inspection = ArchiveInspector.OpenZipSnapshot(source,
+            var inspection = ArchiveReader.OpenZipSnapshot(source,
                 new() { MaxInputBytes = source.Length }, CancellationToken.None, leaveOpen: true);
             Assert.Equal(7, source.Position);
             Assert.Equal(source.Length, inspection.ResourceUsage.InputBytes);
@@ -63,13 +63,13 @@ namespace OfficeIMO.Archives.Tests {
         public void BorrowedZipSnapshotKeepsItsSourceOnInventoryAndAdmissionFailure() {
             using var malformed = new MemoryStream(new byte[22]);
             malformed.Position = 3;
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenZipSnapshot(malformed, new(),
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipSnapshot(malformed, new(),
                 CancellationToken.None, leaveOpen: true));
             Assert.True(malformed.CanRead);
             Assert.Equal(3, malformed.Position);
             using var source = new PaddedZipInput(4096);
             source.Position = 7;
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.OpenZipSnapshot(source,
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.OpenZipSnapshot(source,
                 new() { MaxInputBytes = 4095 }, CancellationToken.None, leaveOpen: true));
             Assert.True(source.CanRead);
             Assert.Equal(7, source.Position);
@@ -81,13 +81,13 @@ namespace OfficeIMO.Archives.Tests {
             source.Position = 7;
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
-            Assert.Throws<OperationCanceledException>(() => ArchiveInspector.OpenZipSnapshot(source, new(),
+            Assert.Throws<OperationCanceledException>(() => ArchiveReader.OpenZipSnapshot(source, new(),
                 cancellation.Token, leaveOpen: true));
             Assert.True(source.CanRead);
             Assert.Equal(7, source.Position);
             using var faulting = new FaultingInput(source.ToArray());
             faulting.Position = 7;
-            Assert.Throws<IOException>(() => ArchiveInspector.OpenZipSnapshot(faulting, new(),
+            Assert.Throws<IOException>(() => ArchiveReader.OpenZipSnapshot(faulting, new(),
                 CancellationToken.None, leaveOpen: true));
             Assert.True(faulting.CanRead);
             Assert.Equal(7, faulting.Position);

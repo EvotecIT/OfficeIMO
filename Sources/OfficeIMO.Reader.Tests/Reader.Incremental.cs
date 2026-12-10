@@ -118,7 +118,7 @@ public sealed class ReaderIncrementalTests {
         File.WriteAllText(path, "Name,Count\nalpha,1\nbeta,2\n");
         try {
             var reader = new OfficeDocumentReaderBuilder().AddCsvHandler(new ReaderCsvOptions { ChunkRows = 1 }).Build();
-            var capability = Assert.Single(reader.GetCapabilities());
+            var capability = Assert.Single(reader.Capabilities);
             Assert.True(capability.SupportsIncrementalPath);
             Assert.False(capability.SupportsIncrementalStream);
             var chunks = reader.Enumerate(path, new ReaderOptions { ComputeHashes = false }).ToArray();

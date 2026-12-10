@@ -18,31 +18,42 @@ File.WriteAllBytes(Path.Combine(root, "expected.bin"), content);
 foreach (bool descriptors in new[] { false, true }) {
     string route = descriptors ? "direct" : "staged";
     using (var output = new NonSeekableOutput(File.Create(Path.Combine(root, route + ".zip"))))
-    using (var zip = new ZipArchiveWriter(output, new() {
+    using (ArchiveWriter zip = ArchiveWriter.Create(output, ArchiveFormat.Zip, new ZipArchiveWriterOptions {
         Compression = method,
         UseDataDescriptors = descriptors
     }, leaveOpen: true)) {
-        zip.AddDirectory("docs");
-        zip.AddFile("docs/café.txt", content);
-        zip.AddFile("deflate.bin", content, compression: ArchiveCompression.Deflate);
-        zip.AddFile("store.bin", new byte[] { 1, 2, 3 }, compression: ArchiveCompression.Stored);
-        zip.AddFile("known-empty.bin", Array.Empty<byte>());
-        using (zip.CreateEntry("unknown-empty.bin")) { }
-        using Stream entry = zip.CreateEntry("streamed.bin");
-        for (int offset = 0; offset < content.Length; offset += 4093)
-            entry.Write(content, offset, Math.Min(4093, content.Length - offset));
+        zip.Add(ArchiveWriteEntry.Directory("docs"));
+        zip.Add(ArchiveWriteEntry.File("docs/café.txt", content));
+        zip.Add(ArchiveWriteEntry.File("deflate.bin", content, compression: ArchiveCompression.Deflate));
+        zip.Add(ArchiveWriteEntry.File("store.bin", new byte[] { 1, 2, 3 }, compression: ArchiveCompression.Stored));
+        zip.Add(ArchiveWriteEntry.File("known-empty.bin", Array.Empty<byte>()));
+        zip.Add(ArchiveWriteEntry.File("unknown-empty.bin", () => new NonSeekableInput(Array.Empty<byte>())));
+        zip.Add(ArchiveWriteEntry.File("streamed.bin", () => new NonSeekableInput(content)));
     }
 
     if (zip64) {
         using var output = new NonSeekableOutput(File.Create(Path.Combine(root, route + "-zip64.zip")));
-        using var zip = new ZipArchiveWriter(output, new() {
+        using ArchiveWriter zip = ArchiveWriter.Create(output, ArchiveFormat.Zip, new ZipArchiveWriterOptions {
             Compression = method,
             UseDataDescriptors = descriptors
         }, leaveOpen: true);
-        using var content64 = new ZeroSource(1L << 32);
         using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-        zip.AddFile("zeros.bin", content64, cancellationToken: limit.Token);
+        zip.Add(ArchiveWriteEntry.File("zeros.bin", () => new ZeroSource(1L << 32)), limit.Token);
     }
+}
+
+internal sealed class NonSeekableInput(byte[] content) : Stream {
+    private readonly MemoryStream _inner = new(content, writable: false);
+    public override bool CanRead => true;
+    public override bool CanSeek => false;
+    public override bool CanWrite => false;
+    public override long Length => throw new NotSupportedException();
+    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+    public override void Flush() { }
+    public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, Math.Min(count, 4093));
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+    public override void SetLength(long value) => throw new NotSupportedException();
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }
 
 internal sealed class NonSeekableOutput(Stream target) : Stream {

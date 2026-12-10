@@ -15,10 +15,10 @@ public static partial class ComicReader {
         ArchiveMemberReadOptions options = ArchiveOptions(maximumInputBytes, sourcePassword);
         options.IncludeFile = path => SelectArchiveMember(path, omitted, reportHiddenMembers);
         (ArchiveFormatKind container, IReadOnlyList<ArchiveMemberData> entries) = IsCbt(sourceName)
-            ? (ArchiveFormatKind.Tar, ArchiveReader.ReadTar(source, options, rejectLinks: true, token))
-            : IsCbr(sourceName) ? ArchiveReader.ReadZipSevenZipOrRar(source, options, token)
-            : IsSevenZip(sourceName) ? (ArchiveFormatKind.SevenZip, ArchiveReader.ReadSevenZip(source, options, token))
-            : (ArchiveFormatKind.Zip, ArchiveReader.ReadZip(source, options, token));
+            ? (ArchiveFormatKind.Tar, ArchiveFormatReader.ReadTar(source, options, rejectLinks: true, token))
+            : IsCbr(sourceName) ? ArchiveFormatReader.ReadZipSevenZipOrRar(source, options, token)
+            : IsSevenZip(sourceName) ? (ArchiveFormatKind.SevenZip, ArchiveFormatReader.ReadSevenZip(source, options, token))
+            : (ArchiveFormatKind.Zip, ArchiveFormatReader.ReadZip(source, options, token));
         string format = container switch {
             ArchiveFormatKind.Tar => "CBT",
             ArchiveFormatKind.SevenZip => "CB7",
@@ -62,7 +62,7 @@ public static partial class ComicReader {
     private static bool ProbeTar(Stream source, long maximumInputBytes, CancellationToken token) {
         long? position = source.CanSeek ? source.Position : null;
         try {
-            return ArchiveReader.ListTar(source, ArchiveOptions(maximumInputBytes), token).Any(entry =>
+            return ArchiveFormatReader.ListTar(source, ArchiveOptions(maximumInputBytes), token).Any(entry =>
                 entry.Kind == ArchiveEntryKind.File && OfficeImageReader.IsKnownImageExtension(entry.Name));
         } catch (Exception error) when (error is InvalidDataException or NotSupportedException or IOException) {
             return false;

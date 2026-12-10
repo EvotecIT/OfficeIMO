@@ -22,6 +22,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | YAML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | TOML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | OpenDocument | 11 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
+| Archives | 10 | [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives) |
 | Access | 9 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | RTF | 9 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Email | 12 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
@@ -35,7 +36,6 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | OneNote and iWork | 5 | [OneNote](/docs/onenote/) and [iWork](/docs/iwork/) |
 | Google Docs and Sheets | 5 | [Export to Google Workspace](/docs/google-workspace/) |
 | CSV | 4 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
-| Archives | 2 | [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives) |
 
 Inside each family, the command verb indicates what the command does. For example, `Get-OfficeArchive` appears under Read and inspect, `Expand-OfficeArchive` appears under Extract files, and `New-*Options` commands appear under Settings. The [PowerShell page](/powershell/) lists every command with its aliases and help synopsis.
 

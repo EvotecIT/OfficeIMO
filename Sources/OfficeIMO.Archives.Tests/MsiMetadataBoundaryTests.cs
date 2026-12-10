@@ -104,7 +104,7 @@ public sealed class MsiMetadataBoundaryTests {
 
     private static void AssertInvalid(byte[] package) {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(package), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-msi-alias-*"));

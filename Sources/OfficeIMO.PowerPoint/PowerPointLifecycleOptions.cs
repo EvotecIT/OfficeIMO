@@ -19,7 +19,7 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointLoadOptions Snapshot() {
             var copy = (PowerPointLoadOptions)MemberwiseClone();
             copy.PackageSecurity = PackageSecurity?.Snapshot();
-            copy.OpenSettings = OpenSettings?.Snapshot();
+            copy.PackageOptions = PackageOptions?.Snapshot();
             copy._legacyOptions = _legacyOptions?.Snapshot();
             return copy;
         }
@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
         public bool AllowLegacyProjection { get; set; } = true;
 
         /// <summary>Provides optional low-level Open XML package settings.</summary>
-        public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
+        public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
 
         /// <summary>Provides optional limits and diagnostics settings for binary PPT/POT/PPS sources.</summary>
         internal LegacyPptImportOptions? LegacyPptImportOptions { get => _legacyOptions ?? CreateLegacyOptions(); set => _legacyOptions = value; }

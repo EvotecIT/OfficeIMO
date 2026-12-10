@@ -13,7 +13,7 @@ public sealed class CabArchiveFilePublicationTests {
         string original = Directory.GetCurrentDirectory();
         try {
             Directory.SetCurrentDirectory(fixture.Root);
-            CabArchiveWriter.Create("created.cab", new[] {
+            TestArchives.Write(ArchiveFormat.Cab, "created.cab", new[] {
                 ArchiveWriteEntry.File("payload", () => {
                     Directory.SetCurrentDirectory(other);
                     return new MemoryStream(new byte[] { 42 });
@@ -24,7 +24,7 @@ public sealed class CabArchiveFilePublicationTests {
         }
 
         Assert.Empty(Directory.EnumerateFileSystemEntries(other));
-        using var cabinet = ArchiveInspector.Open(Path.Combine(fixture.Root, "created.cab"));
+        using var cabinet = ArchiveReader.Open(Path.Combine(fixture.Root, "created.cab"));
         using var member = cabinet.OpenRead(0);
         Assert.Equal(42, member.ReadByte());
         Assert.Equal(-1, member.ReadByte());

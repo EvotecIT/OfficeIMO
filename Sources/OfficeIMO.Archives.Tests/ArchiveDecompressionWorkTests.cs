@@ -35,7 +35,7 @@ public sealed class ArchiveDecompressionWorkTests {
         }
         using var accepted = new ArchiveFixtures();
 
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(accepted.Package(cabinet), accepted.Destination,
+        ArchiveExtractionResult result = ArchiveReader.Extract(accepted.Package(cabinet), accepted.Destination,
             new ArchiveExtractionOptions { MaxExpandedBytes = 32769, MaxDecompressionWorkBytes = exactWork });
 
         Assert.Equal(32769, result.TotalBytes);
@@ -53,7 +53,7 @@ public sealed class ArchiveDecompressionWorkTests {
         using var corrupted = new ArchiveFixtures();
         AssertWorkLimit(corrupted, cabinet, 32785, maxExpandedBytes: 32768);
         using var admitted = new ArchiveFixtures();
-        ArchiveCorruptionException exception = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
+        ArchiveCorruptionException exception = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
             admitted.Package(cabinet), admitted.Destination,
             new ArchiveExtractionOptions { MaxDecompressionWorkBytes = 32786 }));
         Assert.Contains("CAB_CHECKSUM", exception.Message);
@@ -73,7 +73,7 @@ public sealed class ArchiveDecompressionWorkTests {
             AssertWorkLimit(rejected, cabinet, FrameFloor - 1, maxExpandedBytes: 1);
         }
         using var accepted = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(accepted.Package(cabinet), accepted.Destination,
+        ArchiveExtractionResult result = ArchiveReader.Extract(accepted.Package(cabinet), accepted.Destination,
             new ArchiveExtractionOptions { MaxExpandedBytes = 1, MaxDecompressionWorkBytes = FrameFloor });
         Assert.Equal(1, result.TotalBytes);
         Assert.Equal(new byte[] { (byte)'A' }, File.ReadAllBytes(Path.Combine(accepted.Destination, "template.admx")));
@@ -90,7 +90,7 @@ public sealed class ArchiveDecompressionWorkTests {
     [Fact]
     public void ExactMsiWorkBudgetAcceptsBothCabinets() {
         using var fixture = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(twoCabinets: true)),
+        ArchiveExtractionResult result = ArchiveReader.Extract(fixture.Package(ArchiveFixtures.Msi(twoCabinets: true)),
             fixture.Destination, new ArchiveExtractionOptions { MaxExpandedBytes = 10, MaxDecompressionWorkBytes = 2 * FrameFloor });
         Assert.Equal(10, result.TotalBytes);
         Assert.Equal(2, result.Files.Count);
@@ -104,7 +104,7 @@ public sealed class ArchiveDecompressionWorkTests {
     public void ExactWorkAndExpansionBudgetsAllowFollowingZeroFrameCabinet(int emptyCompression, bool selected) {
         using var fixture = new ArchiveFixtures();
         byte[] package = ArchiveFixtures.Msi(twoCabinets: true, emptySecondPayload: true, emptySecondCompression: emptyCompression);
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination,
+        ArchiveExtractionResult result = ArchiveReader.Extract(fixture.Package(package), fixture.Destination,
             new ArchiveExtractionOptions { MaxExpandedBytes = 5, MaxDecompressionWorkBytes = FrameFloor, IncludeFile = _ => selected });
         Assert.Equal(selected ? 5 : 0, result.TotalBytes);
         Assert.Equal(selected ? 2 : 0, result.Files.Count);
@@ -115,7 +115,7 @@ public sealed class ArchiveDecompressionWorkTests {
     [InlineData(-1L)]
     public void PublicWorkBudgetMustBePositive(long budget) {
         using var fixture = new ArchiveFixtures();
-        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => ArchiveExtractor.Extract(
+        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => ArchiveReader.Extract(
             fixture.Package(ArchiveFixtures.EmptyStoredCab("empty")), fixture.Destination,
             new ArchiveExtractionOptions { MaxDecompressionWorkBytes = budget }));
         Assert.Equal(nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes), exception.ParamName);
@@ -125,7 +125,7 @@ public sealed class ArchiveDecompressionWorkTests {
     [Fact]
     public void LargeWorkBudgetAcceptsNonemptyCabinetsWithoutOverflow() {
         using var fixture = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(
+        ArchiveExtractionResult result = ArchiveReader.Extract(
             fixture.Package(ArchiveFixtures.Msi(twoCabinets: true)), fixture.Destination,
             new ArchiveExtractionOptions { MaxDecompressionWorkBytes = long.MaxValue });
         Assert.Equal(10, result.TotalBytes);
@@ -135,7 +135,7 @@ public sealed class ArchiveDecompressionWorkTests {
     [Fact]
     public void AZeroFrameCabinetConsumesNoWork() {
         using var fixture = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(
+        ArchiveExtractionResult result = ArchiveReader.Extract(
             fixture.Package(ArchiveFixtures.EmptyStoredCab("empty")), fixture.Destination,
             new ArchiveExtractionOptions { MaxDecompressionWorkBytes = 1 });
         Assert.Equal(0, result.TotalBytes);
@@ -144,7 +144,7 @@ public sealed class ArchiveDecompressionWorkTests {
     }
 
     private static void AssertWorkLimit(ArchiveFixtures fixture, byte[] package, long work, long maxExpandedBytes, bool selected = true) {
-        OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(
+        OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(
             fixture.Package(package), fixture.Destination,
             new ArchiveExtractionOptions { MaxExpandedBytes = maxExpandedBytes, MaxDecompressionWorkBytes = work, IncludeFile = _ => selected }));
         Assert.Equal("MaxDecompressionWorkBytes", exception.LimitName);

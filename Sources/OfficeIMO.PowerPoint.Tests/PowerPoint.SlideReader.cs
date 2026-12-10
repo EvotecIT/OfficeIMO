@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
                 slide.Notes.Text = new string('n', 50_000);
                 presentation.Save();
             }
-            var options = new PowerPointLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 20_000 } };
+            var options = new PowerPointLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 20_000 } };
 
             stream.Position = 0;
             using (PowerPointSlideReader reader = PowerPointSlideReader.Open(stream, options, CancellationToken.None)) {
@@ -211,7 +211,7 @@ namespace OfficeIMO.Tests {
                 presentation.Save();
             }
             byte[] package = DeclareUncompressedSize(stream.ToArray(), "ppt/slides/slide1.xml", 100_000);
-            var options = new PowerPointLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 20_000 } };
+            var options = new PowerPointLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 20_000 } };
 
             using PowerPointSlideReader reader = PowerPointSlideReader.Open(new MemoryStream(package), options, CancellationToken.None);
             Assert.Throws<XmlException>(() => reader.ReadSlides().ToArray());

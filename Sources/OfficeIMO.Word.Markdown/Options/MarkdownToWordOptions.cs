@@ -8,8 +8,8 @@ namespace OfficeIMO.Word.Markdown {
             var copy = (MarkdownWordExportOptions)MemberwiseClone();
             copy._theme = _theme?.Clone();
             copy.ReaderOptions = ReaderOptions?.Clone();
-            copy.AllowedImageDirectories = new System.Collections.Generic.HashSet<string>(AllowedImageDirectories, AllowedImageDirectories.Comparer);
-            copy.AllowedImageSchemes = new System.Collections.Generic.HashSet<string>(AllowedImageSchemes, AllowedImageSchemes.Comparer);
+            copy.AllowedImageDirectories = new System.Collections.Generic.HashSet<string>(AllowedImageDirectories, System.StringComparer.OrdinalIgnoreCase);
+            copy.AllowedImageSchemes = new System.Collections.Generic.HashSet<string>(AllowedImageSchemes, System.StringComparer.OrdinalIgnoreCase);
             copy.ImageLayout = ImageLayout.CloneForConversion();
             copy.RemoteImageLoadOptions = CopyRemoteImageOptions(RemoteImageLoadOptions);
             return copy;
@@ -141,7 +141,7 @@ namespace OfficeIMO.Word.Markdown {
         /// <summary>Allow inserting local images from file paths. Default: false.</summary>
         public bool AllowLocalImages { get; set; }
         /// <summary>Restrict local images to these directories (optional). Paths are normalized for comparison.</summary>
-        public System.Collections.Generic.HashSet<string> AllowedImageDirectories { get; private set; } = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        public System.Collections.Generic.ISet<string> AllowedImageDirectories { get; private set; } = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
         /// <summary>
         /// Optional caller-owned resolver for remote image bytes. When supplied it takes precedence over AllowRemoteImages.
         /// </summary>
@@ -156,7 +156,7 @@ namespace OfficeIMO.Word.Markdown {
         /// </summary>
         public long MaxDataUriImageBytes { get; set; } = 32L * 1024L * 1024L;
         /// <summary>Allowed URL schemes for remote images. Default: http, https.</summary>
-        public System.Collections.Generic.HashSet<string> AllowedImageSchemes { get; private set; } = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase) { "http", "https" };
+        public System.Collections.Generic.ISet<string> AllowedImageSchemes { get; private set; } = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase) { "http", "https" };
         /// <summary>Optional custom validator for remote image URLs.</summary>
         public Func<System.Uri, bool>? ImageUrlValidator { get; set; }
         /// <summary>When remote images are not allowed or validation fails, insert a hyperlink instead of image. Default: true.</summary>

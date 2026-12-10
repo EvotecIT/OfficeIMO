@@ -16,7 +16,7 @@
   </ItemGroup>
   <ItemGroup Condition=" '$(TargetFramework)' != 'net472' ">
     <!-- Hosts PowerShell in the test process for runspace notebook sessions. -->
-    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.10" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.11" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Jupyter\OfficeIMO.Jupyter.csproj" />

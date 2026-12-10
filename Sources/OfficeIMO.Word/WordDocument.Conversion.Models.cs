@@ -197,7 +197,7 @@ namespace OfficeIMO.Word {
         /// Gets or sets optional Open XML load settings for DOCX sources. Conversion always disables
         /// <c>AutoSave</c> so source files are never modified as a load side effect.
         /// </summary>
-        public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
+        public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
 
         /// <summary>
         /// Gets or sets optional legacy DOC import settings. Conversion always enables unsupported-content

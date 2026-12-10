@@ -11,7 +11,7 @@ public sealed class ArchiveExpansionBudgetTests {
     public void ExactExpansionBudgetAllowsFollowingEmptyCabinet(bool selected, int emptyCompression) {
         using var fixture = new ArchiveFixtures();
         string package = fixture.Package(ArchiveFixtures.Msi(twoCabinets: true, emptySecondPayload: true, emptySecondCompression: emptyCompression));
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(package, fixture.Destination,
+        ArchiveExtractionResult result = ArchiveReader.Extract(package, fixture.Destination,
             new ArchiveExtractionOptions { MaxExpandedBytes = 5, IncludeFile = _ => selected });
         Assert.Equal(selected ? 5 : 0, result.TotalBytes);
         Assert.Equal(selected ? 2 : 0, result.Files.Count);
@@ -26,7 +26,7 @@ public sealed class ArchiveExpansionBudgetTests {
     [InlineData(false)]
     public void ExhaustedBudgetRejectsFollowingNonemptyCabinetEvenWhenUnselected(bool selected) {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(twoCabinets: true)), fixture.Destination,
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(fixture.Package(ArchiveFixtures.Msi(twoCabinets: true)), fixture.Destination,
             new ArchiveExtractionOptions { MaxExpandedBytes = 5, IncludeFile = _ => selected }));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -47,7 +47,7 @@ public sealed class ArchiveExpansionBudgetTests {
         byte[] cabinet = ArchiveFixtures.EmptyStoredCab("empty");
         Assert.Throws<ArgumentOutOfRangeException>(() => OfficeCabinetArchiveReader.Read(cabinet, -1, 1, 1));
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArgumentOutOfRangeException>(() => ArchiveExtractor.Extract(fixture.Package(cabinet), fixture.Destination,
+        Assert.Throws<ArgumentOutOfRangeException>(() => ArchiveReader.Extract(fixture.Package(cabinet), fixture.Destination,
             new ArchiveExtractionOptions { MaxExpandedBytes = 0 }));
         Assert.False(Directory.Exists(fixture.Destination));
     }

@@ -913,6 +913,7 @@ internal static partial class PdfWriter {
             bool flattenVisualAnnotations = opts.FlattenVisualAnnotations;
 
             byte[] contentBytes;
+            byte[]? precompressedContent = null;
             List<(string Name, int Id)> usedFontResources;
             List<(string Name, int Id)> usedXObjectResources;
             List<(string Name, int Id)> usedGraphicsStateResources;
@@ -935,6 +936,9 @@ internal static partial class PdfWriter {
                 IsAsciiPrefix(pageBackgroundContent) &&
                 IsAsciiContent(pageContentBytes)) {
                 HashSet<string> contentResourceNames = pageResourceNames;
+                // The page was compressed when it finished, after the same prefix this stream places before it.
+                if (opts.CompressContentStreams && layout.TryTakeCompressedContent(page.Content, pageBackgroundContent, out byte[] compressed))
+                    precompressedContent = compressed;
                 if (pageBackgroundContent.Length == 0) {
                     contentBytes = pageContentBytes;
                 } else {
@@ -1020,9 +1024,9 @@ internal static partial class PdfWriter {
                 usedShadingResources = FilterPdfResources(contentStr, shadings);
             }
 
-            int contentId = opts.CompressContentStreams
-                ? AddFlateStreamObject(objects, contentBytes)
-                : AddStreamObject(objects, contentBytes);
+            int contentId = !opts.CompressContentStreams ? AddStreamObject(objects, contentBytes)
+                : precompressedContent != null ? AddCompressedFlateStreamObject(objects, precompressedContent)
+                : AddFlateStreamObject(objects, contentBytes);
             // Annotations (links and form widgets)
             var pageAnnotIds = new List<int>();
             if (page.Annotations.Count > 0) {

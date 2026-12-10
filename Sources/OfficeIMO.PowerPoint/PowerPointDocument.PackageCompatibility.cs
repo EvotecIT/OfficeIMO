@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
     private void ConfigurePackageMarkupCompatibility(OfficeOpcEditablePackage package) {
-        OfficeOpenXmlLoadSettings settings = _deferredOpenSettings!;
+        OfficeOpenXmlPackageOptions settings = _deferredPackageOptions!;
         using var view = LegacyPptPackageView.Inspect(this);
         var definitions = view.PackageParts.Where(part => part.Definition.Markup)
             .ToDictionary(part => part.View.Name, part => part.Definition, OfficeAsciiIgnoreCaseComparer.Instance);
@@ -69,7 +69,7 @@ public sealed partial class PowerPointDocument {
     }
 
     internal OfficeOpenXmlFileFormatVersion? SlideTransitionCompatibilityTarget => ProcessesMarkupCompatibility
-        ? _deferredOpenSettings!.MarkupCompatibilityTargetVersion : null;
+        ? _deferredPackageOptions!.MarkupCompatibilityTargetVersion : null;
 
     // A package snapshot sees selected branches even in parts the live model has never read.
     // Ordinary saves still retain the unread markup verbatim.

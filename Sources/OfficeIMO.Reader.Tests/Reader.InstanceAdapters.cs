@@ -63,7 +63,7 @@ public sealed class ReaderInstanceAdapterTests {
             .Build();
 
         ReaderHandlerCapability capability = Assert.Single(
-            reader.GetCapabilities(),
+            reader.Capabilities,
             item => item.Id == OfficeDocumentReaderBuilderVisioExtensions.HandlerId);
         Assert.Equal(
             new[] { ".vdx", ".vsd", ".vsdm", ".vsdx", ".vss", ".vssm", ".vssx", ".vst", ".vstm", ".vstx", ".vsx", ".vtx" },
@@ -119,7 +119,7 @@ public sealed class ReaderInstanceAdapterTests {
     }
 
     private static void AssertHandler(OfficeDocumentReader reader, string expectedHandlerId) {
-        ReaderHandlerCapability capability = Assert.Single(reader.GetCapabilities(), item => item.Origin == ReaderHandlerOrigin.OfficeIMO);
+        ReaderHandlerCapability capability = Assert.Single(reader.Capabilities, item => item.Origin == ReaderHandlerOrigin.OfficeIMO);
         Assert.Equal(expectedHandlerId, capability.Id);
     }
 }

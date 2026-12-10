@@ -69,7 +69,7 @@ internal static partial class PdfWriter {
         var borders = prepared.CellBorders ?? new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellBorder>();
         var verticalInsets = new System.Collections.Generic.Dictionary<(int Row, int Column), (double Top, double Bottom)>();
         foreach (var entry in borders) {
-            if (!layouts.TryGetValue(entry.Key, out TableCellLayout cell)) continue;
+            if (!layouts.TryGetValue(entry.Key, out TableCellLayout? cell)) continue;
             PdfCellBorder border = entry.Value;
             border.TopBorder = PrepareSide(border.Top, border.TopBorderSnapshot, border, !border.PaintInsideFrame && entry.Key.Row > 0);
             border.RightBorder = PrepareSide(border.Right, border.RightBorderSnapshot, border, !border.PaintInsideFrame && cell.Column + cell.ColumnSpan < columns);
@@ -83,9 +83,8 @@ internal static partial class PdfWriter {
             }
         }
         double spacing = GetTableCellSpacing(prepared);
-        prepared.CellPaddings ??= new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellPadding>();
         foreach (var entry in borders) {
-            if (!layouts.TryGetValue(entry.Key, out TableCellLayout cell)) continue;
+            if (!layouts.TryGetValue(entry.Key, out TableCellLayout? cell)) continue;
             PdfCellBorder border = entry.Value;
             if (border.PaintInsideFrame) continue;
             for (int segment = 0; segment < cell.ColumnSpan; segment++) {
@@ -104,9 +103,9 @@ internal static partial class PdfWriter {
         if (addBorderInsets) {
             foreach (var entry in verticalInsets) {
                 if (entry.Value.Top <= 0D && entry.Value.Bottom <= 0D) continue;
-                if (!prepared.CellPaddings.TryGetValue(entry.Key, out PdfCellPadding? padding)) {
+                if (!prepared.EditableCellPaddings.TryGetValue(entry.Key, out PdfCellPadding? padding)) {
                     padding = new PdfCellPadding();
-                    prepared.CellPaddings[entry.Key] = padding;
+                    prepared.EditableCellPaddings[entry.Key] = padding;
                 }
                 PdfCellPadding? authored = GetTableCellPaddingOverride(style, entry.Key.Row, entry.Key.Column);
                 padding.Top = global::OfficeIMO.OfficeLength.Points((authored?.Top?.ToPoints() ?? GetTableCellPaddingTop(style)) + entry.Value.Top);
@@ -114,8 +113,8 @@ internal static partial class PdfWriter {
             }
             foreach (var entry in borders) {
                 if (!entry.Value.PaintInsideFrame) continue;
-                if (!prepared.CellPaddings.TryGetValue(entry.Key, out PdfCellPadding? padding))
-                    prepared.CellPaddings[entry.Key] = padding = new PdfCellPadding();
+                if (!prepared.EditableCellPaddings.TryGetValue(entry.Key, out PdfCellPadding? padding))
+                    prepared.EditableCellPaddings[entry.Key] = padding = new PdfCellPadding();
                 PdfCellPadding? authored = GetTableCellPaddingOverride(style, entry.Key.Row, entry.Key.Column);
                 padding.Left = global::OfficeIMO.OfficeLength.Points((authored?.Left?.ToPoints() ?? GetTableCellPaddingLeft(style)) + InsideThickness(entry.Value, false));
                 padding.Right = global::OfficeIMO.OfficeLength.Points((authored?.Right?.ToPoints() ?? GetTableCellPaddingRight(style)) + InsideThickness(entry.Value, true));
@@ -138,7 +137,7 @@ internal static partial class PdfWriter {
             result.CenteredPair = internalBoundary;
             return result;
         }
-        void ReserveNeighbour(bool enabled, PdfCellBorderSide? side, System.Collections.Generic.HashSet<int>? hidden, int segment,
+        void ReserveNeighbour(bool enabled, PdfCellBorderSide? side, System.Collections.Generic.ISet<int>? hidden, int segment,
             (int Row, int Column) coordinate, TableCellBorderEdge edge) {
             if (!enabled || !IsRenderableCellBorderSide(side) || hidden?.Contains(segment) == true || !owners.TryGetValue(coordinate, out var anchor)) return;
             double clearance = Math.Max(0D, GetCellBorderPairOutset(side) + side!.Width.ToPoints() / 2D - spacing);
@@ -152,9 +151,9 @@ internal static partial class PdfWriter {
             // Adapted cell text also clears ordinary incoming side paint when its own border is suppressed.
             bool ordinarySideInset = addBorderInsets && (edge == TableCellBorderEdge.Left || edge == TableCellBorderEdge.Right);
             if (!HasPair(enabled, side) && !ordinarySideInset) return;
-            if (!prepared.CellPaddings.TryGetValue(anchor, out PdfCellPadding? padding)) {
+            if (!prepared.EditableCellPaddings.TryGetValue(anchor, out PdfCellPadding? padding)) {
                 padding = new PdfCellPadding();
-                prepared.CellPaddings[anchor] = padding;
+                prepared.EditableCellPaddings[anchor] = padding;
             }
             switch (edge) {
                 case TableCellBorderEdge.Top: padding.Top = global::OfficeIMO.OfficeLength.Points(Math.Max(GetTableCellPaddingTop(prepared, anchor.Row, anchor.Column), clearance)); break;

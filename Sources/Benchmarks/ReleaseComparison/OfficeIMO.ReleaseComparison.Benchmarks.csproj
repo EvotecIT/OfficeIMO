@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Opt-in comparison runner, outside the solution: the same workloads against this checkout and against a published
+    OfficeIMO release. Build it once per side and compare the two BenchmarkDotNet reports:
+
+      dotnet build -c Release -o <out>/current
+      dotnet build -c Release -o <out>/release -p:OfficeIMOReleaseVersion=3.6.2
+
+    The release build references the NuGet packages instead of the projects and defines OFFICEIMO_RELEASE, which
+    selects the release-side adapter wherever the public API changed between the two versions.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RunAnalyzers>false</RunAnalyzers>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <AssemblyName>OfficeIMO.ReleaseComparison.Benchmarks</AssemblyName>
+    <RootNamespace>OfficeIMO.ReleaseComparison</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(OfficeIMOReleaseVersion)' != ''">
+    <DefineConstants>$(DefineConstants);OFFICEIMO_RELEASE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(OfficeIMOReleaseVersion)' == ''">
+    <ProjectReference Include="../../OfficeIMO.Word/OfficeIMO.Word.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Word.Markdown/OfficeIMO.Word.Markdown.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Markdown/OfficeIMO.Markdown.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
+    <ProjectReference Include="../../OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Reader.Word/OfficeIMO.Reader.Word.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Reader.Excel/OfficeIMO.Reader.Excel.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Reader.PowerPoint/OfficeIMO.Reader.PowerPoint.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Reader.Pdf/OfficeIMO.Reader.Pdf.csproj" />
+    <ProjectReference Include="../../OfficeIMO.Csv/OfficeIMO.Csv.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(OfficeIMOReleaseVersion)' != ''">
+    <PackageReference Include="OfficeIMO.Word" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Word.Pdf" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Word.Markdown" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Word.Html" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Markdown" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Excel" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.PowerPoint" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Pdf" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Reader.Word" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Reader.Excel" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Reader.PowerPoint" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.Reader.Pdf" Version="$(OfficeIMOReleaseVersion)" />
+    <PackageReference Include="OfficeIMO.CSV" Version="$(OfficeIMOReleaseVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../OfficeIMO.TestAssets/Images/EvotecLogo.png" Link="Assets/logo.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

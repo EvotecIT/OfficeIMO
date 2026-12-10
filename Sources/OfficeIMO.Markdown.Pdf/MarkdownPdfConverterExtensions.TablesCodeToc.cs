@@ -200,7 +200,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
         var cellFills = style.CellFills == null
             ? new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>()
-            : new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>(style.CellFills);
+            : style.CellFills.ToDictionary(static pair => pair.Key, static pair => pair.Value);
 
         bool hasCellFills = cellFills.Count > 0;
         var activeRowSpans = new int[columnCount];
@@ -295,7 +295,7 @@ public static partial class MarkdownPdfConverterExtensions {
         var alignments = new List<global::OfficeIMO.OfficeAlignment>(columnCount);
         var cellAlignments = style.CellAlignments == null
             ? new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>()
-            : new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>(style.CellAlignments);
+            : style.CellAlignments.ToDictionary(static pair => pair.Key, static pair => pair.Value);
         bool hasExplicitAlignment = false;
 
         for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
@@ -324,7 +324,7 @@ public static partial class MarkdownPdfConverterExtensions {
     private static void ApplyMarkdownTableCellAlignments(PdfCore.PdfTableStyle style, TableBlock table) {
         var cellAlignments = style.CellAlignments == null
             ? new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>()
-            : new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>(style.CellAlignments);
+            : style.CellAlignments.ToDictionary(static pair => pair.Key, static pair => pair.Value);
 
         bool hasExplicitAlignment = cellAlignments.Count > 0;
         int columnCount = GetMarkdownTableColumnCount(table);

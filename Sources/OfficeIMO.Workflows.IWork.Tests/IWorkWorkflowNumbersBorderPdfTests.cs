@@ -14,7 +14,7 @@ public sealed partial class IWorkWorkflowTests {
         string hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(files.Input)));
         OfficeWorkflowRequest request = files.Request("numbers-pdf");
         var settings = NativePdfSettings();
-        request.RegisteredConversionSettings = settings;
+        request.RouteOptions = settings;
         var runner = IWorkWorkflow.CreateRunner();
         var complete = await runner.RunAsync(request);
         Assert.True(complete.Succeeded, complete.Summary);

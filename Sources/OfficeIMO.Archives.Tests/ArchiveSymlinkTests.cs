@@ -12,7 +12,7 @@ public sealed class ArchiveSymlinkTests {
         Directory.CreateSymbolicLink(alias, physical);
         File.WriteAllBytes(Path.Combine(physical, "package.cab"), ArchiveFixtures.StoredCab("nested/file.txt", Encoding.UTF8.GetBytes("hello")));
 
-        var result = ArchiveExtractor.Extract(Path.Combine(alias, "package.cab"), Path.Combine(alias, "output"));
+        var result = ArchiveReader.Extract(Path.Combine(alias, "package.cab"), Path.Combine(alias, "output"));
 
         Assert.Equal("nested/file.txt", Assert.Single(result.Files).RelativePath);
         Assert.Equal("hello", File.ReadAllText(Path.Combine(physical, "output", "nested", "file.txt")));
@@ -26,7 +26,7 @@ public sealed class ArchiveSymlinkTests {
         string alias = Path.Combine(fixture.Root, "linked-package.cab");
         File.CreateSymbolicLink(alias, package);
 
-        var result = ArchiveExtractor.Extract(alias, fixture.Destination);
+        var result = ArchiveReader.Extract(alias, fixture.Destination);
 
         Assert.Equal("file.txt", Assert.Single(result.Files).RelativePath);
         Assert.Equal("hello", File.ReadAllText(Path.Combine(fixture.Destination, "file.txt")));
@@ -57,7 +57,7 @@ public sealed class ArchiveSymlinkTests {
         Directory.CreateDirectory(outside);
         Directory.CreateSymbolicLink(fixture.Destination, outside);
 
-        Assert.Throws<IOException>(() => ArchiveExtractor.Extract(package, fixture.Destination));
+        Assert.Throws<IOException>(() => ArchiveReader.Extract(package, fixture.Destination));
 
         Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
         Assert.NotNull(new DirectoryInfo(fixture.Destination).LinkTarget);
@@ -85,7 +85,7 @@ public sealed class ArchiveSymlinkTests {
             }
         };
 
-        Assert.Throws<IOException>(() => ArchiveExtractor.Extract(package, fixture.Destination, options));
+        Assert.Throws<IOException>(() => ArchiveReader.Extract(package, fixture.Destination, options));
 
         Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
         Assert.False(Directory.Exists(fixture.Destination));
