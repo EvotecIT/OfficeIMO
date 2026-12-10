@@ -53,7 +53,8 @@ internal static partial class RtfSemanticReader {
                     if (!state.InHtmlTag && control.Name == "f") {
                         state.FontId = control.Parameter;
                         string pending = RtfTextDecoder.ChangeAnsiCodePage(state, ResolveFontCodePage(state.FontId, state.DocumentCodePage));
-                        if (pending.Length > 0) AppendHtmlText(html, pending, state, node.Position);
+                        // A suppressed group works on a copy of the state, so the parent still completes its own pair.
+                        if (pending.Length > 0 && !state.Suppressed) AppendHtmlText(html, pending, state, node.Position);
                         continue;
                     }
                     if (state.Suppressed && !state.InHtmlTag) continue;

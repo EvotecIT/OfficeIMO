@@ -85,6 +85,16 @@ public class RtfHtmlEncapsulationTests {
     }
 
     [Fact]
+    public void Read_Keeps_A_Lead_Byte_Pending_Across_A_Suppressed_Font_Change() {
+        // The hidden group switches fonts on its own copy of the state, so the visible lead byte still pairs with 0x5C.
+        const string rtf = @"{\rtf1\ansi\ansicpg1252\fromhtml1{\fonttbl{\f0\fcharset128 J;}{\f1\fcharset0 W;}}\f0{\*\htmltag <p>}\'83{\htmlrtf1\f1 Hidden}\'5c{\*\htmltag </p>}}";
+
+        RtfDocument document = RtfDocument.Parse(rtf).Document;
+
+        Assert.Equal("<p>\u30BD</p>", document.HtmlEncapsulation!.Html);
+    }
+
+    [Fact]
     public void Read_Models_Outlook_Html_Encapsulation_And_Preserves_Lossless_Source() {
         const string rtf = @"{\rtf1\ansi\fromhtml1{\*\htmltag <p><b>Rich</b> message</p>}\htmlrtf1 Plain fallback}";
 

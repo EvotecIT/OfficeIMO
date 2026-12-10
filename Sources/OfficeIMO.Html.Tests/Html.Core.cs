@@ -1,4 +1,5 @@
 using OfficeIMO.Html;
+using OfficeIMO.Html.Dom;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -189,18 +190,39 @@ public sealed class HtmlCoreTests {
         Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "café");
     }
 
-    [Fact]
-    public async Task HtmlConversionDocument_ShortUndeclaredInputEndingInALegacyByteUsesWindows1252() {
-        // The whole input fits in the prescan prefix of a non-seekable stream, and its last byte is not UTF-8.
-        byte[] html = Encoding.ASCII.GetBytes("<p>caf").Concat(new byte[] { 0xE9 }).ToArray();
+    [Theory]
+    [InlineData(7)]
+    [InlineData(4096)]
+    [InlineData(1024 * 1024)]
+    public async Task HtmlConversionDocument_UndeclaredInputEndingInALegacyByteUsesWindows1252(int length) {
+        // The last byte is not UTF-8: inside the prescan prefix, past it, and as the last byte of the 1 MiB window.
+        // Seekable and forward-only streams must agree, and an input ending at the window bound is a complete input.
+        byte[] html = Encoding.ASCII.GetBytes("<p>" + new string('a', length - 7) + "caf").Concat(new byte[] { 0xE9 }).ToArray();
 
         HtmlConversionDocument[] conversions = {
             HtmlConversionDocument.Load(new ForwardOnlyStream(html)),
-            await HtmlConversionDocument.LoadAsync(new ForwardOnlyStream(html))
+            await HtmlConversionDocument.LoadAsync(new ForwardOnlyStream(html)),
+            HtmlConversionDocument.Load(new MemoryStream(html, writable: false)),
+            await HtmlConversionDocument.LoadAsync(new MemoryStream(html, writable: false))
         };
 
         Assert.All(conversions, conversion => Assert.Contains(
-            conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "café"));
+            conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text.EndsWith("café", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void HtmlConversionDocument_ProviderWithoutWindows1252KeepsReplacementCharacters() {
+        byte[] html = Encoding.ASCII.GetBytes("<p>caf").Concat(new byte[] { 0xE9 }).ToArray();
+
+        HtmlConversionDocument conversion = HtmlConversionDocument.Load(new MemoryStream(html, writable: false),
+            new HtmlConversionDocumentOptions { InputEncodingProvider = new Utf8OnlyEncodingProvider() });
+
+        Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "caf\uFFFD");
+    }
+
+    private sealed class Utf8OnlyEncodingProvider : IHtmlEncodingProvider {
+        public Encoding? ResolveLabel(string label) => label.Equals("utf-8", StringComparison.OrdinalIgnoreCase) ? Encoding.UTF8 : null;
+        public Encoding? ResolveMetaContent(string content) => null;
     }
 
     private sealed class ForwardOnlyStream : Stream {

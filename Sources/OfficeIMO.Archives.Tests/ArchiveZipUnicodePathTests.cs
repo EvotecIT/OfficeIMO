@@ -68,6 +68,17 @@ public sealed class ArchiveZipUnicodePathTests {
         Assert.Equal("日本.txt", Assert.Single(inspection.Entries).RawName);
     }
 
+    [Fact]
+    public void MalformedUnicodePathFieldDoesNotHideAValidOne() {
+        byte[] malformed = UnicodePath(ShiftJisName, "x");
+        malformed[^1] = 0xFF;
+        byte[] zip = StoredZip(ShiftJisName, malformed.Concat(UnicodePath(ShiftJisName, "日本.txt")).ToArray());
+
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
+
+        Assert.Equal("日本.txt", Assert.Single(inspection.Entries).RawName);
+    }
+
     private static byte[] UnicodePath(byte[] rawName, string name) {
         byte[] utf8 = Encoding.UTF8.GetBytes(name);
         var field = new byte[4 + 5 + utf8.Length];

@@ -48,7 +48,7 @@ internal sealed partial class HtmlTextEncodingResolver {
             stream.Position = 0;
             var prefix = new byte[HtmlPrescanLength];
             int count = ReadPrefix(stream, prefix);
-            return ResolveHtmlEncoding(prefix, count) ?? fallbackEncoding ?? SniffDefaultEncoding(prefix, count, stream);
+            return ResolveHtmlEncoding(prefix, count) ?? fallbackEncoding ?? DefaultEncoding(Sniff(prefix, count, stream));
         } finally {
             stream.Position = position;
         }
@@ -80,8 +80,14 @@ internal sealed partial class HtmlTextEncodingResolver {
 
         var prefix = new byte[HtmlPrescanLength];
         int count = ReadPrefix(stream, prefix);
-        encoding = ResolveHtmlEncoding(prefix, count) ?? SniffDefaultEncoding(prefix, count, null);
-        return new PrefixReplayStream(prefix, count, stream);
+        Encoding? declared = ResolveHtmlEncoding(prefix, count);
+        if (declared != null) {
+            encoding = declared;
+            return new PrefixReplayStream(prefix, count, stream);
+        }
+        Utf8Sniffer sniffer = Sniff(prefix, count, stream);
+        encoding = DefaultEncoding(sniffer);
+        return new PrefixReplayStream(sniffer.Bytes, sniffer.Count, stream);
     }
 
     internal async Task<(Stream Stream, Encoding Encoding)> PrepareHtmlStreamAsync(
@@ -97,7 +103,7 @@ internal sealed partial class HtmlTextEncodingResolver {
                 var seekablePrefix = new byte[HtmlPrescanLength];
                 int seekableCount = await ReadPrefixAsync(stream, seekablePrefix, cancellationToken).ConfigureAwait(false);
                 return (stream, ResolveHtmlEncoding(seekablePrefix, seekableCount)
-                    ?? await SniffDefaultEncodingAsync(seekablePrefix, seekableCount, stream, cancellationToken).ConfigureAwait(false));
+                    ?? DefaultEncoding(await SniffAsync(seekablePrefix, seekableCount, stream, cancellationToken).ConfigureAwait(false)));
             } finally {
                 stream.Position = position;
             }
@@ -105,8 +111,10 @@ internal sealed partial class HtmlTextEncodingResolver {
 
         var prefix = new byte[HtmlPrescanLength];
         int count = await ReadPrefixAsync(stream, prefix, cancellationToken).ConfigureAwait(false);
-        Encoding encoding = ResolveHtmlEncoding(prefix, count) ?? SniffDefaultEncoding(prefix, count, null);
-        return (new PrefixReplayStream(prefix, count, stream), encoding);
+        Encoding? declared = ResolveHtmlEncoding(prefix, count);
+        if (declared != null) return (new PrefixReplayStream(prefix, count, stream), declared);
+        Utf8Sniffer sniffer = await SniffAsync(prefix, count, stream, cancellationToken).ConfigureAwait(false);
+        return (new PrefixReplayStream(sniffer.Bytes, sniffer.Count, stream), DefaultEncoding(sniffer));
     }
 
     internal Encoding ResolveDataUriEncoding(string metadata) {
@@ -149,69 +157,94 @@ internal sealed partial class HtmlTextEncodingResolver {
     // Without a BOM or a declaration, WHATWG encoding sniffing ends with the user agent's tentative encoding.
     // Browsers keep UTF-8 for bytes that are valid UTF-8 and otherwise use the legacy default, windows-1252, so a
     // meta-less page saved by an older Western editor no longer turns its accented letters into U+FFFD.
-    // A seekable stream is checked up to 1 MiB, or less when a source character limit makes a longer read pointless;
-    // otherwise only the prefix can be checked.
-    private Encoding SniffDefaultEncoding(byte[] prefix, int count, Stream? rest) {
-        var sniffer = new Utf8Sniffer(_sniffLength);
-        bool valid = sniffer.Append(prefix, count);
-        if (rest != null) {
-            var buffer = new byte[16 * 1024];
-            int read;
-            while (valid && !sniffer.IsComplete && (read = rest.Read(buffer, 0, sniffer.NextReadLength(buffer.Length))) > 0) {
-                valid = sniffer.Append(buffer, read);
-            }
-            valid = valid && sniffer.Finish();
-        } else if (count < prefix.Length) {
-            // A short prefix is the whole input, so a character cut off at its end is invalid, not pending.
-            valid = valid && sniffer.Finish();
+    // The check covers the same bounded window whether or not the stream can seek.
+    private Utf8Sniffer Sniff(byte[] prefix, int count, Stream rest) {
+        var sniffer = new Utf8Sniffer(prefix, count, _sniffLength, ended: count < prefix.Length);
+        while (sniffer.NeedsMore) {
+            int length = sniffer.Reserve();
+            sniffer.Accept(rest.Read(sniffer.Bytes, sniffer.Count, length));
         }
-        return valid ? Utf8 : WithReplacementDecoderFallback(GetEncoding("windows-1252"));
+        return sniffer;
     }
 
-    private async Task<Encoding> SniffDefaultEncodingAsync(byte[] prefix, int count, Stream rest, CancellationToken cancellationToken) {
-        var sniffer = new Utf8Sniffer(_sniffLength);
-        bool valid = sniffer.Append(prefix, count);
-        var buffer = new byte[16 * 1024];
-        int read;
-        while (valid && !sniffer.IsComplete &&
-            (read = await rest.ReadAsync(buffer, 0, sniffer.NextReadLength(buffer.Length), cancellationToken).ConfigureAwait(false)) > 0) {
-            valid = sniffer.Append(buffer, read);
+    private async Task<Utf8Sniffer> SniffAsync(byte[] prefix, int count, Stream rest, CancellationToken cancellationToken) {
+        var sniffer = new Utf8Sniffer(prefix, count, _sniffLength, ended: count < prefix.Length);
+        while (sniffer.NeedsMore) {
+            int length = sniffer.Reserve();
+            sniffer.Accept(await rest.ReadAsync(sniffer.Bytes, sniffer.Count, length, cancellationToken).ConfigureAwait(false));
         }
-        valid = valid && sniffer.Finish();
-        return valid ? Utf8 : WithReplacementDecoderFallback(GetEncoding("windows-1252"));
+        return sniffer;
     }
 
+    private Encoding DefaultEncoding(Utf8Sniffer sniffer) {
+        if (sniffer.IsUtf8) return Utf8;
+        // A provider without windows-1252 keeps the earlier result: UTF-8 with replacement characters.
+        Encoding? legacy = ResolveHtmlLabel("windows-1252");
+        return legacy == null ? Utf8 : WithReplacementDecoderFallback(legacy);
+    }
+
+    // Holds the bytes it has read so a forward-only stream can replay them. It reads one byte past the bound, so a
+    // window cut short by the bound is told apart from an input that ends there.
     private sealed class Utf8Sniffer {
         private readonly Decoder _decoder = new UTF8Encoding(false, true).GetDecoder();
         private readonly int _limit;
-        private char[] _characters = Array.Empty<char>();
-        private int _total;
+        private char[] _characters = new char[1];
+        private bool _invalid;
+        private bool _ended;
 
-        internal Utf8Sniffer(int limit) => _limit = limit;
+        internal Utf8Sniffer(byte[] prefix, int count, int limit, bool ended) {
+            _limit = limit;
+            _ended = ended;
+            Bytes = prefix;
+            Check(0, count);
+            Count = count;
+        }
 
-        internal bool IsComplete => _total >= _limit;
+        internal byte[] Bytes { get; private set; }
+        internal int Count { get; private set; }
+        internal bool NeedsMore => !_invalid && !_ended && Count <= _limit;
 
-        internal int NextReadLength(int bufferLength) => Math.Min(bufferLength, _limit - _total);
+        internal int Reserve() {
+            int length = Math.Min(16 * 1024, _limit + 1 - Count);
+            if (Bytes.Length - Count < length) {
+                var grown = new byte[Math.Min(Math.Max(Bytes.Length * 2, Count + length), _limit + 1)];
+                Buffer.BlockCopy(Bytes, 0, grown, 0, Count);
+                Bytes = grown;
+            }
+            return length;
+        }
 
-        internal bool Append(byte[] bytes, int count) {
-            _total += count;
-            if (_characters.Length < count + 1) _characters = new char[count + 1];
-            try {
-                _decoder.GetChars(bytes, 0, count, _characters, 0, flush: false);
-                return true;
-            } catch (DecoderFallbackException) {
-                return false;
+        internal void Accept(int read) {
+            if (read <= 0) {
+                _ended = true;
+                return;
+            }
+            Check(Count, read);
+            Count += read;
+        }
+
+        // An input that ends inside the window must not stop in the middle of a character.
+        internal bool IsUtf8 {
+            get {
+                if (_invalid) return false;
+                if (!_ended || Count > _limit) return true;
+                try {
+                    _decoder.GetChars(Array.Empty<byte>(), 0, 0, _characters, 0, flush: true);
+                    return true;
+                } catch (DecoderFallbackException) {
+                    return false;
+                }
             }
         }
 
-        // The end of the stream must not split a character; a window cut short by the length bound may.
-        internal bool Finish() {
-            if (IsComplete) return true;
+        private void Check(int offset, int count) {
+            int checkedCount = Math.Min(offset + count, _limit) - offset;
+            if (_invalid || checkedCount <= 0) return;
+            if (_characters.Length < checkedCount + 1) _characters = new char[checkedCount + 1];
             try {
-                _decoder.GetChars(Array.Empty<byte>(), 0, 0, _characters.Length == 0 ? new char[1] : _characters, 0, flush: true);
-                return true;
+                _decoder.GetChars(Bytes, offset, checkedCount, _characters, 0, flush: false);
             } catch (DecoderFallbackException) {
-                return false;
+                _invalid = true;
             }
         }
     }
