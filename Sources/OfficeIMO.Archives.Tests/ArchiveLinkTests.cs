@@ -37,22 +37,42 @@ public sealed class ArchiveLinkTests {
 #endif
     }
 
-    [Fact]
-    public void TarHardLinksNameEarlierFilesAndShareTheirContent() {
+    [Theory]
+    [InlineData("original.txt")]
+    [InlineData("cafe\u0301.txt")] // decomposed, as macOS writes names
+    public void TarHardLinksNameEarlierFilesAndShareTheirContent(string original) {
         using var fixture = new ArchiveFixtures();
         string archive = Path.Combine(fixture.Root, "hard.tar");
         Assert.Throws<ArgumentException>(() => TestArchives.Write(ArchiveFormat.Tar, new MemoryStream(),
             new[] { ArchiveWriteEntry.HardLink("copy.txt", "original.txt") }));
         TestArchives.Write(ArchiveFormat.Tar, archive, new[] {
-            ArchiveWriteEntry.File("original.txt", new byte[] { 1 }),
-            ArchiveWriteEntry.HardLink("copy.txt", "original.txt")
+            ArchiveWriteEntry.File(original, new byte[] { 1 }),
+            ArchiveWriteEntry.HardLink("copy.txt", original)
         });
         var result = ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { Links = ArchiveExtractionLinks.Create });
 
         Assert.Equal(new[] { "copy.txt" }, result.Links);
-        File.WriteAllBytes(Path.Combine(fixture.Destination, "original.txt"), new byte[] { 2 });
+        File.WriteAllBytes(Path.Combine(fixture.Destination, original), new byte[] { 2 });
         Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(Path.Combine(fixture.Destination, "copy.txt")));
     }
+
+#if NET6_0_OR_GREATER
+    [Fact]
+    public void SymbolicLinkTargetsUseTheSeparatorsTheyWereCheckedWith() {
+        if (OperatingSystem.IsWindows()) return;
+        using var fixture = new ArchiveFixtures();
+        string archive = Path.Combine(fixture.Root, "backslash.tar");
+        TestArchives.Write(ArchiveFormat.Tar, archive, new[] {
+            ArchiveWriteEntry.File("sub/file.txt", Encoding.ASCII.GetBytes("inside")),
+            ArchiveWriteEntry.SymbolicLink("alias", "sub\\file.txt")
+        });
+        ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { Links = ArchiveExtractionLinks.Create });
+
+        string link = Path.Combine(fixture.Destination, "alias");
+        Assert.Equal("sub/file.txt", new FileInfo(link).LinkTarget);
+        Assert.Equal("inside", File.ReadAllText(link));
+    }
+#endif
 
     [Fact]
     public void EditingATarKeepsModesAndLinks() {

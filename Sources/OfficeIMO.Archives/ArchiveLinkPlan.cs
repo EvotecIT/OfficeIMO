@@ -130,11 +130,12 @@ internal sealed class ArchiveLinkPlan {
             }
             if (link.Hard) {
                 // A merge that kept an existing file at the target would link to a file this extraction did not write.
-                if (!available.Contains(Key(link.Resolved)))
+                if (!available.Contains(link.Resolved))
                     throw new IOException("Hard link '" + link.Path + "' names a file the extraction left in place: " + link.Target);
                 CreateHardLink(path, target);
             } else {
-                CreateSymbolicLink(path, link.Target.Replace('/', Path.DirectorySeparatorChar), Directory.Exists(target));
+                // The written target uses the separators validation walked: on Unix a backslash would otherwise stay part of a name.
+                CreateSymbolicLink(path, link.Target.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar), Directory.Exists(target));
             }
             created.Add(link.Path);
         }
