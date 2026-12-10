@@ -48,8 +48,10 @@ namespace OfficeIMO.Word {
                         int modifiedTargetIndex = GetTargetImageIndex(finding);
                         // The old picture is already in the redline when its paragraph went in whole as a deleted copy:
                         // the new one is only inserted.
+                        // The same holds for a picture in a table of a removed content control, which comes back in its cell.
                         if (modifiedSourceIndex >= 0 && modifiedSourceIndex < sourceImages.Count &&
-                            deletedParagraphs.ContainsKey(AncestorW(sourceImages[modifiedSourceIndex].Run, "p"))) {
+                            (deletedParagraphs.ContainsKey(AncestorW(sourceImages[modifiedSourceIndex].Run, "p")) ||
+                             RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(sourceImages[modifiedSourceIndex].Run) == true)) {
                             if (modifiedTargetIndex >= 0 && modifiedTargetIndex < targetImages.Count && !rewrittenTargetImages.Contains(modifiedTargetIndex) &&
                                 WrapImageRunAsInserted(targetImages[modifiedTargetIndex], options)) {
                                 rewrittenTargetImages.Add(modifiedTargetIndex);
@@ -300,22 +302,22 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        // Whether the edited paragraph has text and none of its words were in the original paragraph. The edited paragraph may
-        // already hold the original's words as deleted text, which is left out; tabs and breaks still separate words.
+        // Whether the edited paragraph has text and none of its words were in the original paragraph. Both paragraphs are read
+        // the same way: tabs and breaks separate words, and deleted text the edited paragraph may already hold is left out.
         private static bool ReplacesParagraphText(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph) {
-            string acceptedText = string.Concat(targetParagraph.DescendantElements().ToList()
-                .Where(element => (element.Is(W, "t") || element.Is(W, "tab") || element.Is(W, "br") || element.Is(W, "cr")) &&
-                    !element.AncestorOrSelf(W, "del").Exists && !element.AncestorOrSelf(W, "moveFrom").Exists)
-                .Select(element => element.Is(W, "t") ? element.InnerText : " "));
-            string[] targetWords = SplitWords(acceptedText);
+            string[] targetWords = AcceptedWords(targetParagraph);
             if (targetWords.Length == 0) {
                 return false;
             }
 
-            var sourceWords = new HashSet<string>(SplitWords(GetParagraphText(sourceParagraph)), StringComparer.Ordinal);
+            var sourceWords = new HashSet<string>(AcceptedWords(sourceParagraph), StringComparer.Ordinal);
             return !targetWords.Any(sourceWords.Contains);
 
-            static string[] SplitWords(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            static string[] AcceptedWords(OfficeXmlNode paragraph) => string.Concat(paragraph.DescendantElements().ToList()
+                    .Where(element => (element.Is(W, "t") || element.Is(W, "tab") || element.Is(W, "br") || element.Is(W, "cr")) &&
+                        !element.AncestorOrSelf(W, "del").Exists && !element.AncestorOrSelf(W, "moveFrom").Exists)
+                    .Select(element => element.Is(W, "t") ? element.InnerText : " "))
+                .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         }
 
         // Whether the paragraph has content before the picture (text, tabs, breaks, symbols): in earlier runs, or earlier in

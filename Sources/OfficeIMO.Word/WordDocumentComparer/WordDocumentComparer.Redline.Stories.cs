@@ -568,7 +568,7 @@ namespace OfficeIMO.Word {
             /// its pictures in their cells, so the image pass leaves it alone.
             /// </summary>
             internal bool KeepsPictureInDeletedBlockControlTable(OfficeXmlNode sourceRun) =>
-                _tracksImages && AncestorW(sourceRun, "tc").Exists && IsInDeletedBlockControl(sourceRun);
+                _tracksImages && AncestorW(sourceRun, "tc") is { Exists: true } cell && IsInDeletedBlockControl(cell);
 
             /// <summary>
             /// Replaces the content of each placed deleted block control with deleted copies of the source control's
