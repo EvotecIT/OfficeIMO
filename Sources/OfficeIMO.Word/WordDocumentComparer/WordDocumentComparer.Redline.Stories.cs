@@ -564,11 +564,26 @@ namespace OfficeIMO.Word {
             }
 
             /// <summary>
-            /// Whether a source picture is in a table of a removed block content control: the control's table comes back with
-            /// its pictures in their cells, so the image pass leaves it alone.
+            /// Whether a source picture is in a table of a removed block content control that brings the table back with its
+            /// pictures in their cells, so the image pass leaves it alone. The table must be the control's own, not one in a
+            /// text box, and the control must not be in a table cell or text box, where a later pass may rewrite its place.
             /// </summary>
-            internal bool KeepsPictureInDeletedBlockControlTable(OfficeXmlNode sourceRun) =>
-                _tracksImages && AncestorW(sourceRun, "tc") is { Exists: true } cell && IsInDeletedBlockControl(cell);
+            internal bool KeepsPictureInDeletedBlockControlTable(OfficeXmlNode sourceRun) {
+                if (!_tracksImages) return false;
+                bool inCell = false;
+                for (OfficeXmlNode ancestor = sourceRun.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
+                    if (ancestor.Is(W, "txbxContent")) return false;
+                    if (ancestor.Is(W, "tc")) inCell = true;
+                    if (!_deletedBlockControls.Any(control => control.SourceContent == ancestor)) continue;
+                    // The nearest removed control holds the cell, and sits in no cell or text box of its own.
+                    return inCell && RestoresTablePictures(ancestor);
+                }
+                return false;
+            }
+
+            /// <summary>Whether a removed control brings its tables back with their pictures: not when it sits in a cell or text box.</summary>
+            private bool RestoresTablePictures(OfficeXmlNode sourceContent) =>
+                _tracksImages && !AncestorW(sourceContent, "tc").Exists && !AncestorW(sourceContent, "txbxContent").Exists;
 
             /// <summary>
             /// Replaces the content of each placed deleted block control with deleted copies of the source control's
@@ -584,7 +599,7 @@ namespace OfficeIMO.Word {
                         .SelectMany(paragraph => paragraph.Children().ToList())
                         .Where(child => !child.Is(W, "pPr") && (HasPicture(child) || child.DescendantElements(W, "object").Any())).ToList();
                     foreach (OfficeXmlNode child in content.Children().ToList()) child.Remove();
-                    AppendDeletedStoryContent(content, sourceContent, keepPictures: false, keepTablePictures: _tracksImages);
+                    AppendDeletedStoryContent(content, sourceContent, keepPictures: false, keepTablePictures: RestoresTablePictures(sourceContent));
                     OfficeXmlNode last = content.DescendantElements(W, "p").LastOrDefault();
                     if (last.IsNone) {
                         last = content.Append(content.CreateElement(W, "p"));

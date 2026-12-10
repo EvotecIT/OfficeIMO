@@ -1076,6 +1076,87 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsThePictureOfATextBoxTableInARemovedContentControl() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_textbox_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+            // The picture's run moves into a table cell of a text box, and the text box paragraph into a block content control.
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int run = xml.LastIndexOf("<w:r>", xml.IndexOf("<w:drawing>", StringComparison.Ordinal), StringComparison.Ordinal);
+                int runEnd = xml.IndexOf("</w:r>", run, StringComparison.Ordinal) + "</w:r>".Length;
+                string picture = xml.Substring(run, runEnd - run);
+                int start = xml.LastIndexOf("<w:p>", run, StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:p>", run, StringComparison.Ordinal) + "</w:p>".Length;
+                string textBox = "<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:200pt;height:100pt\"><v:textbox><w:txbxContent>" +
+                    "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>" +
+                    "<w:p>" + picture + "</w:p></w:tc></w:tr></w:tbl><w:p/></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>";
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Figure\"/></w:sdtPr><w:sdtContent>" + textBox +
+                    "</w:sdtContent></w:sdt>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_textbox_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_textbox_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The control's own content doesn't bring back the text box, so the picture still reaches the redline as removed.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsThePictureOfARemovedControlTableInsideAChangedCell() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_cell_control_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
+                WordTable inner = table.Rows[0].Cells[0].AddTable(1, 1);
+                inner.Rows[0].Cells[0].Paragraphs[0].AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+            // The inner table goes in a block content control inside the outer cell.
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int start = xml.IndexOf("<w:tbl>", xml.IndexOf("<w:tbl>", StringComparison.Ordinal) + 1, StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:tbl>", start, StringComparison.Ordinal) + "</w:tbl>".Length;
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Figure\"/></w:sdtPr><w:sdtContent>" +
+                    xml.Substring(start, end - start) + "</w:sdtContent></w:sdt>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_cell_control_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text changed";
+                document.Save();
+            }
+
+            foreach (bool compareTables in new[] { true, false }) {
+                string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_cell_control_table_output_{compareTables}.docx");
+                var options = new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" };
+                if (!compareTables) options.ExcludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Table };
+                WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, options);
+
+                // However the cell is rewritten, the removed picture is in the redline once.
+                using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                    DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                    Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+                }
+
+                AssertValidRedline(outputPath);
+            }
+        }
+
+        [Fact]
         public void CompareStructureRedlineShowsAReplacedPictureOfARemovedControlTableOnce() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_replaced_picture_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
