@@ -175,9 +175,16 @@ internal static partial class PdfWriter {
             }
         }
 
-        private static int GetTableSpanRemainingLineCount(TableSpanFlow flow, PreparedFlowTableRows rows, int rowIndex) =>
-            flow.ActiveCells.Where(span => span.EndRow == rowIndex + 1)
-                .Select(span => Math.Max(0, rows.Lines[span.Row][span.Cell.Column].LineCount - span.ConsumedLines)).DefaultIfEmpty(0).Max();
+        private static int GetTableSpanRemainingLineCount(TableSpanFlow flow, PreparedFlowTableRows rows, int rowIndex) {
+            int remaining = 0;
+            List<TableSpanCellFlow> active = flow.ActiveCells;
+            for (int index = 0; index < active.Count; index++) {
+                TableSpanCellFlow span = active[index];
+                if (span.EndRow == rowIndex + 1)
+                    remaining = Math.Max(remaining, rows.Lines[span.Row][span.Cell.Column].LineCount - span.ConsumedLines);
+            }
+            return remaining;
+        }
 
         private static double MeasureTableSpanRemainderHeight(TableSpanFlow flow, PdfTableStyle style,
             PreparedFlowTableRows rows, double[] widths, double columnGap, int rowIndex,

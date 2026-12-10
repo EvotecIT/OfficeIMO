@@ -203,7 +203,8 @@ internal static partial class PdfWriter {
     private static void GetRichLineInkMetrics(IReadOnlyList<RichSeg> line, PdfCreateOptions options,
         out double ascender, out double descender) {
         ascender = 0D; descender = 0D;
-        foreach (RichSeg segment in line) {
+        for (int index = 0; index < line.Count; index++) {
+            RichSeg segment = line[index];
             if (segment.IsLineBoxStrut) continue;
             if (segment.Text.Length == 0 && segment.LeadingIsTab && segment.InlineElement == null &&
                 !HasPaintedRichTabLeader(segment, options)) continue;

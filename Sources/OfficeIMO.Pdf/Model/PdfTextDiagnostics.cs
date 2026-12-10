@@ -224,7 +224,8 @@ internal static partial class PdfTextDiagnostics {
         Guard.NotNull(runs, nameof(runs));
         Guard.NotNull(options, nameof(options));
         Guard.StandardFont(font, nameof(font), "Generated PDF text diagnostics require a supported PDF font.");
-        var diagnostics = new List<PdfTextEncodingDiagnostic>();
+        // Clean text, the usual case, allocates no list.
+        List<PdfTextEncodingDiagnostic>? diagnostics = null;
 
         int runIndex = 0;
         foreach (PdfTextRun sourceRun in runs) {
@@ -241,7 +242,11 @@ internal static partial class PdfTextDiagnostics {
             runIndex++;
         }
 
-        return diagnostics;
+        return (IReadOnlyList<PdfTextEncodingDiagnostic>?)diagnostics ?? Array.Empty<PdfTextEncodingDiagnostic>();
+
+        void AddDiagnostics(IReadOnlyList<PdfTextEncodingDiagnostic> found) {
+            if (found.Count > 0) (diagnostics ??= new List<PdfTextEncodingDiagnostic>()).AddRange(found);
+        }
 
         void AnalyzeResolvedRuns(PdfTextRun part) {
             // Only a run carrying a planned fallback can resolve to other runs.
@@ -287,7 +292,7 @@ internal static partial class PdfTextDiagnostics {
                 if (options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace namedFace)) {
                     if (options.TryGetNamedFontProgram(namedFace, out PdfTrueTypeFontProgram? namedFontProgram) &&
                         namedFontProgram != null) {
-                        diagnostics.AddRange(AnalyzeGeneratedSelectedFont(run.Text, namedFontProgram, source,
+                        AddDiagnostics(AnalyzeGeneratedSelectedFont(run.Text, namedFontProgram, source,
                             runLocation, runIndex, shapingMode, fallbackSet,
                             ForEncodingDiagnostics(options, namedFontProgram.FontName, source, run.FeatureSettings,
                                 run.TextDirection, run.PreservesPaintedGlyphs),
@@ -297,7 +302,7 @@ internal static partial class PdfTextDiagnostics {
 
                     if (options.TryGetNamedOpenTypeCffFontProgram(namedFace, out PdfOpenTypeCffFontProgram? namedCffFontProgram) &&
                         namedCffFontProgram != null) {
-                        diagnostics.AddRange(AnalyzeGeneratedSelectedFont(run.Text, namedCffFontProgram, source,
+                        AddDiagnostics(AnalyzeGeneratedSelectedFont(run.Text, namedCffFontProgram, source,
                             runLocation, runIndex, shapingMode, fallbackSet,
                             ForEncodingDiagnostics(options, namedCffFontProgram.FontName, source, run.FeatureSettings,
                                 run.TextDirection, run.PreservesPaintedGlyphs),
@@ -307,7 +312,7 @@ internal static partial class PdfTextDiagnostics {
                 }
 
                 PdfStandardFont runFont = ResolveRunFont(font, run);
-                diagnostics.AddRange(AnalyzeGeneratedTextCore(
+                AddDiagnostics(AnalyzeGeneratedTextCore(
                     run.Text,
                     options,
                     runFont,
