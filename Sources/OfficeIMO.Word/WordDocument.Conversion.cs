@@ -92,6 +92,14 @@ namespace OfficeIMO.Word {
                     $"The document contains content that cannot be represented as {destinationDescriptor.Id} under {compatibilityMode}. Inspect Result.Report.Compatibility.Findings for the blocked feature.");
             }
 
+            if (visualFallback != null && !string.IsNullOrEmpty(options.SaveOptions?.Password)) {
+                // The visual fallback is written without encryption and may carry the complete source.
+                throw new WordDocumentConversionException(
+                    OfficeConversionFailureReason.DestinationFeatureUnsupported,
+                    assessment,
+                    "The visual compatibility fallback cannot be password-protected. Remove SaveOptions.Password or choose a compatibility mode without the visual fallback.");
+            }
+
             if (embedSourceCarrier && !string.IsNullOrEmpty(options.SaveOptions?.Password)) {
                 // The source carrier is a clear-text compound stream, so it would expose the content the password protects.
                 throw new WordDocumentConversionException(

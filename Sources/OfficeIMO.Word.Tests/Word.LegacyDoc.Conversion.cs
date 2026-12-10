@@ -599,6 +599,30 @@ namespace OfficeIMO.Tests {
             Assert.Equal(sourceBytes, payload!.ToArray());
         }
 
+        [Theory]
+        [InlineData(OfficeCompatibilityMode.PreferVisual)]
+        [InlineData(OfficeCompatibilityMode.PreservationOnly)]
+        public void LegacyDoc_Convert_RefusesAPasswordOnTheVisualFallback(OfficeCompatibilityMode mode) {
+            string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
+            string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordChart chart = document.AddChart("Delivery status", false, OfficeIMO.OfficeLength.Pixels(420), OfficeIMO.OfficeLength.Pixels(240));
+                chart.AddPie("Complete", 72);
+                chart.AddPie("Remaining", 28);
+                document.Save();
+            }
+
+            WordDocumentConversionException error = Assert.Throws<WordDocumentConversionException>(() =>
+                WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
+                    CompatibilityMode = mode,
+                    VisualFallbackRenderer = document => document.ToImages(OfficeImageExportFormat.Png),
+                    SaveOptions = new WordSaveOptions { Password = "convert-pass" }
+                }));
+
+            Assert.Contains("password", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(destinationPath));
+        }
+
         [Fact]
         public void LegacyDoc_Convert_RefusesToCarryTheSourceBesideAPassword() {
             string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");

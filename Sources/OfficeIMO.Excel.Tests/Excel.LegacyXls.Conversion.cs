@@ -262,6 +262,35 @@ namespace OfficeIMO.Tests {
             Assert.False(File.Exists(destinationPath));
         }
 
+        [Theory]
+        [InlineData(OfficeCompatibilityMode.PreferVisual)]
+        [InlineData(OfficeCompatibilityMode.PreservationOnly)]
+        public void Convert_RefusesAPasswordOnTheVisualFallback(OfficeCompatibilityMode mode) {
+            string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsx");
+            string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xls");
+            using (ExcelDocument document = ExcelDocument.Create(sourcePath)) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell(1, 1).Value("Quarter");
+                sheet.Cell(2, 1).Value("Q1");
+                sheet.Cell(2, 2).Value(10);
+                sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(
+                        new[] { "Q1" }, new[] { new ExcelChartSeries("Sales", new[] { 10D }) }),
+                    new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180) });
+                document.Save();
+            }
+
+            ExcelDocumentConversionException error = Assert.Throws<ExcelDocumentConversionException>(() =>
+                ExcelDocument.Convert(sourcePath, destinationPath, new ExcelDocumentConversionOptions {
+                    CompatibilityMode = mode,
+                    VisualFallbackMaxColumns = 32,
+                    VisualFallbackMaxRows = 64,
+                    SaveOptions = new ExcelSaveOptions { Password = "convert-pass" }
+                }));
+
+            Assert.Contains("password", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(destinationPath));
+        }
+
         [Fact]
         public void Convert_RefusesToCarryTheSourceBesideAPassword() {
             string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsx");
