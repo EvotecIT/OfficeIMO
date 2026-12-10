@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -106,6 +106,10 @@ ZIP extraction accepts single-disk archives with stored, Deflate, or unencrypted
 
 CAB folder decompression counts toward expansion and work bounds even when its files are filtered out. The reader retains bounded input, folder frame metadata, codec history and selected or compared entry arrays, without a complete decoded-folder array. MSI alias representatives use bounded sibling comparison files rather than retaining arrays across cabinets; those files are removed after comparison or failure. Cancellation is observed during parsing, decoding, comparisons and file writes.
 
+Call `UseTrustedInputLimits()` on reader or extraction options for input you trust, such as your own backups or build output. It lifts the size, count and work limits, and keeps path depth and length limits, `MaxCompressionRatio`, the operation budget, checksums, path safety and link handling. Untrusted input should keep the defaults.
+
+`OpenRead` returns stored members of ar, ISO 9660, UDF, checksum-free cpio and uncompressed TAR archives (other than sparse TAR members) as seekable views of the archive rather than copies, so they are not limited by memory or `MaxTemporaryBytes`.
+
 `MaxDecompressionWorkBytes` defaults to 2 GiB and is separate from `MaxExpandedBytes`. Before processing each CAB data frame, the extractor charges the greatest of 32 KiB, the complete frame record size, and the expanded bytes plus any MSZIP history replay. One budget covers every folder and embedded MSI cabinet, including repeated data offsets, gaps and unselected files. A cabinet with no data frames consumes no decompression work. For example, four one-byte MSZIP frames consume 128 KiB of work despite expanding to four bytes. The default permits at most 65,536 frames; larger frames or dictionary replay can exhaust it sooner. These units bound processing and frame setup rather than measuring exact CPU time.
 
 See [SUPPORT.md](SUPPORT.md) for supported compression and MSI profiles. There are no native archive executables to install or download.
@@ -119,7 +123,10 @@ Unfiltered ZIP and TAR extraction preserves explicit directories, including empt
 Use `ArchiveReader.Open("disc.iso")` to list files with Joliet and Rock Ridge
 names. Use the ordinal-based read methods to copy files directly, or
 `ArchiveReader.Extract("disc.iso", "disc")` to extract a regular-file image.
-Rock Ridge links and devices appear in the inventory as metadata.
+Rock Ridge links and devices appear in the inventory as metadata. Images with a
+UDF file system, including UDF-only images, are read through UDF, and El Torito
+boot images appear under a `[BOOT]` folder. See
+[ISO 9660 support](SUPPORT.md#iso-9660-images) for the supported UDF profiles.
 
 ```csharp
 using OfficeIMO.Archives;

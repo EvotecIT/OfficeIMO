@@ -275,7 +275,8 @@ internal static partial class ArchiveExtractor {
             if (source.Length >= Iso9660Wire.FirstDescriptor + 6) {
                 source.Position = Iso9660Wire.FirstDescriptor + 1;
                 var identifier = new byte[5];
-                if (Fill(source, identifier, identifier.Length, token) == 5 && Iso9660Wire.HasIdentifier(identifier))
+                if (Fill(source, identifier, identifier.Length, token) == 5 && (Iso9660Wire.HasIdentifier(identifier)
+                        || identifier.AsSpan().SequenceEqual("BEA01"u8)))
                     return ArchiveFormatKind.Iso9660;
             }
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormatKind.Rar5;
