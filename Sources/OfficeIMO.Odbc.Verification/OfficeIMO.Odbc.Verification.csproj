@@ -8,6 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Independent test client; no product project references this executable. -->
-    <PackageReference Include="System.Data.Odbc" Version="10.0.10" />
+    <PackageReference Include="System.Data.Odbc" Version="10.0.16" />
   </ItemGroup>
 </Project>

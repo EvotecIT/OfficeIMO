@@ -49,11 +49,19 @@ public sealed class OfficeStreamReaderContracts {
     [Fact]
     public void CancellationRaisedByAReadIsObservedBeforeReturningData() {
         using var cancellation = new CancellationTokenSource();
-        using var source = new CountingForwardStream(new byte[64], cancellation);
+        using var source = new CountingForwardStream(Enumerable.Repeat((byte)0x5A, 64).ToArray(), cancellation);
         Assert.ThrowsAny<OperationCanceledException>(() =>
             OfficeStreamReader.ReadForwardBytes(source, cancellation.Token, 64));
         Assert.Equal(64, source.BytesRead);
         Assert.True(source.CanRead);
+
+        // The interrupted read leaves none of the document's bytes in the shared pool its scratch buffer came from.
+        byte[] rented = System.Buffers.ArrayPool<byte>.Shared.Rent(81920);
+        try {
+            Assert.All(rented.Take(64), value => Assert.Equal(0, value));
+        } finally {
+            System.Buffers.ArrayPool<byte>.Shared.Return(rented);
+        }
     }
 
     [Theory]

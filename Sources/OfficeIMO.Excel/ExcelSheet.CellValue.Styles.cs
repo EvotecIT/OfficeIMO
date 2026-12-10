@@ -141,7 +141,8 @@ namespace OfficeIMO.Excel {
         /// <param name="numberFormat">The number format code to apply.</param>
         internal void FormatCell(int row, int column, string numberFormat) {
             if (TryDeferNumberFormat(row, column, numberFormat)) return;
-            WriteCellStyle(row, column, cell => FormatCellCore(cell, row, column, numberFormat));
+            WriteCellStyle(row, column, static (sheet, cell, state) => sheet.FormatCellCore(cell, state.Row, state.Column, state.Format),
+                (Row: row, Column: column, Format: numberFormat));
         }
 
         /// <summary>
