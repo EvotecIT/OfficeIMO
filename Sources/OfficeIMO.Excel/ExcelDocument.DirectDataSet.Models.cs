@@ -850,7 +850,17 @@ namespace OfficeIMO.Excel {
                 && Structure == null;
         }
 
+        // New sheets carry the same neutral view markup, so the last one found neutral is recognised without parsing.
+        private static string? s_neutralDirectSheetView;
+
         private static bool IsNeutralDirectSheetView(string markup) {
+            if (string.Equals(markup, Volatile.Read(ref s_neutralDirectSheetView), StringComparison.Ordinal)) return true;
+            if (!IsNeutralDirectSheetViewMarkup(markup)) return false;
+            Volatile.Write(ref s_neutralDirectSheetView, markup);
+            return true;
+        }
+
+        private static bool IsNeutralDirectSheetViewMarkup(string markup) {
             byte[] bytes = Encoding.UTF8.GetBytes(markup);
             OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());
             const int ns = OfficeXmlNamespaces.SpreadsheetML;

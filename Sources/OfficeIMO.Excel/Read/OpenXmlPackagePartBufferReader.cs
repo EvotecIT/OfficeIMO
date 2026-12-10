@@ -214,6 +214,15 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>Gets whether a retained or prefetched buffer is waiting for the next read of the part.</summary>
+        internal bool HoldsReadBuffer(string partName) {
+            string normalizedPartName = NormalizePartName(partName);
+            lock (_prefetchSync) {
+                return _prefetchTask != null
+                    && string.Equals(_prefetchPartName, normalizedPartName, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
         private PrefetchedPartBuffer? ReadPart(
             ZipArchiveEntry entry,
             string normalizedPartName,

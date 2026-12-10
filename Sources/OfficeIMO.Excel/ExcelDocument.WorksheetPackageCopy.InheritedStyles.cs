@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
                     if (rowStyles == null) continue;
                     if (rowIndex == 0) rowIndex = CompactCellRowIndex(row);
                     if (!GetInheritedStyleIndex(rowIndex, stored.Column, rowStyles, columnStyles).HasValue) {
-                        stored = new ExcelStoredCell(stored.Column, defaultStyle, hasStyle: true, stored.Type, stored.Value);
+                        stored = stored.WithStyle(defaultStyle, hasStyle: true);
                     }
                 }
 

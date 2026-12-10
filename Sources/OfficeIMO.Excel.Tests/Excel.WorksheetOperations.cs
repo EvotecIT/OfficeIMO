@@ -355,8 +355,10 @@ namespace OfficeIMO.Tests {
 
             AddDefaultBoldFontStyle(sourcePath);
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath))
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
+                // A formula written in this session is stored compactly until something needs its markup.
+                sourceDocument["StyledDefault"].Cell(1, 2).Formula("LEN(A1)");
                 targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.CopyWorksheetFrom(sourceDocument, "StyledDefault", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelWorksheetCopyOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
@@ -373,6 +375,10 @@ namespace OfficeIMO.Tests {
                 CellFormat copiedFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)copiedCell.StyleIndex!.Value);
                 Font copiedFont = stylesheet.Fonts!.Elements<Font>().ElementAt((int)copiedFormat.FontId!.Value);
                 Assert.NotNull(copiedFont.Bold);
+
+                Cell copiedFormula = copiedPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "B1");
+                Assert.Equal("LEN(A1)", copiedFormula.CellFormula?.Text);
+                Assert.Equal(copiedCell.StyleIndex!.Value, copiedFormula.StyleIndex?.Value);
             }
 
             File.Delete(sourcePath);
