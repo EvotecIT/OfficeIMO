@@ -30,11 +30,17 @@ Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./report
 
 ### EXAMPLE 2
 ```powershell
-Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB -PreserveUnixPermissions -StoreSymbolicLinks
+Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB
 ```
 
 
 ### EXAMPLE 3
+```powershell
+Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks
+```
+
+
+### EXAMPLE 4
 ```powershell
 Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest
 ```
@@ -141,7 +147,7 @@ Accept wildcard characters: False
 
 ### -StoreSymbolicLinks
 Stores symbolic links inside archived folders as links, without following them. Off by default, which refuses
-folders that contain symbolic links.
+folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 refuses it.
 
 ```yaml
 Type: SwitchParameter

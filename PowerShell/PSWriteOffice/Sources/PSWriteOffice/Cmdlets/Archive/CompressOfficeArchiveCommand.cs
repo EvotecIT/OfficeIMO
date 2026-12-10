@@ -12,8 +12,10 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// and an existing destination is never replaced.</para>
 /// <example><summary>Archive a folder and a file as .tar.gz.</summary>
 /// <code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</code></example>
-/// <example><summary>Archive a build folder as a split ZIP of 100 MB volumes, keeping Unix permissions and symbolic links.</summary>
-/// <code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB -PreserveUnixPermissions -StoreSymbolicLinks</code></example>
+/// <example><summary>Archive a build folder as a split ZIP of 100 MB volumes.</summary>
+/// <code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB</code></example>
+/// <example><summary>On Linux or macOS with PowerShell 7, archive a folder keeping Unix permissions and symbolic links.</summary>
+/// <code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks</code></example>
 /// <example><summary>Archive the files Get-ChildItem returns, at the smallest size.</summary>
 /// <code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest</code></example>
 [Cmdlet(VerbsData.Compress, "OfficeArchive", SupportsShouldProcess = true)]
@@ -49,7 +51,7 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
     public SwitchParameter PreserveUnixPermissions { get; set; }
 
     /// <summary>Stores symbolic links inside archived folders as links, without following them. Off by default, which refuses
-    /// folders that contain symbolic links.</summary>
+    /// folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 refuses it.</summary>
     [Parameter]
     public SwitchParameter StoreSymbolicLinks { get; set; }
 
