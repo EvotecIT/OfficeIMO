@@ -299,9 +299,13 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        // Whether the edited paragraph has text and none of its words were in the original paragraph.
+        // Whether the edited paragraph has text and none of its words were in the original paragraph. The edited paragraph may
+        // already hold the original's words as deleted text, which is left out.
         private static bool ReplacesParagraphText(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph) {
-            string[] targetWords = SplitWords(GetParagraphText(targetParagraph));
+            string acceptedText = string.Concat(targetParagraph.DescendantElements(W, "t").ToList()
+                .Where(text => !text.AncestorOrSelf(W, "del").Exists && !text.AncestorOrSelf(W, "moveFrom").Exists)
+                .Select(text => text.InnerText));
+            string[] targetWords = SplitWords(acceptedText);
             if (targetWords.Length == 0) {
                 return false;
             }
@@ -351,13 +355,20 @@ namespace OfficeIMO.Word {
 
             // The last paragraphs of the two stories are one paragraph, as in Word's compare: its mark can't be tracked. A
             // picture of the source's last paragraph goes into the target's, before its text when it came before any text. When
-            // the two paragraphs share no words, the edit replaces the whole paragraph and the new text comes first.
+            // the two paragraphs share no words, the edit replaces the whole paragraph and the new text comes first: a picture
+            // that led the original text goes after the new text and before the removed text, so rejecting keeps its order.
             if (sourceParagraphIndex == sourceParagraphs.Count - 1 && sourceParagraph.Parent == sourceEntry.Container &&
                 targetParagraphs[targetParagraphs.Count - 1] is { } lastParagraph && lastParagraph.Parent == targetContainer.Container) {
                 // Pictures that led the paragraph keep their order: each goes after the one placed before it.
                 OfficeXmlNode firstContent = lastParagraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
-                if (HasTextBeforeImage(sourceEntry) || ReplacesParagraphText(sourceParagraph, lastParagraph)) {
+                bool replaced = ReplacesParagraphText(sourceParagraph, lastParagraph);
+                if (HasTextBeforeImage(sourceEntry)) {
                     lastParagraph.Append(deleted);
+                } else if (replaced && insertedBeforeImageAnchors.TryGetValue(lastParagraph, out OfficeXmlNode placedBefore) && placedBefore.IsAttached) {
+                    insertedBeforeImageAnchors[lastParagraph] = placedBefore.InsertAfterSelf(deleted);
+                } else if (replaced) {
+                    OfficeXmlNode removedText = lastParagraph.Children().ToList().FirstOrDefault(child => child.Is(W, "del"));
+                    insertedBeforeImageAnchors[lastParagraph] = removedText.IsNone ? lastParagraph.Append(deleted) : lastParagraph.InsertBefore(deleted, removedText);
                 } else if (insertedBeforeImageAnchors.TryGetValue(lastParagraph, out OfficeXmlNode previous) && previous.IsAttached) {
                     insertedBeforeImageAnchors[lastParagraph] = previous.InsertAfterSelf(deleted);
                 } else {

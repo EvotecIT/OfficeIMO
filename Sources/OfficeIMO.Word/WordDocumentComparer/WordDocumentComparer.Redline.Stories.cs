@@ -554,6 +554,14 @@ namespace OfficeIMO.Word {
             internal void DeferDeletedBlockControl(OfficeXmlNode content, OfficeXmlNode sourceContent, bool inBody) =>
                 _deletedBlockControls.Add((content, sourceContent, inBody));
 
+            /// <summary>Whether a source node is inside a removed block content control that gets its own content back.</summary>
+            internal bool IsInDeletedBlockControl(OfficeXmlNode sourceNode) {
+                for (OfficeXmlNode ancestor = sourceNode.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
+                    if (_deletedBlockControls.Any(control => control.SourceContent == ancestor)) return true;
+                }
+                return false;
+            }
+
             /// <summary>
             /// Replaces the content of each placed deleted block control with deleted copies of the source control's
             /// paragraphs and tables, so its fields, formatting and structure stay as Word's compare keeps them. Pictures
@@ -565,7 +573,7 @@ namespace OfficeIMO.Word {
                     if (!content.IsAttached) continue;
                     List<OfficeXmlNode> pictures = content.DescendantElements(W, "p").ToList()
                         .SelectMany(paragraph => paragraph.Children().ToList())
-                        .Where(child => !child.Is(W, "pPr") && HasPicture(child)).ToList();
+                        .Where(child => !child.Is(W, "pPr") && (HasPicture(child) || child.DescendantElements(W, "object").Any())).ToList();
                     foreach (OfficeXmlNode child in content.Children().ToList()) child.Remove();
                     AppendDeletedStoryContent(content, sourceContent, keepPictures: false);
                     OfficeXmlNode last = content.DescendantElements(W, "p").LastOrDefault();
