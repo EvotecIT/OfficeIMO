@@ -130,7 +130,7 @@ namespace OfficeIMO.Word {
                 (O, "ole", "false"), (0, "type", "#_x0000_t75"));
             Add(shape, V, "imagedata", (O, "title", ""), (OfficeXmlNamespaces.Relationships, "id", imageId));
             Add(objectNode, O, "OLEObject", (0, "Type", "Embed"), (0, "ProgID", programId), (0, "ShapeID", "_x0000_i1029"),
-                (0, "DrawAspect", "Content"), (0, "ObjectID", "_" + Guid.NewGuid().ToString("N")),
+                (0, "DrawAspect", "Content"), (0, "ObjectID", NewObjectId()),
                 (OfficeXmlNamespaces.Relationships, "id", packageId));
             return run;
 
@@ -140,6 +140,10 @@ namespace OfficeIMO.Word {
                 return child;
             }
         }
+
+        // An OLE object id is an underscore and a number up to Int32.MaxValue.
+        private static string NewObjectId() =>
+            "_" + (Guid.NewGuid().GetHashCode() & int.MaxValue).ToString(CultureInfo.InvariantCulture);
 
         private static string ObjectStyle(double width, double height) =>
             "width:" + OfficeRoundTripText.Format(width, CultureInfo.InvariantCulture) + "pt;height:" +
@@ -160,7 +164,7 @@ namespace OfficeIMO.Word {
                 .Append("<v:shape id=\"_x0000_i1029\" style=\"").Append(style).Append("\" o:ole=\"false\" type=\"#_x0000_t75\">")
                 .Append("<v:imagedata o:title=\"\" r:id=\"").Append(SecurityElement.Escape(imageId)).Append("\" /></v:shape>")
                 .Append("<o:OLEObject Type=\"Embed\" ProgID=\"").Append(SecurityElement.Escape(programId))
-                .Append("\" ShapeID=\"_x0000_i1029\" DrawAspect=\"Content\" ObjectID=\"_").Append(Guid.NewGuid().ToString("N"))
+                .Append("\" ShapeID=\"_x0000_i1029\" DrawAspect=\"Content\" ObjectID=\"").Append(NewObjectId())
                 .Append("\" r:id=\"").Append(SecurityElement.Escape(packageId)).Append("\" /></w:object></w:r>");
             return xml.ToString();
         }

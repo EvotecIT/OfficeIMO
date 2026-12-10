@@ -68,7 +68,8 @@ namespace OfficeIMO.Word {
 
             static OfficeXmlNode DefaultParagraphStyle(OfficeXmlNode styles) => styles.Children(W, "style").ToList()
                 .FirstOrDefault(style => style.Attribute(W, "type") == "paragraph" && style.Attribute(W, "default") is "1" or "true" or "on");
-            // The style's settings as names, attributes and text, without the revision-save ids Word stamps on it.
+            // The style's settings as names, attributes and text, without the revision-save ids Word stamps on it and the
+            // flags that only place it in Word's style gallery and lists: those don't change how the style formats text.
             static string Markup(OfficeXmlNode style) {
                 var text = new System.Text.StringBuilder();
                 if (style.Exists) Append(style);
@@ -85,12 +86,16 @@ namespace OfficeIMO.Word {
                     List<OfficeXmlNode> children = element.Children().ToList();
                     if (children.Count == 0) text.Append(element.InnerText);
                     foreach (OfficeXmlNode child in children) {
-                        if (!child.Is(W, "rsid")) Append(child);
+                        if (!(child.NamespaceId == W && StyleListingElements.Contains(child.LocalName))) Append(child);
                     }
                     text.Append("</>");
                 }
             }
         }
+
+        private static readonly HashSet<string> StyleListingElements = new(StringComparer.Ordinal) {
+            "rsid", "qFormat", "uiPriority", "semiHidden", "unhideWhenUsed", "locked", "personal", "personalCompose", "personalReply", "autoRedefine", "hidden"
+        };
 
         /// <summary>
         /// Copies into the redline's styles the source definitions of styles its stories use and it doesn't define, with

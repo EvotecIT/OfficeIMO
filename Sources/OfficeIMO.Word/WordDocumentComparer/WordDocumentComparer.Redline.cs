@@ -61,6 +61,27 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>
+        /// Separates a paragraph that anchors a floating shape from a removed table right after it with an empty paragraph whose
+        /// mark is deleted. Word stops responding when it shows the changes of such a table straight after the shape's paragraph.
+        /// </summary>
+        private static void SeparateFloatingShapesFromRemovedTables(OfficeXmlNode container, WordComparisonOptions options) {
+            foreach (OfficeXmlNode table in container.DescendantElements(W, "tbl").ToList()) {
+                if (!table.Elements(W, "tr").Any(row => row.Child(W, "trPr").Child(W, "del").Exists)) continue;
+                OfficeXmlNode previous = table.PreviousSibling;
+                while (!previous.IsNone && !previous.Is(W, "p") && !previous.Is(W, "tbl") && !previous.Is(W, "sdt") && !previous.Is(W, "customXml")) {
+                    previous = previous.PreviousSibling;
+                }
+                if (!previous.Is(W, "p") || !AnchorsFloatingShape(previous)) continue;
+                OfficeXmlNode separator = table.CreateElement(W, "p");
+                table.Parent.InsertBefore(separator, table);
+                TrackParagraphMark(separator, "del", options);
+            }
+
+            static bool AnchorsFloatingShape(OfficeXmlNode paragraph) =>
+                paragraph.DescendantElements(Wp, "anchor").Any() || paragraph.DescendantElements(W, "pict").Any(picture => picture.DescendantElements(W, "txbxContent").Any());
+        }
+
         private static void EnsureOutputDirectory(string outputPath) {
             string? directory = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(directory)) {
@@ -113,6 +134,7 @@ namespace OfficeIMO.Word {
                 : default;
             ApplyContentControlFindings(source, target, result, options, targetOwnControls);
             ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies);
+            stories.FillDeletedBlockControls();
 
             ApplyTableCellFindings(source, target, result, options);
             ApplyTableRowFindings(source, target, result, options);
@@ -133,6 +155,7 @@ namespace OfficeIMO.Word {
             // Every story the paragraphs were compared in: the body, and headers, footers and notes still in place.
             foreach (OfficeXmlNode container in targetParagraphs.Select(entry => entry.Container).Distinct().Where(container => container.IsAttached).ToList()) {
                 MergeInsertedTextIntoFollowingDeletedParagraphs(container);
+                SeparateFloatingShapesFromRemovedTables(container, options);
             }
             bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(source, target);
             CarryStyles(source, target);

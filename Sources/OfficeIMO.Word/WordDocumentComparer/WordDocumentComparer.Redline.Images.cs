@@ -188,7 +188,12 @@ namespace OfficeIMO.Word {
         private static OfficeXmlNode GetImageRedlineElement(OfficeXmlNode element) {
             if (element.Is(Vml, "imagedata")) {
                 OfficeXmlNode picture = AncestorW(element, "pict");
-                return picture.IsNone ? element : picture;
+                if (picture.Exists) return picture;
+                // A picture outside w:pict, such as an embedded object's, goes with the run content that holds it: a run
+                // can't hold v:imagedata on its own.
+                OfficeXmlNode holder = element;
+                while (holder.Parent.Exists && !holder.Parent.Is(W, "r")) holder = holder.Parent;
+                return holder.Parent.Exists ? holder : element;
             }
 
             return element;
@@ -294,6 +299,19 @@ namespace OfficeIMO.Word {
             return true;
         }
 
+        // Whether the edited paragraph has text and none of its words were in the original paragraph.
+        private static bool ReplacesParagraphText(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph) {
+            string[] targetWords = SplitWords(GetParagraphText(targetParagraph));
+            if (targetWords.Length == 0) {
+                return false;
+            }
+
+            var sourceWords = new HashSet<string>(SplitWords(GetParagraphText(sourceParagraph)), StringComparer.Ordinal);
+            return !targetWords.Any(sourceWords.Contains);
+
+            static string[] SplitWords(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        }
+
         // Whether the paragraph has content before the picture (text, tabs, breaks, symbols): in earlier runs, or earlier in
         // the picture's own run.
         private static bool HasTextBeforeImage(RedlineImageEntry entry) {
@@ -332,12 +350,13 @@ namespace OfficeIMO.Word {
             }
 
             // The last paragraphs of the two stories are one paragraph, as in Word's compare: its mark can't be tracked. A
-            // picture of the source's last paragraph goes into the target's, before its text when it came before any text.
+            // picture of the source's last paragraph goes into the target's, before its text when it came before any text. When
+            // the two paragraphs share no words, the edit replaces the whole paragraph and the new text comes first.
             if (sourceParagraphIndex == sourceParagraphs.Count - 1 && sourceParagraph.Parent == sourceEntry.Container &&
                 targetParagraphs[targetParagraphs.Count - 1] is { } lastParagraph && lastParagraph.Parent == targetContainer.Container) {
                 // Pictures that led the paragraph keep their order: each goes after the one placed before it.
                 OfficeXmlNode firstContent = lastParagraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
-                if (HasTextBeforeImage(sourceEntry)) {
+                if (HasTextBeforeImage(sourceEntry) || ReplacesParagraphText(sourceParagraph, lastParagraph)) {
                     lastParagraph.Append(deleted);
                 } else if (insertedBeforeImageAnchors.TryGetValue(lastParagraph, out OfficeXmlNode previous) && previous.IsAttached) {
                     insertedBeforeImageAnchors[lastParagraph] = previous.InsertAfterSelf(deleted);

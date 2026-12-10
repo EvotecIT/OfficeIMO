@@ -545,6 +545,49 @@ namespace OfficeIMO.Word {
                 }
             }
 
+            private readonly List<(OfficeXmlNode Content, OfficeXmlNode SourceContent, bool InBody)> _deletedBlockControls = new();
+
+            /// <summary>
+            /// Notes a placed deleted block control whose content <see cref="FillDeletedBlockControls"/> replaces once the
+            /// image pass has placed removed pictures: its paragraphs would otherwise draw pictures that belong elsewhere.
+            /// </summary>
+            internal void DeferDeletedBlockControl(OfficeXmlNode content, OfficeXmlNode sourceContent, bool inBody) =>
+                _deletedBlockControls.Add((content, sourceContent, inBody));
+
+            /// <summary>
+            /// Replaces the content of each placed deleted block control with deleted copies of the source control's
+            /// paragraphs and tables, so its fields, formatting and structure stay as Word's compare keeps them. Pictures
+            /// stay with the image pass: one it put in the control stays there. Outside the body, a paragraph style the
+            /// edited document doesn't define is left off: Word's compare shows such a header or footer paragraph without it.
+            /// </summary>
+            internal void FillDeletedBlockControls() {
+                foreach ((OfficeXmlNode content, OfficeXmlNode sourceContent, bool inBody) in _deletedBlockControls) {
+                    if (!content.IsAttached) continue;
+                    List<OfficeXmlNode> pictures = content.DescendantElements(W, "p").ToList()
+                        .SelectMany(paragraph => paragraph.Children().ToList())
+                        .Where(child => !child.Is(W, "pPr") && HasPicture(child)).ToList();
+                    foreach (OfficeXmlNode child in content.Children().ToList()) child.Remove();
+                    AppendDeletedStoryContent(content, sourceContent, keepPictures: false);
+                    OfficeXmlNode last = content.DescendantElements(W, "p").LastOrDefault();
+                    if (last.IsNone) {
+                        last = content.Append(content.CreateElement(W, "p"));
+                        TrackParagraphMark(last, "del", _options);
+                    }
+                    foreach (OfficeXmlNode picture in pictures) {
+                        picture.Remove();
+                        last.Append(picture);
+                    }
+                    if (inBody) continue;
+
+                    OfficeXmlNode styles = _target.Main is { } main ? StylesOf(main) : default;
+                    var defined = new HashSet<string>(styles.Children(W, "style").ToList().Select(style => style.Attribute(W, "styleId") ?? string.Empty), StringComparer.Ordinal);
+                    foreach (OfficeXmlNode style in content.DescendantElements(W, "pStyle").ToList()) {
+                        if (style.Parent.Is(W, "pPr") && !defined.Contains(style.Attribute(W, "val") ?? string.Empty)) style.Remove();
+                    }
+                }
+                _deletedBlockControls.Clear();
+            }
+
             /// <summary>
             /// Appends the pictures of a source story as deleted, each in a deleted copy of its paragraph without the
             /// paragraph's text, for a story whose text findings the caller left out.
