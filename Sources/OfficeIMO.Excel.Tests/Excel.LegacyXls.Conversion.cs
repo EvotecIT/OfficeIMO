@@ -292,6 +292,34 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Convert_RefusesTheVisualFallbackForAnEncryptedSource() {
+            string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsx");
+            string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xls");
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell(1, 1).Value("Quarter");
+                sheet.Cell(2, 1).Value("Q1");
+                sheet.Cell(2, 2).Value(10);
+                sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(
+                        new[] { "Q1" }, new[] { new ExcelChartSeries("Sales", new[] { 10D }) }),
+                    new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180) });
+                File.WriteAllBytes(sourcePath, document.ToBytes(new ExcelSaveOptions { Password = "source-pass" }));
+            }
+
+            // No SaveOptions.Password: the output inherits the source's password, which the fallback cannot apply.
+            ExcelDocumentConversionException error = Assert.Throws<ExcelDocumentConversionException>(() =>
+                ExcelDocument.Convert(sourcePath, destinationPath, new ExcelDocumentConversionOptions {
+                    CompatibilityMode = OfficeCompatibilityMode.PreferVisual,
+                    VisualFallbackMaxColumns = 32,
+                    VisualFallbackMaxRows = 64,
+                    LoadOptions = new ExcelLoadOptions { Password = "source-pass" }
+                }));
+
+            Assert.Contains("password", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(destinationPath));
+        }
+
+        [Fact]
         public void Convert_RefusesToCarryTheSourceBesideAPassword() {
             string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsx");
             string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xls");

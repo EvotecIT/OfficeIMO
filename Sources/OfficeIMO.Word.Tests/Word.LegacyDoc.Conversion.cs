@@ -624,6 +624,29 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyDoc_Convert_RefusesTheVisualFallbackForAnEncryptedSource() {
+            string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
+            string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
+            using (WordDocument document = WordDocument.Create()) {
+                WordChart chart = document.AddChart("Delivery status", false, OfficeIMO.OfficeLength.Pixels(420), OfficeIMO.OfficeLength.Pixels(240));
+                chart.AddPie("Complete", 72);
+                chart.AddPie("Remaining", 28);
+                File.WriteAllBytes(sourcePath, document.ToBytes(new WordSaveOptions { Password = "source-pass" }));
+            }
+
+            // No SaveOptions.Password: the output inherits the source's password, which the fallback cannot apply.
+            WordDocumentConversionException error = Assert.Throws<WordDocumentConversionException>(() =>
+                WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
+                    CompatibilityMode = OfficeCompatibilityMode.PreferVisual,
+                    VisualFallbackRenderer = document => document.ToImages(OfficeImageExportFormat.Png),
+                    LoadOptions = new WordLoadOptions { Password = "source-pass" }
+                }));
+
+            Assert.Contains("password", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(destinationPath));
+        }
+
+        [Fact]
         public void LegacyDoc_Convert_RefusesToCarryTheSourceBesideAPassword() {
             string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
             string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
