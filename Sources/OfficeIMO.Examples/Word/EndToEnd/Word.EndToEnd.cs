@@ -95,7 +95,7 @@ namespace OfficeIMO.Examples.Word.EndToEnd
                 string md2 = (round.ToMarkdown()).ToMarkdown();
                 File.WriteAllText(Path.Combine(outDir, "EndToEnd.RoundTrip.md"), md2);
                 string rtHtmlPath = Path.Combine(outDir, "EndToEnd.RoundTrip.html");
-                round.ToMarkdown().TocAtTop().SaveAsHtml(rtHtmlPath, new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document, Style = MarkdownHtmlStyle.Word, Title = "End-to-End Demo (Round-Trip)", IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
+                round.ToMarkdown().SaveAsHtml(rtHtmlPath, new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document, Style = MarkdownHtmlStyle.Word, Title = "End-to-End Demo (Round-Trip)", IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
                 Console.WriteLine("✓ Round-trip: Word ⇄ Markdown and Word ⇄ HTML written");
             }
         }
