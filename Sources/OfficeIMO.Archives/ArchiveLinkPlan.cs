@@ -13,6 +13,12 @@ internal sealed class ArchiveLinkPlan {
     private static readonly StringComparer PathComparer = StringComparer.OrdinalIgnoreCase;
     private static string Key(string path) => path.Normalize(NormalizationForm.FormC);
     private readonly List<Link> _links = new();
+    private readonly int _maxPathLength, _maxDepth;
+
+    internal ArchiveLinkPlan(int maxPathLength, int maxDepth) {
+        _maxPathLength = maxPathLength;
+        _maxDepth = maxDepth;
+    }
 
     // Walk is the target joined to the link's folder before any ".." is applied, for the link-traversal check.
     private readonly record struct Link(string Path, bool Hard, string Target, string Resolved, string Walk);
@@ -28,6 +34,10 @@ internal sealed class ArchiveLinkPlan {
                 + ". Set Links to Skip or Create, or exclude it with IncludeFile.");
         if (string.IsNullOrEmpty(target) || target!.IndexOf('\0') >= 0)
             throw new ArchiveCorruptionException(format + " " + description + " '" + path + "' has no target.");
+        // A target is bounded like a member name, so walking its steps stays proportional to an ordinary path.
+        ArchiveLimits.Check(target.Length, _maxPathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
+        ArchiveLimits.Check(target.Count(character => character == '/' || character == '\\') + 1, _maxDepth,
+            nameof(ArchiveExtractionOptions.MaxPathDepth));
         bool hard = kind == ArchiveEntryKind.HardLink;
         string walk = hard ? target.Replace('\\', '/') : Join(path, target, path);
         _links.Add(new Link(path, hard, target, Normalize(walk, path), walk));
@@ -37,10 +47,13 @@ internal sealed class ArchiveLinkPlan {
     internal void Validate(IReadOnlyCollection<ExtractedArchiveFile> files) {
         var links = new HashSet<string>(_links.Select(link => Key(link.Path)), PathComparer);
         var extracted = new HashSet<string>(files.Select(file => Key(file.RelativePath)), PathComparer);
+        // A hard link is bound to the exact name of an extracted file, so a differently normalized name already in a
+        // merged destination cannot stand in for it.
+        var exact = new HashSet<string>(files.Select(file => file.RelativePath), StringComparer.Ordinal);
         foreach (Link link in _links) {
             if (extracted.Contains(Key(link.Path))) throw new IOException("An archived link has the same path as an archived file: " + link.Path);
             if (link.Hard) {
-                if (!extracted.Contains(Key(link.Resolved)))
+                if (!exact.Contains(link.Resolved))
                     throw new IOException("Hard link '" + link.Path + "' must name a file extracted by the same call: " + link.Target);
                 continue;
             }
@@ -68,10 +81,12 @@ internal sealed class ArchiveLinkPlan {
     }
 
     /// <summary>Checks the links against a destination that already holds files, before anything is merged into it: no
-    /// link's folder or target may pass through an existing link, and a hard link may not name a file the merge keeps.</summary>
+    /// link's folder or target may pass through an existing link, no folder may stand at a link's path, and a hard link
+    /// may not name a file the merge keeps.</summary>
     internal void CheckMerge(string staging, string destination, ArchiveExtractionOverwrite policy) {
         foreach (Link link in _links) {
             CheckFilesystem(destination, link);
+            RejectFolder(Full(destination, link.Path));
             if (link.Hard && File.Exists(Full(destination, link.Resolved))
                 && !ArchiveExtractor.Replaces(policy, Full(staging, link.Resolved), Full(destination, link.Resolved)))
                 throw new IOException("Hard link '" + link.Path + "' names a file the extraction would leave in place: " + link.Target);
@@ -91,16 +106,24 @@ internal sealed class ArchiveLinkPlan {
     internal IReadOnlyList<string> Create(string root, IReadOnlyCollection<ExtractedArchiveFile> published,
         ArchiveExtractionOverwrite policy, CancellationToken token) {
         if (_links.Count == 0) return Array.Empty<string>();
-        var available = new HashSet<string>(published.Select(file => Key(file.RelativePath)), PathComparer);
+        var available = new HashSet<string>(published.Select(file => file.RelativePath), StringComparer.Ordinal);
+        List<Link> ordered = _links.OrderBy(link => link.Path, StringComparer.Ordinal).ToList();
+        // Every link's folder exists before the first link is made, so a symbolic link to a folder that only another
+        // link's path creates still gets the folder kind Windows fixes at creation.
+        foreach (Link link in ordered) {
+            token.ThrowIfCancellationRequested();
+            string path = Full(root, link.Path);
+            CheckFilesystem(root, link);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            ArchivePaths.RejectLinks(Path.GetDirectoryName(path)!, root);
+            RejectFolder(path);
+        }
         var created = new List<string>();
-        foreach (Link link in _links.OrderBy(link => link.Path, StringComparer.Ordinal)) {
+        foreach (Link link in ordered) {
             token.ThrowIfCancellationRequested();
             string path = Full(root, link.Path);
             string target = Full(root, link.Resolved);
             CheckFilesystem(root, link);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            ArchivePaths.RejectLinks(Path.GetDirectoryName(path)!, root);
-            if (Directory.Exists(path) && !IsLink(path)) throw new IOException("A folder is in the way of an archived link: " + path);
             if (File.Exists(path) || IsLink(path)) {
                 if (policy != ArchiveExtractionOverwrite.Overwrite) continue;
                 File.Delete(path);
@@ -142,6 +165,10 @@ internal sealed class ArchiveLinkPlan {
 
     private static string Full(string destination, string relative) =>
         relative.Length == 0 ? destination : Path.Combine(destination, relative.Replace('/', Path.DirectorySeparatorChar));
+
+    private static void RejectFolder(string path) {
+        if (Directory.Exists(path) && !IsLink(path)) throw new IOException("A folder is in the way of an archived link: " + path);
+    }
 
     private static bool IsLink(string path) {
         try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; }

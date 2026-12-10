@@ -93,8 +93,32 @@ internal static class ArchiveVolumes {
         }
         if (replaced != null) volumes = replaced;
         ArchiveFormatKind? format = scan.Result();
-        if (format == ArchiveFormatKind.Cab && volumes[0].CanSeek && IsCabinetSlice(volumes[0])) return null;
-        return format;
+        if (format != ArchiveFormatKind.Cab) return format;
+        if (volumes[0].CanSeek) return IsCabinetSlice(volumes[0]) ? null : format;
+        // A nonseekable first part has no length to compare, but every volume of a cabinet set starts with its own
+        // header, while the second byte slice of one cabinet does not.
+        return volumes.Count > 1 && !StartsWithCabinet(ref volumes, 1, ref peekedTotal, maxInputBytes, token) ? null : format;
+    }
+
+    private static bool StartsWithCabinet(ref IReadOnlyList<Stream> volumes, int index, ref long peekedTotal,
+        long maxInputBytes, CancellationToken token) {
+        Stream volume = volumes[index];
+        var head = new byte[4];
+        int read = 0;
+        while (read < head.Length) {
+            token.ThrowIfCancellationRequested();
+            int count = volume.Read(head, read, head.Length - read);
+            if (count == 0) break;
+            read += count;
+        }
+        if (volume.CanSeek) volume.Position = 0;
+        else {
+            ArchiveLimits.Add(ref peekedTotal, read, maxInputBytes, "MaxInputBytes");
+            Stream[] replaced = volumes.ToArray();
+            replaced[index] = new PrefixedReadStream(head, read, volume);
+            volumes = replaced;
+        }
+        return read == 4 && head[0] == (byte)'M' && head[1] == (byte)'S' && head[2] == (byte)'C' && head[3] == (byte)'F';
     }
 
     private static void Read(Stream source, SignatureScan scan, byte[] chunk, MemoryStream? peeked, CancellationToken token) {

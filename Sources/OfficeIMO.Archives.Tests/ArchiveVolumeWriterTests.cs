@@ -74,6 +74,11 @@ public sealed class ArchiveVolumeWriterTests {
         using var listed = ArchiveReader.Open(slices);
         Assert.Equal(4, listed.Entries.Count(entry => entry.Kind == ArchiveEntryKind.File));
         Assert.Equal(4, ArchiveReader.Extract(slices, Path.Combine(fixture.Root, "listed")).Files.Count);
+        // Streams that cannot seek have no length to compare, and still read as one archive.
+        var streams = slices.Select(slice => (Stream)new PackageContainerWriterTests.NonSeekablePayload(File.ReadAllBytes(slice))).ToList();
+        try {
+            Assert.Equal(4, ArchiveReader.Extract(streams, Path.Combine(fixture.Root, "streamed")).Files.Count);
+        } finally { streams.ForEach(stream => stream.Dispose()); }
     }
 
     [Fact]

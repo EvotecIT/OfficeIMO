@@ -31,7 +31,7 @@
 | `ArchiveWriter.Create` / `Add` / `AddAsync` / `Finish` / `FinishAsync` | ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio, ISO 9660 | One writer for every archive format, chosen by `ArchiveFormat`; TAR compression comes from the format (`TarGZip`, `TarZstandard`, ...). Path writers stage beside the target and publish only when finished; an existing target is refused and an unfinished or failed writer leaves no file. Per-entry compression (`ArchiveWriteEntry.File(..., compression)`) applies to ZIP only. `ArchiveWriteEntry.FromDirectory` lists a folder in ordinal path order and refuses links and reparse points unless asked to store symbolic links. `VolumeSize` splits a path writer's output (see [Writing volumes](#writing-volumes)). Modes and links are covered in [Unix modes and links](#unix-modes-and-links). The format rows below describe each output. |
 | 7z writing (`SevenZipArchiveWriterOptions`) | 7z | Independent streams using Copy, LZMA or LZMA2. Copy is the default. `Solid` groups nonempty files in one checksummed folder of up to 256 MiB. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload for independent streams and 32 MiB of encoded names. `Password` adds AES-256 to every data folder and `EncryptHeader` also encrypts the header (see [7z AES writing](#7z-aes-writing)). Unencrypted creation is reproducible. Path creation is atomic. |
 | ZIP writing (`ZipArchiveWriterOptions`) | ZIP | Stored, Deflate, or unencrypted bzip2 (method 12), Zstandard (method 93) or XZ (method 95), with data descriptors and ZIP64 sizes and offsets. Stored and Deflate support optional WinZip AES-256 AE-2. Unencrypted creation is reproducible. |
-| `ArchiveEditor.Update` | ZIP, TAR (plain or compressed), 7z | Adds, removes, renames and replaces members, building the result beside the archive and replacing it only if the original is unchanged. ZIP keeps the compressed bytes of retained members in unsigned single-disk ZIPs whose end record and declared comment reach EOF. TAR and 7z are rewritten in the same format with member content, names, modification times and execute bits; owners, other permission bits and extended attributes are not kept, and archives holding links or special files, or encrypted 7z content, are refused. |
+| `ArchiveEditor.Update` | ZIP, TAR (plain or compressed), 7z | Adds, removes, renames and replaces members, building the result beside the archive and replacing it only if the original is unchanged. ZIP keeps the compressed bytes of retained members in unsigned single-disk ZIPs whose end record and declared comment reach EOF. TAR and 7z are rewritten in the same format with member content, names, modification times and the full permission mode; TAR also keeps symbolic and hard links. Owners and extended attributes are not kept, and archives holding other link or special kinds, or encrypted 7z content, are refused. |
 | CAB writing | CAB | One MSZIP folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
 | ar writing | ar | Flat regular files with BSD inline names when needed. It emits no linker index. |
 | cpio writing (`CpioArchiveWriterOptions`) | cpio | Regular files and directories with newc, crc or odc headers. UID and GID are fixed for reproducible output. |
@@ -348,14 +348,15 @@ read, write and execute for owner, group and others). Files default to `0644` an
 | ar | Header mode | Refused | Refused |
 | CAB | Refused | Refused | Refused |
 
-A refused entry fails `Add` without writing a partial archive.
+A refused entry fails `Add` without writing any of its own bytes. A path writer then publishes nothing; a ZIP writer on a caller's stream has no rollback, so entries added before the refusal stay in that stream.
 
 Extraction refuses archives that contain links by default. `ArchiveExtractionLinks.Skip` leaves links out;
 `ArchiveExtractionLinks.Create` validates every link once the files are staged and creates them after publication.
 Symbolic link targets must be relative, may not name a drive, and must resolve inside the destination, walking each
-step from the link's folder without passing through another link. A hard link must name an extracted file. A new destination
+step from the link's folder without passing through another link. Targets are held to `MaxPathLength` and
+`MaxPathDepth`. A hard link must name an extracted file by its exact path. A new destination
 receives its links in staging, before it is published. In a merge, every link is checked against the destination's
-existing links before any file moves, a hard link may not name a file the merge keeps, and an existing entry at a
+existing links and folders before any file moves, a hard link may not name a file the merge keeps, and an existing entry at a
 link's path is replaced only under `Overwrite`, because links carry no time for `OverwriteIfNewer`. Links are
 read from TAR, ZIP (Unix-authored members of type `0xA000`), 7z, RAR5, cpio, ISO 9660 and UDF. Symbolic links use
 the platform's link call; on Windows they need Developer Mode or the privilege to create them.

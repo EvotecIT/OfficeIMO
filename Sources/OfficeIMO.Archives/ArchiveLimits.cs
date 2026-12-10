@@ -38,6 +38,7 @@ internal sealed partial class ArchiveLimits {
         Strings = checked((int)Positive(options.MaxStringPoolEntries, nameof(options.MaxStringPoolEntries)));
         Depth = checked((int)Positive(options.MaxPathDepth, nameof(options.MaxPathDepth)));
         PathLength = checked((int)Positive(options.MaxPathLength, nameof(options.MaxPathLength)));
+        LinkPlan = new ArchiveLinkPlan(PathLength, Depth);
         Include = options.IncludeFile;
         if (options is ArchiveExtractionOptions extraction) {
             if (!Enum.IsDefined(typeof(ArchiveExtractionPermissions), extraction.UnixPermissions))
@@ -80,7 +81,7 @@ internal sealed partial class ArchiveLimits {
     internal ArchiveExtractionPermissions UnixPermissions { get; }
     internal ArchiveExtractionLinks Links { get; }
     /// <summary>Link members staged by the current extraction, created after its files are published.</summary>
-    internal ArchiveLinkPlan LinkPlan { get; } = new();
+    internal ArchiveLinkPlan LinkPlan { get; }
     internal ArchiveExtractionOverwrite Overwrite { get; }
     internal IProgress<ArchiveProgress>? Progress { get; }
     private long _reportedBytes;

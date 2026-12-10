@@ -155,6 +155,22 @@ public sealed class ArchiveLinkTests {
     }
 #endif
 
+    [Fact]
+    public void MergedLinksCannotLandOnAnExistingFolder() {
+        using var fixture = new ArchiveFixtures();
+        Directory.CreateDirectory(Path.Combine(fixture.Destination, "alias"));
+        string archive = Path.Combine(fixture.Root, "merge.tar");
+        TestArchives.Write(ArchiveFormat.Tar, archive, new[] {
+            ArchiveWriteEntry.File("new.txt", new byte[] { 2 }),
+            ArchiveWriteEntry.SymbolicLink("alias", "new.txt")
+        });
+
+        Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
+            Links = ArchiveExtractionLinks.Create, Overwrite = ArchiveExtractionOverwrite.Overwrite
+        }));
+        Assert.False(File.Exists(Path.Combine(fixture.Destination, "new.txt")));
+    }
+
     [Theory]
     [InlineData("cab")]
     [InlineData("ar")]
