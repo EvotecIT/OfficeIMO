@@ -511,9 +511,10 @@ namespace OfficeIMO.Word {
             /// <summary>
             /// Appends <paramref name="sourceRoot"/>'s content as deleted, with its formatting and pictures.
             /// </summary>
-            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, bool? keepPictures = null) {
+            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, bool? keepPictures = null, bool? keepTablePictures = null) {
                 // Pictures go in only when the caller compares and tracks images; otherwise the copy leaves them out.
                 bool pictures = keepPictures ?? _tracksImages;
+                bool tablePictures = keepTablePictures ?? pictures;
                 foreach (OfficeXmlNode child in sourceRoot.Children().ToList()) {
                     if (child.Is(W, "p")) {
                         _copiedSources.Add(child);
@@ -528,7 +529,7 @@ namespace OfficeIMO.Word {
                         List<OfficeXmlNode> sourceParagraphs = child.DescendantElements(W, "p").ToList();
                         List<OfficeXmlNode> copiedParagraphs = copied.DescendantElements(W, "p").ToList();
                         for (int index = 0; index < Math.Min(sourceParagraphs.Count, copiedParagraphs.Count); index++) {
-                            copiedParagraphs[index].Parent.InsertBefore(CreateDeletedStoryParagraph(container, sourceParagraphs[index], pictures), copiedParagraphs[index]);
+                            copiedParagraphs[index].Parent.InsertBefore(CreateDeletedStoryParagraph(container, sourceParagraphs[index], tablePictures), copiedParagraphs[index]);
                             copiedParagraphs[index].Remove();
                         }
 
@@ -536,11 +537,11 @@ namespace OfficeIMO.Word {
                         RemoveEmptyWordColorAttributes(copied);
                     } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
                         OfficeXmlNode content = AppendStoryWrapper(container, child, deleted: true);
-                        AppendDeletedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child, pictures);
+                        AppendDeletedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child, pictures, tablePictures);
                     } else if (child.Is(Mc, "AlternateContent")) {
                         // Block-level compatibility markup: the branch the comparison read is what the story showed.
                         OfficeXmlNode branch = WordAlternateContentResolver.SelectBranch(child);
-                        if (branch.Exists) AppendDeletedStoryContent(container, branch, pictures);
+                        if (branch.Exists) AppendDeletedStoryContent(container, branch, pictures, tablePictures);
                     }
                 }
             }
@@ -563,9 +564,17 @@ namespace OfficeIMO.Word {
             }
 
             /// <summary>
+            /// Whether a source picture is in a table of a removed block content control: the control's table comes back with
+            /// its pictures in their cells, so the image pass leaves it alone.
+            /// </summary>
+            internal bool KeepsPictureInDeletedBlockControlTable(OfficeXmlNode sourceRun) =>
+                _tracksImages && AncestorW(sourceRun, "tc").Exists && IsInDeletedBlockControl(sourceRun);
+
+            /// <summary>
             /// Replaces the content of each placed deleted block control with deleted copies of the source control's
             /// paragraphs and tables, so its fields, formatting and structure stay as Word's compare keeps them. Pictures
-            /// stay with the image pass: one it put in the control stays there. Outside the body, a paragraph style the
+            /// of its paragraphs stay with the image pass: one it put in the control stays there. Pictures in its tables
+            /// come back in their cells. Outside the body, a paragraph style the
             /// edited document doesn't define is left off: Word's compare shows such a header or footer paragraph without it.
             /// </summary>
             internal void FillDeletedBlockControls() {
@@ -575,7 +584,7 @@ namespace OfficeIMO.Word {
                         .SelectMany(paragraph => paragraph.Children().ToList())
                         .Where(child => !child.Is(W, "pPr") && (HasPicture(child) || child.DescendantElements(W, "object").Any())).ToList();
                     foreach (OfficeXmlNode child in content.Children().ToList()) child.Remove();
-                    AppendDeletedStoryContent(content, sourceContent, keepPictures: false);
+                    AppendDeletedStoryContent(content, sourceContent, keepPictures: false, keepTablePictures: _tracksImages);
                     OfficeXmlNode last = content.DescendantElements(W, "p").LastOrDefault();
                     if (last.IsNone) {
                         last = content.Append(content.CreateElement(W, "p"));

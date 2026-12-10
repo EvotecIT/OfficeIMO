@@ -79,6 +79,7 @@ namespace OfficeIMO.Word {
                 RedlineImageEntry deletedImage = sourceImages[deletedSourceIndex];
                 // A picture whose paragraph went in whole as a deleted copy is already in the redline.
                 if (deletedParagraphs.ContainsKey(AncestorW(deletedImage.Run, "p"))) continue;
+                if (RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(deletedImage.Run) == true) continue;
                 bool InsertDeleted() => InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
                 // A source header, footer or note the target lacks is written whole, its pictures with it.
                 if (RedlineStories.Active is { } stories && stories.WritesSourceStory(deletedImage.PartKey)) {
@@ -300,11 +301,12 @@ namespace OfficeIMO.Word {
         }
 
         // Whether the edited paragraph has text and none of its words were in the original paragraph. The edited paragraph may
-        // already hold the original's words as deleted text, which is left out.
+        // already hold the original's words as deleted text, which is left out; tabs and breaks still separate words.
         private static bool ReplacesParagraphText(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph) {
-            string acceptedText = string.Concat(targetParagraph.DescendantElements(W, "t").ToList()
-                .Where(text => !text.AncestorOrSelf(W, "del").Exists && !text.AncestorOrSelf(W, "moveFrom").Exists)
-                .Select(text => text.InnerText));
+            string acceptedText = string.Concat(targetParagraph.DescendantElements().ToList()
+                .Where(element => (element.Is(W, "t") || element.Is(W, "tab") || element.Is(W, "br") || element.Is(W, "cr")) &&
+                    !element.AncestorOrSelf(W, "del").Exists && !element.AncestorOrSelf(W, "moveFrom").Exists)
+                .Select(element => element.Is(W, "t") ? element.InnerText : " "));
             string[] targetWords = SplitWords(acceptedText);
             if (targetWords.Length == 0) {
                 return false;
