@@ -13,15 +13,18 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfImageTextExclusion? Exclusion);
 
     /// <summary>
-    /// Lays out anchored header and footer text boxes as Word does: each box keeps its own position, size
-    /// and insets, and its paragraphs use the ordinary paragraph route inside that rectangle. The anchor
+    /// Lays out anchored header, footer and body text boxes as Word does: each box keeps its own position,
+    /// size and insets, and its paragraphs use the ordinary paragraph route inside that rectangle. The anchor
     /// paragraph keeps its own text and line.
     /// </summary>
     private static bool TryRenderNativePlacedRunningTextBoxParagraph(INativePdfFlow pdf, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, (int Level, string Marker)? marker, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
         WordParagraph? nextParagraph) {
-        if (defaults.RunningContentContext == null || defaults.RunningContentSection is not WordSection section ||
+        // Body paragraphs place their boxes the same way; table cells, notes and text boxes keep the bounded flow.
+        WordSection? section = defaults.RunningContentContext != null ? defaults.RunningContentSection
+            : IsNativePlainBodyParagraph(paragraph) ? paragraph.GetBodySection() : null;
+        if (section == null ||
             !TryCollectNativePlacedRunningTextBoxes(pdf.PageSize, paragraph, runs, section, options,
                 out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults)) return false;
         var anchored = new PdfCore.PdfPageCanvas();
@@ -83,7 +86,7 @@ public static partial class WordPdfConverterExtensions {
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
         List<int> references = GetNativeMixedTextBoxNoteNumbers(selected, notes, new HashSet<NativeNoteKey>());
-        global::OfficeIMO.OfficeAlignment align = ResolveNativeParagraphAlign(paragraph, allowJustify: false);
+        global::OfficeIMO.OfficeAlignment align = ResolveNativeParagraphAlign(paragraph, allowJustify: true);
         Action<PdfCore.PdfParagraph> build;
         if (visible || references.Count > 0 || hasMarker) {
             string text = string.Concat(selected.Select(run => run.Text));
@@ -116,6 +119,10 @@ public static partial class WordPdfConverterExtensions {
         RecordNativeParagraphBarTabDiagnostics(paragraph, options, "anchored text-box paragraph");
         return true;
     }
+
+    private static bool IsNativePlainBodyParagraph(WordParagraph paragraph) =>
+        !paragraph.Node().Ancestors().Any(parent => parent.IsW("tc") || parent.IsW("txbxContent") ||
+            parent.IsW("footnote") || parent.IsW("endnote") || parent.IsW("hdr") || parent.IsW("ftr"));
 
     /// <summary>
     /// Lays out the box's paragraphs exactly as the story lays out its own: the same paragraph route,
@@ -162,7 +169,9 @@ public static partial class WordPdfConverterExtensions {
                     if (view.GetGroupTextBoxes().Any()) return false;
                     foreach (WordTextBox box in childBoxes) {
                         if (!TryGetNativePlacedTextBoxFrame(box, section, options, pageSize, out NativePlacedTextBoxFrame? frame) ||
-                            !CanPaintNativePlacedTextBox(box, frame!))
+                            !CanPaintNativePlacedTextBox(box, frame!) ||
+                            // Body text that wraps around a box keeps the bounded flow.
+                            frame!.Exclusion != null && IsNativePlainBodyParagraph(paragraph))
                             return false;
                         boxes.Add((box, frame!));
                     }
