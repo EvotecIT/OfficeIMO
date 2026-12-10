@@ -76,7 +76,9 @@ jobs:
           global-json-file: .powerforge-agent-plugin-build/global.json
       - name: Build the shared CLI
         working-directory: .powerforge-agent-plugin-build
-        run: dotnet build PowerForge.Cli/PowerForge.Cli.csproj -c Release -f net10.0 --nologo
+        # The packer runs only here and never ships. A new advisory on one of its
+        # pinned dependencies stays a visible warning instead of failing the build.
+        run: dotnet build PowerForge.Cli/PowerForge.Cli.csproj -c Release -f net10.0 --nologo "-p:WarningsNotAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904"
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
