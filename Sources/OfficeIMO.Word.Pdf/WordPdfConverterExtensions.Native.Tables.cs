@@ -416,6 +416,10 @@ namespace OfficeIMO.Word.Pdf {
                 : GetNativeUniformTableBorder(tableBorders);
             // A row's table property exceptions can replace the table borders for that row only.
             bool rowBorderExceptions = table.Rows.Any(row => row.Node().WChild("tblPrEx").WChild("tblBorders").HasChildren());
+            // Rows without exceptions keep the configured fallback grid of a table without borders of its own.
+            if (rowBorderExceptions && border == null && !HasNativeTableBorder(tableBorders) && style.BorderColor is { } fallbackColor &&
+                style.BorderWidth.ToPoints() > 0D)
+                tableBorders = CreateNativeFallbackTableBorders(fallbackColor, style.BorderWidth.ToPoints());
             if (border != null && !rowBorderExceptions) {
                 style.BorderColor = border.Value.Color;
                 style.BorderWidth = global::OfficeIMO.OfficeLength.Points(border.Value.Width);
@@ -444,11 +448,36 @@ namespace OfficeIMO.Word.Pdf {
         private static OfficeXmlNode MergeNativeTableBorders(OfficeXmlNode inherited, OfficeXmlNode direct) {
             OfficeXmlNode merged = OfficeXmlNode.None.CreateElement(WordXml.W, "tblBorders");
             foreach (string side in new[] { "top", "left", "bottom", "right", "insideH", "insideV" }) {
-                OfficeXmlNode source = direct.WChild(side);
-                if (source.IsNone) source = inherited.WChild(side);
-                if (source.Exists) merged.Append(source.Clone());
+                // Logical start and end sides stand for left and right, as in conditional borders.
+                string logical = side == "left" ? "start" : side == "right" ? "end" : side;
+                OfficeXmlNode source = FirstNativeBorderSide(direct, side, logical);
+                if (source.IsNone) source = FirstNativeBorderSide(inherited, side, logical);
+                if (source.IsNone) continue;
+                if (source.LocalName == side) {
+                    merged.Append(source.Clone());
+                    continue;
+                }
+                OfficeXmlNode physical = OfficeXmlNode.None.CreateElement(WordXml.W, side);
+                foreach (string attribute in new[] { "val", "sz", "space", "color", "themeColor", "themeTint", "themeShade", "shadow", "frame" })
+                    if (source.WAttr(attribute) is { } value) physical.SetAttribute(WordXml.W, attribute, value);
+                merged.Append(physical);
             }
             return merged;
+        }
+
+        /// <summary>The configured fallback grid as table borders, so row exceptions replace it only for their row.</summary>
+        private static OfficeXmlNode CreateNativeFallbackTableBorders(global::OfficeIMO.OfficeColor color, double width) {
+            OfficeXmlNode borders = OfficeXmlNode.None.CreateElement(WordXml.W, "tblBorders");
+            string size = Math.Max(1, (int)Math.Round(width * 8D)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string hex = color.ToRgbHex();
+            foreach (string side in new[] { "top", "left", "bottom", "right", "insideH", "insideV" }) {
+                OfficeXmlNode border = OfficeXmlNode.None.CreateElement(WordXml.W, side);
+                border.SetAttribute(WordXml.W, "val", "single");
+                border.SetAttribute(WordXml.W, "sz", size);
+                border.SetAttribute(WordXml.W, "color", hex);
+                borders.Append(border);
+            }
+            return borders;
         }
 
         private static (global::OfficeIMO.OfficeColor Color, double Width)? GetNativeUniformTableBorder(OfficeXmlNode borders) {
