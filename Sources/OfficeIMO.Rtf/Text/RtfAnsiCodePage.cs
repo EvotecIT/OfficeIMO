@@ -60,12 +60,22 @@ internal static partial class RtfAnsiCodePage {
         if (length <= 0) return;
 
         if (IsDoubleByteCodePage(codePage)) {
-            var bytes = new byte[length];
-            for (int index = 0; index < length; index++) {
-                bytes[index] = (byte)(text[start + index] & 0xFF);
+            // Text parsed from a string can already hold Unicode characters; only byte-valued runs are code-page bytes.
+            int runEnd = start + length;
+            int index = start;
+            while (index < runEnd) {
+                if (text[index] > byte.MaxValue) {
+                    builder.Append(text[index++]);
+                    continue;
+                }
+
+                int runStart = index;
+                while (index < runEnd && text[index] <= byte.MaxValue) index++;
+                var bytes = new byte[index - runStart];
+                for (int offset = 0; offset < bytes.Length; offset++) bytes[offset] = (byte)text[runStart + offset];
+                builder.Append(DecodeBytes(codePage, bytes));
             }
 
-            builder.Append(DecodeBytes(codePage, bytes));
             return;
         }
 

@@ -32,15 +32,23 @@ internal static class CsvReaderAdapter {
         var decoding = new ReaderTextDecoding();
         using var textReader = decoding.Open(stream, readerOptions, cancellationToken);
         var records = CsvDocument.ReadRecords(textReader, CreateCsvReaderOptions(isTsv, cancellationToken));
+        // The warning goes out as soon as a replacement has happened, ahead of the chunk that holds it, so a consumer
+        // that stops after the first chunks still sees it.
+        bool warned = false;
         foreach (var chunk in ReadCsvRecords(records, source, options, readerOptions.ComputeHashes, cancellationToken)) {
+            if (!warned && decoding.InvalidSequences > 0) {
+                warned = true;
+                yield return BuildEncodingWarning(source, readerOptions);
+            }
             yield return chunk;
         }
-        if (decoding.InvalidSequences > 0) {
-            yield return EnrichChunk(BuildWarningChunk(source.Path, "csv-warning-encoding",
-                "CSV input contained byte sequences that are invalid for the selected text encoding; they were replaced with U+FFFD. " +
-                "Set ReaderOptions.TextEncoding for legacy code-page files."), source, readerOptions.ComputeHashes);
-        }
+        if (!warned && decoding.InvalidSequences > 0) yield return BuildEncodingWarning(source, readerOptions);
     }
+
+    private static ReaderChunk BuildEncodingWarning(SourceMetadata source, ReaderOptions readerOptions) =>
+        EnrichChunk(BuildWarningChunk(source.Path, "csv-warning-encoding",
+            "CSV input contained byte sequences that are invalid for the selected text encoding; they were replaced with U+FFFD. " +
+            "Set ReaderOptions.TextEncoding for legacy code-page files."), source, readerOptions.ComputeHashes);
 
     /// <summary>
     /// Reads CSV/TSV content from a stream with table-aware chunking.

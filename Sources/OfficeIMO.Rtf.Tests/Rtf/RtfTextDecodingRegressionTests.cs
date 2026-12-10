@@ -58,6 +58,14 @@ public class RtfTextDecodingRegressionTests {
     }
 
     [Fact]
+    public void Read_Keeps_Literal_Unicode_Font_Names_In_A_Double_Byte_Charset() {
+        // RTF parsed from a string can carry the name as Unicode characters rather than code-page bytes.
+        RtfDocument document = RtfDocument.Parse("{\\rtf1\\ansi\\ansicpg1252{\\fonttbl{\\f0\\fcharset128 明朝;}}\\f0 A\\par}").Document;
+
+        Assert.Equal("明朝", Assert.Single(document.Fonts).Name);
+    }
+
+    [Fact]
     public void Read_Decodes_Body_Text_Whose_Trail_Byte_Is_An_Escaped_Backslash() {
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\ansicpg932 A\'83\\B\par}").Document;
 
