@@ -242,7 +242,13 @@ namespace OfficeIMO.Excel {
 
                 internal bool TryGetIndex(string value, out int index) {
                     if (_streamingValues != null) return TryCollectIndex(value, out index);
-                    return _indexes.TryGetValue(value, out index);
+                    if (_indexes.TryGetValue(value, out int stored) && stored < 0) {
+                        index = ~stored;
+                        return true;
+                    }
+
+                    index = 0;
+                    return false;
                 }
 
                 internal static DirectSharedStringTable? Create(DirectDataSetWorkbookModel model, IReadOnlyList<DirectColumnWritePlan> columnWritePlans, CancellationToken ct) {
@@ -416,7 +422,6 @@ namespace OfficeIMO.Excel {
                         return null;
                     }
 
-                    var indexes = new Dictionary<string, int>(sharedValueCount, StringComparer.Ordinal);
                     var values = new string[sharedValueCount];
                     int nextIndex = 0;
                     int sharedStringReferences = 0;
@@ -428,12 +433,17 @@ namespace OfficeIMO.Excel {
 
                         CoerceValueHelper.ValidateSharedStringLength(entry.Key, "value");
                         values[nextIndex] = entry.Key;
-                        indexes[entry.Key] = nextIndex;
                         sharedStringReferences += referenceCount;
                         nextIndex++;
                     }
 
-                    return new DirectSharedStringTable(indexes, values, sharedStringReferences);
+                    // The counts become the lookup: a shared value's entry takes its index, complemented, and a value
+                    // seen once keeps its positive count, so the table needs no second dictionary.
+                    for (int index = 0; index < values.Length; index++) {
+                        stringCounts[values[index]] = ~index;
+                    }
+
+                    return new DirectSharedStringTable(stringCounts, values, sharedStringReferences);
 
                     void NoteString(string text, bool forceShared = false) {
                         if (probeComparer != null && probeComparer.Comparisons >= MaximumProbeComparisons) {
