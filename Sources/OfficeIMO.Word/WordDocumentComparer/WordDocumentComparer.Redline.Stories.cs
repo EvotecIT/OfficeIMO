@@ -555,9 +555,13 @@ namespace OfficeIMO.Word {
             internal void DeferDeletedBlockControl(OfficeXmlNode content, OfficeXmlNode sourceContent, bool inBody) =>
                 _deletedBlockControls.Add((content, sourceContent, inBody));
 
-            /// <summary>Whether a source node is inside a removed block content control that gets its own content back.</summary>
+            /// <summary>
+            /// Whether a source node is inside a removed block content control that gets its own content back. A node in a
+            /// text box isn't: the refill leaves the control's shapes out, so their content needs its own pass.
+            /// </summary>
             internal bool IsInDeletedBlockControl(OfficeXmlNode sourceNode) {
                 for (OfficeXmlNode ancestor = sourceNode.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
+                    if (ancestor.Is(W, "txbxContent")) return false;
                     if (_deletedBlockControls.Any(control => control.SourceContent == ancestor)) return true;
                 }
                 return false;
@@ -565,17 +569,24 @@ namespace OfficeIMO.Word {
 
             /// <summary>
             /// Whether a source picture is in a table of a removed block content control that brings the table back with its
-            /// pictures in their cells, so the image pass leaves it alone. The table must be the control's own, not one in a
-            /// text box, and the control must not be in a table cell or text box, where a later pass may rewrite its place.
+            /// pictures in their cells, so the image pass leaves it alone. The control restores its own tables when it is in
+            /// no table cell or text box, where a later pass may rewrite its place. A table in a text box of the control is
+            /// left to the table pass, which copies it with its pictures when it tracks tables.
             /// </summary>
             internal bool KeepsPictureInDeletedBlockControlTable(OfficeXmlNode sourceRun) {
                 if (!_tracksImages) return false;
-                bool inCell = false;
+                bool inCell = false, inTextBox = false, inTextBoxTable = false;
                 for (OfficeXmlNode ancestor = sourceRun.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
-                    if (ancestor.Is(W, "txbxContent")) return false;
                     if (ancestor.Is(W, "tc")) inCell = true;
+                    if (ancestor.Is(W, "txbxContent")) {
+                        if (!inTextBox) inTextBoxTable = inCell;
+                        inTextBox = true;
+                    }
                     if (!_deletedBlockControls.Any(control => control.SourceContent == ancestor)) continue;
-                    // The nearest removed control holds the cell, and sits in no cell or text box of its own.
+                    if (inTextBox) {
+                        return inTextBoxTable && IncludesScope(_options, WordComparisonScope.Table) && _options.TrackTextFindings;
+                    }
+                    // The nearest removed control holds the cell.
                     return inCell && RestoresTablePictures(ancestor);
                 }
                 return false;

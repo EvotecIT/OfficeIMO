@@ -1092,7 +1092,7 @@ namespace OfficeIMO.Tests {
                 int end = xml.IndexOf("</w:p>", run, StringComparison.Ordinal) + "</w:p>".Length;
                 string textBox = "<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:200pt;height:100pt\"><v:textbox><w:txbxContent>" +
                     "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>" +
-                    "<w:p>" + picture + "</w:p></w:tc></w:tr></w:tbl><w:p/></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>";
+                    "<w:p><w:r><w:t>Boxed cell</w:t></w:r>" + picture + "</w:p></w:tc></w:tr></w:tbl><w:p/></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>";
                 return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Figure\"/></w:sdtPr><w:sdtContent>" + textBox +
                     "</w:sdtContent></w:sdt>" + xml.Substring(end);
             });
@@ -1103,16 +1103,26 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_textbox_table_output.docx");
-            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            foreach (bool compareTables in new[] { true, false }) {
+                string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_control_textbox_table_output_{compareTables}.docx");
+                var options = new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" };
+                if (!compareTables) options.ExcludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Table };
+                WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, options);
 
-            // The control's own content doesn't bring back the text box, so the picture still reaches the redline as removed.
-            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
-                DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
-                Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+                // The control's own content doesn't bring back the text box, so the picture still reaches the redline once as
+                // removed, in the text-box table's removed copy when tables are compared.
+                using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                    Body body = redline.MainDocumentPart!.Document.Body!;
+                    DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                    Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+                    if (compareTables) {
+                        Assert.Contains(body.Descendants<DeletedText>(), text => text.Text.Contains("Boxed cell"));
+                        Assert.NotNull(picture.Ancestors<TableCell>().FirstOrDefault());
+                    }
+                }
+
+                AssertValidRedline(outputPath);
             }
-
-            AssertValidRedline(outputPath);
         }
 
         [Fact]
