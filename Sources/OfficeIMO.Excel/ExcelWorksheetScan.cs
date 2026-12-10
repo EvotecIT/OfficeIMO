@@ -81,6 +81,15 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>The markup cells with a formula element, leaving the rows' stored formulas in their compact cells.</summary>
+        internal static IEnumerable<ExcelGridCell> FormulaCellsBesideStoredFormulas(ExcelWorksheetGrid grid) {
+            foreach (ExcelGridRow row in grid.Rows) {
+                foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
+                    if (cell.Markup.Child(OfficeXmlNamespaces.SpreadsheetML, "f").Exists) yield return cell;
+                }
+            }
+        }
+
         internal static List<ExcelGridCell> DomCells(ExcelGridRow row) => row.MarkupCells.ToList();
 
         /// <summary>Keeps the formula list for the checks and rewrites within one structural edit.</summary>

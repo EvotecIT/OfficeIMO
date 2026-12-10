@@ -160,6 +160,13 @@ namespace OfficeIMO.Excel {
                 foreach (ExcelGridCell cell in ExcelWorksheetScan.FormulaCells(_sheet.GetOrCreateSheetData())) yield return new GridFormulaCellRecord(_sheet, cell);
             }
 
+            // A stored formula is a plain <f>text</f>, so only markup cells can hold an array, data-table or shared one.
+            internal override IEnumerable<ExcelFormulaCellRecord> TypedFormulaCandidates() {
+                foreach (ExcelGridCell cell in ExcelWorksheetScan.FormulaCellsBesideStoredFormulas(_sheet.GetOrCreateSheetData())) {
+                    yield return new GridFormulaCellRecord(_sheet, cell);
+                }
+            }
+
             internal override IEnumerable<ExcelFormulaCellRecord> Cells() {
                 foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(_sheet.GetOrCreateSheetData())) yield return new GridFormulaCellRecord(_sheet, cell);
             }
