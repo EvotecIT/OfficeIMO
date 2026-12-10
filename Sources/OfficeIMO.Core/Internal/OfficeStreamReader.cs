@@ -307,20 +307,45 @@ namespace OfficeIMO.Core.Internal {
             if (!source.CanRead) throw new ArgumentException("Stream must be readable.", nameof(source));
             if (maxBytes.HasValue && maxBytes.Value < 1) throw new ArgumentOutOfRangeException(nameof(maxBytes));
             using var output = new OfficeChunkedWriteStream();
-            var buffer = new byte[BufferSize];
-            if (prefix != null) output.Write(prefix, 0, prefixCount);
-            long total = prefixCount;
-            int read;
-            while (true) {
-                cancellationToken.ThrowIfCancellationRequested();
-                read = source.Read(buffer, 0, GetReadSize(total, maxBytes));
-                cancellationToken.ThrowIfCancellationRequested();
-                if (read == 0) break;
-                total = checked(total + read);
-                EnsureWithinLimit(total, maxBytes);
-                output.Write(buffer, 0, read);
+            // Parts are often a few kilobytes, so the scratch buffer is rented rather than allocated for each read.
+            byte[] buffer = RentScratch();
+            int used = 0;
+            try {
+                if (prefix != null) output.Write(prefix, 0, prefixCount);
+                long total = prefixCount;
+                int read;
+                while (true) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int requested = GetReadSize(total, maxBytes);
+                    // A read that throws or is cancelled may already have written up to what it was asked for.
+                    if (requested > used) used = requested;
+                    read = source.Read(buffer, 0, requested);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (read == 0) break;
+                    total = checked(total + read);
+                    EnsureWithinLimit(total, maxBytes);
+                    output.Write(buffer, 0, read);
+                }
+                return output.ToArray();
+            } finally {
+                ReturnScratch(buffer, used);
             }
-            return output.ToArray();
+        }
+
+        private static byte[] RentScratch() {
+#if NET8_0_OR_GREATER
+            return System.Buffers.ArrayPool<byte>.Shared.Rent(BufferSize);
+#else
+            return new byte[BufferSize];
+#endif
+        }
+
+        // The scratch held caller data, so what was read into it is cleared before another caller can rent it.
+        private static void ReturnScratch(byte[] buffer, int used) {
+#if NET8_0_OR_GREATER
+            Array.Clear(buffer, 0, used);
+            System.Buffers.ArrayPool<byte>.Shared.Return(buffer);
+#endif
         }
 
         private static int GetProbeLength(int requested, long? maxBytes) =>
