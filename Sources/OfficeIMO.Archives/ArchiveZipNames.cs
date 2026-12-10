@@ -21,16 +21,7 @@ namespace OfficeIMO.Archives {
                 if (!legacyCodePage.HasValue) throw new NotSupportedException($"An unflagged non-ASCII ZIP {field} requires an explicit ZipLegacyCodePage.");
                 int codePage = legacyCodePage.Value;
                 if (codePage == 65001) return new UTF8Encoding(false, true).GetString(bytes);
-    #if NET8_0_OR_GREATER
-                Encoding? encoding = CodePagesEncodingProvider.Instance.GetEncoding(codePage,
-                    EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-                encoding ??= Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-                return encoding.GetString(bytes);
-    #else
-                if (codePage == 1252 || codePage == 1250 || codePage == 437 || codePage == 850 || codePage == 10000)
-                    return OfficeLegacySingleByteEncoding.Decode(bytes, 0, bytes.Length, codePage);
-                return Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(bytes);
-    #endif
+                return OfficeCodePages.GetEncoding(codePage).GetString(bytes);
             } catch (DecoderFallbackException error) { throw new ArchiveCorruptionException($"Invalid ZIP {field} bytes for the selected encoding.", error); }
             catch (ArgumentException error) { throw new NotSupportedException($"Unsupported ZIP {field} encoding.", error); }
         }

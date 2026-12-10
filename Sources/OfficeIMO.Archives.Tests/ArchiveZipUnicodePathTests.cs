@@ -27,6 +27,17 @@ public sealed class ArchiveZipUnicodePathTests {
     }
 
     [Fact]
+    public void DoubleByteLegacyCodePageDecodesWithoutTheHostRegisteringAProvider() {
+        // No Unicode Path field, so the name decodes through ZipLegacyCodePage. The test host never calls
+        // Encoding.RegisterProvider; on net472 and netstandard2.0 builds this needs the code-page package.
+        byte[] zip = StoredZip(ShiftJisName, Array.Empty<byte>());
+
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip), new() { ZipLegacyCodePage = 932 });
+
+        Assert.Equal("日本.txt", Assert.Single(inspection.Entries).RawName);
+    }
+
+    [Fact]
     public void StaleUnicodePathFieldIsIgnored() {
         // A field whose CRC-32 belongs to another name was written before the entry was renamed.
         byte[] otherName = Encoding.ASCII.GetBytes("old.txt");

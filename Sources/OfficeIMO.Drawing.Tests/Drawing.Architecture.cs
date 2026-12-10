@@ -13,7 +13,8 @@ public class DrawingArchitectureTests {
     public void OfficeDrawingProjectHasNoRuntimeDependencies() {
         XDocument project = LoadProject("OfficeIMO.Core", "OfficeIMO.Core.csproj");
 
-        Assert.Empty(GetReferencedItems(project, "PackageReference"));
+        // Only the Microsoft code-page package on netstandard2.0 and net472, which net10.0 ships in-box.
+        Assert.Equal(new[] { "System.Text.Encoding.CodePages" }, GetReferencedItems(project, "PackageReference"));
         Assert.Empty(GetReferencedItems(project, "ProjectReference"));
         Assert.DoesNotContain("System.Drawing", ReadProjectSource("OfficeIMO.Core"));
     }

@@ -617,7 +617,7 @@
       "name": "OfficeIMO.Core",
       "packageId": "OfficeIMO.Core",
       "category": "Specialized components",
-      "description": "Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
+      "description": "Shared document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
       "sourceFileCount": 1548,

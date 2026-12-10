@@ -222,7 +222,6 @@ public sealed class PackageDependencyGuardrailTests {
     [Theory]
     [InlineData("Sources/OfficeIMO.Word.Rtf/OfficeIMO.Word.Rtf.csproj")]
     [InlineData("Sources/OfficeIMO.Rtf.Pdf/OfficeIMO.Rtf.Pdf.csproj")]
-    [InlineData("Sources/OfficeIMO.Core/OfficeIMO.Core.csproj")]
     [InlineData("Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj")]
     [InlineData("Sources/OfficeIMO.Excel.Pdf/OfficeIMO.Excel.Pdf.csproj")]
     [InlineData("Sources/OfficeIMO.Markdown.Pdf/OfficeIMO.Markdown.Pdf.csproj")]
@@ -245,6 +244,22 @@ public sealed class PackageDependencyGuardrailTests {
             .ToArray();
 
         Assert.Empty(references);
+    }
+
+    [Fact]
+    public void Core_OnlyReferencesTheCodePageCompatibilityPackageOnLegacyTargets() {
+        var projectPath = GetRepositoryPath("Sources/OfficeIMO.Core/OfficeIMO.Core.csproj");
+        Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
+
+        var document = XDocument.Load(projectPath);
+        var ns = document.Root?.Name.Namespace ?? XNamespace.None;
+        var reference = Assert.Single(document.Descendants(ns + "PackageReference"));
+
+        Assert.Equal("System.Text.Encoding.CodePages", (string?)reference.Attribute("Include"));
+        Assert.Equal("10.0.16", (string?)reference.Attribute("Version"));
+        Assert.Equal(
+            "'$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'netstandard2.0'",
+            (string?)reference.Parent?.Attribute("Condition"));
     }
 
     [Fact]
@@ -280,7 +295,7 @@ public sealed class PackageDependencyGuardrailTests {
 
         var reference = Assert.Single(references);
         Assert.Equal("System.Text.Encoding.CodePages", reference.Id);
-        Assert.Equal("8.0.0", reference.Version);
+        Assert.Equal("10.0.16", reference.Version);
     }
 
     [Fact]
@@ -300,7 +315,7 @@ public sealed class PackageDependencyGuardrailTests {
 
         var reference = Assert.Single(references);
         Assert.Equal("System.Text.Encoding.CodePages", reference.Id);
-        Assert.Equal("8.0.0", reference.Version);
+        Assert.Equal("10.0.16", reference.Version);
     }
 
     [Theory]

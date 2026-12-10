@@ -34,16 +34,7 @@ internal sealed partial class MsiPackageReader {
         try {
             if (codePage == 0) return Encoding.GetEncoding(20127, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(data, offset, length);
             if (codePage == 65001) return new UTF8Encoding(false, true).GetString(data, offset, length);
-#if NET8_0_OR_GREATER
-            Encoding? encoding = CodePagesEncodingProvider.Instance.GetEncoding(codePage,
-                EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-            if (encoding != null) return encoding.GetString(data, offset, length);
-            throw new NotSupportedException("The MSI string code page is unsupported: " + codePage);
-#else
-            if (codePage == 1252 || codePage == 1250 || codePage == 437 || codePage == 850 || codePage == 10000)
-                return OfficeLegacySingleByteEncoding.Decode(data, offset, length, codePage);
-            return Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(data, offset, length);
-#endif
+            return OfficeCodePages.GetEncoding(codePage).GetString(data, offset, length);
         } catch (DecoderFallbackException exception) { throw new ArchiveCorruptionException("MSI string data is invalid for its declared code page.", exception); }
         catch (ArgumentException exception) { throw new NotSupportedException("The MSI string code page is unsupported: " + codePage, exception); }
     }

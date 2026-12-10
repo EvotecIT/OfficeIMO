@@ -35,5 +35,6 @@
     <PackageReference Include="System.Memory" Version="4.6.3" />
     <!-- IAsyncEnumerable and IAsyncDisposable on older frameworks; the same package and version as OfficeIMO.Word and OfficeIMO.Excel. -->
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.16" />
   </ItemGroup>
 </Project>

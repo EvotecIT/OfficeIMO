@@ -4,8 +4,7 @@ namespace OfficeIMO.Core.Internal;
 
 /// <summary>Strict VBA code-page conversion and source-file normalization.</summary>
 internal static class OfficeVbaText {
-    // The Windows ANSI code pages Office projects use have no in-box provider on modern .NET, so they decode through
-    // the canonical tables on every framework.
+    // Single-byte Windows code pages decode through the canonical tables; double-byte ones through the code-page provider.
     internal static string Decode(byte[] bytes, int codePage) =>
         OfficeLegacySingleByteEncoding.IsSupported(codePage)
             ? OfficeLegacySingleByteEncoding.Decode(bytes, 0, bytes.Length, codePage)
@@ -18,9 +17,9 @@ internal static class OfficeVbaText {
 
     private static Encoding GetEncoding(int codePage) {
         try {
-            return Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+            return OfficeCodePages.GetEncoding(codePage);
         } catch (ArgumentException exception) {
-            throw new NotSupportedException($"VBA code page {codePage} is not available in this runtime. Register an encoding provider in the application when required.", exception);
+            throw new NotSupportedException($"VBA code page {codePage} is not available in this runtime.", exception);
         }
     }
 
