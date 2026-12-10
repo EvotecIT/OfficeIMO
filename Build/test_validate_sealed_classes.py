@@ -86,6 +86,12 @@ class SealedClassesTests(unittest.TestCase):
         self.write("Sources/Lib/More.cs", "namespace Other;\npublic sealed class D : L.Sub.Options { }\n")
         self.assertEqual(self.names(), [])
 
+    def test_resolves_nested_classes_of_generic_types(self):
+        self.write("Sources/Lib/Outer.cs", "namespace Lib;\npublic sealed class Outer<T> { public class Inner { } public class Other { } }\n")
+        self.write("Sources/Lib/GlobalUsings.cs", "global using O = Lib.Outer<int>;\n")
+        self.write("Sources/Lib/Derived.cs", "namespace X;\npublic sealed class A : O.Inner { }\npublic sealed class B : Lib.Outer<string>.Other { }\n")
+        self.assertEqual(self.names(), [])
+
     def test_skips_test_and_non_packable_projects(self):
         self.write("Sources/Lib.Tests/Lib.Tests.csproj", PROJECT)
         self.write("Sources/Lib.Tests/Fixture.cs", "public class Fixture { }\n")

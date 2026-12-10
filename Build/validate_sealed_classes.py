@@ -264,13 +264,10 @@ def parse(path: Path, project: Path) -> SourceFile:
                     usings |= frame[2]
                     aliases.update(frame[3])
                 for base in split_top_level(bases):
-                    base = re.sub(r"\s*::\s*", ".", base.strip().replace("global::", ""))
-                    found = re.match(r"([\w.]+?)(?:\s*(<.*>))?\s*(?:\(.*)?$", base, re.DOTALL)
-                    if not found:
+                    qualifier, name, arity = split_type_name(base)
+                    if not name:
                         continue
-                    qualified, generics = found.group(1), found.group(2)
-                    qualifier, _, name = qualified.rpartition(".")
-                    result.bases.append(BaseReference(qualifier, name, arity_of(generics),
+                    result.bases.append(BaseReference(qualifier, name, arity,
                                                       frozenset(scope | usings), tuple(aliases.items())))
             if body < len(text) and text[body] == "{":
                 pending = ("type", declaration)
@@ -290,12 +287,33 @@ def parse(path: Path, project: Path) -> SourceFile:
 
 
 def split_type_name(text: str) -> tuple[str, str, int]:
-    """Split "A.B.Name<T, U>" into its qualifier, name and generic arity."""
-    found = re.match(r"([\w.]+?)\s*(<.*>)?$", text.strip(), re.DOTALL)
-    if not found:
+    """Split "A.Outer<int>.Name<T, U>" into its qualifier ("A.Outer`1"), name and generic arity.
+
+    Generic containing types are written as Name`arity, the same form TypeId.containers uses.
+    """
+    text = re.sub(r"\s*::\s*", ".", text.strip().replace("global::", ""))
+    if "(" in text:
+        text = text[:text.index("(")]
+    segments: list[tuple[str, int]] = []
+    depth, current = 0, ""
+    for character in text + ".":
+        if character == "<":
+            depth += 1
+        elif character == ">":
+            depth -= 1
+        if character == "." and depth == 0:
+            found = re.match(r"\s*(\w+)\s*(<.*>)?\s*$", current, re.DOTALL)
+            if not found:
+                return "", "", -1
+            segments.append((found.group(1), arity_of(found.group(2))))
+            current = ""
+        else:
+            current += character
+    if not segments:
         return "", "", -1
-    qualifier, _, name = found.group(1).rpartition(".")
-    return qualifier, name, arity_of(found.group(2))
+    *outer, (name, arity) = segments
+    qualifier = ".".join(f"{n}`{a}" if a else n for n, a in outer)
+    return qualifier, name, arity
 
 
 def derives(candidate: TypeId, reference: BaseReference, global_usings: set[str],
@@ -312,7 +330,9 @@ def derives(candidate: TypeId, reference: BaseReference, global_usings: set[str]
         first, _, rest = reference.qualifier.partition(".")
         if first in aliases:
             # An alias in the first segment ("L.Sub.Options" or "L::Sub.Options") expands to its full target.
-            return prefix == ".".join(part for part in (aliases[first], rest) if part)
+            target_qualifier, target_name, target_arity = split_type_name(aliases[first])
+            target = ".".join(part for part in (target_qualifier, f"{target_name}`{target_arity}" if target_arity else target_name) if part)
+            return prefix == ".".join(part for part in (target, rest) if part)
         qualifier = reference.qualifier
         if prefix == qualifier or prefix.endswith("." + qualifier):
             return True
