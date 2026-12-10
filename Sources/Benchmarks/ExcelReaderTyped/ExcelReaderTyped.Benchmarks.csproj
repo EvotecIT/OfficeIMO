@@ -30,7 +30,7 @@
     <!-- Output validation reads written workbooks with the Open XML SDK, outside the measured operations. -->
     <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
     <!-- ZIP integrity validation runs only in setup, outside measured operations. -->
-    <PackageReference Include="System.IO.Hashing" Version="10.0.12" />
+    <PackageReference Include="System.IO.Hashing" Version="10.0.16" />
     <ProjectReference Include="../../OfficeIMO.Excel/OfficeIMO.Excel.csproj"
                       Condition="'$(OfficeIMOBenchmarkPackageVersion)' == '' and '$(OfficeIMOBenchmarkAssemblyDirectory)' == ''" />
     <PackageReference Include="OfficeIMO.Excel" Version="$(OfficeIMOBenchmarkPackageVersion)"
