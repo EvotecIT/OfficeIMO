@@ -79,7 +79,7 @@
       "id": "rtf-producers",
       "owner": "OfficeIMO.Rtf",
       "manifest": "Sources/OfficeIMO.Rtf.Tests/Documents/RtfCorpus/corpus-manifest.json",
-      "manifestSha256": "42749cdc68a697b001e3f1a583ae4eb485b2d379aea0f699a3c67947cd863205",
+      "manifestSha256": "79deb591ff81035c5ebf453bc86ce2e249dafd0b78f51882944884e3de075287",
       "recordCount": 24,
       "diffPolicy": {
         "kind": "package-and-semantic",
