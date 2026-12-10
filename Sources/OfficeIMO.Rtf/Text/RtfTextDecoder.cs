@@ -131,6 +131,14 @@ internal static class RtfTextDecoder {
 
     public static string Flush(RtfTextDecodingState state) => FlushAnsi(state) + FlushUnicode(state);
 
+    // A lead byte belongs to the code page that produced it, so a switch replaces it instead of pairing it later.
+    public static string ChangeAnsiCodePage(RtfTextDecodingState state, int codePage) {
+        if (codePage == state.AnsiCodePage) return string.Empty;
+        string pending = FlushAnsi(state);
+        state.AnsiCodePage = codePage;
+        return pending;
+    }
+
     private static string FlushAnsi(RtfTextDecodingState state) {
         if (!state.PendingAnsiLeadByte.HasValue) return string.Empty;
         state.PendingAnsiLeadByte = null;

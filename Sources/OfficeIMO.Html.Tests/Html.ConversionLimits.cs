@@ -95,6 +95,7 @@ public sealed class HtmlConversionLimitTests {
             BytesRead += read;
             return read;
         }
+#if NET8_0_OR_GREATER
         public override int Read(Span<byte> buffer) {
             int read = base.Read(buffer);
             BytesRead += read;
@@ -104,6 +105,7 @@ public sealed class HtmlConversionLimitTests {
             Task.FromResult(Read(buffer, offset, count));
         public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
             new(Read(buffer.Span));
+#endif
     }
 
     [Fact]

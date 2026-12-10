@@ -229,8 +229,10 @@ public sealed class HtmlCoreTests {
         public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException("Synchronous reads are not supported.");
         public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
             Task.FromResult(_inner.Read(buffer, offset, count));
+#if NET8_0_OR_GREATER
         public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
             new(_inner.Read(buffer.Span));
+#endif
         public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
         public override void Flush() { }
         public override void SetLength(long value) => throw new NotSupportedException();

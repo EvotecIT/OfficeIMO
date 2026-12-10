@@ -45,6 +45,7 @@ internal static class OfficeZipUnicodeExtraFields {
     private static bool TryFind(byte[] extraField, ushort id, byte[] raw, out int valueOffset, out int valueLength) {
         valueOffset = 0;
         valueLength = 0;
+        uint? rawCrc = null;
         int cursor = 0;
         while (cursor <= extraField.Length - 4) {
             ushort fieldId = (ushort)(extraField[cursor] | extraField[cursor + 1] << 8);
@@ -55,7 +56,8 @@ internal static class OfficeZipUnicodeExtraFields {
                 uint crc = (uint)(extraField[cursor + 1] | extraField[cursor + 2] << 8 |
                     extraField[cursor + 3] << 16 | extraField[cursor + 4] << 24);
                 // A stale field from before a rename can precede the current one, so keep looking.
-                if (crc == OfficeCrc32.Compute(raw, 0, raw.Length)) {
+                rawCrc ??= OfficeCrc32.Compute(raw, 0, raw.Length);
+                if (crc == rawCrc.Value) {
                     valueOffset = cursor + 5;
                     valueLength = dataLength - 5;
                     return true;
