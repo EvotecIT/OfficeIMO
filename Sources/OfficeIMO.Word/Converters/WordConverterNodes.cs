@@ -462,9 +462,9 @@ internal static partial class WordConverterNodes {
     internal static WordComplexFieldRunVisibility FieldVisibilityForParagraph(OfficeXmlNode paragraph) =>
         WordComplexFieldRunVisibility.ForParagraph(paragraph);
 
-    /// <summary>Whether no enclosing field hides <paramref name="element"/>.</summary>
-    internal static bool IsFieldVisibleBefore(OfficeXmlNode element) =>
-        WordComplexFieldRunVisibility.IsVisibleBefore(element);
+    /// <summary>Whether no enclosing field hides <paramref name="element"/>; deleted content counts only when <paramref name="includeRevisionContent"/> is set.</summary>
+    internal static bool IsFieldVisibleBefore(OfficeXmlNode element, bool includeRevisionContent = false) =>
+        WordComplexFieldRunVisibility.IsVisibleBefore(element, includeRevisionContent);
 
     /// <summary>The <c>w:fldChar</c> that began the innermost open field, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode BeginMarkerNode(this WordComplexFieldRunVisibility visibility) =>

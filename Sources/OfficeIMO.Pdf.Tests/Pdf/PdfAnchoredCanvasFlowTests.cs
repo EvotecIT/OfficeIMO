@@ -31,4 +31,30 @@ public sealed class PdfAnchoredCanvasFlowTests {
             Assert.Contains("continuation", reopened.Reader.Text(PdfPageSelection.From(reopened.Reader.Pages().Count)));
         }
     }
+
+    [Theory]
+    [InlineData(1U, 2L, true)]
+    [InlineData(3U, 2L, false)]
+    public void ForegroundImagePaintsInZOrderWithAnInFrontOfTextCanvas(uint imageZOrder, long shapeZOrder, bool imageFirst) {
+        byte[] image = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(12, 12, OfficeColor.Red), OfficeImageExportFormat.Png);
+        OfficeShape shape = OfficeShape.Rectangle(40D, 40D);
+        shape.FillColor = OfficeColor.Blue;
+        var front = new PdfPageCanvas().Shape(shape, global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(5));
+        var canvas = new PdfPageCanvas().ForegroundImage(image, 5, 5, 40, 40, zOrder: imageZOrder);
+        canvas.AddItems(new PdfCanvasItem[] { new PdfCanvasInFrontOfTextItem(front.Items, shapeZOrder) });
+        // A flow image on the page paints under both foreground layers.
+        byte[] flow = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(10, 10, OfficeColor.Green), OfficeImageExportFormat.Png);
+        var document = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
+            .Paragraph(paragraph => paragraph.AddText("Anchor"), style: new PdfParagraphStyle { AnchoredCanvas = new PdfCanvasBlock(canvas.Items) })
+            .Image(flow, 30, 30);
+
+        string content = System.Text.Encoding.ASCII.GetString(document.ToBytes());
+        var draws = System.Text.RegularExpressions.Regex.Matches(content, @"/(\w+) Do").Cast<System.Text.RegularExpressions.Match>().ToList();
+        Assert.Equal(2, draws.Count);
+        int shapeAt = content.IndexOf("0 0 1 rg", StringComparison.Ordinal);
+        Assert.True(shapeAt > 0);
+        // The flow image is drawn first; the foreground picture is drawn before the shape only when it sits lower.
+        Assert.Equal(imageFirst, draws[1].Index < shapeAt);
+        Assert.True(draws[0].Index < shapeAt);
+    }
 }

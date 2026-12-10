@@ -15,7 +15,7 @@ public sealed class PdfTextWrappingWorkBoundaryTests {
         };
         MethodInfo split = typeof(PdfWriter).GetMethod("TrySplitTokenAtLineEnd",
             BindingFlags.NonPublic | BindingFlags.Static)!;
-        object?[] arguments = { token, 36D, null, measure, null, 0D, 0, CancellationToken.None };
+        object?[] arguments = { token, 36D, null, false, measure, null, 0D, 0, CancellationToken.None };
 
         Assert.False((bool)split.Invoke(null, arguments)!);
         Assert.InRange(measuredCharacters, 1L, Math.Max(4096L, 32L * token.Length));
@@ -31,7 +31,7 @@ public sealed class PdfTextWrappingWorkBoundaryTests {
         };
         MethodInfo split = typeof(PdfWriter).GetMethod("TrySplitTokenAtLineEnd",
             BindingFlags.NonPublic | BindingFlags.Static)!;
-        object?[] arguments = { token, 36D, null, measure, null, 0D, 0, cancellation.Token };
+        object?[] arguments = { token, 36D, null, false, measure, null, 0D, 0, cancellation.Token };
 
         TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => split.Invoke(null, arguments));
         Assert.IsType<OperationCanceledException>(error.InnerException);
