@@ -681,6 +681,42 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareStructureRedlineRestoresAPictureReplacedInsideANewContentControl() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_picture_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Logo: ").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_picture_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Logo: ").AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(60), OfficeIMO.OfficeLength.Pixels(60));
+                document.Save();
+            }
+            // The new picture sits in a content control the original doesn't have.
+            RewriteRedlineTestPart(targetPath, "word/document.xml", xml => xml
+                .Replace("<w:drawing>", "</w:r><w:sdt><w:sdtPr><w:id w:val=\"9\"/></w:sdtPr><w:sdtContent><w:r><w:drawing>")
+                .Replace("</w:drawing></w:r>", "</w:drawing></w:r></w:sdtContent></w:sdt>"));
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_picture_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            // Rejecting the changes gives the original picture back, not an empty control.
+            string rejectedPath = Path.Combine(_directoryWithFiles, "compare_redline_control_picture_rejected.docx");
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                rejected.Save(rejectedPath);
+            }
+            using (var restored = WordprocessingDocument.Open(rejectedPath, false)) {
+                Body body = restored.MainDocumentPart!.Document.Body!;
+                Assert.Equal("Logo: ", body.InnerText);
+                long width = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Extent>()).Cx!.Value;
+                Assert.Equal(OfficeIMO.OfficeLength.Pixels(80).ToEmus(), width);
+            }
+        }
+
         private static void RewriteRedlineTestPart(string path, string partName, Func<string, string> rewrite) {
             using var archive = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Update);
             System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry(partName)!;
