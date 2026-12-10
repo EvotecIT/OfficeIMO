@@ -165,15 +165,23 @@ public sealed class EmailMimeReaderTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DecodesRawLegacyHeadersWithTheCharsetTheMessageDeclares(bool multipart) {
+    [InlineData("single")]
+    [InlineData("multipart")]
+    [InlineData("text-attachment")]
+    [InlineData("preamble")]
+    public void DecodesRawLegacyHeadersWithTheCharsetTheMessageDeclares(string layout) {
         // Japanese mailers write raw Shift-JIS in Subject and From without encoded-words. The charset comes from the
-        // text part, not from an attachment or from inside a quoted parameter, which Latin-1 would otherwise accept.
+        // inline text part. An attachment, a charset inside a quoted parameter or body text naming another charset
+        // must not supply it, because Latin-1 would accept the bytes and corrupt the subject.
         byte[] subject = { 0x93, 0xFA, 0x96, 0x7B };
-        string contentType = multipart
-            ? "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: application/octet-stream; charset=iso-8859-1\r\n\r\ndata\r\n--b\r\nContent-Type: text/plain; charset=Shift_JIS\r\n\r\nbody\r\n--b--\r\n"
-            : "Content-Type: text/plain;\r\n charset=\"shift-jis\"; name=\"x; charset=iso-8859-1\"\r\n\r\nbody";
+        string latin1Attachment = "--b\r\nContent-Type: text/plain; charset=iso-8859-1\r\nContent-Disposition: attachment; filename=a.txt\r\n\r\ndata\r\n";
+        string textPart = "--b\r\nContent-Type: text/plain; charset=Shift_JIS\r\n\r\nbody\r\n--b--\r\n";
+        string contentType = layout switch {
+            "single" => "Content-Type: text/plain;\r\n charset=\"shift-jis\"; name=\"x; charset=iso-8859-1\"\r\n\r\nbody",
+            "multipart" => "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: application/octet-stream; charset=iso-8859-1\r\n\r\ndata\r\n" + textPart,
+            "text-attachment" => "Content-Type: multipart/mixed; boundary=b\r\n\r\n" + latin1Attachment + textPart,
+            _ => "Content-Type: multipart/mixed; boundary=b\r\n\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\n" + textPart
+        };
         byte[] eml = Encoding.ASCII.GetBytes("Subject: ").Concat(subject)
             .Concat(Encoding.ASCII.GetBytes("\r\n" + contentType)).ToArray();
 

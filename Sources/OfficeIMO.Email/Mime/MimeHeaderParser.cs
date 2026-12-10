@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Email;
 
@@ -89,23 +88,93 @@ internal static class MimeHeaderParser {
 
     private static readonly byte[] AsciiProbe = { (byte)'A', (byte)'z', (byte)':', (byte)'\r', (byte)'\n' };
 
-    // Each Content-Type header at the start of a line, with its folded continuation lines.
-    private static readonly Regex ContentTypeHeaderPattern = new Regex(
-        @"^content-type:([^\r\n]*(?:\r?\n[ \t][^\r\n]*)*)",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Multiline);
-
-    // The first text/* declaration wins; a multipart container or an attachment's charset says nothing about the text.
+    // The first inline text/* part wins. The search walks the MIME structure: the message header, then each body part's
+    // own header block found by its boundary, so body text, multipart containers and attachments never supply it.
     // Parameters are parsed like any other Content-Type, so a charset inside a quoted name is not mistaken for one.
-    private static string? FindTextCharset(string headersAndBody) {
-        var ignored = new List<EmailDiagnostic>();
-        foreach (Match match in ContentTypeHeaderPattern.Matches(headersAndBody)) {
-            string value = Regex.Replace(match.Groups[1].Value, @"\r?\n(?=[ \t])", string.Empty);
-            MimeValue contentType = MimeValueParser.Parse(value, string.Empty, ignored, string.Empty);
-            if (!contentType.Value.StartsWith("text/", StringComparison.OrdinalIgnoreCase)) continue;
-            string? charset = contentType.GetParameter("charset");
-            if (!string.IsNullOrWhiteSpace(charset)) return charset;
+    private static string? FindTextCharset(string message) => FindTextCharset(message, 0, message.Length, 0);
+
+    private const int MaxCharsetSearchDepth = 8;
+
+    private static string? FindTextCharset(string text, int start, int end, int depth) {
+        int headerEnd = FindBlankLine(text, start, end, out int bodyStart);
+        if (headerEnd < 0) headerEnd = bodyStart = end;
+        string? contentTypeValue = null;
+        string? dispositionValue = null;
+        foreach (KeyValuePair<string, string> header in ReadPartHeaders(text, start, headerEnd)) {
+            if (header.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)) contentTypeValue ??= header.Value;
+            else if (header.Key.Equals("Content-Disposition", StringComparison.OrdinalIgnoreCase)) dispositionValue ??= header.Value;
         }
-        return null;
+        if (contentTypeValue == null) return null;
+
+        var ignored = new List<EmailDiagnostic>();
+        MimeValue contentType = MimeValueParser.Parse(contentTypeValue, string.Empty, ignored, string.Empty);
+        if (contentType.Value.StartsWith("text/", StringComparison.OrdinalIgnoreCase)) {
+            MimeValue disposition = MimeValueParser.Parse(dispositionValue, "inline", ignored, string.Empty);
+            if (disposition.Value.Equals("attachment", StringComparison.OrdinalIgnoreCase)) return null;
+            string? charset = contentType.GetParameter("charset");
+            return string.IsNullOrWhiteSpace(charset) ? null : charset;
+        }
+
+        string? boundary = contentType.GetParameter("boundary");
+        if (!contentType.Value.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrEmpty(boundary) || depth >= MaxCharsetSearchDepth) return null;
+        string delimiter = "--" + boundary;
+        int partStart = -1;
+        int position = bodyStart;
+        while (position < end) {
+            int lineEnd = text.IndexOf('\n', position, end - position);
+            int next = lineEnd < 0 ? end : lineEnd + 1;
+            int contentEnd = lineEnd < 0 ? end : lineEnd > position && text[lineEnd - 1] == '\r' ? lineEnd - 1 : lineEnd;
+            if (contentEnd - position >= delimiter.Length && string.CompareOrdinal(text, position, delimiter, 0, delimiter.Length) == 0) {
+                if (partStart >= 0) {
+                    string? charset = FindTextCharset(text, partStart, position, depth + 1);
+                    if (charset != null) return charset;
+                }
+                bool closing = contentEnd - position >= delimiter.Length + 2 &&
+                    text[position + delimiter.Length] == '-' && text[position + delimiter.Length + 1] == '-';
+                if (closing) return null;
+                partStart = next;
+            }
+            position = next;
+        }
+        // The search window can end inside a part; its header block may still be complete.
+        return partStart >= 0 && partStart < end ? FindTextCharset(text, partStart, end, depth + 1) : null;
+    }
+
+    private static int FindBlankLine(string text, int start, int end, out int bodyStart) {
+        int position = start;
+        while (position < end) {
+            int lineEnd = text.IndexOf('\n', position, end - position);
+            if (lineEnd < 0) break;
+            int contentEnd = lineEnd > position && text[lineEnd - 1] == '\r' ? lineEnd - 1 : lineEnd;
+            if (contentEnd == position) {
+                bodyStart = lineEnd + 1;
+                return position;
+            }
+            position = lineEnd + 1;
+        }
+        bodyStart = end;
+        return -1;
+    }
+
+    private static IEnumerable<KeyValuePair<string, string>> ReadPartHeaders(string text, int start, int end) {
+        string? name = null;
+        var value = new StringBuilder();
+        foreach (string line in text.Substring(start, end - start).Split('\n')) {
+            string content = line.TrimEnd('\r');
+            if (content.Length > 0 && (content[0] == ' ' || content[0] == '\t')) {
+                if (name != null) value.Append(content);
+                continue;
+            }
+            if (name != null) yield return new KeyValuePair<string, string>(name, value.ToString());
+            name = null;
+            value.Clear();
+            int colon = content.IndexOf(':');
+            if (colon <= 0) continue;
+            name = content.Substring(0, colon).Trim();
+            value.Append(content, colon + 1, content.Length - colon - 1);
+        }
+        if (name != null) yield return new KeyValuePair<string, string>(name, value.ToString());
     }
 
     internal static int Parse(byte[] data, int offset, int count, EmailReaderOptions options,

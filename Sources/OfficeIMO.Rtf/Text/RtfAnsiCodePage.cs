@@ -139,19 +139,32 @@ internal static partial class RtfAnsiCodePage {
 
     private static readonly ConcurrentDictionary<int, char[]?> SingleByteTables = new();
 
-    // Pages the platform lacks are remembered so their failed lookup runs once, not once per character. The set is
-    // capped, so a document cannot grow it without limit by naming many code page numbers.
-    private static readonly ConcurrentDictionary<int, bool> UnavailableSingleByteTables = new();
-    private const int MaxUnavailableSingleByteTables = 256;
+    // Pages the platform lacks are remembered so their failed lookup runs once, not once per character. One bit per
+    // possible page (8 KB in all) covers every number a document can name, so the memory is fixed and nothing is evicted.
+    private const int MaxPlatformCodePage = 65000;
+    private static readonly int[] UnavailableSingleByteTables = new int[(MaxPlatformCodePage + 31) / 32];
+
+    private static bool IsKnownUnavailable(int codePage) =>
+        (Volatile.Read(ref UnavailableSingleByteTables[codePage >> 5]) & (1 << (codePage & 31))) != 0;
+
+    private static void MarkUnavailable(int codePage) {
+        ref int word = ref UnavailableSingleByteTables[codePage >> 5];
+        int bit = 1 << (codePage & 31);
+        int current;
+        do {
+            current = Volatile.Read(ref word);
+            if ((current & bit) != 0) return;
+        } while (Interlocked.CompareExchange(ref word, current | bit, current) != current);
+    }
 
     // Other single-byte pages (866, KOI8-R and KOI8-U, ISO-8859-x, Mac Cyrillic and Central European) come from the
     // platform's code-page provider. Only available pages are cached, so untrusted code page numbers cannot grow it.
     private static char[]? GetPlatformSingleByteTable(int codePage) {
         if (SingleByteTables.TryGetValue(codePage, out char[]? cached)) return cached;
-        if (codePage is <= 0 or >= 65000 || UnavailableSingleByteTables.ContainsKey(codePage)) return null;
+        if (codePage is <= 0 or >= MaxPlatformCodePage || IsKnownUnavailable(codePage)) return null;
         Encoding? encoding = TryCreateEncoding(codePage);
         if (encoding == null || !encoding.IsSingleByte) {
-            if (UnavailableSingleByteTables.Count < MaxUnavailableSingleByteTables) UnavailableSingleByteTables.TryAdd(codePage, true);
+            MarkUnavailable(codePage);
             return null;
         }
         var bytes = new byte[256];
