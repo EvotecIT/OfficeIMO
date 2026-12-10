@@ -30,8 +30,8 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
-        /// Foreground images paint in a final page layer. One that sits below an in-front canvas in z-order
-        /// is drawn inline at its place among those canvases instead, so a higher drawing stays on top.
+        /// A page's in-front canvases join its final foreground layer, above flow images. A foreground image that
+        /// sits below one of them in z-order is drawn at its place among them, so a higher drawing stays on top.
         /// </summary>
         private void InterleaveForegroundImages(List<(long ZOrder, string Content)> layers) {
             long top = layers[layers.Count - 1].ZOrder;
@@ -49,7 +49,10 @@ internal static partial class PdfWriter {
             layers.AddRange(ordered);
         }
 
-        /// <summary>Places deferred behind-text paint under the story's content and in-front paint over it.</summary>
+        /// <summary>
+        /// Places deferred behind-text paint under the story's content and in-front paint over it. For the body,
+        /// <paramref name="orderWithForegroundImages"/> moves the in-front paint into the page's foreground layer.
+        /// </summary>
         private void ApplyDeferredTextLayers(bool orderWithForegroundImages = false) {
             if (behindTextCanvases.Count > 0) {
                 var behind = new System.Text.StringBuilder();
@@ -59,9 +62,15 @@ internal static partial class PdfWriter {
             }
             if (inFrontOfTextCanvases.Count > 0) {
                 var layers = inFrontOfTextCanvases.OrderBy(item => item.ZOrder).ToList();
-                if (orderWithForegroundImages && currentPage != null) InterleaveForegroundImages(layers);
-                foreach (var canvas in layers) sb.Append(canvas.Content);
                 inFrontOfTextCanvases.Clear();
+                if (orderWithForegroundImages && currentPage != null) {
+                    InterleaveForegroundImages(layers);
+                    var foreground = new System.Text.StringBuilder();
+                    foreach (var canvas in layers) foreground.Append(canvas.Content);
+                    currentPage.ForegroundContent = pageContents.Store(foreground.ToString());
+                    return;
+                }
+                foreach (var canvas in layers) sb.Append(canvas.Content);
             }
         }
     }

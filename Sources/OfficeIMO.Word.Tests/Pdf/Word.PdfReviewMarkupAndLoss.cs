@@ -28,6 +28,7 @@ public partial class Word {
     [InlineData("", "", 3)]
     [InlineData("<w:type w:val=\"continuous\"/>", "", 3)]
     [InlineData("", ReviewMarkupQuadraticFormula, 4)]
+    [InlineData("", "<w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"1\"/></w:r>", 4)]
     public void SaveAsPdf_PageBreakBeforeAnEmptySectionBreakAddsNoPage(string secondSectionType, string terminatorContent, int pages) {
         const string margins = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" " +
             "w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
@@ -38,9 +39,13 @@ public partial class Word {
             "<w:p><w:pPr><w:sectPr>" + secondSectionType + margins + "</w:sectPr></w:pPr><w:r><w:t>Second</w:t></w:r></w:p>" +
             "<w:p><w:r><w:t>Third</w:t></w:r></w:p>";
 
-        using WordDocument document = LoadReviewMarkupDocument(body);
+        string footnotes =
+            "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>" +
+            "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>" +
+            "<w:footnote w:id=\"1\"><w:p><w:r><w:t>Note</w:t></w:r></w:p></w:footnote>";
+        using WordDocument document = LoadReviewMarkupDocument(body, footnotesXml: footnotes);
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Final);
-        // A section break paragraph with an equation keeps the page break before it.
+        // A section break paragraph with an equation or a note reference keeps the page break before it.
         Assert.Equal(pages, pdf.NumberOfPages);
         Assert.Contains(pdf.GetPage(pages - 1).GetWords(), word => word.Text == "Second");
     }
