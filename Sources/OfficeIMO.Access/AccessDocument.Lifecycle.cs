@@ -240,25 +240,47 @@ namespace OfficeIMO.Access {
         // still what it wrote. FileConflictPolicy governs the first write and every other destination.
         private string? _createdCommitSha256;
         private void SaveCreated(string path, AccessSaveOptions options, CancellationToken cancellationToken, bool replaceAssociatedFile) {
-            using var buffer = new MemoryStream();
-            WriteNative(buffer, cancellationToken);
-            byte[] bytes = buffer.ToArray();
-            string written = ComputeSha256(bytes);
+            // The hash covers exactly the bytes written, without buffering another copy of the database.
+            string? written = null;
+            void Write(Stream target) {
+                using var hashing = new Sha256WriteStream(target);
+                WriteNative(hashing, cancellationToken);
+                written = hashing.Complete();
+            }
             bool associated = _path != null && SameSourcePath(path, _path);
             string? committed = associated ? _createdCommitSha256 : null;
             if (replaceAssociatedFile && committed != null) {
                 OfficeFileCommit.WriteIfUnchangedAsync(path, (stream, token) => {
-                    stream.Write(bytes, 0, bytes.Length); return Task.CompletedTask;
+                    Write(stream); return Task.CompletedTask;
                 }, displaced => ComputeFileSha256(displaced) == committed, cancellationToken).GetAwaiter().GetResult();
             } else {
                 OfficeFileCommit.ConflictPolicy conflict = options.FileConflictPolicy != OfficeConversionFileConflictPolicy.FailIfExists ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists;
-                OfficeFileCommit.WriteAtomically(path, stream => stream.Write(bytes, 0, bytes.Length), cancellationToken, conflict);
+                OfficeFileCommit.WriteAtomically(path, Write, cancellationToken, conflict);
             }
             if (associated) _createdCommitSha256 = written;
         }
-        private static string ComputeSha256(byte[] bytes) {
-            using var sha = System.Security.Cryptography.SHA256.Create();
-            return Convert.ToBase64String(sha.ComputeHash(bytes));
+        private sealed class Sha256WriteStream : Stream {
+            private readonly Stream _inner;
+            private readonly System.Security.Cryptography.IncrementalHash _hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            internal Sha256WriteStream(Stream inner) => _inner = inner;
+            internal string Complete() => Convert.ToBase64String(_hash.GetHashAndReset());
+            public override bool CanRead => false;
+            public override bool CanSeek => false;
+            public override bool CanWrite => true;
+            public override long Length => throw new NotSupportedException();
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+            public override void Flush() => _inner.Flush();
+            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+            public override void Write(byte[] buffer, int offset, int count) {
+                _hash.AppendData(buffer, offset, count);
+                _inner.Write(buffer, offset, count);
+            }
+            protected override void Dispose(bool disposing) {
+                if (disposing) _hash.Dispose();
+                base.Dispose(disposing);
+            }
         }
         private static string ComputeFileSha256(string path) {
             try {
