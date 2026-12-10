@@ -683,6 +683,32 @@ public partial class PdfFontFamilyTests {
         }
     }
 
+    [Fact]
+    public void PdfEmbeddedFontFamily_TryFromSystemFontFilesUsesAHeavyOnlyFamilyAsItsRegularFace() {
+        if (!TryFindSingleInstalledRegularFontFace(out _, out string fontPath)) {
+            return;
+        }
+
+        // A family such as Arial Black ships one face, weight 900, that is its regular.
+        const string alias = "OfficeIMO Heavy Family";
+        string tempDir = Path.Combine(Path.GetTempPath(), "OfficeIMO.Pdf.Fonts." + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try {
+            string heavyPath = Path.Combine(tempDir, "officeimo-heavy-face.ttf");
+            byte[] fontData = AddLocalizedTrueTypeFamilyAlias(File.ReadAllBytes(fontPath), alias, 1);
+            WriteUInt16(fontData, FindOpenTypeTableOffset(fontData, "OS/2") + 4, 900);
+            File.WriteAllBytes(heavyPath, fontData);
+
+            bool found = PdfEmbeddedFontFamily.TryFromSystemFontFiles(alias, new[] { heavyPath }, out PdfEmbeddedFontFamily? family);
+
+            Assert.True(found);
+            Assert.Equal(fontData, family!.Regular);
+            Assert.Null(family.Bold);
+        } finally {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData((ushort)1)]
     [InlineData((ushort)16)]
