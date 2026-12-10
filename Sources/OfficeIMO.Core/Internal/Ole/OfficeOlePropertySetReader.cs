@@ -255,6 +255,12 @@ namespace OfficeIMO.Core.Internal {
             }
 
             try {
+#if NET8_0_OR_GREATER
+                // Double-byte code pages (932, 936, 949, 950) are not built into Encoding.GetEncoding on .NET Core
+                // unless a host registered the provider, so ask the provider directly.
+                Encoding? encoding = CodePagesEncodingProvider.Instance.GetEncoding(codePage);
+                if (encoding != null) return encoding.GetString(bytes, offset, length);
+#endif
                 return Encoding.GetEncoding(codePage).GetString(bytes, offset, length);
             } catch (ArgumentException) {
                 return DecodeWindows1252Fallback(bytes, offset, length);

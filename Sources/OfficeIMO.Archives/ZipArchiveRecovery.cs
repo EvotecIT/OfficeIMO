@@ -170,7 +170,7 @@ public static class ZipArchiveRecovery {
         var extra = new byte[extraLength];
         Read(data, offset + LocalHeaderBytes + nameLength, extra);
         if (nameLength == 0) return "The member has no name.";
-        string path = ArchiveZipNames.Decode(name, flags, limits.ZipLegacyCodePage, "name");
+        string path = ArchiveZipNames.Decode(name, flags, limits.ZipLegacyCodePage, "name", extra);
         bool descriptor = (flags & 0x0008) != 0;
         if (!descriptor && (packed == uint.MaxValue || plain == uint.MaxValue)) {
             if (!TryZip64Sizes(extra, plain == uint.MaxValue, packed == uint.MaxValue, ref plain, ref packed))

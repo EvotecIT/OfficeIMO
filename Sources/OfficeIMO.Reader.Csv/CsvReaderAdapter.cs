@@ -20,10 +20,25 @@ internal static class CsvReaderAdapter {
         var options = Normalize(csvOptions);
         var extension = GetNormalizedExtension(path);
 
-        var records = CsvDocument.ReadRecords(path, CreateCsvReaderOptions(extension == ".tsv", cancellationToken));
-
-        foreach (var chunk in ReadCsvRecords(records, source, options, effectiveReaderOptions.ComputeHashes, cancellationToken)) {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan);
+        foreach (var chunk in ReadDecoded(stream, source, extension == ".tsv", options, effectiveReaderOptions, cancellationToken)) {
             yield return chunk;
+        }
+    }
+
+    // Honours ReaderOptions.TextEncoding for BOM-less legacy CSV, such as Shift-JIS or Windows-1250 exports from Excel.
+    private static IEnumerable<ReaderChunk> ReadDecoded(Stream stream, SourceMetadata source, bool isTsv,
+        ReaderCsvOptions options, ReaderOptions readerOptions, CancellationToken cancellationToken) {
+        var decoding = new ReaderTextDecoding();
+        using var textReader = decoding.Open(stream, readerOptions, cancellationToken);
+        var records = CsvDocument.ReadRecords(textReader, CreateCsvReaderOptions(isTsv, cancellationToken));
+        foreach (var chunk in ReadCsvRecords(records, source, options, readerOptions.ComputeHashes, cancellationToken)) {
+            yield return chunk;
+        }
+        if (decoding.InvalidSequences > 0) {
+            yield return EnrichChunk(BuildWarningChunk(source.Path, "csv-warning-encoding",
+                "CSV input contained byte sequences that are invalid for the selected text encoding; they were replaced with U+FFFD. " +
+                "Set ReaderOptions.TextEncoding for legacy code-page files."), source, readerOptions.ComputeHashes);
         }
     }
 
@@ -48,10 +63,7 @@ internal static class CsvReaderAdapter {
             var isTsv = extension == ".tsv";
             var sourcePath = BuildLogicalSourcePath(sourceName, isTsv ? "document.tsv" : "document.csv");
             var source = BuildSourceMetadataFromStream(parseStream, sourcePath, effectiveReaderOptions.ComputeHashes);
-            using var textReader = new StreamReader(parseStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 1024, leaveOpen: true);
-            var records = CsvDocument.ReadRecords(textReader, CreateCsvReaderOptions(isTsv, cancellationToken));
-
-            foreach (var chunk in ReadCsvRecords(records, source, options, effectiveReaderOptions.ComputeHashes, cancellationToken)) {
+            foreach (var chunk in ReadDecoded(parseStream, source, isTsv, options, effectiveReaderOptions, cancellationToken)) {
                 yield return chunk;
             }
         } finally {

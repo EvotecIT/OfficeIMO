@@ -295,16 +295,13 @@ internal sealed class PstPropertyContextReader {
         }
     }
 
-    private static int ResolveCodePage(IEnumerable<MapiProperty> properties, bool preferMessageCodePage = false) {
-        if (preferMessageCodePage &&
-            properties.GetNullableMapiValue(MapiKnownProperties.PidTag.MessageCodepage) is int messageCodePage &&
-            IsString8CodePage(messageCodePage)) {
-            return messageCodePage;
-        }
+    // MS-OXCMSG 2.2.1.4 assigns PidTagMessageCodepage to non-Unicode string properties. PidTagInternetCodepage
+    // describes the MIME body and is often 65001 while Japanese or Cyrillic Outlook writes STRING8 in its ANSI code page.
+    internal static int ResolveCodePage(IEnumerable<MapiProperty> properties) {
         foreach (MapiPropertyKey<int> key in new[] {
+            MapiKnownProperties.PidTag.MessageCodepage,
             MapiKnownProperties.PidTag.InternetCodepage,
-            MapiKnownProperties.PidTag.CodePageId,
-            MapiKnownProperties.PidTag.MessageCodepage
+            MapiKnownProperties.PidTag.CodePageId
         }) {
             MapiProperty? property = properties.FirstOrDefault(key.Matches);
             if (property?.Value is int value && IsString8CodePage(value)) return value;
@@ -321,9 +318,8 @@ internal sealed class PstPropertyContextReader {
 
         // MS-PST 2.5.3.1.1.1 stores the marker and length as two CHARs or WCHARs.
         // Skip them before decoding so an ANSI length byte cannot consume subject text in a multibyte code page.
-        // MS-OXCMSG 2.2.1.4 assigns the message code page to non-Unicode string properties.
         return subject.PropertyType switch {
-            MapiPropertyType.String8 => DecodeString8(bytes, ResolveCodePage(properties, preferMessageCodePage: true), startIndex: 2),
+            MapiPropertyType.String8 => DecodeString8(bytes, ResolveCodePage(properties), startIndex: 2),
             MapiPropertyType.Unicode when bytes.Length >= 4 && bytes[1] == 0 =>
                 Encoding.Unicode.GetString(bytes, 4, bytes.Length - 4).TrimEnd('\0'),
             _ => null

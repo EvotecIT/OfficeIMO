@@ -23,19 +23,41 @@ internal static class MimeTextCodec {
 
         try {
             string adjacentWords = EncodedWordSeparatorPattern.Replace(value, string.Empty);
-            return EncodedWordPattern.Replace(adjacentWords, match => {
-                string charset = match.Groups[1].Value;
-                string encoding = match.Groups[2].Value;
+            // Mailers split a multi-byte character (UTF-8, Shift-JIS) or an ISO-2022-JP escape sequence across adjacent
+            // encoded-words, so the bytes of adjacent words in one charset are joined before decoding.
+            var result = new StringBuilder(adjacentWords.Length);
+            var pending = new List<byte>();
+            string? pendingCharset = null;
+            int position = 0;
+            foreach (Match match in EncodedWordPattern.Matches(adjacentWords)) {
+                string charset = StripLanguage(match.Groups[1].Value);
+                if (pendingCharset != null && (match.Index != position ||
+                    !string.Equals(charset, pendingCharset, StringComparison.OrdinalIgnoreCase))) {
+                    result.Append(DecodeText(pending.ToArray(), pendingCharset, diagnostics, location));
+                    pending.Clear();
+                    pendingCharset = null;
+                }
+                result.Append(adjacentWords, position, match.Index - position);
                 string payload = match.Groups[3].Value;
-                byte[] bytes = string.Equals(encoding, "B", StringComparison.OrdinalIgnoreCase)
+                pending.AddRange(string.Equals(match.Groups[2].Value, "B", StringComparison.OrdinalIgnoreCase)
                     ? DecodeBase64(payload, diagnostics, location)
-                    : DecodeQuotedPrintable(Encoding.ASCII.GetBytes(payload.Replace('_', ' ')), true, diagnostics, location);
-                return DecodeText(bytes, charset, diagnostics, location);
-            });
+                    : DecodeQuotedPrintable(Encoding.ASCII.GetBytes(payload.Replace('_', ' ')), true, diagnostics, location));
+                pendingCharset = charset;
+                position = match.Index + match.Length;
+            }
+            if (pendingCharset != null) result.Append(DecodeText(pending.ToArray(), pendingCharset, diagnostics, location));
+            result.Append(adjacentWords, position, adjacentWords.Length - position);
+            return result.ToString();
         } catch (Exception ex) when (ex is FormatException || ex is ArgumentException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_ENCODED_WORD_INVALID", ex.Message, EmailDiagnosticSeverity.Warning, location));
             return value;
         }
+    }
+
+    // RFC 2231 section 5 allows a language after the charset of an encoded-word: =?UTF-8*ja?B?...?=.
+    private static string StripLanguage(string charset) {
+        int star = charset.IndexOf('*');
+        return star > 0 ? charset.Substring(0, star) : charset;
     }
 
     internal static string DecodeText(byte[] bytes, string? charset, IList<EmailDiagnostic> diagnostics, string location) {

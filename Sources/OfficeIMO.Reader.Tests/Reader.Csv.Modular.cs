@@ -23,6 +23,29 @@ public sealed class ReaderCsvModularTests {
     }
 
     [Fact]
+    public void DocumentReaderCsv_UsesTheConfiguredEncodingForLegacyCsv() {
+        // Excel on Polish Windows saves "CSV" in Windows-1250 without a BOM: Miasto,Łódź.
+        byte[] csv = { (byte)'M', (byte)'i', (byte)'a', (byte)'s', (byte)'t', (byte)'o', (byte)'\n', 0xa3, 0xf3, (byte)'d', 0x9f, (byte)'\n' };
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
+        File.WriteAllBytes(path, csv);
+        try {
+            var options = new ReaderOptions { TextEncoding = CodePagesEncodingProvider.Instance.GetEncoding(1250) };
+            using var stream = new MemoryStream(csv, writable: false);
+            foreach (IReadOnlyList<ReaderChunk> chunks in new[] {
+                CsvReaderAdapter.Read(path, options).ToList(), CsvReaderAdapter.Read(stream, "cities.csv", options).ToList() }) {
+                ReaderTable table = Assert.Single(chunks.SelectMany(chunk => chunk.Tables ?? Array.Empty<ReaderTable>()));
+                Assert.Equal("Łódź", Assert.Single(table.Rows)[0]);
+                Assert.DoesNotContain(chunks, chunk => chunk.Warnings?.Count > 0);
+            }
+
+            List<ReaderChunk> utf8 = CsvReaderAdapter.Read(path).ToList();
+            Assert.Contains(utf8, chunk => chunk.Id == "csv-warning-encoding");
+            Assert.Throws<DecoderFallbackException>(() =>
+                CsvReaderAdapter.Read(path, new ReaderOptions { ThrowOnInvalidTextBytes = true }).ToList());
+        } finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void DocumentReaderCsv_ReadCsvStream_ParsesCsvIntoStructuredChunks() {
         var csv =
             "Name,Score\n" +

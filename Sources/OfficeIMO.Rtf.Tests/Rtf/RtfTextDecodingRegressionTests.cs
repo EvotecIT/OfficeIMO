@@ -35,6 +35,15 @@ public class RtfTextDecodingRegressionTests {
     }
 
     [Fact]
+    public void Read_Decodes_Font_Names_With_Their_Own_Charset() {
+        // Word on Western Windows declares \ansicpg1252 and writes each font name in that font's charset.
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fcharset0 Arial;}" +
+            @"{\f1\fcharset128 \'82\'6c\'82\'72 \'96\'be\'92\'a9;}{\f2\fcharset204 \'d2\'e5\'f1\'f2;}}\f0 A\par}").Document;
+
+        Assert.Equal(new[] { "Arial", "ＭＳ 明朝", "Тест" }, document.Fonts.Select(font => font.Name));
+    }
+
+    [Fact]
     public void Read_Preserves_Explicit_Empty_Paragraphs_Without_An_Eof_Paragraph() {
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi A\par\par B\par}").Document;
         Assert.Equal(new[] { "A", "", "B" }, document.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
