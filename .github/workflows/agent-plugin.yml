@@ -66,7 +66,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: EvotecIT/PSPublishModule
-          ref: 9e7d940d6a107e83d1d2a65a16ead0b2dc3a6979
+          ref: c74dd1d9e69c9300995fc303945fa4cf6cfd558f
           # Keep the two repositories as siblings so OfficeIMO build targets
           # cannot change the shared packer's locked dependency graph.
           path: .powerforge-agent-plugin-build
@@ -76,9 +76,7 @@ jobs:
           global-json-file: .powerforge-agent-plugin-build/global.json
       - name: Build the shared CLI
         working-directory: .powerforge-agent-plugin-build
-        # The packer runs only here and never ships. A new advisory on one of its
-        # pinned dependencies stays a visible warning instead of failing the build.
-        run: dotnet build PowerForge.Cli/PowerForge.Cli.csproj -c Release -f net10.0 --nologo "-p:WarningsNotAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904"
+        run: dotnet build PowerForge.Cli/PowerForge.Cli.csproj -c Release -f net10.0 --nologo
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
