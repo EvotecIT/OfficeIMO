@@ -55,6 +55,28 @@ public sealed class ArchiveLinkTests {
     }
 
     [Fact]
+    public void EditingATarKeepsModesAndLinks() {
+        using var fixture = new ArchiveFixtures();
+        string archive = Path.Combine(fixture.Root, "edit.tar");
+        TestArchives.Write(ArchiveFormat.Tar, archive, new[] {
+            ArchiveWriteEntry.Directory("bin", unixMode: 0x1C0),
+            ArchiveWriteEntry.File("bin/tool", new byte[] { 1 }, unixMode: 0x1ED),
+            ArchiveWriteEntry.HardLink("bin/tool-copy", "bin/tool"),
+            ArchiveWriteEntry.SymbolicLink("tool", "bin/tool"),
+            ArchiveWriteEntry.File("drop.txt", new byte[] { 2 })
+        });
+
+        ArchiveEditor.Update(archive, edits => edits.Remove(4));
+
+        using ArchiveReader reader = ArchiveReader.Open(archive);
+        Assert.Equal(new[] { "bin", "bin/tool", "bin/tool-copy", "tool" }, reader.Entries.Select(entry => entry.Path));
+        Assert.Equal(0x1C0, reader.Entries[0].UnixMode & 0xFFF);
+        Assert.Equal(0x1ED, reader.Entries[1].UnixMode & 0xFFF);
+        Assert.Equal((ArchiveEntryKind.HardLink, "bin/tool"), (reader.Entries[2].Kind, reader.Entries[2].LinkTarget));
+        Assert.Equal((ArchiveEntryKind.SymbolicLink, "bin/tool"), (reader.Entries[3].Kind, reader.Entries[3].LinkTarget));
+    }
+
+    [Fact]
     public void SkippedLinksAreLeftOutOfTheResult() {
         using var fixture = new ArchiveFixtures();
         string archive = Path.Combine(fixture.Root, "skip.tar");
