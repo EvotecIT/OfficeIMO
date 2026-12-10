@@ -72,12 +72,13 @@ public class RtfHtmlEncapsulationTests {
     }
 
     [Theory]
-    [InlineData(false, "\u30BD")]
-    [InlineData(true, "\uFFFD\\")]
-    public void Read_Does_Not_Pair_A_Lead_Byte_With_A_Trail_Byte_From_Another_Font(bool switchFont, string expected) {
+    [InlineData("", "\u30BD")]
+    [InlineData(@"\f1 ", "\uFFFD\\")]
+    [InlineData(@"\plain ", "\uFFFD\\")]
+    public void Read_Does_Not_Pair_A_Lead_Byte_With_A_Trail_Byte_From_Another_Font(string fontChange, string expected) {
         // 0x83 0x5C is ソ in Shift-JIS. After a switch to a windows-1252 font the lead byte has no trail byte of its own.
-        string rtf = @"{\rtf1\ansi\ansicpg1252\fromhtml1{\fonttbl{\f0\fcharset128 J;}{\f1\fcharset0 W;}}\f0{\*\htmltag <p>}\'83" +
-            (switchFont ? @"\f1 " : string.Empty) + @"\\{\*\htmltag </p>}}";
+        string rtf = @"{\rtf1\ansi\ansicpg1252\deff1\fromhtml1{\fonttbl{\f0\fcharset128 J;}{\f1\fcharset0 W;}}\f0{\*\htmltag <p>}\'83" +
+            fontChange + @"\\{\*\htmltag </p>}}";
 
         RtfDocument document = RtfDocument.Parse(rtf).Document;
 

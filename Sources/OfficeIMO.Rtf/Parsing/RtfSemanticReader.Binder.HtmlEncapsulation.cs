@@ -66,7 +66,7 @@ internal static partial class RtfSemanticReader {
                             break;
                         case "plain" when !state.InHtmlTag:
                             state.FontId = _document.Settings.DefaultFontId;
-                            state.AnsiCodePage = ResolveFontCodePage(state.FontId, state.DocumentCodePage);
+                            AppendHtmlText(html, RtfTextDecoder.ChangeAnsiCodePage(state, ResolveFontCodePage(state.FontId, state.DocumentCodePage)), state, node.Position);
                             break;
                         case "uc" when control.Parameter >= 0:
                             state.UnicodeSkipCount = control.Parameter!.Value;
