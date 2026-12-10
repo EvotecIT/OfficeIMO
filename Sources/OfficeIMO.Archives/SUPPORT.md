@@ -7,7 +7,7 @@
 | `ArchiveReader.ReadFiles` | Same as `Open` | Selected regular files, verified like `ReadMembers` and returned as caller-owned memory. Input streams stay open. No partial result or filesystem output. |
 | `ArchiveReader.Verify` / `CopyTo` / `CopyToAsync` | Same as `Open` | Structured verification results include the integrity checks performed on each member. |
 | `ArchiveReader.ReadMembers` with `ArchiveMemberStorage.TemporaryFile` | Supported regular members | Verified, read-only member streams in request order, backed by one bounded temporary file. The batch owns the file and streams. CAB/MSI, 7z and RAR5 preserve grouped decoding. |
-| `ArchiveReader.Open` / `Extract` with a list of volumes | Ordered ZIP, 7z, CAB, legacy RAR and RAR5 paths or streams | Detects the format from the volumes, then uses that format's managed reader and its limits, inventory and extraction policies. One inventory and ordinal space covers every volume. Caller supplies every volume in archive order; seekable inputs are restored. |
+| `ArchiveReader.Open` / `Extract` with a list of volumes | Ordered ZIP, 7z, CAB, legacy RAR and RAR5 paths or streams, and byte slices of any other format | Detects the format from the volumes, then uses that format's managed reader and its limits, inventory and extraction policies. Byte slices of other formats are joined and read as one archive, which keeps the set's name without `.001` so formats recognized by name still resolve. One inventory and ordinal space covers every volume. Caller supplies every volume in archive order; seekable inputs are restored. |
 | `ArchiveReader.Enumerate` | Plain TAR read as it arrives; every other format `Open` reads, after staging the stream in private storage within `MaxInputBytes` | Members in stored order from a forward-only stream. Each member's content is readable until the enumeration moves on. Plain TAR keeps only the current header, so its memory use does not grow with the archive. Sparse TAR members are refused on the streaming path. The stream stays open. |
 | `ArchiveReader.ReadMsiMetadata` | Ordinary Windows Installer database | Authored properties, optional selected summary fields and optional inert CustomAction rows. The metadata read leaves embedded and external payloads unopened. |
 | RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 64 MiB. See [RAR5 reading](#rar5-reading) for the read-only profile. |
@@ -28,7 +28,7 @@
 | Zstandard encoding | Zstandard | Deterministic checksummed frames with level-selected windows from 64 KiB to 8 MiB, cross-block matches, repeat offsets and data-dependent entropy tables. |
 | bzip2 codec | bzip2 | Concatenated nonrandomized members with block and stream checksums. Header levels 1–9, block workspace, compressed input, decoded output and work are bounded. The writer emits one deterministic bzip2 member with a level-selected block-size digit and Huffman codebooks built from the block. `ArchiveFormat.TarBZip2` uses that writer. |
 | `ZipArchiveRecovery.Recover` | ZIP | Opt-in recovery from local headers when the central directory is missing or unusable. Keeps stored and Deflate members whose payload decodes completely and matches its CRC-32, with sizes from the local header, a ZIP64 extra field or a Deflate data descriptor, and writes them to a new deterministic ZIP. Reports recovered members and every skipped input range with its reason. Encrypted members, other methods, stored members sized only by a descriptor, unsafe and duplicate paths are skipped. Extraction limits apply. |
-| `ArchiveWriter.Create` / `Add` / `AddAsync` / `Finish` / `FinishAsync` | ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio, ISO 9660 | One writer for every archive format, chosen by `ArchiveFormat`; TAR compression comes from the format (`TarGZip`, `TarZstandard`, ...). Path writers stage beside the target and publish only when finished; an existing target is refused and an unfinished or failed writer leaves no file. Per-entry compression (`ArchiveWriteEntry.File(..., compression)`) applies to ZIP only. `ArchiveWriteEntry.FromDirectory` lists a folder in ordinal path order and refuses links and reparse points. The format rows below describe each output. |
+| `ArchiveWriter.Create` / `Add` / `AddAsync` / `Finish` / `FinishAsync` | ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio, ISO 9660 | One writer for every archive format, chosen by `ArchiveFormat`; TAR compression comes from the format (`TarGZip`, `TarZstandard`, ...). Path writers stage beside the target and publish only when finished; an existing target is refused and an unfinished or failed writer leaves no file. Per-entry compression (`ArchiveWriteEntry.File(..., compression)`) applies to ZIP only. `ArchiveWriteEntry.FromDirectory` lists a folder in ordinal path order and refuses links and reparse points unless asked to store symbolic links. `VolumeSize` splits a path writer's output (see [Writing volumes](#writing-volumes)). Modes and links are covered in [Unix modes and links](#unix-modes-and-links). The format rows below describe each output. |
 | 7z writing (`SevenZipArchiveWriterOptions`) | 7z | Independent streams using Copy, LZMA or LZMA2. Copy is the default. `Solid` groups nonempty files in one checksummed folder of up to 256 MiB. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload for independent streams and 32 MiB of encoded names. `Password` adds AES-256 to every data folder and `EncryptHeader` also encrypts the header (see [7z AES writing](#7z-aes-writing)). Unencrypted creation is reproducible. Path creation is atomic. |
 | ZIP writing (`ZipArchiveWriterOptions`) | ZIP | Stored, Deflate, or unencrypted bzip2 (method 12), Zstandard (method 93) or XZ (method 95), with data descriptors and ZIP64 sizes and offsets. Stored and Deflate support optional WinZip AES-256 AE-2. Unencrypted creation is reproducible. |
 | `ArchiveEditor.Update` | ZIP, TAR (plain or compressed), 7z | Adds, removes, renames and replaces members, building the result beside the archive and replacing it only if the original is unchanged. ZIP keeps the compressed bytes of retained members in unsigned single-disk ZIPs whose end record and declared comment reach EOF. TAR and 7z are rewritten in the same format with member content, names, modification times and execute bits; owners, other permission bits and extended attributes are not kept, and archives holding links or special files, or encrypted 7z content, are refused. |
@@ -184,7 +184,7 @@ extension. The primary hierarchy supports seven directory levels below the root,
 and encoded paths are limited to 240 bytes. Each file must be smaller than 4 GiB.
 The volume timestamp defaults to the Unix epoch. Entry timestamps come from
 `Timestamp`, the entry's own time, or the epoch, using the shared writer options.
-The writer stores fixed POSIX ownership and modes with optional execute bits.
+The writer stores fixed POSIX ownership, each entry's mode, and symbolic links as Rock Ridge `SL` records.
 
 The wire profiles follow [ECMA-119](https://ecma-international.org/publications-and-standards/standards/ecma-119/),
 the [Joliet specification](https://pismotec.com/cfs/jolspec.html), and the
@@ -223,7 +223,7 @@ Copy is the default compression method. LZMA and LZMA2 can each be used with `So
 and directories occupy only metadata. Solid LZMA2 emits one complete stream.
 The LZMA2 encoder can match across chunks and across member boundaries in a solid folder.
 Extraction preserves authored modification times and unfiltered empty directories.
-Unix execute bits can be restored on supported Unix runtimes.
+Unix modes can be restored on Linux and macOS.
 
 The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZip/manifest.json)
 cover plain and encoded headers, solid LZMA and LZMA2, Delta and Copy.
@@ -300,7 +300,7 @@ key-derivation limit. 7-Zip 26.06 tests and extracts these archives.
 
 ### Split volumes and prepended 7z archives
 
-Pass a single `.7z.001` path in the volume list to `ArchiveReader.Open` or
+Pass a single `.7z.001` path, or the `.001` path of any other sliced archive, in the volume list to `ArchiveReader.Open` or
 `ArchiveReader.Extract` to open the whole numbered sequence. Discovery uses regular sibling files and stops at the first missing
 consecutive suffix. The numeric range is `.001` through `.999`. Path discovery
 uses the platform's physical file identity support.
@@ -316,6 +316,48 @@ Header and payload still pass the ordinary 7z checks. Generic detection keeps
 a recognized leading format and gives a CRC-valid 7z candidate precedence over
 scanned RAR magic when the 7z search is enabled. The prepended bytes are
 read as data. Recovery of damaged or zero-placeholder headers is unsupported.
+
+## Writing volumes
+
+`ArchiveWriterOptions.VolumeSize` splits the output of `ArchiveWriter.Create(path, ...)` into volumes of at most that
+many bytes, from 64 KiB up; stream writers refuse it. The archive is staged as usual and cut when it is finished, so a
+failed or abandoned writer leaves no volume behind, and every volume name must be free.
+
+- ZIP is written as a split archive: the split marker, then members whose local headers, data descriptors, central
+  headers and end records each stay within one volume, while member data may cross volumes. Central headers carry
+  their disk number and an offset relative to that disk, and the end records carry the disk counts. Volumes are named
+  `name.z01`, `name.z02` and so on, with the destination as the last volume. A split ZIP that fits one volume is an
+  ordinary `.zip` with the single-segment marker. At most 999 volumes are written. Copying members without
+  recompression, as `ArchiveEditor` does for ZIP, is not combined with volumes. 7-Zip 26 reads the volumes directly.
+- Every other format is cut into byte slices, `name.001`, `name.002` and so on, each `VolumeSize` long except the last.
+  `ArchiveReader` and 7-Zip join them back.
+
+## Unix modes and links
+
+`unixMode` on `ArchiveWriteEntry.File` and `Directory` takes the twelve permission bits (setuid, setgid, sticky and
+read, write and execute for owner, group and others). Files default to `0644` and folders to `0755`. With
+`preserveUnixPermissions`, `FromDirectory` reads each item's mode on Linux and macOS.
+
+| Format | Modes | Symbolic links | Hard links |
+| --- | --- | --- | --- |
+| TAR | Header mode | Type `2`; targets over 100 bytes or not ASCII add a pax `linkpath` record | Type `1`, naming a file added earlier |
+| ZIP | External attributes with a Unix host | Stored member whose content is the target, type `0xA000` | Refused |
+| 7z | Attribute high word with the Unix extension flag | Member whose content is the target | Refused |
+| cpio | Header mode | Mode `0xA000` with the target as data | Refused |
+| ISO 9660 | Rock Ridge `PX` | Rock Ridge `SL`, with `.`, `..` and root components; requires Rock Ridge | Refused |
+| ar | Header mode | Refused | Refused |
+| CAB | Refused | Refused | Refused |
+
+A refused entry fails `Add` without writing a partial archive.
+
+Extraction refuses archives that contain links by default. `ArchiveExtractionLinks.Skip` leaves links out;
+`ArchiveExtractionLinks.Create` validates every link once the files are staged and creates them after publication.
+Symbolic link targets must be relative, may not name a drive, and must resolve inside the destination, walking each
+step from the link's folder without passing through another link. A hard link must name an extracted file. Links are
+read from TAR, ZIP (Unix-authored members of type `0xA000`), 7z, RAR5, cpio, ISO 9660 and UDF. Symbolic links use
+the platform's link call; on Windows they need Developer Mode or the privilege to create them.
+`ArchiveExtractionPermissions.Execute` restores execute bits and `All` restores the nine read, write and execute
+bits of files; setuid, setgid and sticky bits are never applied, and folders keep the platform's default.
 
 ## Legacy RAR reading
 
@@ -335,8 +377,8 @@ read as data. Recovery of damaged or zero-placeholder headers is unsupported.
   Represented footer indices are checked during inventory and optional volume CRCs are
   checked before verified data is exposed. Extraction uses portable paths and private staging.
   The header check validates the extent of optional extended-time fields.
-  On supported Unix runtimes, `RestoreUnixExecutePermissions` applies only the three execute
-  bits from regular files authored by a Unix host.
+  On Linux and macOS, `UnixPermissions` applies the permission bits of regular files
+  authored by a Unix host.
 - The version-29 method-`0x33` profile reads independent, known-size regular
   members with 64 KiB dictionaries in a standalone, unencrypted, non-solid
   archive. Stored members, directories and ordinarily framed unsupported
