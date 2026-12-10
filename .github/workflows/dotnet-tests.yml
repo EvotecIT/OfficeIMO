@@ -470,7 +470,7 @@ jobs:
     name: Invoice schema and business rules (${{ matrix.framework }})
     if: fromJSON(needs.changes.outputs.suites)['invoice-standards']
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:

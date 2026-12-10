@@ -73,7 +73,7 @@ jobs:
     name: Package VSIX
     if: needs.coverage.outputs.build == 'true' && (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'OfficeIMO-v'))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout code
