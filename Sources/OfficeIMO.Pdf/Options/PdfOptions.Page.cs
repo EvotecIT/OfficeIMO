@@ -11,6 +11,9 @@ public sealed partial class PdfCreateOptions {
 
     internal long PageSizeConfigurationState => _pageSizeConfigurationVersion;
 
+    /// <summary>True when the page size was set on these options instead of keeping the Letter default.</summary>
+    internal bool HasExplicitPageSize => _pageSizeConfigurationVersion != 0;
+
     /// <summary>True when any page margin was set explicitly instead of coming from the theme.</summary>
     internal bool HasExplicitMargins => _marginLeft.HasValue || _marginRight.HasValue || _marginTop.HasValue || _marginBottom.HasValue;
 

@@ -8,9 +8,6 @@ public sealed class RtfMarkdownExportOptions {
     /// <summary>Markdown writer options used when rendering the resulting Markdown document.</summary>
     public MarkdownSaveOptions? MarkdownWriteOptions { get; set; }
 
-    /// <summary>Markdown reader options used when building inline Markdown sequences.</summary>
-    public MarkdownLoadOptions? InlineReaderOptions { get; set; }
-
     /// <summary>Includes RTF hidden text in generated Markdown.</summary>
     public bool IncludeHiddenText { get; set; }
 

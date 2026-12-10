@@ -14,6 +14,17 @@ public class PdfPageImageRendererBatchTests {
     }
 
     [Fact]
+    public void BoundedPageRendering_TargetDpiUsesPdfPointsLikeDpi() {
+        byte[] pdf = BuildSinglePagePdf("0 0 10 10 re f");
+        PdfPageRenderResult byTargetDpi = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfPageRenderOptions { TargetDpi = 144D }));
+        PdfPageRenderResult byDpi = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfPageRenderOptions { Dpi = 144D }));
+
+        Assert.True(byTargetDpi.Succeeded, string.Join(" ", byTargetDpi.Diagnostics));
+        Assert.Equal(400, byTargetDpi.Width);
+        Assert.Equal((byDpi.Width, byDpi.Height), (byTargetDpi.Width, byTargetDpi.Height));
+    }
+
+    [Fact]
     public void CapabilityManifest_IsStableAndSharesCodesWithPageDiagnostics() {
         PdfRenderCapabilityManifest manifest = PdfPageImageRenderer.GetCapabilityManifest();
         string json = manifest.ToJson();

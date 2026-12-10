@@ -39,7 +39,6 @@ internal sealed class RtfToMarkdownConversionContext : RtfMarkdownConversionCont
         _options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    internal MarkdownLoadOptions? InlineReaderOptions => _options.InlineReaderOptions;
     internal bool IncludeHiddenText => _options.IncludeHiddenText;
     internal bool EmitUnsupportedHtmlComments => _options.EmitUnsupportedHtmlComments;
     internal Func<RtfImage, int, string>? ImagePathFactory => _options.ImagePathFactory;

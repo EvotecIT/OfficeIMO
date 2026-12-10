@@ -5,17 +5,31 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.PowerPoint.Pdf;
 
 public static partial class PowerPointPdfConverterExtensions {
+    private const double MinimumLayoutPagePoints = 216D;
+
     private static PdfCore.PdfCreateOptions CreatePdfOptions(PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions options) {
         PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions?.Clone() ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
         pdfOptions.UseContentStreamCompressionByDefault();
         pdfOptions.ReportDiagnosticsTo(options.Report, "OfficeIMO.PowerPoint.Pdf");
 
-        if (options.PageLayout == PowerPointPdfPageLayout.NotesPages) {
-            pdfOptions.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(612D), global::OfficeIMO.OfficeLength.Points(792D));
-        } else if (options.PageLayout == PowerPointPdfPageLayout.Handouts) {
-            pdfOptions.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(792D), global::OfficeIMO.OfficeLength.Points(612D));
+        // Notes and handout pages lay out within the page, so an explicit PdfOptions page size applies to them.
+        // Slide pages are the slide itself and the layouts place their own margins, so explicit values would be ignored.
+        bool explicitPageSize = options.PdfOptions?.HasExplicitPageSize == true;
+        if (options.PdfOptions?.HasExplicitMargins == true)
+            throw new ArgumentException("PowerPoint PDF pages place their own margins; PdfOptions margins are not supported.", nameof(options));
+        if (explicitPageSize && options.PageLayout == PowerPointPdfPageLayout.Slides)
+            throw new ArgumentException("Slide pages take the presentation's slide size; set a PdfOptions page size only for notes or handout pages.", nameof(options));
+        if (explicitPageSize) {
+            // The notes and handout layouts reserve fixed margins and gutters; below three inches nothing fits inside them.
+            PdfCore.PdfPageSize requested = options.PdfOptions!.PageSetup.Size;
+            if (requested.Width.ToPoints() < MinimumLayoutPagePoints || requested.Height.ToPoints() < MinimumLayoutPagePoints)
+                throw new ArgumentException("Notes and handout pages must be at least 3 by 3 inches.", nameof(options));
         } else {
-            pdfOptions.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(presentation.SlideSize.Width, presentation.SlideSize.Height);
+            pdfOptions.PageSetup.Size = options.PageLayout switch {
+                PowerPointPdfPageLayout.NotesPages => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(612D), OfficeIMO.OfficeLength.Points(792D)),
+                PowerPointPdfPageLayout.Handouts => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(792D), OfficeIMO.OfficeLength.Points(612D)),
+                _ => new PdfCore.PdfPageSize(presentation.SlideSize.Width, presentation.SlideSize.Height)
+            };
         }
         pdfOptions.PageSetup.Margins(PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0)));
         bool preserveConfiguredFontSlots = options.HasExplicitPdfFontConfiguration;

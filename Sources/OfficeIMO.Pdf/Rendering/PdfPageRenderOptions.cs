@@ -10,6 +10,9 @@ public sealed class PdfPageRenderOptions : OfficeImageExportOptions {
         RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw;
     }
 
+    /// <inheritdoc />
+    public override double LogicalUnitsPerInch => 72D;
+
     /// <summary>Optional target DPI, converted from PDF's 72 points per inch.</summary>
     public double? Dpi { get; set; }
     /// <summary>PNG background color.</summary>

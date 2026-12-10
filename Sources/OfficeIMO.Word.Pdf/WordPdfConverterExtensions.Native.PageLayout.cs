@@ -3,13 +3,13 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private static bool ShouldMirrorNativeMargins(WordSection section, WordPdfExportOptions? options) =>
-            options?.Margins == null && section._document.Settings.MirrorMargins &&
+            options?.EffectiveMargins == null && section._document.Settings.MirrorMargins &&
             !section._document.Settings.GutterAtTop;
 
         private static PdfCore.PdfPageSize GetNativePageSize(WordSection section, WordPdfExportOptions? options) {
             PdfCore.PdfPageSize size;
-            if (options?.PageSize != null) {
-                size = options.PageSize.Value;
+            if (options?.EffectivePageSize != null) {
+                size = options.EffectivePageSize.Value;
                 if (options.Orientation == null) {
                     return size;
                 }
@@ -52,8 +52,8 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static PdfCore.PdfPageMargins GetNativeMargins(WordSection section, WordPdfExportOptions? options, (double Header, double Footer) headerFooterMarginExpansion) {
-            if (options?.Margins != null) {
-                return options.Margins.Value;
+            if (options?.EffectiveMargins != null) {
+                return options.EffectiveMargins.Value;
             }
 
             // A negative top or bottom margin fixes the body at its absolute value: headers and footers

@@ -160,7 +160,8 @@ public class OfficeImageExportOptions {
     /// </summary>
     public OfficeImageExportResult EnsureAccepted(OfficeImageExportResult result) {
         ArgumentNullException.ThrowIfNull(result);
-        ValidateImageExportOptions();
+        // Validation resolves TargetDpi and trims the shaping language, so it runs on a copy: the caller's options stay as set.
+        CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
         Policy.EnsureAccepted(result.Diagnostics);
         if (FailOnLoss) OfficeImageExportEvidence.CreateReport(result.Source ?? "Image", result).ThrowIfLoss();
         return result;
@@ -247,18 +248,23 @@ public class OfficeImageExportOptions {
             (TargetDpi.Value <= 0D || double.IsNaN(TargetDpi.Value) || double.IsInfinity(TargetDpi.Value))) {
             throw new ArgumentOutOfRangeException(nameof(TargetDpi), "Target DPI must be finite and positive.");
         }
+        // Resolution writes only what differs, so validating an already resolved snapshot shared by
+        // parallel page renders reads it without writing.
         if (TargetDpi.HasValue) {
-            Scale = TargetDpi.Value / LogicalUnitsPerInch;
-            RasterEncoding.Resolution = new OfficeImageResolution(TargetDpi.Value, TargetDpi.Value);
+            double scale = TargetDpi.Value / LogicalUnitsPerInch;
+            if (Scale != scale) Scale = scale;
+            if (RasterEncoding.Resolution is not { } resolution
+                || resolution.Unit != OfficeImageResolutionUnit.PixelsPerInch
+                || resolution.Horizontal != TargetDpi.Value || resolution.Vertical != TargetDpi.Value)
+                RasterEncoding.Resolution = new OfficeImageResolution(TargetDpi.Value, TargetDpi.Value);
         }
         if (RasterEncoding.Resolution != null) {
             ValidateDpi(RasterEncoding.Resolution.Horizontal, nameof(RasterEncoding.Resolution));
             ValidateDpi(RasterEncoding.Resolution.Vertical, nameof(RasterEncoding.Resolution));
         }
         if (Fonts == null) throw new InvalidOperationException("Font collection cannot be null.");
-        TextShapingLanguage = string.IsNullOrWhiteSpace(TextShapingLanguage)
-            ? null
-            : TextShapingLanguage!.Trim();
+        string? language = string.IsNullOrWhiteSpace(TextShapingLanguage) ? null : TextShapingLanguage!.Trim();
+        if (!string.Equals(language, TextShapingLanguage, StringComparison.Ordinal)) TextShapingLanguage = language;
         if (Policy == null) throw new InvalidOperationException("Image export policy cannot be null.");
         ArgumentOutOfRangeException.ThrowIfLessThan(MaximumOutputCount, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaximumTotalRasterPixels, 1L);
