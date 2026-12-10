@@ -8,7 +8,7 @@ namespace OfficeIMO.Markdown.Pdf;
 public static partial class MarkdownPdfConverterExtensions {
     private static void RenderQuoteBlock(PdfCore.PdfDocument pdf, QuoteBlock quote, MarkdownDocument document, MarkdownPdfExportOptions options, MarkdownPdfStyle visualTheme) {
         if (quote.ChildBlocks.Count > 0) {
-            RenderBlocksWithPanelRuns(pdf, quote.ChildBlocks, document, options, visualTheme, visualTheme.QuotePanelStyleSnapshot);
+            RenderBlocksWithPanelRuns(pdf, quote.ChildBlocks.AsReadOnlyList(), document, options, visualTheme, visualTheme.QuotePanelStyleSnapshot);
             return;
         }
 
@@ -162,9 +162,9 @@ public static partial class MarkdownPdfConverterExtensions {
             case OrderedListBlock ordered:
                 return CanRenderListItemsInsidePanel(ordered.Items.AsReadOnlyList());
             case QuoteBlock quote:
-                return quote.ChildBlocks.Count == 0 || CanRenderBlocksInsidePanel(quote.ChildBlocks);
+                return quote.ChildBlocks.Count == 0 || CanRenderBlocksInsidePanel(quote.ChildBlocks.AsReadOnlyList());
             case DetailsBlock details:
-                return details.ChildBlocks.Count == 0 || CanRenderBlocksInsidePanel(details.ChildBlocks);
+                return details.ChildBlocks.Count == 0 || CanRenderBlocksInsidePanel(details.ChildBlocks.AsReadOnlyList());
             default:
                 return false;
         }

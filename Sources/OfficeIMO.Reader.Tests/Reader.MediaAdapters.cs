@@ -1043,7 +1043,7 @@ public sealed partial class ReaderMediaAdapterTests {
     [Fact]
     public void AllPreset_IncludesDependencyFreeMediaAdapters() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
-        IReadOnlyList<ReaderHandlerCapability> capabilities = reader.GetCapabilities();
+        IReadOnlyList<ReaderHandlerCapability> capabilities = reader.Capabilities;
 
         Assert.Contains(capabilities, item => item.Id == OfficeDocumentReaderBuilderImageExtensions.HandlerId);
         Assert.Contains(capabilities, item => item.Id == OfficeDocumentReaderBuilderJupyterExtensions.HandlerId);

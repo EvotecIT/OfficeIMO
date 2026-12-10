@@ -23,14 +23,14 @@ internal sealed partial class OfficeImoAgentService {
         string route = runner.ConversionRoutes.SingleOrDefault(item => item.SourceExtensions.Contains(extension)
             && item.TargetExtension == target && item.Engine.Contains("IWork", StringComparison.Ordinal))?.Id
             ?? throw new AgentUsageException("Choose a Pages-to-DOCX, Numbers-to-XLSX, Keynote-to-PPTX, or iWork-to-PDF conversion.");
-        var settings = new IWorkWorkflowSettings { ConversionOptions = options ?? new() };
+        var settings = new IWorkWorkflowOptions { ConversionOptions = options ?? new() };
         long maximumPackageBytes = Math.Min(maximumInputBytes, settings.ReadOptions.MaxPackageBytes);
         var request = new OfficeWorkflowRequest {
             InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
             ConversionRouteId = route,
             ConflictPolicy = overwrite ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
             Limits = new OfficeOperationLimits { MaximumInputBytes = maximumInputBytes, MaximumOutputBytes = maximumOutputBytes },
-            RegisteredConversionSettings = settings,
+            RouteOptions = settings,
             PublicationGuard = new AgentConversionPublicationGuard(_pathPolicy, input)
         };
         OfficeWorkflowResult workflow = await runner.RunAsync(request, cancellationToken: token).ConfigureAwait(false);

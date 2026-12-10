@@ -6,7 +6,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void ReadFilesAppliesTheExtractionPathRulesToTheMembersItReturns() {
             byte[] bytes = Zip(("same.txt", "inside"), ("../same.txt", "outside"));
-            using var inspection = ArchiveInspector.Open(new MemoryStream(bytes));
+            using var inspection = ArchiveReader.Open(new MemoryStream(bytes));
 
             Assert.Equal("inside", Encoding.UTF8.GetString(Assert.Single(inspection.ReadFiles(entry => entry.Path == "same.txt")).Data.ToArray()));
             Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadFiles());
@@ -16,12 +16,12 @@ namespace OfficeIMO.Archives.Tests {
         public void BuiltInLegacyEncodingWorksAcrossZipRoutesWithoutProviderRegistration() {
             byte[] bytes = Zip(("e.txt", "complete"));
             bytes[30] = bytes[Central(bytes) + 46] = 0xe9;
-            using var inspection = ArchiveInspector.Open(new MemoryStream(bytes), new() { ZipLegacyCodePage = 28591 });
+            using var inspection = ArchiveReader.Open(new MemoryStream(bytes), new() { ZipLegacyCodePage = 28591 });
             Assert.Equal("é.txt", Assert.Single(inspection.Entries).RawName);
-            Assert.Equal("é.txt", Assert.Single(ArchiveReader.ReadZip(bytes, new() { ZipLegacyCodePage = 28591 })).RelativePath);
+            Assert.Equal("é.txt", Assert.Single(ArchiveFormatReader.ReadZip(bytes, new() { ZipLegacyCodePage = 28591 })).RelativePath);
             Assert.Equal("é.txt", Assert.Single(inspection.Traverse().Entries).Path);
             using var fixture = new ArchiveFixtures();
-            var extracted = ArchiveExtractor.Extract(fixture.Package(bytes), fixture.Destination, new() { ZipLegacyCodePage = 28591 });
+            var extracted = ArchiveReader.Extract(fixture.Package(bytes), fixture.Destination, new() { ZipLegacyCodePage = 28591 });
             Assert.Equal("complete", File.ReadAllText(Path.Combine(fixture.Destination, Assert.Single(extracted.Files).RelativePath)));
         }
 
@@ -33,7 +33,7 @@ namespace OfficeIMO.Archives.Tests {
                 writer.CreateEntry("member").LastWriteTime = new DateTimeOffset(wallTime, TimeSpan.Zero);
             }
             source.Position = 0;
-            using var inspection = ArchiveInspector.Open(source);
+            using var inspection = ArchiveReader.Open(source);
             Assert.Equal(wallTime, inspection.Entries[0].LastWriteTime!.Value.DateTime);
             Assert.Equal(TimeSpan.Zero, inspection.Entries[0].LastWriteTime!.Value.Offset);
             Assert.Equal(inspection.Entries[0].LastWriteTime, Assert.Single(inspection.Traverse().Entries).LastWriteTime);
@@ -48,17 +48,17 @@ namespace OfficeIMO.Archives.Tests {
             Set16(bytes, 6, 0x0800); Set16(bytes, central + 8, 0x0800);
             bytes[30] = bytes[central + 46] = 0xc3;
             bytes[31] = bytes[central + 47] = 0x28;
-            var options = new ArchiveInspectionOptions { ZipLegacyCodePage = codePage };
+            var options = new ArchiveReaderOptions { ZipLegacyCodePage = codePage };
             using var source = new MemoryStream(bytes);
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source, options));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(source, options));
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(fixture.Package(bytes), options));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(fixture.Package(bytes), options));
         }
 
         [Fact]
         public void NonseekableInspectionConsumesOnlyTheRemainingInputAndLeavesItOpen() {
             using var input = new NonseekableInput(Zip(("member", "complete")));
-            using var inspection = ArchiveInspector.Open(input);
+            using var inspection = ArchiveReader.Open(input);
             using var member = inspection.OpenRead(0);
             Assert.Equal("complete", Text(member));
             Assert.True(input.CanRead);
@@ -68,18 +68,18 @@ namespace OfficeIMO.Archives.Tests {
         public void PassiveZipInspectionPreservesUnsafeDuplicateIdentitiesAndDetachedVerifiedBatches() {
             byte[] bytes = Zip(("../same.txt", "first"), ("../same.txt", "second"));
             using var input = new MemoryStream(bytes);
-            var inspection = ArchiveInspector.Open(input);
+            var inspection = ArchiveReader.Open(input);
             Assert.Equal(new[] { "../same.txt", "../same.txt" }, inspection.Entries.Select(e => e.RawName));
             using var batch = inspection.ReadMembers(new[] { 1, 0 }, 11);
             inspection.Dispose();
             Assert.Equal(new[] { "second", "first" }, batch.Members.Select(m => Text(m.Content)));
             Assert.Equal(11, batch.SelectedBytes);
             Assert.Throws<ArgumentException>(() => {
-                using var other = ArchiveInspector.Open(new MemoryStream(bytes));
+                using var other = ArchiveReader.Open(new MemoryStream(bytes));
                 other.ReadMembers(new[] { 0, 0 }, 12);
             });
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(bytes), fixture.Destination));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(bytes), fixture.Destination));
         }
 
         [Fact]
@@ -89,7 +89,7 @@ namespace OfficeIMO.Archives.Tests {
             bytes[Payload(bytes)] ^= 1;
             int second = central + 46 + BitConverter.ToUInt16(bytes, central + 28) + BitConverter.ToUInt16(bytes, central + 30) + BitConverter.ToUInt16(bytes, central + 32);
             Set16(bytes, second + 10, 99);
-            using var inspection = ArchiveInspector.Open(new MemoryStream(bytes));
+            using var inspection = ArchiveReader.Open(new MemoryStream(bytes));
             Assert.False(inspection.Entries[1].CanRead);
             var result = inspection.Verify();
             Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Unsupported }, result.Members.Select(m => m.Status));
@@ -105,14 +105,14 @@ namespace OfficeIMO.Archives.Tests {
             byte[] name = { 0xa3, 0xf3, (byte)'d', 0x9f, (byte)'.', (byte)'t', (byte)'x', (byte)'t' };
             byte[] bytes = Zip(("12345678", "content"));
             name.CopyTo(bytes, 30); name.CopyTo(bytes, Central(bytes) + 46);
-            Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(new MemoryStream(bytes)));
-            using var inspection = ArchiveInspector.Open(new MemoryStream(bytes), new() { ZipLegacyCodePage = 1250 });
+            Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(bytes)));
+            using var inspection = ArchiveReader.Open(new MemoryStream(bytes), new() { ZipLegacyCodePage = 1250 });
             Assert.Equal("Łódź.txt", inspection.Entries[0].RawName);
             using var content = inspection.OpenRead(0);
             Assert.Equal("content", Text(content));
-            Assert.Equal("Łódź.txt", Assert.Single(ArchiveReader.ReadZip(bytes, new() { ZipLegacyCodePage = 1250 })).RelativePath);
+            Assert.Equal("Łódź.txt", Assert.Single(ArchiveFormatReader.ReadZip(bytes, new() { ZipLegacyCodePage = 1250 })).RelativePath);
             using var fixture = new ArchiveFixtures();
-            var extracted = ArchiveExtractor.Extract(fixture.Package(bytes), fixture.Destination, new() { ZipLegacyCodePage = 1250 });
+            var extracted = ArchiveReader.Extract(fixture.Package(bytes), fixture.Destination, new() { ZipLegacyCodePage = 1250 });
             Assert.Equal("Łódź.txt", Assert.Single(extracted.Files).RelativePath);
             Assert.Equal("content", File.ReadAllText(Path.Combine(fixture.Destination, "Łódź.txt")));
         }
@@ -123,7 +123,7 @@ namespace OfficeIMO.Archives.Tests {
             using (var zip = new ZipArchive(output, ZipArchiveMode.Create, true, Encoding.UTF8)) {
                 using var writer = new StreamWriter(zip.CreateEntry("zażółć.txt").Open()); writer.Write("valid");
             }
-            using var inspection = ArchiveInspector.Open(new MemoryStream(output.ToArray()), new() { ZipLegacyCodePage = 1252 });
+            using var inspection = ArchiveReader.Open(new MemoryStream(output.ToArray()), new() { ZipLegacyCodePage = 1252 });
             Assert.Equal("zażółć.txt", inspection.Entries[0].RawName);
             Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
         }

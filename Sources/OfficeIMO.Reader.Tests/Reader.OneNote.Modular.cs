@@ -415,7 +415,7 @@ public sealed class ReaderOneNoteModularTests {
         OfficeDocumentReadResult result = reader.ReadDocument(stream, "registered.one");
         Assert.Equal(ReaderInputKind.OneNote, result.Kind);
         Assert.Equal("registered.one", result.Source.Path);
-        ReaderHandlerCapability capability = Assert.Single(reader.GetCapabilities(), item => item.Id == OfficeDocumentReaderBuilderOneNoteExtensions.HandlerId);
+        ReaderHandlerCapability capability = Assert.Single(reader.Capabilities, item => item.Id == OfficeDocumentReaderBuilderOneNoteExtensions.HandlerId);
         Assert.True(capability.SupportsPath);
         Assert.True(capability.SupportsStream);
         Assert.True(capability.SupportsDocumentPath);
@@ -685,7 +685,7 @@ public sealed class ReaderOneNoteModularTests {
         byte[] notebook = CreateOneNotePackage();
         byte[] genericCabinet = WithoutNotebookTableName((byte[])notebook.Clone());
         using var outer = new MemoryStream();
-        OfficeIMO.Archives.ZipArchiveWriter.Create(outer, new[] {
+        TestArchives.Write(ArchiveFormat.Zip, outer, new[] {
             OfficeIMO.Archives.ArchiveWriteEntry.File("notebook.cab", notebook),
             OfficeIMO.Archives.ArchiveWriteEntry.File("ordinary.cab", genericCabinet)
         });

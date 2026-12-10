@@ -3,7 +3,7 @@ using OfficeIMO.Archives.Compression;
 namespace OfficeIMO.Archives;
 
 /// <summary>Outcome of decompressing an LZ4 frame stream.</summary>
-public sealed class Lz4ReadResult {
+internal sealed class Lz4ReadResult {
     internal Lz4ReadResult(long frames, long skippableFrames, long length, bool checksummed) {
         FrameCount = frames;
         SkippableFrameCount = skippableFrames;
@@ -21,16 +21,16 @@ public sealed class Lz4ReadResult {
 }
 
 /// <summary>Reads and writes LZ4 frame streams in managed code.</summary>
-public static partial class Lz4Archive {
+internal static partial class Lz4Archive {
     /// <summary>Decompresses concatenated LZ4 frames, including independent and linked blocks, into the destination.
     /// Optional block and content checksums and declared content sizes are verified.</summary>
-    /// <remarks>Uses the input, output, history, and work limits in <see cref="ArchiveReadOptions"/>. Both streams
+    /// <remarks>Uses the input, output, history, and work limits in <see cref="ArchiveDecompressionOptions"/>. Both streams
     /// stay open. Input starts at the source's current position and uses a bounded snapshot if nonseekable.
     /// A failure can leave partial output. Use archive extraction or inspection for verified publication.</remarks>
     /// <exception cref="ArchiveCorruptionException">The input is not a complete valid LZ4 stream.</exception>
     /// <exception cref="NotSupportedException">The frame declares a preset dictionary or unsupported version.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
-    public static Lz4ReadResult Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
+    public static Lz4ReadResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) =>
         CompressedStreams.Run(source, destination, options, cancellationToken, Lz4FrameDecoder.FormatName, Lz4FrameDecoder.Decode);
 }

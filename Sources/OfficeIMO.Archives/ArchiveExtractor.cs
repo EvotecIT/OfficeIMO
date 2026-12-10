@@ -7,7 +7,7 @@ using OfficeIMO.Core.Internal.Cabinet;
 namespace OfficeIMO.Archives;
 
 /// <summary>Extracts one managed archive container into a fresh directory without executing its contents.</summary>
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     private const int StagingCopyBufferSize = 81920;
     /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar,
     /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone or Brotli stream.
@@ -18,33 +18,70 @@ public static partial class ArchiveExtractor {
     /// <exception cref="ArchiveCorruptionException">The input is corrupt, unsafe or conflicting.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported format or extraction feature.</exception>
     /// <exception cref="IOException">The destination is occupied, contains links, or cannot be published.</exception>
-    public static ArchiveExtractionResult Extract(string packagePath, string destinationDirectory,
+    internal static ArchiveExtractionResult Extract(string packagePath, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         try {
             ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
             var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
             cancellationToken.ThrowIfCancellationRequested();
-            var output = ResolveDestination(destinationDirectory);
+            var output = ResolveDestination(destinationDirectory, limits);
             using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return Extract(source, output, limits, Path.GetFileName(packagePath), cancellationToken);
+            return Extract(source, output, limits, Path.GetFileName(options?.SourceName ?? packagePath), cancellationToken);
         } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Extracts a bounded snapshot from the stream's current position through EOF, leaving it open.
     /// The operation admits input as it is copied, before the format is known. Supply a source name to name a
     /// standalone compressed file that carries no member name. A .lzma source name selects LZMA-alone. A .br or .tar.br source name selects Brotli.</summary>
-    public static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
-        ArchiveExtractionOptions? options = null, string? sourceName = null, CancellationToken cancellationToken = default) {
+    internal static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
+        string? sourceName = options?.SourceName;
         try {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
             var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
             cancellationToken.ThrowIfCancellationRequested();
-            var output = ResolveDestination(destinationDirectory);
-            using Stream snapshot = ArchiveReader.Snapshot(source, limits, cancellationToken);
+            var output = ResolveDestination(destinationDirectory, limits);
+            using Stream snapshot = ArchiveFormatReader.Snapshot(source, limits, cancellationToken);
             return Extract(snapshot, output, limits, sourceName == null ? null : Path.GetFileName(sourceName), cancellationToken, inputAdmitted: true);
         } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
+
+    /// <summary>Extracts a seekable stream staged from a caller's nonseekable source, without copying it again.</summary>
+    internal static ArchiveExtractionResult ExtractStaged(Stream staged, string destinationDirectory,
+        ArchiveExtractionOptions options, bool inputAdmitted, CancellationToken cancellationToken) {
+        try {
+            ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+            var limits = new ArchiveLimits(options);
+            cancellationToken.ThrowIfCancellationRequested();
+            var output = ResolveDestination(destinationDirectory, limits);
+            string? sourceName = options.SourceName == null ? null : Path.GetFileName(options.SourceName);
+            return Extract(staged, output, limits, sourceName, cancellationToken, inputAdmitted);
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
+
+    /// <summary>Extracts one path given as an ordered volume set. Without a source name the format comes from the file's
+    /// signature first, and its name only selects formats that have none, such as Brotli.</summary>
+    internal static ArchiveExtractionResult ExtractSingleVolume(string path, string destinationDirectory,
+        ArchiveExtractionOptions? options, CancellationToken cancellationToken) {
+        if (options?.SourceName != null) return Extract(path, destinationDirectory, options, cancellationToken);
+        try {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+            var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
+            cancellationToken.ThrowIfCancellationRequested();
+            var output = ResolveDestination(destinationDirectory, limits);
+            using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            ArchiveFormatKind? format = DetectSignature(source, cancellationToken, limits.SevenZipPrefix, limits.ZipPrefix);
+            return Extract(source, output, limits, Path.GetFileName(path), cancellationToken, formatHint: format);
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
+
+    /// <summary>Detects a seekable source from its content, or returns null when no supported signature is present.</summary>
+    internal static ArchiveFormatKind? DetectSignature(Stream source, CancellationToken token, int sevenZipPrefix, int zipPrefix) {
+        try { return Detect(source, token, null, sevenZipPrefix, zipPrefix); }
+        catch (NotSupportedException) { return null; }
     }
 
     private static ArchiveExtractionResult Extract(Stream source, (string Destination, string Parent) output,
@@ -105,11 +142,12 @@ public static partial class ArchiveExtractor {
         }
     }
 
-    private static (string Destination, string Parent) ResolveDestination(string destinationDirectory) {
+    private static (string Destination, string Parent) ResolveDestination(string destinationDirectory, ArchiveLimits limits) {
         string destination = Path.GetFullPath(destinationDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         string parent = Path.GetDirectoryName(destination) ?? throw new ArgumentException("The destination must have a parent directory.", nameof(destinationDirectory));
         ArchivePaths.RejectLinks(destination);
-        CheckDestination(destination);
+        if (limits.Overwrite == ArchiveExtractionOverwrite.Fail) CheckDestination(destination);
+        else if (File.Exists(destination)) throw new IOException("The extraction destination is a file: " + destination);
         return (destination, parent);
     }
 
@@ -126,6 +164,17 @@ public static partial class ArchiveExtractor {
             long total = extract(staging, files);
             cancellationToken.ThrowIfCancellationRequested();
             ArchivePaths.RejectLinks(destination);
+            if (limits.Overwrite != ArchiveExtractionOverwrite.Fail && Directory.Exists(destination)
+                && Directory.EnumerateFileSystemEntries(destination).Any()) {
+                IReadOnlyList<string> skipped = Merge(staging, destination, files, limits.Overwrite, cancellationToken);
+                if (skipped.Count != 0) {
+                    var kept = new HashSet<string>(skipped, StringComparer.Ordinal);
+                    total -= files.Where(file => kept.Contains(file.RelativePath)).Sum(file => file.Length);
+                    files.RemoveAll(file => kept.Contains(file.RelativePath));
+                }
+                return new ArchiveExtractionResult(format, Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray()),
+                    total, limits.Operation.Usage, skipped);
+            }
             CheckDestination(destination);
             if (Directory.Exists(destination)) Directory.Delete(destination, recursive: false);
             OfficeFileCommit.MoveDirectory(staging, destination);
@@ -143,6 +192,48 @@ public static partial class ArchiveExtractor {
 
     private static NotSupportedException NotAllowed(ArchiveFormatKind format) =>
         new("The detected archive format is not allowed by this extraction operation: " + format);
+
+    /// <summary>Records one staged file and reports progress.</summary>
+    private static void Record(List<ExtractedArchiveFile> files, ExtractedArchiveFile file, ArchiveLimits limits) {
+        files.Add(file);
+        limits.ReportFile(file.RelativePath, files.Count, file.Length);
+    }
+
+    /// <summary>Moves each staged file into an existing destination under the overwrite policy and returns the relative
+    /// paths of the files it kept.</summary>
+    private static IReadOnlyList<string> Merge(string staging, string destination, List<ExtractedArchiveFile> files,
+        ArchiveExtractionOverwrite policy, CancellationToken token) {
+        var skipped = new List<string>();
+        foreach (string directory in Directory.EnumerateDirectories(staging, "*", SearchOption.AllDirectories)
+            .OrderBy(path => path.Length)) {
+            token.ThrowIfCancellationRequested();
+            string target = Path.Combine(destination, directory.Substring(staging.Length + 1));
+            if (File.Exists(target)) throw new IOException("A file is in the way of an archived folder: " + target);
+            ArchivePaths.RejectLinks(target, destination);
+            Directory.CreateDirectory(target);
+        }
+        foreach (ExtractedArchiveFile file in files.OrderBy(file => file.RelativePath, StringComparer.Ordinal)) {
+            token.ThrowIfCancellationRequested();
+            string relative = file.RelativePath.Replace('/', Path.DirectorySeparatorChar);
+            string staged = Path.Combine(staging, relative);
+            string target = Path.Combine(destination, relative);
+            ArchivePaths.RejectLinks(target, destination);
+            if (Directory.Exists(target)) throw new IOException("A folder is in the way of an archived file: " + target);
+            if (File.Exists(target)) {
+                bool replace = policy == ArchiveExtractionOverwrite.Overwrite
+                    || policy == ArchiveExtractionOverwrite.OverwriteIfNewer
+                        && File.GetLastWriteTimeUtc(staged) > File.GetLastWriteTimeUtc(target);
+                if (!replace) {
+                    skipped.Add(file.RelativePath);
+                    continue;
+                }
+                OfficeFileCommit.CommitTemporaryFileAtomically(staged, target);
+            } else {
+                File.Move(staged, target);
+            }
+        }
+        return skipped.AsReadOnly();
+    }
 
     private static void CheckDestination(string destination) {
         if (File.Exists(destination) || Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any())
@@ -184,7 +275,8 @@ public static partial class ArchiveExtractor {
             if (source.Length >= Iso9660Wire.FirstDescriptor + 6) {
                 source.Position = Iso9660Wire.FirstDescriptor + 1;
                 var identifier = new byte[5];
-                if (Fill(source, identifier, identifier.Length, token) == 5 && Iso9660Wire.HasIdentifier(identifier))
+                if (Fill(source, identifier, identifier.Length, token) == 5 && (Iso9660Wire.HasIdentifier(identifier)
+                        || identifier.AsSpan().SequenceEqual("BEA01"u8)))
                     return ArchiveFormatKind.Iso9660;
             }
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormatKind.Rar5;
@@ -269,7 +361,7 @@ public static partial class ArchiveExtractor {
         }
         token.ThrowIfCancellationRequested();
         if (payload.ReadByte() != -1) throw new ArchiveCorruptionException("Archive member exceeds its declared length.");
-        files.Add(new ExtractedArchiveFile(path, length));
+        Record(files, new ExtractedArchiveFile(path, length), limits);
     }
 
     private static FileStream OpenStagedArchiveFile(string staging, string path) {

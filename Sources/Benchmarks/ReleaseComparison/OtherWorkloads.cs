@@ -1,0 +1,76 @@
+using System.Globalization;
+#if OFFICEIMO_RELEASE
+using OfficeIMO.CSV;
+#else
+using OfficeIMO.Csv;
+#endif
+using OfficeIMO.Pdf;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.Excel;
+using OfficeIMO.Reader.Pdf;
+using OfficeIMO.Reader.PowerPoint;
+using OfficeIMO.Reader.Word;
+
+namespace OfficeIMO.ReleaseComparison;
+
+/// <summary>PDF generation and text extraction.</summary>
+internal static class PdfWorkloads {
+    internal static byte[] Generate() {
+        PdfDocument document = PdfDocument.Create();
+        for (int section = 0; section < Content.PdfSections; section++) {
+            document.AddHeading("Section " + section.ToString(CultureInfo.InvariantCulture));
+            for (int index = 0; index < 8; index++) document.AddParagraph(Content.Sentence(section * 8 + index));
+            var rows = new List<string[]>(Content.ReportTableRows);
+            for (int row = 0; row < Content.ReportTableRows; row++) {
+                var cells = new string[Content.ReportTableColumns];
+                for (int column = 0; column < cells.Length; column++) cells[column] = Content.Cell(section, row, column);
+                rows.Add(cells);
+            }
+            document.AddTable(rows);
+        }
+        return document.ToBytes();
+    }
+
+    internal static string ExtractText() => PdfDocument.Load(Fixtures.PdfReport).ExtractText();
+}
+
+/// <summary>OfficeIMO.Reader text extraction from each format, through one reader with every handler.</summary>
+internal static class ReaderWorkloads {
+    private static readonly OfficeDocumentReader Reader = new OfficeDocumentReaderBuilder()
+        .AddWordHandler()
+        .AddExcelHandler()
+        .AddPowerPointHandler()
+        .AddPdfHandler()
+        .Build();
+
+    internal static int Read(string path) => Reader.ReadDocument(path).GetText().Length;
+}
+
+/// <summary>CSV parsing and writing at 100,000 rows.</summary>
+internal static class CsvWorkloads {
+    internal static long Parse() {
+        CsvDocument document = CsvDocument.Load(Fixtures.Csv);
+        long characters = 0;
+        int rows = 0;
+        foreach (CsvRow row in document.AsEnumerable()) {
+            rows++;
+            for (int column = 0; column < 6; column++) characters += (row[column]?.ToString() ?? string.Empty).Length;
+        }
+        return characters * 1_000_000L + rows;
+    }
+
+    internal static string Write() {
+        CsvDocument document = CsvDocument.Create();
+#if OFFICEIMO_RELEASE
+        document.WithHeader("Id", "Name", "Region", "Amount", "Date", "Active");
+#else
+        document.Header("Id", "Name", "Region", "Amount", "Date", "Active");
+#endif
+        for (int row = 0; row < Content.CsvRows; row++) {
+            document.AddRow(row, "Customer " + row.ToString(CultureInfo.InvariantCulture),
+                (row % 4) switch { 0 => "North", 1 => "South", 2 => "East, Coastal", _ => "West" },
+                row * 1.25, new DateTime(2026, row % 12 + 1, 15), row % 2 == 0);
+        }
+        return document.ToString();
+    }
+}

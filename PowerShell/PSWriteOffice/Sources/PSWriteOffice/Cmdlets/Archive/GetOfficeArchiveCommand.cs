@@ -5,11 +5,12 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Archive;
 
-/// <summary>Lists archive members or runs the available integrity checks on their payloads.</summary>
-/// <para>Inventory preserves source order and does not extract files. With -Verify, the result reports the checks that
-/// passed and any unsupported or unreadable members. Supply additional volumes in their original order.</para>
+/// <summary>Summarizes an archive or runs the available integrity checks on its members.</summary>
+/// <para>The summary reports the detected format, volume count, input size and the number and total size of its members,
+/// without extracting anything. Use Get-OfficeArchiveEntry to list the members. With -Verify, the result reports the checks
+/// that passed and any unsupported or unreadable members. Supply additional volumes in their original order.</para>
 /// <para>Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</para>
-/// <example><summary>Inspect a ZIP and verify one source ordinal.</summary>
+/// <example><summary>Summarize a ZIP and verify one source ordinal.</summary>
 /// <code>Get-OfficeArchive -LiteralPath ./documents.zip
 /// Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</code></example>
 /// <example><summary>Verify an ordered split ZIP.</summary>
@@ -17,7 +18,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
 /// <inputType type="System.Management.Automation.PSObject">Supply a LiteralPath, FullName, or PSPath property.</inputType>
 [Cmdlet(VerbsCommon.Get, "OfficeArchive")]
-[OutputType(typeof(ArchiveEntry), typeof(ArchiveMemberVerification))]
+[OutputType(typeof(PSObject), typeof(ArchiveMemberVerification))]
 public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     private readonly CancellationTokenSource _stop = new();
 
@@ -41,8 +42,8 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     public int[]? Ordinal { get; set; }
 
     /// <summary>Finite inspection limits, an optional password, and opt-in passive prefix limits.</summary>
-    [Parameter, OfficeOptionsTransformation(typeof(ArchiveInspectionOptions))]
-    public ArchiveInspectionOptions? Options { get; set; }
+    [Parameter, OfficeOptionsTransformation(typeof(ArchiveReaderOptions))]
+    public ArchiveReaderOptions? Options { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -52,11 +53,9 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
         }
         try {
             string[] paths = ResolveVolumes(this, LiteralPath, AdditionalVolume);
-            using ArchiveInspection inspection = paths.Length == 1
-                ? ArchiveInspector.Open(paths[0], Options, _stop.Token)
-                : ArchiveInspector.OpenVolumes(paths, Options, _stop.Token);
+            using ArchiveReader inspection = ArchiveReader.Open(paths, Options, _stop.Token);
             if (Verify) WriteObject(inspection.Verify(Ordinal, _stop.Token).Members, enumerateCollection: true);
-            else WriteObject(inspection.Entries, enumerateCollection: true);
+            else WriteObject(Summary(paths[0], inspection));
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException) {
             ItemError(error, "archive-inspection-failed", LiteralPath);
@@ -65,6 +64,19 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void StopProcessing() => _stop.Cancel();
+
+    private static PSObject Summary(string path, ArchiveReader inspection) {
+        var summary = new PSObject();
+        summary.Properties.Add(new PSNoteProperty("Path", path));
+        summary.Properties.Add(new PSNoteProperty("Format", inspection.Format));
+        summary.Properties.Add(new PSNoteProperty("VolumeCount", inspection.VolumeCount));
+        summary.Properties.Add(new PSNoteProperty("InputLength", inspection.InputLength));
+        summary.Properties.Add(new PSNoteProperty("EntryCount", inspection.Entries.Count));
+        summary.Properties.Add(new PSNoteProperty("FileCount", inspection.Entries.Count(entry => entry.Kind == ArchiveEntryKind.File)));
+        summary.Properties.Add(new PSNoteProperty("Length", inspection.Entries.Where(entry => entry.Kind == ArchiveEntryKind.File).Sum(entry => entry.Length)));
+        summary.TypeNames.Insert(0, "PSWriteOffice.ArchiveSummary");
+        return summary;
+    }
 
     internal static string[] ResolveVolumes(PSCmdlet command, string first, IEnumerable<string> additional) =>
         new[] { first }.Concat(additional).Select(path => OfficePath.ResolveInput(command.SessionState, path, literal: true).Single()).ToArray();

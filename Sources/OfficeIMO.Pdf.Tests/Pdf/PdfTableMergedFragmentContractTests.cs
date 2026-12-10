@@ -35,8 +35,8 @@ public partial class PdfDocumentVisualQualityTests {
         PdfTableStyle style = Style();
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(30);
         style.CornerRadius = global::OfficeIMO.OfficeLength.Points(10);
-        style.CellFills = new() { [(0, 0)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.31, .41, .51) };
-        style.CellBorders = new() { [(0, 0)] = new PdfCellBorder { Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.61, .21, .11), Width = global::OfficeIMO.OfficeLength.Points(2) } };
+        style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>() { [(0, 0)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.31, .41, .51) };
+        style.CellBorders = new Dictionary<(int Row, int Column), PdfCellBorder>() { [(0, 0)] = new PdfCellBorder { Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.61, .21, .11), Width = global::OfficeIMO.OfficeLength.Points(2) } };
         PdfDocument document = PdfDocument.Create(Options(200));
         AddTable(document, new[] {
             new[] { PdfTableCell.Merge("Alpha", rowSpan: 2), PdfTableCell.TextCell("Ready") },
@@ -61,10 +61,10 @@ public partial class PdfDocumentVisualQualityTests {
     public void OneRowMergedFragmentsKeepHiddenVerticalSegments(bool inRow, int hiddenRow) {
         PdfTableStyle style = Style();
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(60);
-        style.CellBorders = new() { [(0, 0)] = new PdfCellBorder {
+        style.CellBorders = new Dictionary<(int Row, int Column), PdfCellBorder>() { [(0, 0)] = new PdfCellBorder {
             Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.61, .21, .11), Width = global::OfficeIMO.OfficeLength.Points(2),
             Top = false, Bottom = false, Left = false, Right = true,
-            HiddenRightRowSegments = new() { hiddenRow }
+            HiddenRightRowSegments = new HashSet<int>() { hiddenRow }
         } };
         PdfDocument document = PdfDocument.Create(Options(120));
         AddTable(document, new[] {
@@ -117,10 +117,10 @@ public partial class PdfDocumentVisualQualityTests {
         PdfTableStyle style = Style();
         style.LineHeight = 1;
         style.RowMinHeights = new List<global::OfficeIMO.OfficeLength?> { null, global::OfficeIMO.OfficeLength.Points(30) };
-        style.CellBorders = new() { [(0, 0)] = new PdfCellBorder {
+        style.CellBorders = new Dictionary<(int Row, int Column), PdfCellBorder>() { [(0, 0)] = new PdfCellBorder {
             Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.61, .21, .11), Width = global::OfficeIMO.OfficeLength.Points(2),
             Top = false, Bottom = false, Left = false, Right = true,
-            HiddenRightRowSegments = new() { 0 }
+            HiddenRightRowSegments = new HashSet<int>() { 0 }
         } };
         PdfDocument document = PdfDocument.Create(Options(140));
         AddTable(document, new[] {

@@ -16,7 +16,7 @@ internal static class PdfEpubEvidence {
             using var output = new MemoryStream();
             await OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Pdf, output, OfficeDocumentFormat.Epub,
                 new OfficeConversionOptions {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { PdfEpub = new PdfEpubOptions { RenderDpi = 72 } }
+                    RouteOptions = new OfficeWorkflowRouteOptions { PdfEpub = new PdfEpubOptions { RenderDpi = 72 } }
                 });
             publications.Add(name, output.ToArray());
         }

@@ -61,7 +61,7 @@ public sealed partial class ConversionJobViewModel {
             PdfWord = IsWordImport ? new PdfWordExportOptions { Mode = WordMode, Dpi = (double)RasterDpi } : null,
             PdfPowerPoint = IsPowerPointImport ? new PdfPowerPointExportOptions { Mode = PowerPointMode, Dpi = (double)RasterDpi } : null,
             PdfHtml = IsHtmlExport ? new PdfHtmlExportOptions { Profile = HtmlProfile } : null,
-            RegisteredSettings = IsPdfEpubExport ? new OfficeWorkflowRouteSettings {
+            RouteOptions = IsPdfEpubExport ? new OfficeWorkflowRouteOptions {
                 PdfEpub = new PdfEpubOptions { Layout = EpubLayout }
             } : null,
             CompressPdfOutput = SupportsPdfCompression && CompressPdfOutput,

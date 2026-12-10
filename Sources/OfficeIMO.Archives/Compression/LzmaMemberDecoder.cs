@@ -33,7 +33,7 @@ internal static class LzmaMemberDecoder {
         ulong declared = ArchiveLittleEndian.Read64(header, PropertySize);
         bool entryLimit = limits.Entry <= limits.Expanded;
         long maximum = entryLimit ? limits.Entry : limits.Expanded;
-        string name = entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes);
+        string name = entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes);
         long? known = null;
         if (declared != ulong.MaxValue) {
             if (declared > (ulong)maximum) throw ArchiveLimits.Exceeded(name, maximum);
@@ -50,7 +50,7 @@ internal static class LzmaMemberDecoder {
         token.ThrowIfCancellationRequested();
         if (properties[0] > 224) throw new ArchiveCorruptionException("The LZMA model property is outside the defined range.");
         uint dictionary = Math.Max(4096u, ArchiveLittleEndian.Read32(properties, 1));
-        ArchiveLimits.Check(dictionary, Math.Min(limits.Window, MaximumWindow), nameof(ArchiveReadOptions.MaxWindowBytes));
+        ArchiveLimits.Check(dictionary, Math.Min(limits.Window, MaximumWindow), nameof(ArchiveDecompressionOptions.MaxWindowBytes));
         var sink = new MemberSink(destination, maximumOutput, lengthLimitName, token);
         var decoder = LzmaFolderDecoder.CreateStreaming(dictionary, sink, budget);
         try {

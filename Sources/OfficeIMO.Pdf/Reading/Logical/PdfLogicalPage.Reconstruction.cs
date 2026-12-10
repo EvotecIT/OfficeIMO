@@ -187,7 +187,7 @@ public sealed partial class PdfLogicalPage {
             pageNumber,
             size.Width,
             size.Height,
-            page.GetRotationDegrees(),
+            page.RotationDegrees,
             geometry,
             elements.AsReadOnly(),
             textBlocks.AsReadOnly(),

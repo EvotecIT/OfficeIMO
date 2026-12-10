@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests {
                 pptx = created.ToBytes();
             }
             using PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(pptx), new PowerPointLoadOptions {
-                OpenSettings = new OfficeIMO.OfficeOpenXmlLoadSettings { MaxCharactersInPart = 200_000 }
+                PackageOptions = new OfficeIMO.OfficeOpenXmlPackageOptions { MaxCharactersInPart = 200_000 }
             });
 
             LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests {
                 pptx = stream.ToArray();
             }
             using PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(pptx), new PowerPointLoadOptions {
-                OpenSettings = new OfficeIMO.OfficeOpenXmlLoadSettings { MaxCharactersInPart = 200_000 }
+                PackageOptions = new OfficeIMO.OfficeOpenXmlPackageOptions { MaxCharactersInPart = 200_000 }
             });
 
             LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
@@ -202,7 +202,7 @@ namespace OfficeIMO.Tests {
                 pptx = stream.ToArray();
             }
             using PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(pptx), new PowerPointLoadOptions {
-                OpenSettings = new OfficeIMO.OfficeOpenXmlLoadSettings { MaxCharactersInPart = 500_000 }
+                PackageOptions = new OfficeIMO.OfficeOpenXmlPackageOptions { MaxCharactersInPart = 500_000 }
             });
 
             LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();

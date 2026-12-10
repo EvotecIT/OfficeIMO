@@ -376,7 +376,7 @@ namespace OfficeIMO.Tests {
 
             ExcelDocumentConversionException exception = Assert.Throws<ExcelDocumentConversionException>(() =>
                 ExcelDocument.Convert(sourcePath, destinationPath, new ExcelDocumentConversionOptions {
-                    OpenSettings = new OfficeOpenXmlLoadSettings()
+                    PackageOptions = new OfficeOpenXmlPackageOptions()
                 }));
 
             Assert.Equal(OfficeConversionFailureReason.SameFormat, exception.Reason);

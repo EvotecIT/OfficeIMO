@@ -8,7 +8,7 @@ public sealed partial class ZipExtractionTests {
         byte[] zip = Zip(("z.txt", "last", CompressionLevel.NoCompression), ("Templates/", null, CompressionLevel.Optimal),
             ("Templates/a.xml", "<policy />", CompressionLevel.Optimal));
         using var input = new MemoryStream(zip, writable: false);
-        var files = ArchiveReader.ReadZip(input, new() { IncludeFile = path => path.EndsWith(".xml", StringComparison.Ordinal) });
+        var files = ArchiveFormatReader.ReadZip(input, new() { IncludeFile = path => path.EndsWith(".xml", StringComparison.Ordinal) });
         Assert.True(input.CanRead);
         Assert.Equal(input.Length, input.Position);
         var file = Assert.Single(files);
@@ -21,7 +21,7 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void NonseekableReadsConsumeTheCurrentSourceWithoutClosingIt() {
         using var input = new NonseekableZip(Zip(("b", "B", CompressionLevel.Optimal), ("a", "A", CompressionLevel.NoCompression)));
-        Assert.Equal(new[] { "a", "b" }, ArchiveReader.ReadZip(input).Select(file => file.RelativePath));
+        Assert.Equal(new[] { "a", "b" }, ArchiveFormatReader.ReadZip(input).Select(file => file.RelativePath));
         Assert.True(input.CanRead);
         Assert.Equal(-1, input.ReadByte());
     }
@@ -52,9 +52,9 @@ public sealed partial class ZipExtractionTests {
             "entry" => options.MaxEntryBytes,
             _ => options.MaxExpandedBytes
         };
-        AssertLimit(() => ArchiveReader.ReadZip(zip, options));
+        AssertLimit(() => ArchiveFormatReader.ReadZip(zip, options));
         using var stream = new NonseekableZip(zip);
-        AssertLimit(() => ArchiveReader.ReadZip(stream, options));
+        AssertLimit(() => ArchiveFormatReader.ReadZip(stream, options));
 
         void AssertLimit(Action read) {
             OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(read);
@@ -67,22 +67,22 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void SelectedPayloadCorruptionFailsTheWholeMemoryRead() {
         byte[] zip = PatchHeaders(Zip(("a", "AAA", CompressionLevel.NoCompression)), crcXor: 1);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(zip));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(zip));
     }
 
     [Fact]
     public void ExcludedMembersStillUseTheStrictSharedMetadataAndPathRules() {
         var selectNone = new ArchiveMemberReadOptions { IncludeFile = _ => false };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(Zip(("../escape", "A", CompressionLevel.Optimal)), selectNone));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(Zip(("a", "A", CompressionLevel.Optimal), ("A", "B", CompressionLevel.Optimal)), selectNone));
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadZip(PatchHeaders(Zip(("a", "A", CompressionLevel.Optimal)), flagsToSet: 0x41), selectNone));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(Zip(("../escape", "A", CompressionLevel.Optimal)), selectNone));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(Zip(("a", "A", CompressionLevel.Optimal), ("A", "B", CompressionLevel.Optimal)), selectNone));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadZip(PatchHeaders(Zip(("a", "A", CompressionLevel.Optimal)), flagsToSet: 0x41), selectNone));
     }
 
     [Fact]
     public void CancellationDuringSelectionReturnsNoPartialContent() {
         using var cancel = new CancellationTokenSource();
         byte[] zip = Zip(("a", "A", CompressionLevel.Optimal), ("b", "B", CompressionLevel.Optimal));
-        Assert.Throws<OperationCanceledException>(() => ArchiveReader.ReadZip(zip,
+        Assert.Throws<OperationCanceledException>(() => ArchiveFormatReader.ReadZip(zip,
             new() { IncludeFile = _ => { cancel.Cancel(); return true; } }, cancel.Token));
     }
 

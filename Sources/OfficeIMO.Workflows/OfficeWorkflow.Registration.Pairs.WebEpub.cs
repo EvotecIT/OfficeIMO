@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows;
 public static partial class OfficeWorkflow {
     private sealed partial class PairRoute {
         private static async Task<OfficeConversionReport> ConvertWebArticlesAsync(Stream input, Stream output,
-            OfficeConversionOptions conversion, OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeConversionOptions conversion, OfficeWorkflowRouteOptions settings, CancellationToken token) {
             const int maximumListCharacters = 128 * 1024;
             string list = await OfficeTextReader.ReadAllTextAsync(input, maximumListCharacters, new UTF8Encoding(true, true),
                 token).ConfigureAwait(false);

@@ -295,7 +295,7 @@ internal static partial class PdfWriter {
         style.RowAllowBreakAcrossPages = RemapRows(tableStyle.RowAllowBreakAcrossPages);
         return style;
 
-        Dictionary<(int Row, int Column), T>? Remap<T>(Dictionary<(int Row, int Column), T>? source, Func<T, T> copy) {
+        Dictionary<(int Row, int Column), T>? Remap<T>(IReadOnlyDictionary<(int Row, int Column), T>? source, Func<T, T> copy) {
             if (source == null) return null;
             var result = new Dictionary<(int Row, int Column), T>();
             for (int row = 0; row < sourceRows.Length; row++) {
@@ -306,7 +306,7 @@ internal static partial class PdfWriter {
             return result.Count == 0 ? null : result;
         }
 
-        List<T?>? RemapRows<T>(List<T?>? source) {
+        List<T?>? RemapRows<T>(IReadOnlyList<T?>? source) {
             if (source == null) return null;
             var result = new List<T?>();
             bool any = false;

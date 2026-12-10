@@ -16,11 +16,11 @@ internal static class PageCompression {
 
         using var source = Wire.View(encoded, 0, encoded.Length);
         using var destination = new MemoryStream(expected);
-        var options = new ArchiveReadOptions {
+        var options = new ArchiveDecompressionOptions {
             MaxInputBytes = encoded.Length,
             MaxEntryBytes = Math.Max(1, expected),
             MaxExpandedBytes = Math.Max(1, expected),
-            MaxWindowBytes = Math.Max(ArchiveReadOptions.DefaultMaxWindowBytes, expected)
+            MaxWindowBytes = Math.Max(ArchiveDecompressionOptions.DefaultMaxWindowBytes, expected)
         };
         if (codec == 2) GZipArchive.Decompress(source, destination, options, cancellationToken: token);
         else ZstandardArchive.Decompress(source, destination, options, cancellationToken: token);

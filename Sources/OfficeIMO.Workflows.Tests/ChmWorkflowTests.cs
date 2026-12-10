@@ -123,7 +123,7 @@ public sealed class ChmWorkflowTests {
                 ConversionRouteId = "chm-epub",
                 ConflictPolicy = OfficePublicationPolicy.Replace,
                 ConversionOptions = new() {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { Chm = new() { MaxOutputBytes = limit } }
+                    RouteOptions = new OfficeWorkflowRouteOptions { Chm = new() { MaxOutputBytes = limit } }
                 }
             });
             Assert.False(result.Succeeded);
@@ -153,7 +153,7 @@ public sealed class ChmWorkflowTests {
                 ConversionRouteId = "chm-markdown",
                 ConflictPolicy = OfficePublicationPolicy.Replace,
                 ConversionOptions = new() {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { Chm = new() { MaxTotalHtmlCharacters = 10 } }
+                    RouteOptions = new OfficeWorkflowRouteOptions { Chm = new() { MaxTotalHtmlCharacters = 10 } }
                 }
             });
             Assert.False(result.Succeeded); Assert.Equal(sentinel, File.ReadAllBytes(output));
@@ -164,12 +164,12 @@ public sealed class ChmWorkflowTests {
     [Fact]
     public void TopicSelectionIsDetachedAndRouteSpecific() {
         var options = new OfficeConversionOptions {
-            RegisteredSettings = new OfficeWorkflowRouteSettings { Chm = new() { TopicPaths = ["/welcome.html"] } }
+            RouteOptions = new OfficeWorkflowRouteOptions { Chm = new() { TopicPaths = ["/welcome.html"] } }
         };
         OfficeConversionOptions snapshot = options.ForRoute("chm-epub");
-        Assert.IsType<OfficeWorkflowRouteSettings>(options.RegisteredSettings).Chm!.TopicPaths = ["/missing.html"];
-        var copied = Assert.IsType<OfficeWorkflowRouteSettings>(snapshot.RegisteredSettings).Chm!;
+        Assert.IsType<OfficeWorkflowRouteOptions>(options.RouteOptions).Chm!.TopicPaths = ["/missing.html"];
+        var copied = Assert.IsType<OfficeWorkflowRouteOptions>(snapshot.RouteOptions).Chm!;
         Assert.Equal("/welcome.html", Assert.Single(copied.TopicPaths!));
-        Assert.Null(options.ForRoute("html-pdf").RegisteredSettings);
+        Assert.Null(options.ForRoute("html-pdf").RouteOptions);
     }
 }

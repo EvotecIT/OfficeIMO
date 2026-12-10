@@ -24,20 +24,20 @@ internal static class NativePdfScenarios {
             Console.WriteLine($"PASS | {source.Name} | {source.Pages} PDF pages | {Hash(request.OutputPath!)} | complete stages, saved/reopened content and source preservation");
         }
 
-        IWorkWorkflowSettings flow = PortableSettings();
+        IWorkWorkflowOptions flow = PortableSettings();
         flow.NumbersPdfOptions.WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable;
         await RejectAsync(root, NativeNumbers, "native-padding-flow", flow, "padding");
-        var missingFont = new IWorkWorkflowSettings();
+        var missingFont = new IWorkWorkflowOptions();
         missingFont.PagesPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         missingFont.PagesPdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
         await RejectAsync(root, Body, "missing-font", missingFont, "font", requireStages: true);
-        IWorkWorkflowSettings partial = PortableSettings(); partial.ConversionOptions.AllowPartialEditableReconstruction = true;
+        IWorkWorkflowOptions partial = PortableSettings(); partial.ConversionOptions.AllowPartialEditableReconstruction = true;
         await RejectAsync(root, Body, "partial-policy", partial, "complete editable");
-        IWorkWorkflowSettings preview = PortableSettings(); preview.ConversionOptions.Mode = OfficeIMO.IWork.IWorkConversionMode.VisualOnly;
+        IWorkWorkflowOptions preview = PortableSettings(); preview.ConversionOptions.Mode = OfficeIMO.IWork.IWorkConversionMode.VisualOnly;
         await RejectAsync(root, Body, "preview-policy", preview, "complete editable");
-        IWorkWorkflowSettings selection = PortableSettings(); selection.NumbersPdfOptions.MaxRowsPerSheet = 1;
+        IWorkWorkflowOptions selection = PortableSettings(); selection.NumbersPdfOptions.MaxRowsPerSheet = 1;
         await RejectAsync(root, UnpaddedControl, "row-selection", selection, "every sheet, row, and column");
-        IWorkWorkflowSettings exclusion = PortableSettings(); exclusion.KeynotePdfOptions.IncludePictures = false;
+        IWorkWorkflowOptions exclusion = PortableSettings(); exclusion.KeynotePdfOptions.IncludePictures = false;
         await RejectAsync(root, Slides, "content-exclusion", exclusion, "content type");
         await RejectAsync(root, Body, "output-limit", PortableSettings(), "output limit", requireStages: true, outputLimit: 32);
 
@@ -45,12 +45,12 @@ internal static class NativePdfScenarios {
         await CancelAsync(root, atPublication: true);
     }
 
-    private static OfficeWorkflowRequest Request(string root, Source source, string name, IWorkWorkflowSettings settings) {
+    private static OfficeWorkflowRequest Request(string root, Source source, string name, IWorkWorkflowOptions settings) {
         string directory = Path.Combine(root, name); Directory.CreateDirectory(directory);
         return new OfficeWorkflowRequest {
             InputPath = PathFor(source), OutputPath = Path.Combine(directory, "output.pdf"),
             Operation = OfficeWorkflowOperation.Convert, ConversionRouteId = source.Route,
-            ConflictPolicy = OfficePublicationPolicy.Replace, RegisteredConversionSettings = settings
+            ConflictPolicy = OfficePublicationPolicy.Replace, RouteOptions = settings
         };
     }
 
@@ -122,7 +122,7 @@ internal static class NativePdfScenarios {
         } else Require(pages[0].Contains("42", StringComparison.Ordinal), "The synthetic Numbers scalar was lost.");
     }
 
-    private static async Task RejectAsync(string root, Source source, string name, IWorkWorkflowSettings settings,
+    private static async Task RejectAsync(string root, Source source, string name, IWorkWorkflowOptions settings,
         string? reason, bool requireStages = false, long? outputLimit = null) {
         OfficeWorkflowRequest request = Request(root, source, name, settings);
         File.WriteAllText(request.OutputPath!, "keep existing");

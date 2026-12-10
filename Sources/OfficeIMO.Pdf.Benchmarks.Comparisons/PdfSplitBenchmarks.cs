@@ -41,6 +41,9 @@ public class PdfSplitBenchmarks {
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdf), OnePdf());
 #endif
+#if !NETFRAMEWORK
+        Validate(nameof(MiPdf), MiPdf());
+#endif
     }
 
     [Benchmark(Baseline = true)]
@@ -59,6 +62,12 @@ public class PdfSplitBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OnePDF", "case:Default")]
     public byte[][] OnePdf() => PdfManipulationEngines.SplitWithOnePdf(_source, _pagesPerDocument);
+#endif
+
+#if !NETFRAMEWORK
+    [Benchmark]
+    [BenchmarkCategory("library:miPDFlib", "case:Default")]
+    public byte[][] MiPdf() => PdfManipulationEngines.SplitWithMiPdf(_source, _pagesPerDocument);
 #endif
 
     // Reopens every part with PdfPig: part count, page count per part, and each page's title, narrative and table

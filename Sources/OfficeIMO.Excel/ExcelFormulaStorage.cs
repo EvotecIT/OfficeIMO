@@ -32,8 +32,19 @@ internal static class ExcelFormulaStorage {
     /// <summary>Prefixes qualified future-function calls while preserving literals, references, and authored prefixes.</summary>
     internal static string PrepareForXlsx(string formula, bool qualifyArrayFunctions = false) {
         bool containsSpillMarker = formula.IndexOf('#') >= 0;
-        if (!containsSpillMarker && !MayContainFunction(formula, QualifiedFutureFunctions)
-            && (!qualifyArrayFunctions || !MayContainFunction(formula, QualifiedArrayFunctions))) return formula;
+        if (!containsSpillMarker) {
+            // Function names, LET and LAMBDA bindings and GROUPBY aggregation names all belong to calls, so a formula
+            // without one keeps its spelling. Most cell formulas are plain arithmetic, written once per cell.
+            if (formula.IndexOf('(') < 0) return formula;
+            if (!MayContainFunction(formula, QualifiedFutureFunctions)
+                && (!qualifyArrayFunctions || !MayContainFunction(formula, QualifiedArrayFunctions))) return formula;
+        }
+        return Qualify(formula, qualifyArrayFunctions, containsSpillMarker);
+    }
+
+    // Kept apart from PrepareForXlsx: its lambdas capture locals, and the closure they share would otherwise be
+    // allocated on every call, including those that return the formula unchanged.
+    private static string Qualify(string formula, bool qualifyArrayFunctions, bool containsSpillMarker) {
         ExcelFormulaSyntaxTree syntax = ExcelFormulaSyntaxTree.Parse(formula);
         IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = ExcelSheet.GetFormulaLexicalBindings(formula);
         // GROUPBY and PIVOTBY take bare aggregation names, which Excel stores as eta-reduced lambdas.

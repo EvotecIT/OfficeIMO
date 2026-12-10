@@ -118,7 +118,7 @@ public sealed class OfficeAiDocument {
             });
         }
         foreach (OfficeDocumentPage page in document.Pages) {
-            if ((page.GetResolvedLocation().Page) is int number) AddPage(number);
+            if ((page.ResolvedLocation.Page) is int number) AddPage(number);
         }
         var content = document.EnumerateContent().ToArray();
         var tableScopes = content.Where(item => item.Table is not null).Select(item => item.Location).ToArray();

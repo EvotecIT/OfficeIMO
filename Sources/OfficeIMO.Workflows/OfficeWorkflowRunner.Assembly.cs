@@ -412,7 +412,7 @@ public sealed partial class OfficeWorkflowRunner {
             // Inspection requires a positive entry limit. An empty bundle still fits at zero remaining capacity.
             int preflightLimit = Math.Max(1, Math.Min(request.Options.MaximumArchiveEntries, remainingDiscoveryCapacity));
             long expandedBeforeOpen = archiveBudget.Usage.ExpandedBytes;
-            using ArchiveInspection archive = OpenBundle();
+            using ArchiveReader archive = OpenBundle();
             ArchiveFormat format = archive.Format;
             bool compressedTar = format.Container == ArchiveContainer.Tar && format.Compression is ArchiveCompression.GZip
                 or ArchiveCompression.Zstandard or ArchiveCompression.Xz or ArchiveCompression.Lzip or ArchiveCompression.Lz4
@@ -476,7 +476,7 @@ public sealed partial class OfficeWorkflowRunner {
             int[] selectedOrdinals = selection.Select(item => item.Ordinal).ToArray();
             using ArchiveReadBatch verified = ignoreUnsupportedLegacy
                 ? archive.ReadDiscoveredLegacyRarMembersToTemporaryStorage(selectedOrdinals, archiveLimit, cancellationToken)
-                : archive.ReadMembersToTemporaryStorage(selectedOrdinals, archiveLimit, cancellationToken);
+                : archive.ReadMembers(selectedOrdinals, archiveLimit, ArchiveMemberStorage.TemporaryFile, cancellationToken: cancellationToken);
             if (verified.Members.Count != selection.Count) {
                 archiveBytes = checked(archiveBytesBeforeSelection + verified.SelectedBytes);
                 if (verified.Members.Count == 0) return;
@@ -529,9 +529,9 @@ public sealed partial class OfficeWorkflowRunner {
                     ["entryCount"] = archive.Entries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 }));
 
-            ArchiveInspection OpenBundle() {
+            ArchiveReader OpenBundle() {
                 try {
-                    return ArchiveInspector.Open(archiveStream, new ArchiveInspectionOptions {
+                    return ArchiveReader.Open(archiveStream, new ArchiveReaderOptions {
                         MaxInputBytes = request.Limits.MaximumInputBytes, MaxEntryCount = preflightLimit,
                         ZipLegacyCodePage = 65001, DeferZipExpansionLimitsUntilRead = true,
                         DeferSevenZipEntrySizeLimitUntilRead = true,
@@ -541,11 +541,11 @@ public sealed partial class OfficeWorkflowRunner {
                         MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);
-                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == nameof(ArchiveInspectionOptions.MaxEntryCount)) {
+                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == nameof(ArchiveReaderOptions.MaxEntryCount)) {
                     if (remainingDiscoveryCapacity < request.Options.MaximumArchiveEntries) throw DiscoveryLimit(ex);
                     throw new InvalidDataException(
                         $"Archive '{archiveName}' exceeds the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.", ex);
-                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == "Operation." + nameof(ArchiveInspectionOptions.MaxEntryCount)) {
+                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == "Operation." + nameof(ArchiveReaderOptions.MaxEntryCount)) {
                     throw DiscoveryLimit(ex);
                 }
             }

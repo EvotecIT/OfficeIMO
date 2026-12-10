@@ -4,7 +4,7 @@ using OfficeIMO.Compression;
 namespace OfficeIMO.Archives;
 
 /// <summary>Reads and writes single Brotli (RFC 7932) streams in managed code.</summary>
-public static class BrotliArchive {
+internal static class BrotliArchive {
     private const string FormatName = "Brotli";
 
     /// <summary>Creates a deterministic Brotli writer using the selected compression effort and window. Dispose it to
@@ -43,15 +43,15 @@ public static class BrotliArchive {
     /// <exception cref="ArchiveCorruptionException">The input is malformed, truncated or followed by trailing data.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured resource limit is exceeded.</exception>
     /// <exception cref="NotSupportedException">The input uses large-window Brotli, outside RFC 7932.</exception>
-    public static long Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
+    public static long Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) {
         CompressedInput.CheckStreams(source, destination);
         cancellationToken.ThrowIfCancellationRequested();
-        ArchiveLimits limits = (options ?? new ArchiveReadOptions()).Limits();
+        ArchiveLimits limits = (options ?? new ArchiveDecompressionOptions()).Limits();
         using CompressedInput input = CompressedInput.Open(source, limits, FormatName, cancellationToken);
         bool entryLimit = limits.Entry <= limits.Expanded;
         long length = Decode(input.Stream, destination, entryLimit ? limits.Entry : limits.Expanded,
-            entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes),
+            entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes),
             limits, new ArchiveBlockBudget(limits), select: true, cancellationToken);
         input.Complete();
         return length;
@@ -62,7 +62,7 @@ public static class BrotliArchive {
         long metadata = 0;
         using var decoder = new ManagedBrotliReadStream(source, maximumOutput, limits.Window, leaveOpen: true,
             chargeWork: work => budget.Charge(0, work),
-            chargeMetadata: size => ArchiveLimits.Add(ref metadata, size, limits.Metadata, nameof(ArchiveInspectionOptions.MaxMetadataBytes)),
+            chargeMetadata: size => ArchiveLimits.Add(ref metadata, size, limits.Metadata, nameof(ArchiveReaderOptions.MaxMetadataBytes)),
             chargeOutput: bytes => budget.Charge(bytes, bytes),
             cancellationToken: token);
         var buffer = new byte[65536];
@@ -75,7 +75,7 @@ public static class BrotliArchive {
         } catch (ManagedBrotliFormatException error) {
             throw new ArchiveCorruptionException(FormatName, error.Offset, error.Expected, error);
         } catch (OfficeInspectionResourceLimitException error) when (error.Owner == FormatName) {
-            throw ArchiveLimits.Exceeded(error.LimitName == ManagedBrotliReadStream.OutputLimitName ? outputLimit : nameof(ArchiveReadOptions.MaxWindowBytes), error.Maximum);
+            throw ArchiveLimits.Exceeded(error.LimitName == ManagedBrotliReadStream.OutputLimitName ? outputLimit : nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.Maximum);
         }
         token.ThrowIfCancellationRequested();
         return budget.Expanded;

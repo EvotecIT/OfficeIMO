@@ -7,6 +7,7 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext : IDisposable {
         private StringBuilder sb = new StringBuilder();
         private readonly PdfPageContentStore pageContents;
+        private readonly PdfCreateOptions documentOptions;
         private readonly bool ownsPageContents;
         private readonly bool isRunningContent;
         private bool pageContentsTransferred;
@@ -96,6 +97,7 @@ internal static partial class PdfWriter {
             this.svgForms = svgForms ?? new SvgFormRegistry();
             this.drawingPatternAnnotations = drawingPatternAnnotations ?? new DrawingPatternAnnotationBudget();
             currentOpts = options;
+            documentOptions = options;
             currentPageBaseOptions = options;
             this.cancellationToken = cancellationToken;
             maximumGeneratedPages = options.MaxGeneratedPages;
@@ -275,6 +277,26 @@ internal static partial class PdfWriter {
         private bool HasCurrentPageBodyContent() => pageHasBodyContent || HasPageFootnotes || y < yStart - .001D ||
             CountCurrentPageNonContentObjects() > runningNonContentObjectCount;
 
+        /// <summary>
+        /// The content the saved stream will place before this page's own, when the page is plain enough to know it
+        /// now: only the options' background fill. Pages with running content or decorations are left to the save.
+        /// The writer compares its actual prefix before using the result, so a wrong guess, such as a page number a
+        /// section restarts, only costs a discarded compression.
+        /// </summary>
+        private string? PredictSavedContentPrefix(LayoutResult.Page page) {
+            if (isRunningContent || !documentOptions.CompressContentStreams || documentOptions.FlattenVisualAnnotations ||
+                page.Images.Count > 0 || page.EffectGroups.Count > 0 || page.OverlayContent != null ||
+                page.ContentTransform != null) return null;
+            PdfCreateOptions pageOptions = page.Options ?? documentOptions;
+            int pageNumber = pages.Count + 1;
+            if (pageOptions.HasHeaderContentForPage(pageNumber) || pageOptions.HasFooterContentForPage(pageNumber) ||
+                pageOptions.PageBorderSnapshot != null || pageOptions.PageBackgroundImageSnapshot != null ||
+                pageOptions.PageBackgroundShapeSnapshots.Count > 0 ||
+                pageOptions.GetTextWatermarkForPage(pageNumber) != null || pageOptions.GetImageWatermarkForPage(pageNumber) != null) return null;
+            return BuildPageBackground(page, pageOptions, string.Empty, null, null, null, null,
+                documentOptions.TaggedStructureMode == PdfTaggedStructureMode.CatalogMarkers, null);
+        }
+
         private void FlushPage(bool force = false) {
             if (currentPage == null) return;
             FlushPageFootnotes();
@@ -296,7 +318,7 @@ internal static partial class PdfWriter {
             // Text set in a continued group's frame uses the page's font resources.
             if (currentPage.ContinuedPageGroups != null)
                 foreach (var continued in currentPage.ContinuedPageGroups) currentPage.Options.MergeFontProgramUsageFrom(continued.Options);
-            currentPage.Content = pageContents.Store(sb);
+            currentPage.Content = pageContents.Store(sb, PredictSavedContentPrefix(currentPage));
             pages.Add(currentPage);
             emittedPageGroups.Add(currentPage.PageGroupId);
             emittedPageGroupCounts.TryGetValue(currentPage.PageGroupId, out int groupCount);

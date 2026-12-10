@@ -1,1 +1,9 @@
 #nullable enable
+OfficeIMO.Markdown.DetailsBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
+*REMOVED*OfficeIMO.Markdown.DetailsBlock.ChildBlocks.get -> System.Collections.Generic.List<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.MarkdownHtmlParts.Assets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.MarkdownHtmlAsset!>!
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlParts.Assets.get -> System.Collections.Generic.List<OfficeIMO.Markdown.MarkdownHtmlAsset!>!
+OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
+*REMOVED*OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.List<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.IList<string!>!
+*REMOVED*OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.List<string!>!

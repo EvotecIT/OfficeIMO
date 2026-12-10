@@ -10,7 +10,7 @@ public sealed partial class ZipExtractionTests {
         byte[] zip = Zip(("PolicyDefinitions/", null, CompressionLevel.Optimal),
             ("PolicyDefinitions/Example.admx", "<policyDefinitions />", CompressionLevel.Optimal),
             ("PolicyDefinitions/en-US/Example.adml", "<policyDefinitionResources />", CompressionLevel.NoCompression));
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination);
+        ArchiveExtractionResult result = ArchiveReader.Extract(fixture.Package(zip), fixture.Destination);
         Assert.Equal(ArchiveFormat.Zip, result.Format);
         Assert.Equal(new[] { "PolicyDefinitions/Example.admx", "PolicyDefinitions/en-US/Example.adml" },
             result.Files.Select(file => file.RelativePath));
@@ -21,7 +21,7 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void EmptyArchivesPublishAnEmptyDirectory() {
         using var fixture = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(fixture.Package(Zip()), fixture.Destination);
+        ArchiveExtractionResult result = ArchiveReader.Extract(fixture.Package(Zip()), fixture.Destination);
         Assert.Equal(ArchiveFormat.Zip, result.Format);
         Assert.Empty(result.Files);
         Assert.True(Directory.Exists(fixture.Destination));
@@ -30,7 +30,7 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void EmptyZip64ArchivesPublishAnEmptyDirectory() {
         using var fixture = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(fixture.Package(WithZip64Locator(Zip(), 0)), fixture.Destination);
+        ArchiveExtractionResult result = ArchiveReader.Extract(fixture.Package(WithZip64Locator(Zip(), 0)), fixture.Destination);
         Assert.Equal(ArchiveFormat.Zip, result.Format);
         Assert.Empty(result.Files);
         Assert.True(Directory.Exists(fixture.Destination));
@@ -45,7 +45,7 @@ public sealed partial class ZipExtractionTests {
         int central = (int)BitConverter.ToUInt32(zip, zip.Length - 6);
         WriteUInt16(zip, central + 34, 1);
         int selectionCalls = 0;
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => { selectionCalls++; return false; } }));
         Assert.Equal(0, selectionCalls);
         Assert.False(Directory.Exists(fixture.Destination));
@@ -113,7 +113,7 @@ public sealed partial class ZipExtractionTests {
         }
         string package = fixture.Package(bytes.ToArray());
         if (terminalLocatorInComment) {
-            using ArchiveInspection inspection = ArchiveInspector.Open(package, new ArchiveInspectionOptions {
+            using ArchiveReader inspection = ArchiveReader.Open(package, new ArchiveReaderOptions {
                 MaxZipPrefixBytes = prefixLength, MaxEntryCount = ushort.MaxValue, MaxMetadataBytes = 16 * 1024 * 1024
             });
             Assert.Equal(ushort.MaxValue, inspection.Entries.Count);
@@ -122,12 +122,12 @@ public sealed partial class ZipExtractionTests {
         }
         var options = new ArchiveExtractionOptions { IncludeFile = _ => false };
         if (earlierLocator) {
-            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(package, fixture.Destination, options));
+            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(package, fixture.Destination, options));
             Assert.Contains("earlier ZIP64 locator", error.Message, StringComparison.Ordinal);
             Assert.False(Directory.Exists(fixture.Destination));
             return;
         }
-        var result = ArchiveExtractor.Extract(package, fixture.Destination, options);
+        var result = ArchiveReader.Extract(package, fixture.Destination, options);
         Assert.Empty(result.Files);
         Assert.True(Directory.Exists(fixture.Destination));
     }
@@ -136,7 +136,7 @@ public sealed partial class ZipExtractionTests {
     public void AllowedFormatsRejectDetectedContentBeforeSelectionOrStaging() {
         using var fixture = new ArchiveFixtures();
         int calls = 0;
-        Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(
             fixture.Package(Zip(("Template.admx", "A", CompressionLevel.Optimal))), fixture.Destination,
             new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.Cab }, IncludeFile = _ => { calls++; return true; } }));
         Assert.Equal(0, calls);
@@ -158,7 +158,7 @@ public sealed partial class ZipExtractionTests {
     public void UnsafeOrNonportableMemberNamesFailBeforeAnyWrite(string name) {
         using var fixture = new ArchiveFixtures();
         int selectionCalls = 0;
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
             fixture.Package(Zip(("Safe.admx", "A", CompressionLevel.Optimal), (name, "B", CompressionLevel.Optimal))), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = path => { selectionCalls++; return false; } }));
         Assert.True(selectionCalls <= 1);
@@ -173,7 +173,7 @@ public sealed partial class ZipExtractionTests {
     [InlineData("Templates/Example.admx", "templates/Other.admx")]
     public void CollidingMembersFailInsteadOfOverwriting(string first, string second) {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
             fixture.Package(Zip((first, "A", CompressionLevel.Optimal), (second, "B", CompressionLevel.Optimal))), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -181,7 +181,7 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void DirectoryRecordsFollowTheSameCollisionRules() {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
             fixture.Package(Zip(("Templates", "A", CompressionLevel.Optimal), ("Templates/", null, CompressionLevel.Optimal))), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -189,7 +189,7 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void SelectionPublishesOnlyIncludedFiles() {
         using var fixture = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(fixture.Package(Zip(
+        ArchiveExtractionResult result = ArchiveReader.Extract(fixture.Package(Zip(
                 ("Example.admx", "A", CompressionLevel.Optimal), ("setup.exe", "MZ", CompressionLevel.Optimal))), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = path => path.EndsWith(".admx", StringComparison.OrdinalIgnoreCase) });
         Assert.Equal("Example.admx", Assert.Single(result.Files).RelativePath);
@@ -199,7 +199,7 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void MemberCountIsLimitedFromTheCentralDirectory() {
         using var fixture = new ArchiveFixtures();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(fixture.Package(Zip(
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(fixture.Package(Zip(
                 ("a.admx", "A", CompressionLevel.Optimal), ("b.admx", "B", CompressionLevel.Optimal), ("c.admx", "C", CompressionLevel.Optimal))),
             fixture.Destination, new ArchiveExtractionOptions { MaxEntryCount = 2 }));
         Assert.Equal("archives", error.Owner);
@@ -217,7 +217,7 @@ public sealed partial class ZipExtractionTests {
         var options = aggregate
             ? new ArchiveExtractionOptions { MaxExpandedBytes = 6000 }
             : new ArchiveExtractionOptions { MaxEntryBytes = 4000 };
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(fixture.Package(Zip(
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(fixture.Package(Zip(
             ("a.admx", payload, CompressionLevel.Optimal), ("b.admx", payload, CompressionLevel.Optimal))), fixture.Destination, options));
         Assert.Equal("archives", error.Owner);
         Assert.Equal(aggregate ? nameof(ArchiveExtractionOptions.MaxExpandedBytes) : nameof(ArchiveExtractionOptions.MaxEntryBytes), error.LimitName);
@@ -229,7 +229,7 @@ public sealed partial class ZipExtractionTests {
     public void StrongEncryptionIsNotSupported() {
         using var fixture = new ArchiveFixtures();
         byte[] zip = PatchHeaders(Zip(("Example.admx", "A", CompressionLevel.NoCompression)), flagsToSet: 0x0041);
-        Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -237,7 +237,7 @@ public sealed partial class ZipExtractionTests {
     public void EncryptedFlagWithoutAnEncryptionHeaderIsInvalid() {
         using var fixture = new ArchiveFixtures();
         byte[] zip = PatchHeaders(Zip(("Example.admx", "A", CompressionLevel.NoCompression)), flagsToSet: 0x0001);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -245,7 +245,7 @@ public sealed partial class ZipExtractionTests {
     public void UnsupportedCompressionMethodDoesNotPublishAnExtractionDirectory() {
         using var fixture = new ArchiveFixtures();
         byte[] zip = PatchHeaders(Zip(("Example.admx", "A", CompressionLevel.NoCompression)), method: 94); // MP3
-        Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -253,7 +253,7 @@ public sealed partial class ZipExtractionTests {
     public void ChecksumMismatchesFailTheWholeExtraction() {
         using var fixture = new ArchiveFixtures();
         byte[] zip = PatchHeaders(Zip(("Example.admx", "payload", CompressionLevel.NoCompression)), crcXor: 0x00010000);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
     }
@@ -261,13 +261,13 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void NonAsciiNamesRequireTheUtf8Flag() {
         using (var fixture = new ArchiveFixtures()) {
-            ArchiveExtractionResult result = ArchiveExtractor.Extract(
+            ArchiveExtractionResult result = ArchiveReader.Extract(
                 fixture.Package(Zip(("Szablony/zażółć.admx", "A", CompressionLevel.Optimal))), fixture.Destination);
             Assert.Equal("Szablony/zażółć.admx", Assert.Single(result.Files).RelativePath);
         }
         using (var fixture = new ArchiveFixtures()) {
             byte[] unflagged = PatchHeaders(Zip(("Szablony/zażółć.admx", "A", CompressionLevel.Optimal)), flagsToClear: 0x0800);
-            Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(fixture.Package(unflagged), fixture.Destination));
+            Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(fixture.Package(unflagged), fixture.Destination));
             Assert.False(Directory.Exists(fixture.Destination));
         }
     }
@@ -277,7 +277,7 @@ public sealed partial class ZipExtractionTests {
         using var fixture = new ArchiveFixtures();
         string package = Path.Combine(fixture.Root, "MicrosoftEdgePolicyTemplates.cab");
         File.WriteAllBytes(package, Zip(("windows/admx/msedge.admx", "A", CompressionLevel.Optimal)));
-        Assert.Equal(ArchiveFormat.Zip, ArchiveExtractor.Extract(package, fixture.Destination).Format);
+        Assert.Equal(ArchiveFormat.Zip, ArchiveReader.Extract(package, fixture.Destination).Format);
     }
 
     [Fact]
@@ -288,7 +288,7 @@ public sealed partial class ZipExtractionTests {
         byte[] inner = zip.Skip(zip.Length - 22).ToArray();
         byte[] comment = inner.Concat(new byte[] { 0 }).ToArray();
         byte[] crafted = zip.Take(zip.Length - 2).Concat(BitConverter.GetBytes((ushort)comment.Length)).Concat(comment).ToArray();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(crafted), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(crafted), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -299,9 +299,9 @@ public sealed partial class ZipExtractionTests {
         using var fixture = new ArchiveFixtures();
         byte[] crafted = WithZip64Locator(Zip(("a.admx", "A", CompressionLevel.NoCompression)), offsetSkew);
         if (offsetSkew == 0) {
-            Assert.Equal("a.admx", Assert.Single(ArchiveExtractor.Extract(fixture.Package(crafted), fixture.Destination).Files).RelativePath);
+            Assert.Equal("a.admx", Assert.Single(ArchiveReader.Extract(fixture.Package(crafted), fixture.Destination).Files).RelativePath);
         } else {
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(crafted), fixture.Destination));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(crafted), fixture.Destination));
             Assert.False(Directory.Exists(fixture.Destination));
         }
     }
@@ -313,7 +313,7 @@ public sealed partial class ZipExtractionTests {
         byte[] zip = Zip(("a.admx", "A", CompressionLevel.NoCompression));
         int end = zip.Length - 22;
         zip[end + 8] = 0xff; zip[end + 9] = 0xff; zip[end + 10] = 0xff; zip[end + 11] = 0xff;
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.Contains("declares 65535 entries but contains 1", error.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -325,7 +325,7 @@ public sealed partial class ZipExtractionTests {
         byte[] zip = Zip(("a.admx", "A", CompressionLevel.NoCompression));
         byte[] comment = { 0x50, 0x4b, 0x05, 0x06, 0 };
         byte[] crafted = zip.Take(zip.Length - 2).Concat(BitConverter.GetBytes((ushort)comment.Length)).Concat(comment).ToArray();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(crafted), fixture.Destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(crafted), fixture.Destination));
         Assert.Contains("another end-of-central-directory signature", error.Message, StringComparison.Ordinal);
     }
 
@@ -338,7 +338,7 @@ public sealed partial class ZipExtractionTests {
         int directory = (int)BitConverter.ToUInt32(zip, end + 16);
         byte[] record = zip.Skip(directory).Take(end - directory).ToArray();
         byte[] crafted = zip.Take(end).Concat(record).Concat(zip.Skip(end)).ToArray();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(crafted), fixture.Destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(crafted), fixture.Destination));
         Assert.Contains("beyond the declared directory size", error.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -350,7 +350,7 @@ public sealed partial class ZipExtractionTests {
         byte[] marker = Encoding.ASCII.GetBytes("zx.admx");
         for (int offset = 0; offset <= zip.Length - marker.Length; offset++)
             if (zip.Skip(offset).Take(marker.Length).SequenceEqual(marker)) zip[offset + 1] = 0xff;
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -360,7 +360,7 @@ public sealed partial class ZipExtractionTests {
     [InlineData("Templates //")]
     public void InvalidDirectoryRecordsAreRejected(string name) {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
             fixture.Package(Zip((name, null, CompressionLevel.Optimal))), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -368,7 +368,7 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void DirectoryRecordsWithContentAreRejected() {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
             fixture.Package(Zip(("Templates/", "content", CompressionLevel.NoCompression))), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -376,7 +376,7 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void ADirectoryRecordFollowedByAFileOfTheSameNameIsRejected() {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
             fixture.Package(Zip(("Templates/", null, CompressionLevel.Optimal), ("Templates", "A", CompressionLevel.Optimal))), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -385,7 +385,7 @@ public sealed partial class ZipExtractionTests {
     public void StoredMembersShorterThanTheirDeclaredLengthAreRejected() {
         using var fixture = new ArchiveFixtures();
         byte[] zip = PatchHeaders(Zip(("Example.admx", "payload", CompressionLevel.NoCompression)), uncompressedDelta: 4);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -396,7 +396,7 @@ public sealed partial class ZipExtractionTests {
         int central = (int)BitConverter.ToUInt32(zip, zip.Length - 6);
         WriteUInt32(zip, 22, 1); WriteUInt32(zip, central + 24, 1);
         WriteUInt32(zip, 14, 0xd3d99e8b); WriteUInt32(zip, central + 16, 0xd3d99e8b); // CRC of A only
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -409,7 +409,7 @@ public sealed partial class ZipExtractionTests {
         int central = (int)BitConverter.ToUInt32(zip, zip.Length - 6);
         WriteUInt16(zip, 6, flags);
         if (method != 0) WriteUInt16(zip, 8, (ushort)(BitConverter.ToUInt16(zip, central + 10) == 0 ? 8 : 0));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => false }));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -419,7 +419,7 @@ public sealed partial class ZipExtractionTests {
         using var fixture = new ArchiveFixtures();
         byte[] zip = PatchHeaders(Zip(("Example.admx", "A", CompressionLevel.NoCompression)), flagsToSet: 0x0020);
         int calls = 0;
-        Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination,
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => { calls++; return false; } }));
         Assert.Equal(0, calls);
         Assert.False(Directory.Exists(fixture.Destination));
@@ -452,8 +452,8 @@ public sealed partial class ZipExtractionTests {
         var streaming = OfficeIMO.Core.Internal.OfficeArchiveSafety.ScanZipCentralDirectory(stream, stream.Length, 10);
         Assert.Equal(disk == 0, bytes.IsValid);
         Assert.Equal(disk == 0, streaming.IsValid);
-        if (disk != 0) Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
-        else Assert.Equal("Example.admx", Assert.Single(ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination).Files).RelativePath);
+        if (disk != 0) Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
+        else Assert.Equal("Example.admx", Assert.Single(ArchiveReader.Extract(fixture.Package(zip), fixture.Destination).Files).RelativePath);
     }
 
     [Fact]
@@ -487,10 +487,10 @@ public sealed partial class ZipExtractionTests {
         if (trailing) compressed = compressed.Concat(new byte[] { 0 }).ToArray();
         byte[] zip = ZipWithRawDeflate(compressed, 1, 0xd3d99e8b);
         if (final && !trailing) {
-            Assert.Single(ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination).Files);
+            Assert.Single(ArchiveReader.Extract(fixture.Package(zip), fixture.Destination).Files);
             Assert.Equal("A", File.ReadAllText(Path.Combine(fixture.Destination, "Example.admx")));
         } else {
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
             Assert.False(Directory.Exists(fixture.Destination));
         }
     }
@@ -551,7 +551,7 @@ public sealed partial class ZipExtractionTests {
         using var fixture = new ArchiveFixtures();
         byte[] zip = Zip(("Example.admx", "A", CompressionLevel.Optimal));
         WriteUInt32(zip, field, BitConverter.ToUInt32(zip, field) ^ 1);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => false }));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -563,8 +563,8 @@ public sealed partial class ZipExtractionTests {
         using var fixture = new ArchiveFixtures();
         byte[] zip = duplicate ? Zip(("Templates/", null, CompressionLevel.Optimal), ("Templates/", null, CompressionLevel.Optimal))
             : Zip(("Templates/Example.admx", "A", CompressionLevel.Optimal), ("Templates/", null, CompressionLevel.Optimal));
-        if (duplicate) Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
-        else Assert.Single(ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination).Files);
+        if (duplicate) Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
+        else Assert.Single(ArchiveReader.Extract(fixture.Package(zip), fixture.Destination).Files);
     }
 
     [Fact]
@@ -580,7 +580,7 @@ public sealed partial class ZipExtractionTests {
         Assert.False(OfficeIMO.Core.Internal.OfficeArchiveSafety.ScanZipCentralDirectory(zip, 10).IsValid);
         using var stream = new MemoryStream(zip, writable: false);
         Assert.False(OfficeIMO.Core.Internal.OfficeArchiveSafety.ScanZipCentralDirectory(stream, stream.Length, 10).IsValid);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
     }
 
     [Theory]
@@ -612,10 +612,10 @@ public sealed partial class ZipExtractionTests {
             central += 20;
             WriteUInt32(zip, zip.Length - 6, (uint)(central + count));
         }
-        using (var valid = new ArchiveFixtures()) Assert.Single(ArchiveExtractor.Extract(valid.Package(zip), valid.Destination).Files);
+        using (var valid = new ArchiveFixtures()) Assert.Single(ArchiveReader.Extract(valid.Package(zip), valid.Destination).Files);
         zip[central + (signature ? 4 : 0)] ^= 1;
         using var invalid = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(invalid.Package(zip), invalid.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(invalid.Package(zip), invalid.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => false }));
     }
 
@@ -633,10 +633,10 @@ public sealed partial class ZipExtractionTests {
         if (expanded) { WriteUInt32(zip, cursor, BitConverter.ToUInt32(original, 22)); cursor += 8; WriteUInt32(zip, 22, uint.MaxValue); }
         if (compressed) { WriteUInt32(zip, cursor, BitConverter.ToUInt32(original, 18)); WriteUInt32(zip, 18, uint.MaxValue); }
         WriteUInt32(zip, zip.Length - 6, BitConverter.ToUInt32(original, original.Length - 6) + (uint)extraLength);
-        using (var valid = new ArchiveFixtures()) Assert.Single(ArchiveExtractor.Extract(valid.Package(zip), valid.Destination).Files);
+        using (var valid = new ArchiveFixtures()) Assert.Single(ArchiveReader.Extract(valid.Package(zip), valid.Destination).Files);
         zip[extra + 4] ^= 1;
         using var invalid = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(invalid.Package(zip), invalid.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(invalid.Package(zip), invalid.Destination));
     }
 
     private static byte[] WithZip64Locator(byte[] zip, int offsetSkew) {

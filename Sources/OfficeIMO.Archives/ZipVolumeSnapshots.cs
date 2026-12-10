@@ -42,11 +42,11 @@ internal static class ZipVolumeSnapshots {
                     long originalPosition = source.Position;
                     try {
                         source.Position = 0;
-                        ArchiveReader.AppendSnapshot(source, snapshot, limits, buffer, token);
+                        ArchiveFormatReader.AppendSnapshot(source, snapshot, limits, buffer, token);
                     } finally {
                         source.Position = originalPosition;
                     }
-                } else ArchiveReader.AppendSnapshot(source, snapshot, limits, buffer, token);
+                } else ArchiveFormatReader.AppendSnapshot(source, snapshot, limits, buffer, token);
                 if (snapshot.Length == offset) throw new ArchiveCorruptionException("A ZIP volume cannot be empty.");
             }
             snapshot.Position = 0;

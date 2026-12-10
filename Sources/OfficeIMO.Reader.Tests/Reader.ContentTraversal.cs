@@ -54,7 +54,7 @@ public sealed class ReaderContentTraversalTests {
             Tables = new[] { new ReaderTable { Columns = new[] { "value" }, Rows = new[] { new[] { "cell" } } } }
         };
         var document = new OfficeDocumentReadResult { Pages = new[] { page } };
-        var locations = document.EnumerateContent().Select(item => item.Location!).Append(page.GetResolvedLocation()).ToArray();
+        var locations = document.EnumerateContent().Select(item => item.Location!).Append(page.ResolvedLocation).ToArray();
         Assert.Equal(3, locations.Length);
         Assert.All(locations, location => {
             Assert.Null(location.Page);

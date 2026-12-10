@@ -56,7 +56,14 @@ namespace OfficeIMO.Examples.Word {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
+            // Compare documents loaded from streams so the published reports carry no local paths.
+            var readOnly = new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly };
+            using FileStream sourceStream = File.OpenRead(sourcePath);
+            using FileStream targetStream = File.OpenRead(targetPath);
+            using WordDocument sourceDocument = WordDocument.Load(sourceStream, readOnly);
+            using WordDocument targetDocument = WordDocument.Load(targetStream, readOnly);
+
+            WordComparisonResult result = WordDocumentComparer.Compare(sourceDocument, targetDocument);
             EnsureComparisonFinding(result, WordComparisonScope.Run, "Run formatting changed.");
             EnsureComparisonFinding(result, WordComparisonScope.Field, "Field changed.");
             EnsureComparisonFinding(result, WordComparisonScope.ContentControl, "Content control changed.");
@@ -69,8 +76,8 @@ namespace OfficeIMO.Examples.Word {
             File.WriteAllText(Path.Combine(folderPath, "ComparisonReportWorkflow.txt"), result.ToTextSummary(), Encoding.UTF8);
 
             WordDocumentComparer.Compare(
-                sourcePath,
-                targetPath,
+                sourceDocument,
+                targetDocument,
                 redlinePath,
                 new WordComparisonOptions {
                     OutputMode = WordComparisonOutputMode.Report,
@@ -82,8 +89,8 @@ namespace OfficeIMO.Examples.Word {
                 });
 
             WordDocumentComparer.Compare(
-                sourcePath,
-                targetPath,
+                sourceDocument,
+                targetDocument,
                 inPlaceRedlinePath,
                 new WordComparisonOptions {
                     OutputMode = WordComparisonOutputMode.TrackedChanges,

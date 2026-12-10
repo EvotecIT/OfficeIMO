@@ -20,7 +20,7 @@ public static partial class BookManuscriptImporter {
 
     private static async Task<EpubManuscriptResult> ImportOtherManuscriptAsync(Stream input, string extension,
         EpubManuscriptOptions options, HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, bool forWrite,
-        long maximumXmlCharacters, OfficeWorkflowRouteSettings? settings, string? sourcePassword, CancellationToken token) {
+        long maximumXmlCharacters, OfficeWorkflowRouteOptions? settings, string? sourcePassword, CancellationToken token) {
         if (extension == ".txt") {
             ReaderChunk[] chunks = PlainTextReader.Enumerate(input, "manuscript.txt", new ReaderOptions { ComputeHashes = false }, token).ToArray();
             if (chunks.Any(chunk => chunk.Kind != ReaderInputKind.Text))

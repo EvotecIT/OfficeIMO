@@ -4,4 +4,4 @@ namespace OfficeIMO.Workflows;
 /// <typeparam name="TSettings">Settings type accepted by the registered format owner.</typeparam>
 public delegate OfficeWorkflowConversionEvidence OfficeWorkflowConfiguredConverter<TSettings>(
     Stream input, Stream output, OfficeOperationLimits limits, TSettings? settings, CancellationToken cancellationToken)
-    where TSettings : class, IOfficeConversionSettings;
+    where TSettings : class, IOfficeConversionRouteOptions;

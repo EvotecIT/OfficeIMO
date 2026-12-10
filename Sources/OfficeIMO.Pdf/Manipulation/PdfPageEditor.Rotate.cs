@@ -41,7 +41,7 @@ internal static partial class PdfPageEditor {
             if (selected.Contains(pageNumber)) {
                 overrides[document.Pages[i].ObjectNumber] = new Dictionary<string, PdfObject>(StringComparer.Ordinal) {
                     ["Rotate"] = new PdfNumber(relative
-                        ? NormalizeRotation(document.Pages[i].GetRotationDegrees() + normalizedRotation)
+                        ? NormalizeRotation(document.Pages[i].RotationDegrees + normalizedRotation)
                         : normalizedRotation)
                 };
             }

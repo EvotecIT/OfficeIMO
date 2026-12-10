@@ -10,7 +10,7 @@ namespace OfficeIMO.Archives.Benchmarks;
 internal static class ZipComparisonWorkflows {
     internal static ArchiveTraversalResult TraverseOffice(byte[] input) {
         using var stream = new MemoryStream(input, writable: false);
-        using ArchiveInspection inspection = ArchiveInspector.Open(stream);
+        using ArchiveReader inspection = ArchiveReader.Open(stream);
         return inspection.Traverse();
     }
 

@@ -32,7 +32,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddPdfHandler()
     .Build();
 
-foreach (ReaderHandlerCapability capability in reader.GetCapabilities()) {
+foreach (ReaderHandlerCapability capability in reader.Capabilities) {
     Console.WriteLine($"{capability.DisplayName}: {string.Join(", ", capability.Extensions)}");
 }
 
@@ -67,7 +67,7 @@ Console.WriteLine(reader.DetectKind("upload.pdf"));
 
 ## Register every adapter
 
-`OfficeIMO.Reader.All` registers its local preset in one call. Call `GetCapabilities()` on that reader to see the registered extensions and qualifications. Use selective adapters for smaller deployments.
+`OfficeIMO.Reader.All` registers its local preset in one call. Call `Capabilities` on that reader to see the registered extensions and qualifications. Use selective adapters for smaller deployments.
 
 ```csharp
 using OfficeIMO.Reader;

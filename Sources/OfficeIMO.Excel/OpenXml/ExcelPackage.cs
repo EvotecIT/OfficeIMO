@@ -73,12 +73,12 @@ namespace OfficeIMO.Excel.OpenXml {
         private bool _disposed;
 
         private ExcelPackage(OfficeOpcEditablePackage package, Stream? source, bool ownsSource, bool readOnly,
-            OfficeOpenXmlLoadSettings? settings) {
+            OfficeOpenXmlPackageOptions? settings) {
             _package = package;
             _source = source;
             _ownsSource = ownsSource;
             IsReadOnly = readOnly;
-            OfficeOpenXmlLoadSettings resolved = settings ?? new OfficeOpenXmlLoadSettings();
+            OfficeOpenXmlPackageOptions resolved = settings ?? new OfficeOpenXmlPackageOptions();
             MaxCharactersInPart = resolved.MaxCharactersInPart;
             CompatibilityMode = resolved.MarkupCompatibilityMode;
             CompatibilityTargetVersion = resolved.MarkupCompatibilityTargetVersion;
@@ -106,8 +106,8 @@ namespace OfficeIMO.Excel.OpenXml {
         /// Opens a package over a readable, seekable stream, which stays open until the package is disposed. A package
         /// that owns the stream disposes it with itself.
         /// </summary>
-        internal static ExcelPackage Open(Stream source, bool readOnly, OfficeOpenXmlLoadSettings? settings, bool ownsSource = true) {
-            OfficeOpenXmlLoadSettings resolved = settings ?? new OfficeOpenXmlLoadSettings();
+        internal static ExcelPackage Open(Stream source, bool readOnly, OfficeOpenXmlPackageOptions? settings, bool ownsSource = true) {
+            OfficeOpenXmlPackageOptions resolved = settings ?? new OfficeOpenXmlPackageOptions();
             source.Position = 0;
             OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, resolved.MaxCharactersInPart, leaveOpen: true);
             var opened = new ExcelPackage(package, source, ownsSource, readOnly, resolved);

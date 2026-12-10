@@ -39,12 +39,12 @@ internal sealed partial class Rar5Archive {
     }
 
     /// <summary>Preflights the complete selection before asking the staging consumer to create files.</summary>
-    internal void CopySelection(Action<string, long, Action<Stream>> stage, Action<string> directory, CancellationToken token) {
+    internal void CopySelection(Action<string, long, DateTimeOffset?, Action<Stream>> stage, Action<string> directory, CancellationToken token) {
         ReadSelection plan = PlanSelectedMembers(_limits.Entry, token);
         AdmitSelection(plan, token);
         CopySelectedPayloads(plan, (ordinal, copy) => {
             Member member = _members[ordinal];
-            stage(member.Path, member.Fields.Size, copy);
+            stage(member.Path, member.Fields.Size, member.Extras.Times.Modified?.UtcTime, copy);
         }, token);
         if (_limits.Include == null) {
             foreach (Member member in _members) {
@@ -82,7 +82,7 @@ internal sealed partial class Rar5Archive {
         if (source.Extras.Encryption != null && _limits.Rar5Password == null)
             throw Rar5EncryptionRecord.MissingPassword(member.Fields.Name, source.Parts[0].Offset);
         if (source.Fields.Method != 0)
-            ArchiveLimits.Check(source.Fields.Dictionary, _limits.Window, nameof(ArchiveReadOptions.MaxWindowBytes));
+            ArchiveLimits.Check(source.Fields.Dictionary, _limits.Window, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
     }
 
     internal long Work => _budget.Work;
@@ -119,7 +119,7 @@ internal sealed partial class Rar5Archive {
                 : checked(4 * size + 8 * member.PackedLength + (historyBytes ?? Math.Min(member.Fields.Dictionary, member.Fields.Size))
                     + hashes + PackedChecksumWork(member) + Rar5Decoder.TableWork + cryptoWork);
         } catch (OverflowException error) {
-            throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaximumBytes, error);
+            throw ArchiveLimits.Exceeded(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaximumBytes, error);
         }
     }
 

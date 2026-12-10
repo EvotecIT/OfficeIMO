@@ -27,6 +27,18 @@ internal static partial class PdfWriter {
             paragraphBidiLevels: paragraphBidiLevels);
     }
 
+    private static PdfTextShapingOptions CreateRenderingShapingOptions(PdfTrueTypeFontProgram fontProgram, string text,
+        PdfCreateOptions options, OfficeTextFeatureSettings? featureSettings, OfficeTextDirection textDirection,
+        bool preservesPaintedGlyphs, byte[]? paragraphBidiLevels) =>
+        PdfTextShapingOptions.ForRendering(
+            fontProgram.FontName,
+            options.TextShapingModeFor(text),
+            options.TextShapingProviderSnapshot,
+            options.RecordProviderShapedTextRunDelegate,
+            options.EffectiveTextShapingLanguage,
+            featureSettings,
+            textDirection, preservesPaintedGlyphs, paragraphBidiLevels);
+
     private static PdfTextShowCommand EncodeTextShowCommand(string text, PdfStandardFont font, PdfCreateOptions? options,
         OfficeTextFeatureSettings? featureSettings = null,
         OfficeTextDirection textDirection = OfficeTextDirection.Auto, double fontMetricScale = 1D, double layoutHorizontalScaling = 100D,
@@ -35,6 +47,16 @@ internal static partial class PdfWriter {
         text = WithoutOptionalBreaks(text);
         options?.BeginTextShapingAttempt();
         featureSettings = options?.ResolveTextFeatureSettings(featureSettings) ?? featureSettings;
+        // A word repeats many times in a document. Once its cached run has passed this document's check, later
+        // occurrences reuse the run and its command without checking or shaping the text again.
+        if (options != null && !requireGlyphClusters && !options.UseFontUnitTextLayout &&
+            options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? verifiedProgram) && verifiedProgram != null &&
+            (!options.HasDiagnosticsReport ||
+             options.IsCleanDiagnosedText(text, verifiedProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false)) &&
+            verifiedProgram.TryShapeVerifiedText(text, CreateRenderingShapingOptions(verifiedProgram, text, options, featureSettings,
+                textDirection, preservesPaintedGlyphs, paragraphBidiLevels), options, font, out PdfGlyphRun verifiedRun)) {
+            return verifiedProgram.ToTextShowCommand(text, verifiedRun, fontMetricScale);
+        }
         PdfTextEncodingDiagnostic? diagnostic = RestoreOptionalBreakDiagnosticIndex(sourceText, GetFirstTextEncodingDiagnostic(text, font, options, featureSettings, textDirection, preservesPaintedGlyphs));
         if (diagnostic != null) {
             throw CreateTextEncodingException(diagnostic, nameof(text));
@@ -58,13 +80,7 @@ internal static partial class PdfWriter {
                     options.RecordCleanDiagnosedText(text, fontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);
                 }
             }
-            PdfTextShapingOptions renderOptions = PdfTextShapingOptions.ForRendering(
-                fontProgram.FontName,
-                options.TextShapingModeFor(text),
-                options.TextShapingProviderSnapshot,
-                options.RecordProviderShapedTextRunDelegate,
-                options.EffectiveTextShapingLanguage,
-                featureSettings,
+            PdfTextShapingOptions renderOptions = CreateRenderingShapingOptions(fontProgram, text, options, featureSettings,
                 textDirection, preservesPaintedGlyphs, paragraphBidiLevels);
             if (!requireGlyphClusters && !options.UseFontUnitTextLayout && !fontProgram.HasTracking && !fontProgram.HasPaintedColorArt && renderOptions.ShapingProvider == null && renderOptions.FeatureSettings.IsDefault && renderOptions.Direction == OfficeTextDirection.Auto && renderOptions.ShapingMode != PdfTextShapingMode.OpenTypeLigatures && !OfficeUnicodeBidi.ContainsRightToLeft(text)) {
                 // The external shaper will not engage, and scalar shaping never positions glyphs, so emit
@@ -75,6 +91,10 @@ internal static partial class PdfWriter {
             }
 
             PdfGlyphRun glyphRun = fontProgram.ShapeText(text, renderOptions);
+            // This text passed the check above, so its cached run can skip it next time. Only runs the glyph-run
+            // cache can hold are remembered; a longer run is never looked up again.
+            if (PdfShortTextCache<PdfGlyphRun>.IsEligible(text, renderOptions.ForText(text)))
+                options.RememberVerifiedGlyphRun(glyphRun, font);
             options.AddTextShapingDiagnostics(shapingDiagnostics, text, fontProgram.FontName, isOpenTypeCff: false);
             PdfTextShowCommand command = fontProgram.ToTextShowCommand(text, glyphRun, fontMetricScale);
             return options.UseFontUnitTextLayout ? command.SetFontUnitLayoutAdvance(

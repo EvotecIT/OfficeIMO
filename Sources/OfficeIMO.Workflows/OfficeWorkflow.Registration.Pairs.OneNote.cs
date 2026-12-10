@@ -9,7 +9,7 @@ namespace OfficeIMO.Workflows;
 public static partial class OfficeWorkflow {
     private sealed partial class PairRoute {
         private async Task<OfficeConversionReport> ConvertOneNoteAsync(Stream input, Stream output, OfficeConversionOptions options,
-            OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeWorkflowRouteOptions settings, CancellationToken token) {
             if (Id == "html-onenote") {
                 HtmlConversionDocument document = await HtmlConversionDocument.LoadAsync(input, options.HtmlLoad, cancellationToken: token).ConfigureAwait(false);
                 HtmlOneNoteExportOptions conversion = settings.HtmlOneNote ?? new();
@@ -48,7 +48,7 @@ public static partial class OfficeWorkflow {
             return await ProjectOneNoteAsync(section, output, options, settings, token).ConfigureAwait(false);
         }
 
-        private static OneNoteNotebookReaderOptions NotebookReading(OfficeConversionOptions options, OfficeWorkflowRouteSettings settings) {
+        private static OneNoteNotebookReaderOptions NotebookReading(OfficeConversionOptions options, OfficeWorkflowRouteOptions settings) {
             OneNoteNotebookReaderOptions reading = settings.OneNoteNotebookLoad ?? new();
             reading.OneNoteOptions = settings.OneNoteLoad ?? reading.OneNoteOptions;
             ArgumentNullException.ThrowIfNull(reading.OneNoteOptions);
@@ -57,7 +57,7 @@ public static partial class OfficeWorkflow {
         }
 
         private async Task<OfficeConversionReport> ProjectOneNoteAsync(object source, Stream output, OfficeConversionOptions options,
-            OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeWorkflowRouteOptions settings, CancellationToken token) {
             if (Id == "onenote-markdown") {
                 OneNoteMarkdownExportOptions conversion = settings.OneNoteMarkdown ?? new();
                 conversion.FailOnLoss |= options.FailOnLoss;

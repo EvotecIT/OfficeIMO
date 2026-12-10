@@ -119,7 +119,7 @@ namespace OfficeIMO.PowerPoint.Tests {
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(packageStream.ToArray()),
                 new PowerPointLoadOptions {
-                    OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 1_048_576 }
+                    PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 1_048_576 }
                 });
             Assert.False(HasLoadedSlideXml(loaded.Slides[0]));
             if (withinCharacterLimit) Assert.NotEmpty(loaded.ToBytes());

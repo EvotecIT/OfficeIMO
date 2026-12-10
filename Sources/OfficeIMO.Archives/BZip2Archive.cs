@@ -3,13 +3,13 @@ using OfficeIMO.Archives.Compression;
 namespace OfficeIMO.Archives;
 
 /// <summary>Reads and writes bzip2 streams in managed code.</summary>
-public static class BZip2Archive {
+internal static class BZip2Archive {
     /// <summary>Decompresses complete concatenated bzip2 members and checks their block and stream checksums.
     /// Returns the number of decoded bytes. Both streams remain open.</summary>
     /// <remarks>Input starts at the source's current position. Uses the input, output and work limits in
-    /// <see cref="ArchiveReadOptions"/>. A failure can leave partial output. Use archive extraction or
+    /// <see cref="ArchiveDecompressionOptions"/>. A failure can leave partial output. Use archive extraction or
     /// inspection for verified publication. Legacy randomized blocks are unsupported.</remarks>
-    public static long Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
+    public static long Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) =>
         CompressedStreams.Run(source, destination, options, cancellationToken, "bzip2",
             static (input, output, settings) => BZip2Decoder.Decode(input, (buffer, offset, count) => {

@@ -255,7 +255,7 @@ public sealed class OfficeInkStroke {
     /// <summary>Returns axis-aligned bounds including nominal pen-tip dimensions.</summary>
     public OfficeInkBounds GetBounds() {
         if (_points.Count == 0) return OfficeInkBounds.Empty;
-        (double tipWidth, double tipHeight) = GetTransformedTipDimensions();
+        (double tipWidth, double tipHeight) = TransformedTipDimensions;
         OfficeTransform transform = Transform ?? OfficeTransform.Identity;
         OfficePoint first = transform.TransformPoint(new OfficePoint(_points[0].X, _points[0].Y));
         double left = first.X;
@@ -275,11 +275,11 @@ public sealed class OfficeInkStroke {
     }
 
     /// <summary>
-    /// Returns the axis-aligned pen-tip width and height after applying the linear portion of the optional affine transform.
+    /// Gets the axis-aligned pen-tip width and height after applying the linear portion of the optional affine transform.
     /// Translation does not affect the returned dimensions. Elliptical and rectangular tips retain their distinct geometry.
     /// </summary>
-    public (double Width, double Height) GetTransformedTipDimensions() {
-        return (GetTransformedTipExtent(1D, 0D), GetTransformedTipExtent(0D, 1D));
+    public (double Width, double Height) TransformedTipDimensions {
+        get => (GetTransformedTipExtent(1D, 0D), GetTransformedTipExtent(0D, 1D));
     }
 
     /// <summary>

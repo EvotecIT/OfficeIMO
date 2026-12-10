@@ -92,7 +92,7 @@ public partial class Word {
             using var input = new MemoryStream(package, writable: false);
             using WordDocument document = WordDocument.Load(input, new WordLoadOptions {
                 AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly,
-                OpenSettings = new OfficeOpenXmlLoadSettings {
+                PackageOptions = new OfficeOpenXmlPackageOptions {
                     MarkupCompatibilityMode = mode,
                     MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2010
                 }

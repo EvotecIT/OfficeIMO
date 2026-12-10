@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     /// <summary>Compares aliases across cabinets without retaining representative byte arrays in memory.</summary>
     private sealed class MsiAliasVerifier : IDisposable {
         private readonly string _root;

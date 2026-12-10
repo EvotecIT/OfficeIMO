@@ -31,14 +31,14 @@ public class PdfEncryptedMutationTests {
         byte[] cropped = rotation.RequireValue().Pages.SetCropBox(10, 20, 200, 300, 1).ToBytes();
         Assert.True(cropped.AsSpan(0, rotated.Length).SequenceEqual(rotated));
         AssertProtected(source, cropped);
-        Assert.Equal(90, PdfReadDocument.Open(cropped, new PdfLoadOptions { Password = "open" }).Pages[0].GetRotationDegrees());
+        Assert.Equal(90, PdfReadDocument.Open(cropped, new PdfLoadOptions { Password = "open" }).Pages[0].RotationDegrees);
         var (afterObjects, _) = PdfSyntax.ParseObjects(cropped, ownerOptions);
         var afterPage = Assert.IsType<PdfDictionary>(afterObjects[pageNumber].Value);
         Assert.Equal("Retained page label", Assert.IsType<PdfStringObj>(afterPage.Items["PrivateLabel"]).Value);
         Assert.Equal(payload, Assert.IsType<PdfStringObj>(Assert.IsType<PdfDictionary>(afterPage.Items["PrivateData"]).Items["Payload"]).RawBytes);
         PdfDocument normalized = rotation.RequireValue().Pages.NormalizeRotation();
         AssertProtected(source, normalized.ToBytes());
-        Assert.Equal(0, PdfReadDocument.Open(normalized.ToBytes(), ownerOptions).Pages[0].GetRotationDegrees());
+        Assert.Equal(0, PdfReadDocument.Open(normalized.ToBytes(), ownerOptions).Pages[0].RotationDegrees);
 
         PdfDocument user = PdfDocument.Load(source, new PdfLoadOptions { Password = "open" });
         Assert.False(user.PlanMutation(PdfMutationOperation.ModifyPageAttributes).CanExecute);
@@ -69,7 +69,7 @@ public class PdfEncryptedMutationTests {
         Assert.Contains("Added stamp", current.Reader.Text());
         current = current.Pages.Rotate(90, 1);
         AssertProtected(source, current.ToBytes());
-        Assert.Equal(90, PdfReadDocument.Open(current.ToBytes(), options).Pages[0].GetRotationDegrees());
+        Assert.Equal(90, PdfReadDocument.Open(current.ToBytes(), options).Pages[0].RotationDegrees);
         current = current.Forms.Edit(edit => edit.Create(new PdfFormFieldCreateOptions {
             Name = "Entry", Kind = PdfFormFieldCreationKind.Text, PageNumber = 1,
             X = 20, Y = 20, Width = 120, Height = 30

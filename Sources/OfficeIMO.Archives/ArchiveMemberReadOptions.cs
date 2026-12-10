@@ -23,7 +23,7 @@ internal sealed class ArchiveMemberReadOptions {
     /// Compressed input and volume count have separate limits.</summary>
     internal int MaxEntryCount { get; set; } = 10000;
     /// <summary>Maximum declared size of any member, selected or not. Defaults to 16 MiB. Selected in-memory members are also bounded by Int32.MaxValue.</summary>
-    internal long MaxEntryBytes { get; set; } = ArchiveReadOptions.DefaultMaxEntryBytes;
+    internal long MaxEntryBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxEntryBytes;
     /// <summary>Maximum expanded data, including a selected solid folder's siblings and required RAR5 predecessors.
     /// Defaults to 64 MiB.</summary>
     internal long MaxExpandedBytes { get; set; } = 64L * 1024 * 1024;
@@ -52,7 +52,7 @@ internal sealed class ArchiveMemberReadOptions {
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
     /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary
     /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 64 KiB of history under this limit.</summary>
-    internal long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
+    internal long MaxWindowBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum member path segments.</summary>
     internal int MaxPathDepth { get; set; } = 64;
     /// <summary>Maximum characters in an authored relative member path.</summary>

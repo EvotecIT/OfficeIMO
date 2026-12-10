@@ -40,10 +40,10 @@ internal sealed partial class Rar5Archive {
             int? retainedHistory = member.SolidPrevious == null ? historyBytes : 0;
             long work = member.Kind == ArchiveEntryKind.Directory ? 0 : PayloadWork(source, retainedHistory);
             if (member.CopySource != null)
-                ArchiveLimits.Add(ref work, CopyRecordWork(member), long.MaxValue, nameof(ArchiveReadOptions.MaxDecompressionWorkBytes));
-            ArchiveLimits.Add(ref expanded, source.Fields.Size, long.MaxValue, nameof(ArchiveReadOptions.MaxExpandedBytes));
-            ArchiveLimits.Add(ref packed, source.PackedLength, long.MaxValue, nameof(ArchiveReadOptions.MaxInputBytes));
-            ArchiveLimits.Add(ref minimumWork, work, long.MaxValue, nameof(ArchiveReadOptions.MaxDecompressionWorkBytes));
+                ArchiveLimits.Add(ref work, CopyRecordWork(member), long.MaxValue, nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes));
+            ArchiveLimits.Add(ref expanded, source.Fields.Size, long.MaxValue, nameof(ArchiveDecompressionOptions.MaxExpandedBytes));
+            ArchiveLimits.Add(ref packed, source.PackedLength, long.MaxValue, nameof(ArchiveDecompressionOptions.MaxInputBytes));
+            ArchiveLimits.Add(ref minimumWork, work, long.MaxValue, nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes));
             steps[i] = new ReadStep(ordinal, selected.Contains(ordinal), historyBytes, work);
         }
         return new ReadSelection(steps, selectedBytes, expanded, packed, minimumWork);
@@ -55,11 +55,11 @@ internal sealed partial class Rar5Archive {
             Member member = _members[step.Ordinal];
             if (member.Kind != ArchiveEntryKind.Directory) CheckReadable(member);
             if (buffered && step.Selected)
-                ArchiveLimits.Check(member.Fields.Size, int.MaxValue, nameof(ArchiveReadOptions.MaxEntryBytes));
+                ArchiveLimits.Check(member.Fields.Size, int.MaxValue, nameof(ArchiveDecompressionOptions.MaxEntryBytes));
         }
-        ArchiveLimits.Check(plan.Expanded, _limits.Expanded - Expanded, nameof(ArchiveReadOptions.MaxExpandedBytes));
+        ArchiveLimits.Check(plan.Expanded, _limits.Expanded - Expanded, nameof(ArchiveDecompressionOptions.MaxExpandedBytes));
         ArchiveLimits.Check(plan.MinimumWork, _limits.DecompressionWork.MaximumBytes - Work,
-            nameof(ArchiveReadOptions.MaxDecompressionWorkBytes));
+            nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes));
         _limits.Operation.CheckRead(plan.Selected, plan.Expanded, plan.MinimumWork);
         _limits.Operation.Select(plan.Selected);
     }

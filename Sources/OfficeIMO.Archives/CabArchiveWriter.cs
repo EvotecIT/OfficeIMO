@@ -6,14 +6,14 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Settings for a single MSZIP cabinet. CAB stores DOS timestamps with two-second precision.
 /// Unix execute permissions cannot be carried by this writer.</summary>
-public sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
+internal sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
 }
 
 /// <summary>Creates a deterministic, standalone Microsoft cabinet with one MSZIP folder.</summary>
 /// <remarks>Member order follows the source sequence. Cabinet members are files, with portable relative names
 /// containing up to 255 UTF-8 bytes. File sources are consumed once and compressed into private staging storage
 /// before the destination receives any data.</remarks>
-public sealed class CabArchiveWriter : ArchiveWriter {
+internal sealed class CabArchiveWriter : ArchiveWriter {
     private const int FileTableOffset = 36 + 8; // CFHEADER + CFFOLDER
     private const int FrameSize = OfficeMsZipDecoder.WindowBytes;
     private const int MaximumFolderBytes = ushort.MaxValue * FrameSize;
@@ -22,11 +22,15 @@ public sealed class CabArchiveWriter : ArchiveWriter {
     private static readonly UTF8Encoding NameEncoding = new(false, true);
 
     private readonly ArchiveWriteBuffer _buffer;
+    private readonly ArchivePaths _names;
+    private int _count;
 
     /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
-    /// written by <see cref="Finish"/> or Dispose; file content is copied when it is added.</summary>
-    public CabArchiveWriter(Stream destination, CabArchiveWriterOptions? options = null, bool leaveOpen = false) {
+    /// written by <see cref="ArchiveWriter.Finish"/> or Dispose; file content is copied when it is added.</summary>
+    public CabArchiveWriter(Stream destination, CabArchiveWriterOptions? options = null, bool leaveOpen = false)
+        : base(ArchiveFormat.Cab, options) {
         CabArchiveWriterOptions settings = options ?? new CabArchiveWriterOptions();
+        _names = settings.CreatePaths();
         _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
             Write(output, entries, ValidateOptions(settings), settings.CompressionLevel, CancellationToken.None, CancellationToken.None),
             (_, totalBytes) => {
@@ -35,85 +39,45 @@ public sealed class CabArchiveWriter : ArchiveWriter {
     }
 
     /// <inheritdoc />
-    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) => _buffer.Add(entry, cancellationToken);
+    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
+        CheckMember(_names, entry, _count);
+        _buffer.Add(entry, cancellationToken);
+        _count++;
+    }
 
     /// <inheritdoc />
-    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
+    internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
         ArgumentNullException.ThrowIfNull(content);
         _buffer.Add(ArchiveWriteEntry.File(path, content, lastWriteTime), default);
     }
 
     /// <inheritdoc />
-    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
+    internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
         CancellationToken cancellationToken = default) => _buffer.AddFile(path, content, lastWriteTime, cancellationToken);
 
     /// <inheritdoc />
-    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
+    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
         _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime), default);
 
     /// <inheritdoc />
-    public override void Finish() => _buffer.Finish();
+    private protected override void FinishCore() => _buffer.Finish();
+
+    /// <inheritdoc />
+    private protected override bool CoreFaulted => _buffer.Faulted;
 
     /// <inheritdoc />
     protected override void Dispose(bool disposing) {
-        if (disposing) _buffer.Dispose();
-    }
-
-    /// <summary>Writes to the current position of a writable stream and leaves it open. The stream need not seek.
-    /// Cancellation is checked before publication. Once writing begins, an I/O failure can leave a partial write
-    /// on the caller-owned stream.</summary>
-    public static void Create(Stream destination, IEnumerable<ArchiveWriteEntry> entries,
-        CabArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        CabArchiveWriterOptions settings = ValidateOptions(options);
-        Write(destination, entries, settings, settings.CompressionLevel, cancellationToken, CancellationToken.None);
-    }
-
-    /// <summary>Atomically creates a cabinet at a new path. An existing destination causes an I/O error.</summary>
-    public static void Create(string destinationPath, IEnumerable<ArchiveWriteEntry> entries,
-        CabArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        string target = GetTargetPath(destinationPath);
-        CabArchiveWriterOptions settings = ValidateOptions(options);
-        WriteFile(target, entries, settings, cancellationToken);
-    }
-
-    /// <summary>Writes directory files in ordinal relative-path order. Empty directories are not recorded.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, Stream destination,
-        CabArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        CabArchiveWriterOptions settings = ValidateOptions(options);
-        Create(destination, DirectoryFiles(sourceDirectory, settings, cancellationToken), settings, cancellationToken);
-    }
-
-    /// <summary>Atomically writes directory files in ordinal relative-path order to a new cabinet path.
-    /// Empty directories are not recorded.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, string destinationPath,
-        CabArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        string target = GetTargetPath(destinationPath);
-        CabArchiveWriterOptions settings = ValidateOptions(options);
-        WriteFile(target, DirectoryFiles(sourceDirectory, settings, cancellationToken), settings, cancellationToken);
-    }
-
-    private static string GetTargetPath(string destinationPath) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        return Path.GetFullPath(destinationPath);
-    }
-
-    private static void WriteFile(string target, IEnumerable<ArchiveWriteEntry> entries, CabArchiveWriterOptions options,
-        CancellationToken token) {
-        ArgumentNullException.ThrowIfNull(entries);
-        ArchiveCompressionLevel level = options.CompressionLevel;
-        OfficeFileCommit.Write(target, destination => Write(destination, entries, options, level, token, token),
-            token, OfficeFileCommit.ConflictPolicy.FailIfExists);
+        if (!disposing) return;
+        try {
+            FinishOnDispose();
+        } finally {
+            _buffer.Dispose();
+        }
     }
 
     private static CabArchiveWriterOptions ValidateOptions(CabArchiveWriterOptions? options) {
-        options ??= new CabArchiveWriterOptions();
-        if (options.PreserveUnixExecutePermissions)
-            throw new NotSupportedException("CAB creation does not preserve Unix execute permissions.");
-        return options;
+        return options ?? new CabArchiveWriterOptions();
     }
-
-    private static IEnumerable<ArchiveWriteEntry> DirectoryFiles(string sourceDirectory, CabArchiveWriterOptions options,
-        CancellationToken token) => ArchiveWriteSource.FromDirectory(sourceDirectory, options, token).Where(entry => !entry.IsDirectory);
 
     private static void Write(Stream destination, IEnumerable<ArchiveWriteEntry> entries, CabArchiveWriterOptions options,
         ArchiveCompressionLevel level, CancellationToken token, CancellationToken publicationToken) {
@@ -152,6 +116,20 @@ public sealed class CabArchiveWriter : ArchiveWriter {
         folder.CopyTo(destination, publicationToken);
     }
 
+    /// <summary>Checks one member against what a cabinet can hold and returns its encoded name.</summary>
+    private static byte[] CheckMember(ArchivePaths paths, ArchiveWriteEntry entry, int count) {
+        if (count == ushort.MaxValue) throw new InvalidDataException("A cabinet supports up to 65,535 files.");
+        if (entry.IsDirectory)
+            throw new NotSupportedException("CAB stores files. Use relative member paths to represent directories.");
+        if (entry.UnixExecuteBits != 0)
+            throw new NotSupportedException("CAB creation does not preserve Unix execute permissions.");
+        string path = paths.Add(entry.Path).Replace('/', '\\');
+        byte[] name = NameEncoding.GetBytes(path);
+        if (name.Length > MaximumNameBytes)
+            throw new InvalidDataException("A CAB member name exceeds 255 encoded bytes: " + entry.Path);
+        return name;
+    }
+
     private static List<Member> PrepareMembers(IEnumerable<ArchiveWriteEntry> entries, CabArchiveWriterOptions options,
         CancellationToken token) {
         var members = new List<Member>();
@@ -160,15 +138,7 @@ public sealed class CabArchiveWriter : ArchiveWriter {
         foreach (ArchiveWriteEntry entry in entries) {
             token.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(entry);
-            if (members.Count == ushort.MaxValue) throw new InvalidDataException("A cabinet supports up to 65,535 files.");
-            if (entry.IsDirectory)
-                throw new NotSupportedException("CAB stores files. Use relative member paths to represent directories.");
-            if (entry.UnixExecuteBits != 0)
-                throw new NotSupportedException("CAB creation does not preserve Unix execute permissions.");
-            string path = paths.Add(entry.Path).Replace('/', '\\');
-            byte[] name = NameEncoding.GetBytes(path);
-            if (name.Length > MaximumNameBytes)
-                throw new InvalidDataException("A CAB member name exceeds 255 encoded bytes: " + entry.Path);
+            byte[] name = CheckMember(paths, entry, members.Count);
             ushort attributes = name.Any(value => value > 0x7F) ? (ushort)0x00A0 : (ushort)0x0020;
             (ushort time, ushort date) = ArchiveTimestamp.WriteDos(options.Resolve(entry.LastWriteTime));
             members.Add(new Member(entry, name, date, time, attributes));

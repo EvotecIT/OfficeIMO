@@ -221,10 +221,10 @@ public static partial class PowerPointPdfConverterExtensions {
         return style;
     }
 
-    private static Dictionary<(int Row, int Column), T> MergeTableCellMap<T>(Dictionary<(int Row, int Column), T>? baseline, Dictionary<(int Row, int Column), T> overlay) {
+    private static Dictionary<(int Row, int Column), T> MergeTableCellMap<T>(IReadOnlyDictionary<(int Row, int Column), T>? baseline, Dictionary<(int Row, int Column), T> overlay) {
         var merged = baseline == null
             ? new Dictionary<(int Row, int Column), T>()
-            : new Dictionary<(int Row, int Column), T>(baseline);
+            : baseline.ToDictionary(entry => entry.Key, entry => entry.Value);
         foreach (KeyValuePair<(int Row, int Column), T> item in overlay) {
             merged[item.Key] = item.Value;
         }

@@ -15,9 +15,9 @@ public sealed class ReaderContentLineTests {
         Assert.Equal(ReaderInputKind.VCard, OfficeIMO.Reader.Tests.ReaderTestReaders.All.DetectKind("contact.vcf"));
         Assert.Equal(ReaderInputKind.VCard, OfficeIMO.Reader.Tests.ReaderTestReaders.All.DetectKind("contact.vcard"));
 
-        ReaderHandlerCapability calendar = Assert.Single(OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(),
+        ReaderHandlerCapability calendar = Assert.Single(OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities,
             capability => capability.Id == "officeimo.reader.calendar");
-        ReaderHandlerCapability vcard = Assert.Single(OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(),
+        ReaderHandlerCapability vcard = Assert.Single(OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities,
             capability => capability.Id == "officeimo.reader.vcard");
         Assert.Equal(ReaderInputKind.Calendar, calendar.Kind);
         Assert.Equal(ReaderInputKind.VCard, vcard.Kind);

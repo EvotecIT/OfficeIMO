@@ -20,7 +20,7 @@ internal static partial class PdfWriter {
                 tops[row] = Math.Max(tops[row], Outset(border.Top, border.TopBorderSnapshot, border.HiddenTopColumnSegments, cell.ColumnSpan));
                 bottoms[end] = Math.Max(bottoms[end], Outset(border.Bottom, border.BottomBorderSnapshot, border.HiddenBottomColumnSegments, cell.ColumnSpan));
 
-                double Outset(bool enabled, PdfCellBorderSide? source, System.Collections.Generic.HashSet<int>? hidden, int span) {
+                double Outset(bool enabled, PdfCellBorderSide? source, System.Collections.Generic.ISet<int>? hidden, int span) {
                     if (!enabled || hidden != null && Enumerable.Range(0, span).All(hidden.Contains)) return 0D;
                     PdfCellBorderSide? side = ResolveCellBorderSide(source, border);
                     return IsRenderableCellBorderSide(side) ? side!.Width.ToPoints() / 2D + GetCellBorderPairOutset(side) : 0D;
@@ -44,9 +44,8 @@ internal static partial class PdfWriter {
                 GetOwnTableCellVerticalBorderInset(prepared, border, true);
             if (Math.Abs(top - GetTableCellPaddingTop(prepared, rowIndex, cell.Column)) <= .001D) continue;
             result ??= prepared.Clone();
-            result.CellPaddings ??= new();
-            if (!result.CellPaddings.TryGetValue((rowIndex, cell.Column), out PdfCellPadding? padding))
-                result.CellPaddings[(rowIndex, cell.Column)] = padding = new();
+            if (!result.EditableCellPaddings.TryGetValue((rowIndex, cell.Column), out PdfCellPadding? padding))
+                result.EditableCellPaddings[(rowIndex, cell.Column)] = padding = new();
             padding.Top = global::OfficeIMO.OfficeLength.Points(top);
         }
         return result ?? prepared;

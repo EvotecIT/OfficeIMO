@@ -127,9 +127,9 @@ public sealed partial class OfficeWorkflowRunner {
         if (request.ConversionOptions is not null && route is null)
             throw new ArgumentException("Conversion settings are valid only for conversion operations.", nameof(request));
 
-        if (request.RegisteredConversionSettings is not null && registration is null)
+        if (request.RouteOptions is not null && registration is null)
             throw new ArgumentException("Adapter conversion settings require a registered conversion route.", nameof(request));
-        IOfficeConversionSettings? registeredSettings = registration?.SnapshotSettings(request.RegisteredConversionSettings);
+        IOfficeConversionRouteOptions? registeredSettings = registration?.SnapshotSettings(request.RouteOptions);
         OfficeConversionOptions? unifiedOptions = request.ConversionOptions?.Clone();
         OfficeWorkflowRenderingOptions? conversionOptions = unifiedOptions == null ? null
             : OfficeWorkflowRenderingOptions.Capture(unifiedOptions).ForRoute(route!).Snapshot(route!);

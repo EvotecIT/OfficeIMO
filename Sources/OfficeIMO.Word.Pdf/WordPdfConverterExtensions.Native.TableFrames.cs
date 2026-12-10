@@ -1,3 +1,4 @@
+using System.Linq;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
@@ -50,7 +51,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeFixedTableMinimumWidths(TableLayout layout, PdfCore.PdfTableStyle style,
             bool includeConstrainedAutoFit = false) {
             if (style.AutoFitColumns && !includeConstrainedAutoFit) return;
-            var minimums = style.ColumnMinWidths?.ConvertAll(static length => length?.ToPoints()) ?? new List<double?>();
+            var minimums = style.ColumnMinWidths?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
             while (minimums.Count < layout.ColumnWidths.Length) minimums.Add(null);
             var spanningMinimums = new List<(int Column, int Span, double Width)>();
             for (int row = 0; row < layout.Rows.Count; row++) {
@@ -106,13 +107,13 @@ namespace OfficeIMO.Word.Pdf {
                         double outerRight = column + span == columns
                             ? (GetNativeFrameSide(perimeter, top: null, right: true)?.PaintThickness ?? 0D) / 2D : 0D;
                         if (leftInset > 0D || rightInset > 0D || outerLeft > 0D || outerRight > 0D) {
-                            style.CellPaddings ??= new();
-                            style.CellPaddings.TryGetValue((row, column), out PdfCore.PdfCellPadding? existing);
-                            style.CellPaddings[(row, column)] = new PdfCore.PdfCellPadding {
+                            PdfCore.PdfCellPadding? existing = null;
+                            style.CellPaddings?.TryGetValue((row, column), out existing);
+                            style.SetCellPadding(row, column, new PdfCore.PdfCellPadding {
                                 Left = global::OfficeIMO.OfficeLength.Points(Math.Max(Math.Max(0D, left - leftInset), outerLeft - 2D * leftInset)),
                                 Right = global::OfficeIMO.OfficeLength.Points(Math.Max(Math.Max(0D, right - rightInset), outerRight - 2D * rightInset)),
                                 Top = existing?.Top, Bottom = existing?.Bottom
-                            };
+                            });
                         }
                     }
                     column += span;
@@ -170,8 +171,8 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeFramedRowHeights(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
             double sourceSpacing, double outerTopThickness) {
             IReadOnlyList<WordTableRow> sourceRows = table.Rows;
-            var minimums = style.RowMinHeights?.ConvertAll(static length => length?.ToPoints()) ?? new List<double?>();
-            var fixedHeights = style.FixedRowHeights?.ConvertAll(static length => length?.ToPoints()) ?? new List<double?>();
+            var minimums = style.RowMinHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
+            var fixedHeights = style.FixedRowHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
             while (minimums.Count < sourceRows.Count) minimums.Add(null);
             while (fixedHeights.Count < sourceRows.Count) fixedHeights.Add(null);
             bool hasMinimum = false, hasFixed = false;

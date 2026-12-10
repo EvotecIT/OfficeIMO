@@ -429,7 +429,7 @@ namespace OfficeIMO.Tests {
 
             WordDocumentConversionException exception = Assert.Throws<WordDocumentConversionException>(() =>
                 WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
-                    OpenSettings = new OfficeOpenXmlLoadSettings()
+                    PackageOptions = new OfficeOpenXmlPackageOptions()
                 }));
 
             Assert.Equal(OfficeConversionFailureReason.SameFormat, exception.Reason);

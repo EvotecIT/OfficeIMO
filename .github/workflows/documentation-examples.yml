@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: EvotecIT/PSPublishModule
-          ref: 95c9d689019f8c3cd87f42d4e37bda7d7ef14231
+          ref: c74dd1d9e69c9300995fc303945fa4cf6cfd558f
           path: .tools/powerforge-docs
           persist-credentials: false
       - uses: actions/setup-dotnet@v6

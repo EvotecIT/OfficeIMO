@@ -78,7 +78,7 @@ internal sealed class OfficeBatchPortableSettings {
         OfficeConversionOptions baseline = result.CreateOptions();
         if (options.Theme != null || options.SourcePassword != null || options.CsvSave != null || options.PowerPoint != null || options.Html != null ||
             options.Markdown != null || options.ExcelLoad != null || options.PowerPointLoad != null ||
-            options.WordSave != null || options.ExcelSave != null || options.PowerPointSave != null || options.RegisteredSettings != null ||
+            options.WordSave != null || options.ExcelSave != null || options.PowerPointSave != null || options.RouteOptions != null ||
             options.Reader != null || options.ReaderPdf != null || options.ReaderEmail != null || options.ReaderEpub != null || options.ReaderVisio != null ||
             options.PdfExcel != null || options.WordMarkdown != null || options.MarkdownWord != null || options.WordHtml != null ||
             options.HtmlWord != null || options.MarkdownHtml != null || options.HtmlMarkdown != null || options.HtmlLoad != null || options.PowerPointHtml != null ||

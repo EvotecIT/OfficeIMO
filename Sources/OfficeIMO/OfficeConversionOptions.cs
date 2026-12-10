@@ -147,7 +147,7 @@ public sealed partial class OfficeConversionOptions {
     public HtmlMarkdownExportOptions? HtmlMarkdown { get; set; }
     /// <summary>Adapter-owned settings for a registered route, independently captured before execution.</summary>
     [JsonIgnore]
-    public IOfficeConversionSettings? RegisteredSettings { get; set; }
+    public IOfficeConversionRouteOptions? RouteOptions { get; set; }
     /// <summary>Host ownership policy checked immediately before staging and publication.</summary>
     [JsonIgnore]
     public IOfficePublicationGuard? PublicationGuard { get; set; }
@@ -199,7 +199,7 @@ public sealed partial class OfficeConversionOptions {
         copy.WordHtml = WordHtml?.CloneForConversion(); copy.HtmlWord = HtmlWord?.Clone();
         copy.PowerPointHtml = PowerPointHtml?.Clone();
         copy.MarkdownHtml = MarkdownHtml?.CloneForRender(); copy.HtmlMarkdown = HtmlMarkdown?.Clone();
-        copy.RegisteredSettings = RegisteredSettings?.Snapshot();
+        copy.RouteOptions = RouteOptions?.Snapshot();
         return copy;
     }
 }

@@ -27,9 +27,9 @@ internal static partial class OfficeConversionOptionBinding {
             options.HtmlWord.Theme = theme;
         }
         if (powerPointMarkdown) {
-            options.RegisteredSettings ??= new OfficeWorkflowRouteSettings();
-            if (options.RegisteredSettings is not OfficeWorkflowRouteSettings settings)
-                throw new PSArgumentException("Markdown to PowerPoint requires OfficeWorkflowRouteSettings.");
+            options.RouteOptions ??= new OfficeWorkflowRouteOptions();
+            if (options.RouteOptions is not OfficeWorkflowRouteOptions settings)
+                throw new PSArgumentException("Markdown to PowerPoint requires OfficeWorkflowRouteOptions.");
             settings.MarkdownPowerPoint ??= new MarkdownToPowerPointOptions();
             settings.MarkdownPowerPoint.Theme = theme;
         }
@@ -91,12 +91,12 @@ internal static partial class OfficeConversionOptionBinding {
             yield return (options, property);
         var registered = routes.Where(route => !OfficeConverter.IsBuiltinRoute(route.Id)).ToArray();
         if (registered.Length == 0) yield break;
-        options.RegisteredSettings ??= new OfficeWorkflowRouteSettings();
-        if (options.RegisteredSettings is not OfficeWorkflowRouteSettings settings) yield break;
-        var properties = typeof(OfficeWorkflowRouteSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+        options.RouteOptions ??= new OfficeWorkflowRouteOptions();
+        if (options.RouteOptions is not OfficeWorkflowRouteOptions settings) yield break;
+        var properties = typeof(OfficeWorkflowRouteOptions).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.SetMethod?.IsPublic == true && property.PropertyType.IsClass &&
                 property.PropertyType != typeof(string) && property.PropertyType.GetConstructor(Type.EmptyTypes) != null).ToArray();
-        var populatedSettings = new OfficeWorkflowRouteSettings();
+        var populatedSettings = new OfficeWorkflowRouteOptions();
         foreach (var property in properties) property.SetValue(populatedSettings, Activator.CreateInstance(property.PropertyType));
         var acceptedSettings = new HashSet<string>(StringComparer.Ordinal);
         foreach (var route in registered) {

@@ -14,7 +14,7 @@ public sealed partial class IWorkWorkflowTests {
         WriteAsymmetricNumbersPadding(files.Input, 4);
         Assert.True(IWorkSourceDocument.Load(files.Input).ReadNumbers().HasEditableContent);
         var request = files.Request("numbers-xlsx");
-        request.RegisteredConversionSettings = allowPartial ? new IWorkWorkflowSettings {
+        request.RouteOptions = allowPartial ? new IWorkWorkflowOptions {
             ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true }
         } : null;
 
@@ -45,7 +45,7 @@ public sealed partial class IWorkWorkflowTests {
             using var files = new Files("numbers", "pdf");
             WriteAsymmetricNumbersPadding(files.Input, inset);
             var request = files.Request("numbers-pdf");
-            request.RegisteredConversionSettings = NativePdfSettings();
+            request.RouteOptions = NativePdfSettings();
 
             var result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 

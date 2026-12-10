@@ -13,7 +13,7 @@ namespace OfficeIMO.PowerPoint {
         private const string ExtendedPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
 
         // Settings captured at load, including the compatibility view used in package snapshots.
-        private OfficeOpenXmlLoadSettings? _deferredOpenSettings;
+        private OfficeOpenXmlPackageOptions? _deferredPackageOptions;
         // The slide count is available before the slide wrappers are built.
         private int _deferredSlideCount;
         // The load already resolved the slide list. Use it until the package is opened for other model reads or edits.
@@ -72,7 +72,7 @@ namespace OfficeIMO.PowerPoint {
             _loadedPackage != null && !_pendingEdits && !ProcessesMarkupCompatibility ? _loadedPackage : null;
 
         private bool ProcessesMarkupCompatibility =>
-            _deferredOpenSettings is { MarkupCompatibilityMode: not OfficeOpenXmlMarkupCompatibilityMode.NoProcess };
+            _deferredPackageOptions is { MarkupCompatibilityMode: not OfficeOpenXmlMarkupCompatibilityMode.NoProcess };
 
         private void ReleaseLoadedPackage() {
             _loadedPackage?.Dispose();
@@ -85,9 +85,9 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeOpcPackage ReadPackageForLoad(Stream packageStream, PowerPointLoadOptions options, out List<string> slideParts,
             out string sourceExtension, out bool hasSignatureCarrier, out bool strict,
             out bool useCloneRelationships) {
-            OfficeOpenXmlLoadSettings? settings = options.OpenSettings;
+            OfficeOpenXmlPackageOptions? settings = options.PackageOptions;
             long maximumCharactersInPart = settings?.MaxCharactersInPart ?? 0;
-            ArgumentOutOfRangeException.ThrowIfNegative(maximumCharactersInPart, nameof(OfficeOpenXmlLoadSettings.MaxCharactersInPart));
+            ArgumentOutOfRangeException.ThrowIfNegative(maximumCharactersInPart, nameof(OfficeOpenXmlPackageOptions.MaxCharactersInPart));
             if (settings != null) {
                 ValidateLoadEnum(settings.CompatibilityLevel, nameof(settings.CompatibilityLevel));
                 ValidateLoadEnum(settings.MarkupCompatibilityMode, nameof(settings.MarkupCompatibilityMode));
@@ -273,7 +273,7 @@ namespace OfficeIMO.PowerPoint {
             if (!TryGetLoadedPackage(out MemoryStream? loaded) || loaded is not { } package) return null;
             try {
                 using (package) {
-                    var options = new PowerPointLoadOptions { MaxInputBytes = null, OpenSettings = _deferredOpenSettings };
+                    var options = new PowerPointLoadOptions { MaxInputBytes = null, PackageOptions = _deferredPackageOptions };
                     using PowerPointSlideReader reader = PowerPointSlideReader.Open(package, options, cancellationToken);
                     var chunking = new PowerPointExtractChunkingOptions { MaxChars = maxChars };
                     return PowerPointExtractionExtensions.ExtractMarkdownChunks(reader, extract, chunking, sourcePath, cancellationToken).ToList();

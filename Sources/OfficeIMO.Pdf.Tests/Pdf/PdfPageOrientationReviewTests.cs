@@ -37,8 +37,8 @@ public sealed class PdfPageOrientationReviewTests {
         var result = review.ApplyResult(document, new[] { review.Pages[0] });
         Assert.True(result.Succeeded, string.Join(" ", result.Diagnostics));
         var updated = result.RequireValue();
-        Assert.Equal(180, PdfReadDocument.Open(updated.ToBytes()).Pages[0].GetRotationDegrees());
-        Assert.Equal(0, PdfReadDocument.Open(updated.ToBytes()).Pages[1].GetRotationDegrees());
+        Assert.Equal(180, PdfReadDocument.Open(updated.ToBytes()).Pages[0].RotationDegrees);
+        Assert.Equal(0, PdfReadDocument.Open(updated.ToBytes()).Pages[1].RotationDegrees);
         Assert.Throws<InvalidOperationException>(() => review.ApplyResult(updated, new[] { review.Pages[1] }));
         Assert.Equal(original, document.ToBytes());
     }
@@ -56,7 +56,7 @@ public sealed class PdfPageOrientationReviewTests {
         Assert.Equal(applicable, proposal.CanApply); Assert.Equal(recommended, proposal.IsRecommended);
         if (applicable) document = review.ApplyResult(document, new[] { proposal }).RequireValue();
         else Assert.Throws<ArgumentException>(() => review.ApplyResult(document, new[] { proposal }));
-        Assert.Equal(applicable ? correction : 0, PdfReadDocument.Open(document.ToBytes()).Pages[0].GetRotationDegrees());
+        Assert.Equal(applicable ? correction : 0, PdfReadDocument.Open(document.ToBytes()).Pages[0].RotationDegrees);
         if (!applicable) Assert.Equal(before, document.ToBytes());
     }
 

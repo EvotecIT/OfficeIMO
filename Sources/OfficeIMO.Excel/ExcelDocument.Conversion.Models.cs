@@ -195,7 +195,7 @@ namespace OfficeIMO.Excel {
         /// Gets or sets optional Open XML load settings for XLSX sources. Conversion always disables
         /// automatic saving so loading leaves the source file untouched.
         /// </summary>
-        public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
+        public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
 
         /// <summary>
         /// Gets or sets optional legacy XLS import settings. Conversion always enables unsupported-content

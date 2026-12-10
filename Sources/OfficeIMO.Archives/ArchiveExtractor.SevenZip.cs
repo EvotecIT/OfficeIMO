@@ -2,7 +2,7 @@ using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveExtractor {
+internal static partial class ArchiveExtractor {
     /// <summary>Extracts a bounded sequence of numeric 7z volumes starting with the .7z.001 path.</summary>
     internal static ArchiveExtractionResult ExtractSevenZipVolumes(string firstVolumePath, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
@@ -23,8 +23,8 @@ public static partial class ArchiveExtractor {
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         token.ThrowIfCancellationRequested();
         RequireAllowedFormat(limits, ArchiveFormatKind.SevenZip);
-        var output = ResolveDestination(destinationDirectory);
-        using Stream snapshot = ArchiveReader.Snapshot(source, limits, token);
+        var output = ResolveDestination(destinationDirectory, limits);
+        using Stream snapshot = ArchiveFormatReader.Snapshot(source, limits, token);
         return Extract(snapshot, output, limits, null, token, inputAdmitted: true, formatHint: ArchiveFormatKind.SevenZip);
     }
 
@@ -35,7 +35,7 @@ public static partial class ArchiveExtractor {
         var selected = new List<SevenZipArchiveEntry>();
         archive.ExtractTo(entry => {
             ArchiveLimits.Add(ref stagedBytes, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
-            files.Add(new ExtractedArchiveFile(entry.RelativePath, entry.Length));
+            Record(files, new ExtractedArchiveFile(entry.RelativePath, entry.Length), limits);
             selected.Add(entry);
             return OpenStagedArchiveFile(staging, entry.RelativePath);
         }, token);

@@ -15,7 +15,7 @@ public enum XzCheck {
 }
 
 /// <summary>Outcome of decompressing an xz file.</summary>
-public sealed class XzReadResult {
+internal sealed class XzReadResult {
     internal XzReadResult(int streamCount, int blockCount, XzCheck check, long length) {
         StreamCount = streamCount;
         BlockCount = blockCount;
@@ -37,7 +37,7 @@ public sealed class XzReadResult {
 }
 
 /// <summary>Outcome of decompressing an lzip file.</summary>
-public sealed class LzipReadResult {
+internal sealed class LzipReadResult {
     internal LzipReadResult(int memberCount, long length) {
         MemberCount = memberCount;
         Length = length;
@@ -51,14 +51,14 @@ public sealed class LzipReadResult {
 }
 
 /// <summary>Reads and writes xz files in managed code.</summary>
-public static partial class XzArchive {
+internal static partial class XzArchive {
     /// <summary>Decompresses every stream from the current position of <paramref name="source"/> into
     /// <paramref name="destination"/>, verifying block checks (CRC-32, CRC-64 or SHA-256), declared sizes, the index and
     /// the stream footer. Blocks can use Delta, x86, ARM and ARM64 filters before LZMA2.</summary>
-    /// <remarks>Input is bounded by <see cref="ArchiveReadOptions.MaxInputBytes"/>; output by the smaller of
-    /// <see cref="ArchiveReadOptions.MaxEntryBytes"/> and <see cref="ArchiveReadOptions.MaxExpandedBytes"/>, and it is
+    /// <remarks>Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by the smaller of
+    /// <see cref="ArchiveDecompressionOptions.MaxEntryBytes"/> and <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>, and it is
     /// charged to the operation budget as selected bytes. LZMA2 dictionaries are bounded by
-    /// <see cref="ArchiveReadOptions.MaxWindowBytes"/>, and decode work by <see cref="ArchiveReadOptions.MaxDecompressionWorkBytes"/>.
+    /// <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/>, and decode work by <see cref="ArchiveDecompressionOptions.MaxDecompressionWorkBytes"/>.
     /// The source stays open. Seekable input is bounded to the bytes present when decoding starts, and on success the
     /// source is left at the end of them. Nonseekable input is snapshotted through its end first, within the input limit.
     /// Output is written as it is decoded, so a failure can leave a partial result in the destination.
@@ -67,7 +67,7 @@ public static partial class XzArchive {
     /// <exception cref="NotSupportedException">The input uses an unsupported filter or check type, or a
     /// block with a dictionary of 2 GiB or more needs more history than one buffer holds.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
-    public static XzReadResult Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
+    public static XzReadResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) {
         XzDecodeResult result = CompressedStreams.Run(source, destination, options, cancellationToken, XzDecoder.FormatName, XzDecoder.Decode);
         return new XzReadResult(result.Streams, result.Blocks, result.Check, result.Length);
@@ -75,7 +75,7 @@ public static partial class XzArchive {
 }
 
 /// <summary>Reads and writes lzip files in managed code.</summary>
-public static class LzipArchive {
+internal static class LzipArchive {
     /// <summary>Creates a deterministic lzip writer that emits one member. Dispose it to finish the member and optionally
     /// close the destination.</summary>
     /// <remarks>The level selects the LZMA dictionary, from 64 KiB at <see cref="ArchiveCompressionLevel.Fastest"/> to
@@ -110,10 +110,10 @@ public static class LzipArchive {
     /// <paramref name="destination"/>, verifying each member's CRC-32, data size and member size. Data after the last
     /// member is rejected.</summary>
     /// <remarks>Limits apply as for <see cref="XzArchive.Decompress"/>; member dictionaries are bounded by
-    /// <see cref="ArchiveReadOptions.MaxWindowBytes"/>.</remarks>
+    /// <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/>.</remarks>
     /// <exception cref="ArchiveCorruptionException">The input is not lzip, is truncated, or fails a check.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
-    public static LzipReadResult Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
+    public static LzipReadResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) {
         (int members, long length) = CompressedStreams.Run(source, destination, options, cancellationToken, LzipDecoder.FormatName, LzipDecoder.Decode);
         return new LzipReadResult(members, length);
@@ -121,10 +121,10 @@ public static class LzipArchive {
 }
 
 internal static class CompressedStreams {
-    internal static T Run<T>(Stream source, Stream destination, ArchiveReadOptions? options, CancellationToken cancellationToken,
+    internal static T Run<T>(Stream source, Stream destination, ArchiveDecompressionOptions? options, CancellationToken cancellationToken,
         string formatName, Func<Stream, Stream, CompressedStreamSettings, T> decode) {
         CompressedInput.CheckStreams(source, destination);
-        ArchiveReadOptions effective = options ?? new ArchiveReadOptions();
+        ArchiveDecompressionOptions effective = options ?? new ArchiveDecompressionOptions();
         long maxWindow = CompressedInput.MaxWindow(effective);
         // A call that is already cancelled admits nothing, so it leaves a shared operation budget untouched.
         cancellationToken.ThrowIfCancellationRequested();
@@ -133,7 +133,7 @@ internal static class CompressedStreams {
         bool entryLimit = limits.Entry <= limits.Expanded;
         var settings = new CompressedStreamSettings(
             entryLimit ? limits.Entry : limits.Expanded,
-            entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes),
+            entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes),
             maxWindow,
             new ArchiveBlockBudget(limits),
             bytes => limits.Operation.Select(bytes),

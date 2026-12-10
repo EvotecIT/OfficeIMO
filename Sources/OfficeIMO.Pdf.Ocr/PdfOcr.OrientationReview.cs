@@ -30,7 +30,7 @@ internal static partial class PdfOcr {
         var pages = new List<PdfPageOrientationProposal>();
         foreach (int page in selected) {
             token.ThrowIfCancellationRequested();
-            int original = read.Pages[page - 1].GetRotationDegrees();
+            int original = read.Pages[page - 1].RotationDegrees;
             if (!execution.Capabilities.SupportsOrientationDetection) {
                 pages.Add(new(page, original, null, null, false, execution.Id,
                     new[] { "ocr-orientation-unsupported: The provider does not detect orientation." }));

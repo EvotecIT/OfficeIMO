@@ -175,21 +175,21 @@ public sealed partial class PdfReadPage {
 
     internal (double Width, double Height) GetVisualPageSize() {
         PdfPageBox pageBox = GetPageBoundaryBox();
-        return PdfVisualCoordinateMapper.GetVisualSize(pageBox, GetRotationDegrees(), GetEffectiveUserUnit());
+        return PdfVisualCoordinateMapper.GetVisualSize(pageBox, RotationDegrees, GetEffectiveUserUnit());
     }
 
     internal Matrix2D GetVisualPageTransform() =>
-        PdfVisualCoordinateMapper.CreateTransform(GetPageBoundaryBox(), GetRotationDegrees(), GetEffectiveUserUnit());
+        PdfVisualCoordinateMapper.CreateTransform(GetPageBoundaryBox(), RotationDegrees, GetEffectiveUserUnit());
 
     internal PdfVisualBounds TransformBoundsToVisual(double left, double bottom, double right, double top) =>
-        PdfVisualCoordinateMapper.TransformBounds(GetPageBoundaryBox(), GetRotationDegrees(), left, bottom, right, top, GetEffectiveUserUnit());
+        PdfVisualCoordinateMapper.TransformBounds(GetPageBoundaryBox(), RotationDegrees, left, bottom, right, top, GetEffectiveUserUnit());
 
     /// <summary>Reads the page box, rotation and user unit once for callers that map many bounds.</summary>
     internal (PdfPageBox Box, int RotationDegrees, double UserUnit) GetVisualMapping() =>
-        (GetPageBoundaryBox(), GetRotationDegrees(), GetEffectiveUserUnit());
+        (GetPageBoundaryBox(), RotationDegrees, GetEffectiveUserUnit());
 
     internal PdfVisualBounds TransformVisualBoundsToUser(double left, double top, double right, double bottom) =>
-        PdfVisualCoordinateMapper.TransformVisualBoundsToUser(GetPageBoundaryBox(), GetRotationDegrees(), left, top, right, bottom, GetEffectiveUserUnit());
+        PdfVisualCoordinateMapper.TransformVisualBoundsToUser(GetPageBoundaryBox(), RotationDegrees, left, top, right, bottom, GetEffectiveUserUnit());
 
     private double GetEffectiveUserUnit() => TryReadDirectPositiveNumber("UserUnit") ?? 1D;
 
@@ -292,19 +292,21 @@ public sealed partial class PdfReadPage {
         return new PdfPageBox("MediaBox", 0D, 0D, 612D, 792D);
     }
     /// <summary>Gets inherited page rotation in degrees normalized to 0, 90, 180, or 270.</summary>
-    public int GetRotationDegrees() {
-        var rotate = GetInheritedValue("Rotate");
-        if (rotate is PdfNumber number) {
-            int degrees = (int)Math.Round(number.Value);
-            degrees %= 360;
-            if (degrees < 0) {
-                degrees += 360;
+    public int RotationDegrees {
+        get {
+            var rotate = GetInheritedValue("Rotate");
+            if (rotate is PdfNumber number) {
+                int degrees = (int)Math.Round(number.Value);
+                degrees %= 360;
+                if (degrees < 0) {
+                    degrees += 360;
+                }
+
+                return degrees;
             }
 
-            return degrees;
+            return 0;
         }
-
-        return 0;
     }
 
     /// <summary>Gets text spans (text with position and font info) from this page.</summary>

@@ -116,7 +116,7 @@ must report that failure without discarding completed output counts.
 ## Single conversions and file batches
 
 
-`OfficeWorkflowRunner` executes its configured `ConversionRoutes`. `OfficeConverter` runs directory and selected-file batches after `OfficeWorkflow.RegisterConversions()`, with shared profiles, diagnostics and publication policies. Route-owned renderer settings use `OfficeConversionOptions.RegisteredSettings`. PDF export covers DOC, DOCX, TXT, XLSX, PPTX, HTML, Markdown, RTF, ODT/ODS/ODP, ODG/FODG, Visio, email (EML, MSG, OFT, TNEF), EPUB, Publisher PUB, XPS, OpenXPS, DjVu and CHM. CHM also exports linked Markdown and reflowable EPUB through its owning adapters. Other built-in targets include Markdown/HTML/RTF/ODT-to-DOCX, DOCX/XLSX/PPTX to ODT/ODS/ODP and back, PDF-to-DOCX/XLSX/PPTX/HTML and reviewed book-project-to-EPUB export. The executable set is the catalog's host route set (`OfficeConversionCapability.HostExecutable`), which the `officeimo convert` command and the `officeimo_convert` MCP tool also use.
+`OfficeWorkflowRunner` executes its configured `ConversionRoutes`. `OfficeConverter` runs directory and selected-file batches after `OfficeWorkflow.RegisterConversions()`, with shared profiles, diagnostics and publication policies. Route-owned renderer settings use `OfficeConversionOptions.RouteOptions`. PDF export covers DOC, DOCX, TXT, XLSX, PPTX, HTML, Markdown, RTF, ODT/ODS/ODP, ODG/FODG, Visio, email (EML, MSG, OFT, TNEF), EPUB, Publisher PUB, XPS, OpenXPS, DjVu and CHM. CHM also exports linked Markdown and reflowable EPUB through its owning adapters. Other built-in targets include Markdown/HTML/RTF/ODT-to-DOCX, DOCX/XLSX/PPTX to ODT/ODS/ODP and back, PDF-to-DOCX/XLSX/PPTX/HTML and reviewed book-project-to-EPUB export. The executable set is the catalog's host route set (`OfficeConversionCapability.HostExecutable`), which the `officeimo convert` command and the `officeimo_convert` MCP tool also use.
 
 Email PDF renders the styled message through the HTML-to-PDF engine: a header block with subject, sender, recipients and date, the HTML, RTF or plain body under the shared sanitization and remote-resource policy, inline MIME images, and a list of file attachments. `OfficeConversionOptions.EmailPdf` adjusts the header, attachment list, inline-resource limits and page settings. `OutputProfile = OfficeConversionProfile.TextOnly` selects the Reader text projection for archival output. EPUB PDF renders styled chapters and package images through the HTML-to-PDF engine in spine order, with a navigation outline and chapter-level findings. The same `TextOnly` profile selects EPUB’s Reader text projection. Unsupported or filtered files produce skipped outcomes; their count is separate from selected conversions.
 
@@ -143,11 +143,11 @@ var html = await OfficeConverter.ConvertAsync(
     cancellationToken: cancellationToken);
 ```
 
-`Word`, `Excel`, `PowerPoint`, `Html`, `Markdown` and `PlainText` accept their owning adapter's typed options. `OfficeWorkflowRouteSettings` supplies RTF, Draw, Visio, XPS and other Tier 2 settings. A mixed batch selects the settings applicable to each route. Explicit renderer options take precedence over the cross-format `OutputProfile`. For ambiguous source extensions, use `RouteId = "html-pdf"` on single conversion options or `ConversionRouteId` on the batch; TXT otherwise remains literal text. Encrypted Office inputs use `ConversionOptions.SourcePassword`; PDF inputs use `PdfLoad.Password`. Passwords remain runtime inputs and are not stored in checkpoints. Receipts record only a slow derivation of the rendering settings, keyed by a random salt in the checkpoint manifest, so a checkpoint offers no cheap password check.
+`Word`, `Excel`, `PowerPoint`, `Html`, `Markdown` and `PlainText` accept their owning adapter's typed options. `OfficeWorkflowRouteOptions` supplies RTF, Draw, Visio, XPS and other Tier 2 settings. A mixed batch selects the settings applicable to each route. Explicit renderer options take precedence over the cross-format `OutputProfile`. For ambiguous source extensions, use `RouteId = "html-pdf"` on single conversion options or `ConversionRouteId` on the batch; TXT otherwise remains literal text. Encrypted Office inputs use `ConversionOptions.SourcePassword`; PDF inputs use `PdfLoad.Password`. Passwords remain runtime inputs and are not stored in checkpoints. Receipts record only a slow derivation of the rendering settings, keyed by a random salt in the checkpoint manifest, so a checkpoint offers no cheap password check.
 
-Draw conversion uses original page sizes and print-visible layers, including blank pages. `OfficeWorkflowRouteSettings.Draw` accepts the [owning converter settings](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument.Odg.Pdf/README.md). Its `ConversionEvidence` contains page-qualified source projection losses and PDF save-time diagnostics; successful publication does not mean lossless drawing fidelity. Set `OfficeConversionOptions.FailOnLoss` to reject source and PDF-stage losses before publication. Rejections retain both stages' diagnostics and preserve existing destinations.
+Draw conversion uses original page sizes and print-visible layers, including blank pages. `OfficeWorkflowRouteOptions.Draw` accepts the [owning converter settings](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument.Odg.Pdf/README.md). Its `ConversionEvidence` contains page-qualified source projection losses and PDF save-time diagnostics; successful publication does not mean lossless drawing fidelity. Set `OfficeConversionOptions.FailOnLoss` to reject source and PDF-stage losses before publication. Rejections retain both stages' diagnostics and preserve existing destinations.
 
-VSDX, VDX and VTX inputs select `visio-pdf` and produce one physical PDF page per source page, including blank pages. The route uses cached diagram geometry and printable layers by default. `OfficeWorkflowRouteSettings.Visio` accepts [VisioPdfExportOptions](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Visio.Pdf/README.md) with `Mode = VisioPdfProjectionMode.DiagramPages`; the direct adapter also offers a semantic report, which is outside the workflow's diagram-page contract. Legacy XML import, drawing projection and PDF serialization losses remain in `ConversionEvidence`. `FailOnLoss` rejects losses across all three stages before replacing a destination. Cached formula results and successful publication do not establish native Visio appearance or formula recalculation.
+VSDX, VDX and VTX inputs select `visio-pdf` and produce one physical PDF page per source page, including blank pages. The route uses cached diagram geometry and printable layers by default. `OfficeWorkflowRouteOptions.Visio` accepts [VisioPdfExportOptions](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Visio.Pdf/README.md) with `Mode = VisioPdfProjectionMode.DiagramPages`; the direct adapter also offers a semantic report, which is outside the workflow's diagram-page contract. Legacy XML import, drawing projection and PDF serialization losses remain in `ConversionEvidence`. `FailOnLoss` rejects losses across all three stages before replacing a destination. Cached formula results and successful publication do not establish native Visio appearance or formula recalculation.
 
 ```csharp
 using OfficeIMO;
@@ -157,7 +157,7 @@ using OfficeIMO.Workflows;
 OfficeWorkflow.RegisterConversions();
 OfficeConversionReport diagram = await OfficeConverter.ConvertAsync("drawing.vdx", "drawing.pdf",
     new OfficeConversionOptions {
-        RegisteredSettings = new OfficeWorkflowRouteSettings {
+        RouteOptions = new OfficeWorkflowRouteOptions {
             Visio = new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages }
         }
     });
@@ -182,7 +182,7 @@ using OfficeIMO.Workflows;
 OfficeWorkflow.RegisterConversions();
 OfficeConversionReport converted = await OfficeConverter.ConvertAsync("report.oxps", "report.pdf",
     new OfficeConversionOptions {
-        RegisteredSettings = new OfficeWorkflowRouteSettings {
+        RouteOptions = new OfficeWorkflowRouteOptions {
             Xps = new XpsPdfExportOptions { PreserveLogicalStructure = false }
         }
     }, cancellationToken);
@@ -262,7 +262,7 @@ using OfficeIMO.Workflows;
 OfficeWorkflow.RegisterConversions();
 var report = await OfficeConverter.ConvertAsync("reading.webarticles", "reading.epub",
     new OfficeConversionOptions {
-        RegisteredSettings = new OfficeWorkflowRouteSettings {
+        RouteOptions = new OfficeWorkflowRouteOptions {
             WebArticleEpub = new WebArticleEpubOptions { Title = "Weekend reading" }
         }
     });
@@ -300,7 +300,7 @@ OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
     InputPath = "source.pdf",
     OutputPath = "book.epub",
     ConversionOptions = new OfficeConversionOptions {
-        RegisteredSettings = new OfficeWorkflowRouteSettings {
+        RouteOptions = new OfficeWorkflowRouteOptions {
             PdfEpub = new PdfEpubOptions { Layout = PdfEpubLayout.Reflowable }
         }
     }
@@ -381,7 +381,7 @@ For a one-step export, run `officeimo convert manuscript.docx book.epub` or
 select EPUB in `officeimo_convert` or `Convert-OfficeDocument`. The catalog routes
 use the source title metadata, then the first heading, then the source filename.
 By default they start chapters at level-one headings and apply the Basic EPUB
-typography. Set `OfficeWorkflowRouteSettings.EpubManuscript` to choose another
+typography. Set `OfficeWorkflowRouteOptions.EpubManuscript` to choose another
 chapter level, typography profile or title in .NET.
 
 ```csharp

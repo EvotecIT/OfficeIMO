@@ -47,6 +47,12 @@ internal static partial class PdfWriter {
             content);
     }
 
+    private static int AddCompressedFlateStreamObject(System.Collections.Generic.IList<byte[]> list, byte[] compressed) =>
+        AddStreamObject(
+            list,
+            "<< /Length " + compressed.Length.ToString(CultureInfo.InvariantCulture) + " /Filter /FlateDecode >>",
+            compressed);
+
     private static int AddFlateStreamObject(System.Collections.Generic.IList<byte[]> list, byte[] content) {
         Guard.NotNull(content, nameof(content));
         byte[] compressed = DeflateZlib(content);
@@ -196,6 +202,9 @@ internal static partial class PdfWriter {
         public string ReadContent(PdfPageContentHandle handle) => _contentStore.Read(handle);
 
         public byte[] ReadContentBytes(PdfPageContentHandle handle) => _contentStore.ReadBytes(handle);
+
+        public bool TryTakeCompressedContent(PdfPageContentHandle handle, string prefix, out byte[] compressed) =>
+            _contentStore.TryTakeCompressed(handle, prefix, out compressed);
 
         public void Dispose() => _contentStore.Dispose();
     }

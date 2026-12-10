@@ -164,7 +164,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (style.CellPaddings == null) {
                     style.CellPaddings = cellPaddings;
                 } else {
-                    var mergedPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>(style.CellPaddings);
+                    var mergedPaddings = style.CellPaddings.ToDictionary(static pair => pair.Key, static pair => pair.Value);
                     foreach (var cellPadding in cellPaddings) {
                         mergedPaddings[cellPadding.Key] = MergeNativeCellPadding(
                             mergedPaddings.TryGetValue(cellPadding.Key, out PdfCore.PdfCellPadding? existing) ? existing : null,
@@ -183,7 +183,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (style.CellVerticalAlignments == null) {
                     style.CellVerticalAlignments = cellVerticalAlignments;
                 } else {
-                    var mergedVerticalAlignments = new Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>(style.CellVerticalAlignments);
+                    var mergedVerticalAlignments = style.CellVerticalAlignments.ToDictionary(static pair => pair.Key, static pair => pair.Value);
                     foreach (var cellVerticalAlignment in cellVerticalAlignments) {
                         mergedVerticalAlignments[cellVerticalAlignment.Key] = cellVerticalAlignment.Value;
                     }

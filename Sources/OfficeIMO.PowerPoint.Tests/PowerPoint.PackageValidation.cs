@@ -152,7 +152,7 @@ public sealed class PowerPointPackageValidationTests {
         byte[] bytes = PackageEntries.RewriteXml(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
             slide.AddFirst(new XComment(new string('x', 200_000))));
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 100_000 }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 100_000 }
         });
 
         Assert.Contains(presentation.ValidateDocument(), finding => finding.Id == "xml" && finding.PartUri == "/ppt/slides/slide1.xml");
@@ -201,7 +201,7 @@ public sealed class PowerPointPackageValidationTests {
 
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
             AccessMode = DocumentAccessMode.ReadWrite,
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2019
             }
@@ -221,7 +221,7 @@ public sealed class PowerPointPackageValidationTests {
 
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
             AccessMode = DocumentAccessMode.ReadWrite,
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Microsoft365
             }

@@ -22,7 +22,7 @@ public sealed class ArchiveVolumePathTests {
         Assert.Equal(count, paths.Length);
         long length = paths.Sum(path => new FileInfo(path).Length);
 
-        using var inspection = ArchiveInspector.OpenVolumes(paths, new ArchiveInspectionOptions { MaxInputBytes = length });
+        using var inspection = ArchiveReader.Open(paths, new ArchiveReaderOptions { MaxInputBytes = length });
         Assert.Equal(format, inspection.Format);
         Assert.Equal(count, inspection.VolumeCount);
         Assert.Equal(length, inspection.InputLength);
@@ -33,7 +33,7 @@ public sealed class ArchiveVolumePathTests {
         var options = new ArchiveExtractionOptions {
             AllowedFormats = new[] { format }, MaxInputBytes = length, IncludeFile = path => path == memberName
         };
-        ArchiveExtractionResult result = ArchiveExtractor.ExtractVolumes(paths, output.Destination, options);
+        ArchiveExtractionResult result = ArchiveReader.Extract(paths, output.Destination, options);
         Assert.Equal(format, result.Format);
         Assert.Equal(length, result.ResourceUsage.InputBytes);
         Assert.Equal(memberName, Assert.Single(result.Files).RelativePath);
@@ -47,7 +47,7 @@ public sealed class ArchiveVolumePathTests {
         string[] paths = FixturePaths("IndependentSevenZipEnvelope/native", "*.7z.*");
         Assert.Equal(24, paths.Length);
         Assert.Throws<ArchiveCorruptionException>(() =>
-            ArchiveInspector.OpenVolumes(paths.Take(paths.Length - 1).ToArray()));
+            ArchiveReader.Open(paths.Take(paths.Length - 1).ToArray()));
     }
 
     [Theory]
@@ -58,7 +58,7 @@ public sealed class ArchiveVolumePathTests {
         var options = new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.Cab } };
 
         Assert.Throws<NotSupportedException>(() =>
-            ArchiveExtractor.ExtractVolumes(FixturePaths(directory, pattern), output.Destination, options));
+            ArchiveReader.Extract(FixturePaths(directory, pattern), output.Destination, options));
         Assert.False(Directory.Exists(output.Destination));
     }
 
@@ -73,12 +73,12 @@ public sealed class ArchiveVolumePathTests {
         MemoryStream[] volumes = FixturePaths(directory, pattern).Select(path => new MemoryStream(File.ReadAllBytes(path))).ToArray();
         foreach (MemoryStream volume in volumes) volume.Position = volume.Length;
 
-        using (ArchiveInspection inspection = ArchiveInspector.OpenVolumes(volumes))
+        using (ArchiveReader inspection = ArchiveReader.Open(volumes))
             Assert.Contains(inspection.Entries, entry => entry.RawName == memberName);
         Assert.All(volumes, volume => Assert.Equal(volume.Length, volume.Position));
 
         using var output = new ArchiveFixtures();
-        ArchiveExtractor.ExtractVolumes(volumes, output.Destination, new ArchiveExtractionOptions { IncludeFile = path => path == memberName });
+        ArchiveReader.Extract(volumes, output.Destination, new ArchiveExtractionOptions { IncludeFile = path => path == memberName });
         Assert.True(File.Exists(Path.Combine(output.Destination, memberName)));
         Assert.All(volumes, volume => Assert.Equal(volume.Length, volume.Position));
     }
@@ -86,22 +86,22 @@ public sealed class ArchiveVolumePathTests {
     [Fact]
     public void VolumeSetDetectionHonorsThePrefixAllowance() {
         string[] sevenZip = FixturePaths("IndependentSevenZipEnvelope/prefix", "split-case.7z.*");
-        Assert.Throws<NotSupportedException>(() => ArchiveInspector.OpenVolumes(sevenZip));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(sevenZip));
         using (var output = new ArchiveFixtures()) {
-            ArchiveExtractor.ExtractVolumes(sevenZip, output.Destination,
+            ArchiveReader.Extract(sevenZip, output.Destination,
                 new ArchiveExtractionOptions { MaxSevenZipPrefixBytes = 70, IncludeFile = path => path == "a-data.bin" });
             Assert.True(File.Exists(Path.Combine(output.Destination, "a-data.bin")));
         }
 
         using var zip = new MemoryStream();
-        ZipArchiveWriter.Create(zip, new[] { ArchiveWriteEntry.File("note.txt", Encoding.ASCII.GetBytes("prefixed")) });
+        TestArchives.Write(ArchiveFormat.Zip, zip, new[] { ArchiveWriteEntry.File("note.txt", Encoding.ASCII.GetBytes("prefixed")) });
         byte[] prefixed = Encoding.ASCII.GetBytes("MZ launcher stub").Concat(zip.ToArray()).ToArray();
-        Assert.Throws<NotSupportedException>(() => ArchiveInspector.OpenVolumes(new[] { new MemoryStream(prefixed) }));
-        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = 64 };
-        using (ArchiveInspection inspection = ArchiveInspector.OpenVolumes(new Stream[] { new PackageContainerWriterTests.NonSeekablePayload(prefixed) }, options))
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new[] { new MemoryStream(prefixed) }));
+        var options = new ArchiveReaderOptions { MaxZipPrefixBytes = 64 };
+        using (ArchiveReader inspection = ArchiveReader.Open(new Stream[] { new PackageContainerWriterTests.NonSeekablePayload(prefixed) }, options))
             Assert.Equal("note.txt", Assert.Single(inspection.Entries).RawName);
         using (var output = new ArchiveFixtures()) {
-            ArchiveExtractor.ExtractVolumes(new[] { new MemoryStream(prefixed) }, output.Destination,
+            ArchiveReader.Extract(new[] { new MemoryStream(prefixed) }, output.Destination,
                 new ArchiveExtractionOptions { MaxZipPrefixBytes = 64 });
             Assert.Equal("prefixed", File.ReadAllText(Path.Combine(output.Destination, "note.txt")));
         }
@@ -110,20 +110,20 @@ public sealed class ArchiveVolumePathTests {
     [Fact]
     public void AnEmptyZipIsAOneVolumeSet() {
         using var zip = new MemoryStream();
-        ZipArchiveWriter.Create(zip, Array.Empty<ArchiveWriteEntry>());
+        TestArchives.Write(ArchiveFormat.Zip, zip, Array.Empty<ArchiveWriteEntry>());
         Assert.Equal(new byte[] { (byte)'P', (byte)'K', 5, 6 }, zip.ToArray().Take(4).ToArray());
 
-        using (ArchiveInspection inspection = ArchiveInspector.OpenVolumes(new[] { new MemoryStream(zip.ToArray()) }))
+        using (ArchiveReader inspection = ArchiveReader.Open(new[] { new MemoryStream(zip.ToArray()) }))
             Assert.Empty(inspection.Entries);
         using var output = new ArchiveFixtures();
-        Assert.Empty(ArchiveExtractor.ExtractVolumes(new[] { new MemoryStream(zip.ToArray()) }, output.Destination).Files);
+        Assert.Empty(ArchiveReader.Extract(new[] { new MemoryStream(zip.ToArray()) }, output.Destination).Files);
     }
 
     [Fact]
     public void PrefixScanOfANonseekableVolumeStopsAtTheInputLimit() {
         var input = new PackageContainerWriterTests.NonSeekablePayload(new byte[64 * 1024]);
-        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = 1024 * 1024 * 1024, MaxInputBytes = 4096 };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.OpenVolumes(new Stream[] { input }, options));
+        var options = new ArchiveReaderOptions { MaxZipPrefixBytes = 1024 * 1024 * 1024, MaxInputBytes = 4096 };
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(new Stream[] { input }, options));
         Assert.Equal("MaxInputBytes", error.LimitName);
     }
 
@@ -131,7 +131,7 @@ public sealed class ArchiveVolumePathTests {
     public void AStreamListedTwiceKeepsItsOriginalPosition() {
         using var volume = new MemoryStream(Encoding.ASCII.GetBytes("not an archive at all"));
         volume.Position = 3;
-        Assert.Throws<NotSupportedException>(() => ArchiveInspector.OpenVolumes(new Stream[] { volume, volume }));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new Stream[] { volume, volume }));
         Assert.Equal(3, volume.Position);
     }
 

@@ -1,35 +1,352 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Archives;
 
-/// <summary>The shape shared by every archive writer: start one on a destination stream, add entries in order, then
-/// call <see cref="Finish"/> or dispose the writer. Each writer also offers static <c>Create</c> and
-/// <c>CreateFromDirectory</c> helpers that write a whole archive in one call.</summary>
-public abstract class ArchiveWriter : IDisposable {
-    private protected ArchiveWriter() { }
+/// <summary>Writes an archive: create one with <see cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>,
+/// add entries in order, then call <see cref="Finish"/> or dispose the writer. ZIP, TAR (plain or compressed), 7z, CAB,
+/// ar, cpio and ISO 9660 archives can be written; single compressed streams are written by
+/// <see cref="ArchiveCodec.Compress(Stream, Stream, ArchiveCompression, ArchiveCompressionOptions?, CancellationToken)"/>.</summary>
+/// <remarks>The asynchronous methods read entry content and write the archive asynchronously; encoding runs on the calling
+/// thread. Formats that need the whole member list (7z, CAB, ar, cpio and ISO 9660) stage added content and write the
+/// archive when it is finished.</remarks>
+public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
+    private ArchiveOutputStream? _output;
+    private ArchiveWriterOptions _settings = new();
+    private Action? _publish;
+    private Action? _abandon;
+    private bool _finished, _disposed;
+    private int _entries;
+    private long _bytes;
 
-    /// <summary>Adds one described file or directory entry.</summary>
-    public abstract void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default);
+    private protected ArchiveWriter(ArchiveFormat format, ArchiveWriterOptions? options) {
+        Format = format;
+        _settings = options ?? new ArchiveWriterOptions();
+    }
 
-    /// <summary>Adds one file member from memory.</summary>
-    public abstract void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null);
+    /// <summary>The format being written.</summary>
+    public ArchiveFormat Format { get; }
 
-    /// <summary>Adds one file member from the stream's current position to its end. The stream is left open.</summary>
-    public abstract void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
-        CancellationToken cancellationToken = default);
+    /// <summary>Whether an entry failed. A faulted writer does not finish the archive when it is disposed.</summary>
+    private protected bool Faulted { get; private set; }
 
-    /// <summary>Adds an explicit directory member.</summary>
-    public abstract void AddDirectory(string path, DateTimeOffset? lastWriteTime = null);
+    /// <summary>Starts writing an archive to a stream.</summary>
+    /// <param name="destination">A writable stream. The archive is written from its current position.</param>
+    /// <param name="format">The archive format, for example <see cref="ArchiveFormat.Zip"/> or <see cref="ArchiveFormat.TarGZip"/>.</param>
+    /// <param name="options">Shared settings, or the format's own options class (<see cref="ZipArchiveWriterOptions"/>,
+    /// <see cref="SevenZipArchiveWriterOptions"/>, <see cref="CpioArchiveWriterOptions"/> or <see cref="Iso9660ArchiveWriterOptions"/>).</param>
+    /// <param name="leaveOpen">Leaves the destination open when the writer is disposed.</param>
+    /// <exception cref="ArgumentException">The format is not an archive container, or the options belong to another format.</exception>
+    public static ArchiveWriter Create(Stream destination, ArchiveFormat format, ArchiveWriterOptions? options = null, bool leaveOpen = false) {
+        ArgumentNullException.ThrowIfNull(destination);
+        if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
+        options ??= new ArchiveWriterOptions();
+        var output = new ArchiveOutputStream(destination, leaveOpen);
+        ArchiveWriter writer = format.Container switch {
+            ArchiveContainer.Zip when format.Compression == ArchiveCompression.Stored =>
+                new ZipArchiveWriter(output, Specific<ZipArchiveWriterOptions>(options, format), leaveOpen: false),
+            ArchiveContainer.SevenZip when format.Compression == ArchiveCompression.Stored =>
+                new SevenZipArchiveWriter(output, Specific<SevenZipArchiveWriterOptions>(options, format), leaveOpen: false),
+            ArchiveContainer.Cpio when format.Compression == ArchiveCompression.Stored =>
+                new CpioArchiveWriter(output, Specific<CpioArchiveWriterOptions>(options, format), leaveOpen: false),
+            ArchiveContainer.Iso9660 when format.Compression == ArchiveCompression.Stored =>
+                new Iso9660ArchiveWriter(output, Specific<Iso9660ArchiveWriterOptions>(options, format), leaveOpen: false),
+            ArchiveContainer.Cab when format.Compression == ArchiveCompression.Stored =>
+                new CabArchiveWriter(output, Specific<CabArchiveWriterOptions>(options, format), leaveOpen: false),
+            ArchiveContainer.Ar when format.Compression == ArchiveCompression.Stored =>
+                new ArArchiveWriter(output, Specific<ArArchiveWriterOptions>(options, format), leaveOpen: false),
+            ArchiveContainer.Tar => new TarArchiveWriter(output, Specific<TarArchiveWriterOptions>(options, format, tar => {
+                if (tar.Compression != ArchiveCompression.Stored && tar.Compression != format.Compression)
+                    throw new ArgumentException("The TAR compression comes from the archive format.", nameof(options));
+                tar.Compression = format.Compression;
+            }), leaveOpen: false),
+            _ => throw new ArgumentException("Archives can be written as ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio or ISO 9660, not "
+                + format + ". Use ArchiveCodec.Compress for a single compressed stream.", nameof(format))
+        };
+        writer._output = output;
+        return writer;
+    }
 
-    /// <summary>Completes the archive. Dispose also finishes unless an entry failed.</summary>
-    public abstract void Finish();
+    /// <summary>Starts writing an archive to a new file. The archive is written to a private temporary file beside it and
+    /// moved into place when it is finished, so the path never holds a partial archive. A writer disposed without
+    /// finishing, or after a failed entry, leaves no file.</summary>
+    /// <inheritdoc cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>
+    /// <exception cref="IOException">The destination already exists.</exception>
+    public static ArchiveWriter Create(string destinationPath, ArchiveFormat format, ArchiveWriterOptions? options = null) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        string target = Path.GetFullPath(destinationPath);
+        if (File.Exists(target) || Directory.Exists(target)) throw new IOException("Archive creation requires a new destination path: " + target);
+        string directory = Path.GetDirectoryName(target) ?? throw new ArgumentException("The destination must have a parent directory.", nameof(destinationPath));
+        Directory.CreateDirectory(directory);
+        string staged = Path.Combine(directory, ".officeimo-archive-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var file = new FileStream(staged, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, useAsync: true);
+        ArchiveWriter writer;
+        try {
+            writer = Create(file, format, options, leaveOpen: true);
+        } catch {
+            file.Dispose();
+            File.Delete(staged);
+            throw;
+        }
+        writer._publish = () => {
+            file.Dispose();
+            OfficeFileCommit.PublishGuardedFileIfAbsent(staged, target);
+        };
+        writer._abandon = () => {
+            file.Dispose();
+            if (File.Exists(staged)) File.Delete(staged);
+        };
+        return writer;
+    }
+
+    /// <summary>Adds one file or directory entry.</summary>
+    /// <exception cref="NotSupportedException">The entry asks for a member compression the format cannot apply.</exception>
+    public void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(entry);
+        ThrowIfClosed();
+        if (entry.Compression.HasValue && Format.Container != ArchiveContainer.Zip)
+            throw new NotSupportedException("Per-entry compression applies to ZIP archives only.");
+        ArchiveWriteEntry written = entry;
+        CountingStream? counter = null;
+        if (_settings.Progress != null && !entry.IsDirectory && entry.KnownLength == null)
+            written = entry.WithContent(() => counter = new CountingStream(entry.OpenContent()));
+        try {
+            AddCore(written, cancellationToken);
+        } catch {
+            Faulted = true;
+            throw;
+        }
+        _entries++;
+        _bytes += entry.KnownLength ?? counter?.Count ?? 0;
+        _settings.Progress?.Report(new ArchiveProgress(entry.Path, _entries, null, _bytes, null));
+    }
+
+    /// <summary>Adds one entry, reading its content and writing the archive asynchronously.</summary>
+    /// <inheritdoc cref="Add(ArchiveWriteEntry, CancellationToken)"/>
+    public async Task AddAsync(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(entry);
+        ThrowIfClosed();
+        ArchiveSpillStream? staged = null;
+        try {
+            ArchiveWriteEntry written = entry;
+            if (!entry.IsDirectory && entry.KnownLength == null) {
+                staged = new ArchiveSpillStream();
+                using (Stream content = entry.OpenContent()) await content.CopyToAsync(staged, 81920, cancellationToken).ConfigureAwait(false);
+                staged.Position = 0;
+                ArchiveSpillStream ready = staged;
+                written = entry.WithContent(() => new NonClosingStream(ready));
+            }
+            ArchiveOutputStream? output = _output;
+            output?.BeginBuffering();
+            try {
+                Add(written, cancellationToken);
+            } finally {
+                output?.EndBuffering();
+            }
+            if (output != null) await output.DrainAsync(cancellationToken).ConfigureAwait(false);
+        } catch {
+            // Reading the content or draining the output failed, so the archive is incomplete.
+            Faulted = true;
+            throw;
+        } finally {
+            staged?.Dispose();
+        }
+    }
+
+    /// <summary>Completes the archive. Dispose also finishes it unless an entry failed.</summary>
+    public void Finish() {
+        if (_finished) return;
+        ThrowIfClosed();
+        try {
+            FinishCore();
+            _output?.Flush();
+        } catch {
+            Faulted = true;
+            throw;
+        }
+        _finished = true;
+        _publish?.Invoke();
+        _publish = null; _abandon = null;
+    }
+
+    /// <summary>Completes the archive, writing its remaining bytes asynchronously.</summary>
+    public async Task FinishAsync(CancellationToken cancellationToken = default) {
+        if (_finished) return;
+        ThrowIfClosed();
+        try {
+            ArchiveOutputStream? output = _output;
+            output?.BeginBuffering();
+            try {
+                FinishCore();
+            } finally {
+                output?.EndBuffering();
+            }
+            if (output != null) {
+                await output.DrainAsync(cancellationToken).ConfigureAwait(false);
+                await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+            }
+        } catch {
+            Faulted = true;
+            throw;
+        }
+        _finished = true;
+        _publish?.Invoke();
+        _publish = null; _abandon = null;
+    }
 
     /// <summary>Finishes the archive unless an entry failed, then releases the destination unless it was left open.</summary>
     public void Dispose() {
-        Dispose(true);
-        GC.SuppressFinalize(this);
+        if (_disposed) return;
+        try {
+            Dispose(true);
+        } finally {
+            _disposed = true;
+            _abandon?.Invoke();
+            _publish = null; _abandon = null;
+            GC.SuppressFinalize(this);
+        }
     }
 
-    /// <summary>Releases the writer's resources.</summary>
+    /// <summary>Finishes the archive asynchronously unless an entry failed, then releases the destination unless it was left open.</summary>
+    public async ValueTask DisposeAsync() {
+        if (_disposed) return;
+        if (!_finished && !Faulted && !CoreFaulted) {
+            try {
+                await FinishAsync().ConfigureAwait(false);
+            } catch {
+                Dispose();
+                throw;
+            }
+        }
+        Dispose();
+    }
+
+    private protected abstract void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken);
+
+    private protected abstract void FinishCore();
+
+    /// <summary>Whether the format writer stopped after a failed write, so it must not be finished.</summary>
+    private protected abstract bool CoreFaulted { get; }
+
+    /// <summary>Finishes the archive unless a write failed, then releases the writer's resources. Overrides call
+    /// <see cref="FinishOnDispose"/> first.</summary>
     protected abstract void Dispose(bool disposing);
+
+    /// <summary>Finishes an unfinished archive during disposal unless a write failed.</summary>
+    private protected void FinishOnDispose() {
+        if (!_finished && !Faulted && !CoreFaulted) Finish();
+    }
+
+    private void ThrowIfClosed() {
+        if (_disposed) throw new ObjectDisposedException(GetType().Name);
+        if (_finished) throw new InvalidOperationException("The archive is already finished.");
+        if (Faulted || CoreFaulted) throw new InvalidOperationException("An earlier entry failed, so the archive cannot be extended or finished.");
+    }
+
+    internal static T Specific<T>(ArchiveWriterOptions options, ArchiveFormat format, Action<T>? adjust = null)
+        where T : ArchiveWriterOptions, new() {
+        T specific;
+        if (options is T own) {
+            specific = own;
+        } else if (options.GetType() == typeof(ArchiveWriterOptions)) {
+            specific = options.CopySharedTo(new T());
+        } else {
+            throw new ArgumentException(options.GetType().Name + " does not apply to " + format + " archives.", nameof(options));
+        }
+        adjust?.Invoke(specific);
+        return specific;
+    }
+
+    private sealed class CountingStream : Stream {
+        private readonly Stream _inner;
+        internal CountingStream(Stream inner) => _inner = inner;
+        internal long Count { get; private set; }
+        public override bool CanRead => _inner.CanRead;
+        public override bool CanSeek => _inner.CanSeek;
+        public override bool CanWrite => false;
+        public override long Length => _inner.Length;
+        public override long Position { get => _inner.Position; set => _inner.Position = value; }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = _inner.Read(buffer, offset, count);
+            Count += read;
+            return read;
+        }
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing) {
+            if (disposing) _inner.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class NonClosingStream : Stream {
+        private readonly Stream _inner;
+        internal NonClosingStream(Stream inner) => _inner = inner;
+        public override bool CanRead => true;
+        public override bool CanSeek => _inner.CanSeek;
+        public override bool CanWrite => false;
+        public override long Length => _inner.Length;
+        public override long Position { get => _inner.Position; set => _inner.Position = value; }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+}
+
+/// <summary>The destination as the format writers see it. Writes pass straight through, except during an asynchronous
+/// call, when they are collected (in memory up to 8 MiB, then in a private temporary file) and then written to the real
+/// destination asynchronously.</summary>
+internal sealed class ArchiveOutputStream : Stream {
+    private readonly Stream _destination;
+    private readonly bool _leaveOpen;
+    private ArchiveSpillStream? _pending;
+    private bool _buffering;
+    private long _position;
+
+    internal ArchiveOutputStream(Stream destination, bool leaveOpen) {
+        _destination = destination; _leaveOpen = leaveOpen;
+    }
+
+    internal void BeginBuffering() => _buffering = true;
+    internal void EndBuffering() => _buffering = false;
+
+    internal async Task DrainAsync(CancellationToken token) {
+        ArchiveSpillStream? pending = _pending;
+        if (pending == null) return;
+        _pending = null;
+        using (pending) {
+            pending.Position = 0;
+            await pending.CopyToAsync(_destination, 81920, token).ConfigureAwait(false);
+        }
+    }
+
+    public override bool CanRead => false;
+    public override bool CanSeek => false;
+    public override bool CanWrite => true;
+    public override long Length => throw new NotSupportedException();
+    public override long Position { get => _position; set => throw new NotSupportedException(); }
+    public override void Flush() {
+        if (!_buffering) _destination.Flush();
+    }
+    public override Task FlushAsync(CancellationToken cancellationToken) => _destination.FlushAsync(cancellationToken);
+    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+    public override void SetLength(long value) => throw new NotSupportedException();
+    public override void Write(byte[] buffer, int offset, int count) {
+        if (_buffering) (_pending ??= new ArchiveSpillStream()).Write(buffer, offset, count);
+        else _destination.Write(buffer, offset, count);
+        _position += count;
+    }
+    protected override void Dispose(bool disposing) {
+        if (disposing) {
+            _pending?.Dispose();
+            if (!_leaveOpen) _destination.Dispose();
+        }
+        base.Dispose(disposing);
+    }
 }
 
 /// <summary>Collects entries for writers that need the whole member list before writing, then writes them at Finish.
@@ -112,6 +429,8 @@ internal sealed class ArchiveWriteBuffer {
         token.ThrowIfCancellationRequested();
         return ArchiveWriteEntry.File(path, () => new StagedReadStream(_store, start, length), lastWriteTime, unixExecuteBits);
     }
+
+    internal bool Faulted => _faulted;
 
     internal void Finish() {
         if (_finished) return;

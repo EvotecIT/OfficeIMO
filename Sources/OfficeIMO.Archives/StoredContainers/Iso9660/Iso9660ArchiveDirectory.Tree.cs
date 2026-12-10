@@ -121,7 +121,7 @@ internal sealed partial class Iso9660ArchiveDirectory {
         if (chain == null) {
             if (!identifiers.Add((record.Identifier, record.IsAssociated)))
                 throw Corrupt(record.Offset, "one directory record or extent chain per identifier and associated flag");
-            ArchiveLimits.Check(++tree.MemberCount, _index.EntryLimit, nameof(ArchiveInspectionOptions.MaxEntryCount));
+            ArchiveLimits.Check(++tree.MemberCount, _index.EntryLimit, nameof(ArchiveReaderOptions.MaxEntryCount));
             _index.ChargeMetadata(192 + 2L * (record.Identifier.Length + (rr?.Name?.Length ?? 0) + (rr?.Link?.Length ?? 0)));
             chain = new Member(record);
             directory.Members.Add(chain);

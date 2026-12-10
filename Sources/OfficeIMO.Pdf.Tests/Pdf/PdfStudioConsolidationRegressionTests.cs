@@ -14,8 +14,8 @@ public sealed class PdfStudioConsolidationRegressionTests {
         Assert.True(reader.PlanMutation(PdfMutationOperation.RotatePages).CanExecute);
         Assert.False(reader.PlanMutation(PdfMutationOperation.ModifyPageAttributes).CanExecute);
         var ownerOptions = new PdfLoadOptions { Password = "owner" };
-        Assert.Equal(90, PdfReadDocument.Open(reader.Pages.RotateBy(90).ToBytes(), ownerOptions).Pages[0].GetRotationDegrees());
-        Assert.Equal(90, PdfReadDocument.Open(reader.Pages.ApplyAttributes(PdfPageAttributeEdit.SetRotation(90)).ToBytes(), ownerOptions).Pages[0].GetRotationDegrees());
+        Assert.Equal(90, PdfReadDocument.Open(reader.Pages.RotateBy(90).ToBytes(), ownerOptions).Pages[0].RotationDegrees);
+        Assert.Equal(90, PdfReadDocument.Open(reader.Pages.ApplyAttributes(PdfPageAttributeEdit.SetRotation(90)).ToBytes(), ownerOptions).Pages[0].RotationDegrees);
         Assert.Throws<PdfMutationBlockedException>(() => reader.Pages.SetCropBox(10, 10, 200, 200));
         Assert.Throws<PdfMutationBlockedException>(() => reader.Pages.ApplyAttributes(
             PdfPageAttributeEdit.RotateBy(90), PdfPageAttributeEdit.CropMargins(10, 10, 10, 10)));

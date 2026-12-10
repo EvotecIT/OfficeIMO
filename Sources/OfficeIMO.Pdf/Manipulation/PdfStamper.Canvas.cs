@@ -42,7 +42,7 @@ internal static partial class PdfStamper {
             int pageNumber = selectedPages[selectedIndex];
             PdfReadPage page = target.Pages[pageNumber - 1];
             (double width, double height, _) = page.GetImportGeometry();
-            var context = new PdfStampPageContext(pageNumber, target.Pages.Count, width, height, page.GetRotationDegrees());
+            var context = new PdfStampPageContext(pageNumber, target.Pages.Count, width, height, page.RotationDegrees);
             var canvas = new PdfPageCanvas();
             build(canvas, context);
             cancellationToken.ThrowIfCancellationRequested();

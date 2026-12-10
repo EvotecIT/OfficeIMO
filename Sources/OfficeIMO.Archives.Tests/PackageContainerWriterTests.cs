@@ -18,7 +18,7 @@ public sealed class PackageContainerWriterTests {
     [Fact]
     public void ArWriterProducesThePinnedPortableBsdArtifact() {
         using var result = new MemoryStream();
-        ArArchiveWriter.Create(result, ArEntries());
+        TestArchives.Write(ArchiveFormat.Ar, result, ArEntries());
         Assert.Equal("e5e23a75f30253d11fa02e0334e50cc72ac85bbfa3ab1d9a67b29236c2b9e2ac", Hash(result.ToArray()));
     }
 
@@ -26,8 +26,8 @@ public sealed class PackageContainerWriterTests {
     public void ArWriterDisambiguatesTheBsdInlineNameMarker() {
         using var output = new MemoryStream();
         byte[] bytes = Encoding.ASCII.GetBytes(Payload);
-        ArArchiveWriter.Create(output, new[] { ArchiveWriteEntry.File("#1", bytes) });
-        using var archive = ArchiveInspector.Open(output);
+        TestArchives.Write(ArchiveFormat.Ar, output, new[] { ArchiveWriteEntry.File("#1", bytes) });
+        using var archive = ArchiveReader.Open(output);
         Assert.Equal("#1", Assert.Single(archive.Entries).RawName);
         using var content = new StreamReader(archive.OpenRead(0));
         Assert.Equal(Payload, content.ReadToEnd());
@@ -38,7 +38,7 @@ public sealed class PackageContainerWriterTests {
         using var output = new MemoryStream();
         var date = new DateTimeOffset(1969, 12, 31, 0, 0, 0, TimeSpan.Zero);
         Assert.Throws<InvalidDataException>(() =>
-            ArArchiveWriter.Create(output, new[] { ArchiveWriteEntry.File("member", Array.Empty<byte>(), date) }));
+            TestArchives.Write(ArchiveFormat.Ar, output, new[] { ArchiveWriteEntry.File("member", Array.Empty<byte>(), date) }));
         Assert.Equal(0, output.Length);
     }
 
@@ -48,7 +48,7 @@ public sealed class PackageContainerWriterTests {
     [InlineData(CpioArchiveFormat.Odc, "644c5d8fa93724e0b55fa027ede7ae18737f93c2d500a47fffb8ecbb838f22d2")]
     public void CpioWriterProducesThePinnedArtifactForItsSelectedProfile(CpioArchiveFormat format, string expected) {
         using var result = new MemoryStream();
-        CpioArchiveWriter.Create(result, CpioEntries(), new() { Format = format });
+        TestArchives.Write(ArchiveFormat.Cpio, result, CpioEntries(), new CpioArchiveWriterOptions { Format = format });
         Assert.Equal(expected, Hash(result.ToArray()));
     }
 
@@ -65,11 +65,11 @@ public sealed class PackageContainerWriterTests {
         using var result = new MemoryStream();
         result.WriteByte(42);
         if (ar) {
-            Assert.Throws<InvalidDataException>(() => ArArchiveWriter.Create(result, entries));
-            Assert.Throws<InvalidDataException>(() => ArArchiveWriter.Create(path, entries));
+            Assert.Throws<InvalidDataException>(() => TestArchives.Write(ArchiveFormat.Ar, result, entries));
+            Assert.Throws<InvalidDataException>(() => TestArchives.Write(ArchiveFormat.Ar, path, entries));
         } else {
-            Assert.Throws<InvalidDataException>(() => CpioArchiveWriter.Create(result, entries));
-            Assert.Throws<InvalidDataException>(() => CpioArchiveWriter.Create(path, entries));
+            Assert.Throws<InvalidDataException>(() => TestArchives.Write(ArchiveFormat.Cpio, result, entries));
+            Assert.Throws<InvalidDataException>(() => TestArchives.Write(ArchiveFormat.Cpio, path, entries));
         }
         Assert.Equal(new byte[] { 42 }, result.ToArray());
         Assert.Empty(Directory.EnumerateFileSystemEntries(scratch.Root));
@@ -94,7 +94,7 @@ public sealed class PackageContainerWriterTests {
         }
 
         destination.Position = 0;
-        using ArchiveInspection inspection = ArchiveInspector.Open(destination);
+        using ArchiveReader inspection = ArchiveReader.Open(destination);
         Assert.All(inspection.ReadFiles(), file => Assert.Equal(Payload, Encoding.ASCII.GetString(file.Data.ToArray())));
         Assert.Equal(2, inspection.ReadFiles().Count);
     }
@@ -111,14 +111,14 @@ public sealed class PackageContainerWriterTests {
     public void BufferedWritersPublishNothingAfterAFailedOrCancelledEntry(string kind, bool cancelled) {
         using var destination = new MemoryStream();
         using (ArchiveWriter writer = CreateBufferedWriter(kind, destination)) {
-            writer.AddFile("first.txt", Encoding.ASCII.GetBytes(Payload));
+            writer.Add(ArchiveWriteEntry.File("first.txt", Encoding.ASCII.GetBytes(Payload)));
             if (cancelled) {
                 using var cancellation = new CancellationTokenSource();
                 cancellation.Cancel();
                 Assert.ThrowsAny<OperationCanceledException>(() =>
                     writer.Add(ArchiveWriteEntry.File("second.txt", Encoding.ASCII.GetBytes(Payload)), cancellation.Token));
             } else {
-                Assert.Throws<IOException>(() => writer.AddFile("second.txt", new FailingAfterOneBlock()));
+                Assert.Throws<IOException>(() => writer.Add(ArchiveWriteEntry.File("second.txt", () => new FailingAfterOneBlock())));
             }
             Assert.Throws<InvalidOperationException>(() => writer.Finish());
         }

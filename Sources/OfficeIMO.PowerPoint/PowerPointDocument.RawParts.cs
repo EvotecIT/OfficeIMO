@@ -150,7 +150,7 @@ namespace OfficeIMO.PowerPoint {
         private static readonly char[] UriDelimiters = { '#', '?' };
 
         // The longest XML text a raw part read returns, from the load settings; 0 means no limit.
-        internal long MaximumRawXmlCharacters => _deferredOpenSettings?.MaxCharactersInPart ?? 0;
+        internal long MaximumRawXmlCharacters => _deferredPackageOptions?.MaxCharactersInPart ?? 0;
 
         private static PowerPointDocument GetOwner(PowerPointPackagePart part) => part.Owner;
 

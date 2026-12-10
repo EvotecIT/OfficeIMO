@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows;
 public static partial class OfficeWorkflow {
     private sealed partial class PairRoute {
         private async Task<OfficeConversionReport> ConvertExcelHtmlAsync(Stream input, Stream output,
-            OfficeConversionOptions options, OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeConversionOptions options, OfficeWorkflowRouteOptions settings, CancellationToken token) {
             if (Id == "xlsx-html") {
                 using ExcelDocument document = await ExcelDocument.LoadAsync(input, OfficeConverter.ExcelInputOptions(options), token).ConfigureAwait(false);
                 ExcelHtmlExportOptions conversion = settings.ExcelHtml ?? new();

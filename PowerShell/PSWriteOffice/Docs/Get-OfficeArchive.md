@@ -6,17 +6,18 @@ schema: 2.0.0
 ---
 # Get-OfficeArchive
 ## SYNOPSIS
-Lists archive members or runs the available integrity checks on their payloads.
+Summarizes an archive or runs the available integrity checks on its members.
 
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Get-OfficeArchive [-LiteralPath] <string> [-AdditionalVolume <string[]>] [-Verify] [-Ordinal <int[]>] [-Options <ArchiveInspectionOptions>] [<CommonParameters>]
+Get-OfficeArchive [-LiteralPath] <string> [-AdditionalVolume <string[]>] [-Verify] [-Ordinal <int[]>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Inventory preserves source order and does not extract files. With -Verify, the result reports the checks that
-passed and any unsupported or unreadable members. Supply additional volumes in their original order.
+The summary reports the detected format, volume count, input size and the number and total size of its members,
+without extracting anything. Use Get-OfficeArchiveEntry to list the members. With -Verify, the result reports the checks
+that passed and any unsupported or unreadable members. Supply additional volumes in their original order.
 
 Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.
 
@@ -73,7 +74,7 @@ Accept wildcard characters: False
 Finite inspection limits, an optional password, and opt-in passive prefix limits.
 
 ```yaml
-Type: ArchiveInspectionOptions
+Type: ArchiveReaderOptions
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -129,7 +130,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Archives.ArchiveEntry`
+- `System.Management.Automation.PSObject`
 - `OfficeIMO.Archives.ArchiveMemberVerification`
 
 ## RELATED LINKS

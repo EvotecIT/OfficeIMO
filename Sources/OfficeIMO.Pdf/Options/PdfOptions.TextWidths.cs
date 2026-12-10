@@ -4,6 +4,43 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfCreateOptions {
     private TextWidthMemo? _textWidths;
+    private VerifiedGlyphRunMemo? _verifiedGlyphRuns;
+
+    /// <summary>Returns whether a cached glyph run's text already passed this document's encoding check in <paramref name="font"/>.</summary>
+    /// <remarks>
+    /// Glyph runs are cached across documents and live long, so the record stays here, with the options, rather than on
+    /// the run. A copy of the options keeps its own record.
+    /// </remarks>
+    internal bool IsVerifiedGlyphRun(PdfGlyphRun run, PdfStandardFont font) {
+        VerifiedGlyphRunMemo? memo = _verifiedGlyphRuns;
+        return memo != null && ReferenceEquals(memo.Owner, this) && memo.Runs.Contains(new VerifiedGlyphRun(run, font));
+    }
+
+    internal void RememberVerifiedGlyphRun(PdfGlyphRun run, PdfStandardFont font) {
+        VerifiedGlyphRunMemo? memo = _verifiedGlyphRuns;
+        if (memo == null || !ReferenceEquals(memo.Owner, this) || memo.Runs.Count >= VerifiedGlyphRunMemo.Limit) {
+            memo = new VerifiedGlyphRunMemo(this);
+            _verifiedGlyphRuns = memo;
+        }
+        memo.Runs.Add(new VerifiedGlyphRun(run, font));
+    }
+
+    private sealed class VerifiedGlyphRunMemo {
+        // Above the shared glyph-run cache's two generations, so a document's working set fits.
+        internal const int Limit = 16384;
+        internal VerifiedGlyphRunMemo(PdfCreateOptions owner) { Owner = owner; }
+        internal PdfCreateOptions Owner { get; }
+        internal HashSet<VerifiedGlyphRun> Runs { get; } = new();
+    }
+
+    private readonly struct VerifiedGlyphRun : IEquatable<VerifiedGlyphRun> {
+        private readonly PdfGlyphRun _run;
+        private readonly PdfStandardFont _font;
+        internal VerifiedGlyphRun(PdfGlyphRun run, PdfStandardFont font) { _run = run; _font = font; }
+        public bool Equals(VerifiedGlyphRun other) => ReferenceEquals(_run, other._run) && _font == other._font;
+        public override bool Equals(object? obj) => obj is VerifiedGlyphRun other && Equals(other);
+        public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_run) * 31 + (int)_font;
+    }
 
     /// <summary>Returns the width an earlier measurement of the same text, standard font, size and feature request produced.</summary>
     /// <remarks>

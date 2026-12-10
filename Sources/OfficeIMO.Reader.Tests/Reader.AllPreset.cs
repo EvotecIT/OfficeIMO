@@ -67,7 +67,7 @@ public sealed class ReaderAllPresetTests {
             .AddAllOfficeIMOHandlers()
             .Build();
 
-        ReaderHandlerCapability[] modular = reader.GetCapabilities()
+        ReaderHandlerCapability[] modular = reader.Capabilities
             .Where(capability => capability.Origin == ReaderHandlerOrigin.OfficeIMO)
             .ToArray();
 
@@ -156,8 +156,8 @@ public sealed class ReaderAllPresetTests {
             .Build();
         OfficeDocumentReader unconfigured = new OfficeDocumentReaderBuilder().Build();
 
-        Assert.Contains(configured.GetCapabilities(), capability => capability.Id == "officeimo.reader.csv" && capability.Origin == ReaderHandlerOrigin.OfficeIMO);
-        Assert.DoesNotContain(unconfigured.GetCapabilities(), capability => capability.Id == "officeimo.reader.csv");
+        Assert.Contains(configured.Capabilities, capability => capability.Id == "officeimo.reader.csv" && capability.Origin == ReaderHandlerOrigin.OfficeIMO);
+        Assert.DoesNotContain(unconfigured.Capabilities, capability => capability.Id == "officeimo.reader.csv");
 
         OfficeDocumentReadResult document = configured.ReadDocument(
             Encoding.UTF8.GetBytes("name,value\nalpha,1\nbeta,2"),
@@ -186,7 +186,7 @@ public sealed class ReaderAllPresetTests {
             })
             .Build();
 
-        string[] ids = reader.GetCapabilities().Select(static capability => capability.Id).ToArray();
+        string[] ids = reader.Capabilities.Select(static capability => capability.Id).ToArray();
         Assert.DoesNotContain("officeimo.reader.word.legacy", ids);
         Assert.DoesNotContain("officeimo.reader.excel.legacy", ids);
         Assert.Contains("application.legacy-word", ids);

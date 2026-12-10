@@ -12,7 +12,7 @@ namespace OfficeIMO.Archives.Tests {
             byte[] input = ArchiveFixtures.FramedCab((ushort)compression, frames, raw.Select(f => f.Length).ToArray(),
                 ("tail", 65530, 20), ("cross", 32760, 33), ("overlap", 32760, 33), ("empty", (uint)expected.Length, 0), ("excluded", 0, 32760));
             using var source = new MemoryStream(input);
-            using var inspection = ArchiveInspector.Open(source);
+            using var inspection = ArchiveReader.Open(source);
             int[] ordinals = { 2, 0, 3, 1 };
             ArchiveReadPlan plan = inspection.PlanRead(ordinals);
             Assert.Equal(86, plan.SelectedBytes); Assert.Equal(expected.Length, plan.DecodedBytes);
@@ -28,7 +28,7 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Empty(Bytes(batch.Members[2].Content));
             Assert.Equal(expected.Skip(32760).Take(33), Bytes(batch.Members[3].Content));
             using var fixture = new ArchiveFixtures();
-            var extracted = ArchiveExtractor.Extract(fixture.Package(input), fixture.Destination,
+            var extracted = ArchiveReader.Extract(fixture.Package(input), fixture.Destination,
                 new() { IncludeFile = name => name == "cross" || name == "tail" });
             Assert.Equal(2, extracted.Files.Count);
             Assert.Equal(expected.Skip(32760).Take(33), File.ReadAllBytes(Path.Combine(fixture.Destination, "cross")));
@@ -43,7 +43,7 @@ namespace OfficeIMO.Archives.Tests {
             byte[] second = ArchiveFixtures.LzxE8HistoryFrame();
             byte[] input = ArchiveFixtures.FramedCab((15 << 8) | 3, new[] { first, second }, new[] { 32768, 85 },
                 ("lead", 0, 32768), ("tail", 32768, 85));
-            using var inspection = ArchiveInspector.Open(new MemoryStream(input));
+            using var inspection = ArchiveReader.Open(new MemoryStream(input));
             using var batch = inspection.ReadMembers(new[] { 1, 0 }, 32853);
             byte[] tail = Bytes(batch.Members[0].Content);
             Assert.All(tail.Take(64), value => Assert.Equal((byte)'A', value));
@@ -57,7 +57,7 @@ namespace OfficeIMO.Archives.Tests {
             byte[] first = ArchiveFixtures.MsZipFrame(new byte[] { 1, 2, 3, 4 });
             byte[] unfinished = { 0x43, 0x4b, 0, 1, 0, 0xfe, 0xff, 5 }; // no final Deflate block
             byte[] input = ArchiveFixtures.FramedCab(1, new[] { first, unfinished }, new[] { 4, 1 }, ("first", 0, 4));
-            using var inspection = ArchiveInspector.Open(new MemoryStream(input));
+            using var inspection = ArchiveReader.Open(new MemoryStream(input));
             Assert.Equal(5, inspection.PlanRead(new[] { 0 }).DecodedBytes);
             Assert.Throws<ArchiveCorruptionException>(() => inspection.OpenRead(0));
             Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadMembers(new[] { 0 }, 4));
@@ -65,7 +65,7 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
             Assert.Equal(new byte[] { 42 }, destination.ToArray());
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(input), fixture.Destination));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(input), fixture.Destination));
             Assert.False(Directory.Exists(fixture.Destination));
         }
 
@@ -105,7 +105,7 @@ namespace OfficeIMO.Archives.Tests {
             foreach (var call in new[] { (64, 500), (1024, -50), (2048, 1000000) }) {
                 expected[call.Item1] = 0xe8; BitConverter.GetBytes(call.Item2).CopyTo(expected, call.Item1 + 1);
             }
-            using var inspection = ArchiveInspector.Open(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            using var inspection = ArchiveReader.Open(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
             using var member = inspection.OpenRead(0);
             Assert.Equal(expected, Bytes(member));
         }

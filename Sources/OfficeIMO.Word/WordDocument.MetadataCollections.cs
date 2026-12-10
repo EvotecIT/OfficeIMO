@@ -83,13 +83,6 @@ namespace OfficeIMO.Word {
         public bool HasDocumentVariables => DocumentVariables.Count > 0;
 
         /// <summary>
-        /// Returns a read-only view of all document variables.
-        /// </summary>
-        public IReadOnlyDictionary<string, string> GetDocumentVariables() {
-            return new Dictionary<string, string>(DocumentVariables);
-        }
-
-        /// <summary>
         /// Enable or disable tracking of all revisions, moves and formatting changes. While it is on, edits made through
         /// this library are recorded as revisions by <see cref="RevisionAuthor"/>: added and replaced text, added and
         /// removed paragraphs and runs, and run and paragraph formatting changes.

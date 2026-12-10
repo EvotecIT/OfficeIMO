@@ -172,7 +172,7 @@ internal sealed partial class OfficeImoAgentService {
         }
         string? normalizedExtension = NormalizeExtension(extension);
         OfficeDocumentReader reader = CreateReader();
-        var capabilities = reader.GetCapabilities()
+        var capabilities = reader.Capabilities
             .Where(capability => normalizedExtension == null ||
                 capability.Extensions.Contains(normalizedExtension, StringComparer.OrdinalIgnoreCase))
             .Where(capability =>

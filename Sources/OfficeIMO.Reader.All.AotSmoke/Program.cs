@@ -6,7 +6,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers()
     .Build();
 
-ReaderHandlerCapability[] capabilities = reader.GetCapabilities()
+ReaderHandlerCapability[] capabilities = reader.Capabilities
     .Where(static capability => capability.Origin == ReaderHandlerOrigin.OfficeIMO)
     .ToArray();
 

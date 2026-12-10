@@ -10,7 +10,7 @@ public sealed class Fb2ReaderTests {
         string book = Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.fb2");
         const int extraBytes = 20 * 1024 * 1024;
         using var archive = new MemoryStream();
-        OfficeIMO.Archives.ZipArchiveWriter.Create(archive, new[] {
+        TestArchives.Write(ArchiveFormat.Zip, archive, new[] {
             OfficeIMO.Archives.ArchiveWriteEntry.File("harbour.fb2", File.ReadAllBytes(book)),
             OfficeIMO.Archives.ArchiveWriteEntry.File("extras/one.bin", () => new MemoryStream(new byte[extraBytes])),
             OfficeIMO.Archives.ArchiveWriteEntry.File("extras/two.bin", () => new MemoryStream(new byte[extraBytes]))

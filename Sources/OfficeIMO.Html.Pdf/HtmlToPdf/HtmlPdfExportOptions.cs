@@ -164,8 +164,8 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     /// <summary>Creates an independent options snapshot.</summary>
     public override HtmlRenderOptions Clone() => ClonePdf();
 
-    /// <summary>Returns a snapshot of the active HTML resource policy.</summary>
-    public HtmlPdfResourcePolicySummary GetResourcePolicySummary() => HtmlPdfResourcePolicySummary.From(this);
+    /// <summary>Gets a snapshot of the active HTML resource policy.</summary>
+    public HtmlPdfResourcePolicySummary ResourcePolicySummary => HtmlPdfResourcePolicySummary.From(this);
 
     /// <summary>
     /// Creates options for PNG, JPEG, TIFF, WebP or SVG render requests from shared render options.

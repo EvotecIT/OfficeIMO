@@ -375,7 +375,7 @@ public sealed class Markdown_Golden_Fixture_Tests {
                 AppendBlockList(sb, callout.ChildBlocks, indent + 1);
                 break;
             case QuoteBlock quote:
-                AppendBlockList(sb, quote.ChildBlocks, indent + 1);
+                AppendBlockList(sb, quote.ChildBlocks.ToList(), indent + 1);
                 break;
             case UnorderedListBlock unordered:
                 AppendListItems(sb, unordered.Items.AsReadOnlyList(), indent + 1);
@@ -395,7 +395,7 @@ public sealed class Markdown_Golden_Fixture_Tests {
                         .Append("summary: ")
                         .AppendLine(EscapeSingleLine(details.Summary.Inlines.RenderMarkdown()));
                 }
-                AppendBlockList(sb, details.ChildBlocks, indent + 1);
+                AppendBlockList(sb, details.ChildBlocks.ToList(), indent + 1);
                 break;
             case TableBlock table:
                 AppendTableSummary(sb, table, indent + 1);

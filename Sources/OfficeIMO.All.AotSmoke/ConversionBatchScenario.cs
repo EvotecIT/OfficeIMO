@@ -32,7 +32,7 @@ internal static class ConversionBatchScenario {
                 PowerPoint = new() { IncludeHiddenSlides = true },
                 Html = new() { InteractiveFormControls = false },
                 Markdown = new() { Title = "Native Markdown" },
-                RegisteredSettings = new OfficeWorkflowRouteSettings { Rtf = new() { IncludeHiddenText = true, PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(14), Theme = OfficeTheme.Modern,
+                RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new() { IncludeHiddenText = true, PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(14), Theme = OfficeTheme.Modern,
                     DefaultTextColor = OfficeColor.FromNormalizedRgb(0.123456, 0.3, 0.6) } } }
             }
         };
@@ -52,13 +52,13 @@ internal static class ConversionBatchScenario {
         if (textRejected.Summary.Failed != 1 || textRejected.Summary.Reused != 6)
             throw new InvalidOperationException("Native checkpoint reused changed text geometry.");
         OfficeConversionOptions changedRtf = request.ConversionOptions.Clone();
-        var registered = (OfficeWorkflowRouteSettings)changedRtf.RegisteredSettings!;
+        var registered = (OfficeWorkflowRouteOptions)changedRtf.RouteOptions!;
         registered.Rtf!.PdfOptions!.DefaultFontSize += OfficeLength.Emus(1);
         OfficeBatchReport rtfRejected = await OfficeConverter.ConvertAsync(request with { ConversionOptions = changedRtf });
         if (rtfRejected.Summary.Failed != 1 || rtfRejected.Summary.Reused != 6)
             throw new InvalidOperationException("Native checkpoint reused changed registered-route geometry.");
         OfficeConversionOptions changedColor = request.ConversionOptions.Clone();
-        var colored = (OfficeWorkflowRouteSettings)changedColor.RegisteredSettings!;
+        var colored = (OfficeWorkflowRouteOptions)changedColor.RouteOptions!;
         colored.Rtf!.PdfOptions!.DefaultTextColor = OfficeColor.FromNormalizedRgb(0.12345601, 0.3, 0.6);
         OfficeBatchReport colorRejected = await OfficeConverter.ConvertAsync(request with { ConversionOptions = changedColor });
         if (colorRejected.Summary.Failed != 1 || colorRejected.Summary.Reused != 6)

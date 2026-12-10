@@ -5204,7 +5204,7 @@ Defeitos recuperados: {7:N0} · Apenas detectados: {8:N0}</value>
   <data name="OcrSetup.LanguageHelp" xml:space="preserve">
     <value>Os idiomas de reconhecimento são escolhidos em cada fluxo de OCR. Modelos compatíveis que faltarem podem ser baixados com validação da soma de verificação quando os downloads de idiomas estiverem ativados.</value>
   </data>
-  <data name="OcrSetup.OpenSettings" xml:space="preserve">
+  <data name="OcrSetup.PackageOptions" xml:space="preserve">
     <value>Configurar reconhecimento de texto…</value>
   </data>
   <data name="PrintPreview.PageSubset" xml:space="preserve">

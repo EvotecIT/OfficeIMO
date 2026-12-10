@@ -3,7 +3,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static void ApplyGeneralCellAlignments(PdfCore.PdfTableStyle style, object?[,] values, IReadOnlyList<int> rows) {
-            var alignments = style.CellAlignments ?? new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>();
+            var alignments = style.CellAlignments?.ToDictionary(entry => entry.Key, entry => entry.Value) ?? new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>();
             for (int localRow = 0; localRow < rows.Count; localRow++) {
                 int row = rows[localRow];
                 if (row < 0 || row >= values.GetLength(0)) continue;

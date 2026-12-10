@@ -87,14 +87,14 @@ public partial class PdfDocumentVisualQualityTests {
         style.RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(1.5);
         style.FooterSeparatorColor = global::OfficeIMO.OfficeColor.White;
         style.FooterSeparatorWidth = global::OfficeIMO.OfficeLength.Points(2.1);
-        style.Alignments[0] = OfficeAlignment.Left;
+        style.Alignments = new List<OfficeAlignment> { OfficeAlignment.Left };
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(260);
         style.LeftIndent = global::OfficeIMO.OfficeLength.Points(36);
         style.KeepWithNext = false;
 
         PdfTableStyle readback = options.DefaultTableStyle!;
         readback.CellPaddingX = global::OfficeIMO.OfficeLength.Points(44);
-        readback.Alignments![0] = OfficeAlignment.Center;
+        readback.Alignments = new List<OfficeAlignment> { OfficeAlignment.Center };
 
         PdfCreateOptions clone = options.Clone();
 

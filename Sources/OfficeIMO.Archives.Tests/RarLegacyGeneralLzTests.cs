@@ -19,7 +19,7 @@ public sealed class RarLegacyGeneralLzTests {
     [InlineData("authored-delta-zero-18", 1034, "b35d8a712cd5bd8770b20781f563dff6b44f757f2e7204f6ce126b25e862f397")]
     [InlineData("authored-delta-zero-19", 1034, "b35d8a712cd5bd8770b20781f563dff6b44f757f2e7204f6ce126b25e862f397")]
     public void ReadsIndependentlyVerifiedGeneralLzMembers(string fixture, int length, string digest) {
-        using var inspection = ArchiveInspector.Open(Fixture(fixture));
+        using var inspection = ArchiveReader.Open(Fixture(fixture));
         Assert.Equal(ArchiveFormat.RarLegacy, inspection.Format);
         var entry = Assert.Single(inspection.Entries);
         Assert.True(entry.CanRead, entry.Diagnostic?.Message);
@@ -28,7 +28,7 @@ public sealed class RarLegacyGeneralLzTests {
         Assert.Equal("PAYLOAD.BIN", entry.RawName);
         Assert.Equal(length, entry.Length);
 
-        using var batch = inspection.ReadMembersToTemporaryStorage(new[] { entry.Ordinal }, length);
+        using var batch = inspection.ReadMembers(new[] { entry.Ordinal }, length, ArchiveMemberStorage.TemporaryFile);
         using var output = Assert.Single(batch.Members).Content;
         Assert.Equal(length, output.Length);
         Assert.Equal(digest, Digest(output));
@@ -37,13 +37,13 @@ public sealed class RarLegacyGeneralLzTests {
     [Fact]
     public void VerifiesAndExtractsTheSameNativeGeneralLzMember() {
         string path = Fixture("native-new-and-recent");
-        using var inspection = ArchiveInspector.Open(path);
+        using var inspection = ArchiveReader.Open(path);
         var verified = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Verified, verified.Status);
         Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum, verified.IntegrityChecks);
 
         using var output = new ArchiveFixtures();
-        var extracted = ArchiveExtractor.Extract(path, output.Destination);
+        var extracted = ArchiveReader.Extract(path, output.Destination);
         Assert.Equal("PAYLOAD.BIN", Assert.Single(extracted.Files).RelativePath);
         using var member = File.OpenRead(Path.Combine(output.Destination, "PAYLOAD.BIN"));
         Assert.Equal("158ce10f2c9478e2f7f0c5ce3e5e87d632b12442c498de4b58e1eb5fb34cb67f", Digest(member));
@@ -53,7 +53,7 @@ public sealed class RarLegacyGeneralLzTests {
     public void ReadsOrdinaryNativeLzThroughTheLegacyReader() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "literal-v29", "general-matches.rar");
         using var source = File.OpenRead(path);
-        var member = Assert.Single(ArchiveReader.ReadRarLegacy(source));
+        var member = Assert.Single(ArchiveFormatReader.ReadRarLegacy(source));
         Assert.Equal("PAYLOAD.BIN", member.RelativePath);
         Assert.Equal(23397, member.Data.Length);
         using var output = new MemoryStream(member.Data, writable: false);
@@ -68,7 +68,7 @@ public sealed class RarLegacyGeneralLzTests {
     [InlineData("control-vm-marker", ArchiveVerificationStatus.Unsupported, "filter")]
     public void KeepsFailedGeneralLzPayloadsPrivate(string fixture, ArchiveVerificationStatus status, string reason) {
         string path = Fixture(fixture);
-        using var inspection = ArchiveInspector.Open(path);
+        using var inspection = ArchiveReader.Open(path);
         var result = Assert.Single(inspection.Verify().Members);
         Assert.Equal(status, result.Status);
         Assert.Contains(reason, result.Message ?? string.Empty, StringComparison.OrdinalIgnoreCase);
@@ -85,43 +85,43 @@ public sealed class RarLegacyGeneralLzTests {
     [Fact]
     public void LimitsHistoryWithoutChargingTheLiteralOnlyProfileAWindow() {
         string literal = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "literal-v29", "independent-two-literal.rar");
-        using var withoutHistory = ArchiveInspector.Open(literal,
-            new ArchiveInspectionOptions { MaxWindowBytes = 1 });
+        using var withoutHistory = ArchiveReader.Open(literal,
+            new ArchiveReaderOptions { MaxWindowBytes = 1 });
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(withoutHistory.Verify().Members).Status);
 
-        using var limited = ArchiveInspector.Open(Fixture("authored-window-65536"),
-            new ArchiveInspectionOptions { MaxWindowBytes = 65535 });
+        using var limited = ArchiveReader.Open(Fixture("authored-window-65536"),
+            new ArchiveReaderOptions { MaxWindowBytes = 65535 });
         using var output = new MemoryStream();
         var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => limited.CopyTo(0, output));
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxWindowBytes), limit.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), limit.LimitName);
         Assert.Equal(0, output.Length);
     }
 
     [Fact]
     public void ReadsWithARollingHistoryEqualToTheLargestMatchDistance() {
         string path = Fixture("native-short-256");
-        using var inspection = ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxWindowBytes = 256 });
+        using var inspection = ArchiveReader.Open(path, new ArchiveReaderOptions { MaxWindowBytes = 256 });
         using var output = inspection.OpenRead(0);
         Assert.Equal("43a632017af32bfcb4e65237b6e9c2a7ef53a787157e2c9a2d7327b0f2bd7e07", Digest(output));
 
-        using var limited = ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxWindowBytes = 255 });
+        using var limited = ArchiveReader.Open(path, new ArchiveReaderOptions { MaxWindowBytes = 255 });
         var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => limited.OpenRead(0));
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxWindowBytes), limit.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), limit.LimitName);
     }
 
     [Fact]
     public void ChargesLaterTablesAgainstTheSameWorkLimit() {
         string path = Fixture("native-retained-table-distance-8192");
         var budget = new ArchiveOperationBudget();
-        using var inspection = ArchiveInspector.Open(path, new ArchiveInspectionOptions { OperationBudget = budget });
+        using var inspection = ArchiveReader.Open(path, new ArchiveReaderOptions { OperationBudget = budget });
         long minimum = budget.Usage.DecompressionWorkBytes + inspection.PlanRead(new[] { 0 }).DecompressionWorkBytes;
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
         Assert.True(budget.Usage.DecompressionWorkBytes > minimum);
 
-        using var limited = ArchiveInspector.Open(path, new ArchiveInspectionOptions { MaxDecompressionWorkBytes = minimum });
+        using var limited = ArchiveReader.Open(path, new ArchiveReaderOptions { MaxDecompressionWorkBytes = minimum });
         using var output = new MemoryStream();
         var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => limited.CopyTo(0, output));
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes), limit.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), limit.LimitName);
         Assert.Equal(0, output.Length);
     }
 

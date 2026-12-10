@@ -2564,7 +2564,7 @@ Recovered defects: {7:N0} · Detected only: {8:N0}</value></data>
   <data name="OcrSetup.InstallHelp" xml:space="preserve"><value>If the engine is missing, install Tesseract with your system package manager. Run this command yourself, then return here and check again.</value></data>
   <data name="OcrSetup.InstallCommand" xml:space="preserve"><value>Tesseract installation instructions</value></data>
   <data name="OcrSetup.LanguageHelp" xml:space="preserve"><value>Recognition languages are chosen in each OCR workflow. Missing supported models can be downloaded with checksum verification when language downloads are enabled.</value></data>
-  <data name="OcrSetup.OpenSettings" xml:space="preserve"><value>Set up text recognition…</value></data>
+  <data name="OcrSetup.PackageOptions" xml:space="preserve"><value>Set up text recognition…</value></data>
   <data name="PrintPreview.PageSubset" xml:space="preserve"><value>Page subset</value></data>
   <data name="PrintPreview.CustomScale" xml:space="preserve"><value>Custom scale (%)</value></data>
   <data name="PrintPreview.Alignment" xml:space="preserve"><value>Alignment</value></data>

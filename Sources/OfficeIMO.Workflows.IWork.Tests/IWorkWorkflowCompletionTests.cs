@@ -14,7 +14,7 @@ public sealed partial class IWorkWorkflowTests {
         string? expectedHash = null;
         long expectedLength = 0;
         OfficeWorkflowRequest request = files.Request(route);
-        if (extension == "pdf") request.RegisteredConversionSettings = new IWorkWorkflowSettings();
+        if (extension == "pdf") request.RouteOptions = new IWorkWorkflowOptions();
         var result = await IWorkWorkflow.CreateRunner().RunAsync(request, new InlineProgress(update => {
             if (update.Stage != "complete") return;
             byte[] bytes = File.ReadAllBytes(files.Output);
