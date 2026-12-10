@@ -290,8 +290,11 @@ namespace OfficeIMO.Word {
             }
         }
 
+        // A text box is a story of its own: a revision around the run that holds the shape doesn't cover the text inside it,
+        // and Word stops loading a document whose text box holds deleted text outside a revision of its own.
         private static bool IsInRevision(OfficeXmlNode node, OfficeXmlNode stop) {
             for (OfficeXmlNode parent = node.Parent; parent.Exists && parent != stop; parent = parent.Parent) {
+                if (parent.Is(W, "txbxContent")) return false;
                 if (parent.Is(W, "ins") || parent.Is(W, "del") || parent.Is(W, "moveTo") || parent.Is(W, "moveFrom")) return true;
             }
 

@@ -557,12 +557,17 @@ namespace OfficeIMO.Word {
 
             /// <summary>
             /// Whether a source node is inside a removed block content control that gets its own content back. A node in a
-            /// text box isn't: the refill leaves the control's shapes out, so their content needs its own pass.
+            /// text box of the control's paragraphs isn't: the refill leaves their shapes out, so their content needs its own
+            /// pass. A text box in a cell of the control's own table comes back with that table when it keeps its pictures.
             /// </summary>
             internal bool IsInDeletedBlockControl(OfficeXmlNode sourceNode) {
+                bool inTextBox = false, textBoxInCell = false;
                 for (OfficeXmlNode ancestor = sourceNode.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
-                    if (ancestor.Is(W, "txbxContent")) return false;
-                    if (_deletedBlockControls.Any(control => control.SourceContent == ancestor)) return true;
+                    if (ancestor.Is(W, "txbxContent")) inTextBox = true;
+                    if (ancestor.Is(W, "tc") && inTextBox) textBoxInCell = true;
+                    if (_deletedBlockControls.Any(control => control.SourceContent == ancestor)) {
+                        return !inTextBox || textBoxInCell && RestoresTablePictures(ancestor);
+                    }
                 }
                 return false;
             }

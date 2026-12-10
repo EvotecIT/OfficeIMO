@@ -1183,6 +1183,50 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineShowsATextBoxTableInARemovedControlTableOnce() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                document.AddParagraph("Removed");
+                document.Save();
+            }
+            // A block content control holds a table whose cell has a text box with a table of its own.
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                const string Grid = "<w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid>";
+                const string CellProperties = "<w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>";
+                string inner = "<w:tbl>" + Grid + "<w:tr><w:tc>" + CellProperties + "<w:p><w:r><w:t>Inner cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+                string textBox = "<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:200pt;height:100pt\"><v:textbox><w:txbxContent>" +
+                    inner + "<w:p/></w:txbxContent></v:textbox></v:shape></w:pict></w:r>";
+                string outer = "<w:tbl>" + Grid + "<w:tr><w:tc>" + CellProperties + "<w:p><w:r><w:t>Outer cell</w:t></w:r>" + textBox + "</w:p></w:tc></w:tr></w:tbl>";
+                int start = xml.IndexOf("<w:p>", xml.IndexOf(">Kept<", StringComparison.Ordinal), StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:p>", xml.IndexOf(">Removed<", StringComparison.Ordinal), StringComparison.Ordinal) + "</w:p>".Length;
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Terms\"/></w:sdtPr><w:sdtContent>" + outer +
+                    "</w:sdtContent></w:sdt><w:p/>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The control's table comes back with the text box and its table, so the table pass adds no second copy. The text
+            // box is a story of its own, so its removed text carries its own revision.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                Assert.Equal(1, body.Descendants<Table>().Count(table => table.InnerText.Contains("Inner cell") && !table.Descendants<Table>().Any()));
+                DeletedText inner = Assert.Single(body.Descendants<DeletedText>(), text => text.Text == "Inner cell");
+                DeletedRun revision = Assert.IsType<DeletedRun>(inner.Parent!.Parent);
+                Assert.NotNull(revision.Ancestors<TextBoxContent>().FirstOrDefault());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineShowsATextBoxPictureInARemovedControlTableOnce() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -1625,6 +1669,37 @@ namespace OfficeIMO.Tests {
                 int removedText = content.FindIndex(child => child is DeletedRun && child.Descendants<DeletedText>().Any(text => text.Text.Contains("One")));
                 Assert.True(inserted >= 0 && picture > inserted && removedText > picture,
                     $"Expected the new text, the picture, then the removed text; got {inserted}, {picture}, {removedText}.");
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsAPictureThatLedTheReplacedLastParagraphBeforeARemovedHyperlink() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_leading_picture_link_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = document.AddParagraph();
+                paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                paragraph.AddHyperLink("Open portal", new Uri("https://example.com/portal"));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_leading_picture_link_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Alpha beta gamma");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_leading_picture_link_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The removed link text sits in its hyperlink; the removed picture still goes before it, as in the original.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph holder = Assert.Single(redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+                List<OpenXmlElement> content = holder.ChildElements.Where(child => child is not ParagraphProperties).ToList();
+                int picture = content.FindIndex(child => child.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                int link = content.FindIndex(child => child.Descendants<DeletedText>().Any(text => text.Text.Contains("Open portal")));
+                Assert.True(picture >= 0 && link > picture, $"Expected the picture before the removed link; got {picture}, {link}.");
             }
 
             AssertValidRedline(outputPath);

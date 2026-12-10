@@ -371,7 +371,8 @@ namespace OfficeIMO.Word {
                 } else if (replaced && insertedBeforeImageAnchors.TryGetValue(lastParagraph, out OfficeXmlNode placedBefore) && placedBefore.IsAttached) {
                     insertedBeforeImageAnchors[lastParagraph] = placedBefore.InsertAfterSelf(deleted);
                 } else if (replaced) {
-                    OfficeXmlNode removedText = lastParagraph.Children().ToList().FirstOrDefault(child => child.Is(W, "del"));
+                    // The removed text may sit in a wrapper such as a hyperlink: the picture goes before that wrapper.
+                    OfficeXmlNode removedText = lastParagraph.Children().ToList().FirstOrDefault(child => child.Is(W, "del") || child.DescendantElements(W, "del").Any());
                     insertedBeforeImageAnchors[lastParagraph] = removedText.IsNone ? lastParagraph.Append(deleted) : lastParagraph.InsertBefore(deleted, removedText);
                 } else if (insertedBeforeImageAnchors.TryGetValue(lastParagraph, out OfficeXmlNode previous) && previous.IsAttached) {
                     insertedBeforeImageAnchors[lastParagraph] = previous.InsertAfterSelf(deleted);
