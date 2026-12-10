@@ -58,8 +58,8 @@ rather than on each format's options.
 | Generated per-part headings | `<Part>Headings` (`OfficeHeadingMode`): `SheetHeadings`, `SlideHeadings`, `ChapterHeadings` | per format | `IncludeSheetHeadings`, `IncludeSlideHeadings`, `IncludeChapterTitle`, `IncludeSourceTitles` |
 | Source metadata carried into the output | `Metadata` (`OfficeMetadataMode`: `Include` = 0, `Omit` = 1) | per format | `IncludeMetadata`; one meaning: copy source properties where the target has a place for them |
 | Built-in stylesheet | `DefaultStyles` (`OfficeHtmlStyleDelivery`: `Inline` = 0, `None` = 1, `Link` = 2, `ExternalFile` = 3) with `StylesheetHref` for `Link`; `ExternalFile` writes the generated stylesheet beside a path save and links it | HTML group | `IncludeDefaultStyles`, `IncludeDefaultCss`, Markdown `CssDelivery`/`CssHref`/`IncludeCssInFragment`, `ApplyDefaultTheme` (where it means the built-in CSS) |
-| Stylesheet preset | `Style` (enum) | HTML group; `MarkdownHtmlStyle` for Markdown | `Theme` of type `OfficeVisualThemeKind` |
-| Palette and typography | `Theme` (`OfficeTheme?`) | HTML group; flat elsewhere | `DocumentTheme` |
+| Stylesheet preset | `Style` (`OfficeHtmlStyle`; `MarkdownHtmlStyle` for Markdown) | each format's HTML options, beside the group | `Theme` of type `OfficeVisualThemeKind` |
+| Palette and typography | `Theme` (`OfficeTheme?`; `MarkdownVisualTheme` for Markdown) | each format's HTML options, beside the group; flat elsewhere | `DocumentTheme` |
 | Body CSS class | `BodyClass` (string) | HTML group | Markdown's own `BodyClass` |
 | Output language (BCP 47) | `Language` (string?) | HTML group; `PdfCreateOptions.Language` | unchanged |
 | Value formatting culture | `Culture` (`CultureInfo?`): null keeps the source's culture where the source carries one (a loaded CSV dialect), otherwise invariant; set `CultureInfo.InvariantCulture` to force invariant | shared base | `FormattingCulture` |
@@ -117,7 +117,7 @@ rather than on each format's options.
 
 | Group | Members | Lives in | Used by |
 | --- | --- | --- | --- |
-| `OfficeHtmlDocumentOptions` (property `DocumentOutput`) | `Shell`, `Title`, `Language`, `Style`, `Theme`, `DefaultStyles`, `StylesheetHref`, `BodyClass`, `NewLine` | moves from `OfficeIMO.Html` to `OfficeIMO.Core` so Markdown and Jupyter can use it | Excel, PowerPoint, Word, PDF, RTF, Markdown, OneNote visual, Jupyter, PDF logical tables to HTML; Markdown-backed exporters (OneNote, Jupyter, CHM) through their Markdown-to-HTML options |
+| `OfficeHtmlDocumentOptions` (property `DocumentOutput`) | `Shell`, `Title`, `Language`, `DefaultStyles`, `StylesheetHref`, `BodyClass`, `NewLine` | moves from `OfficeIMO.Html` to `OfficeIMO.Core` so Markdown and Jupyter can use it | Excel, PowerPoint, Word, PDF, RTF, Markdown, OneNote visual, Jupyter, PDF logical tables to HTML; Markdown-backed exporters (OneNote, Jupyter, CHM) through their Markdown-to-HTML options |
 | `PdfCreateOptions` (property `PdfOptions`) | PDF writer settings, including `Language` and `Theme` | `OfficeIMO.Pdf` (unchanged) | every exporter that writes PDF |
 | `OfficeImageExportOptions` (base type) | raster and SVG output: format, scale, limits, `Fonts`, `Progress` | `OfficeIMO.Core` (unchanged) | Excel, PowerPoint, Word, Visio, OneNote, PDF page images, HTML rendering |
 | `OfficeImageExportMode` (enum) | `Embedded`, `Files`, `Placeholder`, `None` | new in `OfficeIMO.Core` | every exporter that can embed or link images |
@@ -125,6 +125,12 @@ rather than on each format's options.
 `OfficeVisualThemeKind` becomes `OfficeHtmlStyle` (values unchanged: `Plain`,
 `WordLike`, `TechnicalDocument`, `GitHubLike`, `Compact`, `Report`), since it
 chooses a stylesheet rather than a theme.
+
+`Style` and `Theme` are not group members. Their types differ by format, and
+`OfficeIMO.Core` can't reference `MarkdownHtmlStyle` or `MarkdownVisualTheme`,
+so each format's HTML options declare both next to `DocumentOutput`: Excel,
+PowerPoint, Word, PDF, RTF and the other Office exporters with `OfficeHtmlStyle`
+and `OfficeTheme?`, Markdown with its own types. Nothing shadows a group member.
 
 ## Defaults that differ, and why
 
@@ -438,7 +444,7 @@ Each options type must be able to grow later without breaking callers.
 
 | Piece | Replaces |
 | --- | --- |
-| `OfficeFileConflictPolicy` (`Fail`, `Replace`), one default (`Replace`), on every path save | `OverwriteExisting`, `NoClobber`, `SaveWithConflictPolicy`, `OfficeConversionFileConflictPolicy`, `OfficePublicationPolicy`, positional `overwrite` arguments |
+| `OfficeFileConflictPolicy` (`Fail`, `Replace`, `Rename`), one default (`Replace`), on every path save. `Rename` writes to the first free numbered name, as Studio's "Create numbered copy" does, and is accepted only where the call returns the written path (conversion and publication results); a `Save(path)` that returns nothing rejects it | `OverwriteExisting`, `NoClobber`, `SaveWithConflictPolicy`, `OfficeConversionFileConflictPolicy`, `OfficePublicationPolicy`, positional `overwrite` arguments |
 | `OfficeLimits` constants in Core: embedded image bytes, table rows, columns and cells, nesting depth, output bytes, pages | per-class constants that disagree for no reason (embedded images 1, 5, 8, 10, 16, 32 or 64 MiB; table rows 4,096 or 100,000; output 64, 128 or 256 MiB; pages 100 to 1,000) |
 | `OfficeImageSourcePolicy`: local, remote and data-URI permissions, allowed folders and hosts, per-image and total byte limits, resolver | the separate Allow*, Allowed* and resolver members of Markdown to Word, PowerPoint and PDF, and the HTML import allow-lists |
 | `MarkdownSaveOptions Output` on every *to-Markdown* options type | Markdown output settings that AsciiDoc, LaTeX, Jupyter, Word and OneNote can't set today, and the RTF and CHM encoding copies |
@@ -492,7 +498,7 @@ Each item below comes with the exact code location in the review notes.
   caller's `MarkdownHtmlExportOptions` like OneNote does, instead of building
   its own.
 - **Markdown.** Markdown to AsciiDoc and LaTeX save through their writers. The
-  AsciiDoc and LaTeX writer options become one type. Style and theme stay separate, as in the HTML group:
+  AsciiDoc and LaTeX writer options become one type. Style and theme stay separate, as in the other HTML options:
   `Style` keeps the stylesheet preset and `Theme` the palette.
   `ApplyDefaultTheme = true` becomes `Theme = MarkdownVisualTheme.Default()`, so
   the selected `Style` is never touched. PDF keeps `MarkdownPdfStyle` as an
@@ -532,17 +538,23 @@ Each item below comes with the exact code location in the review notes.
 2. **One loss setting.** `LossPolicy` (`Report`, `Fail`) replaces `FailOnLoss`, `AllowLoss` and the loss enums.
    Two finer levels go away: OpenDocument's "fail on dropped or unsupported
    content but tolerate approximations" and Email's `Warn` versus `Allow`
-   (which only changes a diagnostic's severity). Approximations stay in the
-   report as informational entries and do not count as loss. Google Workspace
+   (which only changes a diagnostic's severity). Approximations count as loss:
+   `Fail` rejects them, as a strict DOC save rejects an approximated palette
+   colour today, and `Report` records them. A caller that accepted
+   approximations through OpenDocument's finer level uses `Report` and checks
+   the diagnostics. A `Save(path)` caller gets them in the exception under
+   `Fail`, and through `DiagnosticSink` under `Report`, because that method
+   returns no report. Google Workspace
    keeps `FidelityPolicy`: it is a preflight before a remote API call, with an
    allow-list of diagnostic codes, not an output switch.
 3. **Save options default to `LossPolicy = Fail`.** This keeps today's blocking
    behaviour.
-4. **`Theme` means `OfficeTheme` everywhere; the HTML stylesheet preset is
-   `Style`.** That frees `Theme` for palette and typography in every format and
-   lines HTML up with Markdown's existing `Style`. Markdown's
-   `MarkdownVisualTheme` stays as Markdown's `Theme` type for now; replacing it
-   with `OfficeTheme` is a separate change if its fields fit.
+4. **`Theme` means palette and typography; the HTML stylesheet preset is
+   `Style`.** That frees `Theme` for one meaning in every format and lines HTML
+   up with Markdown's existing `Style`. Its type is `OfficeTheme` in every
+   format except Markdown, which keeps `MarkdownVisualTheme` (and
+   `MarkdownHtmlStyle` for `Style`); replacing them with the Office types is a
+   separate change if their fields fit.
 5. **The HTML group moves to Core** so `OfficeIMO.Markdown` (no `OfficeIMO.Html`
    reference) can compose it. The property keeps the name `DocumentOutput`.
 6. **Word HTML loses `UseSharedDocumentShell`.** It only exists for pre-4.0
