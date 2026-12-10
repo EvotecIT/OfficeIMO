@@ -34,10 +34,6 @@
     <ProjectReference Include="$(HtmlTinkerXProjectPath)" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
-    <PackageReference Include="System.Text.Json" Version="10.0.16" />
-  </ItemGroup>
-
   <ItemGroup Condition=" '$(HtmlTinkerXProjectPath)' == '' ">
     <PackageReference Include="HtmlTinkerX" Version="$(HtmlTinkerXVersion)" />
   </ItemGroup>

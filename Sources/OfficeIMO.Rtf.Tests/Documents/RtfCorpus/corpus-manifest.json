@@ -298,8 +298,8 @@
       "origin": "Public Google Docs sample exported through the documented format=rtf endpoint",
       "sourceUrl": "https://docs.google.com/document/d/1S8gJeCD_vDjbM2JKk8Ojkt-6Uj_fdn_NQPdzHeQnn0Y/export?format=rtf",
       "observedAtUtc": "2026-08-04T00:00:00Z",
-      "bytes": 58561,
-      "sha256": "1203eb715929e853dacbf74f8d598aea9924a90819bfcb94ef210921fd082f47",
+      "bytes": 63717,
+      "sha256": "853feb553a8c330b80778e5c0d88f120717db4a032abc728369049caa3c8d175",
       "redistributionAllowed": false,
       "redistributionNote": "Hash and public export provenance are recorded; document bytes are not copied into this repository.",
       "requiredHeaderFragments": [ "\\rtf1\\ansi\\ansicpg1252", "\\fonttbl" ]
