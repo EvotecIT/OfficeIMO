@@ -168,11 +168,12 @@ public sealed class EmailMimeReaderTests {
     [InlineData(false)]
     [InlineData(true)]
     public void DecodesRawLegacyHeadersWithTheCharsetTheMessageDeclares(bool multipart) {
-        // Japanese mailers write raw Shift-JIS in Subject and From without encoded-words.
+        // Japanese mailers write raw Shift-JIS in Subject and From without encoded-words. The charset comes from the
+        // text part, not from an attachment or from inside a quoted parameter, which Latin-1 would otherwise accept.
         byte[] subject = { 0x93, 0xFA, 0x96, 0x7B };
         string contentType = multipart
-            ? "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain; charset=Shift_JIS\r\n\r\nbody\r\n--b--\r\n"
-            : "Content-Type: text/plain;\r\n charset=\"shift-jis\"\r\n\r\nbody";
+            ? "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: application/octet-stream; charset=iso-8859-1\r\n\r\ndata\r\n--b\r\nContent-Type: text/plain; charset=Shift_JIS\r\n\r\nbody\r\n--b--\r\n"
+            : "Content-Type: text/plain;\r\n charset=\"shift-jis\"; name=\"x; charset=iso-8859-1\"\r\n\r\nbody";
         byte[] eml = Encoding.ASCII.GetBytes("Subject: ").Concat(subject)
             .Concat(Encoding.ASCII.GetBytes("\r\n" + contentType)).ToArray();
 

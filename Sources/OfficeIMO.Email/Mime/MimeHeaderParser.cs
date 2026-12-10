@@ -63,9 +63,9 @@ internal static class MimeHeaderParser {
         block = string.Empty;
         charset = null;
         int window = Math.Min(end - offset, count + DeclaredCharsetSearchBytes);
-        Match match = DeclaredCharsetPattern.Match(Latin1(data, offset, window));
-        if (!match.Success) return false;
-        charset = MimeTextCodec.NormalizeCharset(match.Groups[1].Value);
+        string? declared = FindTextCharset(Latin1(data, offset, window));
+        if (declared == null) return false;
+        charset = MimeTextCodec.NormalizeCharset(declared);
         if (charset is "utf-8" or "utf8") return false;
         try {
             Encoding encoding = MimeTextCodec.ResolveStrictEncoding(charset);
@@ -89,9 +89,24 @@ internal static class MimeHeaderParser {
 
     private static readonly byte[] AsciiProbe = { (byte)'A', (byte)'z', (byte)':', (byte)'\r', (byte)'\n' };
 
-    private static readonly Regex DeclaredCharsetPattern = new Regex(
-        @"^content-type:[^\r\n]*(?:\r?\n[ \t][^\r\n]*)*?;\s*charset\s*=\s*""?([A-Za-z0-9_.:+-]+)",
+    // Each Content-Type header at the start of a line, with its folded continuation lines.
+    private static readonly Regex ContentTypeHeaderPattern = new Regex(
+        @"^content-type:([^\r\n]*(?:\r?\n[ \t][^\r\n]*)*)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Multiline);
+
+    // The first text/* declaration wins; a multipart container or an attachment's charset says nothing about the text.
+    // Parameters are parsed like any other Content-Type, so a charset inside a quoted name is not mistaken for one.
+    private static string? FindTextCharset(string headersAndBody) {
+        var ignored = new List<EmailDiagnostic>();
+        foreach (Match match in ContentTypeHeaderPattern.Matches(headersAndBody)) {
+            string value = Regex.Replace(match.Groups[1].Value, @"\r?\n(?=[ \t])", string.Empty);
+            MimeValue contentType = MimeValueParser.Parse(value, string.Empty, ignored, string.Empty);
+            if (!contentType.Value.StartsWith("text/", StringComparison.OrdinalIgnoreCase)) continue;
+            string? charset = contentType.GetParameter("charset");
+            if (!string.IsNullOrWhiteSpace(charset)) return charset;
+        }
+        return null;
+    }
 
     internal static int Parse(byte[] data, int offset, int count, EmailReaderOptions options,
         IList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics, string location) {

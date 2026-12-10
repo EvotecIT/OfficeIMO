@@ -189,6 +189,35 @@ public sealed class HtmlCoreTests {
         Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "café");
     }
 
+    [Fact]
+    public async Task HtmlConversionDocument_ShortUndeclaredInputEndingInALegacyByteUsesWindows1252() {
+        // The whole input fits in the prescan prefix of a non-seekable stream, and its last byte is not UTF-8.
+        byte[] html = Encoding.ASCII.GetBytes("<p>caf").Concat(new byte[] { 0xE9 }).ToArray();
+
+        HtmlConversionDocument[] conversions = {
+            HtmlConversionDocument.Load(new ForwardOnlyStream(html)),
+            await HtmlConversionDocument.LoadAsync(new ForwardOnlyStream(html))
+        };
+
+        Assert.All(conversions, conversion => Assert.Contains(
+            conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "café"));
+    }
+
+    private sealed class ForwardOnlyStream : Stream {
+        private readonly MemoryStream _inner;
+        public ForwardOnlyStream(byte[] buffer) => _inner = new MemoryStream(buffer, writable: false);
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void Flush() { }
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
     private sealed class AsyncOnlyStream : Stream {
         private readonly MemoryStream _inner;
         public AsyncOnlyStream(byte[] buffer) => _inner = new MemoryStream(buffer, writable: false);

@@ -129,12 +129,21 @@ internal static partial class RtfAnsiCodePage {
 
     private static readonly ConcurrentDictionary<int, char[]?> SingleByteTables = new();
 
+    // Pages the platform lacks are remembered so their failed lookup runs once, not once per character. The set is
+    // capped, so a document cannot grow it without limit by naming many code page numbers.
+    private static readonly ConcurrentDictionary<int, bool> UnavailableSingleByteTables = new();
+    private const int MaxUnavailableSingleByteTables = 256;
+
     // Other single-byte pages (866, KOI8-R and KOI8-U, ISO-8859-x, Mac Cyrillic and Central European) come from the
     // platform's code-page provider. Only available pages are cached, so untrusted code page numbers cannot grow it.
     private static char[]? GetPlatformSingleByteTable(int codePage) {
         if (SingleByteTables.TryGetValue(codePage, out char[]? cached)) return cached;
-        Encoding? encoding = codePage is > 0 and < 65000 ? TryCreateEncoding(codePage) : null;
-        if (encoding == null || !encoding.IsSingleByte) return null;
+        if (codePage is <= 0 or >= 65000 || UnavailableSingleByteTables.ContainsKey(codePage)) return null;
+        Encoding? encoding = TryCreateEncoding(codePage);
+        if (encoding == null || !encoding.IsSingleByte) {
+            if (UnavailableSingleByteTables.Count < MaxUnavailableSingleByteTables) UnavailableSingleByteTables.TryAdd(codePage, true);
+            return null;
+        }
         var bytes = new byte[256];
         for (int index = 0; index < bytes.Length; index++) bytes[index] = (byte)index;
         char[] table = encoding.GetChars(bytes);

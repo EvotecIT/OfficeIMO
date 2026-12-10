@@ -149,6 +149,9 @@ internal sealed partial class HtmlTextEncodingResolver {
                 valid = sniffer.Append(buffer, read);
             }
             valid = valid && sniffer.Finish();
+        } else if (count < prefix.Length) {
+            // A short prefix is the whole input, so a character cut off at its end is invalid, not pending.
+            valid = valid && sniffer.Finish();
         }
         return valid ? Utf8 : WithReplacementDecoderFallback(GetEncoding("windows-1252"));
     }
