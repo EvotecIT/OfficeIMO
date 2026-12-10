@@ -50,7 +50,7 @@ Start with these types: [`PowerPointDocument`](/api/powerpoint/officeimo-powerpo
 
 ## PowerShell cmdlets
 
-56 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+54 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
