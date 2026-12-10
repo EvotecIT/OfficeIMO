@@ -83,6 +83,22 @@ namespace OfficeIMO.Access.Tests {
             } finally { if (File.Exists(path)) File.Delete(path); }
         }
 
+        [Fact]
+        public void AssociatedSaveFollowsAnExplicitReplaceOfTheSameFile() {
+            string path = Path.Combine(Path.GetTempPath(), "officeimo-access-" + Guid.NewGuid().ToString("N") + ".accdb");
+            try {
+                using (AccessDocument created = AccessDocument.Create(path)) {
+                    created.Save();
+                    created.Tables.Add("Middle").Columns.Add("Id", AccessDataType.Int32);
+                    created.Save(path, new AccessSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace });
+                    created.Tables.Add("Last").Columns.Add("Id", AccessDataType.Int32);
+                    created.Save();
+                }
+                using AccessDocument reloaded = AccessDocument.Load(path);
+                Assert.Equal(new[] { "Last", "Middle" }, reloaded.Tables.Select(table => table.Name).OrderBy(name => name, StringComparer.Ordinal));
+            } finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
         private sealed class FlushObservingStream : MemoryStream {
             internal int FlushCalls;
             public override void Flush() { FlushCalls++; base.Flush(); }

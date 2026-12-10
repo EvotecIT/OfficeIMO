@@ -188,18 +188,8 @@ namespace OfficeIMO.Access {
         private void SaveToPath(string path, AccessSaveOptions? options, CancellationToken cancellationToken, bool replaceAssociatedFile) {
             EnsureSaveAllowed(); AssessSave(path, options, cancellationToken).ThrowIfLoss();
             options ??= new AccessSaveOptions(); ValidateSourceIdentity(cancellationToken);
-            // A created document replaces its associated file only once it wrote that file, and only while the file is
-            // still what it wrote. FileConflictPolicy governs the first write and every other destination.
-            bool createdAssociated = replaceAssociatedFile && Inspection == null;
-            OfficeFileCommit.ConflictPolicy conflict = (createdAssociated && _createdCommitSha256 != null) || (!createdAssociated && replaceAssociatedFile) || options.FileConflictPolicy != OfficeConversionFileConflictPolicy.FailIfExists ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists;
-            if (createdAssociated && _createdCommitSha256 != null) {
-                string committed = _createdCommitSha256;
-                OfficeFileCommit.WriteIfUnchangedAsync(path, (stream, token) => {
-                    WriteNative(stream, token); return Task.CompletedTask;
-                }, displaced => ComputeFileSha256(displaced) == committed, cancellationToken).GetAwaiter().GetResult();
-                _createdCommitSha256 = ComputeFileSha256(path);
-                return;
-            }
+            OfficeFileCommit.ConflictPolicy conflict = replaceAssociatedFile || options.FileConflictPolicy != OfficeConversionFileConflictPolicy.FailIfExists ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists;
+            if (Inspection == null) { SaveCreated(path, options, cancellationToken, replaceAssociatedFile); return; }
             if (Inspection != null && _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace) {
                 // The unchanged source needs no replacement; identity was checked above.
                 if (_vbaMutation == null) return;
@@ -216,7 +206,6 @@ namespace OfficeIMO.Access {
                     catch (NotSupportedException) { return false; }
                 }, cancellationToken).GetAwaiter().GetResult();
             } else OfficeFileCommit.WriteAtomically(path, stream => WriteNative(stream, cancellationToken), cancellationToken, conflict);
-            if (createdAssociated) _createdCommitSha256 = ComputeFileSha256(path);
             if (Inspection != null && _path != null && SameSourcePath(path, _path)) {
                 _savedSourceIdentity = _vbaMutation?.Sha256 ?? Inspection.Sha256;
                 _inputLimit = Math.Max(_inputLimit, _vbaMutation?.Plan.Length ?? Inspection.Length);
@@ -247,11 +236,36 @@ namespace OfficeIMO.Access {
             else if (Inspection == null) _creationPlan!.Write(stream, cancellation);
             else { byte[] bytes = NativeDatabase!.Snapshot(); stream.Write(bytes, 0, bytes.Length); }
         }
+        // A created document replaces its associated file only once it wrote that file, and only while the file is
+        // still what it wrote. FileConflictPolicy governs the first write and every other destination.
         private string? _createdCommitSha256;
-        private static string ComputeFileSha256(string path) {
-            using FileStream input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        private void SaveCreated(string path, AccessSaveOptions options, CancellationToken cancellationToken, bool replaceAssociatedFile) {
+            using var buffer = new MemoryStream();
+            WriteNative(buffer, cancellationToken);
+            byte[] bytes = buffer.ToArray();
+            string written = ComputeSha256(bytes);
+            bool associated = _path != null && SameSourcePath(path, _path);
+            string? committed = associated ? _createdCommitSha256 : null;
+            if (replaceAssociatedFile && committed != null) {
+                OfficeFileCommit.WriteIfUnchangedAsync(path, (stream, token) => {
+                    stream.Write(bytes, 0, bytes.Length); return Task.CompletedTask;
+                }, displaced => ComputeFileSha256(displaced) == committed, cancellationToken).GetAwaiter().GetResult();
+            } else {
+                OfficeFileCommit.ConflictPolicy conflict = options.FileConflictPolicy != OfficeConversionFileConflictPolicy.FailIfExists ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists;
+                OfficeFileCommit.WriteAtomically(path, stream => stream.Write(bytes, 0, bytes.Length), cancellationToken, conflict);
+            }
+            if (associated) _createdCommitSha256 = written;
+        }
+        private static string ComputeSha256(byte[] bytes) {
             using var sha = System.Security.Cryptography.SHA256.Create();
-            return Convert.ToBase64String(sha.ComputeHash(input));
+            return Convert.ToBase64String(sha.ComputeHash(bytes));
+        }
+        private static string ComputeFileSha256(string path) {
+            try {
+                using FileStream input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                return Convert.ToBase64String(sha.ComputeHash(input));
+            } catch (IOException) { return string.Empty; }
         }
         private static bool SameSourcePath(string left, string right) => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right),
             System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
