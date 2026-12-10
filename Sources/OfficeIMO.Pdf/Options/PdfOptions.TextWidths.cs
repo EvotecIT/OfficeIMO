@@ -25,6 +25,52 @@ public sealed partial class PdfCreateOptions {
         memo.Runs.Add(new VerifiedGlyphRun(run, font));
     }
 
+    private SpaceShowCommandMemo? _spaceShowCommands;
+
+    /// <summary>Returns the space command this document already built for a verified run in <paramref name="font"/>.</summary>
+    /// <remarks>Nothing changes a command after it is built; adjustments copy it. A copy of the options keeps its own memo.</remarks>
+    internal bool TryGetSpaceShowCommand(PdfGlyphRun run, PdfStandardFont font, double fontMetricScale, out PdfTextShowCommand? command) {
+        SpaceShowCommandMemo? memo = _spaceShowCommands;
+        if (memo != null && ReferenceEquals(memo.Owner, this)) {
+            for (int index = 0; index < memo.Count; index++) {
+                SpaceShowCommand entry = memo.Entries[index];
+                if (ReferenceEquals(entry.Run, run) && entry.Font == font && entry.FontMetricScale.Equals(fontMetricScale)) {
+                    command = entry.Command;
+                    return true;
+                }
+            }
+        }
+        command = null;
+        return false;
+    }
+
+    internal void RememberSpaceShowCommand(PdfGlyphRun run, PdfStandardFont font, double fontMetricScale, PdfTextShowCommand command) {
+        SpaceShowCommandMemo? memo = _spaceShowCommands;
+        if (memo == null || !ReferenceEquals(memo.Owner, this)) _spaceShowCommands = memo = new SpaceShowCommandMemo(this);
+        // A few fonts and scales cover a document; past that, the oldest entry makes room.
+        memo.Entries[memo.Next] = new SpaceShowCommand(run, font, fontMetricScale, command);
+        memo.Next = (memo.Next + 1) % memo.Entries.Length;
+        if (memo.Count < memo.Entries.Length) memo.Count++;
+    }
+
+    private sealed class SpaceShowCommandMemo {
+        internal SpaceShowCommandMemo(PdfCreateOptions owner) { Owner = owner; }
+        internal PdfCreateOptions Owner { get; }
+        internal SpaceShowCommand[] Entries { get; } = new SpaceShowCommand[4];
+        internal int Count;
+        internal int Next;
+    }
+
+    private readonly struct SpaceShowCommand {
+        internal SpaceShowCommand(PdfGlyphRun run, PdfStandardFont font, double fontMetricScale, PdfTextShowCommand command) {
+            Run = run; Font = font; FontMetricScale = fontMetricScale; Command = command;
+        }
+        internal PdfGlyphRun Run { get; }
+        internal PdfStandardFont Font { get; }
+        internal double FontMetricScale { get; }
+        internal PdfTextShowCommand Command { get; }
+    }
+
     private sealed class VerifiedGlyphRunMemo {
         // Above the shared glyph-run cache's two generations, so a document's working set fits.
         internal const int Limit = 16384;
