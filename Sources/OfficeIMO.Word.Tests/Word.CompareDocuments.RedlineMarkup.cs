@@ -1125,6 +1125,63 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        public void CompareStructureRedlineKeepsAPictureRemovedFromAChangedCellMarkedAsRemoved(bool ownParagraph, bool compareParagraphs) {
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_changed_cell_picture_{ownParagraph}_{compareParagraphs}_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Old cell text";
+                WordParagraph holder = ownParagraph ? table.Rows[0].Cells[0].AddParagraph() : table.Rows[0].Cells[0].Paragraphs[0];
+                holder.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "Other cell";
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_changed_cell_picture_{ownParagraph}_{compareParagraphs}_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "New cell text";
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "Other cell";
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_changed_cell_picture_{ownParagraph}_{compareParagraphs}_output.docx");
+            var options = new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" };
+            if (!compareParagraphs) options.ExcludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Paragraph };
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, options);
+
+            // The picture's removal and the cell's new text both show, and the rebuilt cell keeps the picture marked removed.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+                Assert.NotNull(picture.Ancestors<TableCell>().FirstOrDefault());
+            }
+
+            AssertValidRedline(outputPath);
+
+            // Accepting every change takes the picture away; rejecting gives it back in its cell.
+            foreach (bool accept in new[] { true, false }) {
+                string resolvedPath = Path.Combine(_directoryWithFiles, $"compare_redline_changed_cell_picture_{ownParagraph}_{compareParagraphs}_{(accept ? "accepted" : "rejected")}.docx");
+                using (WordDocument resolved = WordDocument.Load(outputPath)) {
+                    if (accept) resolved.AcceptRevisions(); else resolved.RejectRevisions();
+                    resolved.Save(resolvedPath);
+                }
+                using var package = WordprocessingDocument.Open(resolvedPath, false);
+                List<DocumentFormat.OpenXml.Wordprocessing.Drawing> pictures = package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().ToList();
+                if (accept) {
+                    Assert.Empty(pictures);
+                } else {
+                    Assert.NotNull(Assert.Single(pictures).Ancestors<TableCell>().FirstOrDefault());
+                }
+            }
+        }
+
         [Fact]
         public void CompareStructureRedlineShowsATextBoxPictureInARemovedControlTableOnce() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_source.docx");
