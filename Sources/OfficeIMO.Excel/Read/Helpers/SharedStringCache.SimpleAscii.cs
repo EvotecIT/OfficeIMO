@@ -188,16 +188,35 @@ namespace OfficeIMO.Excel {
             richLength += count;
         }
 
-        /// <summary>Skips one empty run-property element such as <c>&lt;x:sz val="11" /&gt;</c>, attribute by attribute.</summary>
+        /// <summary>
+        /// Skips one empty run-property element such as <c>&lt;x:sz val="11" /&gt;</c>, attribute by attribute.
+        /// Attributes must be separated by whitespace and named once, as XML requires; any other layout returns false.
+        /// </summary>
         private static bool TrySkipEmptyPropertyElement(byte[] bytes, int length, ref int position, int prefixStart, int prefixLength) {
             if (!Consume(bytes, length, ref position, "<") || !ConsumeBytes(bytes, length, ref position, prefixStart, prefixLength)
                 || position >= length || !IsAsciiNameStart(bytes[position])) return false;
             while (position < length && IsAsciiNameCharacter(bytes[position])) position++;
+            int firstName = -1, firstNameLength = 0;
+            bool hasSecondName = false;
             while (true) {
+                int beforeWhitespace = position;
                 SkipWhitespace(bytes, length, ref position);
                 if (Consume(bytes, length, ref position, "/>")) return true;
-                if (position >= length || !IsAsciiNameStart(bytes[position])) return false;
+                if (position == beforeWhitespace || position >= length || !IsAsciiNameStart(bytes[position])) return false;
+                int nameStart = position;
                 while (position < length && (IsAsciiNameCharacter(bytes[position]) || bytes[position] == (byte)':')) position++;
+                int nameLength = position - nameStart;
+                // Run properties carry at most two attributes; more, or a repeated name, goes to the XML reader.
+                if (hasSecondName) return false;
+                if (firstName < 0) {
+                    firstName = nameStart;
+                    firstNameLength = nameLength;
+                } else if (nameLength == firstNameLength
+                    && bytes.AsSpan(nameStart, nameLength).SequenceEqual(bytes.AsSpan(firstName, firstNameLength))) {
+                    return false;
+                } else {
+                    hasSecondName = true;
+                }
                 if (!Consume(bytes, length, ref position, "=") || position >= length) return false;
                 byte quote = bytes[position];
                 if (quote is not ((byte)'"' or (byte)'\'')) return false;

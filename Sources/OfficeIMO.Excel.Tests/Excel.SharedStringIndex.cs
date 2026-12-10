@@ -127,6 +127,16 @@ public sealed partial class SharedStringIndexTests {
         Assert.False(stream.CanRead);
     }
 
+    [Theory]
+    [InlineData("<sz val=\"11\"val=\"12\"/>")]
+    [InlineData("<sz val=\"11\" val=\"12\"/>")]
+    public void IndexedTable_LeavesMalformedRunPropertiesToTheXmlReader(string property) {
+        using OpenXmlPooledPartStream stream = CreateStream(
+            "<si><t>first</t></si><si><r><rPr>" + property + "</rPr><t>unreferenced</t></r></si>");
+        using SharedStringCache cache = SharedStringCache.Build(() => stream, new ExcelReaderOptions());
+        Assert.Throws<XlsxTabularFastPathNotSupportedException>(() => cache.EnsureLoaded());
+    }
+
     [Fact]
     public void IndexedTable_AppliesTheItemCharacterLimitToJoinedRichTextRuns() {
         using OpenXmlPooledPartStream stream = CreateStream(
