@@ -493,8 +493,11 @@ Each item below comes with the exact code location in the review notes.
   its own.
 - **Markdown.** Markdown to AsciiDoc and LaTeX save through their writers. The
   AsciiDoc and LaTeX writer options become one type. Style and theme stay separate, as in the HTML group:
-  `ApplyDefaultTheme = false` becomes `Style = None`, PDF's `Style` becomes
-  the same `Style`, and `Theme` stays the palette. Four shapes
+  `Style` keeps the stylesheet preset and `Theme` the palette.
+  `ApplyDefaultTheme = true` becomes `Theme = MarkdownVisualTheme.Default()`, so
+  the selected `Style` is never touched. PDF keeps `MarkdownPdfStyle` as an
+  options object, because it carries PDF-only settings such as
+  `UnderlineLinks` and `PageDecoration`. Four shapes
   of unsupported-content handling become one enum. `WordMarkdownExportOptions.FontFamily`,
   which sets the code font, becomes `CodeFontFamily`. Word image sizing keeps
   only `ImageLayout`. Template targeting takes the target document as a
