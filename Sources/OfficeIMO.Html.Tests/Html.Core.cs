@@ -212,12 +212,13 @@ public sealed class HtmlCoreTests {
 
     [Fact]
     public void HtmlConversionDocument_ProviderWithoutWindows1252KeepsReplacementCharacters() {
-        byte[] html = Encoding.ASCII.GetBytes("<p>caf").Concat(new byte[] { 0xE9 }).ToArray();
+        // The invalid byte is mid-text: .NET Framework's StreamReader drops an incomplete sequence at the very end.
+        byte[] html = Encoding.ASCII.GetBytes("<p>caf").Concat(new byte[] { 0xE9 }).Concat(Encoding.ASCII.GetBytes(" bar</p>")).ToArray();
 
         HtmlConversionDocument conversion = HtmlConversionDocument.Load(new MemoryStream(html, writable: false),
             new HtmlConversionDocumentOptions { InputEncodingProvider = new Utf8OnlyEncodingProvider() });
 
-        Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "caf\uFFFD");
+        Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "caf\uFFFD bar");
     }
 
     private sealed class Utf8OnlyEncodingProvider : IHtmlEncodingProvider {
