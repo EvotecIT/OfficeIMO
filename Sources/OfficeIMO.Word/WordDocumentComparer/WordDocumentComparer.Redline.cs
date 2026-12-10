@@ -134,8 +134,9 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode container in targetParagraphs.Select(entry => entry.Container).Distinct().Where(container => container.IsAttached).ToList()) {
                 MergeInsertedTextIntoFollowingDeletedParagraphs(container);
             }
+            bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(source, target);
             CarryStyles(source, target);
-            KeepSourceBaseFormatting(source, target);
+            KeepSourceBaseFormatting(source, target, sameDefaultParagraphStyle);
             FinishCarryingNumbering(target);
 
             document.Save(outputPath,

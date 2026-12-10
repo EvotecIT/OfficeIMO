@@ -367,6 +367,12 @@ namespace OfficeIMO.Word {
             if (content.IsNone) return false;
 
             DateTime date = options.RevisionDate ?? DateTime.Now;
+            // A simple field only tracks its result, so it becomes a complex field whose instruction is tracked with it.
+            ExpandSimpleFields(content);
+            // Rows of its tables are marked inserted too, so rejecting removes the tables rather than leaving them empty.
+            foreach (OfficeXmlNode row in content.DescendantElements(W, "tr").Where(row => !HasRunAncestor(row, content)).ToList()) {
+                MarkRowRevision(row, "ins", options);
+            }
             // Paragraphs of the control itself; those in text boxes inside its pictures go with the run that holds them.
             List<OfficeXmlNode> paragraphs = content.DescendantElements(W, "p")
                 .Where(paragraph => !HasRunAncestor(paragraph, content)).ToList();

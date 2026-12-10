@@ -12,22 +12,23 @@ namespace OfficeIMO.Word {
         };
 
         /// <summary>
-        /// Copies into the redline's styles the source definitions of styles its stories use and it doesn't define, with
-        /// the styles they are based on or linked to, and the lists their paragraph properties name.
-        /// </summary>
-        /// <summary>
         /// Gives the redline the original document's document defaults, compatibility settings and theme, as Word's compare
         /// does: its result keeps the original's base formatting and shows the edited document's content in it.
         /// </summary>
-        private static void KeepSourceBaseFormatting(WordPackageView source, WordPackageView target) {
+        /// <param name="source">The original document.</param>
+        /// <param name="target">The redline, built on the edited document.</param>
+        /// <param name="sameDefaultParagraphStyle">
+        /// Whether the two documents had the same default paragraph style before the redline carried any source styles.
+        /// When they differ, Word writes the edited one into its result with the edited document's defaults folded in, so
+        /// its text keeps the edited document's look: the defaults stay as they are.
+        /// </param>
+        private static void KeepSourceBaseFormatting(WordPackageView source, WordPackageView target, bool sameDefaultParagraphStyle) {
             if (source.Main is not { } sourceMain || target.Main is not { } targetMain) return;
 
-            OfficeXmlNode sourceStyles = sourceMain.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
-            OfficeXmlNode targetStyles = targetMain.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
-            // When the default paragraph styles differ, Word writes the edited one into its result with the edited
-            // document's defaults folded in, so its text keeps the edited document's look: the defaults stay as they are.
+            OfficeXmlNode sourceStyles = StylesOf(sourceMain);
+            OfficeXmlNode targetStyles = StylesOf(targetMain);
             OfficeXmlNode sourceDefaults = sourceStyles.Child(W, "docDefaults");
-            if (sourceDefaults.Exists && targetStyles.Exists && HaveSameDefaultParagraphStyle(sourceStyles, targetStyles)) {
+            if (sameDefaultParagraphStyle && sourceDefaults.Exists && targetStyles.Exists) {
                 OfficeXmlNode copy = ImportWordDiffElement(targetStyles, sourceDefaults);
                 OfficeXmlNode targetDefaults = targetStyles.Child(W, "docDefaults");
                 if (targetDefaults.Exists) {
@@ -55,6 +56,13 @@ namespace OfficeIMO.Word {
                 targetTheme.ReplaceContent(sourceTheme.ReadBytes());
             }
         }
+
+        private static OfficeXmlNode StylesOf(WordPartView main) =>
+            main.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
+
+        private static bool HaveSameDefaultParagraphStyle(WordPackageView source, WordPackageView target) =>
+            source.Main is { } sourceMain && target.Main is { } targetMain &&
+            HaveSameDefaultParagraphStyle(StylesOf(sourceMain), StylesOf(targetMain));
 
         private static bool HaveSameDefaultParagraphStyle(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles) {
             return string.Equals(Markup(DefaultParagraphStyle(sourceStyles)), Markup(DefaultParagraphStyle(targetStyles)), StringComparison.Ordinal);
@@ -85,10 +93,14 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>
+        /// Copies into the redline's styles the source definitions of styles its stories use and it doesn't define, with
+        /// the styles they are based on or linked to, and the lists their paragraph properties name.
+        /// </summary>
         private static void CarryStyles(WordPackageView source, WordPackageView target) {
             if (source.Main is not { } sourceMain || target.Main is not { } targetMain) return;
-            OfficeXmlNode sourceStyles = sourceMain.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
-            OfficeXmlNode targetStyles = targetMain.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
+            OfficeXmlNode sourceStyles = StylesOf(sourceMain);
+            OfficeXmlNode targetStyles = StylesOf(targetMain);
             if (sourceStyles.IsNone || targetStyles.IsNone) return;
 
             var defined = new HashSet<string>(StyleIds(targetStyles), StringComparer.Ordinal);
