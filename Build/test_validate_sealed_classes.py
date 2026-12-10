@@ -78,6 +78,14 @@ class SealedClassesTests(unittest.TestCase):
         self.write("Sources/Lib/Derived.cs", "namespace Other;\npublic sealed class Derived : Base { }\n")
         self.assertEqual(self.names(), ["Nested"])
 
+    def test_resolves_aliases_with_their_qualifier_and_arity(self):
+        self.write("Sources/Lib/Options.cs", "namespace Lib.Sub { public class Options { } public class Options<T> { } public class Plain { } public class Named { } }\n")
+        self.write("Sources/Lib/GlobalUsings.cs", "global using L = Lib;\nglobal using O = Lib.Sub.Options<int>;\nglobal using Named = Lib.Sub.Named;\n")
+        self.write("Sources/Lib/Derived.cs", "namespace Other;\npublic sealed class A : O { }\npublic sealed class B : L::Sub.Plain { }\npublic sealed class C : Named { }\n")
+        self.assertEqual(self.names(), ["Options"])
+        self.write("Sources/Lib/More.cs", "namespace Other;\npublic sealed class D : L.Sub.Options { }\n")
+        self.assertEqual(self.names(), [])
+
     def test_skips_test_and_non_packable_projects(self):
         self.write("Sources/Lib.Tests/Lib.Tests.csproj", PROJECT)
         self.write("Sources/Lib.Tests/Fixture.cs", "public class Fixture { }\n")

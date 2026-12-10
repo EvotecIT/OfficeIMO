@@ -264,7 +264,7 @@ def parse(path: Path, project: Path) -> SourceFile:
                     usings |= frame[2]
                     aliases.update(frame[3])
                 for base in split_top_level(bases):
-                    base = base.strip().replace("global::", "")
+                    base = re.sub(r"\s*::\s*", ".", base.strip().replace("global::", ""))
                     found = re.match(r"([\w.]+?)(?:\s*(<.*>))?\s*(?:\(.*)?$", base, re.DOTALL)
                     if not found:
                         continue
@@ -289,21 +289,31 @@ def parse(path: Path, project: Path) -> SourceFile:
     return result
 
 
+def split_type_name(text: str) -> tuple[str, str, int]:
+    """Split "A.B.Name<T, U>" into its qualifier, name and generic arity."""
+    found = re.match(r"([\w.]+?)\s*(<.*>)?$", text.strip(), re.DOTALL)
+    if not found:
+        return "", "", -1
+    qualifier, _, name = found.group(1).rpartition(".")
+    return qualifier, name, arity_of(found.group(2))
+
+
 def derives(candidate: TypeId, reference: BaseReference, global_usings: set[str],
             global_aliases: dict[str, str] | None = None) -> bool:
     aliases = dict(global_aliases or {})
     aliases.update(reference.aliases)
-    if reference.name != candidate.name or reference.arity != candidate.arity:
-        target = aliases.get(reference.name) if not reference.qualifier else None
-        if not target:
-            return False
-        qualifier, _, name = re.sub(r"<.*", "", target).rpartition(".")
-        if name != candidate.name:
-            return False
-        return qualifier == candidate.prefix
     prefix = candidate.prefix
+    # A bare alias names its target type, generic arguments included.
+    if not reference.qualifier and reference.arity == 0 and reference.name in aliases:
+        return split_type_name(aliases[reference.name]) == (prefix, candidate.name, candidate.arity)
+    if reference.name != candidate.name or reference.arity != candidate.arity:
+        return False
     if reference.qualifier:
-        qualifier = aliases.get(reference.qualifier, reference.qualifier)
+        first, _, rest = reference.qualifier.partition(".")
+        if first in aliases:
+            # An alias in the first segment ("L.Sub.Options" or "L::Sub.Options") expands to its full target.
+            return prefix == ".".join(part for part in (aliases[first], rest) if part)
+        qualifier = reference.qualifier
         if prefix == qualifier or prefix.endswith("." + qualifier):
             return True
         return any(f"{scope}.{qualifier}" == prefix for scope in reference.scopes if scope)
