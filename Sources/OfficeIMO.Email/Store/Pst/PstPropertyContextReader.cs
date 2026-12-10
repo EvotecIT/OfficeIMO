@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
@@ -6,10 +7,6 @@ internal sealed class PstPropertyContextReader {
     private readonly PstHeap _heap;
     private readonly EmailStoreReaderOptions _options;
     private readonly CancellationToken _cancellationToken;
-
-    static PstPropertyContextReader() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
 
     internal PstPropertyContextReader(PstHeap heap, EmailStoreReaderOptions options,
         CancellationToken cancellationToken) {
@@ -337,11 +334,11 @@ internal sealed class PstPropertyContextReader {
     internal static string DecodeString8(byte[] bytes, int codePage, int startIndex = 0) {
         int count = bytes.Length - startIndex;
         try {
-            return Encoding.GetEncoding(codePage).GetString(bytes, startIndex, count).TrimEnd('\0');
+            return OfficeCodePages.GetEncoding(codePage).GetString(bytes, startIndex, count).TrimEnd('\0');
         } catch (ArgumentException) {
-            return Encoding.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
+            return OfficeCodePages.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
         } catch (NotSupportedException) {
-            return Encoding.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
+            return OfficeCodePages.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
         }
     }
 }

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>MS-OXOCAL recurrence BLOB reader and writer.</summary>
@@ -5,10 +6,6 @@ public static class OutlookRecurrenceBinary {
     private static readonly DateTime ReferenceDate = new DateTime(1601, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
     private const uint NoEndDate = 0x5AE980DF;
     private const int MaximumInstances = 100000;
-
-    static OutlookRecurrenceBinary() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
 
     /// <summary>Decodes an AppointmentRecurrencePattern while retaining invalid input for lossless round trips.</summary>
     public static OutlookRecurrence DecodeAppointment(byte[] bytes, int string8CodePage = 1252) =>
@@ -494,9 +491,9 @@ public static class OutlookRecurrenceBinary {
 
     private static Encoding GetEncoding(int codePage) {
         try {
-            return Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+            return OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
         } catch (ArgumentException) {
-            return Encoding.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+            return OfficeCodePages.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
         }
     }
 

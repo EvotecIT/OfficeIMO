@@ -46,6 +46,16 @@ public sealed class ArchiveZipUnicodePathTests {
         Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(zip)));
     }
 
+    [Fact]
+    public void StaleUnicodePathFieldDoesNotHideACurrentOne() {
+        byte[] stale = UnicodePath(Encoding.ASCII.GetBytes("old.txt"), "古い.txt");
+        byte[] zip = StoredZip(ShiftJisName, stale.Concat(UnicodePath(ShiftJisName, "日本.txt")).ToArray());
+
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
+
+        Assert.Equal("日本.txt", Assert.Single(inspection.Entries).RawName);
+    }
+
     private static byte[] UnicodePath(byte[] rawName, string name) {
         byte[] utf8 = Encoding.UTF8.GetBytes(name);
         var field = new byte[4 + 5 + utf8.Length];

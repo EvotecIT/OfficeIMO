@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>
@@ -5,10 +6,6 @@ namespace OfficeIMO.Email;
 /// </summary>
 internal sealed class MapiStringEncodingContext {
     private readonly int[] _candidateCodePages;
-
-    static MapiStringEncodingContext() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
 
     private MapiStringEncodingContext(IEnumerable<int> candidateCodePages) {
         _candidateCodePages = candidateCodePages
@@ -57,7 +54,7 @@ internal sealed class MapiStringEncodingContext {
         for (int index = 0; index < _candidateCodePages.Length; index++) {
             int codePage = _candidateCodePages[index];
             try {
-                Encoding strict = Encoding.GetEncoding(
+                Encoding strict = OfficeCodePages.GetEncoding(
                     codePage,
                     EncoderFallback.ExceptionFallback,
                     DecoderFallback.ExceptionFallback);
@@ -114,7 +111,7 @@ internal sealed class MapiStringEncodingContext {
     private static bool IsUsableString8CodePage(int codePage) {
         if (codePage <= 0 || codePage == 1200 || codePage == 1201) return false;
         try {
-            _ = Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+            _ = OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
             return true;
         } catch (ArgumentException) {
             return false;
@@ -125,14 +122,14 @@ internal sealed class MapiStringEncodingContext {
 
     private static string DecodeWithReplacement(int codePage, byte[] bytes) {
         try {
-            return Encoding.GetEncoding(
+            return OfficeCodePages.GetEncoding(
                 codePage,
                 EncoderFallback.ReplacementFallback,
                 DecoderFallback.ReplacementFallback).GetString(bytes);
         } catch (ArgumentException) {
-            return Encoding.GetEncoding(1252).GetString(bytes);
+            return OfficeCodePages.GetEncoding(1252).GetString(bytes);
         } catch (NotSupportedException) {
-            return Encoding.GetEncoding(1252).GetString(bytes);
+            return OfficeCodePages.GetEncoding(1252).GetString(bytes);
         }
     }
 

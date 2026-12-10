@@ -49,6 +49,22 @@ public class RtfTextDecodingRegressionTests {
     }
 
     [Fact]
+    public void Read_Decodes_Font_Names_With_Escaped_Trail_Bytes_And_Johab_Hanja() {
+        // 0x83 0x5C is ソ in Shift-JIS, written with the trail byte as an escaped backslash; 0xF1 0x79 is 一 in Johab.
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fcharset128 \'83\\;}" +
+            @"{\f1\fcharset130 \'f1\'79;}}\f0 A\par}").Document;
+
+        Assert.Equal(new[] { "ソ", "一" }, document.Fonts.Select(font => font.Name));
+    }
+
+    [Fact]
+    public void Read_Decodes_Body_Text_Whose_Trail_Byte_Is_An_Escaped_Backslash() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\ansicpg932 A\'83\\B\par}").Document;
+
+        Assert.Equal("AソB", Assert.Single(document.Paragraphs).ToPlainText());
+    }
+
+    [Fact]
     public void Read_Preserves_Explicit_Empty_Paragraphs_Without_An_Eof_Paragraph() {
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi A\par\par B\par}").Document;
         Assert.Equal(new[] { "A", "", "B" }, document.Paragraphs.Select(paragraph => paragraph.ToPlainText()));

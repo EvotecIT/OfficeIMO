@@ -278,7 +278,8 @@ internal static partial class RtfSemanticReader {
                 case '\\':
                 case '{':
                 case '}':
-                    AppendText(RtfTextDecoder.Flush(state) + symbol.Symbol, state);
+                    // The fallback was consumed above, so DecodeEscapedSymbol sees no characters left to skip.
+                    AppendText(RtfTextDecoder.DecodeEscapedSymbol(symbol.Symbol, state), state);
                     return;
                 case '~':
                     AppendText(RtfTextDecoder.Flush(state) + "\u00A0", state);

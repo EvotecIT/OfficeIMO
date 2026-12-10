@@ -95,7 +95,7 @@ internal static partial class RtfSemanticReader {
                         decoded = RtfTextDecoder.DecodeAnsiByte(symbol.Parameter.Value, state);
                     } else {
                         decoded = symbol.Symbol switch {
-                            '\\' or '{' or '}' => RtfTextDecoder.DecodeLiteral(symbol.Symbol.ToString(), state),
+                            '\\' or '{' or '}' => RtfTextDecoder.DecodeEscapedSymbol(symbol.Symbol, state),
                             '~' => RtfTextDecoder.DecodeLiteral("\u00A0", state),
                             '_' => RtfTextDecoder.DecodeLiteral("\u2011", state),
                             '-' => RtfTextDecoder.DecodeLiteral("\u00AD", state),

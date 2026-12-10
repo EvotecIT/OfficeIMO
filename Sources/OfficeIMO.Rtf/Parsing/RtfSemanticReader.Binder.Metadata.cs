@@ -47,7 +47,8 @@ internal static partial class RtfSemanticReader {
                     if (symbol.Symbol == '\'' && symbol.Parameter.HasValue) {
                         AppendAnsiByte(symbol.Parameter.Value, builder, state, ansiCodePage);
                     } else if (symbol.Symbol == '\\' || symbol.Symbol == '{' || symbol.Symbol == '}') {
-                        AppendWithSkip(symbol.Symbol.ToString(), builder, state);
+                        state.AnsiCodePage = ansiCodePage;
+                        builder.Append(RtfTextDecoder.DecodeEscapedSymbol(symbol.Symbol, state));
                     } else if (symbol.Symbol == '~') {
                         AppendWithSkip("\u00A0", builder, state);
                     } else if (symbol.Symbol == '_') {

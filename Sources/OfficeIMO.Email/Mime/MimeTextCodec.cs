@@ -11,10 +11,6 @@ internal static class MimeTextCodec {
         @"(?<=\?=)[ \t\r\n]+(?==\?)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    static MimeTextCodec() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
-
     internal static bool ContainsEncodedWord(string value) =>
         !string.IsNullOrEmpty(value) && value.IndexOf("=?", StringComparison.Ordinal) >= 0 && EncodedWordPattern.IsMatch(value);
 
@@ -32,7 +28,7 @@ internal static class MimeTextCodec {
             foreach (Match match in EncodedWordPattern.Matches(adjacentWords)) {
                 string charset = StripLanguage(match.Groups[1].Value);
                 if (pendingCharset != null && (match.Index != position ||
-                    !string.Equals(charset, pendingCharset, StringComparison.OrdinalIgnoreCase))) {
+                    !string.Equals(NormalizeCharset(charset), NormalizeCharset(pendingCharset), StringComparison.OrdinalIgnoreCase))) {
                     result.Append(DecodeText(pending.ToArray(), pendingCharset, diagnostics, location));
                     pending.Clear();
                     pendingCharset = null;
@@ -154,6 +150,7 @@ internal static class MimeTextCodec {
             "x-gbk" or "cp936" => "gbk",
             "cp949" or "ks_c_5601" => "ks_c_5601-1987",
             "x-euc-jp" => "euc-jp",
+            "utf8" => "utf-8",
             _ when normalized.StartsWith("cp125", StringComparison.Ordinal) && normalized.Length == 6 => "windows-" + normalized.Substring(2),
             _ => normalized
         };
@@ -184,7 +181,7 @@ internal static class MimeTextCodec {
         switch (normalized) {
             case "us-ascii":
             case "ascii":
-                encoding = Encoding.GetEncoding(Encoding.ASCII.CodePage,
+                encoding = OfficeCodePages.GetEncoding(Encoding.ASCII.CodePage,
                     EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 break;
             case "utf-8":
@@ -201,16 +198,16 @@ internal static class MimeTextCodec {
             case "iso-8859-1":
             case "latin1":
             case "latin-1":
-                encoding = Encoding.GetEncoding(28591,
+                encoding = OfficeCodePages.GetEncoding(28591,
                     EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 break;
             case "windows-1252":
             case "cp1252":
-                encoding = Encoding.GetEncoding(1252,
+                encoding = OfficeCodePages.GetEncoding(1252,
                     EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 break;
             default:
-                encoding = Encoding.GetEncoding(normalized,
+                encoding = OfficeCodePages.GetEncoding(normalized,
                     EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 break;
         }
@@ -220,7 +217,7 @@ internal static class MimeTextCodec {
     internal static string DecodeText(byte[] bytes, int codePage, IList<EmailDiagnostic> diagnostics,
         string location) {
         try {
-            return Encoding.GetEncoding(codePage).GetString(bytes);
+            return OfficeCodePages.GetEncoding(codePage).GetString(bytes);
         } catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_UNSUPPORTED",
                 string.Concat("Code page ", codePage.ToString(CultureInfo.InvariantCulture),

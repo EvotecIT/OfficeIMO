@@ -17,7 +17,7 @@ internal static class OfficeVbaText {
 
     private static Encoding GetEncoding(int codePage) {
         try {
-            return OfficeCodePages.GetEncoding(codePage);
+            return OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
         } catch (ArgumentException exception) {
             throw new NotSupportedException($"VBA code page {codePage} is not available in this runtime.", exception);
         }

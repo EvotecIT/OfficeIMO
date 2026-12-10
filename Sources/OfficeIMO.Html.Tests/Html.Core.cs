@@ -181,6 +181,34 @@ public sealed class HtmlCoreTests {
     }
 
     [Fact]
+    public async Task HtmlConversionDocument_LoadAsyncSniffsUndeclaredBytesWithoutSynchronousReads() {
+        byte[] html = Encoding.ASCII.GetBytes("<p>").Concat(Encoding.UTF8.GetBytes("café")).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+
+        HtmlConversionDocument conversion = await HtmlConversionDocument.LoadAsync(new AsyncOnlyStream(html));
+
+        Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "café");
+    }
+
+    private sealed class AsyncOnlyStream : Stream {
+        private readonly MemoryStream _inner;
+        public AsyncOnlyStream(byte[] buffer) => _inner = new MemoryStream(buffer, writable: false);
+        public override bool CanRead => true;
+        public override bool CanSeek => true;
+        public override bool CanWrite => false;
+        public override long Length => _inner.Length;
+        public override long Position { get => _inner.Position; set => _inner.Position = value; }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException("Synchronous reads are not supported.");
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Task.FromResult(_inner.Read(buffer, offset, count));
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            new(_inner.Read(buffer.Span));
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override void Flush() { }
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Fact]
     public async Task HtmlConversionDocument_ExplicitEncodingOverridesConflictingBom() {
         byte[] prefix = new byte[] { 0xEF, 0xBB, 0xBF }
             .Concat(Encoding.ASCII.GetBytes("<p>caf"))

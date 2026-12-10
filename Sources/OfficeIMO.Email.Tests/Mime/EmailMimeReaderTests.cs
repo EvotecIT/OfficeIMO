@@ -150,11 +150,12 @@ public sealed class EmailMimeReaderTests {
 
     [Fact]
     public void JoinsMultiByteCharactersSplitAcrossAdjacentEncodedWords() {
-        // 日本語 in UTF-8 split inside 本, and in ISO-2022-JP with the escape sequence only in the first word.
+        // 日本語 in UTF-8 split inside 本 across the utf8 and utf-8 labels, and in ISO-2022-JP with the escape sequence
+        // only in the first word.
         byte[] utf8 = Encoding.UTF8.GetBytes("日本語");
         byte[] jis = { 0x1B, 0x24, 0x42, 0x46, 0x7C, 0x4B, 0x5C, 0x38, 0x6C, 0x1B, 0x28, 0x42 };
         string eml = string.Concat(
-            "Subject: =?UTF-8?B?", Convert.ToBase64String(utf8, 0, 4), "?=\r\n =?utf-8*ja?B?", Convert.ToBase64String(utf8, 4, 5), "?=\r\n",
+            "Subject: =?utf8?B?", Convert.ToBase64String(utf8, 0, 4), "?=\r\n =?utf-8*ja?B?", Convert.ToBase64String(utf8, 4, 5), "?=\r\n",
             "Comments: =?ISO-2022-JP?B?", Convert.ToBase64String(jis, 0, 5), "?= =?ISO-2022-JP?B?", Convert.ToBase64String(jis, 5, 7), "?=\r\n\r\nbody");
 
         EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(eml));

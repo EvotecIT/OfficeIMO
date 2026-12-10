@@ -42,10 +42,12 @@ internal static class OfficeZipUnicodeExtraFields {
             if (fieldId == id && dataLength >= 5 && extraField[cursor] == 1) {
                 uint crc = (uint)(extraField[cursor + 1] | extraField[cursor + 2] << 8 |
                     extraField[cursor + 3] << 16 | extraField[cursor + 4] << 24);
-                if (crc != OfficeCrc32.Compute(raw, 0, raw.Length)) return false;
-                valueOffset = cursor + 5;
-                valueLength = dataLength - 5;
-                return true;
+                // A stale field from before a rename can precede the current one, so keep looking.
+                if (crc == OfficeCrc32.Compute(raw, 0, raw.Length)) {
+                    valueOffset = cursor + 5;
+                    valueLength = dataLength - 5;
+                    return true;
+                }
             }
             cursor += dataLength;
         }

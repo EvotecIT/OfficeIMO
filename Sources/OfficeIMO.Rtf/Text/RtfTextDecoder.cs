@@ -125,6 +125,10 @@ internal static class RtfTextDecoder {
     public static string DecodeLiteral(string text, RtfTextDecodingState state) =>
         ConsumeFallback(state) ? string.Empty : Flush(state) + text;
 
+    // An escaped backslash or brace after a DBCS lead byte is the trail byte: Shift-JIS and Big5 use 0x5C, 0x7B and 0x7D.
+    public static string DecodeEscapedSymbol(char symbol, RtfTextDecodingState state) =>
+        state.PendingAnsiLeadByte.HasValue ? DecodeAnsiByte(symbol, state) : DecodeLiteral(symbol.ToString(), state);
+
     public static string Flush(RtfTextDecodingState state) => FlushAnsi(state) + FlushUnicode(state);
 
     private static string FlushAnsi(RtfTextDecodingState state) {

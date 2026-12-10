@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>Supported address-book EntryID family used by personal distribution-list members.</summary>
@@ -27,10 +28,6 @@ internal static class OutlookEntryIdCodec {
         0xC0, 0x91, 0xAD, 0xD3, 0x51, 0x9D, 0xCF, 0x11,
         0xA4, 0xA9, 0x00, 0xAA, 0x00, 0x47, 0xFA, 0xA4
     };
-
-    static OutlookEntryIdCodec() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
 
     /// <summary>Creates a Unicode MAPI One-Off EntryID.</summary>
     public static byte[] EncodeOneOff(EmailAddress address) {
@@ -104,7 +101,7 @@ internal static class OutlookEntryIdCodec {
         bool unicode = (flags & 0x8000) != 0;
         Encoding encoding;
         try {
-            encoding = unicode ? Encoding.Unicode : Encoding.GetEncoding(ansiCodePage,
+            encoding = unicode ? Encoding.Unicode : OfficeCodePages.GetEncoding(ansiCodePage,
                 EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
         } catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException) {
             error = string.Concat("The ANSI One-Off code page is unavailable: ", exception.Message);

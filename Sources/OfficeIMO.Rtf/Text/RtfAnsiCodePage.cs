@@ -151,7 +151,8 @@ internal static partial class RtfAnsiCodePage {
         }
 
         if (codePage == 1361) {
-            return b >= 0x84 && b <= 0xD3;
+            // Hangul syllables, then the symbol and Hanja rows.
+            return b >= 0x84 && b <= 0xD3 || b >= 0xD8 && b <= 0xDE || b >= 0xE0 && b <= 0xF9;
         }
 
         return (codePage == 936 || codePage == 949 || codePage == 950) && b >= 0x81 && b <= 0xFE;

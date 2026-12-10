@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>
@@ -543,7 +544,7 @@ internal sealed class MorkParser {
             return new UTF8Encoding(false, true).GetString(buffer);
         } catch (DecoderFallbackException) {
             // Older summaries can carry raw 8-bit header bytes; keep them readable instead of failing.
-            return Encoding.GetEncoding(28591).GetString(buffer);
+            return OfficeCodePages.GetEncoding(28591).GetString(buffer);
         }
     }
 
