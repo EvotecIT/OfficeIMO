@@ -2,9 +2,20 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
-        private static bool TableCellHasFootnotes(TableCellLayout cell) =>
-            cell.Runs.Any(run => run.FootnoteReference != null) ||
-            cell.Paragraphs.Any(paragraph => paragraph.Runs.Any(run => run.FootnoteReference != null));
+        private static bool TableCellHasFootnotes(TableCellLayout cell) {
+            if (HasFootnoteRun(cell.Runs)) return true;
+            for (int index = 0; index < cell.Paragraphs.Count; index++) {
+                if (HasFootnoteRun(cell.Paragraphs[index].Runs)) return true;
+            }
+            return false;
+        }
+
+        private static bool HasFootnoteRun(IReadOnlyList<PdfTextRun> runs) {
+            for (int index = 0; index < runs.Count; index++) {
+                if (runs[index].FootnoteReference != null) return true;
+            }
+            return false;
+        }
 
         /// <summary>Rejects placements that do not yet have a qualified page-associated reference contract.</summary>
         private static bool ValidateTableFootnotePlacement(TableBlock table, PdfTableStyle style, int columns) {

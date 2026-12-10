@@ -127,6 +127,29 @@ public sealed partial class SharedStringIndexTests {
         Assert.False(stream.CanRead);
     }
 
+    [Theory]
+    [InlineData("<sz val=\"11\"val=\"12\"/>")]
+    [InlineData("<sz val=\"11\" val=\"12\"/>")]
+    [InlineData("<sz bad:val=\"11\"/>")]
+    [InlineData("<sz val=\"1\u00011\"/>")]
+    public void IndexedTable_LeavesMalformedRunPropertiesToTheXmlReader(string property) {
+        using OpenXmlPooledPartStream stream = CreateStream(
+            "<si><t>first</t></si><si><r><rPr>" + property + "</rPr><t>unreferenced</t></r></si>");
+        using SharedStringCache cache = SharedStringCache.Build(() => stream, new ExcelReaderOptions());
+        Assert.Throws<XlsxTabularFastPathNotSupportedException>(() => cache.EnsureLoaded());
+    }
+
+    [Fact]
+    public void IndexedTable_AppliesTheItemCharacterLimitToJoinedRichTextRuns() {
+        using OpenXmlPooledPartStream stream = CreateStream(
+            "<si><t>first</t></si><si><r><t>abc</t></r><r><t>def</t></r></si>");
+        using SharedStringCache cache = SharedStringCache.Build(() => stream,
+            new ExcelReaderOptions { MaxSharedStringItemCharacters = 5 });
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => cache.EnsureLoaded());
+        Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItemCharacters), error.LimitName);
+        Assert.False(stream.CanRead);
+    }
+
     [Fact]
     public void IndexedTable_CanceledInitializationReleasesTheOpenedStream() {
         using var cancellation = new CancellationTokenSource();
@@ -166,6 +189,32 @@ public sealed partial class SharedStringIndexTests {
         });
         Assert.Equal(expected[0], Decode(first));
         Assert.Equal(new[] { 2048 }, cache.FindIndexesContaining(expected[2048], StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void IndexedTable_JoinsRichTextRunsAndLeavesPhoneticRunsToTheXmlReader() {
+        const string runs =
+            "<si><r><rPr><b/><sz val=\"11\"/><rFont val=\"Calibri\"/></rPr><t>single</t></r></si>" +
+            "<si><r><rPr><i /><color rgb=\"FF000000\" /></rPr><t xml:space=\"preserve\">two </t></r><r><t>runs</t></r></si>" +
+            "<si><t>plain</t></si>" +
+            "<si><r><t>a</t></r><r><rPr><u val='single'/></rPr><t>b</t></r><r><t xml:space=\"preserve\"> c</t></r></si>";
+        using OpenXmlPooledPartStream stream = CreateStream(runs, declaredCount: "4");
+        byte[] buffer = stream.BorrowBuffer(out _);
+        using SharedStringCache cache = SharedStringCache.Build(() => stream, new ExcelReaderOptions());
+
+        Assert.Equal(new[] { "single", "two runs", "plain", "ab c" }, Enumerable.Range(0, 4).Select(cache.Get).ToArray());
+        Assert.True(cache.TryGetUtf8(0, out ArraySegment<byte> single));
+        Assert.Same(buffer, single.Array);
+        Assert.True(cache.TryGetUtf8(3, out ArraySegment<byte> joined));
+        Assert.Equal("ab c", Decode(joined));
+
+        using OpenXmlPooledPartStream phonetic = CreateStream(
+            runs + "<si><r><t>kanji</t></r><rPh sb=\"0\" eb=\"1\"><t>reading</t></rPh></si>", declaredCount: "5");
+        byte[] phoneticBuffer = phonetic.BorrowBuffer(out _);
+        using SharedStringCache read = SharedStringCache.Build(() => phonetic, new ExcelReaderOptions());
+        Assert.Equal(new[] { "single", "two runs", "plain", "ab c", "kanji" }, Enumerable.Range(0, 5).Select(read.Get).ToArray());
+        Assert.True(read.TryGetUtf8(0, out ArraySegment<byte> copied));
+        Assert.NotSame(phoneticBuffer, copied.Array);
     }
 
     private static string[] CreateIndexedValues(int count) {
