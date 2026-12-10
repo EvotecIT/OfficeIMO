@@ -66,17 +66,19 @@ public partial class Word {
         Assert.Contains(pdf.GetPage(pages).GetWords(), word => word.Text == "After");
     }
 
-    [Fact]
-    public void SaveAsPdf_InlineMarkupKeepsDeletedTextAroundADeletedPageBreak() {
+    [Theory]
+    [InlineData("<w:delText>After</w:delText>")]
+    [InlineData("<w:noBreakHyphen/>")]
+    public void SaveAsPdf_InlineMarkupKeepsDeletedContentAroundADeletedPageBreak(string afterBreak) {
         string body =
             "<w:p><w:del w:id=\"4\" " + ReviewMarkupRevision + "><w:r><w:delText>Before</w:delText><w:br w:type=\"page\"/>" +
-            "<w:delText>After</w:delText></w:r></w:del></w:p>";
+            afterBreak + "</w:r></w:del></w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "Before");
-        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "After");
+        Assert.NotEmpty(pdf.GetPage(2).Letters);
     }
 
     [Fact]

@@ -311,7 +311,8 @@ public static partial class WordPdfConverterExtensions {
                 if (!node.Parent.IsW("tabs")) return true;
             } else if (node.Is(WordXml.W, "bookmarkStart") || node.Is(WordXml.W, "drawing") ||
                        node.Is(WordXml.W, "footnoteReference") || node.Is(WordXml.W, "endnoteReference") ||
-                       node.Is(WordXml.W, "br") || node.Is(WordXml.M, "oMath") || node.Is(WordXml.V, "shape")) {
+                       node.Is(WordXml.W, "br") || node.Is(WordXml.M, "oMath") || node.Is(WordXml.V, "shape") ||
+                       node.Is(WordXml.W, "noBreakHyphen") || node.Is(WordXml.W, "sym") || node.Is(WordXml.W, "ptab")) {
                 return true;
             }
         }
