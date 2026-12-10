@@ -1,6 +1,6 @@
 ---
 title: "ZIP, TAR, CAB and MSI Archives"
-description: "Read, verify and safely extract ZIP, 7z, RAR5, TAR, gzip, CAB and MSI files, and create reproducible ZIP, TAR and 7z archives, split or encrypted when asked, in managed .NET."
+description: "Read, verify and safely extract ZIP, 7z, RAR5, TAR, gzip, CAB and MSI files, and create ZIP, TAR and 7z archives, split or encrypted, in managed .NET."
 order: 58
 meta.seo_title: "Create and extract ZIP, TAR, CAB and MSI files in C#"
 verified: 2026-12-08
