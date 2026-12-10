@@ -1,7 +1,5 @@
-using System.Text;
-#if NET8_0_OR_GREATER
 using System.Buffers;
-#endif
+using System.Text;
 
 namespace OfficeIMO.Excel {
     internal sealed partial class SharedStringCache {
@@ -45,65 +43,27 @@ namespace OfficeIMO.Excel {
             var parsed = IndexedAsciiEntryPool.Rent(Math.Min(declaredUniqueCount,
                 Math.Min(_maxSharedStringItems, length / 7)));
             bool transferred = false;
+            byte[]? richText = null;
+            int richLength = 0;
             try {
                 long totalCharacters = 0;
                 while (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "sst>")) {
                     _cancellationToken.ThrowIfCancellationRequested();
-                    bool preservesWhitespace = false;
-                    if (!ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "si>")
-                        || !ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "t")) {
-                        return false;
-                    }
-                    if (!Consume(bytes, length, ref position, ">")) {
-                        if (!Consume(bytes, length, ref position, " xml:space=\"preserve\">")) {
-                            return false;
-                        }
-                        preservesWhitespace = true;
-                    }
-
-                    int textStart = position;
-#if NET8_0_OR_GREATER
-                    if (!TryScanSimpleAsciiText(bytes, length, ref position, preservesWhitespace, out bool onlyWhitespace)) {
-                        return false;
-                    }
-#else
-                    while (position < length && bytes[position] != (byte)'<') {
-                        if ((position & 16383) == 0) _cancellationToken.ThrowIfCancellationRequested();
-                        byte value = bytes[position];
-                        if (value < 0x20 || value > 0x7E || value == (byte)'&'
-                            || value == (byte)']' && position + 2 < length
-                                && bytes[position + 1] == (byte)']'
-                                && bytes[position + 2] == (byte)'>') {
-                            return false;
-                        }
-                        // Leave SpreadsheetML escaped text to the full XML loader.
-                        if (value == (byte)'_' && position + 1 < length
-                            && bytes[position + 1] is (byte)'x' or (byte)'X') return false;
-                        position++;
-                    }
-#endif
-
-                    int textLength = position - textStart;
-                    if (!preservesWhitespace && textLength > 0) {
-#if !NET8_0_OR_GREATER
-                        bool onlyWhitespace = true;
-                        for (int index = textStart; index < position; index++) {
-                            if (bytes[index] != (byte)' ') {
-                                onlyWhitespace = false;
-                                break;
-                            }
-                        }
-#endif
-                        if (onlyWhitespace) return false;
-                    }
-                    if (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "t>")
-                        || !ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "si>")) {
-                        return false;
-                    }
-
+                    if (!ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "si>")) return false;
                     EnsureCanAddSharedString(parsed.Count);
-                    ValidateSharedStringLength(textLength, ref totalCharacters);
-                    parsed.Add(new AsciiTextEntry(textStart, textLength));
+                    AsciiTextEntry entry;
+                    if (ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "t")) {
+                        if (!TryScanItemText(bytes, length, ref position, prefixStart, prefixLength, out int textStart, out int textLength)) {
+                            return false;
+                        }
+                        entry = new AsciiTextEntry(textStart, textLength);
+                    } else if (!TryScanRichItemRuns(bytes, length, ref position, prefixStart, prefixLength, ref richText, ref richLength, out entry)) {
+                        return false;
+                    }
+                    if (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "si>")) return false;
+
+                    ValidateSharedStringLength(entry.Length, ref totalCharacters);
+                    parsed.Add(entry);
                 }
 
                 SkipWhitespace(bytes, length, ref position);
@@ -112,11 +72,136 @@ namespace OfficeIMO.Excel {
                 }
 
                 _cancellationToken.ThrowIfCancellationRequested();
-                items = new IndexedAsciiItems(stream, bytes, parsed);
+                items = new IndexedAsciiItems(stream, bytes, parsed, richText);
                 transferred = true;
                 return true;
             } finally {
-                if (!transferred) IndexedAsciiEntryPool.Return(parsed, retain: false);
+                if (!transferred) {
+                    IndexedAsciiEntryPool.Return(parsed, retain: false);
+                    if (richText != null) ArrayPool<byte>.Shared.Return(richText);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Reads the rest of a <c>t</c> element whose start tag name has been consumed: the plain or
+        /// whitespace-preserving start tag, ordinary ASCII text and the end tag.
+        /// </summary>
+        private bool TryScanItemText(byte[] bytes, int length, ref int position, int prefixStart, int prefixLength,
+            out int textStart, out int textLength) {
+            textStart = textLength = 0;
+            bool preservesWhitespace = false;
+            if (!Consume(bytes, length, ref position, ">")) {
+                if (!Consume(bytes, length, ref position, " xml:space=\"preserve\">")) return false;
+                preservesWhitespace = true;
+            }
+
+            textStart = position;
+#if NET8_0_OR_GREATER
+            if (!TryScanSimpleAsciiText(bytes, length, ref position, preservesWhitespace, out bool onlyWhitespace)) {
+                return false;
+            }
+#else
+            while (position < length && bytes[position] != (byte)'<') {
+                if ((position & 16383) == 0) _cancellationToken.ThrowIfCancellationRequested();
+                byte value = bytes[position];
+                if (value < 0x20 || value > 0x7E || value == (byte)'&'
+                    || value == (byte)']' && position + 2 < length
+                        && bytes[position + 1] == (byte)']'
+                        && bytes[position + 2] == (byte)'>') {
+                    return false;
+                }
+                // Leave SpreadsheetML escaped text to the full XML loader.
+                if (value == (byte)'_' && position + 1 < length
+                    && bytes[position + 1] is (byte)'x' or (byte)'X') return false;
+                position++;
+            }
+#endif
+
+            textLength = position - textStart;
+            if (!preservesWhitespace && textLength > 0) {
+#if !NET8_0_OR_GREATER
+                bool onlyWhitespace = true;
+                for (int index = textStart; index < position; index++) {
+                    if (bytes[index] != (byte)' ') {
+                        onlyWhitespace = false;
+                        break;
+                    }
+                }
+#endif
+                if (onlyWhitespace) return false;
+            }
+            return ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "t>");
+        }
+
+        /// <summary>
+        /// Reads the formatted runs of a rich-text item: one or more <c>r</c> elements, each with an optional
+        /// <c>rPr</c> of empty property elements and one <c>t</c>. The item's text is the runs' text joined;
+        /// a single run keeps pointing into the part, and several are copied together into <paramref name="richText"/>.
+        /// Phonetic runs and other shapes return false so the full XML loader reads them.
+        /// </summary>
+        private bool TryScanRichItemRuns(byte[] bytes, int length, ref int position, int prefixStart, int prefixLength,
+            ref byte[]? richText, ref int richLength, out AsciiTextEntry entry) {
+            entry = default;
+            int firstStart = -1;
+            int itemLength = 0;
+            int copiedStart = -1;
+            while (ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "r>")) {
+                if (ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "rPr>")) {
+                    while (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "rPr>")) {
+                        if (!TrySkipEmptyPropertyElement(bytes, length, ref position, prefixStart, prefixLength)) return false;
+                    }
+                }
+                if (!ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "t")
+                    || !TryScanItemText(bytes, length, ref position, prefixStart, prefixLength, out int textStart, out int textLength)
+                    || !ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "r>")) {
+                    return false;
+                }
+                if (firstStart < 0) {
+                    firstStart = textStart;
+                } else {
+                    if (copiedStart < 0) {
+                        copiedStart = richLength;
+                        AppendRichText(ref richText, ref richLength, bytes, firstStart, itemLength);
+                    }
+                    AppendRichText(ref richText, ref richLength, bytes, textStart, textLength);
+                }
+                itemLength += textLength;
+            }
+            if (firstStart < 0) return false;
+            entry = copiedStart < 0 ? new AsciiTextEntry(firstStart, itemLength) : new AsciiTextEntry(~copiedStart, itemLength);
+            return true;
+        }
+
+        private static void AppendRichText(ref byte[]? richText, ref int richLength, byte[] source, int start, int count) {
+            if (richText == null || count > richText.Length - richLength) {
+                byte[] larger = ArrayPool<byte>.Shared.Rent(Math.Max(4096, checked(Math.Max(richText?.Length ?? 0, richLength + count) * 2)));
+                if (richText != null) {
+                    Buffer.BlockCopy(richText, 0, larger, 0, richLength);
+                    ArrayPool<byte>.Shared.Return(richText);
+                }
+                richText = larger;
+            }
+            Buffer.BlockCopy(source, start, richText, richLength, count);
+            richLength += count;
+        }
+
+        /// <summary>Skips one empty run-property element such as <c>&lt;x:sz val="11" /&gt;</c>, attribute by attribute.</summary>
+        private static bool TrySkipEmptyPropertyElement(byte[] bytes, int length, ref int position, int prefixStart, int prefixLength) {
+            if (!Consume(bytes, length, ref position, "<") || !ConsumeBytes(bytes, length, ref position, prefixStart, prefixLength)
+                || position >= length || !IsAsciiNameStart(bytes[position])) return false;
+            while (position < length && IsAsciiNameCharacter(bytes[position])) position++;
+            while (true) {
+                SkipWhitespace(bytes, length, ref position);
+                if (Consume(bytes, length, ref position, "/>")) return true;
+                if (position >= length || !IsAsciiNameStart(bytes[position])) return false;
+                while (position < length && (IsAsciiNameCharacter(bytes[position]) || bytes[position] == (byte)':')) position++;
+                if (!Consume(bytes, length, ref position, "=") || position >= length) return false;
+                byte quote = bytes[position];
+                if (quote is not ((byte)'"' or (byte)'\'')) return false;
+                int close = Array.IndexOf(bytes, quote, position + 1, length - position - 1);
+                if (close < 0 || Array.IndexOf(bytes, (byte)'<', position + 1, close - position - 1) >= 0) return false;
+                position = close + 1;
             }
         }
 
