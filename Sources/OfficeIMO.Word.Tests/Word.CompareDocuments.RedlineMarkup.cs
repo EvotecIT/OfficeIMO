@@ -681,32 +681,6 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
-        [Fact]
-        public void CompareStructureRedlineLeavesOutCompatibilityOptionsTheOriginalDocumentLacks() {
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_no_compat_source.docx");
-            using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Kept text");
-                document.Save();
-            }
-            RewriteRedlineTestPart(sourcePath, "word/settings.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml, "<w:compat>.*?</w:compat>|<w:compat */>", string.Empty));
-
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_no_compat_target.docx");
-            using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
-                document.AddParagraph("Kept text and more");
-                document.Save();
-            }
-
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_no_compat_output.docx");
-            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
-
-            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
-                Assert.Null(redline.MainDocumentPart!.DocumentSettingsPart!.Settings.GetFirstChild<Compatibility>());
-            }
-
-            AssertValidRedline(outputPath);
-        }
-
         private static void RewriteRedlineTestPart(string path, string partName, Func<string, string> rewrite) {
             using var archive = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Update);
             System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry(partName)!;

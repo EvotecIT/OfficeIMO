@@ -41,9 +41,10 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sourceSettings = sourceMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
             OfficeXmlNode targetSettings = targetMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
             OfficeXmlNode sourceCompat = sourceSettings.Child(W, "compat");
-            if (targetSettings.Exists) {
-                if (sourceCompat.Exists) WordSettingsXml.SetChild(targetSettings, ImportWordDiffElement(targetSettings, sourceCompat), WordSettingsXml.SettingsOrder);
-                else targetSettings.RemoveChildren(W, "compat");
+            // An original without compatibility options keeps the edited document's: Word reads such a document in its
+            // Word 2007 layout, which Word for Mac fails to render for some redlined text boxes.
+            if (sourceCompat.Exists && targetSettings.Exists) {
+                WordSettingsXml.SetChild(targetSettings, ImportWordDiffElement(targetSettings, sourceCompat), WordSettingsXml.SettingsOrder);
             }
 
             // Only between parts written alike: a theme read from a strict document keeps its own namespaces.
