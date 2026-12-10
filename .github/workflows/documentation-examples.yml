@@ -41,7 +41,9 @@ jobs:
           global-json-file: .tools/powerforge-docs/global.json
       - name: Check README code blocks
         working-directory: .tools/powerforge-docs
-        run: dotnet run --project PowerForge.Cli/PowerForge.Cli.csproj -c Release -f net10.0 -- docs sync --config "$GITHUB_WORKSPACE/Build/docs-sync.json"
+        # The docs tool runs only here and never ships; advisories on its pinned
+        # dependencies stay visible warnings instead of failing the check.
+        run: dotnet run --project PowerForge.Cli/PowerForge.Cli.csproj -c Release -f net10.0 "-p:WarningsNotAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904" -- docs sync --config "$GITHUB_WORKSPACE/Build/docs-sync.json"
       - name: Run current-source quick starts
         shell: bash
         run: |
