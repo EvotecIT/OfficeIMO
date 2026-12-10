@@ -162,6 +162,24 @@ public sealed class HtmlCoreTests {
             HtmlConversionDocument.LoadAsync(stream, cancellationToken: cancellation.Token));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HtmlConversionDocument_UndeclaredLegacyBytesUseTheWhatwgDefault(bool utf8) {
+        // No BOM and no meta charset: browsers keep valid UTF-8 and otherwise read windows-1252.
+        byte[] text = utf8 ? Encoding.UTF8.GetBytes("café – €") : new byte[] { 0x63, 0x61, 0x66, 0xE9, 0x20, 0x96, 0x20, 0x80 };
+        byte[] html = Encoding.ASCII.GetBytes("<p>").Concat(text).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+
+        HtmlConversionDocument[] conversions = {
+            HtmlConversionDocument.Load(new MemoryStream(html)),
+            await HtmlConversionDocument.LoadAsync(new MemoryStream(html))
+        };
+
+        Assert.All(conversions, conversion => Assert.Contains(
+            conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks),
+            block => block.Text == "café – €"));
+    }
+
     [Fact]
     public async Task HtmlConversionDocument_ExplicitEncodingOverridesConflictingBom() {
         byte[] prefix = new byte[] { 0xEF, 0xBB, 0xBF }

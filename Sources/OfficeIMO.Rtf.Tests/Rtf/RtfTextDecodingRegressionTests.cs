@@ -23,6 +23,11 @@ public class RtfTextDecodingRegressionTests {
         yield return new object[] { @"{\rtf1\ansi\ansicpg932 " + "\u0082" + @"\'a0\par}", "あ" };
         yield return new object[] { @"{\rtf1\ansi\ansicpg932 \'82" + "\u00a0" + @"\par}", "あ" };
         yield return new object[] { @"{\rtf1\ansi\uc2 \u945\'61\'62X\par}", "αX" };
+        // Single-byte pages outside Windows ANSI: DOS Cyrillic, KOI8-R, ISO-8859-2 and Mac Cyrillic.
+        yield return new object[] { @"{\rtf1\ansi\ansicpg866 \'8f\'e0\'a8\'a2\'a5\'e2\par}", "Привет" };
+        yield return new object[] { @"{\rtf1\ansi\ansicpg20866 \'f0\'d2\'c9\'d7\'c5\'d4\par}", "Привет" };
+        yield return new object[] { @"{\rtf1\ansi\ansicpg28592 \'a3\'f3d\'bc\par}", "Łódź" };
+        yield return new object[] { @"{\rtf1\ansi\ansicpg10007 \'8f\'f0\'e8\'e2\'e5\'f2\par}", "Привет" };
     }
 
     [Theory]

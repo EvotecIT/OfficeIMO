@@ -1,8 +1,11 @@
+using System.Text.RegularExpressions;
+
 namespace OfficeIMO.Email;
 
 internal static class MimeHeaderParser {
     internal const string DuplicateSingletonHeaderDiagnosticCode = "EMAIL_MIME_SINGLETON_HEADER_DUPLICATE";
     internal const string InvalidUtf8HeaderDiagnosticCode = "EMAIL_MIME_HEADER_UTF8_INVALID";
+    internal const string LegacyCharsetHeaderDiagnosticCode = "EMAIL_MIME_HEADER_CHARSET_FALLBACK";
     internal const string EncodedWordInStructuredHeaderDiagnosticCode = "EMAIL_MIME_STRUCTURED_HEADER_ENCODED_WORD";
     internal const string InvalidFieldNameDiagnosticCode = "EMAIL_MIME_HEADER_FIELD_NAME_INVALID";
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
@@ -53,6 +56,43 @@ internal static class MimeHeaderParser {
         return document;
     }
 
+    // Mailers in Japanese, Chinese, Korean and Cyrillic locales put raw Shift-JIS, GBK or KOI8-R bytes in headers.
+    // Decode such a block with the first charset the message declares for its text (its own Content-Type, or the
+    // first text part of a multipart message), provided the charset keeps ASCII intact and accepts every byte.
+    private static bool TryDecodeWithDeclaredCharset(byte[] data, int offset, int count, int end, out string block, out string? charset) {
+        block = string.Empty;
+        charset = null;
+        int window = Math.Min(end - offset, count + DeclaredCharsetSearchBytes);
+        Match match = DeclaredCharsetPattern.Match(Latin1(data, offset, window));
+        if (!match.Success) return false;
+        charset = MimeTextCodec.NormalizeCharset(match.Groups[1].Value);
+        if (charset is "utf-8" or "utf8") return false;
+        try {
+            Encoding encoding = MimeTextCodec.ResolveStrictEncoding(charset);
+            if (encoding.GetString(AsciiProbe) != "Az:\r\n") return false;
+            block = encoding.GetString(data, offset, count);
+            return true;
+        } catch (Exception exception) when (exception is DecoderFallbackException
+                                            || exception is ArgumentException
+                                            || exception is NotSupportedException) {
+            return false;
+        }
+    }
+
+    private const int DeclaredCharsetSearchBytes = 64 * 1024;
+
+    private static string Latin1(byte[] data, int offset, int count) {
+        var characters = new char[count];
+        for (int index = 0; index < count; index++) characters[index] = (char)data[offset + index];
+        return new string(characters);
+    }
+
+    private static readonly byte[] AsciiProbe = { (byte)'A', (byte)'z', (byte)':', (byte)'\r', (byte)'\n' };
+
+    private static readonly Regex DeclaredCharsetPattern = new Regex(
+        @"^content-type:[^\r\n]*(?:\r?\n[ \t][^\r\n]*)*?;\s*charset\s*=\s*""?([A-Za-z0-9_.:+-]+)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Multiline);
+
     internal static int Parse(byte[] data, int offset, int count, EmailReaderOptions options,
         IList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics, string location) {
         int end = offset + count;
@@ -67,12 +107,21 @@ internal static class MimeHeaderParser {
         try {
             block = StrictUtf8.GetString(data, offset, headerBytes);
         } catch (DecoderFallbackException) {
-            diagnostics.Add(new EmailDiagnostic(
-                InvalidUtf8HeaderDiagnosticCode,
-                "A MIME header block contains an invalid UTF-8 byte sequence.",
-                EmailDiagnosticSeverity.Warning,
-                location));
-            block = Encoding.UTF8.GetString(data, offset, headerBytes);
+            if (TryDecodeWithDeclaredCharset(data, offset, headerBytes, end, out block, out string? charset)) {
+                diagnostics.Add(new EmailDiagnostic(
+                    LegacyCharsetHeaderDiagnosticCode,
+                    string.Concat("A MIME header block contains raw 8-bit text that is not UTF-8; it was decoded with the message charset ",
+                        charset, "."),
+                    EmailDiagnosticSeverity.Warning,
+                    location));
+            } else {
+                diagnostics.Add(new EmailDiagnostic(
+                    InvalidUtf8HeaderDiagnosticCode,
+                    "A MIME header block contains an invalid UTF-8 byte sequence.",
+                    EmailDiagnosticSeverity.Warning,
+                    location));
+                block = Encoding.UTF8.GetString(data, offset, headerBytes);
+            }
         }
         string normalized = block.Replace("\r\n", "\n").Replace('\r', '\n');
         string[] lines = normalized.Split('\n');

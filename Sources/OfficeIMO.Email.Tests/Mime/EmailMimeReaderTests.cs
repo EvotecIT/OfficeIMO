@@ -163,6 +163,38 @@ public sealed class EmailMimeReaderTests {
         Assert.Contains(result.Document.Headers, header => header.Name == "Comments" && header.Value == "日本語");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DecodesRawLegacyHeadersWithTheCharsetTheMessageDeclares(bool multipart) {
+        // Japanese mailers write raw Shift-JIS in Subject and From without encoded-words.
+        byte[] subject = { 0x93, 0xFA, 0x96, 0x7B };
+        string contentType = multipart
+            ? "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain; charset=Shift_JIS\r\n\r\nbody\r\n--b--\r\n"
+            : "Content-Type: text/plain;\r\n charset=\"shift-jis\"\r\n\r\nbody";
+        byte[] eml = Encoding.ASCII.GetBytes("Subject: ").Concat(subject)
+            .Concat(Encoding.ASCII.GetBytes("\r\n" + contentType)).ToArray();
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(eml);
+
+        Assert.Equal("日本", result.Document.Subject);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_HEADER_CHARSET_FALLBACK");
+    }
+
+    [Theory]
+    [InlineData("us-ascii", new byte[] { 0xC5, 0x81, 0xC3, 0xB3, 0x64, 0xC5, 0xBA }, "Łódź", "EMAIL_MIME_CHARSET_MISMATCH")]
+    [InlineData("gb2312", new byte[] { 0x95, 0x32, 0x90, 0x31 }, "\U00020087", "EMAIL_MIME_CHARSET_MISMATCH")]
+    [InlineData("utf-8", new byte[] { 0x41, 0xFF }, "A\uFFFD", "EMAIL_MIME_CHARSET_INVALID_BYTES")]
+    public void DecodesBodiesWhoseBytesDoNotMatchTheDeclaredCharset(string charset, byte[] body, string expected, string code) {
+        byte[] eml = Encoding.ASCII.GetBytes("Subject: s\r\nContent-Type: text/plain; charset=" + charset +
+            "\r\nContent-Transfer-Encoding: 8bit\r\n\r\n").Concat(body).ToArray();
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(eml);
+
+        Assert.Equal(expected, result.Document.Body.Text);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code);
+    }
+
     [Fact]
     public void ReadsRawUtf8HeadersAndUsesTopmostReceivedTimestamp() {
         const string eml = "From: José <jose@example.com>\r\n" +

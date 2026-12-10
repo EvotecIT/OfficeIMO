@@ -18,7 +18,8 @@ internal static partial class RtfAnsiCodePage {
         codePage == 874 ||
         IsDoubleByteCodePage(codePage) ||
         codePage == MacRomanCodePage ||
-        (codePage >= 1250 && codePage <= 1258);
+        (codePage >= 1250 && codePage <= 1258) ||
+        GetPlatformSingleByteTable(codePage) != null;
 
     public static int GetDefaultCodePage(RtfDocumentCharacterSet? characterSet) {
         return characterSet switch {
@@ -122,8 +123,22 @@ internal static partial class RtfAnsiCodePage {
             1257 => DecodeWindows1257(b),
             1258 => DecodeWindows1258(b),
             MacRomanCodePage => DecodeMacRoman(b),
-            _ => DecodeWindows1252(b)
+            _ => GetPlatformSingleByteTable(codePage) is char[] table ? table[b] : DecodeWindows1252(b)
         };
+    }
+
+    private static readonly ConcurrentDictionary<int, char[]?> SingleByteTables = new();
+
+    // Other single-byte pages (866, KOI8-R and KOI8-U, ISO-8859-x, Mac Cyrillic and Central European) come from the
+    // platform's code-page provider. Only available pages are cached, so untrusted code page numbers cannot grow it.
+    private static char[]? GetPlatformSingleByteTable(int codePage) {
+        if (SingleByteTables.TryGetValue(codePage, out char[]? cached)) return cached;
+        Encoding? encoding = codePage is > 0 and < 65000 ? TryCreateEncoding(codePage) : null;
+        if (encoding == null || !encoding.IsSingleByte) return null;
+        var bytes = new byte[256];
+        for (int index = 0; index < bytes.Length; index++) bytes[index] = (byte)index;
+        char[] table = encoding.GetChars(bytes);
+        return table.Length == 256 ? SingleByteTables.GetOrAdd(codePage, table) : null;
     }
 
     public static bool IsDoubleByteCodePage(int codePage) =>

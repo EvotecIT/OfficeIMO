@@ -21,7 +21,7 @@ internal sealed class PstPropertyContextReader {
     internal List<MapiProperty> ReadProperties(IDictionary<ushort, uint>? sourceHnids = null,
         ISet<ushort>? includedPropertyIds = null,
         ISet<ushort>? deferredPropertyIds = null,
-        long? maximumDecodedBytes = null) {
+        long? maximumDecodedBytes = null, int? fallbackCodePage = null) {
         if (_heap.ClientSignature != 0xBC) {
             throw new InvalidDataException("The PST node is not a Property Context.");
         }
@@ -72,7 +72,12 @@ internal sealed class PstPropertyContextReader {
             }
         }
 
-        int codePage = ResolveCodePage(properties);
+        DecodeString8Values(properties, ResolveCodePage(properties, fallbackCodePage));
+        return properties;
+    }
+
+    /// <summary>Re-decodes STRING8 values from their raw bytes with the code page that owns them.</summary>
+    internal static void DecodeString8Values(IEnumerable<MapiProperty> properties, int codePage) {
         foreach (MapiProperty property in properties) {
             if (property.PropertyType == MapiPropertyType.String8 && property.RawData != null) {
                 property.Value = DecodeString8(property.RawData, codePage);
@@ -82,7 +87,6 @@ internal sealed class PstPropertyContextReader {
                     .ToArray();
             }
         }
-        return properties;
     }
 
     private MapiProperty DecodeProperty(ushort id, MapiPropertyType type, uint rawValue,
@@ -297,7 +301,11 @@ internal sealed class PstPropertyContextReader {
 
     // MS-OXCMSG 2.2.1.4 assigns PidTagMessageCodepage to non-Unicode string properties. PidTagInternetCodepage
     // describes the MIME body and is often 65001 while Japanese or Cyrillic Outlook writes STRING8 in its ANSI code page.
-    internal static int ResolveCodePage(IEnumerable<MapiProperty> properties) {
+    // Attachments and recipient rows carry no code-page properties of their own, so they inherit the message's.
+    internal static int ResolveCodePage(IEnumerable<MapiProperty> properties, int? fallbackCodePage = null) =>
+        TryResolveCodePage(properties) ?? fallbackCodePage ?? 1252;
+
+    internal static int? TryResolveCodePage(IEnumerable<MapiProperty> properties) {
         foreach (MapiPropertyKey<int> key in new[] {
             MapiKnownProperties.PidTag.MessageCodepage,
             MapiKnownProperties.PidTag.InternetCodepage,
@@ -306,7 +314,7 @@ internal sealed class PstPropertyContextReader {
             MapiProperty? property = properties.FirstOrDefault(key.Matches);
             if (property?.Value is int value && IsString8CodePage(value)) return value;
         }
-        return 1252;
+        return null;
     }
 
     private static bool IsString8CodePage(int codePage) => codePage > 0 && codePage != 1200 && codePage != 1201;

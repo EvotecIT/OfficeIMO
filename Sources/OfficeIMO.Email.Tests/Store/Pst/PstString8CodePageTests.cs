@@ -12,4 +12,17 @@ public sealed class PstString8CodePageTests {
 
         Assert.Equal("日本", PstPropertyContextReader.DecodeString8(subject, PstPropertyContextReader.ResolveCodePage(properties)));
     }
+
+    [Fact]
+    public void AttachmentString8NamesInheritTheMessageCodePage() {
+        // Attachment property contexts carry no code-page properties of their own.
+        byte[] fileName = { 0x93, 0xFA, 0x96, 0x7B, (byte)'.', (byte)'t', (byte)'x', (byte)'t' };
+        using var stream = new MemoryStream(PstTestFileBuilder.Create(ansi: true, attachmentContent: new byte[] { 1, 2, 3 },
+            ansiSubject: (Encoding.ASCII.GetBytes("Subject\0"), 65001, 932), string8AttachmentFileName: fileName));
+        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst");
+
+        EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+
+        Assert.Equal("日本.txt", Assert.Single(document.Attachments).FileName);
+    }
 }

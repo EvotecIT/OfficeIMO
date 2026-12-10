@@ -34,7 +34,7 @@ internal sealed partial class HtmlTextEncodingResolver {
             stream.Position = 0;
             var prefix = new byte[HtmlPrescanLength];
             int count = ReadPrefix(stream, prefix);
-            return ResolveHtmlEncoding(prefix, count) ?? fallbackEncoding ?? Utf8;
+            return ResolveHtmlEncoding(prefix, count) ?? fallbackEncoding ?? SniffDefaultEncoding(prefix, count, stream);
         } finally {
             stream.Position = position;
         }
@@ -66,7 +66,7 @@ internal sealed partial class HtmlTextEncodingResolver {
 
         var prefix = new byte[HtmlPrescanLength];
         int count = ReadPrefix(stream, prefix);
-        encoding = ResolveHtmlEncoding(prefix, count) ?? Utf8;
+        encoding = ResolveHtmlEncoding(prefix, count) ?? SniffDefaultEncoding(prefix, count, null);
         return new PrefixReplayStream(prefix, count, stream);
     }
 
@@ -82,7 +82,8 @@ internal sealed partial class HtmlTextEncodingResolver {
                 stream.Position = 0;
                 var seekablePrefix = new byte[HtmlPrescanLength];
                 int seekableCount = await ReadPrefixAsync(stream, seekablePrefix, cancellationToken).ConfigureAwait(false);
-                return (stream, ResolveHtmlEncoding(seekablePrefix, seekableCount) ?? Utf8);
+                return (stream, ResolveHtmlEncoding(seekablePrefix, seekableCount)
+                    ?? SniffDefaultEncoding(seekablePrefix, seekableCount, stream));
             } finally {
                 stream.Position = position;
             }
@@ -90,7 +91,7 @@ internal sealed partial class HtmlTextEncodingResolver {
 
         var prefix = new byte[HtmlPrescanLength];
         int count = await ReadPrefixAsync(stream, prefix, cancellationToken).ConfigureAwait(false);
-        Encoding encoding = ResolveHtmlEncoding(prefix, count) ?? Utf8;
+        Encoding encoding = ResolveHtmlEncoding(prefix, count) ?? SniffDefaultEncoding(prefix, count, null);
         return (new PrefixReplayStream(prefix, count, stream), encoding);
     }
 
@@ -129,6 +130,28 @@ internal sealed partial class HtmlTextEncodingResolver {
     internal string DecodeCss(byte[] bytes, string? contentType = null) {
         if (TryDecodeCss(bytes, contentType, out string css)) return css;
         throw new DecoderFallbackException("The stylesheet encoding is unsupported or its byte sequence is invalid.");
+    }
+
+    // Without a BOM or a declaration, WHATWG encoding sniffing ends with the user agent's tentative encoding.
+    // Browsers keep UTF-8 for bytes that are valid UTF-8 and otherwise use the legacy default, windows-1252, so a
+    // meta-less page saved by an older Western editor no longer turns its accented letters into U+FFFD.
+    // A seekable stream is checked to its end; otherwise only the prefix can be checked.
+    private Encoding SniffDefaultEncoding(byte[] prefix, int count, Stream? rest) {
+        var decoder = new UTF8Encoding(false, true).GetDecoder();
+        var characters = new char[HtmlPrescanLength + 1];
+        try {
+            decoder.GetChars(prefix, 0, count, characters, 0, flush: false);
+            if (rest != null) {
+                var buffer = new byte[16 * 1024];
+                var chunk = new char[buffer.Length + 1];
+                int read;
+                while ((read = rest.Read(buffer, 0, buffer.Length)) > 0) decoder.GetChars(buffer, 0, read, chunk, 0, flush: false);
+                decoder.GetChars(Array.Empty<byte>(), 0, 0, chunk, 0, flush: true);
+            }
+            return Utf8;
+        } catch (DecoderFallbackException) {
+            return WithReplacementDecoderFallback(GetEncoding("windows-1252"));
+        }
     }
 
     private Encoding? ResolveHtmlEncoding(byte[] prefix, int count) {

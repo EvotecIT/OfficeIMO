@@ -72,15 +72,14 @@ internal static class MimeTextCodec {
             }
         }
 
-        string normalized = charset!.Trim().Trim('"').ToLowerInvariant();
+        string normalized = NormalizeCharset(charset!);
         try {
             switch (normalized) {
                 case "us-ascii":
                 case "ascii":
-                    return Encoding.ASCII.GetString(bytes);
                 case "utf-8":
                 case "utf8":
-                    return new UTF8Encoding(false, false).GetString(bytes);
+                    return DecodeDeclared(bytes, normalized, diagnostics, location);
                 case "utf-16":
                 case "unicode":
                     return Encoding.Unicode.GetString(bytes);
@@ -94,7 +93,7 @@ internal static class MimeTextCodec {
                 case "cp1252":
                     return DecodeWindows1252(bytes);
                 default:
-                    return Encoding.GetEncoding(normalized).GetString(bytes);
+                    return DecodeDeclared(bytes, normalized, diagnostics, location);
             }
         } catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_UNSUPPORTED",
@@ -102,6 +101,62 @@ internal static class MimeTextCodec {
                 EmailDiagnosticSeverity.Warning, location));
             return new UTF8Encoding(false, false).GetString(bytes);
         }
+    }
+
+    // Mailers label text with an older or narrower charset than the bytes use: 8-bit text as us-ascii, GBK as
+    // gb2312, Windows code page 949 as euc-kr, or UTF-8 under a legacy label. When the declared charset rejects the
+    // bytes, try its superset and then UTF-8 before replacing anything, and report what was done.
+    private static string DecodeDeclared(byte[] bytes, string normalized, IList<EmailDiagnostic> diagnostics, string location) {
+        Encoding strict = ResolveStrictEncoding(normalized);
+        try {
+            return strict.GetString(bytes);
+        } catch (DecoderFallbackException) {
+        }
+        foreach (string candidate in GetFallbackCharsets(normalized)) {
+            try {
+                string value = ResolveStrictEncoding(candidate).GetString(bytes);
+                diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_MISMATCH",
+                    string.Concat("The text was not valid ", normalized, "; it was decoded as ", candidate, "."),
+                    EmailDiagnosticSeverity.Warning, location));
+                return value;
+            } catch (Exception exception) when (exception is DecoderFallbackException
+                                                || exception is ArgumentException
+                                                || exception is NotSupportedException) {
+            }
+        }
+        diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_INVALID_BYTES",
+            string.Concat("The text contains bytes that are invalid in ", normalized, "; they were replaced with U+FFFD."),
+            EmailDiagnosticSeverity.Warning, location));
+        Encoding lenient = (Encoding)strict.Clone();
+        lenient.DecoderFallback = new DecoderReplacementFallback("\uFFFD");
+        return lenient.GetString(bytes);
+    }
+
+    private static IEnumerable<string> GetFallbackCharsets(string normalized) {
+        switch (normalized) {
+            case "gb2312":
+            case "gbk":
+                yield return "gb18030";
+                break;
+            case "euc-kr":
+                yield return "ks_c_5601-1987";
+                break;
+        }
+        if (normalized != "utf-8" && normalized != "utf8") yield return "utf-8";
+        if (normalized == "us-ascii" || normalized == "ascii") yield return "windows-1252";
+    }
+
+    /// <summary>Maps charset labels that mailers use but .NET does not recognise to their registered names.</summary>
+    internal static string NormalizeCharset(string charset) {
+        string normalized = charset.Trim().Trim('"').ToLowerInvariant();
+        return normalized switch {
+            "shift-jis" or "sjis" or "x-sjis" or "ms_kanji" or "cp932" or "windows-31j" => "shift_jis",
+            "x-gbk" or "cp936" => "gbk",
+            "cp949" or "ks_c_5601" => "ks_c_5601-1987",
+            "x-euc-jp" => "euc-jp",
+            _ when normalized.StartsWith("cp125", StringComparison.Ordinal) && normalized.Length == 6 => "windows-" + normalized.Substring(2),
+            _ => normalized
+        };
     }
 
     internal static bool TryDecodeTextStrict(byte[] bytes, string? charset, out string value) {
@@ -124,7 +179,7 @@ internal static class MimeTextCodec {
     internal static Encoding ResolveStrictEncoding(string? charset) {
         string normalized = string.IsNullOrWhiteSpace(charset)
             ? "utf-8"
-            : charset!.Trim().Trim('"').ToLowerInvariant();
+            : NormalizeCharset(charset!);
         Encoding encoding;
         switch (normalized) {
             case "us-ascii":
