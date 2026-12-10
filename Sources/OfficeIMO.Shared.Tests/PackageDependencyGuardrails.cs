@@ -409,7 +409,9 @@ public sealed class PackageDependencyGuardrailTests {
         Assert.Equal(
             ["../OfficeIMO.Core/OfficeIMO.Core.csproj", "../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj", "$(HtmlTinkerXProjectPath)"],
             GetProjectReferences(bridgeProject));
-        Assert.Equal(["HtmlTinkerX"], GetPackageReferences(bridgeProject));
+        // System.Text.Json is a .NET Framework floor over the version HtmlTinkerX brings, which has a
+        // known advisory. It goes away once HtmlTinkerX itself depends on a fixed System.Text.Json.
+        Assert.Equal(["HtmlTinkerX", "System.Text.Json"], GetPackageReferences(bridgeProject));
         Assert.Empty(GetPackageReferences(GetRepositoryPath("Sources/OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj")));
     }
 

@@ -23,4 +23,8 @@
     <ProjectReference Include="..\OfficeIMO.Html.Pdf.Browser\OfficeIMO.Html.Pdf.Browser.csproj" />
     <ProjectReference Include="..\OfficeIMO.Pdf\OfficeIMO.Pdf.csproj" />
   </ItemGroup>
+  <!-- Transitive dependencies resolve a System.Text.Json with a known advisory on .NET Framework. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+  </ItemGroup>
 </Project>

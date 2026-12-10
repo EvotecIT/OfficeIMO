@@ -13,6 +13,8 @@ public sealed class Iso9660Tests {
     [Theory]
     [InlineData("bsdtar.iso")]
     [InlineData("hdiutil.iso")]
+    [InlineData("hdiutil-udf.iso")]
+    [InlineData("hdiutil-hybrid-boot.iso")]
     public void IndependentImagesExposeAuthoredNamesMetadataAndVerifiedPayloads(string fixtureName) {
         string path = Fixture(fixtureName);
         using var manifest = JsonDocument.Parse(File.ReadAllText(Fixture("manifest.json")));
@@ -34,7 +36,14 @@ public sealed class Iso9660Tests {
             JsonElement expected = members[entry.RawName];
             Assert.Equal(expected.GetProperty("kind").GetString(), entry.Kind.ToString());
             if (expected.TryGetProperty("target", out var target)) Assert.Equal(target.GetString(), entry.LinkTarget);
-            Assert.Equal(FixedTime, entry.LastWriteTime);
+            // El Torito boot images have no directory record and so no time.
+            if (!entry.RawName.StartsWith("[BOOT]/", StringComparison.Ordinal)) Assert.Equal(FixedTime, entry.LastWriteTime);
+            if (entry.Kind == ArchiveEntryKind.File && fixtureName.StartsWith("hdiutil-", StringComparison.Ordinal)
+                && !entry.RawName.StartsWith("[BOOT]/", StringComparison.Ordinal)) {
+                Assert.Equal(0x1A4, entry.UnixMode);
+                // Rock Ridge records a creation time and these UDF file entries do not, so this shows the hybrid image was read through UDF.
+                Assert.Null(entry.CreationTime);
+            }
             if (entry.Kind == ArchiveEntryKind.File) {
                 using var output = new MemoryStream();
                 archive.CopyTo(entry.Ordinal, output);
@@ -67,7 +76,8 @@ public sealed class Iso9660Tests {
             }
         }
 
-        string selected = fixtureName == "bsdtar.iso" ? "a/b/c/d/e/f/g/h/i/leaf.txt" : "Notes Archive/Résumé.txt";
+        bool udf = fixtureName != "bsdtar.iso" && fixtureName != "hdiutil.iso";
+        string selected = fixtureName == "bsdtar.iso" ? "a/b/c/d/e/f/g/h/i/leaf.txt" : udf ? "docs/deep/note.txt" : "Notes Archive/Résumé.txt";
         using var staging = new ArchiveFixtures();
         Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(path, staging.Destination,
             new() { AllowedFormats = new[] { ArchiveFormat.Cpio } }));
@@ -80,7 +90,7 @@ public sealed class Iso9660Tests {
 
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
         Assert.Contains(reader.Enumerate(input, fixtureName, new() { ComputeHashes = false }), chunk =>
-            chunk.Location.Path == fixtureName + "::" + selected && chunk.Text.Contains(fixtureName == "bsdtar.iso" ? "Relocated directory" : "Apple Joliet"));
+            chunk.Location.Path == fixtureName + "::" + selected && chunk.Text.Contains(fixtureName == "bsdtar.iso" ? "Relocated directory" : udf ? "nested" : "Apple Joliet"));
     }
 
     [Theory]
@@ -333,6 +343,57 @@ public sealed class Iso9660Tests {
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(offset), value);
         BinaryPrimitives.WriteUInt32BigEndian(image.AsSpan(offset + 4), value);
     }
+    [Fact]
+    public void HybridImageWithAnUnsupportedUdfPartitionFallsBackToItsIsoTree() {
+        byte[] image = File.ReadAllBytes(Fixture("hdiutil-hybrid-boot.iso"));
+        int logical = FindUdfDescriptor(image, 6);
+        // Declare one sparable partition map, which this reader leaves to the ISO 9660 tree.
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(logical + 264), 64);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(logical + 268), 1);
+        image[logical + 440] = 2;
+        image[logical + 441] = 64;
+        "*UDF Sparable Partition"u8.CopyTo(image.AsSpan(logical + 445));
+        SealUdfTag(image, logical, 440 + 64 - 16);
+
+        using var archive = ArchiveReader.Open(new MemoryStream(image));
+
+        ArchiveEntry note = Assert.Single(archive.Entries, entry => entry.RawName == "docs/deep/note.txt");
+        Assert.NotNull(note.CreationTime);
+        Assert.Equal("docs/deep/note.txt", Assert.Single(archive.Entries, entry => entry.RawName == "link-to-note").LinkTarget);
+        Assert.Contains(archive.Entries, entry => entry.RawName == "[BOOT]/1-BIOS-NoEmulation.img");
+    }
+
+    [Fact]
+    public void UdfImageWithADamagedFileIdentifierIsRejected() {
+        byte[] image = File.ReadAllBytes(Fixture("hdiutil-udf.iso"));
+        int sector = FindUdfDescriptor(image, 257);
+        image[sector + 4] ^= 0xFF;
+
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(image)));
+    }
+
+    private static int FindUdfDescriptor(byte[] image, ushort tag) {
+        for (int offset = 19 * Sector; offset < image.Length; offset += Sector) {
+            if (BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(offset)) == tag
+                && BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(offset + 2)) is 2 or 3) return offset;
+        }
+        throw new InvalidOperationException("The fixture has no UDF descriptor " + tag + ".");
+    }
+
+    /// <summary>Recomputes a UDF descriptor tag's CRC (CRC-ITU-T) and checksum after an edit.</summary>
+    private static void SealUdfTag(byte[] image, int offset, int crcLength) {
+        ushort crc = 0;
+        for (int i = 0; i < crcLength; i++) {
+            crc ^= (ushort)(image[offset + 16 + i] << 8);
+            for (int bit = 0; bit < 8; bit++) crc = (ushort)((crc & 0x8000) != 0 ? (crc << 1) ^ 0x1021 : crc << 1);
+        }
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + 8), crc);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + 10), (ushort)crcLength);
+        byte sum = 0;
+        for (int i = 0; i < 16; i++) if (i != 4) sum = unchecked((byte)(sum + image[offset + i]));
+        image[offset + 4] = sum;
+    }
+
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Iso9660", name);
 
     private static string Hash(byte[] bytes) {

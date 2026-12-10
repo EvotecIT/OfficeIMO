@@ -81,5 +81,100 @@
         "sha256": "5ddecce9a81db07cf48b692571a684b750855e577e20d60743ddf4a773fc0fd4"
       }
     }
+  },
+  "hdiutil-udf.iso": {
+    "producer": "hdiutil / macOS 27.2.1 (26B131), UDF 1.02",
+    "sha256": "3f97615d780a59971cf28c856e208f41ee5c9395c4085f4a41729536bd9e1981",
+    "members": {
+      "boot.img": {
+        "kind": "File",
+        "sha256": "cf9d4f73eff37f418ad7b69aab7ec6eab7db8de7ff8d6f3dd42205e91a51d59f"
+      },
+      "docs/": {
+        "kind": "Directory"
+      },
+      "docs/deep/": {
+        "kind": "Directory"
+      },
+      "docs/deep/note.txt": {
+        "kind": "File",
+        "sha256": "370a8c04b8a65bb4494275eec227f1b694db04c76da6b0b8ae88ed1ab19790a3"
+      },
+      "docs/random.bin": {
+        "kind": "File",
+        "sha256": "d8544fe8de864f652d9fff8390e4a90b244e6aa38862b00d94179ccb2e58d58f"
+      },
+      "docs/readme-hardlink.txt": {
+        "kind": "File",
+        "sha256": "8d2f3443b4461106fa29ee57260e553ee6acb25cc0a00a28a777013d2420985e"
+      },
+      "docs/zażółć gęślą.txt": {
+        "kind": "File",
+        "sha256": "e4c1a5078b3405b924b74b53d9e4308c4d835f55cc667f0aa77f466b2cec2bea"
+      },
+      "empty.txt": {
+        "kind": "File",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "link-to-note": {
+        "kind": "SymbolicLink",
+        "target": "docs/deep/note.txt"
+      },
+      "readme.txt": {
+        "kind": "File",
+        "sha256": "8d2f3443b4461106fa29ee57260e553ee6acb25cc0a00a28a777013d2420985e"
+      }
+    }
+  },
+  "hdiutil-hybrid-boot.iso": {
+    "producer": "hdiutil / macOS 27.2.1 (26B131), ISO 9660, Joliet, UDF 1.50 and El Torito",
+    "sha256": "d9c0cb5df49c0f8bff38484aa96243994de43682bc7985f3aaadecd548e63c5b",
+    "members": {
+      "[BOOT]/": {
+        "kind": "Directory"
+      },
+      "[BOOT]/1-BIOS-NoEmulation.img": {
+        "kind": "File",
+        "sha256": "cf9d4f73eff37f418ad7b69aab7ec6eab7db8de7ff8d6f3dd42205e91a51d59f"
+      },
+      "boot.img": {
+        "kind": "File",
+        "sha256": "cf9d4f73eff37f418ad7b69aab7ec6eab7db8de7ff8d6f3dd42205e91a51d59f"
+      },
+      "docs/": {
+        "kind": "Directory"
+      },
+      "docs/deep/": {
+        "kind": "Directory"
+      },
+      "docs/deep/note.txt": {
+        "kind": "File",
+        "sha256": "370a8c04b8a65bb4494275eec227f1b694db04c76da6b0b8ae88ed1ab19790a3"
+      },
+      "docs/random.bin": {
+        "kind": "File",
+        "sha256": "d8544fe8de864f652d9fff8390e4a90b244e6aa38862b00d94179ccb2e58d58f"
+      },
+      "docs/readme-hardlink.txt": {
+        "kind": "File",
+        "sha256": "8d2f3443b4461106fa29ee57260e553ee6acb25cc0a00a28a777013d2420985e"
+      },
+      "docs/zażółć gęślą.txt": {
+        "kind": "File",
+        "sha256": "e4c1a5078b3405b924b74b53d9e4308c4d835f55cc667f0aa77f466b2cec2bea"
+      },
+      "empty.txt": {
+        "kind": "File",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "link-to-note": {
+        "kind": "SymbolicLink",
+        "target": "docs/deep/note.txt"
+      },
+      "readme.txt": {
+        "kind": "File",
+        "sha256": "8d2f3443b4461106fa29ee57260e553ee6acb25cc0a00a28a777013d2420985e"
+      }
+    }
   }
 }

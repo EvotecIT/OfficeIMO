@@ -17,7 +17,7 @@
     <PackageReference Include="OpenMcdf" Version="3.1.4" />
     <PackageReference Include="MsgReader" Version="6.0.12" />
     <PackageReference Include="MsgKit" Version="3.0.5" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" PrivateAssets="all" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" PrivateAssets="all" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="coverlet.collector" Version="10.0.1">
       <PrivateAssets>all</PrivateAssets>

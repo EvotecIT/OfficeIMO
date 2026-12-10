@@ -10,7 +10,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.DotNet.Interactive.PowerShell" Version="1.0.0-beta.26120.1" />
     <!-- Service the benchmark-only transitive dependencies without changing the kernel version. -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" />
   </ItemGroup>
 </Project>
