@@ -208,6 +208,17 @@ public sealed class Iso9660Tests {
     }
 
     [Fact]
+    public void JolietNamesAcceptUtf16SurrogatePairsButNotLoneSurrogates() {
+        // Windows mastering tools write emoji and CJK Extension B characters as UTF-16 surrogate pairs.
+        byte[] pair = Encoding.BigEndianUnicode.GetBytes("\U0001F600\U00020BB7.txt");
+        Assert.Equal("\U0001F600\U00020BB7.txt", Iso9660Wire.Name(pair, joliet: true, 0));
+
+        byte[] lone = { 0xD8, 0x3D, 0x00, (byte)'a' };
+        Assert.Throws<ArchiveCorruptionException>(() => Iso9660Wire.Name(lone, joliet: true, 0));
+        Assert.Throws<ArchiveCorruptionException>(() => Iso9660Wire.Name(new byte[] { 0x00, (byte)'a', 0xDE, 0x00 }, joliet: true, 0));
+    }
+
+    [Fact]
     public void TruncatedJolietNamesDoNotEndInASpace() {
         string name = new string('a', 63) + " z";
         byte[] image = Write(new[] { ArchiveWriteEntry.File(name, new byte[] { 1 }) }, new() { RockRidge = false });
