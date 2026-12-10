@@ -414,15 +414,17 @@ namespace OfficeIMO.Word.Pdf {
             (global::OfficeIMO.OfficeColor Color, double Width)? border = directBorders.IsNone
                 ? tableStyleDefaults.TableBorder
                 : GetNativeUniformTableBorder(tableBorders);
-            if (border != null) {
+            // A row's table property exceptions can replace the table borders for that row only.
+            bool rowBorderExceptions = table.Rows.Any(row => row.Node().WChild("tblPrEx").WChild("tblBorders").HasChildren());
+            if (border != null && !rowBorderExceptions) {
                 style.BorderColor = border.Value.Color;
                 style.BorderWidth = global::OfficeIMO.OfficeLength.Points(border.Value.Width);
                 return;
             }
 
-            Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? cellBorders = CreateNativeTableBorderCellMap(table, tableBorders);
+            Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? cellBorders = CreateNativeTableBorderCellMap(table, tableBorders, rowBorderExceptions);
             if (cellBorders == null) {
-                if (directBorders.Exists) {
+                if (directBorders.Exists || rowBorderExceptions) {
                     style.BorderColor = null;
                     style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0D);
                     style.CellBorders = null;
@@ -491,8 +493,9 @@ namespace OfficeIMO.Word.Pdf {
             return (ParseNativeColor(color) ?? global::OfficeIMO.OfficeColor.Black, size / 8D);
         }
 
-        private static Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? CreateNativeTableBorderCellMap(WordTable table, OfficeXmlNode borders) {
-            if (!HasNativeTableBorder(borders) || GetNativeUniformTableBorder(borders) != null) {
+        private static Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? CreateNativeTableBorderCellMap(WordTable table, OfficeXmlNode borders,
+            bool rowBorderExceptions = false) {
+            if (!rowBorderExceptions && (!HasNativeTableBorder(borders) || GetNativeUniformTableBorder(borders) != null)) {
                 return null;
             }
 
@@ -507,6 +510,12 @@ namespace OfficeIMO.Word.Pdf {
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
                 int logicalColumn = GetNativeTableRowStartColumn(layout, rowIndex);
+                OfficeXmlNode rowBorders = borders;
+                if (rowBorderExceptions && row.Count > 0) {
+                    OfficeXmlNode exceptions = row[0].Node().Ancestor(WordXml.W, "tr").WChild("tblPrEx").WChild("tblBorders");
+                    if (exceptions.HasChildren())
+                        rowBorders = MergeNativeTableBorders(borders, ResolveNativeTableBorderColors(exceptions, table.Document));
+                }
                 for (int cellIndex = 0; cellIndex < row.Count; cellIndex++) {
                     WordTableCell cell = row[cellIndex];
                     if (IsNativeHorizontalMergeContinuation(cell)) {
@@ -520,7 +529,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
 
                     PdfCore.PdfCellBorder? cellBorder = CreateNativeTableBorderCell(
-                        borders,
+                        rowBorders,
                         rowIndex,
                         rowCount,
                         logicalColumn,
