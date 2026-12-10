@@ -8869,6 +8869,18 @@
             {
               "name": "PreserveFileTimes",
               "type": "switch"
+            },
+            {
+              "name": "PreserveUnixPermissions",
+              "type": "switch"
+            },
+            {
+              "name": "StoreSymbolicLinks",
+              "type": "switch"
+            },
+            {
+              "name": "VolumeSize",
+              "type": "long"
             }
           ]
         }
@@ -8878,6 +8890,11 @@
           "title": "Archive a folder",
           "description": "The format follows the destination's extension.",
           "code": "Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.tar.gz"
+        },
+        {
+          "title": "Split a build folder into volumes",
+          "description": "Writes a split ZIP of 100 MB volumes and keeps Unix permissions and symbolic links.",
+          "code": "Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB -PreserveUnixPermissions -StoreSymbolicLinks"
         },
         {
           "title": "Archive piped files",
