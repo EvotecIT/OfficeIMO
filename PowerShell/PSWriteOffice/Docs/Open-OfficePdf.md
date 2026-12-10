@@ -38,7 +38,7 @@ Without Content returns live documents without writing files. A block takes one 
 ```powershell
 Get-Item -LiteralPath './Review[final].pdf' | Open-OfficePdf -OutputPath ./Reviewed.pdf -PassThru -Content {
                 Remove-OfficePdfPage -Page last
-                PdfMetadata -Title 'Reviewed report'
+                Set-OfficePdfMetadata -Title 'Reviewed report'
             }
 ```
 

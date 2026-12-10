@@ -10,9 +10,9 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 
 | Family | Exported commands | Guide |
 | --- | ---: | --- |
-| Excel | 102 | [Excel automation](/docs/pswriteoffice/excel/) |
-| Word | 80 | [Word automation](/docs/pswriteoffice/word/) |
-| PDF | 77 | [PDF automation](/docs/pswriteoffice/pdf/) |
+| Excel | 104 | [Excel automation](/docs/pswriteoffice/excel/) |
+| Word | 79 | [Word automation](/docs/pswriteoffice/word/) |
+| PDF | 74 | [PDF automation](/docs/pswriteoffice/pdf/) |
 | PowerPoint | 54 | [PowerPoint automation](/docs/pswriteoffice/powerpoint/) |
 | Markdown | 31 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Visio | 20 | [Visio diagrams](/docs/pswriteoffice/visio/) |
@@ -22,20 +22,20 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | YAML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | TOML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | OpenDocument | 11 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
-| Archives | 10 | [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives) |
 | Access | 9 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | RTF | 9 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Email | 12 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | EPUB | 8 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | Reader, extraction, and OCR | 7 | [Reader, extraction, and OCR](/docs/pswriteoffice/reader/) |
 | Confluence Cloud | 7 | [Confluence Cloud publishing](/docs/pswriteoffice/confluence/) |
-| Before sharing | 6 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |
+| Before sharing | 4 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |
 | HTML | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | AsciiDoc and LaTeX | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Printing | 5 | [PDF operations](/docs/pdf/operations/) |
 | OneNote and iWork | 5 | [OneNote](/docs/onenote/) and [iWork](/docs/iwork/) |
 | Google Docs and Sheets | 5 | [Export to Google Workspace](/docs/google-workspace/) |
 | CSV | 4 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
+| Archives | 10 | [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives) |
 
 Inside each family, the command verb indicates what the command does. For example, `Get-OfficeArchive` appears under Read and inspect, `Expand-OfficeArchive` appears under Extract files, and `New-*Options` commands appear under Settings. The [PowerShell page](/powershell/) lists every command with its aliases and help synopsis.
 

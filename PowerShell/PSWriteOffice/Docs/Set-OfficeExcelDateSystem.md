@@ -22,7 +22,7 @@ Sets the workbook date system (1900 or 1904).
 ### EXAMPLE 1
 ```powershell
 Open-OfficeExcel -Path .\Finance\Legacy-Ledger.xlsx {
-    ExcelDateSystem 1904
+    Set-OfficeExcelDateSystem 1904
 }
 ```
 
@@ -31,7 +31,7 @@ Switches the workbook to the 1904 date system used by some older Mac workbooks.
 ### EXAMPLE 2
 ```powershell
 New-OfficeExcel -Path .\Finance\Consolidated.xlsx {
-    ExcelDateSystem 1904
+    Set-OfficeExcelDateSystem 1904
     Copy-OfficeExcelSheet -Source .\Partners\Ledger-1904.xlsx -Sheet Ledger
 }
 ```

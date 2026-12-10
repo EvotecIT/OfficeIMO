@@ -3,18 +3,18 @@ $source = '.\Excel-Regional-Source.xlsx'
 
 New-OfficeExcel -Path $target {
     ExcelSheet 'Summary' {
-        ExcelCell -Address A1 -Value 'Consolidated service report'
+        Set-OfficeExcelCell -Address A1 -Value 'Consolidated service report'
     }
 }
 
 New-OfficeExcel -Path $source {
     ExcelSheet 'North' {
-        ExcelCell -Address A1 -Value 'North region'
-        ExcelCell -Address B1 -Value 42
+        Set-OfficeExcelCell -Address A1 -Value 'North region'
+        Set-OfficeExcelCell -Address B1 -Value 42
     }
     ExcelSheet 'South' {
-        ExcelCell -Address A1 -Value 'South region'
-        ExcelCell -Address B1 -Value 37
+        Set-OfficeExcelCell -Address A1 -Value 'South region'
+        Set-OfficeExcelCell -Address B1 -Value 37
     }
 }
 

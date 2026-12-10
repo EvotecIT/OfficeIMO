@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Fit every column and row</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
 ///     ExcelSheet 'Servers' {
-///         ExcelAutoFit
+///         Invoke-OfficeExcelAutoFit
 ///     }
 /// }</code>
 /// <para>Fits all columns and rows of the current sheet to their content.</para>
@@ -24,14 +24,13 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Fit only the columns you changed</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Changes.xlsx {
 ///     ExcelSheet 'Changes' {
-///         ExcelColumn F -Values (Import-OfficeCsv -Path .\Data\Change-Notes.csv).Note -StartRow 2
-///         ExcelAutoFit -Column E, F
+///         Set-OfficeExcelColumn F -Values (Import-OfficeCsv -Path .\Data\Change-Notes.csv).Note -StartRow 2
+///         Invoke-OfficeExcelAutoFit -Column E, F
 ///     }
 /// }</code>
 /// <para>Writes long notes into column F and refits only columns E and F, leaving the widths of the rest as designed.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeExcelAutoFit", DefaultParameterSetName = "Default")]
-[Alias("ExcelAutoFit")]
 public sealed class InvokeOfficeExcelAutoFitCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

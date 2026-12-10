@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Move the legend to the bottom</summary>
 /// <code>New-OfficeExcel -Path .\Reports\Helpdesk-Trend.xlsx {
 ///     ExcelSheet 'Trend' {
-///         ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | ExcelChartLegend -Position Bottom
+///         ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | Set-OfficeExcelChartLegend -Position Bottom
 ///     }
 /// }</code>
 /// <para>Places the legend of a line chart under the plot area.</para>
@@ -26,13 +26,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>New-OfficeExcel -Path .\Reports\Availability.xlsx {
 ///     ExcelSheet 'Uptime' {
 ///         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Site-Uptime.csv) -Category Site -Value Uptime -Address A1 -Type Column -Title 'Uptime by site' -PassThru
-///         ExcelChartLegend -Chart $chart -Hidden
+///         Set-OfficeExcelChartLegend -Chart $chart -Hidden
 ///     }
 /// }</code>
 /// <para>Removes the legend where the chart title already names the only series.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartLegend", DefaultParameterSetName = "Default")]
-[Alias("ExcelChartLegend")]
 public sealed class SetOfficeExcelChartLegendCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]

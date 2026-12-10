@@ -142,9 +142,12 @@ public static partial class OfficeDocument {
                     break;
                 case OfficeDocumentCheck.Accessibility:
                     OfficeAccessibilityReport? accessibility = document switch {
-                        ExcelDocument workbook => workbook.InspectAccessibility(options.ExcelAccessibility),
-                        PowerPointDocument presentation => presentation.InspectAccessibility(options.PowerPointAccessibility),
-                        WordDocument word => word.InspectAccessibility(options.WordAccessibility),
+                        ExcelDocument workbook => workbook.InspectAccessibility(options.ExcelAccessibility
+                            ?? ExcelAccessibilityOptions.ForProfile(options.AccessibilityProfile)),
+                        PowerPointDocument presentation => presentation.InspectAccessibility(options.PowerPointAccessibility
+                            ?? PowerPointAccessibilityOptions.ForProfile(options.AccessibilityProfile)),
+                        WordDocument word => word.InspectAccessibility(options.WordAccessibility
+                            ?? new WordAccessibilityOptions { Profile = options.AccessibilityProfile }),
                         _ => null
                     };
                     if (accessibility != null) {

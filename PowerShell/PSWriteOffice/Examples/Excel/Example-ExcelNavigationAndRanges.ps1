@@ -11,11 +11,11 @@ $rows = @(
 New-OfficeExcel -Path $path {
     ExcelSheet 'Data' {
         ExcelTable -InputObject $rows -Name 'Sales'
-        ExcelNamedRange -Name 'SalesData' -Range 'A1:B4'
+        Set-OfficeExcelNamedRange -Name 'SalesData' -Range 'A1:B4'
     }
     ExcelSheet 'Notes' {
-        ExcelRow -Row 1 -Values 'Label', 'Value'
-        ExcelRow -Row 2 -Values 'Generated', (Get-Date -Format 'yyyy-MM-dd')
+        Set-OfficeExcelRow -Row 1 -Values 'Label', 'Value'
+        Set-OfficeExcelRow -Row 2 -Values 'Generated', (Get-Date -Format 'yyyy-MM-dd')
     }
     ExcelTableOfContents -IncludeNamedRanges
 }

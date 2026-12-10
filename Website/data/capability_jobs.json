@@ -66,7 +66,7 @@
       "title": "Protect",
       "summary": "Encrypt, redact and remove hidden data or origin records before sharing.",
       "dotnet": { "packages": ["OfficeIMO.Security", "OfficeIMO.Pdf", "OfficeIMO.Provenance.C2pa"] },
-      "powershell": { "guide": "/docs/pswriteoffice/before-sharing/", "commands": ["Protect-OfficeDocument", "Unprotect-OfficeDocument", "Remove-OfficePdfContent", "Get-OfficeHiddenData", "Remove-OfficeHiddenData"] },
+      "powershell": { "guide": "/docs/pswriteoffice/before-sharing/", "commands": ["Protect-OfficeDocument", "Unprotect-OfficeDocument", "Remove-OfficePdfContent", "Get-OfficeDocumentInfo", "Remove-OfficeHiddenData"] },
       "agents": { "guide": "/agents/", "cli": ["pdf", "hidden-data", "provenance"], "tools": ["officeimo_inspect_hidden_data", "officeimo_remove_hidden_data", "officeimo_pdf"] },
       "studio": { "features": ["protect", "redact", "provenance-workbench", "document-health"] }
     },
@@ -84,7 +84,7 @@
       "title": "Accessibility and standards",
       "summary": "Check PDFs against PDF/UA-1 with the Matterhorn Protocol, check Office files for accessibility, and produce PDF/A.",
       "dotnet": { "packages": ["OfficeIMO.Pdf", "OfficeIMO.Core"] },
-      "powershell": { "guide": "/docs/pswriteoffice/pdf/", "commands": ["Test-OfficePdfAccessibility", "Test-OfficeAccessibility", "Get-OfficePdfCompliance", "Set-OfficePdfCompliance"] },
+      "powershell": { "guide": "/docs/pswriteoffice/pdf/", "commands": ["Test-OfficeDocument", "Set-OfficePdfCompliance"] },
       "agents": { "guide": "/agents/", "cli": ["accessibility", "pdf"], "tools": ["officeimo_check_accessibility", "officeimo_pdf_convert_to_pdfa"] },
       "studio": { "features": ["validate"] }
     },

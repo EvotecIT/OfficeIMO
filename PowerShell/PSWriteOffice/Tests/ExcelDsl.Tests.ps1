@@ -920,8 +920,8 @@ Describe 'Excel DSL surface' {
 
         New-OfficeExcel -Path $path {
             Add-OfficeExcelSheet -Name 'Orders' -Content {
-                ExcelCell -Address 'A1' -Value 'Item'
-                ExcelCell -Address 'B1' -Value 'Qty'
+                Set-OfficeExcelCell -Address 'A1' -Value 'Item'
+                Set-OfficeExcelCell -Address 'B1' -Value 'Qty'
                 ExcelTable -InputObject $rows -Name 'OrdersTable'
             }
         }
@@ -2732,8 +2732,8 @@ Describe 'Excel DSL surface' {
                 Set-OfficeExcelCell -Address 'B1' -Value 20
                 Set-OfficeExcelCell -Address 'C1' -Formula 'SUM(A1:B1)'
                 Set-OfficeExcelNamedRange -Name 'Totals' -Range 'A1:C1'
-                ExcelHeader -Center 'Demo'
-                ExcelFooter -Right 'Page &P of &N'
+                Set-OfficeExcelHeader -Center 'Demo'
+                Set-OfficeExcelFooter -Right 'Page &P of &N'
             }
         }
 
@@ -3386,7 +3386,7 @@ Describe 'Excel DSL surface' {
 
         New-OfficeExcel -Path $path {
             ExcelSheet -Name 'Summary' -Content {
-                ExcelCell -Address A1 -Value {
+                Set-OfficeExcelCell -Address A1 -Value {
                     ExcelText 'Status: '
                     ExcelText 'Blocked' -Bold -Color Red -Font 'Arial' -Size 14
                     ExcelText ' pending review' -Italic -Underline Single
@@ -3408,7 +3408,7 @@ Describe 'Excel DSL surface' {
         $roundTripPath = Join-Path $TestDrive 'DslExcelRichText.RoundTrip.xlsx'
         New-OfficeExcel -Path $roundTripPath {
             ExcelSheet -Name 'Summary' -Content {
-                ExcelCell -Address A1 -Value $runs
+                Set-OfficeExcelCell -Address A1 -Value $runs
             }
         }
 

@@ -24,7 +24,7 @@ Shows and styles chart data labels.
 New-OfficeExcel -Path .\Reports\Regions.xlsx {
     ExcelSheet 'Summary' {
         ExcelTable (Import-OfficeCsv -Path .\Data\Region-Revenue.csv) -Name RegionSummary
-        ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | ExcelChartDataLabel -ShowValue
+        ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | Set-OfficeExcelChartDataLabel -ShowValue
     }
 }
 ```
@@ -36,7 +36,7 @@ Shows each bar's value on the chart.
 New-OfficeExcel -Path .\Reports\Cloud-Spend.xlsx {
     ExcelSheet 'Spend' {
         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Spend-By-Service.csv) -Category Service -Value Cost -Address A1 -Type Pie -Title 'Cloud spend by service' -PassThru
-        ExcelChartDataLabel -Chart $chart -ShowCategoryName -ShowPercent -Position OutsideEnd -NumberFormat '0%'
+        Set-OfficeExcelChartDataLabel -Chart $chart -ShowCategoryName -ShowPercent -Position OutsideEnd -NumberFormat '0%'
     }
 }
 ```

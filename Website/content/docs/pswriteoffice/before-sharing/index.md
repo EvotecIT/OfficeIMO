@@ -8,33 +8,26 @@ A file that leaves your team carries more than its visible text: author and comp
 
 | Command | What it does |
 | --- | --- |
-| `Get-OfficeHiddenData` | Lists what would leave with a file. Changes nothing. |
+| `Get-OfficeDocumentInfo -HiddenData` | Lists what would leave with a file in its `HiddenData` property. Changes nothing. |
 | `Remove-OfficeHiddenData` | Writes a cleaned copy and returns the outcome of every item. |
 | `New-OfficeHiddenDataOptions` | Chooses the categories to remove, what to do with tracked changes, and which provenance records to keep. |
 | `Get-OfficeDocumentProvenance` | Reports Content Credentials (C2PA) and AI-source labels in detail. |
 | `Optimize-OfficePdf -Sanitize` | Removes attachments and scripts from a PDF, with the same options. |
 
-`Get-OfficeHiddenData` and `Remove-OfficeHiddenData` work on Word, Excel, PowerPoint, Visio, OpenDocument, EPUB and PDF files, and on JPEG, PNG, WebP, GIF and TIFF images. They are the PowerShell form of `officeimo hidden-data inspect` and `officeimo hidden-data remove`, and they use the same engine.
+`Get-OfficeDocumentInfo -HiddenData` and `Remove-OfficeHiddenData` work on Word, Excel, PowerPoint, Visio, OpenDocument, EPUB and PDF files, and on JPEG, PNG, WebP, GIF and TIFF images. They are the PowerShell form of `officeimo hidden-data inspect` and `officeimo hidden-data remove`, and they use the same engine.
 
-The outputs below come from a folder with four files: a Word proposal with a reviewer comment, a custom property and a picture labelled as AI-generated; an Excel budget with a cell comment; a PowerPoint briefing with speaker notes; and a PDF summary with an attached cost model. The [clean-before-sharing recipe](https://github.com/EvotecIT/OfficeIMO/blob/8e3bacd722298d74901cca6ed4e3107779c8ef38/PowerShell/PSWriteOffice/Examples/Workflows/Recipe-CleanBeforeSharing.ps1) builds similar files and runs the whole check.
+The outputs below come from a folder with four files: a Word proposal with a reviewer comment, a custom property and a picture labelled as AI-generated; an Excel budget with a cell comment; a PowerPoint briefing with speaker notes; and a PDF summary with an attached cost model. The [clean-before-sharing recipe](https://github.com/EvotecIT/OfficeIMO/blob/75d2c38261703e2b94c92103d65d6b4a5f058dbb/PowerShell/PSWriteOffice/Examples/Workflows/Recipe-CleanBeforeSharing.ps1) builds similar files and runs the whole check.
 
 ## See what would leave with a file
 
 ```powershell
-PS> Get-ChildItem -File | Get-OfficeHiddenData
-
-Name          Format     Findings Changed Output
-----          ------     -------- ------- ------
-Briefing.pptx PowerPoint 4        False
-Budget.xlsx   Excel      3        False
-Proposal.docx Word       9        False
-Summary.pdf   PDF        2        False
+PS> Get-ChildItem -File | Get-OfficeDocumentInfo -HiddenData | ForEach-Object { '{0}: {1}' -f $_.Source, $_.HiddenData.Findings.Count }
 ```
 
-Each result has the file `Path`, its `Format`, the categories found in `Kinds`, and a `Findings` list:
+The `HiddenData` property holds the categories found in `Kinds` and a `Findings` list:
 
 ```powershell
-PS> (Get-OfficeHiddenData -Path .\Proposal.docx).Findings | Select-Object Kind, Description, Value
+PS> (Get-OfficeDocumentInfo -Path .\Proposal.docx -HiddenData).HiddenData.Findings | Select-Object Kind, Description, Value
 
                Kind Description                                  Value
                ---- -----------                                  -----
@@ -48,7 +41,7 @@ RevisionIdentifiers 17 revision save identifiers
 RevisionIdentifiers 1 revision save identifiers
          Provenance Digital source type: TrainedAlgorithmicMedia http://cv.iptc.org/newscodes/digitalsourcety…
 
-PS> (Get-OfficeHiddenData -Path .\Briefing.pptx).Findings | Select-Object Kind, Description, Value, Location
+PS> (Get-OfficeDocumentInfo -Path .\Briefing.pptx -HiddenData).HiddenData.Findings | Select-Object Kind, Description, Value, Location
 
               Kind Description              Value                          Location
               ---- -----------              -----                          --------
@@ -58,7 +51,7 @@ DocumentProperties Last modified by         OfficeIMO                      /docP
          Thumbnail Document thumbnail image                                /docProps/thumbnail.jpeg
 ```
 
-`Location` says where an item lives: a package part, a slide, a sheet cell or a comment. `Value` is a short preview, such as the author name or the first words of a comment. A file that `Get-OfficeHiddenData` can't read, for example a `.txt` file in the same folder, writes a non-terminating error and the rest of the folder is still checked.
+`Location` says where an item lives: a package part, a slide, a sheet cell or a comment. `Value` is a short preview, such as the author name or the first words of a comment.
 
 ## Write a cleaned copy
 
@@ -92,7 +85,7 @@ The copy is written as `<name>.cleaned<ext>` beside the input. Use `-OutputPath`
 Every finding has an `Outcome`: `Removed`, `Anonymized`, `Accepted`, `Rejected` or `Retained`. A retained finding has a `Reason` code and a `Note` sentence. Here the AI label on the picture stayed because provenance is not one of the default categories. Inspecting the copy shows what is left:
 
 ```powershell
-PS> (Get-OfficeHiddenData -Path .\Proposal.cleaned.docx).Findings | Select-Object Outcome, Kind, Description
+PS> (Get-OfficeDocumentInfo -Path .\Proposal.cleaned.docx -HiddenData).HiddenData.Findings | Select-Object Outcome, Kind, Description
 
 Outcome       Kind Description
 -------       ---- -----------
@@ -164,21 +157,14 @@ Budget.xlsx   Excel      2        True    Budget.xlsx
 Proposal.docx Word       8        True    Proposal.docx
 Summary.pdf   PDF        3        True    Summary.pdf
 
-PS> Get-ChildItem ..\Share | Get-OfficeHiddenData
-
-Name          Format     Findings Changed Output
-----          ------     -------- ------- ------
-Briefing.pptx PowerPoint 0        False
-Budget.xlsx   Excel      0        False
-Proposal.docx Word       0        False
-Summary.pdf   PDF        1        False
+PS> Get-ChildItem ..\Share | Get-OfficeDocumentInfo -HiddenData | ForEach-Object { '{0}: {1}' -f $_.Source, $_.HiddenData.Findings.Count }
 ```
 
 The finding left in `Summary.pdf` is the attached cost model, because attachments are opt-in. A scheduled job can stop on anything that remains:
 
 ```powershell
-$left = Get-ChildItem .\Share -File | Get-OfficeHiddenData | Where-Object { $_.Findings.Count -gt 0 }
-if ($left) { throw "Hidden data remains in: $($left.Path -join ', ')" }
+$left = Get-ChildItem .\Share -File | Get-OfficeDocumentInfo -HiddenData | Where-Object { $_.HiddenData.Findings.Count -gt 0 }
+if ($left) { throw "Hidden data remains in: $($left.Source -join ', ')" }
 ```
 
 ## PDF files
@@ -186,7 +172,7 @@ if ($left) { throw "Hidden data remains in: $($left.Path -join ', ')" }
 `Remove-OfficeHiddenData` cleans PDFs with the same categories as Office files. For a PDF the defaults remove the author-written document information and XMP metadata, comments, scripts and unsafe actions, and keep attachments, bookmarks and layers. The title always stays, as it does for Word, Excel and PowerPoint, and so does PDF/A, PDF/UA, PDF/X and Factur-X identification, so a cleaned file keeps its conformance. Inspection doesn't list what always stays:
 
 ```powershell
-PS> (Get-OfficeHiddenData -Path .\Summary.pdf).Findings | Select-Object Kind, Description, Value
+PS> (Get-OfficeDocumentInfo -Path .\Summary.pdf -HiddenData).HiddenData.Findings | Select-Object Kind, Description, Value
 
               Kind Description                         Value
               ---- -----------                         -----
@@ -227,4 +213,4 @@ Both accept the options from `New-OfficeHiddenDataOptions`; `Optimize-OfficePdf`
 - [Remove hidden data and metadata](/docs/before-sharing/hidden-data/): every category and what each format reports.
 - [Content Credentials and AI labels](/docs/before-sharing/provenance/)
 - [Before sharing from the CLI](/docs/cli/before-sharing/): `officeimo hidden-data` and provenance checks in CI.
-- Command reference: [Get-OfficeHiddenData](/api/powershell/get-officehiddendata/), [Remove-OfficeHiddenData](/api/powershell/remove-officehiddendata/), [New-OfficeHiddenDataOptions](/api/powershell/new-officehiddendataoptions/) and [Get-OfficeDocumentProvenance](/api/powershell/get-officedocumentprovenance/).
+- Command reference: [Get-OfficeDocumentInfo](/api/powershell/get-officedocumentinfo/), [Remove-OfficeHiddenData](/api/powershell/remove-officehiddendata/), [New-OfficeHiddenDataOptions](/api/powershell/new-officehiddendataoptions/) and [Get-OfficeDocumentProvenance](/api/powershell/get-officedocumentprovenance/).

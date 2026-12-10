@@ -28,7 +28,7 @@ Convert-OfficeDocument -Path $wordPath -To Pdf -OutputPath $wordPdf
 New-OfficeExcel -Path $excelPath {
     ExcelSheet -Name 'Summary' {
         ExcelTable -InputObject $rows
-        ExcelAutoFit
+        Invoke-OfficeExcelAutoFit
     }
 }
 Convert-OfficeDocument -Path $excelPath -To Pdf -OutputPath $excelPdf

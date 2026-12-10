@@ -81,12 +81,15 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="text">Text to find.</param>
         /// <param name="replacement">Replacement text; <c>null</c> removes each match.</param>
-        /// <param name="options">Comparison settings. <c>null</c> matches ordinally, ignoring case, inside or across words.</param>
-        /// <returns>The number of replaced matches.</returns>
+        /// <param name="options">Comparison settings. <c>null</c> matches ordinally, ignoring case, inside or across words,
+        /// in document text only. Pass <see cref="WordTextSearchOptions"/> to also replace hyperlink properties.</param>
+        /// <returns>The number of replaced matches, including matches in the selected hyperlink properties.</returns>
         /// <remarks>
         /// A match may span runs within a paragraph.
         /// Without <see cref="OfficeTextSearchOptions.WholeWords"/>, a match continuing into the next paragraph joins
         /// those paragraphs. With <see cref="OfficeTextSearchOptions.WholeWords"/>, each match lies within one paragraph.
+        /// Hyperlink display text is document text; addresses, anchors and screen tips are replaced only when
+        /// <see cref="WordTextSearchOptions"/> selects them.
         /// </remarks>
 #pragma warning disable RS0026 // Document and paragraph-scoped ReplaceAll overloads both keep the options parameter optional.
         public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
@@ -94,11 +97,53 @@ namespace OfficeIMO.Word {
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
             StringComparison comparison = OfficeTextSearch.GetComparison(options);
             bool wholeWords = options?.WholeWords == true;
-            if (!wholeWords && TryFindAndReplaceInSimpleTextNodes(text, replacement, comparison, out int fastCount)) {
-                return fastCount;
-            }
             int count = 0;
-            ForEachSearchScope((paragraphs, _) => ReplaceText(paragraphs, text, replacement, ref count, true, comparison, wholeWords), null);
+            if (wholeWords || !TryFindAndReplaceInSimpleTextNodes(text, replacement, comparison, out count)) {
+                count = 0;
+                ForEachSearchScope((paragraphs, _) => ReplaceText(paragraphs, text, replacement, ref count, true, comparison, wholeWords), null);
+            }
+            if (options is WordTextSearchOptions word && (word.IncludeHyperlinkAddresses || word.IncludeHyperlinkAnchors || word.IncludeHyperlinkTooltips)) {
+                count += ReplaceInHyperlinks(text, replacement ?? string.Empty, word, comparison, wholeWords);
+            }
+            return count;
+        }
+
+        private int ReplaceInHyperlinks(string text, string replacement, WordTextSearchOptions options, StringComparison comparison, bool wholeWords) {
+            int count = 0;
+            // Every story the text search covers, so a header, footer, note or nested-table link follows a renamed bookmark too.
+            var paragraphs = new HashSet<OfficeXmlNode>();
+            var hyperlinks = new List<WordHyperLink>();
+            ForEachSearchScope((scope, _) => {
+                foreach (WordParagraph paragraph in scope) {
+                    if (paragraphs.Add(paragraph.ParagraphNode)) hyperlinks.AddRange(WordHyperLink.EnumerateParagraphLinks(this, paragraph.ParagraphNode));
+                }
+            }, null);
+            foreach (WordHyperLink hyperlink in hyperlinks) {
+                if (options.IncludeHyperlinkAnchors && hyperlink.Anchor is { } anchor) {
+                    int found = 0;
+                    string updated = OfficeTextSearch.Replace(anchor, text, replacement, comparison, wholeWords, ref found);
+                    if (found > 0) { hyperlink.Anchor = updated; count += found; }
+                }
+                if (options.IncludeHyperlinkTooltips && hyperlink.Tooltip is { } tooltip) {
+                    int found = 0;
+                    string updated = OfficeTextSearch.Replace(tooltip, text, replacement, comparison, wholeWords, ref found);
+                    if (found > 0) { hyperlink.Tooltip = updated; count += found; }
+                }
+                if (options.IncludeHyperlinkAddresses && hyperlink.Uri is { } uri) {
+                    int found = 0;
+                    string updated = OfficeTextSearch.Replace(uri.OriginalString, text, replacement, comparison, wholeWords, ref found);
+                    // A replacement that no longer forms a URI would break the relationship, so that address keeps its target.
+                    if (found > 0 && Uri.TryCreate(updated, UriKind.RelativeOrAbsolute, out Uri? target)) { hyperlink.Uri = target; count += found; }
+                }
+            }
+            if (options.IncludeHyperlinkAnchors) {
+                foreach (WordBookmark bookmark in Bookmarks) {
+                    if (bookmark.Name is not { } name) continue;
+                    int found = 0;
+                    string updated = OfficeTextSearch.Replace(name, text, replacement, comparison, wholeWords, ref found);
+                    if (found > 0) { bookmark.Name = updated; count += found; }
+                }
+            }
             return count;
         }
 

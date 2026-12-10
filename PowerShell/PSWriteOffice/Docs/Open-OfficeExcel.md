@@ -39,7 +39,7 @@ $workbook | Close-OfficeExcel
 ### EXAMPLE 2
 ```powershell
 Open-OfficeExcel -Path ./Report.xlsx {
-    ExcelSheet 'Data' { ExcelCell -Address B2 -Value 'Reviewed' }
+    ExcelSheet 'Data' { Set-OfficeExcelCell -Address B2 -Value 'Reviewed' }
 }
 ```
 
@@ -56,7 +56,7 @@ Close-OfficeExcel -Document $workbook
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
     ExcelSheet 'Summary' {
-        ExcelCell B1 (Get-Date)
+        Set-OfficeExcelCell B1 (Get-Date)
     }
 }
 ```

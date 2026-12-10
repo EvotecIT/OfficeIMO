@@ -87,7 +87,7 @@ Describe 'PowerPointShapeEditing workflows' {
         ($shapeInfo | Where-Object Kind -eq 'Table' | Select-Object -First 1).ColumnCount | Should -Be 2
         $placeholder = Get-OfficePowerPointPlaceholder -Slide $slide -Type Title
         $placeholder.Text | Should -Be 'Status Update'
-        $placeholderUpdate = Set-OfficePowerPointPlaceholder -Slide $slide -Type Title -Text 'Status Update v2' -PassThru
+        $placeholderUpdate = Set-OfficePowerPointShapeText -Slide $slide -Type Title -Text 'Status Update v2' -PassThru
         $placeholderUpdate.Text | Should -Be 'Status Update v2'
         $layoutPlaceholders = Get-OfficePowerPointPlaceholder -FromLayout -Slide $slide
         $layoutPlaceholders.Count | Should -BeGreaterThan 0
@@ -168,7 +168,7 @@ Describe 'PowerPointShapeEditing workflows' {
             $shape2 = Add-OfficePowerPointShape -Slide $slide -Name 'Kpi.Two' -Type Rectangle -X 180 -Y 140 -Width 80 -Height 40 -PassThru
             $shape3 = Add-OfficePowerPointShape -Slide $slide -Name 'Kpi.Three' -Type Rectangle -X 320 -Y 200 -Width 80 -Height 40 -PassThru
 
-            @($shape1, $shape2, $shape3) | PowerPointShapeLayout -Alignment Top
+            @($shape1, $shape2, $shape3) | Set-OfficePowerPointShapeLayout -Alignment Top
             $shape1.Top.ToPoints() | Should -Be $shape2.Top.ToPoints()
             $shape1.Top.ToPoints() | Should -Be $shape3.Top.ToPoints()
 
@@ -286,7 +286,7 @@ Describe 'PowerPointShapeEditing workflows' {
 
         $secondSlide = $presentation.AddSlide(0, 1)
         Set-OfficePowerPointSlide -Slide $secondSlide -Title 'Keep me'
-        Set-OfficePowerPointPlaceholder -Slide $secondSlide -Type Title -Text 'Keep me v2'
+        Set-OfficePowerPointShapeText -Slide $secondSlide -Type Title -Text 'Keep me v2'
 
         Save-OfficePowerPoint -Document $presentation
         $presentation.Dispose()

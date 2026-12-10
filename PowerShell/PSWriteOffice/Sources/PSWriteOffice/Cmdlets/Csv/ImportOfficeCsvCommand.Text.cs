@@ -5,7 +5,7 @@ namespace PSWriteOffice.Cmdlets.Csv;
 
 public sealed partial class ImportOfficeCsvCommand {
     /// <summary>
-    /// Parses text as the Text parameter sets do, writing through another command's runtime, so ConvertFrom-OfficeCsv
+    /// Parses CSV text, writing through another command's runtime, so ConvertFrom-OfficeCsv
     /// shares this command's options, validation and output shapes.
     /// </summary>
     internal void ImportText(ICommandRuntime runtime, string text) {

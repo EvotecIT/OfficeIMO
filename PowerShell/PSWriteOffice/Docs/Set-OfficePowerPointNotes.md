@@ -24,7 +24,7 @@ Sets speaker notes on a native slide or in the current slide content block.
 New-OfficePowerPoint -Path ./Review.pptx {
     PowerPointSlide -Title 'Service review' {
         PowerPointParagraph 'All regions healthy'
-        PowerPointNotes 'Pause for questions before discussing capacity.'
+        Set-OfficePowerPointNotes 'Pause for questions before discussing capacity.'
     }
 }
 ```

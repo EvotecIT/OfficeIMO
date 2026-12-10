@@ -48,7 +48,7 @@ Links a cell, or every cell of a range or header column, to a URL or a place in 
 ```powershell
 Open-OfficeExcel -Path .\Reports\Status.xlsx {
     ExcelSheet 'Summary' {
-        ExcelHyperlink A2 'https://status.example.com' -Display 'Service status'
+        Set-OfficeExcelHyperlink A2 'https://status.example.com' -Display 'Service status'
     }
 }
 ```
@@ -59,7 +59,7 @@ Turns A2 into a link to the status page with readable text.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
     ExcelSheet 'Tickets' {
-        ExcelHyperlink -Header Ticket -Table Tickets -UrlScript { param($text) "https://helpdesk.example.com/tickets/$text" }
+        Set-OfficeExcelHyperlink -Header Ticket -Table Tickets -UrlScript { param($text) "https://helpdesk.example.com/tickets/$text" }
     }
 }
 ```
@@ -71,11 +71,11 @@ Links each value in the Ticket column of the Tickets table to its page in the he
 $servers = 'SQL01', 'SQL02', 'WEB01'
 Open-OfficeExcel -Path .\Reports\Disk-Capacity.xlsx {
     ExcelSheet 'Summary' {
-        ExcelHyperlink -Header Server -Internal
+        Set-OfficeExcelHyperlink -Header Server -Internal
     }
     foreach ($server in $servers) {
         ExcelSheet $server {
-            ExcelHyperlink H1 -TargetSheet Summary -TargetAddress A1 -Display 'Back to summary'
+            Set-OfficeExcelHyperlink H1 -TargetSheet Summary -TargetAddress A1 -Display 'Back to summary'
         }
     }
 }

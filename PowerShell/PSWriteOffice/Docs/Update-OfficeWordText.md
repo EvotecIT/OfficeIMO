@@ -11,26 +11,28 @@ Replaces text in a Word document.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Update-OfficeWordText -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkText] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Update-OfficeWordText -Document <WordDocument> -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkText] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText -Document <WordDocument> -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Update-OfficeWordText [-Path] <string[]> -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkText] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText [-Path] <string[]> -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Update-OfficeWordText -LiteralPath <string[]> -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkText] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText -LiteralPath <string[]> -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Supports direct document objects, file paths, and the active DSL document. Hyperlink labels and metadata can be updated when requested.
+Supports direct document objects, file paths, and the active DSL document. Body, table, header, footer and note text,
+including hyperlink display text, is always searched; hyperlink addresses, anchors (with the bookmarks they point to) and
+screen tips are updated when requested.
 
 ## EXAMPLES
 
@@ -83,23 +85,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeHyperlinkAnchor
-Also replace hyperlink anchors.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Context, Document, Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -IncludeHyperlinkText
-Also replace hyperlink display text.
+Also replace hyperlink anchors and the names of the bookmarks they point to.
 
 ```yaml
 Type: SwitchParameter
@@ -131,7 +117,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeHyperlinkUri
-Also replace hyperlink URIs.
+Also replace hyperlink addresses. A replacement that does not form a valid URI leaves that address unchanged.
 
 ```yaml
 Type: SwitchParameter

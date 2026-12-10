@@ -22,7 +22,7 @@ Turns refresh-on-open on or off for pivot caches and connections.
 ### EXAMPLE 1
 ```powershell
 Open-OfficeExcel -Path .\Reports\Sales-2026.xlsx {
-    ExcelRefreshOnOpen -PivotTables
+    Set-OfficeExcelRefreshOnOpen -PivotTables
 }
 ```
 
@@ -31,7 +31,7 @@ Makes Excel refresh every pivot cache when the workbook opens.
 ### EXAMPLE 2
 ```powershell
 Open-OfficeExcel -Path .\Archive\Sales-2026-09.xlsx {
-    ExcelRefreshOnOpen -PivotTables -Connections -Disable -PassThru
+    Set-OfficeExcelRefreshOnOpen -PivotTables -Connections -Disable -PassThru
 }
 ```
 

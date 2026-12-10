@@ -53,12 +53,12 @@ When a workbook will be opened by Excel and you want every formula recalculated 
 ```powershell
 New-OfficeExcel -Path .\Estimate.xlsx {
     ExcelSheet 'Estimate' {
-        ExcelCell A1 'Servers'
-        ExcelCell B1 42
-        ExcelCell A2 'Cost per server'
-        ExcelCell B2 1850 -NumberFormat '#,##0.00'
-        ExcelCell A3 'Total'
-        ExcelCell B3 -Formula 'B1*B2' -NumberFormat '#,##0.00'
+        Set-OfficeExcelCell A1 'Servers'
+        Set-OfficeExcelCell B1 42
+        Set-OfficeExcelCell A2 'Cost per server'
+        Set-OfficeExcelCell B2 1850 -NumberFormat '#,##0.00'
+        Set-OfficeExcelCell A3 'Total'
+        Set-OfficeExcelCell B3 -Formula 'B1*B2' -NumberFormat '#,##0.00'
     }
 }
 ```
@@ -90,7 +90,7 @@ book.Save();
 ```powershell
 Open-OfficeExcel -Path .\Pricing.xlsx {
     ExcelSheet 'Inputs' {
-        ExcelNamedRange VatRate 'B1' -Global
+        Set-OfficeExcelNamedRange VatRate 'B1' -Global
     }
 }
 Get-OfficeExcelNamedRange -Path .\Pricing.xlsx

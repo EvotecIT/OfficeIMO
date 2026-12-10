@@ -41,18 +41,18 @@ $services = @(
 
 New-OfficeExcel -Path $workbook -Force -PassThru {
     ExcelSheet 'Review' {
-        ExcelCell A1 'Service review'
-        ExcelRow 1 -Bold -Height 26pt
+        Set-OfficeExcelCell A1 'Service review'
+        Set-OfficeExcelRow 1 -Bold -Height 26pt
 
         # The table header row (3) is frozen and the columns fitted by default.
         ExcelTable $services -Name Services -Address A3 -ColumnFormat @{ Availability = '0.00%' }
-        ExcelColumn C -Width 54
-        foreach ($row in 4..6) { ExcelRow $row -WrapText -AutoFit }
+        Set-OfficeExcelColumn C -Width 54
+        foreach ($row in 4..6) { Set-OfficeExcelRow $row -WrapText -AutoFit }
 
         # A PowerShell number stays numeric, so Excel can calculate with it.
-        ExcelCell A8 'Availability target'
-        ExcelCell B8 0.999 -NumberFormat '0.00%'
-        ExcelPageSetup -FitToWidth 1 -FitToHeight 0
+        Set-OfficeExcelCell A8 'Availability target'
+        Set-OfficeExcelCell B8 0.999 -NumberFormat '0.00%'
+        Set-OfficeExcelPageSetup -FitToWidth 1 -FitToHeight 0
     }
 }
 

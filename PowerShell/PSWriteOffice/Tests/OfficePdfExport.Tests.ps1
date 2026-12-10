@@ -132,7 +132,7 @@ Describe 'Office document PDF exports' {
         $excelPdf = Join-Path $TestDrive 'new-excel.pdf'
         New-OfficeExcel -Path $excelPath {
             ExcelSheet 'Data' {
-                ExcelCell -Address 'A1' -Value 'New Excel PDF sidecar'
+                Set-OfficeExcelCell -Address 'A1' -Value 'New Excel PDF sidecar'
             }
         }
         Convert-OfficeDocument -To Pdf -Path $excelPath -OutputPath $excelPdf
@@ -195,7 +195,7 @@ Describe 'Office document PDF exports' {
         }
         New-OfficeExcel -Path $excelPath -Password $password {
             ExcelSheet 'Data' {
-                ExcelCell -Address A1 -Value 'Encrypted Excel PDF export'
+                Set-OfficeExcelCell -Address A1 -Value 'Encrypted Excel PDF export'
             }
         }
 
@@ -223,9 +223,9 @@ Describe 'Office document PDF exports' {
 
         New-OfficeExcel -Path $xlsx {
             ExcelSheet 'Data' {
-                ExcelCell -Address 'A1' -Value 'Excel PDF export smoke'
-                ExcelCell -Address 'B1' -Value 42
-                ExcelAutoFit
+                Set-OfficeExcelCell -Address 'A1' -Value 'Excel PDF export smoke'
+                Set-OfficeExcelCell -Address 'B1' -Value 42
+                Invoke-OfficeExcelAutoFit
             }
         }
 

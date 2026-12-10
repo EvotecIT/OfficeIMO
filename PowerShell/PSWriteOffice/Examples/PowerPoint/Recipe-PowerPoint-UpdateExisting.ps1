@@ -5,7 +5,7 @@ $path = Join-Path $OutputDirectory 'PowerPoint-Updated-Existing.pptx'
 New-OfficePowerPoint -Path $path {
     PowerPointSlide -Title 'FY24 results' {
         PowerPointParagraph 'FY24 revenue is ready.'
-        PowerPointNotes 'Explain the FY24 result.'
+        Set-OfficePowerPointNotes 'Explain the FY24 result.'
     }
     PowerPointSlide -Title 'FY24 priorities' {
         PowerPointList 'Retain customers', 'Improve margin'

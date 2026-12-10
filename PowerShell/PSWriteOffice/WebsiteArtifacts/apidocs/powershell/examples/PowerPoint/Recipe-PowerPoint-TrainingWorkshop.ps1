@@ -13,19 +13,19 @@ $agenda = @(
 
 New-OfficePowerPoint -Path $path -Theme Modern -Force -PassThru {
     PowerPointSlide -Title 'Automation Workshop' -TemplateLayout Title -Subtitle 'From repeatable data to reviewable documents' {
-        PowerPointNotes 'Ask participants to name one document they rebuild manually every week.'
+        Set-OfficePowerPointNotes 'Ask participants to name one document they rebuild manually every week.'
     }
     PowerPointSlide -Title 'Learning objectives' {
         PowerPointList -Items 'Choose the right document format', 'Compose content with a PowerShell DSL', 'Validate the generated artifact', 'Keep data and presentation concerns separate' `
             -X 2cm -Y 4cm -Width 28cm -Height 6cm -BulletChar '•'
-        PowerPointNotes 'Connect every objective to the participant examples collected at the start.'
+        Set-OfficePowerPointNotes 'Connect every objective to the participant examples collected at the start.'
     }
     PowerPointSlide -Title 'Workshop agenda' {
         PowerPointTable -InputObject $agenda
-        PowerPointNotes 'Take questions after each module rather than saving them for the end.'
+        Set-OfficePowerPointNotes 'Take questions after each module rather than saving them for the end.'
     }
     PowerPointSlide -Title 'Your next step' {
         PowerPointCard 'First production report' -Text 'Pick one real report, replace the sample data, and review the generated file with its owner.'
-        PowerPointNotes 'End with a concrete commitment from each participant.'
+        Set-OfficePowerPointNotes 'End with a concrete commitment from each participant.'
     }
 }

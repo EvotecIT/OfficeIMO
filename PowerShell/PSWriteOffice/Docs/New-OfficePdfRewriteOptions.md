@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # New-OfficePdfRewriteOptions
 ## SYNOPSIS
-Creates native PDF rewrite preservation checks for Test-OfficePdfRewrite.
+Creates native PDF rewrite preservation checks for Test-OfficeDocument.
 
 ## SYNTAX
 ### Default (Default)
@@ -22,9 +22,10 @@ Creates native PDF rewrite preservation checks for Test-OfficePdfRewrite.
 ### EXAMPLE 1
 ```powershell
 $options = New-OfficePdfRewriteOptions -NoMetadata -NoXmpMetadata
-Test-OfficePdfRewrite -ReferencePath ./Original.pdf -DifferencePath ./Updated.pdf -Options $options -FailOnLoss
+(Test-OfficeDocument -Path ./Original.pdf -Options $options, @{ DifferencePath = './Updated.pdf' }).ThrowIfFailed()
 ```
 
+The rewrite comparison runs with the Structure check; its PdfRewritePreservationReport is in NativeReports.
 
 ## PARAMETERS
 

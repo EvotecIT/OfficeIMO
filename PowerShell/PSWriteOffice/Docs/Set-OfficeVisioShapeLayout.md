@@ -39,7 +39,7 @@ Applies OfficeIMO Visio selection layout and layer operations to shapes.
 PS> OfficeVisio -Path .\Layout.vsdx {
     VisioRectangle -Key one -Text 'One'
     VisioRectangle -Key two -Text 'Two'
-    VisioLayout -ShapeId one,two -HorizontalStack -HorizontalSpacing 0.4in
+    Set-OfficeVisioShapeLayout -ShapeId one,two -HorizontalStack -HorizontalSpacing 0.4in
 }
 ```
 

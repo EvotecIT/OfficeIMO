@@ -14,7 +14,7 @@ New-OfficeExcel -Path $path {
         Set-OfficeExcelNamedRange -Name 'SalesData' -Range 'A1:C3'
         Set-OfficeExcelCell -Address 'D2' -Formula 'SUM(A2:C2)'
         Set-OfficeExcelHeader -Center 'Demo'
-        ExcelFooter -Right 'Page &P of &N'
+        Set-OfficeExcelFooter -Right 'Page &P of &N'
         Invoke-OfficeExcelAutoFit -Column '*'
     }
 }

@@ -10,8 +10,8 @@
     "Website/data/format_map.json"
   ],
   "summary": {
-    "packageCount": 170,
-    "commandCount": 540,
+    "packageCount": 169,
+    "commandCount": 544,
     "cliCount": 22,
     "toolCount": 22,
     "skillCount": 2,
@@ -937,8 +937,8 @@
               "url": "/api/powershell/remove-officepdfcontent/"
             },
             {
-              "label": "Get-OfficeHiddenData",
-              "url": "/api/powershell/get-officehiddendata/"
+              "label": "Get-OfficeDocumentInfo",
+              "url": "/api/powershell/get-officedocumentinfo/"
             },
             {
               "label": "Remove-OfficeHiddenData",
@@ -1189,16 +1189,8 @@
           "extra": "",
           "items": [
             {
-              "label": "Test-OfficePdfAccessibility",
-              "url": "/api/powershell/test-officepdfaccessibility/"
-            },
-            {
-              "label": "Test-OfficeAccessibility",
-              "url": "/api/powershell/test-officeaccessibility/"
-            },
-            {
-              "label": "Get-OfficePdfCompliance",
-              "url": "/api/powershell/get-officepdfcompliance/"
+              "label": "Test-OfficeDocument",
+              "url": "/api/powershell/test-officedocument/"
             },
             {
               "label": "Set-OfficePdfCompliance",

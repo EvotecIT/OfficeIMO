@@ -35,6 +35,26 @@ public sealed class OfficeDocumentHiddenDataTests {
         }
     }
 
+    [Fact]
+    public void InspectionOpensAPasswordProtectedPdfWithTheReaderPassword() {
+        string root = Directory.CreateTempSubdirectory("officeimo-hidden-data-locked-").FullName;
+        try {
+            string path = Path.Combine(root, "protected.pdf");
+            using (var document = PdfDocument.Create(new PdfCreateOptions()
+                .Encryption(new PdfStandardEncryptionOptions("synthetic-open")))) {
+                document.Compose(builder => builder.Content(content => content.Paragraph("Protected hidden data")));
+                document.Save(path, new PdfSaveOptions { AllowLoss = true });
+            }
+            var options = new OfficeInspectOptions { IncludeContent = false, IncludeSummary = true, IncludeHiddenData = true };
+            options.Reader.OpenPassword = "synthetic-open";
+
+            OfficeDocumentInfo info = OfficeDocument.Inspect(path, options);
+
+            Assert.NotNull(info.HiddenData);
+            Assert.Equal(1, info.PageCount);
+        } finally { Directory.Delete(root, true); }
+    }
+
     [Theory]
     [InlineData("shared.docx", OfficeHiddenDataKind.DocumentProperties)]
     [InlineData("shared.pdf", OfficeHiddenDataKind.DocumentProperties)]

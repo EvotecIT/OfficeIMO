@@ -27,7 +27,7 @@ Without a block no file is written, including on disposal. A block saves atomica
 ### EXAMPLE 1
 ```powershell
 New-OfficeExcel -Path ./Report.xlsx -Theme Modern -PassThru {
-    ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Region' }
+    ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Region' }
 }
 ```
 

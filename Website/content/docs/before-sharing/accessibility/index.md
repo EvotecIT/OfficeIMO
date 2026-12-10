@@ -100,7 +100,7 @@ Locations are sheet-qualified references such as `Data!B3`, and `LocationIndex` 
 
 Word, Excel and PowerPoint return the same `OfficeAccessibilityReport`: each finding has a `Severity`, a rule `Code`, a `Message` and a `Location`, and `LocationIndex` holds the slide, paragraph or sheet number where there is one. The same rule has the same code in every format. `ToJson()` and `SaveJson(path)` write it as JSON, and `ToSarif(path)` and `SaveSarif(sarifPath, path)` write a SARIF 2.1.0 log that code-scanning tools can show next to a pull request.
 
-`OfficeDocument.InspectAccessibility(path)` opens any of the three formats read-only with the default or strict profile. From the command line, `officeimo accessibility Budget.xlsx --format sarif --output Budget.sarif` writes the same log and exits with 1 when there are errors. In PowerShell, `Test-OfficeAccessibility -Path .\Docs\* -Strict` returns one report per file, and agents can call the `officeimo_check_accessibility` MCP tool.
+`OfficeDocument.InspectAccessibility(path)` opens any of the three formats read-only with the default or strict profile. From the command line, `officeimo accessibility Budget.xlsx --format sarif --output Budget.sarif` writes the same log and exits with 1 when there are errors. In PowerShell, `Test-OfficeDocument -Path .\Docs\* -Check Accessibility -AccessibilityProfile Strict` returns one report per file, `-Sarif` writes the SARIF log, and agents can call the `officeimo_check_accessibility` MCP tool.
 
 ## Before you send
 

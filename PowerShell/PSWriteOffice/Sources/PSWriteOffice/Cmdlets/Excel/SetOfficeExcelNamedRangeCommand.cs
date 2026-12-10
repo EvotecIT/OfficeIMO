@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Name an input cell</summary>
 /// <code>Open-OfficeExcel -Path .\Finance\Budget-2027.xlsx {
 ///     ExcelSheet 'Assumptions' {
-///         ExcelNamedRange TaxRate 'B2'
+///         Set-OfficeExcelNamedRange TaxRate 'B2'
 ///     }
 /// }</code>
 /// <para>Names B2 on the Assumptions sheet TaxRate so formulas can use =Amount*TaxRate.</para>
@@ -24,22 +24,21 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Define the inputs of a model</summary>
 /// <code>New-OfficeExcel -Path .\Finance\Pricing-Model.xlsx {
 ///     ExcelSheet 'Inputs' {
-///         ExcelCell A1 'Exchange rate EUR/USD'
-///         ExcelCell B1 1.08
-///         ExcelCell A2 'Target margin'
-///         ExcelCell B2 0.32 -NumberFormat '0%'
-///         ExcelNamedRange EurUsd 'B1'
-///         ExcelNamedRange TargetMargin 'B2'
+///         Set-OfficeExcelCell A1 'Exchange rate EUR/USD'
+///         Set-OfficeExcelCell B1 1.08
+///         Set-OfficeExcelCell A2 'Target margin'
+///         Set-OfficeExcelCell B2 0.32 -NumberFormat '0%'
+///         Set-OfficeExcelNamedRange EurUsd 'B1'
+///         Set-OfficeExcelNamedRange TargetMargin 'B2'
 ///     }
 ///     ExcelSheet 'Prices' {
-///         ExcelCell A1 'List price (USD)'
-///         ExcelCell B1 -Formula '=1000*EurUsd/(1-TargetMargin)'
+///         Set-OfficeExcelCell A1 'List price (USD)'
+///         Set-OfficeExcelCell B1 -Formula '=1000*EurUsd/(1-TargetMargin)'
 ///     }
 /// }</code>
 /// <para>Writes the model inputs and names each one, so the calculation sheets read like the business rules they implement.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelNamedRange", DefaultParameterSetName = "Default")]
-[Alias("ExcelNamedRange")]
 public sealed class SetOfficeExcelNamedRangeCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

@@ -99,7 +99,7 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 
 ## PowerShell cmdlets
 
-46 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+44 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 ### Cross-format operations
 
@@ -125,9 +125,7 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
 | Read and inspect | [`Get-OfficeDocumentProvenance`](/api/powershell/get-officedocumentprovenance/) | Collects structural, text-integrity, and optional provider verification evidence for a file. |
-| Read and inspect | [`Get-OfficeHiddenData`](/api/powershell/get-officehiddendata/) | Reports the metadata and hidden data that would leave with a file. The file is never changed. |
 | Edit and organize | [`Remove-OfficeHiddenData`](/api/powershell/remove-officehiddendata/) | Writes a copy of a file without its metadata and hidden data, and reports what happened to each item. |
-| Validate, protect and compare | [`Test-OfficeAccessibility`](/api/powershell/test-officeaccessibility/) | Checks Word, Excel and PowerPoint files for accessibility issues. The input is never changed. |
 | Settings for other commands | [`New-OfficeDocumentProvenanceOptions`](/api/powershell/new-officedocumentprovenanceoptions/) | Creates structural, Unicode integrity and optional content-credential verification policy. |
 | Settings for other commands | [`New-OfficeHiddenDataOptions`](/api/powershell/new-officehiddendataoptions/) | Chooses which hidden data Remove-OfficeHiddenData and Optimize-OfficePdf -Sanitize remove. |
 

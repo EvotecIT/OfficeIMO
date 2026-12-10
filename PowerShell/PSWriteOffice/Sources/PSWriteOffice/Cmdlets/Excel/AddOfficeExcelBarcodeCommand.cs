@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <example><summary>Put a QR code next to a product row.</summary>
 /// <code>New-OfficeExcel -Path .\Catalog.xlsx {
 ///     ExcelSheet 'Products' {
-///         ExcelCell -Address A2 -Value 'Contoso Router X2'
+///         Set-OfficeExcelCell -Address A2 -Value 'Contoso Router X2'
 ///         ExcelBarcode 'https://contoso.example/x2' -Address B2 -Width 2cm
 ///     }
 /// }</code></example>

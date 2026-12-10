@@ -336,6 +336,20 @@ static OfficeIMO.Word.WordMailMerge.ExecuteBatch(string! templatePath, System.Co
 *REMOVED*static OfficeIMO.Word.WordMailMerge.ExecuteBatchWithReport(string! templatePath, System.Collections.Generic.IEnumerable<System.Collections.Generic.IDictionary<string!, string!>!>! records, System.Func<int, System.Collections.Generic.IDictionary<string!, string!>!, string!>! outputPathFactory, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeBatchResult!
 *REMOVED*static OfficeIMO.Word.WordMailMerge.ExecuteWithReport(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeExecutionReport!
 *REMOVED*static OfficeIMO.Word.WordReviewReport.From(OfficeIMO.Word.WordReviewInfo! review, params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
+OfficeIMO.Word.WordTextSearchOptions
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAddresses.get -> bool
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAddresses.set -> void
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAnchors.get -> bool
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAnchors.set -> void
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkTooltips.get -> bool
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkTooltips.set -> void
+OfficeIMO.Word.WordTextSearchOptions.WordTextSearchOptions() -> void
+OfficeIMO.Word.WordTextSearchOptionsFluent
+static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAddresses(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAnchors(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkTooltips(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordTextSearchOptionsFluent.MatchCase(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordTextSearchOptionsFluent.WholeWords(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
 static OfficeIMO.Word.WordSectionFluent.LineNumbering(this OfficeIMO.Word.WordSection! wordSection, System.Action<OfficeIMO.Word.WordLineNumbering!>! configure) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.VerticalAlignment(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordSectionVerticalAlignment value) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSettingsFluent.AttachedTemplate(this OfficeIMO.Word.WordSettings! wordSettings, string? value) -> OfficeIMO.Word.WordSettings!

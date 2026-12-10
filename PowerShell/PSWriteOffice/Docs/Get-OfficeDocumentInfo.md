@@ -11,7 +11,7 @@ Inspects format, native counts and encryption without changing a source or reope
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Get-OfficeDocumentInfo [-Path] <string[]> [-Detailed] [-Options <Object[]>] [-Password <securestring>] [-DetectionMode <ReaderDetectionMode>] [-MaximumProbeBytes <Int32>] [-MaximumContainerEntries <Int32>] [-NoContainerInspection] [-Reader <OfficeDocumentReader>] [-ThrottleLimit <int>] [<CommonParameters>]
+Get-OfficeDocumentInfo [-Path] <string[]> [-Detailed] [-HiddenData] [-Options <Object[]>] [-Password <securestring>] [-DetectionMode <ReaderDetectionMode>] [-MaximumProbeBytes <Int32>] [-MaximumContainerEntries <Int32>] [-NoContainerInspection] [-Reader <OfficeDocumentReader>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ### Document
@@ -21,7 +21,7 @@ Get-OfficeDocumentInfo [-Document] <Object> [-Detailed] [-Options <Object[]>] [<
 
 ### LiteralPath
 ```powershell
-Get-OfficeDocumentInfo -LiteralPath <string[]> [-Detailed] [-Options <Object[]>] [-Password <securestring>] [-DetectionMode <ReaderDetectionMode>] [-MaximumProbeBytes <Int32>] [-MaximumContainerEntries <Int32>] [-NoContainerInspection] [-Reader <OfficeDocumentReader>] [-ThrottleLimit <int>] [<CommonParameters>]
+Get-OfficeDocumentInfo -LiteralPath <string[]> [-Detailed] [-HiddenData] [-Options <Object[]>] [-Password <securestring>] [-DetectionMode <ReaderDetectionMode>] [-MaximumProbeBytes <Int32>] [-MaximumContainerEntries <Int32>] [-NoContainerInspection] [-Reader <OfficeDocumentReader>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -41,10 +41,34 @@ $presentation | Get-OfficeDocumentInfo -Detailed
 ```
 
 
+### EXAMPLE 3
+```powershell
+$policy = New-OfficePowerPointInspectionOptions -Features -Visuals
+(Get-OfficeDocumentInfo -Document $deck -Detailed -Options $policy).Details
+```
+
+Details holds the PowerPointInspectionReport for a presentation.
+
+### EXAMPLE 4
+```powershell
+(Get-OfficeDocumentInfo -Path .\Proposal.docx -HiddenData).HiddenData.Findings
+```
+
+Finds author and company properties, comments, tracked changes, hidden text, rows, sheets and slides, speaker notes,
+image metadata such as GPS locations, scripts, attachments, Content Credentials and AI labels in Word, Excel, PowerPoint,
+Visio, OpenDocument, EPUB, PDF and image files.
+
+### EXAMPLE 5
+```powershell
+Get-ChildItem .\Outgoing -File | Get-OfficeDocumentInfo -HiddenData |
+                Where-Object { $_.HiddenData.Findings.Kind -contains 'Comments' -or $_.HiddenData.Findings.Kind -contains 'TrackedChanges' }
+```
+
+
 ## PARAMETERS
 
 ### -Detailed
-Include the native format's detached inspection snapshot.
+Include the native format's detached inspection snapshot in Details, such as the PowerPointInspectionReport of a presentation.
 
 ```yaml
 Type: SwitchParameter
@@ -88,6 +112,22 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -HiddenData
+Report the metadata and hidden data that would leave with the file in HiddenData. The file is never changed.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

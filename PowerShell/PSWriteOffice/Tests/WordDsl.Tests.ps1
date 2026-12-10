@@ -502,7 +502,7 @@ Describe 'Word DSL surface' {
             ($document | Get-OfficeWordSection).Count | Should -BeGreaterThan 0
             ($document | Get-OfficeWordParagraph).Count | Should -BeGreaterThan 0
             ($document | Get-OfficeWordTable).Count | Should -BeGreaterThan 0
-            ($document | Get-OfficeWordParagraph | Select-Object -First 1 | Get-OfficeWordText).Count | Should -BeGreaterThan 0
+            @(($document | Get-OfficeWordParagraph | Select-Object -First 1).GetRuns()).Count | Should -BeGreaterThan 0
 
             $document | Save-OfficeWord | Out-Null
         } finally {
@@ -1580,7 +1580,7 @@ Describe 'Word DSL surface' {
             }
         } | Out-Null
 
-        $replacements = Update-OfficeWordText -Path $path -OldValue 'FY24' -NewValue 'FY25' -IncludeHyperlinkText -IncludeHyperlinkUri -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip -PassThru
+        $replacements = Update-OfficeWordText -Path $path -OldValue 'FY24' -NewValue 'FY25' -IncludeHyperlinkUri -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip -PassThru
         $replacements | Should -BeGreaterThan 0
 
         $document = Open-OfficeWord -Path $path -ReadOnly

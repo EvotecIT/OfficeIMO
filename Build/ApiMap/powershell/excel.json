@@ -362,7 +362,7 @@
         {
           "title": "Update a cell in an existing workbook",
           "description": "Opens the Q3 sales workbook, stamps the review date on the Summary sheet and saves it back when the block ends.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelCell B1 (Get-Date)\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Summary' {\n        Set-OfficeExcelCell B1 (Get-Date)\n    }\n}"
         },
         {
           "title": "Add the latest tickets to a tracker",
@@ -568,7 +568,7 @@
         {
           "title": "Recalculate a budget model when it is saved",
           "description": "Changes an assumption in the budget model, evaluates the formulas and asks Excel to recalculate fully when the file is next opened.",
-          "code": "$saveOptions = New-OfficeExcelSaveOptions -EvaluateFormulas -FullCalculationOnOpen -RepairDefinedNames\nOpen-OfficeExcel -Path .\\Finance\\Budget-2027.xlsx -SaveOptions $saveOptions {\n    ExcelSheet 'Assumptions' {\n        ExcelCell B4 0.035\n    }\n}"
+          "code": "$saveOptions = New-OfficeExcelSaveOptions -EvaluateFormulas -FullCalculationOnOpen -RepairDefinedNames\nOpen-OfficeExcel -Path .\\Finance\\Budget-2027.xlsx -SaveOptions $saveOptions {\n    ExcelSheet 'Assumptions' {\n        Set-OfficeExcelCell B4 0.035\n    }\n}"
         }
       ]
     },
@@ -2656,7 +2656,7 @@
     },
     {
       "name": "Set-OfficeExcelSheetView",
-      "alias": "ExcelSheetView",
+      "alias": null,
       "status": "renamed",
       "synopsis": "Sets frozen panes, gridlines, direction, zoom and view mode for a worksheet.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -2752,12 +2752,12 @@
         {
           "title": "Freeze the header row",
           "description": "Keeps the first row visible while scrolling the Orders sheet.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        ExcelSheetView -FreezeRows 1\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        Set-OfficeExcelSheetView -FreezeRows 1\n    }\n}"
         },
         {
           "title": "Set up a dashboard view",
           "description": "Hides gridlines, zooms out and freezes the title rows and the label column of the dashboard sheet.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Operations.xlsx {\n    ExcelSheet 'Dashboard' {\n        ExcelTable (Import-OfficeCsv -Path .\\Data\\Site-Kpis.csv) -Address A3\n        ExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Operations.xlsx {\n    ExcelSheet 'Dashboard' {\n        ExcelTable (Import-OfficeCsv -Path .\\Data\\Site-Kpis.csv) -Address A3\n        Set-OfficeExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85\n    }\n}"
         }
       ]
     },
@@ -2849,7 +2849,7 @@
     },
     {
       "name": "Set-OfficeExcelCell",
-      "alias": "ExcelCell",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets a cell value, formula, rich text, number format or fill.",
       "outputType": "OfficeIMO.Excel.ExcelCell",
@@ -3074,17 +3074,17 @@
         {
           "title": "Write a value to a cell",
           "description": "Writes a heading into A1 of the Summary sheet.",
-          "code": "New-OfficeExcel -Path .\\Budget.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelCell A1 'Budget 2027'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Budget.xlsx {\n    ExcelSheet 'Summary' {\n        Set-OfficeExcelCell A1 'Budget 2027'\n    }\n}"
         },
         {
           "title": "Lay out a small calculation",
           "description": "Writes labels, inputs and formulas for a cost estimate, formatting the result as currency.",
-          "code": "New-OfficeExcel -Path .\\Estimates\\Migration-Cost.xlsx {\n    ExcelSheet 'Estimate' {\n        ExcelCell A1 'Servers'\n        ExcelCell B1 42\n        ExcelCell A2 'Cost per server'\n        ExcelCell B2 1850 -NumberFormat '#,##0.00'\n        ExcelCell A3 'Total'\n        ExcelCell B3 -Formula '=B1*B2' -NumberFormat '#,##0.00' -BackgroundColor '#FEF3C7'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Estimates\\Migration-Cost.xlsx {\n    ExcelSheet 'Estimate' {\n        Set-OfficeExcelCell A1 'Servers'\n        Set-OfficeExcelCell B1 42\n        Set-OfficeExcelCell A2 'Cost per server'\n        Set-OfficeExcelCell B2 1850 -NumberFormat '#,##0.00'\n        Set-OfficeExcelCell A3 'Total'\n        Set-OfficeExcelCell B3 -Formula '=B1*B2' -NumberFormat '#,##0.00' -BackgroundColor '#FEF3C7'\n    }\n}"
         },
         {
           "title": "Write rich text into a cell",
           "description": "Passes a block of text runs as the value, so one cell mixes bold and coloured text.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelCell B2 {\n            ExcelText 'Status: ' -Bold\n            ExcelText 'On track' -Bold -Color Success\n        }\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        Set-OfficeExcelCell B2 {\n            ExcelText 'Status: ' -Bold\n            ExcelText 'On track' -Bold -Color Success\n        }\n    }\n}"
         }
       ]
     },
@@ -3163,12 +3163,12 @@
         {
           "title": "Add a bold run to a cell",
           "description": "Builds a cell value from a bold label and plain text.",
-          "code": "New-OfficeExcel -Path .\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelCell A1 {\n            ExcelText 'Owner: ' -Bold\n            ExcelText 'Infrastructure team'\n        }\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        Set-OfficeExcelCell A1 {\n            ExcelText 'Owner: ' -Bold\n            ExcelText 'Infrastructure team'\n        }\n    }\n}"
         },
         {
           "title": "Highlight a status and add a footnote marker",
           "description": "Colours the risk word by its theme role and adds a superscript reference to the notes below.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Migration.xlsx {\n    ExcelSheet 'Overview' {\n        ExcelCell B3 {\n            ExcelText 'Cutover risk: '\n            ExcelText 'High' -Bold -Color Danger -Size 12pt\n            ExcelText '1' -VerticalAlignment Superscript\n        }\n        ExcelCell B20 '1 Vendor patch not yet certified for production.'\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Migration.xlsx {\n    ExcelSheet 'Overview' {\n        Set-OfficeExcelCell B3 {\n            ExcelText 'Cutover risk: '\n            ExcelText 'High' -Bold -Color Danger -Size 12pt\n            ExcelText '1' -VerticalAlignment Superscript\n        }\n        Set-OfficeExcelCell B20 '1 Vendor patch not yet certified for production.'\n    }\n}"
         }
       ]
     },
@@ -3275,7 +3275,7 @@
     },
     {
       "name": "Set-OfficeExcelRow",
-      "alias": "ExcelRow",
+      "alias": null,
       "status": "existing",
       "synopsis": "Writes values across a row and sets its height, visibility and style.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -3410,23 +3410,23 @@
         {
           "title": "Write a header row",
           "description": "Writes column labels across row 1 and makes them bold.",
-          "code": "New-OfficeExcel -Path .\\Rota.xlsx {\n    ExcelSheet 'On call' {\n        ExcelRow 1 'Week', 'Primary', 'Secondary', 'Escalation' -Bold\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Rota.xlsx {\n    ExcelSheet 'On call' {\n        Set-OfficeExcelRow 1 'Week', 'Primary', 'Secondary', 'Escalation' -Bold\n    }\n}"
         },
         {
           "title": "Write a header band under a title",
           "description": "Writes the quarter labels into row 3 below the sheet title, with a light fill and a taller row so the band stands apart from the data.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Budget-2027.xlsx {\n    ExcelSheet 'Departments' {\n        ExcelCell A1 'Budget 2027 by department'\n        ExcelRow 3 'Department', 'Q1', 'Q2', 'Q3', 'Q4', 'Total' -Bold -BackgroundColor '#F1F5F9' -Height 22\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Budget-2027.xlsx {\n    ExcelSheet 'Departments' {\n        Set-OfficeExcelCell A1 'Budget 2027 by department'\n        Set-OfficeExcelRow 3 'Department', 'Q1', 'Q2', 'Q3', 'Q4', 'Total' -Bold -BackgroundColor '#F1F5F9' -Height 22\n    }\n}"
         },
         {
           "title": "Write a totals row with formulas",
           "description": "Adds a totals row whose cells are formulas; without -Formula the same strings would be stored as text.",
-          "code": "Open-OfficeExcel -Path .\\Finance\\Budget-2027.xlsx {\n    ExcelSheet 'Departments' {\n        ExcelRow 20 'Total', '=SUM(B4:B19)', '=SUM(C4:C19)', '=SUM(D4:D19)', '=SUM(E4:E19)' -Formula -Bold\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Finance\\Budget-2027.xlsx {\n    ExcelSheet 'Departments' {\n        Set-OfficeExcelRow 20 'Total', '=SUM(B4:B19)', '=SUM(C4:C19)', '=SUM(D4:D19)', '=SUM(E4:E19)' -Formula -Bold\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelColumn",
-      "alias": "ExcelColumn",
+      "alias": null,
       "status": "existing",
       "synopsis": "Writes values down a column and sets its width, visibility, number format and style, by position or header.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -3745,18 +3745,18 @@
         {
           "title": "Set a column width",
           "description": "Makes column B wide enough for long descriptions and wraps nothing else.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Changes.xlsx {\n    ExcelSheet 'Changes' {\n        ExcelColumn B -Width 60 -WrapText\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Changes.xlsx {\n    ExcelSheet 'Changes' {\n        Set-OfficeExcelColumn B -Width 60 -WrapText\n    }\n}"
         },
         {
           "title": "Style table columns by header",
           "description": "Formats the Amount column of the Orders table as currency and colours the Status column cells by their text.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        ExcelColumn -Header Amount -Table Orders -Style Currency -Decimals 2\n        ExcelColumn -Header Status -Table Orders -BackgroundByText @{ Overdue = '#FEE2E2'; Paid = '#DCFCE7' }\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        Set-OfficeExcelColumn -Header Amount -Table Orders -Style Currency -Decimals 2\n        Set-OfficeExcelColumn -Header Status -Table Orders -BackgroundByText @{ Overdue = '#FEE2E2'; Paid = '#DCFCE7' }\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelRowGroup",
-      "alias": "ExcelRowGroup",
+      "alias": null,
       "status": "existing",
       "synopsis": "Groups rows into a collapsible outline, or clears grouping.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -3842,18 +3842,18 @@
         {
           "title": "Group detail rows",
           "description": "Groups rows 3 to 12 so they can be collapsed under their summary row.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Budget-2027.xlsx {\n    ExcelSheet 'Departments' {\n        ExcelRowGroup 3 12\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Budget-2027.xlsx {\n    ExcelSheet 'Departments' {\n        Set-OfficeExcelRowGroup 3 12\n    }\n}"
         },
         {
           "title": "Collapse each region's detail",
           "description": "Groups and collapses the detail rows of each region with the summary row above them, so the sheet opens showing only the regional totals.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Regional-Sales.xlsx {\n    ExcelSheet 'Detail' {\n        ExcelRowGroup 3 40 -Collapsed -SummaryAbove\n        ExcelRowGroup 42 77 -Collapsed -SummaryAbove\n        ExcelRowGroup 79 120 -Collapsed -SummaryAbove\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Regional-Sales.xlsx {\n    ExcelSheet 'Detail' {\n        Set-OfficeExcelRowGroup 3 40 -Collapsed -SummaryAbove\n        Set-OfficeExcelRowGroup 42 77 -Collapsed -SummaryAbove\n        Set-OfficeExcelRowGroup 79 120 -Collapsed -SummaryAbove\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelColumnGroup",
-      "alias": "ExcelColumnGroup",
+      "alias": null,
       "status": "existing",
       "synopsis": "Groups columns into a collapsible outline, or clears grouping.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -3939,18 +3939,18 @@
         {
           "title": "Group monthly columns",
           "description": "Groups columns B to M, the monthly figures, next to the yearly total.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Budget-2027.xlsx {\n    ExcelSheet 'Departments' {\n        ExcelColumnGroup B M\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Budget-2027.xlsx {\n    ExcelSheet 'Departments' {\n        Set-OfficeExcelColumnGroup B M\n    }\n}"
         },
         {
           "title": "Collapse quarters into their totals",
           "description": "Groups each quarter's three months and collapses them, so the sheet shows the quarterly totals first.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Forecast.xlsx {\n    ExcelSheet 'Forecast' {\n        ExcelColumnGroup B D -Collapsed\n        ExcelColumnGroup F H -Collapsed\n        ExcelColumnGroup J L -Collapsed\n        ExcelColumnGroup N P -Collapsed\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Forecast.xlsx {\n    ExcelSheet 'Forecast' {\n        Set-OfficeExcelColumnGroup B D -Collapsed\n        Set-OfficeExcelColumnGroup F H -Collapsed\n        Set-OfficeExcelColumnGroup J L -Collapsed\n        Set-OfficeExcelColumnGroup N P -Collapsed\n    }\n}"
         }
       ]
     },
     {
       "name": "Invoke-OfficeExcelAutoFit",
-      "alias": "ExcelAutoFit",
+      "alias": null,
       "status": "existing",
       "synopsis": "Fits column widths and row heights to their content.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -3994,18 +3994,18 @@
         {
           "title": "Fit every column and row",
           "description": "Fits all columns and rows of the current sheet to their content.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Inventory.xlsx {\n    ExcelSheet 'Servers' {\n        ExcelAutoFit\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Inventory.xlsx {\n    ExcelSheet 'Servers' {\n        Invoke-OfficeExcelAutoFit\n    }\n}"
         },
         {
           "title": "Fit only the columns you changed",
           "description": "Writes long notes into column F and refits only columns E and F, leaving the widths of the rest as designed.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Changes.xlsx {\n    ExcelSheet 'Changes' {\n        ExcelColumn F -Values (Import-OfficeCsv -Path .\\Data\\Change-Notes.csv).Note -StartRow 2\n        ExcelAutoFit -Column E, F\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Changes.xlsx {\n    ExcelSheet 'Changes' {\n        Set-OfficeExcelColumn F -Values (Import-OfficeCsv -Path .\\Data\\Change-Notes.csv).Note -StartRow 2\n        Invoke-OfficeExcelAutoFit -Column E, F\n    }\n}"
         }
       ]
     },
     {
       "name": "Invoke-OfficeExcelSort",
-      "alias": "ExcelSort",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sorts the used range by one header or an ordered set of headers.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -4083,12 +4083,12 @@
         {
           "title": "Sort by one column",
           "description": "Sorts the used range of the Servers sheet by the Name header.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Inventory.xlsx {\n    ExcelSheet 'Servers' {\n        ExcelSort Name\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Inventory.xlsx {\n    ExcelSheet 'Servers' {\n        Invoke-OfficeExcelSort Name\n    }\n}"
         },
         {
           "title": "Sort by several columns",
           "description": "Sorts tickets by priority ascending and then by age with the oldest first.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        ExcelSort -Order ([ordered]@{ Priority = $true; AgeDays = $false })\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        Invoke-OfficeExcelSort -Order ([ordered]@{ Priority = $true; AgeDays = $false })\n    }\n}"
         }
       ]
     },
@@ -5021,7 +5021,7 @@
     },
     {
       "name": "Set-OfficeExcelAutoFilter",
-      "alias": "ExcelAutoFilter",
+      "alias": null,
       "status": "existing",
       "synopsis": "Adds an AutoFilter to a range and applies filter conditions.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -5168,17 +5168,17 @@
         {
           "title": "Add filter buttons to a range",
           "description": "Adds AutoFilter drop-downs to the header row of A1:F500.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Inventory.xlsx {\n    ExcelSheet 'Servers' {\n        ExcelAutoFilter A1:F500\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Inventory.xlsx {\n    ExcelSheet 'Servers' {\n        Set-OfficeExcelAutoFilter A1:F500\n    }\n}"
         },
         {
           "title": "Open a sheet filtered to the open work",
           "description": "Filters the ticket list to the Open and On hold statuses with at least three days of age, so the sheet opens on the work that needs attention.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        ExcelAutoFilter -Header Status -Value 'Open', 'On hold'\n        ExcelAutoFilter -Header AgeDays -GreaterThanOrEqual 3\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        Set-OfficeExcelAutoFilter -Header Status -Value 'Open', 'On hold'\n        Set-OfficeExcelAutoFilter -Header AgeDays -GreaterThanOrEqual 3\n    }\n}"
         },
         {
           "title": "Filter a new range by header names",
           "description": "Adds filter buttons and immediately shows only open EMEA tickets.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        ExcelAutoFilter A1:H900 -Criteria @{ Status = 'Open', 'On hold'; Region = 'EMEA' }\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        Set-OfficeExcelAutoFilter A1:H900 -Criteria @{ Status = 'Open', 'On hold'; Region = 'EMEA' }\n    }\n}"
         }
       ]
     },
@@ -5597,7 +5597,7 @@
     },
     {
       "name": "Set-OfficeExcelChartAxis",
-      "alias": "ExcelChartAxis",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets chart axis titles, number formats, scale and gridlines.",
       "outputType": "OfficeIMO.Excel.ExcelChart",
@@ -5753,18 +5753,18 @@
         {
           "title": "Title the value axis",
           "description": "Adds a value axis title to a new chart.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Regions.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelTable (Import-OfficeCsv -Path .\\Data\\Region-Revenue.csv) -Name RegionSummary\n        ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | ExcelChartAxis -ValueTitle 'Revenue (USD)'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Regions.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelTable (Import-OfficeCsv -Path .\\Data\\Region-Revenue.csv) -Name RegionSummary\n        ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | Set-OfficeExcelChartAxis -ValueTitle 'Revenue (USD)'\n    }\n}"
         },
         {
           "title": "Fix the scale of an availability chart",
           "description": "Scales the value axis from 95 to 100 percent with a percentage format, so small differences in site uptime are visible.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Availability.xlsx {\n    ExcelSheet 'Uptime' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Site-Uptime.csv) -Category Site -Value Uptime -Address A1 -Type Column -PassThru\n        ExcelChartAxis -Chart $chart -ValueMinimum 0.95 -ValueMaximum 1 -ValueMajorUnit 0.01 -ValueNumberFormat '0%' -CategoryTitle 'Site'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Availability.xlsx {\n    ExcelSheet 'Uptime' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Site-Uptime.csv) -Category Site -Value Uptime -Address A1 -Type Column -PassThru\n        Set-OfficeExcelChartAxis -Chart $chart -ValueMinimum 0.95 -ValueMaximum 1 -ValueMajorUnit 0.01 -ValueNumberFormat '0%' -CategoryTitle 'Site'\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelChartDataLabel",
-      "alias": "ExcelChartDataLabel",
+      "alias": null,
       "status": "renamed",
       "synopsis": "Shows and styles chart data labels.",
       "outputType": "OfficeIMO.Excel.ExcelChart",
@@ -5903,18 +5903,18 @@
         {
           "title": "Show values on a chart",
           "description": "Shows each bar's value on the chart.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Regions.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelTable (Import-OfficeCsv -Path .\\Data\\Region-Revenue.csv) -Name RegionSummary\n        ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | ExcelChartDataLabel -ShowValue\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Regions.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelTable (Import-OfficeCsv -Path .\\Data\\Region-Revenue.csv) -Name RegionSummary\n        ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | Set-OfficeExcelChartDataLabel -ShowValue\n    }\n}"
         },
         {
           "title": "Label a share chart with percentages",
           "description": "Labels each slice of a pie chart with its category and percentage outside the slice.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Cloud-Spend.xlsx {\n    ExcelSheet 'Spend' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Spend-By-Service.csv) -Category Service -Value Cost -Address A1 -Type Pie -Title 'Cloud spend by service' -PassThru\n        ExcelChartDataLabel -Chart $chart -ShowCategoryName -ShowPercent -Position OutsideEnd -NumberFormat '0%'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Cloud-Spend.xlsx {\n    ExcelSheet 'Spend' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Spend-By-Service.csv) -Category Service -Value Cost -Address A1 -Type Pie -Title 'Cloud spend by service' -PassThru\n        Set-OfficeExcelChartDataLabel -Chart $chart -ShowCategoryName -ShowPercent -Position OutsideEnd -NumberFormat '0%'\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelChartLegend",
-      "alias": "ExcelChartLegend",
+      "alias": null,
       "status": "existing",
       "synopsis": "Shows, hides, positions and styles the chart legend.",
       "outputType": "OfficeIMO.Excel.ExcelChart",
@@ -5992,18 +5992,18 @@
         {
           "title": "Move the legend to the bottom",
           "description": "Places the legend of a line chart under the plot area.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Helpdesk-Trend.xlsx {\n    ExcelSheet 'Trend' {\n        ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | ExcelChartLegend -Position Bottom\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Helpdesk-Trend.xlsx {\n    ExcelSheet 'Trend' {\n        ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | Set-OfficeExcelChartLegend -Position Bottom\n    }\n}"
         },
         {
           "title": "Hide the legend of a single-series chart",
           "description": "Removes the legend where the chart title already names the only series.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Availability.xlsx {\n    ExcelSheet 'Uptime' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Site-Uptime.csv) -Category Site -Value Uptime -Address A1 -Type Column -Title 'Uptime by site' -PassThru\n        ExcelChartLegend -Chart $chart -Hidden\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Availability.xlsx {\n    ExcelSheet 'Uptime' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Site-Uptime.csv) -Category Site -Value Uptime -Address A1 -Type Column -Title 'Uptime by site' -PassThru\n        Set-OfficeExcelChartLegend -Chart $chart -Hidden\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelChartSeries",
-      "alias": "ExcelChartSeries",
+      "alias": null,
       "status": "existing",
       "synopsis": "Styles a chart series or one of its data points.",
       "outputType": "OfficeIMO.Excel.ExcelChart",
@@ -6179,18 +6179,18 @@
         {
           "title": "Colour a series",
           "description": "Draws the second series, Closed, in the theme's success colour.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Helpdesk-Trend.xlsx {\n    ExcelSheet 'Trend' {\n        ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | ExcelChartSeries -Index 2 -LineColor Success\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Helpdesk-Trend.xlsx {\n    ExcelSheet 'Trend' {\n        ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | Set-OfficeExcelChartSeries -Index 2 -LineColor Success\n    }\n}"
         },
         {
           "title": "Highlight one bar",
           "description": "Colours the bar of the region that missed its target in the danger colour and leaves the others on the theme palette.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Regions.xlsx {\n    ExcelSheet 'Summary' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Region-Revenue.csv) -Category Region -Value Revenue -Address A1 -Type Column -PassThru\n        ExcelChartSeries -Chart $chart -Name Revenue -Point 3 -FillColor Danger\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Regions.xlsx {\n    ExcelSheet 'Summary' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Region-Revenue.csv) -Category Region -Value Revenue -Address A1 -Type Column -PassThru\n        Set-OfficeExcelChartSeries -Chart $chart -Name Revenue -Point 3 -FillColor Danger\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelChartTrendline",
-      "alias": "ExcelChartTrendline",
+      "alias": null,
       "status": "existing",
       "synopsis": "Adds or replaces a series trendline.",
       "outputType": "OfficeIMO.Excel.ExcelChart",
@@ -6378,18 +6378,18 @@
         {
           "title": "Add a linear trendline",
           "description": "Adds a straight trendline to the first series.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Growth.xlsx {\n    ExcelSheet 'Users' {\n        ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Monthly-Users.csv) -Category Month -Value ActiveUsers -Type Line -Address A1 -PassThru | ExcelChartTrendline -Index 1 -Type Linear\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Growth.xlsx {\n    ExcelSheet 'Users' {\n        ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Monthly-Users.csv) -Category Month -Value ActiveUsers -Type Line -Address A1 -PassThru | Set-OfficeExcelChartTrendline -Index 1 -Type Linear\n    }\n}"
         },
         {
           "title": "Project storage growth",
           "description": "Fits a trendline to monthly storage use, projects it three months forward and shows the R-squared value on the chart.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Storage-Forecast.xlsx {\n    ExcelSheet 'Storage' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Storage-Used.csv) -Category Month -Value UsedTB -Type Line -Address A1 -Title 'Storage used (TB)' -PassThru\n        ExcelChartTrendline -Chart $chart -Name UsedTB -Type Linear -Forward 3 -DisplayRSquared\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Storage-Forecast.xlsx {\n    ExcelSheet 'Storage' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Storage-Used.csv) -Category Month -Value UsedTB -Type Line -Address A1 -Title 'Storage used (TB)' -PassThru\n        Set-OfficeExcelChartTrendline -Chart $chart -Name UsedTB -Type Linear -Forward 3 -DisplayRSquared\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelChartErrorBar",
-      "alias": "ExcelChartErrorBar",
+      "alias": null,
       "status": "new",
       "synopsis": "Adds, replaces or removes series error bars.",
       "outputType": "OfficeIMO.Excel.ExcelChart",
@@ -6399,12 +6399,12 @@
         {
           "title": "Show a 5 percent margin",
           "description": "Adds plus and minus error bars of 5 percent of each value to the first series.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Latency.xlsx {\n    ExcelSheet 'Latency' {\n        ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Latency.csv) -Category Day -Value Milliseconds -Type Column -Address A1 -PassThru | ExcelChartErrorBar -Index 1 -ValueType Percentage -Value 5\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Latency.xlsx {\n    ExcelSheet 'Latency' {\n        ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Latency.csv) -Category Day -Value Milliseconds -Type Column -Address A1 -PassThru | Set-OfficeExcelChartErrorBar -Index 1 -ValueType Percentage -Value 5\n    }\n}"
         },
         {
           "title": "Use measured spreads from cells",
           "description": "Draws error bars whose plus and minus lengths come from columns C and D.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Latency.xlsx {\n    ExcelSheet 'Latency' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Latency.csv) -Category Day -Value Milliseconds -Type Line -Address E1 -PassThru\n        ExcelChartErrorBar -Chart $chart -Name Milliseconds -ValueType Custom -PlusRange 'C2:C8' -MinusRange 'D2:D8' -LineColor '#7F7F7F'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Latency.xlsx {\n    ExcelSheet 'Latency' {\n        $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\\Data\\Latency.csv) -Category Day -Value Milliseconds -Type Line -Address E1 -PassThru\n        Set-OfficeExcelChartErrorBar -Chart $chart -Name Milliseconds -ValueType Custom -PlusRange 'C2:C8' -MinusRange 'D2:D8' -LineColor '#7F7F7F'\n    }\n}"
         }
       ],
       "parameterSets": [
@@ -8576,7 +8576,7 @@
         {
           "title": "Summarise spend per cost centre",
           "description": "Sorts the expense lines by cost centre, then adds summed subtotals for amount and VAT with a grand total and collapsed detail rows.",
-          "code": "Open-OfficeExcel -Path .\\Finance\\Expenses-October.xlsx {\n    ExcelSheet 'Expenses' {\n        ExcelSort CostCentre\n        ExcelSubtotal -GroupColumn CostCentre -ValueColumn Amount, Vat -Function Sum -GrandTotalLabel 'All cost centres' -HideDetailRows\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Finance\\Expenses-October.xlsx {\n    ExcelSheet 'Expenses' {\n        Invoke-OfficeExcelSort CostCentre\n        ExcelSubtotal -GroupColumn CostCentre -ValueColumn Amount, Vat -Function Sum -GrandTotalLabel 'All cost centres' -HideDetailRows\n    }\n}"
         }
       ]
     },
@@ -8760,7 +8760,7 @@
     },
     {
       "name": "Set-OfficeExcelRefreshOnOpen",
-      "alias": "ExcelRefreshOnOpen",
+      "alias": null,
       "status": "existing",
       "synopsis": "Turns refresh-on-open on or off for pivot caches and connections.",
       "outputType": "OfficeIMO.Excel.ExcelRefreshOnOpenResult",
@@ -8814,12 +8814,12 @@
         {
           "title": "Refresh pivot tables on open",
           "description": "Makes Excel refresh every pivot cache when the workbook opens.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Sales-2026.xlsx {\n    ExcelRefreshOnOpen -PivotTables\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Sales-2026.xlsx {\n    Set-OfficeExcelRefreshOnOpen -PivotTables\n}"
         },
         {
           "title": "Stop refreshing before archiving",
           "description": "Turns off refresh-on-open for pivot tables and connections in a month-end copy, so the archived figures stay as they were.",
-          "code": "Open-OfficeExcel -Path .\\Archive\\Sales-2026-09.xlsx {\n    ExcelRefreshOnOpen -PivotTables -Connections -Disable -PassThru\n}"
+          "code": "Open-OfficeExcel -Path .\\Archive\\Sales-2026-09.xlsx {\n    Set-OfficeExcelRefreshOnOpen -PivotTables -Connections -Disable -PassThru\n}"
         }
       ]
     },
@@ -10897,7 +10897,7 @@
     },
     {
       "name": "Set-OfficeExcelHyperlink",
-      "alias": "ExcelHyperlink",
+      "alias": null,
       "status": "existing",
       "synopsis": "Links a cell, or every cell of a range or header column, to a URL or a place in the workbook.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -11264,17 +11264,17 @@
         {
           "title": "Link a cell to a web page",
           "description": "Turns A2 into a link to the status page with readable text.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelHyperlink A2 'https://status.example.com' -Display 'Service status'\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        Set-OfficeExcelHyperlink A2 'https://status.example.com' -Display 'Service status'\n    }\n}"
         },
         {
           "title": "Link every ticket number to the helpdesk",
           "description": "Links each value in the Ticket column of the Tickets table to its page in the helpdesk system.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        ExcelHyperlink -Header Ticket -Table Tickets -UrlScript { param($text) \"https://helpdesk.example.com/tickets/$text\" }\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        Set-OfficeExcelHyperlink -Header Ticket -Table Tickets -UrlScript { param($text) \"https://helpdesk.example.com/tickets/$text\" }\n    }\n}"
         },
         {
           "title": "Link a summary to the detail sheets",
           "description": "Links each server name in the Summary sheet to the sheet of the same name, and adds a link back to the summary on every server sheet.",
-          "code": "$servers = 'SQL01', 'SQL02', 'WEB01'\nOpen-OfficeExcel -Path .\\Reports\\Disk-Capacity.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelHyperlink -Header Server -Internal\n    }\n    foreach ($server in $servers) {\n        ExcelSheet $server {\n            ExcelHyperlink H1 -TargetSheet Summary -TargetAddress A1 -Display 'Back to summary'\n        }\n    }\n}"
+          "code": "$servers = 'SQL01', 'SQL02', 'WEB01'\nOpen-OfficeExcel -Path .\\Reports\\Disk-Capacity.xlsx {\n    ExcelSheet 'Summary' {\n        Set-OfficeExcelHyperlink -Header Server -Internal\n    }\n    foreach ($server in $servers) {\n        ExcelSheet $server {\n            Set-OfficeExcelHyperlink H1 -TargetSheet Summary -TargetAddress A1 -Display 'Back to summary'\n        }\n    }\n}"
         }
       ]
     },
@@ -11817,7 +11817,7 @@
     },
     {
       "name": "Set-OfficeExcelNamedRange",
-      "alias": "ExcelNamedRange",
+      "alias": null,
       "status": "existing",
       "synopsis": "Creates or updates a defined name.",
       "outputType": "OfficeIMO.Excel.ExcelNamedRangeInfo",
@@ -11885,12 +11885,12 @@
         {
           "title": "Name an input cell",
           "description": "Names B2 on the Assumptions sheet TaxRate so formulas can use =Amount*TaxRate.",
-          "code": "Open-OfficeExcel -Path .\\Finance\\Budget-2027.xlsx {\n    ExcelSheet 'Assumptions' {\n        ExcelNamedRange TaxRate 'B2'\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Finance\\Budget-2027.xlsx {\n    ExcelSheet 'Assumptions' {\n        Set-OfficeExcelNamedRange TaxRate 'B2'\n    }\n}"
         },
         {
           "title": "Define the inputs of a model",
           "description": "Writes the model inputs and names each one, so the calculation sheets read like the business rules they implement.",
-          "code": "New-OfficeExcel -Path .\\Finance\\Pricing-Model.xlsx {\n    ExcelSheet 'Inputs' {\n        ExcelCell A1 'Exchange rate EUR/USD'\n        ExcelCell B1 1.08\n        ExcelCell A2 'Target margin'\n        ExcelCell B2 0.32 -NumberFormat '0%'\n        ExcelNamedRange EurUsd 'B1'\n        ExcelNamedRange TargetMargin 'B2'\n    }\n    ExcelSheet 'Prices' {\n        ExcelCell A1 'List price (USD)'\n        ExcelCell B1 -Formula '=1000*EurUsd/(1-TargetMargin)'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Finance\\Pricing-Model.xlsx {\n    ExcelSheet 'Inputs' {\n        Set-OfficeExcelCell A1 'Exchange rate EUR/USD'\n        Set-OfficeExcelCell B1 1.08\n        Set-OfficeExcelCell A2 'Target margin'\n        Set-OfficeExcelCell B2 0.32 -NumberFormat '0%'\n        Set-OfficeExcelNamedRange EurUsd 'B1'\n        Set-OfficeExcelNamedRange TargetMargin 'B2'\n    }\n    ExcelSheet 'Prices' {\n        Set-OfficeExcelCell A1 'List price (USD)'\n        Set-OfficeExcelCell B1 -Formula '=1000*EurUsd/(1-TargetMargin)'\n    }\n}"
         }
       ]
     },
@@ -12289,7 +12289,7 @@
     },
     {
       "name": "Set-OfficeExcelPageSetup",
-      "alias": "ExcelPageSetup",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets orientation, margins, scaling, print area and print titles, alone or from a print preset.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -12433,18 +12433,18 @@
         {
           "title": "Print a sheet landscape on one page wide",
           "description": "Sets landscape orientation and fits the columns to one page width.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        ExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0\n    }\n}"
         },
         {
           "title": "Prepare a long list for printing",
           "description": "Starts from the data-table print preset, repeats the header row on every page and limits printing to the table area with narrow margins.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Inventory.xlsx {\n    ExcelSheet 'Servers' {\n        ExcelPageSetup -Preset DataTable -PrintArea A1:H420 -RepeatRows 1:1 -MarginPreset Narrow\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Inventory.xlsx {\n    ExcelSheet 'Servers' {\n        Set-OfficeExcelPageSetup -Preset DataTable -PrintArea A1:H420 -RepeatRows 1:1 -MarginPreset Narrow\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelHeader",
-      "alias": "ExcelHeader",
+      "alias": null,
       "status": "new",
       "synopsis": "Sets the worksheet page header text and image.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -12702,18 +12702,18 @@
         {
           "title": "Add a page header",
           "description": "Prints the report name in the centre and the print date on the right of every page.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        ExcelHeader -Center 'Q3 orders' -Right '&D'\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        Set-OfficeExcelHeader -Center 'Q3 orders' -Right '&D'\n    }\n}"
         },
         {
           "title": "Put the logo in the header",
           "description": "Prints the company logo at the left of the header and the sheet name on the right.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelHeader -ImagePath .\\Assets\\Logo.png -ImagePosition Left -ImageHeight 1cm -Right '&A'\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Summary' {\n        Set-OfficeExcelHeader -ImagePath .\\Assets\\Logo.png -ImagePosition Left -ImageHeight 1cm -Right '&A'\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelFooter",
-      "alias": "ExcelFooter",
+      "alias": null,
       "status": "new",
       "synopsis": "Sets the worksheet page footer text and image.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
@@ -12971,12 +12971,12 @@
         {
           "title": "Number the printed pages",
           "description": "Prints Page N of M on the right of the footer.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        ExcelFooter -Right 'Page &P of &N'\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelSheet 'Orders' {\n        Set-OfficeExcelFooter -Right 'Page &P of &N'\n    }\n}"
         },
         {
           "title": "Add a classification footer to every sheet",
           "description": "Prints the classification, file name and page number in the footer of each sheet of a new report.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Security-Review.xlsx {\n    foreach ($name in 'Findings', 'Accounts', 'Firewall') {\n        ExcelSheet $name {\n            ExcelTable (Import-OfficeCsv -Path \".\\Data\\$name.csv\")\n            ExcelFooter -Left 'Internal' -Center '&F' -Right 'Page &P of &N'\n        }\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Security-Review.xlsx {\n    foreach ($name in 'Findings', 'Accounts', 'Firewall') {\n        ExcelSheet $name {\n            ExcelTable (Import-OfficeCsv -Path \".\\Data\\$name.csv\")\n            Set-OfficeExcelFooter -Left 'Internal' -Center '&F' -Right 'Page &P of &N'\n        }\n    }\n}"
         }
       ]
     },
@@ -13410,13 +13410,13 @@
         {
           "title": "Update a protected sheet and protect it again",
           "description": "Unprotects the price sheet, writes the new rates and restores protection with sorting allowed.",
-          "code": "Open-OfficeExcel -Path .\\Finance\\Pricing-Model.xlsx {\n    ExcelSheet 'Rates' {\n        Unprotect-OfficeExcelSheet\n        ExcelCell B2 1.09\n        ExcelCell B3 0.86\n        Protect-OfficeExcelSheet -AllowSort\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Finance\\Pricing-Model.xlsx {\n    ExcelSheet 'Rates' {\n        Unprotect-OfficeExcelSheet\n        Set-OfficeExcelCell B2 1.09\n        Set-OfficeExcelCell B3 0.86\n        Protect-OfficeExcelSheet -AllowSort\n    }\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelTheme",
-      "alias": "ExcelTheme",
+      "alias": null,
       "status": "existing",
       "synopsis": "Applies an OfficeTheme or theme XML to a workbook.",
       "outputType": "OfficeIMO.Excel.ExcelWorkbookThemeInfo",
@@ -13543,18 +13543,18 @@
         {
           "title": "Apply a built-in theme",
           "description": "Restyles the workbook's cell styles, table styles and charts with the Minimal theme.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    ExcelTheme Minimal\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    Set-OfficeExcelTheme Minimal\n}"
         },
         {
           "title": "Apply the corporate theme from a template",
           "description": "Takes the colours and fonts from the company template so an older workbook matches current branding.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Legacy-Report.xlsx {\n    ExcelTheme .\\Templates\\Northwind.xltx\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Legacy-Report.xlsx {\n    Set-OfficeExcelTheme .\\Templates\\Northwind.xltx\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeExcelDateSystem",
-      "alias": "ExcelDateSystem",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets the workbook date system (1900 or 1904).",
       "outputType": "OfficeIMO.Excel.ExcelDocument",
@@ -13590,12 +13590,12 @@
         {
           "title": "Use the 1904 date system",
           "description": "Switches the workbook to the 1904 date system used by some older Mac workbooks.",
-          "code": "Open-OfficeExcel -Path .\\Finance\\Legacy-Ledger.xlsx {\n    ExcelDateSystem 1904\n}"
+          "code": "Open-OfficeExcel -Path .\\Finance\\Legacy-Ledger.xlsx {\n    Set-OfficeExcelDateSystem 1904\n}"
         },
         {
           "title": "Match a partner workbook before copying dates",
           "description": "Sets the date system of a new workbook to match a 1904-based partner file before copying its sheets in.",
-          "code": "New-OfficeExcel -Path .\\Finance\\Consolidated.xlsx {\n    ExcelDateSystem 1904\n    Copy-OfficeExcelSheet -Source .\\Partners\\Ledger-1904.xlsx -Sheet Ledger\n}"
+          "code": "New-OfficeExcel -Path .\\Finance\\Consolidated.xlsx {\n    Set-OfficeExcelDateSystem 1904\n    Copy-OfficeExcelSheet -Source .\\Partners\\Ledger-1904.xlsx -Sheet Ledger\n}"
         }
       ]
     },
@@ -13861,7 +13861,7 @@
     },
     {
       "name": "Invoke-OfficeExcelTemplate",
-      "alias": "ExcelTemplate",
+      "alias": null,
       "status": "existing",
       "synopsis": "Fills {{Marker}} placeholders, repeats template rows or sheets, and keeps or removes optional rows.",
       "outputType": "System.Int32",
@@ -14099,17 +14099,17 @@
         {
           "title": "Fill template markers",
           "description": "Creates a report from a template and replaces its {{Client}}, {{Month}} and {{Availability}} markers.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Service-Report-October.xlsx -Template .\\Templates\\Service-Report.xltx {\n    ExcelTemplate @{ Client = 'Northwind Traders'; Month = 'October 2026'; Availability = 0.9994 }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Service-Report-October.xlsx -Template .\\Templates\\Service-Report.xltx {\n    Invoke-OfficeExcelTemplate @{ Client = 'Northwind Traders'; Month = 'October 2026'; Availability = 0.9994 }\n}"
         },
         {
           "title": "Repeat a template row for each incident",
           "description": "Fills the header markers, repeats row 12 once per incident and removes the escalation block because nothing was escalated this month.",
-          "code": "$incidents = Import-OfficeCsv -Path .\\Data\\Incidents-October.csv\n$values = @{\n    Client       = 'Northwind Traders'\n    Month        = 'October 2026'\n    Availability = 0.9994\n}\nNew-OfficeExcel -Path .\\Reports\\Service-Report-October.xlsx -Template .\\Templates\\Service-Report.xltx {\n    ExcelTemplate $values -Culture en-GB\n    ExcelSheet 'Report' {\n        ExcelTemplate -TemplateRow 12 -InputObject $incidents\n        ExcelTemplate -OptionalRow 18 -RowCount 3 -Remove\n    }\n}"
+          "code": "$incidents = Import-OfficeCsv -Path .\\Data\\Incidents-October.csv\n$values = @{\n    Client       = 'Northwind Traders'\n    Month        = 'October 2026'\n    Availability = 0.9994\n}\nNew-OfficeExcel -Path .\\Reports\\Service-Report-October.xlsx -Template .\\Templates\\Service-Report.xltx {\n    Invoke-OfficeExcelTemplate $values -Culture en-GB\n    ExcelSheet 'Report' {\n        Invoke-OfficeExcelTemplate -TemplateRow 12 -InputObject $incidents\n        Invoke-OfficeExcelTemplate -OptionalRow 18 -RowCount 3 -Remove\n    }\n}"
         },
         {
           "title": "Create one sheet per site from a template sheet",
           "description": "Copies the Site template sheet once per site, names each copy after the site and fills its markers from the site record.",
-          "code": "$sites = Import-OfficeCsv -Path .\\Facilities\\Sites.csv\nOpen-OfficeExcel -Path .\\Facilities\\Inspections-2026.xlsx {\n    ExcelTemplate -TemplateSheet Site -InputObject $sites -SheetNameProperty Name -ThrowOnMissing\n}"
+          "code": "$sites = Import-OfficeCsv -Path .\\Facilities\\Sites.csv\nOpen-OfficeExcel -Path .\\Facilities\\Inspections-2026.xlsx {\n    Invoke-OfficeExcelTemplate -TemplateSheet Site -InputObject $sites -SheetNameProperty Name -ThrowOnMissing\n}"
         }
       ]
     },
@@ -16329,7 +16329,7 @@
         {
           "title": "Label products with QR codes",
           "description": "Places a QR code next to a product name.",
-          "code": "New-OfficeExcel -Path .\\Catalog.xlsx {\n    ExcelSheet 'Products' {\n        ExcelCell -Address A2 -Value 'Contoso Router X2'\n        ExcelBarcode 'https://contoso.example/x2' -Address B2 -Width 2cm\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Catalog.xlsx {\n    ExcelSheet 'Products' {\n        Set-OfficeExcelCell -Address A2 -Value 'Contoso Router X2'\n        ExcelBarcode 'https://contoso.example/x2' -Address B2 -Width 2cm\n    }\n}"
         }
       ]
     }
@@ -16678,7 +16678,7 @@
         "ZoomScaleNormal": "ZoomNormal",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelSheetView -FreezeRows 1 -NoGridlines -Zoom 90",
+      "hint": "Set-OfficeExcelSheetView -FreezeRows 1 -NoGridlines -Zoom 90",
       "reason": "Sheet is the noun everywhere; paired show/hide switches become one switch, and freeze and gridline settings join the view command."
     },
     {
@@ -16691,7 +16691,7 @@
         "LeftColumns": "FreezeColumns",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelSheetView -FreezeRows 1 -FreezeColumns 1",
+      "hint": "Set-OfficeExcelSheetView -FreezeRows 1 -FreezeColumns 1",
       "reason": "Frozen panes are a sheet view setting."
     },
     {
@@ -16704,7 +16704,7 @@
         "Hide": "NoGridlines",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelSheetView -NoGridlines",
+      "hint": "Set-OfficeExcelSheetView -NoGridlines",
       "reason": "Gridline visibility is a sheet view setting; Set-OfficeExcelWorksheetView already duplicated it."
     },
     {
@@ -16728,7 +16728,7 @@
         "GradientDegree": "GradientAngle",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelCell -Address A1 -Value 'Region'",
+      "hint": "Set-OfficeExcelCell -Address A1 -Value 'Region'",
       "reason": "-Worksheet merges into -Sheet, which takes a name, position or object."
     },
     {
@@ -16737,7 +16737,7 @@
       "action": "merge",
       "new": "Set-OfficeExcelCell",
       "parameterSet": "Address",
-      "hint": "ExcelCell -Address C2 -Formula 'SUM(A2:B2)'",
+      "hint": "Set-OfficeExcelCell -Address C2 -Formula 'SUM(A2:B2)'",
       "reason": "Set-OfficeExcelCell already sets formulas with -Formula."
     },
     {
@@ -16751,7 +16751,7 @@
         "Path": null,
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelCell -Address A1 { ExcelText 'Status: ' -Bold; ExcelText 'OK' -Color Success }",
+      "hint": "Set-OfficeExcelCell -Address A1 { ExcelText 'Status: ' -Bold; ExcelText 'OK' -Color Success }",
       "reason": "Styled runs are child commands (ExcelText) in a cell content block; -Run hashtables are removed by the shared DSL rules."
     },
     {
@@ -16777,7 +16777,7 @@
         "FontName": "Font",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelRow 1 -Values Region, Revenue -Bold",
+      "hint": "Set-OfficeExcelRow 1 -Values Region, Revenue -Bold",
       "reason": "bool? styling parameters become switches, -FontName becomes -Font, and -Height takes ExcelColumnWidth."
     },
     {
@@ -16790,7 +16790,7 @@
         "ColumnName": "Column",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelColumn B -Width 18 -NumberFormat 0.00",
+      "hint": "Set-OfficeExcelColumn B -Width 18 -NumberFormat 0.00",
       "reason": "-Column takes an index or letter (absorbs -ColumnName), -Hidden is a switch and -Width takes ExcelColumnWidth."
     },
     {
@@ -16805,7 +16805,7 @@
         "CultureName": "Culture",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelColumn -Header Revenue -Style Currency -Culture en-US",
+      "hint": "Set-OfficeExcelColumn -Header Revenue -Style Currency -Culture en-US",
       "reason": "Styling a column found by its header is the Header set of Set-OfficeExcelColumn."
     },
     {
@@ -16816,7 +16816,7 @@
       "parameters": {
         "SummaryBelow": "SummaryAbove"
       },
-      "hint": "ExcelRowGroup 2 10 -Collapsed",
+      "hint": "Set-OfficeExcelRowGroup 2 10 -Collapsed",
       "reason": "The bool? -SummaryBelow becomes the -SummaryAbove switch."
     },
     {
@@ -16829,7 +16829,7 @@
         "EndColumnName": "EndColumn",
         "SummaryRight": "SummaryLeft"
       },
-      "hint": "ExcelColumnGroup B D -Collapsed",
+      "hint": "Set-OfficeExcelColumnGroup B D -Collapsed",
       "reason": "Column arguments take an index or letter (removes the *ColumnName twins); bool? -SummaryRight becomes the -SummaryLeft switch."
     },
     {
@@ -16843,7 +16843,7 @@
         "All": null,
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelAutoFit -Column A, C",
+      "hint": "Invoke-OfficeExcelAutoFit -Column A, C",
       "reason": "Without -Column or -Row everything is fitted; -Column * and -Row * replace the -Columns/-Rows/-All switches."
     },
     {
@@ -16854,7 +16854,7 @@
       "parameters": {
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelSort Revenue -Descending"
+      "hint": "Invoke-OfficeExcelSort Revenue -Descending"
     },
     {
       "old": "Update-OfficeExcelText",
@@ -17009,7 +17009,7 @@
       "parameters": {
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelAutoFilter -Range A1:D200",
+      "hint": "Set-OfficeExcelAutoFilter -Range A1:D200",
       "reason": "Adding a filter range and applying filter conditions are one AutoFilter command with Range and Condition sets. -Criteria keys are header names instead of 0-based column offsets."
     },
     {
@@ -17020,7 +17020,7 @@
       "parameters": {
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelAutoFilter -Header Status -Value Open, Pending"
+      "hint": "Set-OfficeExcelAutoFilter -Header Status -Value Open, Pending"
     },
     {
       "old": "Clear-OfficeExcelAutoFilter",
@@ -17091,7 +17091,7 @@
       "parameters": {
         "GridlineWidthPoints": "GridlineWidth"
       },
-      "hint": "$chart | ExcelChartAxis -ValueTitle 'USD'",
+      "hint": "$chart | Set-OfficeExcelChartAxis -ValueTitle 'USD'",
       "reason": "Width takes a length; colors take OfficeColor; -SourceLinked is a switch."
     },
     {
@@ -17104,7 +17104,7 @@
         "FontSizePoints": "Size",
         "LineWidthPoints": "LineWidth"
       },
-      "hint": "$chart | ExcelChartDataLabel -ShowValue",
+      "hint": "$chart | Set-OfficeExcelChartDataLabel -ShowValue",
       "reason": "Singular noun; font parameters use the shared Text names and bool parameters become switches."
     },
     {
@@ -17117,7 +17117,7 @@
         "FontName": "Font",
         "FontSizePoints": "Size"
       },
-      "hint": "$chart | ExcelChartLegend -Position Bottom",
+      "hint": "$chart | Set-OfficeExcelChartLegend -Position Bottom",
       "reason": "Shared Text parameter names; bool -Overlay and bool? -Bold/-Italic become switches."
     },
     {
@@ -17132,7 +17132,7 @@
         "LineWidthPoints": "LineWidth",
         "MarkerLineWidthPoints": "MarkerLineWidth"
       },
-      "hint": "$chart | ExcelChartSeries -Index 1 -FillColor Accent2",
+      "hint": "$chart | Set-OfficeExcelChartSeries -Index 1 -FillColor Accent2",
       "reason": "Widths take lengths; bool -IgnoreCase (default on) becomes -CaseSensitive; -Index is 1-based like every position; absorbs point styling."
     },
     {
@@ -17147,7 +17147,7 @@
         "IgnoreCase": "CaseSensitive",
         "LineWidthPoints": "LineWidth"
       },
-      "hint": "$chart | ExcelChartSeries -Index 1 -Point 4 -FillColor Danger",
+      "hint": "$chart | Set-OfficeExcelChartSeries -Index 1 -Point 4 -FillColor Danger",
       "reason": "A data point is styled with the same parameters as its series; -Point selects it."
     },
     {
@@ -17161,7 +17161,7 @@
         "IgnoreCase": "CaseSensitive",
         "LineWidthPoints": "LineWidth"
       },
-      "hint": "$chart | ExcelChartTrendline -Index 1 -Type Linear",
+      "hint": "$chart | Set-OfficeExcelChartTrendline -Index 1 -Type Linear",
       "reason": "Same 1-based series selection as Set-OfficeExcelChartSeries; width takes a length."
     },
     {
@@ -17359,7 +17359,7 @@
         "NoSavePivotSourceData": "SavePivotSourceData",
         "Path": null
       },
-      "hint": "ExcelRefreshOnOpen -PivotTables -Connections",
+      "hint": "Set-OfficeExcelRefreshOnOpen -PivotTables -Connections",
       "reason": "Paired switches collapse; content commands take no -Path: Edit a file with Open-OfficeExcel -Path .\\Book.xlsx { ... }."
     },
     {
@@ -17596,7 +17596,7 @@
         "Location": "TargetAddress",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelHyperlink -Address A2 -Url https://evotec.xyz",
+      "hint": "Set-OfficeExcelHyperlink -Address A2 -Url https://evotec.xyz",
       "reason": "Absorbs six link commands as parameter sets; -Address replaces -Row/-Column and -TargetAddress also takes the old -Location form."
     },
     {
@@ -17610,7 +17610,7 @@
         "Row": "Address",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelHyperlink -Address A2 -Url $url -DisplayMode Host",
+      "hint": "Set-OfficeExcelHyperlink -Address A2 -Url $url -DisplayMode Host",
       "reason": "Seven link commands become Set-OfficeExcelHyperlink; showing only the host is -DisplayMode Host."
     },
     {
@@ -17625,7 +17625,7 @@
         "Row": "Address",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelHyperlink -Address A2 -Url $url -DisplayMode Smart",
+      "hint": "Set-OfficeExcelHyperlink -Address A2 -Url $url -DisplayMode Smart",
       "reason": "Seven link commands become Set-OfficeExcelHyperlink; the smart display strategy is -DisplayMode Smart."
     },
     {
@@ -17638,7 +17638,7 @@
         "TitleScript": "DisplayScript",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelHyperlink -Range A2:A50 -UrlScript { \"https://x/$_\" }",
+      "hint": "Set-OfficeExcelHyperlink -Range A2:A50 -UrlScript { \"https://x/$_\" }",
       "reason": "Seven link commands become Set-OfficeExcelHyperlink; linking every cell of a range is the UrlRange set."
     },
     {
@@ -17652,7 +17652,7 @@
         "SheetIndex": "Sheet",
         "TableName": "Table"
       },
-      "hint": "ExcelHyperlink -Header Ticket -UrlScript { \"https://x/$_\" }",
+      "hint": "Set-OfficeExcelHyperlink -Header Ticket -UrlScript { \"https://x/$_\" }",
       "reason": "Seven link commands become Set-OfficeExcelHyperlink; linking a header column is the UrlHeader set."
     },
     {
@@ -17665,7 +17665,7 @@
         "DestinationSheetScript": "TargetSheetScript",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelHyperlink -Range A2:A20 -Internal",
+      "hint": "Set-OfficeExcelHyperlink -Range A2:A20 -Internal",
       "reason": "Seven link commands become Set-OfficeExcelHyperlink; internal links for a range are the InternalRange set."
     },
     {
@@ -17679,7 +17679,7 @@
         "SheetIndex": "Sheet",
         "TableName": "Table"
       },
-      "hint": "ExcelHyperlink -Header Sheet -Internal",
+      "hint": "Set-OfficeExcelHyperlink -Header Sheet -Internal",
       "reason": "Seven link commands become Set-OfficeExcelHyperlink; internal links for a header column are the InternalHeader set."
     },
     {
@@ -17782,7 +17782,7 @@
         "Save": null,
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelNamedRange Totals B2:B40",
+      "hint": "Set-OfficeExcelNamedRange Totals B2:B40",
       "reason": "-Save is removed: the enclosing block or Save-OfficeExcel saves."
     },
     {
@@ -17841,7 +17841,7 @@
       "parameters": {
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelPageSetup -Orientation Landscape -FitToWidth 1",
+      "hint": "Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1",
       "reason": "Absorbs margins, orientation, print area, print titles and print presets."
     },
     {
@@ -17859,7 +17859,7 @@
         "Footer": "MarginFooter",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelPageSetup -MarginPreset Narrow -MarginTop 2cm",
+      "hint": "Set-OfficeExcelPageSetup -MarginPreset Narrow -MarginTop 2cm",
       "reason": "Margins are page setup; they take lengths instead of inches."
     },
     {
@@ -17870,7 +17870,7 @@
       "parameters": {
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelPageSetup -Orientation Landscape",
+      "hint": "Set-OfficeExcelPageSetup -Orientation Landscape",
       "reason": "Orientation is page setup."
     },
     {
@@ -17883,7 +17883,7 @@
         "Path": null,
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelPageSetup -PrintArea A1:H40",
+      "hint": "Set-OfficeExcelPageSetup -PrintArea A1:H40",
       "reason": "The print area is page setup."
     },
     {
@@ -17900,7 +17900,7 @@
         "Path": null,
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelPageSetup -RepeatRows 1:1",
+      "hint": "Set-OfficeExcelPageSetup -RepeatRows 1:1",
       "reason": "Print titles are page setup; Excel row and column syntax replaces four integers."
     },
     {
@@ -17917,7 +17917,7 @@
         "Path": null,
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelPageSetup -Preset Report -Orientation Landscape",
+      "hint": "Set-OfficeExcelPageSetup -Preset Report -Orientation Landscape",
       "reason": "A print layout preset is page setup applied in one call; -Preset applies it and explicit parameters override."
     },
     {
@@ -17944,7 +17944,7 @@
         "ScaleWithDocument": "NoScaleWithDocument",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelHeader -Center 'Quarterly report'; ExcelFooter -Right 'Page &P of &N'",
+      "hint": "Set-OfficeExcelHeader -Center 'Quarterly report'; Set-OfficeExcelFooter -Right 'Page &P of &N'",
       "reason": "The shared DSL has Header and Footer as separate concepts; header parameters go to Set-OfficeExcelHeader and footer parameters to Set-OfficeExcelFooter."
     },
     {
@@ -18070,7 +18070,7 @@
         "Default": "Theme",
         "Path": null
       },
-      "hint": "ExcelTheme -Theme Boardroom",
+      "hint": "Set-OfficeExcelTheme -Theme Boardroom",
       "reason": "-Theme takes the shared OfficeTheme (name, object or template path); -Theme Modern replaces -Default. Edit a file with Open-OfficeExcel -Path .\\Book.xlsx { ... }."
     },
     {
@@ -18078,7 +18078,7 @@
       "kind": "cmdlet",
       "action": "keep",
       "new": "Set-OfficeExcelDateSystem",
-      "hint": "ExcelDateSystem 1904",
+      "hint": "Set-OfficeExcelDateSystem 1904",
       "reason": "-DateSystem is the ExcelDateSystem enum instead of a validated string."
     },
     {
@@ -18168,7 +18168,7 @@
         "Path": null,
         "SheetIndex": "Sheet"
       },
-      "hint": "New-OfficeExcel -Path .\\Invoice.xlsx -Template .\\Invoice.xltx { ExcelTemplate -Value @{ Customer = 'Contoso' } }",
+      "hint": "New-OfficeExcel -Path .\\Invoice.xlsx -Template .\\Invoice.xltx { Invoke-OfficeExcelTemplate -Value @{ Customer = 'Contoso' } }",
       "reason": "Absorbs the row, sheet and optional-row variants as parameter sets. Edit a file with Open-OfficeExcel -Path .\\Book.xlsx { ... }."
     },
     {
@@ -18182,7 +18182,7 @@
         "Path": null,
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelTemplate -TemplateRow 5 -InputObject $lines",
+      "hint": "Invoke-OfficeExcelTemplate -TemplateRow 5 -InputObject $lines",
       "reason": "Repeating a template row is the Rows set of Invoke-OfficeExcelTemplate."
     },
     {
@@ -18196,7 +18196,7 @@
         "Path": null,
         "Item": "InputObject"
       },
-      "hint": "ExcelTemplate -TemplateSheet Customer -InputObject $customers -SheetNameProperty Name",
+      "hint": "Invoke-OfficeExcelTemplate -TemplateSheet Customer -InputObject $customers -SheetNameProperty Name",
       "reason": "Repeating a template sheet is the Sheets set of Invoke-OfficeExcelTemplate."
     },
     {
@@ -18211,7 +18211,7 @@
         "FirstRow": "OptionalRow",
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelTemplate -OptionalRow 12 -RowCount 2 -Remove",
+      "hint": "Invoke-OfficeExcelTemplate -OptionalRow 12 -RowCount 2 -Remove",
       "reason": "Keeping or removing an optional row block is the OptionalRows set of Invoke-OfficeExcelTemplate."
     },
     {
@@ -18627,10 +18627,10 @@
     {
       "old": "ExcelAutoFilter",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelAutoFilter",
-      "hint": "ExcelAutoFilter -Range A1:D200",
-      "reason": "The alias now points to Set-OfficeExcelAutoFilter, which absorbed Add-OfficeExcelAutoFilter."
+      "action": "rename",
+      "new": "Set-OfficeExcelAutoFilter",
+      "hint": "Set-OfficeExcelAutoFilter -Range A1:D200",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelChart",
@@ -19272,76 +19272,82 @@
     {
       "old": "ExcelAutoFit",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelAutoFit"
+      "action": "rename",
+      "new": "Invoke-OfficeExcelAutoFit",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Invoke-OfficeExcelAutoFit"
     },
     {
       "old": "ExcelSort",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelSort"
+      "action": "rename",
+      "new": "Invoke-OfficeExcelSort",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Invoke-OfficeExcelSort Name"
     },
     {
       "old": "ExcelTemplate",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelTemplate"
+      "action": "rename",
+      "new": "Invoke-OfficeExcelTemplate",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Invoke-OfficeExcelTemplate @{ Client = 'Northwind Traders'; Month = 'October 2026'; Availability = 0.9994 }"
     },
     {
       "old": "ExcelTemplateApply",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelTemplate",
-      "hint": "New-OfficeExcel -Path .\\Invoice.xlsx -Template .\\Invoice.xltx { ExcelTemplate -Value @{ Customer = 'Contoso' } }",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Invoke-OfficeExcelTemplate is ExcelTemplate."
+      "new": "Invoke-OfficeExcelTemplate",
+      "hint": "New-OfficeExcel -Path .\\Invoice.xlsx -Template .\\Invoice.xltx { Invoke-OfficeExcelTemplate -Value @{ Customer = 'Contoso' } }",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelTemplateOptionalRow",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelTemplate",
-      "hint": "ExcelTemplate -OptionalRow 12 -RowCount 2 -Remove",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Invoke-OfficeExcelTemplate is ExcelTemplate."
+      "new": "Invoke-OfficeExcelTemplate",
+      "hint": "Invoke-OfficeExcelTemplate -OptionalRow 12 -RowCount 2 -Remove",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelTemplateOptionalRows",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelTemplate",
-      "hint": "ExcelTemplate -OptionalRow 12 -RowCount 2 -Remove",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Invoke-OfficeExcelTemplate is ExcelTemplate."
+      "new": "Invoke-OfficeExcelTemplate",
+      "hint": "Invoke-OfficeExcelTemplate -OptionalRow 12 -RowCount 2 -Remove",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelTemplateRow",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelTemplate",
-      "hint": "ExcelTemplate -TemplateRow 5 -InputObject $lines",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Invoke-OfficeExcelTemplate is ExcelTemplate."
+      "new": "Invoke-OfficeExcelTemplate",
+      "hint": "Invoke-OfficeExcelTemplate -TemplateRow 5 -InputObject $lines",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelTemplateRows",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelTemplate",
-      "hint": "ExcelTemplate -TemplateRow 5 -InputObject $lines",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Invoke-OfficeExcelTemplate is ExcelTemplate."
+      "new": "Invoke-OfficeExcelTemplate",
+      "hint": "Invoke-OfficeExcelTemplate -TemplateRow 5 -InputObject $lines",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelTemplateSheet",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelTemplate",
-      "hint": "ExcelTemplate -TemplateSheet Customer -InputObject $customers -SheetNameProperty Name",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Invoke-OfficeExcelTemplate is ExcelTemplate."
+      "new": "Invoke-OfficeExcelTemplate",
+      "hint": "Invoke-OfficeExcelTemplate -TemplateSheet Customer -InputObject $customers -SheetNameProperty Name",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelTemplateSheets",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelTemplate",
-      "hint": "ExcelTemplate -TemplateSheet Customer -InputObject $customers -SheetNameProperty Name",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Invoke-OfficeExcelTemplate is ExcelTemplate."
+      "new": "Invoke-OfficeExcelTemplate",
+      "hint": "Invoke-OfficeExcelTemplate -TemplateSheet Customer -InputObject $customers -SheetNameProperty Name",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelSheetJoin",
@@ -19505,69 +19511,81 @@
       "old": "ExcelAutoFilterSet",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelAutoFilter",
-      "hint": "ExcelAutoFilter -Header Status -Value Open, Pending",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelAutoFilter is ExcelAutoFilter."
+      "new": "Set-OfficeExcelAutoFilter",
+      "hint": "Set-OfficeExcelAutoFilter -Header Status -Value Open, Pending",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelCell",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelCell"
+      "action": "rename",
+      "new": "Set-OfficeExcelCell",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelCell A1 'Budget 2027'"
     },
     {
       "old": "ExcelChartAxis",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelChartAxis"
+      "action": "rename",
+      "new": "Set-OfficeExcelChartAxis",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelChartAxis -Chart $chart -ValueMinimum 0.95 -ValueMaximum 1 -ValueMajorUnit 0.01 -ValueNumberFormat '0%' -CategoryTitle 'Site'"
     },
     {
       "old": "ExcelChartPoint",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelChartSeries",
-      "hint": "$chart | ExcelChartSeries -Index 1 -Point 4 -FillColor Danger",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelChartSeries is ExcelChartSeries."
+      "new": "Set-OfficeExcelChartSeries",
+      "hint": "$chart | Set-OfficeExcelChartSeries -Index 1 -Point 4 -FillColor Danger",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelChartSeries",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelChartSeries"
+      "action": "rename",
+      "new": "Set-OfficeExcelChartSeries",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelChartSeries -Chart $chart -Name Revenue -Point 3 -FillColor Danger"
     },
     {
       "old": "ExcelChartTrendline",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelChartTrendline"
+      "action": "rename",
+      "new": "Set-OfficeExcelChartTrendline",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelChartTrendline -Chart $chart -Name UsedTB -Type Linear -Forward 3 -DisplayRSquared"
     },
     {
       "old": "ExcelColumn",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelColumn"
+      "action": "rename",
+      "new": "Set-OfficeExcelColumn",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelColumn B -Width 60 -WrapText"
     },
     {
       "old": "ExcelColumnGroup",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelColumnGroup"
+      "action": "rename",
+      "new": "Set-OfficeExcelColumnGroup",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelColumnGroup B M"
     },
     {
       "old": "ExcelColumnStyle",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelColumn",
-      "hint": "ExcelColumn -Header Revenue -Style Currency -Culture en-US",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelColumn is ExcelColumn."
+      "new": "Set-OfficeExcelColumn",
+      "hint": "Set-OfficeExcelColumn -Header Revenue -Style Currency -Culture en-US",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelColumnStyleByHeader",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelColumn",
-      "hint": "ExcelColumn -Header Revenue -Style Currency -Culture en-US",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelColumn is ExcelColumn."
+      "new": "Set-OfficeExcelColumn",
+      "hint": "Set-OfficeExcelColumn -Header Revenue -Style Currency -Culture en-US",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelDataValidationMessage",
@@ -19580,8 +19598,10 @@
     {
       "old": "ExcelDateSystem",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelDateSystem"
+      "action": "rename",
+      "new": "Set-OfficeExcelDateSystem",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelDateSystem 1904"
     },
     {
       "old": "ExcelExecutionPolicy",
@@ -19595,141 +19615,153 @@
       "old": "ExcelFormula",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelCell",
-      "hint": "ExcelCell -Address C2 -Formula 'SUM(A2:B2)'",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelCell is ExcelCell."
+      "new": "Set-OfficeExcelCell",
+      "hint": "Set-OfficeExcelCell -Address C2 -Formula 'SUM(A2:B2)'",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelFreeze",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelSheetView",
-      "hint": "ExcelSheetView -FreezeRows 1 -FreezeColumns 1",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelSheetView is ExcelSheetView."
+      "new": "Set-OfficeExcelSheetView",
+      "hint": "Set-OfficeExcelSheetView -FreezeRows 1 -FreezeColumns 1",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelGridlines",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelSheetView",
-      "hint": "ExcelSheetView -NoGridlines",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelSheetView is ExcelSheetView."
+      "new": "Set-OfficeExcelSheetView",
+      "hint": "Set-OfficeExcelSheetView -NoGridlines",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelHeaderFooter",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelHeader",
-      "hint": "ExcelHeader -Center 'Quarterly report'; ExcelFooter -Right 'Page &P of &N'",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelHeader is ExcelHeader."
+      "new": "Set-OfficeExcelHeader",
+      "hint": "Set-OfficeExcelHeader -Center 'Quarterly report'; Set-OfficeExcelFooter -Right 'Page &P of &N'",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelHyperlinkHost",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelHyperlink",
-      "hint": "ExcelHyperlink -Address A2 -Url $url -DisplayMode Host",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelHyperlink is ExcelHyperlink."
+      "new": "Set-OfficeExcelHyperlink",
+      "hint": "Set-OfficeExcelHyperlink -Address A2 -Url $url -DisplayMode Host",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelHyperlink",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelHyperlink"
+      "action": "rename",
+      "new": "Set-OfficeExcelHyperlink",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelHyperlink A2 'https://status.example.com' -Display 'Service status'"
     },
     {
       "old": "ExcelInternalLinks",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelHyperlink",
-      "hint": "ExcelHyperlink -Range A2:A20 -Internal",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelHyperlink is ExcelHyperlink."
+      "new": "Set-OfficeExcelHyperlink",
+      "hint": "Set-OfficeExcelHyperlink -Range A2:A20 -Internal",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelInternalLinksByHeader",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelHyperlink",
-      "hint": "ExcelHyperlink -Header Sheet -Internal",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelHyperlink is ExcelHyperlink."
+      "new": "Set-OfficeExcelHyperlink",
+      "hint": "Set-OfficeExcelHyperlink -Header Sheet -Internal",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelMargins",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelPageSetup",
-      "hint": "ExcelPageSetup -MarginPreset Narrow -MarginTop 2cm",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelPageSetup is ExcelPageSetup."
+      "new": "Set-OfficeExcelPageSetup",
+      "hint": "Set-OfficeExcelPageSetup -MarginPreset Narrow -MarginTop 2cm",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelNamedRange",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelNamedRange"
+      "action": "rename",
+      "new": "Set-OfficeExcelNamedRange",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelNamedRange TaxRate 'B2'"
     },
     {
       "old": "ExcelOrientation",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelPageSetup",
-      "hint": "ExcelPageSetup -Orientation Landscape",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelPageSetup is ExcelPageSetup."
+      "new": "Set-OfficeExcelPageSetup",
+      "hint": "Set-OfficeExcelPageSetup -Orientation Landscape",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelPageSetup",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelPageSetup"
+      "action": "rename",
+      "new": "Set-OfficeExcelPageSetup",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0"
     },
     {
       "old": "ExcelPrintArea",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelPageSetup",
-      "hint": "ExcelPageSetup -PrintArea A1:H40",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelPageSetup is ExcelPageSetup."
+      "new": "Set-OfficeExcelPageSetup",
+      "hint": "Set-OfficeExcelPageSetup -PrintArea A1:H40",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelPrintLayout",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelPageSetup",
-      "hint": "ExcelPageSetup -Preset Report -Orientation Landscape",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelPageSetup is ExcelPageSetup."
+      "new": "Set-OfficeExcelPageSetup",
+      "hint": "Set-OfficeExcelPageSetup -Preset Report -Orientation Landscape",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelPrintTitles",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelPageSetup",
-      "hint": "ExcelPageSetup -RepeatRows 1:1",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelPageSetup is ExcelPageSetup."
+      "new": "Set-OfficeExcelPageSetup",
+      "hint": "Set-OfficeExcelPageSetup -RepeatRows 1:1",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelRefreshOnOpen",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelRefreshOnOpen"
+      "action": "rename",
+      "new": "Set-OfficeExcelRefreshOnOpen",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelRefreshOnOpen -PivotTables"
     },
     {
       "old": "ExcelRichText",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelCell",
-      "hint": "ExcelCell -Address A1 { ExcelText 'Status: ' -Bold; ExcelText 'OK' -Color Success }",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelCell is ExcelCell."
+      "new": "Set-OfficeExcelCell",
+      "hint": "Set-OfficeExcelCell -Address A1 { ExcelText 'Status: ' -Bold; ExcelText 'OK' -Color Success }",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelRow",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelRow"
+      "action": "rename",
+      "new": "Set-OfficeExcelRow",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelRow 1 'Week', 'Primary', 'Secondary', 'Escalation' -Bold"
     },
     {
       "old": "ExcelRowGroup",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelRowGroup"
+      "action": "rename",
+      "new": "Set-OfficeExcelRowGroup",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelRowGroup 3 12"
     },
     {
       "old": "ExcelSheetTabColor",
@@ -19751,39 +19783,41 @@
       "old": "ExcelHyperlinkSmart",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelHyperlink",
-      "hint": "ExcelHyperlink -Address A2 -Url $url -DisplayMode Smart",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelHyperlink is ExcelHyperlink."
+      "new": "Set-OfficeExcelHyperlink",
+      "hint": "Set-OfficeExcelHyperlink -Address A2 -Url $url -DisplayMode Smart",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelTheme",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelTheme"
+      "action": "rename",
+      "new": "Set-OfficeExcelTheme",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeExcelTheme Minimal"
     },
     {
       "old": "ExcelUrlLinks",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelHyperlink",
-      "hint": "ExcelHyperlink -Range A2:A50 -UrlScript { \"https://x/$_\" }",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelHyperlink is ExcelHyperlink."
+      "new": "Set-OfficeExcelHyperlink",
+      "hint": "Set-OfficeExcelHyperlink -Range A2:A50 -UrlScript { \"https://x/$_\" }",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelUrlLinksByHeader",
       "kind": "alias",
       "action": "rename",
-      "new": "ExcelHyperlink",
-      "hint": "ExcelHyperlink -Header Ticket -UrlScript { \"https://x/$_\" }",
-      "reason": "One alias per DSL command, format prefix plus singular noun: Set-OfficeExcelHyperlink is ExcelHyperlink."
+      "new": "Set-OfficeExcelHyperlink",
+      "hint": "Set-OfficeExcelHyperlink -Header Ticket -UrlScript { \"https://x/$_\" }",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelSheetView",
       "kind": "alias",
-      "action": "keep",
-      "new": "ExcelSheetView",
-      "hint": "ExcelSheetView -FreezeRows 1 -NoGridlines -Zoom 90",
-      "reason": "The alias now points to Set-OfficeExcelSheetView, which absorbed Set-OfficeExcelWorksheetView."
+      "action": "rename",
+      "new": "Set-OfficeExcelSheetView",
+      "hint": "Set-OfficeExcelSheetView -FreezeRows 1 -NoGridlines -Zoom 90",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "ExcelWriteReservationSet",

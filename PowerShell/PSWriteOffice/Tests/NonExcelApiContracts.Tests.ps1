@@ -101,22 +101,21 @@ Describe 'NonExcel source and rich content contracts' {
 
     It 'parses text into each CSV output shape and gives reader ownership to its caller' {
         $text = "Name||Count`nAlpha||2`nBeta||3"
-        $rows = @(Import-OfficeCsv -Text $text -Delimiter '||')
+        $rows = @(ConvertFrom-OfficeCsv $text -Delimiter '||')
         $rows.Count | Should -Be 2
         $rows[0].Name | Should -Be Alpha
-        (Import-OfficeCsv -Text $text -Delimiter '||' -As Hashtable | Select-Object -First 1)['Name'] | Should -Be Alpha
-        $document = Import-OfficeCsv -Text $text -Delimiter '||' -As Document
+        (ConvertFrom-OfficeCsv $text -Delimiter '||' -As Hashtable | Select-Object -First 1)['Name'] | Should -Be Alpha
+        $document = ConvertFrom-OfficeCsv $text -Delimiter '||' -As Document
         @(Import-OfficeCsv -Document $document).Count | Should -Be 2
-        $table = Import-OfficeCsv -Text $text -Delimiter '||' -As DataTable
+        $table = ConvertFrom-OfficeCsv $text -Delimiter '||' -As DataTable
         $table.Rows.Count | Should -Be 2
-        $reader = Import-OfficeCsv -Text $text -Delimiter '||' -As DataReader
+        $reader = ConvertFrom-OfficeCsv $text -Delimiter '||' -As DataReader
         try {
             $reader.Read() | Should -BeTrue
             $reader.GetValue(0) | Should -Be Alpha
             $reader.Read() | Should -BeTrue
             $reader.GetValue(0) | Should -Be Beta
         } finally { $reader.Dispose() }
-        { Import-OfficeCsv -Text $text -Document $document -ErrorAction Stop } | Should -Throw -ErrorId 'AmbiguousParameterSet,*'
     }
 
     It 'keeps all three ODF loss thresholds across Word Excel and PowerPoint' {

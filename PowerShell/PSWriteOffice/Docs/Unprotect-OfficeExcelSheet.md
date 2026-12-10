@@ -33,8 +33,8 @@ Unprotects the Inputs sheet.
 Open-OfficeExcel -Path .\Finance\Pricing-Model.xlsx {
     ExcelSheet 'Rates' {
         Unprotect-OfficeExcelSheet
-        ExcelCell B2 1.09
-        ExcelCell B3 0.86
+        Set-OfficeExcelCell B2 1.09
+        Set-OfficeExcelCell B3 0.86
         Protect-OfficeExcelSheet -AllowSort
     }
 }

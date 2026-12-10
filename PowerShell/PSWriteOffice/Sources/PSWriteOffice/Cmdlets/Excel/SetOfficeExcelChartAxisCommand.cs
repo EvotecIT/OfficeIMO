@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>New-OfficeExcel -Path .\Reports\Regions.xlsx {
 ///     ExcelSheet 'Summary' {
 ///         ExcelTable (Import-OfficeCsv -Path .\Data\Region-Revenue.csv) -Name RegionSummary
-///         ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | ExcelChartAxis -ValueTitle 'Revenue (USD)'
+///         ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | Set-OfficeExcelChartAxis -ValueTitle 'Revenue (USD)'
 ///     }
 /// }</code>
 /// <para>Adds a value axis title to a new chart.</para>
@@ -22,13 +22,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>New-OfficeExcel -Path .\Reports\Availability.xlsx {
 ///     ExcelSheet 'Uptime' {
 ///         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Site-Uptime.csv) -Category Site -Value Uptime -Address A1 -Type Column -PassThru
-///         ExcelChartAxis -Chart $chart -ValueMinimum 0.95 -ValueMaximum 1 -ValueMajorUnit 0.01 -ValueNumberFormat '0%' -CategoryTitle 'Site'
+///         Set-OfficeExcelChartAxis -Chart $chart -ValueMinimum 0.95 -ValueMaximum 1 -ValueMajorUnit 0.01 -ValueNumberFormat '0%' -CategoryTitle 'Site'
 ///     }
 /// }</code>
 /// <para>Scales the value axis from 95 to 100 percent with a percentage format, so small differences in site uptime are visible.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartAxis", DefaultParameterSetName = "Default")]
-[Alias("ExcelChartAxis")]
 [OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartAxisCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>Chart to update.</summary>

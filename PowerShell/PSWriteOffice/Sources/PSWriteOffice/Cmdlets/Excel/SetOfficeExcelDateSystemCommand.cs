@@ -14,20 +14,19 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <example>
 /// <summary>Use the 1904 date system</summary>
 /// <code>Open-OfficeExcel -Path .\Finance\Legacy-Ledger.xlsx {
-///     ExcelDateSystem 1904
+///     Set-OfficeExcelDateSystem 1904
 /// }</code>
 /// <para>Switches the workbook to the 1904 date system used by some older Mac workbooks.</para>
 /// </example>
 /// <example>
 /// <summary>Match a partner workbook before copying dates</summary>
 /// <code>New-OfficeExcel -Path .\Finance\Consolidated.xlsx {
-///     ExcelDateSystem 1904
+///     Set-OfficeExcelDateSystem 1904
 ///     Copy-OfficeExcelSheet -Source .\Partners\Ledger-1904.xlsx -Sheet Ledger
 /// }</code>
 /// <para>Sets the date system of a new workbook to match a 1904-based partner file before copying its sheets in.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelDateSystem", DefaultParameterSetName = "Default")]
-[Alias("ExcelDateSystem")]
 public sealed class SetOfficeExcelDateSystemCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

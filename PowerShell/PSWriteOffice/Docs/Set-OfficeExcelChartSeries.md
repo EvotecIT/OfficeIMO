@@ -28,7 +28,7 @@ Styles a chart series or one of its data points.
 ```powershell
 New-OfficeExcel -Path .\Reports\Helpdesk-Trend.xlsx {
     ExcelSheet 'Trend' {
-        ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | ExcelChartSeries -Index 2 -LineColor Success
+        ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | Set-OfficeExcelChartSeries -Index 2 -LineColor Success
     }
 }
 ```
@@ -40,7 +40,7 @@ Draws the second series, Closed, in the theme's success colour.
 New-OfficeExcel -Path .\Reports\Regions.xlsx {
     ExcelSheet 'Summary' {
         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Region-Revenue.csv) -Category Region -Value Revenue -Address A1 -Type Column -PassThru
-        ExcelChartSeries -Chart $chart -Name Revenue -Point 3 -FillColor Danger
+        Set-OfficeExcelChartSeries -Chart $chart -Name Revenue -Point 3 -FillColor Danger
     }
 }
 ```

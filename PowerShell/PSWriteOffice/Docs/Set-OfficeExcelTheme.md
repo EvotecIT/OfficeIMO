@@ -37,7 +37,7 @@ Applies an OfficeTheme or theme XML to a workbook.
 ### EXAMPLE 1
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
-    ExcelTheme Minimal
+    Set-OfficeExcelTheme Minimal
 }
 ```
 
@@ -46,7 +46,7 @@ Restyles the workbook's cell styles, table styles and charts with the Minimal th
 ### EXAMPLE 2
 ```powershell
 Open-OfficeExcel -Path .\Reports\Legacy-Report.xlsx {
-    ExcelTheme .\Templates\Northwind.xltx
+    Set-OfficeExcelTheme .\Templates\Northwind.xltx
 }
 ```
 

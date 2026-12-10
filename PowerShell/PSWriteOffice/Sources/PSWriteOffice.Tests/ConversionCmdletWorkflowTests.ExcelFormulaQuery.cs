@@ -45,7 +45,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.AddScript("""
                 New-OfficeExcel -Path $scopePath {
                     ExcelSheet 'Scoped' {
-                        ExcelCell -Address A1 -Formula 'SUM(1,2)'
+                        Set-OfficeExcelCell -Address A1 -Formula 'SUM(1,2)'
                         $script:scopedFormulas = @(Get-OfficeExcelFormula)
                     }
                 }

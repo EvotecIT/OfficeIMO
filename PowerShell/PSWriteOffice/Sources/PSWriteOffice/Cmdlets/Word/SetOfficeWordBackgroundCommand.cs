@@ -26,7 +26,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordBackground", DefaultParameterSetName = ParameterSetColor)]
 [OutputType(typeof(WordDocument))]
-[Alias("WordBackground") ]
 public sealed class SetOfficeWordBackgroundCommand : PSCmdlet
 {
     private const string ParameterSetColor = "Color";

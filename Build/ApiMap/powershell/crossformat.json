@@ -2444,6 +2444,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Maximum simultaneous file operations."
+            },
+            {
+              "name": "HiddenData",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -2520,6 +2526,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Maximum simultaneous file operations."
+            },
+            {
+              "name": "HiddenData",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -6115,132 +6127,6 @@
       ]
     },
     {
-      "name": "Test-OfficeAccessibility",
-      "alias": null,
-      "status": "new",
-      "synopsis": "Checks Word, Excel and PowerPoint files or open documents for accessibility issues and returns the shared report, SARIF or a Boolean, without changing them.",
-      "outputType": "OfficeAccessibilityFileReport",
-      "outputTypes": [
-        "OfficeAccessibilityFileReport",
-        "string",
-        "bool"
-      ],
-      "shouldProcess": false,
-      "parameterSets": [
-        {
-          "name": "Path",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Path",
-              "type": "string[]",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "value",
-              "wildcards": true
-            },
-            {
-              "name": "Strict",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "Sarif",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "Quiet",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "IncludeWarnings",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString"
-            }
-          ]
-        },
-        {
-          "name": "LiteralPath",
-          "default": false,
-          "parameters": [
-            {
-              "name": "LiteralPath",
-              "type": "string[]",
-              "mandatory": true,
-              "pipeline": "propertyName",
-              "wildcards": false,
-              "aliases": [
-                "PSPath",
-                "FullName"
-              ]
-            },
-            {
-              "name": "Strict",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "Sarif",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "Quiet",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "IncludeWarnings",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString"
-            }
-          ]
-        },
-        {
-          "name": "Document",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Document",
-              "type": "object",
-              "mandatory": true
-            },
-            {
-              "name": "Strict",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "Sarif",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "Quiet",
-              "type": "SwitchParameter"
-            },
-            {
-              "name": "IncludeWarnings",
-              "type": "SwitchParameter"
-            }
-          ]
-        }
-      ],
-      "notes": "Same checks as officeimo accessibility and the officeimo_check_accessibility MCP tool. Word, Excel and PowerPoint share finding codes and severities. Unsupported files write a non-terminating error and the batch continues.",
-      "examples": [
-        {
-          "title": "List the findings of a workbook",
-          "description": "Shows each accessibility finding with its severity, rule code and location.",
-          "code": "(Test-OfficeAccessibility -Path .\\Budget.xlsx).Findings | Format-Table Severity, Code, Location, Message"
-        },
-        {
-          "title": "Write a SARIF log for code scanning",
-          "description": "Saves the strict-profile findings of a presentation as SARIF 2.1.0.",
-          "code": "Test-OfficeAccessibility -Path .\\Deck.pptx -Strict -Sarif | Set-Content .\\Deck.sarif"
-        }
-      ]
-    },
-    {
       "name": "Test-OfficeDocument",
       "alias": null,
       "status": "new",
@@ -6298,6 +6184,24 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Return $true or $false instead of the report."
+            },
+            {
+              "name": "AccessibilityProfile",
+              "type": "OfficeAccessibilityPolicyProfile",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "IncludeWarnings",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Sarif",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -6350,6 +6254,24 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Return $true or $false instead of the report."
+            },
+            {
+              "name": "AccessibilityProfile",
+              "type": "OfficeAccessibilityPolicyProfile",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "IncludeWarnings",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Sarif",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -6391,6 +6313,24 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Return $true or $false instead of the report."
+            },
+            {
+              "name": "AccessibilityProfile",
+              "type": "OfficeAccessibilityPolicyProfile",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "IncludeWarnings",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Sarif",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -9308,60 +9248,6 @@
       ]
     },
     {
-      "name": "Get-OfficeHiddenData",
-      "alias": null,
-      "status": "new",
-      "synopsis": "Reports the metadata and hidden data that would leave with a Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF or image file, without changing it.",
-      "outputType": "OfficeHiddenDataFileReport",
-      "shouldProcess": false,
-      "parameterSets": [
-        {
-          "name": "Path",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Path",
-              "type": "string[]",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "value",
-              "wildcards": true
-            }
-          ]
-        },
-        {
-          "name": "LiteralPath",
-          "default": false,
-          "parameters": [
-            {
-              "name": "LiteralPath",
-              "type": "string[]",
-              "mandatory": true,
-              "pipeline": "propertyName",
-              "wildcards": false,
-              "aliases": [
-                "PSPath",
-                "FullName"
-              ]
-            }
-          ]
-        }
-      ],
-      "notes": "Same inspection as officeimo hidden-data inspect. Each finding has the Outcome Found. Unsupported files write a non-terminating error and the batch continues.",
-      "examples": [
-        {
-          "title": "List what would leave with a proposal",
-          "description": "Shows each comment, author, property and other hidden item in a Word document.",
-          "code": "(Get-OfficeHiddenData -Path .\\Proposal.docx).Findings"
-        },
-        {
-          "title": "Find outgoing files that still carry comments",
-          "description": "Checks a folder and keeps the files with comments or tracked changes.",
-          "code": "Get-ChildItem .\\Outgoing -File | Get-OfficeHiddenData |\n    Where-Object { $_.Findings.Kind -contains 'Comments' -or $_.Findings.Kind -contains 'TrackedChanges' }"
-        }
-      ]
-    },
-    {
       "name": "Remove-OfficeHiddenData",
       "alias": null,
       "status": "new",
@@ -9740,39 +9626,6 @@
           ]
         },
         {
-          "name": "PaperSource",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Name",
-              "type": "string[]",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "PaperSource",
-              "type": "SwitchParameter",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Credential",
-              "type": "PSCredential",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
-            },
-            {
-              "name": "TrustedCertificateFingerprint",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
-            }
-          ]
-        },
-        {
           "name": "Status",
           "default": false,
           "parameters": [
@@ -9829,7 +9682,7 @@
         {
           "title": "Print from a specific tray",
           "description": "Finds the letterhead tray of the finance printer and prints a statement from it.",
-          "code": "$tray = Get-OfficePrinter -Name 'Finance-HP' -PaperSource | Where-Object Name -like '*Tray 2*'\nSend-OfficePrinter -Path .\\Finance\\Statement-September.pdf -PrinterName 'Finance-HP' -PaperSourceId $tray.Id"
+          "code": "$tray = (Get-OfficePrinterCapability -Name 'Finance-HP').PaperSources | Where-Object Name -like '*Tray 2*'\nSend-OfficePrinter -Path .\\Finance\\Statement-September.pdf -PrinterName 'Finance-HP' -PaperSourceId $tray.Id"
         },
         {
           "title": "Check why a printer stopped",
@@ -10002,9 +9855,6 @@
     {
       "name": "Send-OfficePrinter",
       "alias": null,
-      "compatibilityAliases": [
-        "Send-OfficePdfPrinter"
-      ],
       "status": "existing",
       "synopsis": "Prints a PDF or any document OfficeIMO converts to PDF on a named printer queue or IPP printer.",
       "outputType": "PdfPrintSubmission",
@@ -10862,12 +10712,13 @@
     {
       "old": "Get-OfficePrinter",
       "kind": "cmdlet",
-      "action": "keep",
+      "action": "parameter",
       "new": "Get-OfficePrinter",
-      "parameterSet": "PaperSource",
       "parameters": {
-        "PaperSources": "Name"
-      }
+        "PaperSources": "Get-OfficePrinterCapability"
+      },
+      "reason": "Paper trays are part of the printer capabilities: Get-OfficePrinterCapability returns them in PaperSources.",
+      "hint": "(Get-OfficePrinterCapability -Name 'Finance-HP').PaperSources"
     },
     {
       "old": "Get-OfficeProtectionCapability",
@@ -11063,6 +10914,47 @@
       "parameterSet": "Path",
       "hint": "Read-OfficeDocument -Path .\\Deck.pptx -As Visuals",
       "reason": "Twin name for one capability; visuals are -As Visuals of Read-OfficeDocument."
+    },
+    {
+      "old": "Test-OfficeAccessibility",
+      "kind": "cmdlet",
+      "new": "Test-OfficeDocument",
+      "action": "merge",
+      "parameterSet": "Path",
+      "reason": "Test-OfficeDocument -Check Accessibility runs the same Word, Excel and PowerPoint checks; -AccessibilityProfile, -IncludeWarnings and -Sarif keep the profile, warning gate and SARIF output.",
+      "hint": "Test-OfficeDocument -Path .\\Report.docx -Check Accessibility -AccessibilityProfile Strict -Sarif .\\accessibility.sarif",
+      "parameters": {
+        "Strict": "AccessibilityProfile",
+        "SarifPath": "Sarif",
+        "FailOnWarning": "IncludeWarnings"
+      }
+    },
+    {
+      "old": "Test-OfficePdfAccessibility",
+      "kind": "cmdlet",
+      "new": "Test-OfficeDocument",
+      "action": "merge",
+      "parameterSet": "Path",
+      "reason": "Test-OfficeDocument -Check Accessibility runs the PDF/UA-1 (Matterhorn) checker on PDF files and reports each condition as a diagnostic.",
+      "hint": "Test-OfficeDocument -Path .\\Report.pdf -Check Accessibility"
+    },
+    {
+      "old": "Test-OfficePowerPoint",
+      "kind": "cmdlet",
+      "new": "Get-OfficeDocumentInfo",
+      "action": "merge",
+      "parameterSet": "Path",
+      "reason": "Get-OfficeDocumentInfo -Detailed returns the presentation inspection in its Details property.",
+      "hint": "(Get-OfficeDocumentInfo -Path .\\Deck.pptx -Detailed).Details"
+    },
+    {
+      "old": "Get-OfficeHiddenData",
+      "kind": "cmdlet",
+      "new": "Get-OfficeDocumentInfo",
+      "action": "merge",
+      "parameterSet": "Path",
+      "reason": "Get-OfficeDocumentInfo -HiddenData returns the hidden data inventory in its HiddenData property; Remove-OfficeHiddenData removes it.",
+      "hint": "(Get-OfficeDocumentInfo -Path .\\Report.docx -HiddenData).HiddenData"
     }
   ]
 }
