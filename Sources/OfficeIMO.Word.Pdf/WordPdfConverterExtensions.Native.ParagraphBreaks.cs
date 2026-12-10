@@ -107,7 +107,7 @@ public static partial class WordPdfConverterExtensions {
             if (element.IsW("t") || element.IsW("delText") || element.IsW("drawing") || element.IsW("pict") ||
                 element.IsW("object") || element.IsW("sym") || element.IsW("br") || element.IsW("cr") ||
                 element.IsW("fldChar") || element.IsW("fldSimple") || element.IsW("tab") && element.Parent.IsW("r") ||
-                element.IsW("footnoteReference") || element.IsW("endnoteReference") ||
+                element.IsW("footnoteReference") || element.IsW("endnoteReference") || element.IsW("noBreakHyphen") || element.IsW("ptab") ||
                 element.Is(WordXml.M, "oMath") || element.Is(WordXml.M, "oMathPara")) return false;
         }
         // A section's own type says how it starts, so the following section's properties decide.
@@ -163,7 +163,8 @@ public static partial class WordPdfConverterExtensions {
             }
         }
         if (visibleBreaks.Count == 0) { before = null; after = null; return false; }
-        return TrySplitNativeParagraphAtBreak(paragraph, breakType, visibleBreaks, out before, out after);
+        // Markup draws deleted text, so a fragment holding only deleted text still renders.
+        return TrySplitNativeParagraphAtBreak(paragraph, breakType, visibleBreaks, out before, out after, keepDeletedText: markupRunSources.Count > 0);
     }
     private static OfficeXmlNode GetNativeMarkupBreakSource(OfficeXmlNode wordBreak, Dictionary<OfficeXmlNode, OfficeXmlNode> markupRunSources) {
         if (!markupRunSources.TryGetValue(wordBreak.Parent, out OfficeXmlNode sourceRun)) return wordBreak;
@@ -173,7 +174,7 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static bool TrySplitNativeParagraphAtBreak(WordParagraph paragraph, string breakType,
-        HashSet<OfficeXmlNode>? visibleBreaks, out WordParagraph? before, out WordParagraph? after) {
+        HashSet<OfficeXmlNode>? visibleBreaks, out WordParagraph? before, out WordParagraph? after, bool keepDeletedText = false) {
         before = null;
         after = null;
         OfficeXmlNode source = paragraph.Node();
@@ -196,7 +197,7 @@ public static partial class WordPdfConverterExtensions {
             }
 
             if (!sawBreak &&
-                TrySplitNativeOpenXmlAtBreak(child, breakType, visibleBreaks, out OfficeXmlNode beforeChild, out OfficeXmlNode afterChild)) {
+                TrySplitNativeOpenXmlAtBreak(child, breakType, visibleBreaks, keepDeletedText, out OfficeXmlNode beforeChild, out OfficeXmlNode afterChild)) {
                 if (beforeChild.Exists) {
                     beforeParagraph.Append(beforeChild);
                 }
@@ -224,11 +225,11 @@ public static partial class WordPdfConverterExtensions {
             wordBreak.WAttr("type") == breakType && (visibleBreaks == null || visibleBreaks.Contains(wordBreak)));
         WordConverterNodes.PreserveFragmentContext(source, beforeParagraph, afterParagraph, boundary);
 
-        if (HasNativeRenderableOpenXmlContent(beforeParagraph)) {
+        if (HasNativeRenderableOpenXmlContent(beforeParagraph, keepDeletedText)) {
             before = WordConverterNodes.ParagraphView(paragraph._document, beforeParagraph, beforeParagraph.Child(WordXml.W, "bookmarkStart"));
         }
 
-        if (HasNativeRenderableOpenXmlContent(afterParagraph)) {
+        if (HasNativeRenderableOpenXmlContent(afterParagraph, keepDeletedText)) {
             after = WordConverterNodes.ParagraphView(paragraph._document, afterParagraph, afterParagraph.Child(WordXml.W, "bookmarkStart"));
         }
 
@@ -239,6 +240,7 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode element,
         string breakType,
         HashSet<OfficeXmlNode>? visibleBreaks,
+        bool keepDeletedText,
         out OfficeXmlNode before,
         out OfficeXmlNode after) {
         before = default;
@@ -264,7 +266,7 @@ public static partial class WordPdfConverterExtensions {
                 continue;
             }
             if (!sawBreak &&
-                TrySplitNativeOpenXmlAtBreak(child, breakType, visibleBreaks, out OfficeXmlNode beforeChild, out OfficeXmlNode afterChild)) {
+                TrySplitNativeOpenXmlAtBreak(child, breakType, visibleBreaks, keepDeletedText, out OfficeXmlNode beforeChild, out OfficeXmlNode afterChild)) {
                 containsBreak = true;
                 if (beforeChild.Exists) {
                     beforeElement.Append(beforeChild);
@@ -289,20 +291,20 @@ public static partial class WordPdfConverterExtensions {
             return false;
         }
 
-        if (HasNativeRenderableOpenXmlContent(beforeElement)) {
+        if (HasNativeRenderableOpenXmlContent(beforeElement, keepDeletedText)) {
             before = beforeElement;
         }
 
-        if (HasNativeRenderableOpenXmlContent(afterElement)) {
+        if (HasNativeRenderableOpenXmlContent(afterElement, keepDeletedText)) {
             after = afterElement;
         }
 
         return true;
     }
 
-    private static bool HasNativeRenderableOpenXmlContent(OfficeXmlNode element) {
+    private static bool HasNativeRenderableOpenXmlContent(OfficeXmlNode element, bool keepDeletedText) {
         foreach (OfficeXmlNode node in element.DescendantElements()) {
-            if (node.Is(WordXml.W, "t")) {
+            if (node.Is(WordXml.W, "t") || keepDeletedText && node.Is(WordXml.W, "delText")) {
                 if (!string.IsNullOrEmpty(node.InnerText)) return true;
             } else if (node.Is(WordXml.W, "tab")) {
                 // A tab character, not a tab stop of the paragraph properties.

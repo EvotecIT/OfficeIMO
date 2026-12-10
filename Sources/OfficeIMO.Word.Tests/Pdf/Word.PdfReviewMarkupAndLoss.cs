@@ -67,6 +67,19 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_InlineMarkupKeepsDeletedTextAroundADeletedPageBreak() {
+        string body =
+            "<w:p><w:del w:id=\"4\" " + ReviewMarkupRevision + "><w:r><w:delText>Before</w:delText><w:br w:type=\"page\"/>" +
+            "<w:delText>After</w:delText></w:r></w:del></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "Before");
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "After");
+    }
+
+    [Fact]
     public void SaveAsPdf_MarkupShowsParagraphDeletedAsAWholeAndFinalLeavesNoLine() {
         string body =
             "<w:p><w:r><w:t>Paragraph one stays.</w:t></w:r></w:p>" +
