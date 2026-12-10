@@ -43,6 +43,17 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Applies one style operation to a base style, reusing a derivation the stylesheet already made.</summary>
         internal uint ApplyCellStyle(uint baseStyle, ExcelStyleOperation operation) {
+            if (_replayedCellStyles is { } replayed && replayed.Thread == Environment.CurrentManagedThreadId) {
+                if (replayed.Derived.TryGetValue((baseStyle, operation.DerivationKey), out uint derived)) return derived;
+                derived = ApplyAttachedCellStyle(baseStyle, operation);
+                replayed.Derived[(baseStyle, operation.DerivationKey)] = derived;
+                return derived;
+            }
+
+            return ApplyAttachedCellStyle(baseStyle, operation);
+        }
+
+        private uint ApplyAttachedCellStyle(uint baseStyle, ExcelStyleOperation operation) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             WorkbookStylesState state = StylesState(workbook);
             lock (state) {

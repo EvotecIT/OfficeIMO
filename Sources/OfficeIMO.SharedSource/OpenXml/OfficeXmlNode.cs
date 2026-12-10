@@ -497,6 +497,10 @@ namespace OfficeIMO.OpenXml.Internal {
             _tree != null ? _tree.WriteElement(_node)
             : Array.Empty<byte>();
 
+        /// <summary>The markup <see cref="OuterXml"/> writes, as text.</summary>
+        internal string OuterXmlText() =>
+            _tree != null ? _tree.WriteElementText(_node) : string.Empty;
+
         // ---- Identity -------------------------------------------------------------------------------------------
 
         public bool Equals(OfficeXmlNode other) =>

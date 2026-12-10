@@ -95,6 +95,28 @@ internal sealed partial class OfficeXmlTree {
         return tree;
     }
 
+    // A copy made only to be written, held in pooled storage sized to the subtree; the caller releases it.
+    private static OfficeXmlTree CopyElementForWriting(OfficeXmlTree source, int element) {
+        int nodes = 0, attributes = 0;
+        source.CountCopiedNodes(element, ref nodes, ref attributes);
+        OfficeXmlName name = source.Namespaces.GetName(source._nodes[element].Name);
+        var tree = new OfficeXmlTree(source.Namespaces, nodes, attributes, pooled: true);
+        tree.Root = tree.ImportOrClone(source, element, name);
+        return tree;
+    }
+
+    // The elements, texts and attributes ImportOrClone copies from the subtree.
+    private void CountCopiedNodes(int element, ref int nodes, ref int attributes) {
+        nodes++;
+        attributes += _nodes[element].AttrCount;
+        for (int child = _nodes[element].FirstChild; child != NoNode; child = _nodes[child].Next) {
+            switch (_nodes[child].Kind) {
+                case OfficeXmlTreeNodeKind.Element: CountCopiedNodes(child, ref nodes, ref attributes); break;
+                case OfficeXmlTreeNodeKind.Text: nodes++; break;
+            }
+        }
+    }
+
     private int ImportOrClone(OfficeXmlTree source, int element, OfficeXmlName name) {
         // Both trees share the table, so the copy keeps every name id, prefixes included; a prefix the scope where the
         // copy is written does not bind is declared there.
@@ -136,13 +158,32 @@ internal sealed partial class OfficeXmlTree {
     /// another XML layer can parse it on its own.
     /// </summary>
     internal byte[] WriteElement(int element) {
-        OfficeXmlTree tree = element == Root && _source == null ? this : CopyElement(this, element);
-        using var stream = new MemoryStream();
-        var writer = new OfficeXmlUtf8Writer(4096) { Target = stream };
-        writer.ResetScope();
-        tree.WriteNode(writer, tree.Root);
-        writer.Flush();
+        using MemoryStream stream = WriteElementToStream(element);
         return stream.ToArray();
+    }
+
+    /// <summary>The markup <see cref="WriteElement(int)"/> writes, as text.</summary>
+    internal string WriteElementText(int element) {
+        using MemoryStream stream = WriteElementToStream(element);
+        return System.Text.Encoding.UTF8.GetString(stream.GetBuffer(), 0, (int)stream.Length);
+    }
+
+    private MemoryStream WriteElementToStream(int element) {
+        bool copied = element != Root || _source != null;
+        OfficeXmlTree tree = copied ? CopyElementForWriting(this, element) : this;
+        var stream = new MemoryStream();
+        try {
+            var writer = new OfficeXmlUtf8Writer(4096) { Target = stream };
+            writer.ResetScope();
+            tree.WriteNode(writer, tree.Root);
+            writer.Flush();
+            return stream;
+        } catch {
+            stream.Dispose();
+            throw;
+        } finally {
+            if (copied) tree.ReleasePooledStorage();
+        }
     }
 
     /// <summary>The text of every text node under the element, in document order, as XML's string value reads it.</summary>

@@ -872,11 +872,7 @@ namespace OfficeIMO.Excel {
             return (r1, c1, r2, c2);
         }
 
-        private static string ToRangeAddress(int r1, int c1, int r2, int c2) {
-            string start = ExcelA1.CellReference(r1, c1);
-            string end = ExcelA1.CellReference(r2, c2);
-            return $"{start}:{end}";
-        }
+        private static string ToRangeAddress(int r1, int c1, int r2, int c2) => ExcelA1.RangeReference(r1, c1, r2, c2);
     }
 
     /// <summary>
