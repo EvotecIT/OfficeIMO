@@ -250,6 +250,28 @@ public sealed class ArchiveToolInteropTests {
         Assert.Equal(Encoding.UTF8.GetString(ZipArchiveWriterTests.Text), Run("tar", "-xOf", Path.Combine(fixture.Root, "out.tar"), "docs/readme.txt"));
     }
 
+    [SevenZipToolInteropFact]
+    public void SevenZipReadsSplitZipVolumesAndNumberedSlices() {
+        using var fixture = new ArchiveFixtures();
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
+        var options = new ArchiveWriterOptions { VolumeSize = ArchiveWriterOptions.MinimumVolumeSize };
+        string zip = Path.Combine(fixture.Root, "set.zip");
+        TestArchives.Write(ArchiveFormat.Zip, zip, ArchiveVolumeWriterTests.Entries(), options);
+        string tar = Path.Combine(fixture.Root, "set.tar.gz");
+        TestArchives.Write(ArchiveFormat.TarGZip, tar, ArchiveVolumeWriterTests.Entries(), options);
+        Assert.True(File.Exists(Path.Combine(fixture.Root, "set.z02")));
+
+        Run(tool, "x", "-y", "-o" + Path.Combine(fixture.Root, "zip"), zip);
+        // 7-Zip joins the numbered slices and removes the gzip layer in one step.
+        Run(tool, "x", "-y", "-o" + Path.Combine(fixture.Root, "slices"), tar + ".001");
+        Run(tool, "x", "-y", "-o" + Path.Combine(fixture.Root, "tar"), Path.Combine(fixture.Root, "slices", "set.tar"));
+        foreach (string folder in new[] { "zip", "tar" }) {
+            string root = Path.Combine(fixture.Root, folder);
+            Assert.Equal(150_000, new FileInfo(Path.Combine(root, "data", "a.bin")).Length);
+            Assert.Equal("Split across volumes.\n", File.ReadAllText(Path.Combine(root, "notes.txt")));
+        }
+    }
+
     private sealed class SevenZipToolInteropFactAttribute : FactAttribute {
         public SevenZipToolInteropFactAttribute() {
             if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")))

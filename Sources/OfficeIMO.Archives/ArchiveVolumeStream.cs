@@ -1,10 +1,11 @@
 using System.Globalization;
 using OfficeIMO.Internal;
 
-namespace OfficeIMO.Archives.SevenZip;
+namespace OfficeIMO.Archives;
 
-/// <summary>A sequential byte view of already ordered split volumes. Snapshotting owns any seekable backing.</summary>
-internal sealed class SevenZipVolumeStream : Stream {
+/// <summary>A sequential byte view of already ordered split volumes: byte slices of one archive, or the parts of a 7z
+/// volume set. Snapshotting owns any seekable backing.</summary>
+internal sealed class ArchiveVolumeStream : Stream {
     private const int MaximumVolumes = 999;
     private readonly IEnumerator<Stream> _volumes;
     private readonly bool _ownsVolumes;
@@ -15,39 +16,50 @@ internal sealed class SevenZipVolumeStream : Stream {
 
     internal int VolumeCount { get; private set; }
 
-    private SevenZipVolumeStream(IEnumerable<Stream> volumes, bool ownsVolumes, CancellationToken token) {
+    private ArchiveVolumeStream(IEnumerable<Stream> volumes, bool ownsVolumes, CancellationToken token) {
         _volumes = volumes.GetEnumerator();
         _ownsVolumes = ownsVolumes;
         _token = token;
     }
 
-    internal static SevenZipVolumeStream Open(IReadOnlyList<Stream> volumes, CancellationToken token) {
+    internal static ArchiveVolumeStream Open(IReadOnlyList<Stream> volumes, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(volumes);
-        if (volumes.Count == 0) throw new ArgumentException("Supply at least one 7z volume.", nameof(volumes));
-        ArchiveLimits.Check(volumes.Count, MaximumVolumes, "MaxSevenZipVolumes");
+        if (volumes.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumes));
+        ArchiveLimits.Check(volumes.Count, MaximumVolumes, "MaxVolumeCount");
         var ordered = new Stream[volumes.Count];
         for (int i = 0; i < ordered.Length; i++) {
             Stream source = volumes[i];
-            if (source == null || !source.CanRead) throw new ArgumentException("Every 7z volume must be readable.", nameof(volumes));
+            if (source == null || !source.CanRead) throw new ArgumentException("Every volume must be readable.", nameof(volumes));
             ordered[i] = source;
         }
-        return new SevenZipVolumeStream(ordered, ownsVolumes: false, token);
+        return new ArchiveVolumeStream(ordered, ownsVolumes: false, token);
     }
 
-    internal static SevenZipVolumeStream Open(string firstVolumePath, CancellationToken token) {
+    /// <summary>Whether a path names the first of a numbered byte-split set, such as <c>backup.tar.gz.001</c>.</summary>
+    internal static bool IsNumberedStart(string path) => path.EndsWith(".001", StringComparison.OrdinalIgnoreCase)
+        && path.Length > 4 && path[path.Length - 5] != Path.DirectorySeparatorChar && path[path.Length - 5] != '/';
+
+    /// <summary>The set's file name without its numeric suffix, which still says what a name-only format is.</summary>
+    internal static string NumberedSourceName(string firstVolumePath) {
+        string name = Path.GetFileName(firstVolumePath);
+        return name.Substring(0, name.Length - 4);
+    }
+
+    /// <summary>Opens a numbered byte-split set from its .001 path and the consecutively numbered siblings that follow.
+    /// The first missing suffix ends discovery.</summary>
+    internal static ArchiveVolumeStream Open(string firstVolumePath, CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(firstVolumePath);
-        if (!firstVolumePath.EndsWith(".7z.001", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Supply the .7z.001 path.", nameof(firstVolumePath));
-        return new SevenZipVolumeStream(OpenPaths(Path.GetFullPath(firstVolumePath)), ownsVolumes: true, token);
+        if (!IsNumberedStart(firstVolumePath)) throw new ArgumentException("Supply the .001 path.", nameof(firstVolumePath));
+        return new ArchiveVolumeStream(OpenPaths(Path.GetFullPath(firstVolumePath)), ownsVolumes: true, token);
     }
 
-    internal static SevenZipVolumeStream Open(IReadOnlyList<string> volumePaths, CancellationToken token) {
+    internal static ArchiveVolumeStream Open(IReadOnlyList<string> volumePaths, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(volumePaths);
-        if (volumePaths.Count == 0) throw new ArgumentException("Supply at least one 7z volume.", nameof(volumePaths));
-        ArchiveLimits.Check(volumePaths.Count, MaximumVolumes, "MaxSevenZipVolumes");
+        if (volumePaths.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumePaths));
+        ArchiveLimits.Check(volumePaths.Count, MaximumVolumes, "MaxVolumeCount");
         string[] paths = volumePaths.ToArray();
         foreach (string path in paths) ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return new SevenZipVolumeStream(paths.Select(path => (Stream)new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)),
+        return new ArchiveVolumeStream(paths.Select(path => (Stream)new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)),
             ownsVolumes: true, token);
     }
 
@@ -64,7 +76,7 @@ internal sealed class SevenZipVolumeStream : Stream {
             yield return OfficePathIdentity.OpenRegularFileForRead(path, physicalRoot, 65536);
         }
         OfficePathIdentity.EnsurePathMatchesOpenedDirectory(directory, directoryIdentity);
-        if (TryFindSibling(prefix + "1000")) throw ArchiveLimits.Exceeded("MaxSevenZipVolumes", MaximumVolumes);
+        if (TryFindSibling(prefix + "1000")) throw ArchiveLimits.Exceeded("MaxVolumeCount", MaximumVolumes);
     }
 
     private static bool TryFindSibling(string path) {
@@ -84,7 +96,7 @@ internal sealed class SevenZipVolumeStream : Stream {
     public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
     public override int Read(byte[] buffer, int offset, int count) {
-        if (_disposed) throw new ObjectDisposedException(nameof(SevenZipVolumeStream));
+        if (_disposed) throw new ObjectDisposedException(nameof(ArchiveVolumeStream));
         ArgumentNullException.ThrowIfNull(buffer);
         if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException(nameof(offset));
         if (count == 0 || _finished) return 0;

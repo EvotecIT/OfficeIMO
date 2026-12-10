@@ -6,14 +6,14 @@ internal static partial class ArchiveFormatReader {
     /// <summary>Lists the file table of the supplied 7z parts in order from their current positions, leaving every part open.</summary>
     public static IReadOnlyList<SevenZipArchiveEntry> ListSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes,
         ArchiveMemberReadOptions? options = null, CancellationToken cancellationToken = default) {
-        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        using Stream source = ArchiveVolumeStream.Open(orderedVolumes, cancellationToken);
         return ListSevenZip(source, options, cancellationToken);
     }
 
     /// <summary>Reads selected regular files from the supplied 7z parts in order from their current positions and leaves every part open.</summary>
     public static IReadOnlyList<ArchiveMemberData> ReadSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes,
         ArchiveMemberReadOptions? options = null, CancellationToken cancellationToken = default) {
-        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        using Stream source = ArchiveVolumeStream.Open(orderedVolumes, cancellationToken);
         return ReadSevenZip(source, options, cancellationToken);
     }
 

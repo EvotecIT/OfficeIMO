@@ -6,14 +6,14 @@ internal static partial class ArchiveExtractor {
     /// <summary>Extracts a bounded sequence of numeric 7z volumes starting with the .7z.001 path.</summary>
     internal static ArchiveExtractionResult ExtractSevenZipVolumes(string firstVolumePath, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
-        using Stream source = SevenZipVolumeStream.Open(firstVolumePath, cancellationToken);
+        using Stream source = ArchiveVolumeStream.Open(firstVolumePath, cancellationToken);
         return ExtractSevenZipVolumes(source, destinationDirectory, options, cancellationToken);
     }
 
     /// <summary>Extracts the supplied 7z parts in order from their current positions, leaving each part open.</summary>
     internal static ArchiveExtractionResult ExtractSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
-        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        using Stream source = ArchiveVolumeStream.Open(orderedVolumes, cancellationToken);
         return ExtractSevenZipVolumes(source, destinationDirectory, options, cancellationToken);
     }
 

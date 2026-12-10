@@ -10,7 +10,7 @@ internal static class ArchiveVolumes {
     private const int SignatureLength = 8;
     private const int ChunkBytes = 64 * 1024;
 
-    internal static ArchiveFormatKind Detect(IReadOnlyList<string> volumePaths, int sevenZipPrefix, int zipPrefix,
+    internal static ArchiveFormatKind? Detect(IReadOnlyList<string> volumePaths, int sevenZipPrefix, int zipPrefix,
         CancellationToken token) {
         var scan = new SignatureScan(sevenZipPrefix, zipPrefix);
         var chunk = new byte[scan.ChunkLength];
@@ -53,7 +53,7 @@ internal static class ArchiveVolumes {
     /// beginning. Nonseekable volumes that are read are replaced in the returned list by wrappers that return the
     /// peeked bytes first. The peeked bytes count toward <paramref name="maxInputBytes"/>, so a large prefix allowance
     /// cannot make detection buffer more input than the operation may read.</summary>
-    internal static ArchiveFormatKind Detect(ref IReadOnlyList<Stream> volumes, int sevenZipPrefix, int zipPrefix,
+    internal static ArchiveFormatKind? Detect(ref IReadOnlyList<Stream> volumes, int sevenZipPrefix, int zipPrefix,
         long maxInputBytes, CancellationToken token) {
         var scan = new SignatureScan(sevenZipPrefix, zipPrefix);
         var chunk = new byte[scan.ChunkLength];
@@ -141,10 +141,10 @@ internal static class ArchiveVolumes {
             return null;
         }
 
-        internal ArchiveFormatKind Result() {
+        /// <summary>The multi-volume container, or null for byte slices of an archive that is read as one stream.</summary>
+        internal ArchiveFormatKind? Result() {
             if (!_headClassified) _leading = Classify(_head, _headLength);
-            return _leading ?? _prefixed
-                ?? throw new NotSupportedException("The first volume is not a ZIP, 7z, CAB, legacy RAR or RAR5 volume.");
+            return _leading ?? _prefixed;
         }
     }
 
