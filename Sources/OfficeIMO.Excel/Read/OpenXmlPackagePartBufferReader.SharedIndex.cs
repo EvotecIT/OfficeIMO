@@ -17,9 +17,9 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Opens a reader over the same package with its own archive cursor, so another thread can read parts.</summary>
-        internal OpenXmlPackagePartBufferReader? TryOpenSibling() {
+        internal OpenXmlPackagePartBufferReader? TryOpenSibling(bool allowPipelining = false) {
             if (_disposed || _openSiblingStream == null) return null;
-            return TryOpenIndependent(_openSiblingStream());
+            return TryOpenIndependent(_openSiblingStream(), allowPipelining);
         }
 
         /// <summary>Shares immutable entry metadata while keeping the same snapshot's worksheet cursor independent.</summary>

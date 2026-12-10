@@ -25,6 +25,8 @@ namespace OfficeIMO.Excel {
         private SharedStringCache? _editedSharedStrings;
         private StylesCacheProvider? _editedStyles;
         private Lazy<RichValueErrorLookup>? _editedRichValueErrors;
+        private readonly object _worksheetPartsGate = new();
+        private List<OpenXmlPackagePartBufferReader>? _worksheetParts;
         private int _disposed;
 
         private ExcelDocumentReader(ExcelPartRef? liveWorkbook, ExcelReaderPackage? package, ExcelReaderOptions options,
@@ -192,7 +194,7 @@ namespace OfficeIMO.Excel {
                 bool canStream = !_qualifyWorksheets || _snapshot!.QualifiesForTabularReaders(partName, _opt);
                 if (canStream || livePart == null || !workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings).IsRootLoaded) {
                     return new ExcelSheetReader(sheetName, partName, _sst, styles, _opt, _dateSystem,
-                        _package!.Parts, _richValueErrors, package: _package, canStreamWorksheetPart: canStream,
+                        OpenWorksheetParts(), _richValueErrors, package: _package, canStreamWorksheetPart: canStream,
                         readOnlySnapshot: _readOnlySnapshot);
                 }
             }
@@ -206,8 +208,24 @@ namespace OfficeIMO.Excel {
                 workbook.IsReadOnly, null, richValues);
         }
 
+        /// <summary>
+        /// Gives a worksheet its own archive cursor when the read may inflate it on a background thread while this
+        /// thread indexes rows, as the tabular readers do. Shared strings and styles keep reading through the package.
+        /// </summary>
+        private OpenXmlPackagePartBufferReader OpenWorksheetParts() {
+            OpenXmlPackagePartBufferReader parts = _package!.Parts;
+            if (_opt.A1Range != null || !_opt.Execution.AllowsBackgroundProcessing) return parts;
+            OpenXmlPackagePartBufferReader? sibling = parts.TryOpenSibling(allowPipelining: true);
+            if (sibling == null) return parts;
+            lock (_worksheetPartsGate) (_worksheetParts ??= new List<OpenXmlPackagePartBufferReader>()).Add(sibling);
+            return sibling;
+        }
+
         public void Dispose() {
             if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+            if (_worksheetParts != null) {
+                foreach (OpenXmlPackagePartBufferReader parts in _worksheetParts) parts.Dispose();
+            }
             try {
                 if (_snapshot != null) {
                     _editedSharedStrings?.Dispose();

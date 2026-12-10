@@ -16,6 +16,32 @@ namespace OfficeIMO.Tests {
         private static bool IsWorksheetRootLoaded(ExcelSheet sheet) => ExcelPartRef.WorksheetForMetadata(sheet).IsRootLoaded;
 
         [Fact]
+        public void LargeWorksheetReadsTheSameWhileItInflatesInTheBackground() {
+            // Over a megabyte of worksheet XML inflates on a worker while this thread loads a large shared-string table.
+            byte[] package;
+            using (var created = ExcelDocument.Create()) {
+                ExcelSheet sheet = created.AddSheet("Data");
+                for (int row = 1; row <= 30_000; row++) {
+                    sheet.Cell(row, 1).Value("Shared string item number " + row + " of the large table");
+                    sheet.Cell(row, 2).Value(row * 0.25d);
+                }
+                using var saved = new MemoryStream();
+                created.Save(saved);
+                package = saved.ToArray();
+            }
+
+            var sequential = new ExcelReaderOptions();
+            sequential.Execution.Mode = ExcelExecutionMode.Sequential;
+            using var document = ExcelDocument.Load(new MemoryStream(package));
+            ExcelSheet data = document.Sheets[0];
+            // The first read loads the shared strings, so the background one goes first.
+            var actual = data.EnumerateCells().Select(cell => (cell.Row, cell.Column, cell.Value)).ToList();
+            var expected = data.EnumerateCells(sequential).Select(cell => (cell.Row, cell.Column, cell.Value)).ToList();
+            Assert.Equal(60_000, expected.Count);
+            Assert.Equal(expected, actual);
+        }
+
+        [Fact]
         public void EnumerationFollowsEditsMadeBetweenAndDuringReads() {
             byte[] package = CreatePackage("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c></row>");
             using var document = ExcelDocument.Load(new MemoryStream(package));
