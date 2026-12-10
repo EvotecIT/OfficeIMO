@@ -353,7 +353,10 @@ A refused entry fails `Add` without writing a partial archive.
 Extraction refuses archives that contain links by default. `ArchiveExtractionLinks.Skip` leaves links out;
 `ArchiveExtractionLinks.Create` validates every link once the files are staged and creates them after publication.
 Symbolic link targets must be relative, may not name a drive, and must resolve inside the destination, walking each
-step from the link's folder without passing through another link. A hard link must name an extracted file. Links are
+step from the link's folder without passing through another link. A hard link must name an extracted file. A new destination
+receives its links in staging, before it is published. In a merge, every link is checked against the destination's
+existing links before any file moves, a hard link may not name a file the merge keeps, and an existing entry at a
+link's path is replaced only under `Overwrite`, because links carry no time for `OverwriteIfNewer`. Links are
 read from TAR, ZIP (Unix-authored members of type `0xA000`), 7z, RAR5, cpio, ISO 9660 and UDF. Symbolic links use
 the platform's link call; on Windows they need Developer Mode or the privilege to create them.
 `ArchiveExtractionPermissions.Execute` restores execute bits and `All` restores the nine read, write and execute

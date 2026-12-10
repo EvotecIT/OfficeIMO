@@ -20,7 +20,27 @@ internal static class ArchiveVolumes {
                 Read(source, scan, chunk, null, token);
             if (scan.Complete) break;
         }
-        return scan.Result();
+        ArchiveFormatKind? format = scan.Result();
+        if (format == ArchiveFormatKind.Cab) {
+            using var first = new FileStream(volumePaths[0], FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (IsCabinetSlice(first)) return null;
+        }
+        return format;
+    }
+
+    /// <summary>A cabinet volume holds its whole declared size; a first part shorter than that is a byte slice of one
+    /// cabinet, such as the <c>.001</c> parts <see cref="ArchiveWriter"/> writes. Leaves the stream at its beginning.</summary>
+    private static bool IsCabinetSlice(Stream first) {
+        var header = new byte[12];
+        int read = 0;
+        while (read < header.Length) {
+            int count = first.Read(header, read, header.Length - read);
+            if (count == 0) break;
+            read += count;
+        }
+        long length = first.Length;
+        first.Position = 0;
+        return read == header.Length && (uint)(header[8] | header[9] << 8 | header[10] << 16 | header[11] << 24) > length;
     }
 
     /// <summary>Checks that every volume is readable, then moves each seekable volume to its beginning. Returns the
@@ -72,7 +92,9 @@ internal static class ArchiveVolumes {
             replaced[index] = new PrefixedReadStream(peeked.GetBuffer(), (int)peeked.Length, volume);
         }
         if (replaced != null) volumes = replaced;
-        return scan.Result();
+        ArchiveFormatKind? format = scan.Result();
+        if (format == ArchiveFormatKind.Cab && volumes[0].CanSeek && IsCabinetSlice(volumes[0])) return null;
+        return format;
     }
 
     private static void Read(Stream source, SignatureScan scan, byte[] chunk, MemoryStream? peeked, CancellationToken token) {

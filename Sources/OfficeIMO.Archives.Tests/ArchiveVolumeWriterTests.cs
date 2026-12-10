@@ -55,10 +55,13 @@ public sealed class ArchiveVolumeWriterTests {
     [InlineData("set.tar.gz", ArchiveContainer.Tar, ArchiveCompression.GZip)]
     [InlineData("set.7z", ArchiveContainer.SevenZip, ArchiveCompression.Stored)]
     [InlineData("set.cpio", ArchiveContainer.Cpio, ArchiveCompression.Stored)]
+    [InlineData("set.cab", ArchiveContainer.Cab, ArchiveCompression.Stored)]
     public void OtherFormatsAreCutIntoNumberedSlicesThatTheReadersJoin(string name, ArchiveContainer container, ArchiveCompression compression) {
         using var fixture = new ArchiveFixtures();
         string target = Path.Combine(fixture.Root, name);
-        TestArchives.Write(new ArchiveFormat(container, compression), target, Entries(), new ArchiveWriterOptions { VolumeSize = VolumeSize });
+        // A cabinet holds files only; its slices start with the cabinet signature but are not cabinet volumes.
+        TestArchives.Write(new ArchiveFormat(container, compression), target,
+            Entries().Where(entry => container != ArchiveContainer.Cab || !entry.IsDirectory), new ArchiveWriterOptions { VolumeSize = VolumeSize });
 
         string[] slices = Directory.GetFiles(fixture.Root, name + ".*").OrderBy(path => path, StringComparer.Ordinal).ToArray();
         Assert.Equal(Enumerable.Range(1, slices.Length).Select(index => name + "." + index.ToString("D3")), slices.Select(Path.GetFileName));
@@ -70,6 +73,7 @@ public sealed class ArchiveVolumeWriterTests {
         AssertRoundTrip(fixture, new[] { slices[0] });
         using var listed = ArchiveReader.Open(slices);
         Assert.Equal(4, listed.Entries.Count(entry => entry.Kind == ArchiveEntryKind.File));
+        Assert.Equal(4, ArchiveReader.Extract(slices, Path.Combine(fixture.Root, "listed")).Files.Count);
     }
 
     [Fact]
@@ -88,7 +92,7 @@ public sealed class ArchiveVolumeWriterTests {
         ArchiveWriteEntry[] expected = Entries();
         using (ArchiveReader reader = ArchiveReader.Open(volumes)) {
             foreach (ArchiveWriteEntry entry in expected.Where(entry => !entry.IsDirectory)) {
-                ArchiveEntry member = reader.Entries.Single(item => item.AuthoredPath == entry.Path);
+                ArchiveEntry member = reader.Entries.Single(item => item.Path == entry.Path);
                 using var content = new MemoryStream();
                 reader.CopyTo(member.Ordinal, content);
                 using Stream source = OpenContent(entry);

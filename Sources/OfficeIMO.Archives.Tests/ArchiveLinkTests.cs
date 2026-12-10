@@ -111,6 +111,50 @@ public sealed class ArchiveLinkTests {
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
+    [Fact]
+    public void MergedHardLinksMustNameAFileTheMergeWrites() {
+        using var fixture = new ArchiveFixtures();
+        string archive = Path.Combine(fixture.Root, "merge.tar");
+        TestArchives.Write(ArchiveFormat.Tar, archive, new[] {
+            ArchiveWriteEntry.File("a.txt", new byte[] { 1 }),
+            ArchiveWriteEntry.File("c.txt", new byte[] { 3 }),
+            ArchiveWriteEntry.HardLink("b.txt", "a.txt")
+        });
+        Directory.CreateDirectory(fixture.Destination);
+        File.WriteAllBytes(Path.Combine(fixture.Destination, "a.txt"), new byte[] { 9 });
+
+        // Skip keeps the existing a.txt, so b.txt could not link to the archived one; nothing is merged.
+        Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
+            Links = ArchiveExtractionLinks.Create, Overwrite = ArchiveExtractionOverwrite.Skip
+        }));
+        Assert.Equal(new[] { "a.txt" }, Directory.GetFileSystemEntries(fixture.Destination).Select(Path.GetFileName));
+    }
+
+#if NET6_0_OR_GREATER
+    [Theory]
+    [InlineData("alias", "jump/../victim")]
+    [InlineData("jump/new/alias", "x")]
+    public void MergedLinksCannotPassThroughALinkAlreadyInTheDestination(string path, string target) {
+        if (OperatingSystem.IsWindows()) return;
+        using var fixture = new ArchiveFixtures();
+        string outside = Directory.CreateDirectory(Path.Combine(fixture.Root, "outside")).FullName;
+        Directory.CreateDirectory(fixture.Destination);
+        File.WriteAllBytes(Path.Combine(fixture.Destination, "keep.txt"), new byte[] { 1 });
+        Directory.CreateSymbolicLink(Path.Combine(fixture.Destination, "jump"), outside);
+        string archive = Path.Combine(fixture.Root, "merge.tar");
+        TestArchives.Write(ArchiveFormat.Tar, archive, new[] {
+            ArchiveWriteEntry.File("new.txt", new byte[] { 2 }),
+            ArchiveWriteEntry.SymbolicLink(path, target)
+        });
+
+        Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
+            Links = ArchiveExtractionLinks.Create, Overwrite = ArchiveExtractionOverwrite.Skip
+        }));
+        Assert.False(File.Exists(Path.Combine(fixture.Destination, "new.txt")));
+        Assert.Empty(Directory.GetFileSystemEntries(outside));
+    }
+#endif
+
     [Theory]
     [InlineData("cab")]
     [InlineData("ar")]

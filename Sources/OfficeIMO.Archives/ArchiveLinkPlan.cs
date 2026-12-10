@@ -1,13 +1,17 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace OfficeIMO.Archives;
 
 /// <summary>Collects the selected link members of one extraction, checks that every link stays inside the destination
-/// before anything is published, and creates the links after the files are in place.</summary>
+/// before anything is published, and creates the links once the files are in place: in staging before a new destination
+/// is published, or after a merge into an existing one.</summary>
 internal sealed class ArchiveLinkPlan {
-    // Link paths are compared without case so that a case-insensitive destination cannot hide one link behind another name.
+    // Link paths are compared without case and in one Unicode form, so that a case- or normalization-insensitive
+    // destination cannot hide one link behind another name.
     private static readonly StringComparer PathComparer = StringComparer.OrdinalIgnoreCase;
+    private static string Key(string path) => path.Normalize(NormalizationForm.FormC);
     private readonly List<Link> _links = new();
 
     // Walk is the target joined to the link's folder before any ".." is applied, for the link-traversal check.
@@ -31,54 +35,79 @@ internal sealed class ArchiveLinkPlan {
 
     /// <summary>Checks the recorded links against each other and against the staged files, before publication.</summary>
     internal void Validate(IReadOnlyCollection<ExtractedArchiveFile> files) {
-        var links = new HashSet<string>(_links.Select(link => link.Path), PathComparer);
-        var extracted = new HashSet<string>(files.Select(file => file.RelativePath), PathComparer);
+        var links = new HashSet<string>(_links.Select(link => Key(link.Path)), PathComparer);
+        var extracted = new HashSet<string>(files.Select(file => Key(file.RelativePath)), PathComparer);
         foreach (Link link in _links) {
-            if (extracted.Contains(link.Path)) throw new IOException("An archived link has the same path as an archived file: " + link.Path);
+            if (extracted.Contains(Key(link.Path))) throw new IOException("An archived link has the same path as an archived file: " + link.Path);
             if (link.Hard) {
-                if (!extracted.Contains(link.Resolved))
+                if (!extracted.Contains(Key(link.Resolved)))
                     throw new IOException("Hard link '" + link.Path + "' must name a file extracted by the same call: " + link.Target);
                 continue;
             }
-            // The walk follows the target one name at a time, as the filesystem does, so a path that runs through another
-            // link is refused even when a later ".." would bring it back.
-            var walked = new List<string>();
-            foreach (string part in link.Walk.Split('/')) {
-                if (part.Length == 0 || part == ".") continue;
-                if (part == "..") { walked.RemoveAt(walked.Count - 1); continue; }
-                walked.Add(part);
-                if (links.Contains(string.Join("/", walked)))
+            foreach (string step in Steps(link))
+                if (links.Contains(Key(step)))
                     throw new IOException("Symbolic link '" + link.Path + "' points through another link: " + link.Target);
-            }
         }
         foreach (string path in links) {
-            foreach (string other in links)
-                if (other.Length > path.Length && other.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("An archived link is used as a folder: " + path);
+            for (int slash = path.IndexOf('/'); slash > 0; slash = path.IndexOf('/', slash + 1))
+                if (links.Contains(path.Substring(0, slash)))
+                    throw new IOException("An archived link is used as a folder: " + path.Substring(0, slash));
         }
     }
 
-    /// <summary>Creates the links in the published destination and returns their relative paths.</summary>
-    internal IReadOnlyList<string> Create(string destination, IReadOnlyCollection<ExtractedArchiveFile> published,
+    /// <summary>The paths a symbolic link's target passes through, one name at a time as the filesystem follows it, so a
+    /// target that runs through a link is caught even when a later ".." would bring it back.</summary>
+    private static IEnumerable<string> Steps(Link link) {
+        var walked = new List<string>();
+        foreach (string part in link.Walk.Split('/')) {
+            if (part.Length == 0 || part == ".") continue;
+            if (part == "..") { walked.RemoveAt(walked.Count - 1); continue; }
+            walked.Add(part);
+            yield return string.Join("/", walked);
+        }
+    }
+
+    /// <summary>Checks the links against a destination that already holds files, before anything is merged into it: no
+    /// link's folder or target may pass through an existing link, and a hard link may not name a file the merge keeps.</summary>
+    internal void CheckMerge(string staging, string destination, ArchiveExtractionOverwrite policy) {
+        foreach (Link link in _links) {
+            CheckFilesystem(destination, link);
+            if (link.Hard && File.Exists(Full(destination, link.Resolved))
+                && !ArchiveExtractor.Replaces(policy, Full(staging, link.Resolved), Full(destination, link.Resolved)))
+                throw new IOException("Hard link '" + link.Path + "' names a file the extraction would leave in place: " + link.Target);
+        }
+    }
+
+    /// <summary>Refuses a link whose folder, or whose target at any step, is an existing link or reparse point.</summary>
+    private static void CheckFilesystem(string root, Link link) {
+        ArchivePaths.RejectLinks(Path.GetDirectoryName(Full(root, link.Path))!, root);
+        if (link.Hard) ArchivePaths.RejectLinks(Full(root, link.Resolved), root);
+        else foreach (string step in Steps(link)) ArchivePaths.RejectLinks(Full(root, step), root);
+    }
+
+    /// <summary>Creates the links under <paramref name="root"/>, the staging folder of a new destination or the destination a
+    /// merge filled, and returns their relative paths. An existing entry at a link's path is replaced only under
+    /// <see cref="ArchiveExtractionOverwrite.Overwrite"/>: links carry no time to compare, so the other policies keep it.</summary>
+    internal IReadOnlyList<string> Create(string root, IReadOnlyCollection<ExtractedArchiveFile> published,
         ArchiveExtractionOverwrite policy, CancellationToken token) {
         if (_links.Count == 0) return Array.Empty<string>();
-        var available = new HashSet<string>(published.Select(file => file.RelativePath), PathComparer);
+        var available = new HashSet<string>(published.Select(file => Key(file.RelativePath)), PathComparer);
         var created = new List<string>();
         foreach (Link link in _links.OrderBy(link => link.Path, StringComparer.Ordinal)) {
             token.ThrowIfCancellationRequested();
-            string path = Full(destination, link.Path);
-            string target = Full(destination, link.Resolved);
+            string path = Full(root, link.Path);
+            string target = Full(root, link.Resolved);
+            CheckFilesystem(root, link);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            ArchivePaths.RejectLinks(Path.GetDirectoryName(path)!, destination);
-            ArchivePaths.RejectLinks(target, destination);
+            ArchivePaths.RejectLinks(Path.GetDirectoryName(path)!, root);
             if (Directory.Exists(path) && !IsLink(path)) throw new IOException("A folder is in the way of an archived link: " + path);
             if (File.Exists(path) || IsLink(path)) {
-                if (policy is ArchiveExtractionOverwrite.Fail or ArchiveExtractionOverwrite.Skip) continue;
+                if (policy != ArchiveExtractionOverwrite.Overwrite) continue;
                 File.Delete(path);
             }
             if (link.Hard) {
                 // A merge that kept an existing file at the target would link to a file this extraction did not write.
-                if (!available.Contains(link.Resolved))
+                if (!available.Contains(Key(link.Resolved)))
                     throw new IOException("Hard link '" + link.Path + "' names a file the extraction left in place: " + link.Target);
                 CreateHardLink(path, target);
             } else {

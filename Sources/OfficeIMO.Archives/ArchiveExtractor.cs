@@ -167,6 +167,7 @@ internal static partial class ArchiveExtractor {
             ArchivePaths.RejectLinks(destination);
             if (limits.Overwrite != ArchiveExtractionOverwrite.Fail && Directory.Exists(destination)
                 && Directory.EnumerateFileSystemEntries(destination).Any()) {
+                limits.LinkPlan.CheckMerge(staging, destination, limits.Overwrite);
                 IReadOnlyList<string> skipped = Merge(staging, destination, files, limits.Overwrite, cancellationToken);
                 if (skipped.Count != 0) {
                     var kept = new HashSet<string>(skipped, StringComparer.Ordinal);
@@ -178,10 +179,11 @@ internal static partial class ArchiveExtractor {
                     total, limits.Operation.Usage, skipped, merged);
             }
             CheckDestination(destination);
+            // Links are made in staging, so a failure leaves nothing published; relative links survive the move.
+            IReadOnlyList<string> links = limits.LinkPlan.Create(staging, files, limits.Overwrite, cancellationToken);
             if (Directory.Exists(destination)) Directory.Delete(destination, recursive: false);
             OfficeFileCommit.MoveDirectory(staging, destination);
             staging = string.Empty;
-            IReadOnlyList<string> links = limits.LinkPlan.Create(destination, files, limits.Overwrite, cancellationToken);
             return new ArchiveExtractionResult(format, Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray()),
                 total, limits.Operation.Usage, links: links);
         } catch (OfficeCabinetException exception) {
@@ -224,10 +226,7 @@ internal static partial class ArchiveExtractor {
             ArchivePaths.RejectLinks(target, destination);
             if (Directory.Exists(target)) throw new IOException("A folder is in the way of an archived file: " + target);
             if (File.Exists(target)) {
-                bool replace = policy == ArchiveExtractionOverwrite.Overwrite
-                    || policy == ArchiveExtractionOverwrite.OverwriteIfNewer
-                        && File.GetLastWriteTimeUtc(staged) > File.GetLastWriteTimeUtc(target);
-                if (!replace) {
+                if (!Replaces(policy, staged, target)) {
                     skipped.Add(file.RelativePath);
                     continue;
                 }
@@ -238,6 +237,11 @@ internal static partial class ArchiveExtractor {
         }
         return skipped.AsReadOnly();
     }
+
+    /// <summary>Whether a merge replaces an existing destination file with the staged one.</summary>
+    internal static bool Replaces(ArchiveExtractionOverwrite policy, string staged, string existing) =>
+        policy == ArchiveExtractionOverwrite.Overwrite
+        || policy == ArchiveExtractionOverwrite.OverwriteIfNewer && File.GetLastWriteTimeUtc(staged) > File.GetLastWriteTimeUtc(existing);
 
     private static void CheckDestination(string destination) {
         if (File.Exists(destination) || Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any())

@@ -97,6 +97,8 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     /// not fit starts the next volume early, so that volume ends short.</summary>
     private void Fit(long length) {
         if (_volumeSize == 0) return;
+        if (length > _volumeSize)
+            throw new NotSupportedException("A ZIP header of " + length + " bytes does not fit in a volume of " + _volumeSize + " bytes.");
         long position = _sink.Position;
         while (position - _volumeStarts[_volumeStarts.Count - 1] >= _volumeSize)
             _volumeStarts.Add(_volumeStarts[_volumeStarts.Count - 1] + _volumeSize);
