@@ -356,10 +356,35 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            ExcelGridCell scratch = StyleScratchCell(GetEffectiveBufferedStyle(buffer!, cellIndex));
+            uint effective = GetEffectiveBufferedStyle(buffer!, cellIndex);
+            if (TryDeriveBufferedStyle(apply, state, effective, out uint derived)) {
+                buffer!.SetStyle(cellIndex, derived);
+                return true;
+            }
+
+            ExcelGridCell scratch = StyleScratchCell(effective);
             apply(this, scratch, state);
             buffer!.SetStyle(cellIndex, scratch.StyleIndex ?? 0U);
             return true;
+        }
+
+        // A style operation or number format derives the buffered cell's new style directly, as it would on a scratch
+        // cell, without writing the index into markup and reading it back. Replaying recorded cells does this per cell.
+        private bool TryDeriveBufferedStyle<TState>(Action<ExcelSheet, ExcelGridCell, TState> apply, TState state, uint effective,
+            out uint derived) {
+            if (state is ExcelStyleOperation operation && ReferenceEquals(apply, ApplyCellStyleOperation)) {
+                derived = _excelDocument.ApplyCellStyle(effective, operation);
+                return true;
+            }
+
+            if (state is CellNumberFormat change && ReferenceEquals(apply, ApplyCellNumberFormat)) {
+                derived = _excelDocument.ApplyCellStyle(effective, change.Operation);
+                ClearHeaderCacheForCellMutation(change.Row, change.Column);
+                return true;
+            }
+
+            derived = 0U;
+            return false;
         }
 
         // A link cell is text; its relationship stays on the worksheet part.

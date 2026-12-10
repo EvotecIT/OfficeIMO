@@ -53,7 +53,7 @@ Use the generated command reference to confirm the current parameter sets; the l
 
 - render representative pages and compare fonts, wrapping, spacing, images, tables, and page breaks;
 - inspect forms, annotations, attachments, bookmarks, signatures, encryption, and permission restrictions;
-- run `Get-OfficePdfDiagnostic -Type Preflight`, `Get-OfficePdfDiagnostic`, or `Test-OfficePdfRewrite` for complex inputs;
+- run `Get-OfficePdfDiagnostic -Type Preflight`, `Get-OfficePdfDiagnostic`, or `Test-OfficeDocument -Check Structure` with a `DifferencePath` for complex inputs;
 - distinguish native text extraction from OCR for image-only pages;
 - verify HTML and CSS resources in the actual deployment environment;
 - retain the original PDF and write migration output to a new artifact until acceptance.

@@ -26,7 +26,7 @@ New-OfficePdf -Path $path {
     Set-OfficePdfCompliance -Profile PdfA3B -Groundwork -Language 'en-US'
     Add-OfficePdfHeading -Text 'Compliance-ready report'
 }
-Get-OfficePdfCompliance -Path $path -Profile PdfA3B
+Test-OfficeDocument -Path $path -Check Compliance -Options @{ Profile = 'PdfA3B' }
 ```
 
 Applies OfficeIMO.Pdf compliance groundwork during composition, saves the PDF, then inspects the saved file.

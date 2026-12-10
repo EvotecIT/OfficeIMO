@@ -23,7 +23,7 @@ Fits column widths and row heights to their content.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
     ExcelSheet 'Servers' {
-        ExcelAutoFit
+        Invoke-OfficeExcelAutoFit
     }
 }
 ```
@@ -34,8 +34,8 @@ Fits all columns and rows of the current sheet to their content.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Changes.xlsx {
     ExcelSheet 'Changes' {
-        ExcelColumn F -Values (Import-OfficeCsv -Path .\Data\Change-Notes.csv).Note -StartRow 2
-        ExcelAutoFit -Column E, F
+        Set-OfficeExcelColumn F -Values (Import-OfficeCsv -Path .\Data\Change-Notes.csv).Note -StartRow 2
+        Invoke-OfficeExcelAutoFit -Column E, F
     }
 }
 ```

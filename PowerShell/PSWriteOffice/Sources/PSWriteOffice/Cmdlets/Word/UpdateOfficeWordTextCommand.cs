@@ -6,7 +6,9 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Replaces text in a Word document.</summary>
-/// <para>Supports direct document objects, file paths, and the active DSL document. Hyperlink labels and metadata can be updated when requested.</para>
+/// <para>Supports direct document objects, file paths, and the active DSL document. Body, table, header, footer and note text,
+/// including hyperlink display text, is always searched; hyperlink addresses, anchors (with the bookmarks they point to) and
+/// screen tips are updated when requested.</para>
 /// <example>
 ///   <summary>Replace text in an open document.</summary>
 ///   <prefix>PS&gt; </prefix>
@@ -52,15 +54,11 @@ public sealed class UpdateOfficeWordTextCommand : PSWriteOffice.Cmdlets.OfficeMu
     [Parameter]
     public SwitchParameter CaseSensitive { get; set; }
 
-    /// <summary>Also replace hyperlink display text.</summary>
-    [Parameter]
-    public SwitchParameter IncludeHyperlinkText { get; set; }
-
-    /// <summary>Also replace hyperlink URIs.</summary>
+    /// <summary>Also replace hyperlink addresses. A replacement that does not form a valid URI leaves that address unchanged.</summary>
     [Parameter]
     public SwitchParameter IncludeHyperlinkUri { get; set; }
 
-    /// <summary>Also replace hyperlink anchors.</summary>
+    /// <summary>Also replace hyperlink anchors and the names of the bookmarks they point to.</summary>
     [Parameter]
     public SwitchParameter IncludeHyperlinkAnchor { get; set; }
 
@@ -116,13 +114,12 @@ public sealed class UpdateOfficeWordTextCommand : PSWriteOffice.Cmdlets.OfficeMu
                 return;
             }
 
-            var comparison = CaseSensitive.IsPresent ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-            var replacement = NewValue ?? string.Empty;
-            var replacements = document.ReplaceAll(OldValue, replacement, new OfficeIMO.OfficeTextSearchOptions { MatchCase = CaseSensitive.IsPresent });
-
-            if (IncludeHyperlinkText.IsPresent || IncludeHyperlinkUri.IsPresent || IncludeHyperlinkAnchor.IsPresent || IncludeHyperlinkTooltip.IsPresent) {
-                replacements += ReplaceHyperlinks(document, OldValue, replacement, comparison);
-            }
+            var replacements = document.ReplaceAll(OldValue, NewValue ?? string.Empty, new WordTextSearchOptions {
+                MatchCase = CaseSensitive.IsPresent,
+                IncludeHyperlinkAddresses = IncludeHyperlinkUri.IsPresent,
+                IncludeHyperlinkAnchors = IncludeHyperlinkAnchor.IsPresent,
+                IncludeHyperlinkTooltips = IncludeHyperlinkTooltip.IsPresent
+            });
 
             if (inputPath != null) {
                 WordDocumentService.SaveDocument(document, Show.IsPresent, null);
@@ -141,94 +138,5 @@ public sealed class UpdateOfficeWordTextCommand : PSWriteOffice.Cmdlets.OfficeMu
         return !string.IsNullOrWhiteSpace(document.FilePath)
             ? document.FilePath!
             : "Word document";
-    }
-
-    private int ReplaceHyperlinks(WordDocument document, string oldValue, string newValue, StringComparison comparison) {
-        var replacements = 0;
-
-        foreach (var hyperlink in document.HyperLinks) {
-            if (IncludeHyperlinkText.IsPresent) {
-                replacements += ReplaceTextValue(
-                    hyperlink.Text,
-                    updatedValue => hyperlink.Text = updatedValue,
-                    oldValue,
-                    newValue,
-                    comparison);
-            }
-
-            if (IncludeHyperlinkAnchor.IsPresent) {
-                replacements += ReplaceNullableValue(
-                    hyperlink.Anchor,
-                    updatedValue => hyperlink.Anchor = updatedValue,
-                    oldValue,
-                    newValue,
-                    comparison);
-            }
-
-            if (IncludeHyperlinkTooltip.IsPresent) {
-                replacements += ReplaceNullableValue(
-                    hyperlink.Tooltip,
-                    updatedValue => hyperlink.Tooltip = updatedValue,
-                    oldValue,
-                    newValue,
-                    comparison);
-            }
-
-            if (IncludeHyperlinkUri.IsPresent && hyperlink.Uri != null) {
-                var originalUri = hyperlink.Uri.OriginalString;
-                var updatedUri = ReplaceString(originalUri, oldValue, newValue, comparison, out var uriReplacements);
-                if (uriReplacements > 0) {
-                    if (!Uri.TryCreate(updatedUri, UriKind.RelativeOrAbsolute, out var uri)) {
-                        WriteWarning($"Skipping hyperlink URI '{originalUri}' because replacement produced invalid URI '{updatedUri}'.");
-                    } else {
-                        hyperlink.Uri = uri;
-                        replacements += uriReplacements;
-                    }
-                }
-            }
-        }
-
-        if (IncludeHyperlinkAnchor.IsPresent) {
-            foreach (var bookmark in document.Bookmarks) {
-                replacements += ReplaceNullableValue(
-                    bookmark.Name,
-                    updatedValue => bookmark.Name = updatedValue,
-                    oldValue,
-                    newValue,
-                    comparison);
-            }
-        }
-
-        return replacements;
-    }
-
-    private static int ReplaceTextValue(string currentValue, Action<string> assign, string oldValue, string newValue, StringComparison comparison) {
-        var updatedValue = ReplaceString(currentValue ?? string.Empty, oldValue, newValue, comparison, out var replacements);
-        if (replacements > 0) {
-            assign(updatedValue);
-        }
-
-        return replacements;
-    }
-
-    private static int ReplaceNullableValue(string? currentValue, Action<string?> assign, string oldValue, string newValue, StringComparison comparison) {
-        if (currentValue == null) {
-            return 0;
-        }
-
-        var updatedValue = ReplaceString(currentValue, oldValue, newValue, comparison, out var replacements);
-        if (replacements > 0) {
-            assign(updatedValue);
-        }
-
-        return replacements;
-    }
-
-    private static string ReplaceString(string source, string oldValue, string newValue, StringComparison comparison, out int replacements) {
-        replacements = 0;
-        if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(oldValue)) {
-            return source;
-        }
-        return source.FindAndReplace(oldValue, newValue, comparison, ref replacements);
     }
 }

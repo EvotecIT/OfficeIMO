@@ -176,6 +176,12 @@ namespace OfficeIMO.Excel {
         /// <summary>The cells that hold a formula element, in document order.</summary>
         internal abstract IEnumerable<ExcelFormulaCellRecord> FormulaCells();
 
+        /// <summary>
+        /// The formula cells that can carry a formula type (array, data table or shared), in document order. A model
+        /// that keeps plain formulas apart leaves them out, so a check for typed formulas does not have to expand them.
+        /// </summary>
+        internal virtual IEnumerable<ExcelFormulaCellRecord> TypedFormulaCandidates() => FormulaCells();
+
         /// <summary>Every stored cell, in document order.</summary>
         internal abstract IEnumerable<ExcelFormulaCellRecord> Cells();
 

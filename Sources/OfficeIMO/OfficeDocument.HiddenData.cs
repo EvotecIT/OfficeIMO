@@ -123,7 +123,10 @@ public static partial class OfficeDocument {
     /// </summary>
     /// <param name="data">The encoded document.</param>
     /// <param name="fileName">A file name whose extension identifies the format.</param>
-    public static OfficeHiddenDataReport InspectHiddenData(byte[] data, string fileName) {
+    public static OfficeHiddenDataReport InspectHiddenData(byte[] data, string fileName) => InspectHiddenData(data, fileName, null);
+
+    // Inspect passes its reader policy, so a password-protected PDF opens with the caller's open password.
+    internal static OfficeHiddenDataReport InspectHiddenData(byte[] data, string fileName, OfficeInspectOptions? settings) {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         string sourceName = fileName;
@@ -134,7 +137,10 @@ public static partial class OfficeDocument {
             return collector.Build();
         }
         if (format == HiddenDataFormat.Pdf) {
-            using PdfDocument pdf = PdfDocument.Load(data);
+            PdfLoadOptions? pdfRead = settings?.Formats.Pdf?.ReadOptions;
+            string? password = settings?.Reader.OpenPassword;
+            if (password != null) pdfRead = (pdfRead ?? new PdfLoadOptions()).Clone(null, password);
+            using PdfDocument pdf = PdfDocument.Load(data, pdfRead);
             return pdf.InspectHiddenData();
         }
         using var stream = new MemoryStream(data, writable: false);

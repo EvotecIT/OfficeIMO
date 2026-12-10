@@ -194,7 +194,7 @@ PowerShell object materialization.
 The `csv-convertto-*` and `csv-convertfrom-*` lanes cover in-memory conversion.
 `ConvertTo-OfficeCsv` is compared with `ConvertTo-Csv` over the same objects;
 both emit one string per CSV record, and the lane validates the record count and
-every value. `Import-OfficeCsv -Text` is compared with `ConvertFrom-Csv` over the
+every value. `ConvertFrom-OfficeCsv` is compared with `ConvertFrom-Csv` over the
 same CSV text string and validates every returned value.
 
 Windows PowerShell 5.1 has no `-UseQuotes`, so its native writers quote every

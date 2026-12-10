@@ -165,6 +165,15 @@ internal static partial class PdfWriter {
         annotations.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Uri = linkUri!, Contents = linkContents, LinkedImage = pageImage });
     }
 
+    // True when slicing would copy every list unchanged: all lines from the first, with one entry per line in each list.
+    private static bool IsWholeTableCellSlice(TableCellTextLayout layout, int startLine, int lineCount) {
+        int count = layout.Lines.Count;
+        return startLine == 0 && count > 0 && lineCount >= count && layout.LineHeights.Count == count &&
+            (layout.LineAlignments == null || layout.LineAlignments.Count == count) &&
+            (layout.LineXOffsets == null || layout.LineXOffsets.Count == count) &&
+            (layout.LineWidths == null || layout.LineWidths.Count == count);
+    }
+
     private static System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> SliceTableCellLines(TableCellTextLayout layout, int startLine, int lineCount) {
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));

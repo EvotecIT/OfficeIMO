@@ -401,6 +401,15 @@ namespace OfficeIMO.Excel {
 
         private int EnsureSharedStringCacheAndCount(OfficeXmlNode sharedStringTable) {
             if (_sharedStringCache.Count == 0) {
+#if NET
+                // Sized once from the table's declared unique count, bounded by the items it holds, so a large table
+                // is not rehashed as it loads and a wrong declaration cannot reserve more than the table needs.
+                uint declared = sharedStringTable.UInt32Attribute("uniqueCount") ?? sharedStringTable.UInt32Attribute("count") ?? 0U;
+                if (declared > 16U) {
+                    int items = sharedStringTable.Children(SpreadsheetML, "si").Count;
+                    _sharedStringCache.EnsureCapacity((int)Math.Min(declared, (uint)items));
+                }
+#endif
                 int idx = 0;
                 foreach (OfficeXmlNode item in sharedStringTable.Children(SpreadsheetML, "si")) {
                     OfficeXmlNode text = item.Child(SpreadsheetML, "t");

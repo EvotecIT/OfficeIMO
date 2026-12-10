@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Print a sheet landscape on one page wide</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
 ///     ExcelSheet 'Orders' {
-///         ExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0
+///         Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0
 ///     }
 /// }</code>
 /// <para>Sets landscape orientation and fits the columns to one page width.</para>
@@ -24,13 +24,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Prepare a long list for printing</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
 ///     ExcelSheet 'Servers' {
-///         ExcelPageSetup -Preset DataTable -PrintArea A1:H420 -RepeatRows 1:1 -MarginPreset Narrow
+///         Set-OfficeExcelPageSetup -Preset DataTable -PrintArea A1:H420 -RepeatRows 1:1 -MarginPreset Narrow
 ///     }
 /// }</code>
 /// <para>Starts from the data-table print preset, repeats the header row on every page and limits printing to the table area with narrow margins.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelPageSetup", DefaultParameterSetName = "Default")]
-[Alias("ExcelPageSetup")]
 public sealed class SetOfficeExcelPageSetupCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

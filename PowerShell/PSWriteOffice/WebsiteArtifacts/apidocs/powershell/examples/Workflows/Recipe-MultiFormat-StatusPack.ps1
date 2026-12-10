@@ -30,12 +30,12 @@ New-OfficeExcel -Path '.\Service-Status.xlsx' {
     ExcelSheet 'Services' {
         # Keep the chart's category and one numeric measure adjacent; owners and percentages remain in the table.
         ExcelTable -InputObject ($services | Select-Object Service,Incidents,Owner,Availability,Status) -Name 'ServiceStatus' -Address A1 -TableStyle 'TableStyleMedium9'
-        ExcelSheetView -FreezeRows 1
+        Set-OfficeExcelSheetView -FreezeRows 1
         ExcelValidation -Type List -Table 'ServiceStatus' -Header Status -Values Healthy,Watch,Action
         ExcelConditionalFormat -Range 'D2:D4' -StartColor '#FEE2E2' -EndColor '#DCFCE7'
         ExcelChart -Range 'A1:B4' -Address A7 -Type ColumnClustered -Title 'Incidents by service' -Width 700px -Height 320px
-        ExcelPageSetup -Orientation Landscape
-        ExcelPageSetup -FitToWidth 1 -FitToHeight 1
+        Set-OfficeExcelPageSetup -Orientation Landscape
+        Set-OfficeExcelPageSetup -FitToWidth 1 -FitToHeight 1
     }
     ExcelTableOfContents -Name 'Index' -BackLink -BackLinkText 'Back to Index'
 }
@@ -43,24 +43,24 @@ New-OfficeExcel -Path '.\Service-Status.xlsx' {
 New-OfficePowerPoint -Path '.\Service-Status.pptx' {
     Set-OfficePowerPointSlideSize -Preset Screen16x9
     PowerPointSlide -Title 'Weekly Service Status' -Subtitle 'Three services, one owner conversation' {
-        PowerPointNotes 'Lead with the Remote access action and confirm its owner.'
+        Set-OfficePowerPointNotes 'Lead with the Remote access action and confirm its owner.'
     }
     PowerPointSlide -Title 'Current status' {
         PowerPointTable -InputObject $services
         PowerPointParagraph 'Decision: assign the Remote access action before the next service review.'
-        PowerPointNotes 'Use the table for exact values and confirm the action owner.'
+        Set-OfficePowerPointNotes 'Use the table for exact values and confirm the action owner.'
     }
     $focus = PowerPointSlide -Title 'Where to focus the review' -PassThru
     PowerPointChart -Slide $focus -InputObject $services -Category Service -Value Incidents -Type Column -Title 'Incidents by service' -X 90 -Y 135 -Width 780 -Height 290
     Add-OfficePowerPointTextBox -Slide $focus -Content { PowerPointText 'Availability remains a percentage in the status table; this chart compares incident counts.' -Size 18 -Color '#475569' } -X 60 -Y 450 -Width 840 -Height 55
-    PowerPointNotes -Slide $focus -Text 'Discuss incident reduction separately from availability targets.'
+    Set-OfficePowerPointNotes -Slide $focus -Text 'Discuss incident reduction separately from availability targets.'
 }
 
 New-OfficePdf -Path '.\Service-Status.pdf' -Theme Modern {
-    PdfMetadata -Title 'Weekly service status' -Author 'Operations'
-    PdfPageSetup -PageSize A4 -Margin 42
-    PdfHeader 'Weekly service status'
-    PdfFooter 'Page {page}/{pages}'
+    Set-OfficePdfMetadata -Title 'Weekly service status' -Author 'Operations'
+    Set-OfficePdfPageSetup -PageSize A4 -Margin 42
+    Set-OfficePdfHeader 'Weekly service status'
+    Set-OfficePdfFooter 'Page {page}/{pages}'
     PdfHeading 'Service Status' -Level 1
     PdfPanel 'Remote access requires an owner action before the next review.'
     PdfTable -InputObject $services -Property Service,Owner,Availability,Incidents,Status -HeaderBackgroundColor '#334155' -HeaderColor '#FFFFFF' -AutoFit

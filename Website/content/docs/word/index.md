@@ -7,7 +7,7 @@ packages:
 cmdlets:
   - New-OfficeWord
   - Open-OfficeWord
-  - Get-OfficeWordText
+  - Get-OfficeWordParagraph
   - Export-OfficeWord
 search_terms:
   - docx
@@ -65,7 +65,7 @@ Console.WriteLine($"{document.Sections.Count} sections, {document.Tables.Count} 
 ### PowerShell
 
 ```powershell
-Get-OfficeWordText -Path .\report.docx
+Get-OfficeWordParagraph -Path .\report.docx
 ```
 
 ### CLI

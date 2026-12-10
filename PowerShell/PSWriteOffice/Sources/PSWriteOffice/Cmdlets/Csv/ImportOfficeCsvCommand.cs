@@ -37,9 +37,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     private const string ParameterSetLiteralPathDelimiter = "LiteralPath";
     private const string ParameterSetLiteralPathCulture = "LiteralPathCulture";
     private const string ParameterSetLiteralPathDetect = "LiteralPathDetect";
-    private const string ParameterSetTextDelimiter = "Text";
-    private const string ParameterSetTextCulture = "TextCulture";
-    private const string ParameterSetTextDetect = "TextDetect";
     private const string ParameterSetDocument = "Document";
     private readonly CsvPowerShellRowWriter _rowWriter = new();
     private readonly CancellationTokenSource _cancellation = new();
@@ -64,22 +61,16 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Alias("PSPath", "FullName")]
     public string[]? LiteralPath { get; set; }
 
-    /// <summary>CSV text to parse without creating a temporary file.</summary>
-    [Parameter(Mandatory = true, ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(Mandatory = true, ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(Mandatory = true, ParameterSetName = ParameterSetTextDetect), AllowEmptyString]
-    public string Text { get; set; } = string.Empty;
+    /// <summary>CSV text parsed for ConvertFrom-OfficeCsv.</summary>
+    internal string Text { get; set; } = string.Empty;
 
     /// <summary>Treat the first record as data and generate default column names.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter NoHeader { get; set; }
 
     /// <summary>Explicit header names to use; when provided, the first CSV record is treated as data.</summary>
@@ -87,11 +78,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public string[]? Header { get; set; }
 
     /// <summary>Number of parsed CSV records to skip before header discovery or data output.</summary>
@@ -99,36 +87,29 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     [ValidateRange(0, int.MaxValue)]
     public int SkipRows { get; set; }
 
     /// <summary>Field delimiter, including multi-character delimiters.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     public string Delimiter { get; set; } = ",";
 
     /// <summary>Detect the delimiter from the first meaningful records.</summary>
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetPathDetect)]
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(Mandatory = true, ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter DetectDelimiter { get; set; }
 
     /// <summary>Delimiter candidates to consider when detecting the delimiter.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public char[]? DelimiterCandidates { get; set; }
 
     /// <summary>Use the list separator from the selected or current culture as the delimiter.</summary>
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetPathCulture)]
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(Mandatory = true, ParameterSetName = ParameterSetTextCulture)]
     public SwitchParameter UseCulture { get; set; }
 
     /// <summary>Trim whitespace around unquoted fields.</summary>
@@ -136,11 +117,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter TrimWhitespace { get; set; }
 
     /// <summary>Allow empty lines in the input.</summary>
@@ -148,11 +126,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter AllowEmptyLines { get; set; }
 
     /// <summary>Keep comment rows while discovering the header.</summary>
@@ -160,11 +135,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter NoSkipCommentRowsBeforeHeader { get; set; }
 
     /// <summary>Skip comment rows throughout the file.</summary>
@@ -172,11 +144,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter SkipCommentRows { get; set; }
 
     /// <summary>Character that identifies comment rows.</summary>
@@ -184,11 +153,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public char CommentCharacter { get; set; } = '#';
 
     /// <summary>Disable W3C Extended Log File Format #Fields: headers.</summary>
@@ -196,11 +162,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter NoW3CFieldsHeader { get; set; }
 
     /// <summary>Controls how rows with fewer or more fields than the header are handled.</summary>
@@ -208,11 +171,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public CsvColumnCountMismatchPolicy ColumnCountMismatchPolicy { get; set; } = CsvColumnCountMismatchPolicy.PadMissingFieldsAndIgnoreExtraFields;
 
     /// <summary>Controls how duplicate header names are handled.</summary>
@@ -220,11 +180,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public CsvDuplicateHeaderBehavior DuplicateHeaderBehavior { get; set; } = CsvDuplicateHeaderBehavior.Rename;
 
     /// <summary>Token that is materialized as null when importing rows.</summary>
@@ -232,11 +189,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public string? NullValue { get; set; }
 
     /// <summary>Character that encloses quoted fields. Defaults to the double quote.</summary>
@@ -244,33 +198,26 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]    public char QuoteCharacter { get; set; } = '"';
+    public char QuoteCharacter { get; set; } = '"';
 
     /// <summary>Character that escapes the quote character, or itself, inside quoted fields, such as a backslash. Leave unset to read a doubled quote character as one.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]    public char? EscapeCharacter { get; set; }
+    public char? EscapeCharacter { get; set; }
 
     /// <summary>Additional date/time formats used by typed conversions and validation.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public string[]? DateTimeFormats { get; set; }
 
     /// <summary>Controls whether malformed quoted fields are parsed leniently or rejected.</summary>
@@ -278,11 +225,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public CsvQuoteParsingMode QuoteParsingMode { get; set; } = CsvQuoteParsingMode.Lenient;
 
     /// <summary>Static columns appended to every imported row.</summary>
@@ -290,11 +234,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public IDictionary? StaticColumns { get; set; }
 
     /// <summary>Compression used when reading files. Auto infers from the file extension.</summary>
@@ -334,11 +275,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public CsvReadMode Mode { get; set; } = CsvReadMode.Stream;
 
     /// <summary>Culture used for type conversions.</summary>
@@ -346,11 +284,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public CultureInfo? Culture { get; set; }
 
     /// <summary>Encoding used when reading the file.</summary>
@@ -369,9 +304,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public CsvParseErrorAction ParseErrorAction { get; set; } = CsvParseErrorAction.Throw;
 
     /// <summary>Maximum number of records skipped with <c>-ParseErrorAction SkipRow</c> before parsing fails.</summary>
@@ -381,9 +313,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     [ValidateRange(0, int.MaxValue)]
     public int MaxParseErrors { get; set; } = 100;
 
@@ -394,9 +323,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     [ValidateRange(1, int.MaxValue)]
     public int? MaxFieldLength { get; set; }
 
@@ -407,9 +333,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     [ValidateRange(1, int.MaxValue)]
     public int? MaxQuotedFieldLength { get; set; }
 
@@ -420,9 +343,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter NormalizeQuotes { get; set; }
 
     /// <summary>Reuse repeated string values through a per-read cache.</summary>
@@ -432,9 +352,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter InternStrings { get; set; }
 
     /// <summary>Report progress every N parsed records.</summary>
@@ -444,9 +361,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     [ValidateRange(1, int.MaxValue)]
     public int? ProgressInterval { get; set; }
 
@@ -457,9 +371,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public SwitchParameter InferSchema { get; set; }
 
     /// <summary>Maximum row count inspected when schema inference is enabled.</summary>
@@ -469,9 +380,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     [ValidateRange(1, int.MaxValue)]
     public int SchemaSampleRows { get; set; } = 1000;
 
@@ -482,9 +390,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public IDictionary? ColumnType { get; set; }
 
     /// <summary>Output shape: Object, Hashtable, DataTable, DataReader or Document.</summary>
@@ -529,10 +434,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
             return;
         }
         ApplyCultureDelimiter();
-        if (ParameterSetName.StartsWith("Text", StringComparison.Ordinal)) {
-            WriteText();
-            return;
-        }
         var document = Document;
 
         if (document == null)

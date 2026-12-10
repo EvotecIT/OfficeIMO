@@ -7,6 +7,35 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
+    [Fact]
+    public void SaveAsPdf_KeepsAWordWithASlashWholeAtTheLineEnd() {
+        // The line has room for "content/" but Word breaks inside a word only after a hyphen or a dash.
+        var words = ReadCompoundWordLine("content/specific");
+        Assert.Contains(words, word => word.Text == "content/specific");
+    }
+
+    [Fact]
+    public void SaveAsPdf_WrapsACompoundWordAfterItsHyphen() {
+        // The line has room for "content-" but not for the whole compound, so Word breaks after the hyphen.
+        var words = ReadCompoundWordLine("content-specific");
+        var head = Assert.Single(words, word => word.Text == "content-");
+        var tail = Assert.Single(words, word => word.Text == "specific");
+        Assert.True(head.BoundingBox.Bottom > tail.BoundingBox.Top, "The rest of the compound starts the next line.");
+    }
+
+    private static List<UglyToad.PdfPig.Content.Word> ReadCompoundWordLine(string compound) {
+        // Courier advances 7.2 pt at 12 pt, so a Letter or A4 line holds 62 to 65 characters: the 53-character
+        // prefix leaves room for the first 8 characters of the compound but not for all 16.
+        using WordDocument document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph(string.Concat(Enumerable.Repeat("abcde ", 8)) + "wxyz " + compound + " tail");
+        paragraph.FontFamily = "Courier New";
+        paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+        }).ToBytes());
+        return pdf.GetPage(1).GetWords().ToList();
+    }
+
     [Theory]
     [InlineData(false, "none", 3)]
     [InlineData(true, "none", 3)]

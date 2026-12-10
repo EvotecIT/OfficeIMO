@@ -8,10 +8,9 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Composes running PDF Footer text, child runs or the native builder inside New-OfficePdf.</summary>
 /// <example><summary>Add a styled running Footer.</summary>
-/// <code>New-OfficePdf ./Report.pdf { PdfFooter { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }</code></example>
+/// <code>New-OfficePdf ./Report.pdf { Set-OfficePdfFooter { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }</code></example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfFooter", DefaultParameterSetName = "Text")]
 [OutputType(typeof(void))]
-[Alias("PdfFooter") ]
 public sealed class SetOfficePdfFooterCommand : PSCmdlet {
     /// <summary>Running text supporting {page} and {pages} tokens.</summary>
     [Parameter(Position = 0, ParameterSetName = "Text"), AllowEmptyString]

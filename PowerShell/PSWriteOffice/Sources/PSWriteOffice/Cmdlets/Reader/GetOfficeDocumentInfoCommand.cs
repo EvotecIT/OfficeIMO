@@ -14,6 +14,18 @@ namespace PSWriteOffice.Cmdlets.Reader;
 /// <code>Get-ChildItem ./Reports/*.xlsx | Get-OfficeDocumentInfo | Select-Object Path, Format, SheetCount, IsEncrypted</code></example>
 /// <example><summary>Inspect unsaved presentation edits.</summary>
 /// <code>$presentation | Get-OfficeDocumentInfo -Detailed</code></example>
+/// <example><summary>Get the presentation inspection report with feature and visual evidence.</summary>
+/// <code>$policy = New-OfficePowerPointInspectionOptions -Features -Visuals
+/// (Get-OfficeDocumentInfo -Document $deck -Detailed -Options $policy).Details</code>
+/// <para>Details holds the PowerPointInspectionReport for a presentation.</para></example>
+/// <example><summary>List what would leave with a proposal.</summary>
+/// <code>(Get-OfficeDocumentInfo -Path .\Proposal.docx -HiddenData).HiddenData.Findings</code>
+/// <para>Finds author and company properties, comments, tracked changes, hidden text, rows, sheets and slides, speaker notes,
+/// image metadata such as GPS locations, scripts, attachments, Content Credentials and AI labels in Word, Excel, PowerPoint,
+/// Visio, OpenDocument, EPUB, PDF and image files.</para></example>
+/// <example><summary>Find the files in an outgoing folder that still carry comments or tracked changes.</summary>
+/// <code>Get-ChildItem .\Outgoing -File | Get-OfficeDocumentInfo -HiddenData |
+///     Where-Object { $_.HiddenData.Findings.Kind -contains 'Comments' -or $_.HiddenData.Findings.Kind -contains 'TrackedChanges' }</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficeDocumentInfo", DefaultParameterSetName = "Path")]
 [OutputType(typeof(OfficeDocumentInfo))]
 public sealed class GetOfficeDocumentInfoCommand : OfficeInputCmdlet {
@@ -22,8 +34,11 @@ public sealed class GetOfficeDocumentInfoCommand : OfficeInputCmdlet {
     /// <summary>Live native model or normalized Reader result. Its source path is never reopened.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Document")]
     public object Document { get; set; } = null!;
-    /// <summary>Include the native format's detached inspection snapshot.</summary>
+    /// <summary>Include the native format's detached inspection snapshot in Details, such as the PowerPointInspectionReport of a presentation.</summary>
     [Parameter] public SwitchParameter Detailed { get; set; }
+    /// <summary>Report the metadata and hidden data that would leave with the file in HiddenData. The file is never changed.</summary>
+    [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
+    public SwitchParameter HiddenData { get; set; }
     /// <summary>Inspection, native format or Reader policy objects; hashtables are accepted.</summary>
     [Parameter] [OfficeInspectionOptionsTransformation] public object[]? Options { get; set; }
     /// <summary>Password used locally to open an encrypted source.</summary>
@@ -51,6 +66,7 @@ public sealed class GetOfficeDocumentInfoCommand : OfficeInputCmdlet {
         _options.IncludeSummary = true;
         _options.IncludeContent = false;
         _options.Detailed = MyInvocation.BoundParameters.ContainsKey(nameof(Detailed)) ? Detailed.IsPresent : _options.Detailed;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(HiddenData))) _options.IncludeHiddenData = HiddenData.IsPresent;
         _options.Detection = _options.Detection == null ? new ReaderDetectionOptions {
             Mode = _options.Reader.DetectionMode, MaxProbeBytes = _options.Reader.DetectionMaxProbeBytes,
             MaxContainerEntries = _options.Reader.DetectionMaxContainerEntries,

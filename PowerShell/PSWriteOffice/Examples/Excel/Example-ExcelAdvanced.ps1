@@ -19,13 +19,13 @@ New-OfficeExcel -Path $path {
     ExcelSheet 'Data' {
         ExcelTable -InputObject $data -Name 'SalesData'  -TableStyle 'TableStyleMedium9'
         ExcelValidation -Type List -Range 'D2:D20' -Values 'New','In Progress','Done'
-        ExcelAutoFilter -Range 'A1:D20'
-        ExcelSheetView -FreezeRows 1
-        ExcelSort -Header 'Sales' -Descending
+        Set-OfficeExcelAutoFilter -Range 'A1:D20'
+        Set-OfficeExcelSheetView -FreezeRows 1
+        Invoke-OfficeExcelSort -Header 'Sales' -Descending
         ExcelSparkline -DataRange 'C2:C7' -LocationRange 'E2:E7' -Type Line -ShowMarkers
         ExcelPivotTable -Range 'A1:D7' -Address 'G2' -RowField 'Region' -DataField 'Sales'
         ExcelChart -Table 'SalesData' -Category Region -Value Sales -Type ColumnClustered -Title 'Sales by Region' -Address I1
-        ExcelHyperlink -Address 'A10' -Url 'https://evotec.xyz' -Display 'Evotec'
+        Set-OfficeExcelHyperlink -Address 'A10' -Url 'https://evotec.xyz' -Display 'Evotec'
         ExcelComment -Address 'C2' -Text 'Review this value'
 
         if (Test-Path $imagePath) {
@@ -38,14 +38,14 @@ New-OfficeExcel -Path $path {
 
     ExcelSheet 'Print' {
         ExcelTable -InputObject $data
-        ExcelPageSetup -Orientation Landscape
-        ExcelPageSetup -MarginLeft 0.5 -MarginRight 0.5 -MarginTop 0.75 -MarginBottom 0.75
-        ExcelPageSetup -FitToWidth 1 -FitToHeight 0
-        ExcelSheetView -NoGridlines
+        Set-OfficeExcelPageSetup -Orientation Landscape
+        Set-OfficeExcelPageSetup -MarginLeft 0.5 -MarginRight 0.5 -MarginTop 0.75 -MarginBottom 0.75
+        Set-OfficeExcelPageSetup -FitToWidth 1 -FitToHeight 0
+        Set-OfficeExcelSheetView -NoGridlines
     }
 
     ExcelSheet 'Hidden' {
-        ExcelCell -Address A1 -Value 'Internal notes'
+        Set-OfficeExcelCell -Address A1 -Value 'Internal notes'
         Set-OfficeExcelSheet -Visibility Hidden
     }
 } -Show:$Show

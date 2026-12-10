@@ -76,12 +76,14 @@ internal static partial class PdfWriter {
 
             int? cellLinkStructElementIndex = null;
             if (visibleLineCount > 0) {
-                var visibleLines = SliceTableCellLines(lines, sourceStartLine, visibleLineCount);
+                // A cell painted whole reads its laid-out lists as they are; only dropping viewport lines needs copies.
+                bool wholeCell = cell.Viewport == null && !style.PreservePartialCellLines && IsWholeTableCellSlice(lines, sourceStartLine, visibleLineCount);
+                var visibleLines = wholeCell ? lines.Lines : SliceTableCellLines(lines, sourceStartLine, visibleLineCount);
                 visibleLines = StripRichLineLinksWhenCellLinked(visibleLines, linkUri, linkDestinationName);
-                var visibleHeights = SliceTableCellLineHeights(lines, sourceStartLine, visibleLineCount, rowLeading);
-                var visibleAlignments = SliceTableCellLineAlignments(lines, sourceStartLine, visibleLineCount);
-                var visibleXOffsets = SliceTableCellLineXOffsets(lines, sourceStartLine, visibleLineCount);
-                var visibleWidths = SliceTableCellLineWidths(lines, sourceStartLine, visibleLineCount, innerW);
+                var visibleHeights = wholeCell ? lines.LineHeights : SliceTableCellLineHeights(lines, sourceStartLine, visibleLineCount, rowLeading);
+                var visibleAlignments = wholeCell ? lines.LineAlignments : SliceTableCellLineAlignments(lines, sourceStartLine, visibleLineCount);
+                var visibleXOffsets = wholeCell ? lines.LineXOffsets : SliceTableCellLineXOffsets(lines, sourceStartLine, visibleLineCount);
+                var visibleWidths = wholeCell ? lines.LineWidths : SliceTableCellLineWidths(lines, sourceStartLine, visibleLineCount, innerW);
                 TableCellContentFrame inkClip = GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight);
                 double textClipX = inkClip.Left - textClipBleed;
                 double textClipWidth = inkClip.Width + (textClipBleed * 2D);

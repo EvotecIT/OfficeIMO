@@ -46,7 +46,7 @@ Creates save options that check the written workbook against the Open XML schema
 $saveOptions = New-OfficeExcelSaveOptions -EvaluateFormulas -FullCalculationOnOpen -RepairDefinedNames
 Open-OfficeExcel -Path .\Finance\Budget-2027.xlsx -SaveOptions $saveOptions {
     ExcelSheet 'Assumptions' {
-        ExcelCell B4 0.035
+        Set-OfficeExcelCell B4 0.035
     }
 }
 ```

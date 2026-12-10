@@ -28,7 +28,7 @@ Adds an AutoFilter to a range and applies filter conditions.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
     ExcelSheet 'Servers' {
-        ExcelAutoFilter A1:F500
+        Set-OfficeExcelAutoFilter A1:F500
     }
 }
 ```
@@ -39,8 +39,8 @@ Adds AutoFilter drop-downs to the header row of A1:F500.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
     ExcelSheet 'Tickets' {
-        ExcelAutoFilter -Header Status -Value 'Open', 'On hold'
-        ExcelAutoFilter -Header AgeDays -GreaterThanOrEqual 3
+        Set-OfficeExcelAutoFilter -Header Status -Value 'Open', 'On hold'
+        Set-OfficeExcelAutoFilter -Header AgeDays -GreaterThanOrEqual 3
     }
 }
 ```
@@ -51,7 +51,7 @@ Filters the ticket list to the Open and On hold statuses with at least three day
 ```powershell
 Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
     ExcelSheet 'Tickets' {
-        ExcelAutoFilter A1:H900 -Criteria @{ Status = 'Open', 'On hold'; Region = 'EMEA' }
+        Set-OfficeExcelAutoFilter A1:H900 -Criteria @{ Status = 'Open', 'On hold'; Region = 'EMEA' }
     }
 }
 ```

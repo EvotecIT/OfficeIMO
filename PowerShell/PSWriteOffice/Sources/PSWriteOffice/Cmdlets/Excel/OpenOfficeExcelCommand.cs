@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// $workbook | Close-OfficeExcel</code></example>
 /// <example><summary>Edit and save an existing workbook.</summary>
 /// <code>Open-OfficeExcel -Path ./Report.xlsx {
-///     ExcelSheet 'Data' { ExcelCell -Address B2 -Value 'Reviewed' }
+///     ExcelSheet 'Data' { Set-OfficeExcelCell -Address B2 -Value 'Reviewed' }
 /// }</code></example>
 /// <example><summary>Read a detached workbook from HTTPS.</summary>
 /// <code>$workbook = Open-OfficeExcel -Uri https://intranet.example.com/Budget.xlsx -ReadOnly
@@ -23,7 +23,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Update a cell in an existing workbook</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
 ///     ExcelSheet 'Summary' {
-///         ExcelCell B1 (Get-Date)
+///         Set-OfficeExcelCell B1 (Get-Date)
 ///     }
 /// }</code>
 /// <para>Opens the Q3 sales workbook, stamps the review date on the Summary sheet and saves it back when the block ends.</para>

@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <example><summary>Use the native OfficeVisioStencilCatalog command.</summary><code>$network = Import-OfficeVisioStencilCatalog -BuiltIn Network</code></example>
 [Cmdlet("Import", "OfficeVisioStencilCatalog", DefaultParameterSetName = "BuiltIn")]
 [OutputType(typeof(VisioStencilCatalog))]
-[Alias("VisioStencilCatalog") ]
 public sealed class ImportOfficeVisioStencilCatalogCommand : OfficeCmdlet {
     /// <summary>Default All.</summary>
     [Parameter(ParameterSetName = "BuiltIn")]

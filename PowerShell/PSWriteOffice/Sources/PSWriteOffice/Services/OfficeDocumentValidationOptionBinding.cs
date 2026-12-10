@@ -55,7 +55,7 @@ internal static class OfficeDocumentValidationOptionBinding {
                 result.Excel.Doctor = holder.Doctor;
             }
             if (holder.PdfRead != null) result.PdfRead = holder.PdfRead.Clone();
-            if (holder.Pdf != null) result.Pdf = CopyPdf(holder.Pdf);
+            if (holder.Pdf != null) result.Pdf = MergePdf(result.Pdf, holder.Pdf);
             if (holder.Rewrite != null) {
                 result.Pdf = result.Pdf == null ? new OfficePdfValidationOptions() : CopyPdf(result.Pdf);
                 result.Pdf.Rewrite = holder.Rewrite;
@@ -70,6 +70,19 @@ internal static class OfficeDocumentValidationOptionBinding {
     private static OfficeExcelValidationOptions CopyExcel(OfficeExcelValidationOptions source) => new() {
         Doctor = source.Doctor, Capability = source.Capability, IncludeFeatures = source.IncludeFeatures, IncludeRepairHints = source.IncludeRepairHints
     };
+    // Several -Options values combine: settings named by a later value win, and the ones it leaves unset keep earlier values.
+    private static OfficePdfValidationOptions MergePdf(OfficePdfValidationOptions? earlier, OfficePdfValidationOptions later) {
+        var merged = CopyPdf(later);
+        if (earlier == null) return merged;
+        merged.Profile ??= earlier.Profile;
+        merged.Proof |= earlier.Proof;
+        merged.ExternalValidation ??= earlier.ExternalValidation;
+        merged.Capability ??= earlier.Capability;
+        merged.DifferenceDocument ??= earlier.DifferenceDocument;
+        merged.DifferencePath ??= earlier.DifferencePath;
+        merged.Rewrite ??= earlier.Rewrite;
+        return merged;
+    }
     private static OfficePdfValidationOptions CopyPdf(OfficePdfValidationOptions source) => new() {
         Profile = source.Profile, Proof = source.Proof, ExternalValidation = source.ExternalValidation,
         Capability = source.Capability, DifferenceDocument = source.DifferenceDocument, DifferencePath = source.DifferencePath, Rewrite = source.Rewrite

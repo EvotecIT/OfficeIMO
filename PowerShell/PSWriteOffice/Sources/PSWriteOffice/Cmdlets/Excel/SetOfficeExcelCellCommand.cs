@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Write a value to a cell</summary>
 /// <code>New-OfficeExcel -Path .\Budget.xlsx {
 ///     ExcelSheet 'Summary' {
-///         ExcelCell A1 'Budget 2027'
+///         Set-OfficeExcelCell A1 'Budget 2027'
 ///     }
 /// }</code>
 /// <para>Writes a heading into A1 of the Summary sheet.</para>
@@ -24,12 +24,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Lay out a small calculation</summary>
 /// <code>New-OfficeExcel -Path .\Estimates\Migration-Cost.xlsx {
 ///     ExcelSheet 'Estimate' {
-///         ExcelCell A1 'Servers'
-///         ExcelCell B1 42
-///         ExcelCell A2 'Cost per server'
-///         ExcelCell B2 1850 -NumberFormat '#,##0.00'
-///         ExcelCell A3 'Total'
-///         ExcelCell B3 -Formula '=B1*B2' -NumberFormat '#,##0.00' -BackgroundColor '#FEF3C7'
+///         Set-OfficeExcelCell A1 'Servers'
+///         Set-OfficeExcelCell B1 42
+///         Set-OfficeExcelCell A2 'Cost per server'
+///         Set-OfficeExcelCell B2 1850 -NumberFormat '#,##0.00'
+///         Set-OfficeExcelCell A3 'Total'
+///         Set-OfficeExcelCell B3 -Formula '=B1*B2' -NumberFormat '#,##0.00' -BackgroundColor '#FEF3C7'
 ///     }
 /// }</code>
 /// <para>Writes labels, inputs and formulas for a cost estimate, formatting the result as currency.</para>
@@ -38,7 +38,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Write rich text into a cell</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Status.xlsx {
 ///     ExcelSheet 'Summary' {
-///         ExcelCell B2 {
+///         Set-OfficeExcelCell B2 {
 ///             ExcelText 'Status: ' -Bold
 ///             ExcelText 'On track' -Bold -Color Success
 ///         }
@@ -50,17 +50,16 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Leave input cells editable on a protected sheet</summary>
 /// <code>New-OfficeExcel -Path .\Estimates\Quote.xlsx {
 ///     ExcelSheet 'Quote' {
-///         ExcelCell A1 'Quantity'
-///         ExcelCell B1 10 -Unlocked -BackgroundColor '#FFF2CC'
-///         ExcelCell A2 'Total'
-///         ExcelCell B2 -Formula '=B1*125' -HideFormula
+///         Set-OfficeExcelCell A1 'Quantity'
+///         Set-OfficeExcelCell B1 10 -Unlocked -BackgroundColor '#FFF2CC'
+///         Set-OfficeExcelCell A2 'Total'
+///         Set-OfficeExcelCell B2 -Formula '=B1*125' -HideFormula
 ///         Protect-OfficeExcelSheet
 ///     }
 /// }</code>
 /// <para>Users can change the quantity in B1, while B2 stays locked and its formula is hidden from the formula bar.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelCell", DefaultParameterSetName = "Address")]
-[Alias("ExcelCell")]
 public sealed class SetOfficeExcelCellCommand : PSCmdlet {
     /// <summary>A1 address of the target cell.</summary>
     [Parameter(ParameterSetName = "Address", Mandatory = true, Position = 0)]

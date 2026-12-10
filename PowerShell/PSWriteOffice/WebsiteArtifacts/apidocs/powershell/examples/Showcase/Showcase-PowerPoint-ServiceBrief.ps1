@@ -138,11 +138,11 @@ New-OfficePowerPoint -Path $path -Theme Boardroom -Accent '#008C95' -Seed 'workp
             -Title "Tickets: $previous previous / $current current ($changeText)" -PassThru
         # A zero baseline keeps small changes in ticket demand in proportion.
         [OfficeIMO.PowerPoint.PowerPointChartFluent]::ValueAxisScale($chart, 0, $null, $null, $null, $null, $null, $null) | Out-Null
-        PowerPointNotes 'Both series are ticket counts. A change in demand alone does not establish improved service quality or its cause.'
+        Set-OfficePowerPointNotes 'Both series are ticket counts. A change in demand alone does not establish improved service quality or its cause.'
     }
     PowerPointSlide -Title 'Owners and review dates' {
         PowerPointTable -InputObject $actions
-        PowerPointNotes 'Example actions for a proposed pilot. Agree actual owners and dates before using this brief.'
+        Set-OfficePowerPointNotes 'Example actions for a proposed pilot. Agree actual owners and dates before using this brief.'
     }
     PowerPointSection -Name 'Service planning' -Slide $cover
     PowerPointSection -Name 'Demand and actions' -Slide $chartSlide

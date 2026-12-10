@@ -141,8 +141,7 @@ namespace OfficeIMO.Excel {
         /// <param name="numberFormat">The number format code to apply.</param>
         internal void FormatCell(int row, int column, string numberFormat) {
             if (TryDeferNumberFormat(row, column, numberFormat)) return;
-            WriteCellStyle(row, column, static (sheet, cell, state) => sheet.FormatCellCore(cell, state.Row, state.Column, state.Format),
-                (Row: row, Column: column, Format: numberFormat));
+            WriteCellStyle(row, column, ApplyCellNumberFormat, new CellNumberFormat(row, column, ExcelStyleOperation.NumberFormat(numberFormat)));
         }
 
         /// <summary>
@@ -701,10 +700,18 @@ namespace OfficeIMO.Excel {
             cell.StyleIndex = GetOrCreateBuiltInNumberFormatStyleIndex(cell.StyleIndex ?? 0U, builtInFormatId);
         }
 
-        private void FormatCellCore(ExcelGridCell cell, int row, int column, string numberFormat) {
-            ApplyOwnedStyle(cell, ExcelStyleOperation.NumberFormat(numberFormat));
+        private void FormatCellCore(ExcelGridCell cell, int row, int column, string numberFormat) =>
+            FormatCellCore(cell, row, column, ExcelStyleOperation.NumberFormat(numberFormat));
+
+        private void FormatCellCore(ExcelGridCell cell, int row, int column, ExcelStyleOperation operation) {
+            ApplyOwnedStyle(cell, operation);
             ClearHeaderCacheForCellMutation(row, column);
         }
+
+        private readonly record struct CellNumberFormat(int Row, int Column, ExcelStyleOperation Operation);
+
+        private static readonly Action<ExcelSheet, ExcelGridCell, CellNumberFormat> ApplyCellNumberFormat =
+            static (sheet, cell, change) => sheet.FormatCellCore(cell, change.Row, change.Column, change.Operation);
 
         private void FormatRangeCore(int firstRow, int firstColumn, int lastRow, int lastColumn, string numberFormat) {
             ExcelStyleOperation operation = ExcelStyleOperation.NumberFormat(numberFormat);

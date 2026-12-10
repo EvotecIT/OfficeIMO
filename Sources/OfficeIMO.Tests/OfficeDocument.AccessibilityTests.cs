@@ -139,6 +139,36 @@ public sealed class OfficeDocumentAccessibilityTests {
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.AccessibilityDefaultSheetName);
     }
 
+    [Fact]
+    public void ValidationAppliesTheAccessibilityProfileToFormatsWithoutOptions() {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Data");
+
+        OfficeValidationReport standard = OfficeDocument.Validate(document, new[] { OfficeDocumentCheck.Accessibility });
+        OfficeValidationReport strict = OfficeDocument.Validate(document, new[] { OfficeDocumentCheck.Accessibility },
+            new OfficeDocumentValidationOptions { AccessibilityProfile = OfficeAccessibilityPolicyProfile.Strict });
+
+        Assert.DoesNotContain(standard.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle);
+        Assert.Contains(strict.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle
+            && finding.Severity == OfficeDiagnosticSeverity.Error);
+        Assert.Equal(OfficeAccessibilityPolicyProfile.Strict, Assert.Single(strict.NativeReports.OfType<OfficeAccessibilityReport>()).Profile);
+    }
+
+    [Fact]
+    public void PdfAccessibilityValidationReportsPdfUaConditionsWithLocations() {
+        using var pdf = OfficeIMO.Pdf.PdfDocument.Create();
+        pdf.Compose(builder => builder.Content(content => content.Paragraph("Untagged report")));
+
+        OfficeValidationReport report = OfficeDocument.Validate(pdf, new[] { OfficeDocumentCheck.Accessibility });
+
+        var accessibility = Assert.Single(report.NativeReports.OfType<OfficeIMO.Pdf.PdfAccessibilityReport>());
+        Assert.True(accessibility.HasFailures);
+        Assert.False(report.IsValid);
+        Assert.All(accessibility.FailedConditions, failed => Assert.Contains(report.Diagnostics, finding =>
+            finding.Code == "Pdf.Accessibility." + failed.Condition.ConditionId && finding.Severity == OfficeDiagnosticSeverity.Error));
+        Assert.DoesNotContain(report.NativeReports, evidence => evidence is OfficeIMO.Pdf.PdfComplianceReadinessReport);
+    }
+
     private static void Create(string path) {
         switch (Path.GetExtension(path)) {
             case ".docx":

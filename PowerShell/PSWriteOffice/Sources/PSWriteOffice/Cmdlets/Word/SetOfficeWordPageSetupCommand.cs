@@ -16,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordPageSetup", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(WordSection))]
-[Alias("WordPageSetup") ]
 public sealed class SetOfficeWordPageSetupCommand : PSCmdlet
 {
     private const string ParameterSetContext = "Context";

@@ -24,6 +24,63 @@ public partial class Word {
     private const string ReviewMarkupQuadraticFormula =
         "<m:oMath><m:r><m:t>x=</m:t></m:r><m:f><m:num><m:r><m:t>-b</m:t></m:r></m:num><m:den><m:r><m:t>2a</m:t></m:r></m:den></m:f></m:oMath>";
 
+    [Theory]
+    [InlineData("", "", 3)]
+    [InlineData("<w:type w:val=\"continuous\"/>", "", 3)]
+    [InlineData("", ReviewMarkupQuadraticFormula, 4)]
+    [InlineData("", "<w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"1\"/></w:r>", 4)]
+    public void SaveAsPdf_PageBreakBeforeAnEmptySectionBreakAddsNoPage(string secondSectionType, string terminatorContent, int pages) {
+        const string margins = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" " +
+            "w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        string body =
+            "<w:p><w:r><w:t>First</w:t></w:r></w:p>" +
+            "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>" +
+            "<w:p><w:pPr><w:sectPr>" + margins + "</w:sectPr></w:pPr>" + terminatorContent + "</w:p>" +
+            "<w:p><w:pPr><w:sectPr>" + secondSectionType + margins + "</w:sectPr></w:pPr><w:r><w:t>Second</w:t></w:r></w:p>" +
+            "<w:p><w:r><w:t>Third</w:t></w:r></w:p>";
+
+        string footnotes =
+            "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>" +
+            "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>" +
+            "<w:footnote w:id=\"1\"><w:p><w:r><w:t>Note</w:t></w:r></w:p></w:footnote>";
+        using WordDocument document = LoadReviewMarkupDocument(body, footnotesXml: footnotes);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Final);
+        // A section break paragraph with an equation or a note reference keeps the page break before it.
+        Assert.Equal(pages, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(pages - 1).GetWords(), word => word.Text == "Second");
+    }
+
+    [Theory]
+    [InlineData(WordPdfMarkupView.Inline, 2)]
+    [InlineData(WordPdfMarkupView.Final, 1)]
+    public void SaveAsPdf_MarkupKeepsADeletedPageBreak(WordPdfMarkupView view, int pages) {
+        string body =
+            "<w:p><w:r><w:t>Before</w:t></w:r></w:p>" +
+            "<w:p><w:pPr><w:rPr><w:del w:id=\"3\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr>" +
+            "<w:del w:id=\"4\" " + ReviewMarkupRevision + "><w:r><w:br w:type=\"page\"/></w:r></w:del></w:p>" +
+            "<w:p><w:r><w:t>After</w:t></w:r></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, view);
+        Assert.Equal(pages, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(pages).GetWords(), word => word.Text == "After");
+    }
+
+    [Theory]
+    [InlineData("<w:delText>After</w:delText>")]
+    [InlineData("<w:noBreakHyphen/>")]
+    public void SaveAsPdf_InlineMarkupKeepsDeletedContentAroundADeletedPageBreak(string afterBreak) {
+        string body =
+            "<w:p><w:del w:id=\"4\" " + ReviewMarkupRevision + "><w:r><w:delText>Before</w:delText><w:br w:type=\"page\"/>" +
+            afterBreak + "</w:r></w:del></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "Before");
+        Assert.NotEmpty(pdf.GetPage(2).Letters);
+    }
+
     [Fact]
     public void SaveAsPdf_MarkupShowsParagraphDeletedAsAWholeAndFinalLeavesNoLine() {
         string body =

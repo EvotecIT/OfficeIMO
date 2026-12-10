@@ -22,14 +22,17 @@ namespace OfficeIMO.Excel {
             private readonly OpenXmlPooledPartStream _stream;
             private readonly byte[] _bytes;
             private readonly List<AsciiTextEntry> _entries;
+            // Text of rich items with several runs, joined; their entries hold the complemented offset here.
+            private readonly byte[]? _richText;
             private readonly object _textLock = new object();
             private string?[]?[]? _textPages;
             private int _disposed;
 
-            internal IndexedAsciiItems(OpenXmlPooledPartStream stream, byte[] bytes, List<AsciiTextEntry> entries) {
+            internal IndexedAsciiItems(OpenXmlPooledPartStream stream, byte[] bytes, List<AsciiTextEntry> entries, byte[]? richText) {
                 _stream = stream;
                 _bytes = bytes;
                 _entries = entries;
+                _richText = richText;
             }
 
             internal int Count => _entries.Count;
@@ -44,7 +47,9 @@ namespace OfficeIMO.Excel {
                 string? value = Volatile.Read(ref text[pageOffset]);
                 if (value != null) return value;
                 AsciiTextEntry entry = _entries[index];
-                value = Encoding.ASCII.GetString(_bytes, entry.Offset, entry.Length);
+                value = entry.Offset >= 0
+                    ? Encoding.ASCII.GetString(_bytes, entry.Offset, entry.Length)
+                    : Encoding.ASCII.GetString(_richText!, ~entry.Offset, entry.Length);
                 return Interlocked.CompareExchange(ref text[pageOffset], value, null) ?? value;
             }
 
@@ -54,7 +59,9 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
                 AsciiTextEntry entry = _entries[index];
-                value = new ArraySegment<byte>(_bytes, entry.Offset, entry.Length);
+                value = entry.Offset >= 0
+                    ? new ArraySegment<byte>(_bytes, entry.Offset, entry.Length)
+                    : new ArraySegment<byte>(_richText!, ~entry.Offset, entry.Length);
                 return true;
             }
 
@@ -83,6 +90,7 @@ namespace OfficeIMO.Excel {
                     _stream.Dispose();
                 } finally {
                     IndexedAsciiEntryPool.Return(_entries);
+                    if (_richText != null) System.Buffers.ArrayPool<byte>.Shared.Return(_richText);
                 }
             }
         }

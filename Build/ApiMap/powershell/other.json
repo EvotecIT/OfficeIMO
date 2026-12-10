@@ -1655,13 +1655,13 @@
         {
           "title": "Draw a flowchart from registered stencils",
           "description": "Registers the flowchart catalog as the default, then places stencil shapes by ID.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Ticket-Triage.vsdx -UseMastersByDefault {\n    VisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default\n    VisioStencil 'flow.start-end' -Key new -Text 'Ticket raised' -X 1.5in -Y 5in\n    VisioStencil 'flow.decision' -Key p1 -Text 'Priority 1?' -X 4.25in -Y 5in\n    VisioStencil 'flow.process' -Key page -Text 'Page on-call' -X 7in -Y 5in\n    VisioStencil 'flow.process' -Key queue -Text 'Add to queue' -X 4.25in -Y 2.75in\n    VisioConnector -From new -To p1\n    VisioConnector -From p1 -To page -Label 'Yes'\n    VisioConnector -From p1 -To queue -Label 'No'\n}"
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Ticket-Triage.vsdx -UseMastersByDefault {\n    Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default\n    VisioStencil 'flow.start-end' -Key new -Text 'Ticket raised' -X 1.5in -Y 5in\n    VisioStencil 'flow.decision' -Key p1 -Text 'Priority 1?' -X 4.25in -Y 5in\n    VisioStencil 'flow.process' -Key page -Text 'Page on-call' -X 7in -Y 5in\n    VisioStencil 'flow.process' -Key queue -Text 'Add to queue' -X 4.25in -Y 2.75in\n    VisioConnector -From new -To p1\n    VisioConnector -From p1 -To page -Label 'Yes'\n    VisioConnector -From p1 -To queue -Label 'No'\n}"
         }
       ]
     },
     {
       "name": "Set-OfficeVisioShapeLayout",
-      "alias": "VisioLayout",
+      "alias": null,
       "status": "existing",
       "synopsis": "Aligns, distributes, layers or re-flows a set of shapes.",
       "outputType": [
@@ -1882,23 +1882,23 @@
         {
           "title": "Align shapes on one line",
           "description": "Lines up three keyed shapes on their vertical centers.",
-          "code": "New-OfficeVisio -Path .\\Aligned.vsdx {\n    VisioRectangle -Key a -Text 'Plan' -X 1.5in -Y 4in\n    VisioRectangle -Key b -Text 'Build' -X 4in -Y 4.3in\n    VisioRectangle -Key c -Text 'Run' -X 6.5in -Y 3.8in\n    VisioLayout -ShapeId a, b, c -VerticalAlignment Middle -Distribute Horizontal\n}"
+          "code": "New-OfficeVisio -Path .\\Aligned.vsdx {\n    VisioRectangle -Key a -Text 'Plan' -X 1.5in -Y 4in\n    VisioRectangle -Key b -Text 'Build' -X 4in -Y 4.3in\n    VisioRectangle -Key c -Text 'Run' -X 6.5in -Y 3.8in\n    Set-OfficeVisioShapeLayout -ShapeId a, b, c -VerticalAlignment Middle -Distribute Horizontal\n}"
         },
         {
           "title": "Arrange servers in a grid",
           "description": "Places one shape per server, then lays them out in a three-column grid.",
-          "code": "$servers = Import-OfficeCsv -Path .\\Data\\Servers.csv\nNew-OfficeVisio -Path .\\Diagrams\\Server-Grid.vsdx {\n    foreach ($server in $servers) {\n        VisioRectangle -Key $server.Name -Text $server.Name\n    }\n    VisioLayout -ShapeId $servers.Name -Grid -Columns 3 -HorizontalSpacing 0.5in -VerticalSpacing 0.4in\n}"
+          "code": "$servers = Import-OfficeCsv -Path .\\Data\\Servers.csv\nNew-OfficeVisio -Path .\\Diagrams\\Server-Grid.vsdx {\n    foreach ($server in $servers) {\n        VisioRectangle -Key $server.Name -Text $server.Name\n    }\n    Set-OfficeVisioShapeLayout -ShapeId $servers.Name -Grid -Columns 3 -HorizontalSpacing 0.5in -VerticalSpacing 0.4in\n}"
         },
         {
           "title": "Stack shapes vertically",
           "description": "The VerticalStack set places shapes in a column with even spacing.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Layers.vsdx {\n    VisioRectangle -Key ui -Text 'User interface'\n    VisioRectangle -Key logic -Text 'Business logic'\n    VisioRectangle -Key data -Text 'Data access'\n    VisioLayout -ShapeId ui, logic, data -VerticalStack -VerticalSpacing 0.3in\n}"
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Layers.vsdx {\n    VisioRectangle -Key ui -Text 'User interface'\n    VisioRectangle -Key logic -Text 'Business logic'\n    VisioRectangle -Key data -Text 'Data access'\n    Set-OfficeVisioShapeLayout -ShapeId ui, logic, data -VerticalStack -VerticalSpacing 0.3in\n}"
         }
       ]
     },
     {
       "name": "Import-OfficeVisioStencilCatalog",
-      "alias": "VisioStencilCatalog",
+      "alias": null,
       "status": "renamed",
       "synopsis": "Loads a stencil catalog (built-in, from .vssx/.vsdx packages or installed Visio); inside a diagram block it also registers it.",
       "outputType": [
@@ -2205,7 +2205,7 @@
         {
           "title": "Register a catalog inside a diagram",
           "description": "Registers the network catalog as the default so later VisioStencil calls need only the shape ID.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Branch-Office.vsdx -UseMastersByDefault {\n    VisioStencilCatalog -BuiltIn Network -Name Net -Default\n    VisioStencil 'net.firewall' -Key fw -Text 'Firewall' -X 1.5in -Y 4in\n    VisioStencil 'net.router' -Key router -Text 'Router' -X 4.25in -Y 4in\n    VisioStencil 'net.switch' -Key switch -Text 'Access switch' -X 7in -Y 4in\n    VisioConnector -From fw -To router\n    VisioConnector -From router -To switch\n}"
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Branch-Office.vsdx -UseMastersByDefault {\n    Import-OfficeVisioStencilCatalog -BuiltIn Network -Name Net -Default\n    VisioStencil 'net.firewall' -Key fw -Text 'Firewall' -X 1.5in -Y 4in\n    VisioStencil 'net.router' -Key router -Text 'Router' -X 4.25in -Y 4in\n    VisioStencil 'net.switch' -Key switch -Text 'Access switch' -X 7in -Y 4in\n    VisioConnector -From fw -To router\n    VisioConnector -From router -To switch\n}"
         },
         {
           "title": "Load company stencils from files",
@@ -6608,7 +6608,7 @@
       "parameters": {
         "LoadCatalogName": "CatalogName"
       },
-      "hint": "VisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default",
+      "hint": "Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default",
       "reason": "The command loads and registers a stencil catalog; it merges with Get-OfficeVisioStencilCatalog under one name that says what it returns."
     },
     {
@@ -6823,38 +6823,41 @@
     {
       "old": "VisioLayout",
       "kind": "alias",
-      "action": "keep",
-      "new": "VisioLayout"
+      "action": "rename",
+      "new": "Set-OfficeVisioShapeLayout",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeVisioShapeLayout -ShapeId a, b, c -VerticalAlignment Middle -Distribute Horizontal"
     },
     {
       "old": "VisioArrange",
       "kind": "alias",
       "action": "merge",
-      "new": "VisioLayout",
-      "hint": "VisioLayout -ShapeId one,two -HorizontalStack",
-      "reason": "Twin of VisioLayout; one alias per DSL command."
+      "new": "Set-OfficeVisioShapeLayout",
+      "hint": "Set-OfficeVisioShapeLayout -ShapeId one,two -HorizontalStack",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "VisioStencilCatalog",
       "kind": "alias",
-      "action": "keep",
-      "new": "VisioStencilCatalog",
-      "reason": "The alias now belongs to Import-OfficeVisioStencilCatalog, which inside a diagram block loads and registers the catalog and still returns it. Outside a block use Import-OfficeVisioStencilCatalog by name."
+      "action": "rename",
+      "new": "Import-OfficeVisioStencilCatalog",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Import-OfficeVisioStencilCatalog -BuiltIn Network -Name Net -Default"
     },
     {
       "old": "VisioStencilImport",
       "kind": "alias",
       "action": "rename",
-      "new": "VisioStencilCatalog",
-      "hint": "VisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default",
-      "reason": "Verb-last alias; the single DSL alias is format prefix plus noun."
+      "new": "Import-OfficeVisioStencilCatalog",
+      "hint": "Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "Import-VisioStencil",
       "kind": "alias",
       "action": "remove",
       "new": null,
-      "hint": "Use VisioStencilCatalog inside New-OfficeVisio, or Import-OfficeVisioStencilCatalog.",
+      "hint": "Use Import-OfficeVisioStencilCatalog inside New-OfficeVisio, or Import-OfficeVisioStencilCatalog.",
       "reason": "Unprefixed verb-noun alias; Import-OfficeVisioStencilCatalog and its DSL alias VisioStencilCatalog remain."
     },
     {

@@ -173,7 +173,7 @@ Describe 'Reader cmdlets' {
 
         $excelPath = Join-Path $folder 'register.xlsx'
         New-OfficeExcel -Path $excelPath {
-            ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Synthetic Excel evidence' }
+            ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Synthetic Excel evidence' }
         } | Out-Null
 
         $markdownPath = Join-Path $nested 'notes.md'

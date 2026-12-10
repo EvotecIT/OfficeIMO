@@ -80,7 +80,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("shapes", new object[] { first, second });
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript("PowerPointShapeLayout -InputObject $shapes -Slide 1 -Distribute Horizontal -Spacing 1cm -ToSlide -CrossAxisAlignment Top -PassThru");
+        shell.AddScript("Set-OfficePowerPointShapeLayout -InputObject $shapes -Slide 1 -Distribute Horizontal -Spacing 1cm -ToSlide -CrossAxisAlignment Top -PassThru");
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
         Assert.Equal(2, result.Count);

@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <example>
 /// <summary>Fill template markers</summary>
 /// <code>New-OfficeExcel -Path .\Reports\Service-Report-October.xlsx -Template .\Templates\Service-Report.xltx {
-///     ExcelTemplate @{ Client = 'Northwind Traders'; Month = 'October 2026'; Availability = 0.9994 }
+///     Invoke-OfficeExcelTemplate @{ Client = 'Northwind Traders'; Month = 'October 2026'; Availability = 0.9994 }
 /// }</code>
 /// <para>Creates a report from a template and replaces its {{Client}}, {{Month}} and {{Availability}} markers.</para>
 /// </example>
@@ -28,10 +28,10 @@ namespace PSWriteOffice.Cmdlets.Excel;
 ///     Availability = 0.9994
 /// }
 /// New-OfficeExcel -Path .\Reports\Service-Report-October.xlsx -Template .\Templates\Service-Report.xltx {
-///     ExcelTemplate $values -Culture en-GB
+///     Invoke-OfficeExcelTemplate $values -Culture en-GB
 ///     ExcelSheet 'Report' {
-///         ExcelTemplate -TemplateRow 12 -InputObject $incidents
-///         ExcelTemplate -OptionalRow 18 -RowCount 3 -Remove
+///         Invoke-OfficeExcelTemplate -TemplateRow 12 -InputObject $incidents
+///         Invoke-OfficeExcelTemplate -OptionalRow 18 -RowCount 3 -Remove
 ///     }
 /// }</code>
 /// <para>Fills the header markers, repeats row 12 once per incident and removes the escalation block because nothing was escalated this month.</para>
@@ -40,12 +40,11 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Create one sheet per site from a template sheet</summary>
 /// <code>$sites = Import-OfficeCsv -Path .\Facilities\Sites.csv
 /// Open-OfficeExcel -Path .\Facilities\Inspections-2026.xlsx {
-///     ExcelTemplate -TemplateSheet Site -InputObject $sites -SheetNameProperty Name -ThrowOnMissing
+///     Invoke-OfficeExcelTemplate -TemplateSheet Site -InputObject $sites -SheetNameProperty Name -ThrowOnMissing
 /// }</code>
 /// <para>Copies the Site template sheet once per site, names each copy after the site and fills its markers from the site record.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeExcelTemplate", DefaultParameterSetName = "Values")]
-[Alias("ExcelTemplate")]
 public sealed class InvokeOfficeExcelTemplateCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

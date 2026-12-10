@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Add-OfficePdfPageNumber
 ## SYNOPSIS
-Inserts a live page number (optionally 'of total') inside PdfHeader or PdfFooter.
+Inserts a live page number (optionally 'of total') inside Set-OfficePdfHeader or PdfFooter.
 
 ## SYNTAX
 ### Context (Default)
@@ -22,7 +22,7 @@ Inserts a live page number (optionally 'of total') inside PdfHeader or PdfFooter
 ### EXAMPLE 1
 ```powershell
 New-OfficePdf -Path .\Numbered.pdf {
-    PdfFooter {
+    Set-OfficePdfFooter {
         PdfText 'Page '
         PdfPageNumber -IncludeTotal
     }

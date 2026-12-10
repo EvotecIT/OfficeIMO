@@ -31,7 +31,7 @@ Updates worksheet header text, print flags or an image while retaining the foote
 
 ### EXAMPLE 1
 ```powershell
-ExcelSheet 'Data' { ExcelHeader -Center 'Quarterly review' }
+ExcelSheet 'Data' { Set-OfficeExcelHeader -Center 'Quarterly review' }
 ```
 
 
@@ -39,7 +39,7 @@ ExcelSheet 'Data' { ExcelHeader -Center 'Quarterly review' }
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
     ExcelSheet 'Orders' {
-        ExcelHeader -Center 'Q3 orders' -Right '&D'
+        Set-OfficeExcelHeader -Center 'Q3 orders' -Right '&D'
     }
 }
 ```
@@ -50,7 +50,7 @@ Prints the report name in the centre and the print date on the right of every pa
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
     ExcelSheet 'Summary' {
-        ExcelHeader -ImagePath .\Assets\Logo.png -ImagePosition Left -ImageHeight 1cm -Right '&A'
+        Set-OfficeExcelHeader -ImagePath .\Assets\Logo.png -ImagePosition Left -ImageHeight 1cm -Right '&A'
     }
 }
 ```

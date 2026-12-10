@@ -136,7 +136,7 @@ Describe 'CSV cmdlets' {
         { Import-OfficeCsv -Path $path -DuplicateHeaderBehavior Throw -ErrorAction Stop } |
             Should -Throw '*duplicate*'
 
-        { Import-OfficeCsv -Text "Name,Value`nAlpha,`"one`"two" -QuoteParsingMode Strict -ErrorAction Stop } |
+        { ConvertFrom-OfficeCsv -InputObject "Name,Value`nAlpha,`"one`"two" -QuoteParsingMode Strict -ErrorAction Stop } |
             Should -Throw '*quoted*'
     }
 
@@ -1319,7 +1319,7 @@ Describe 'CSV cmdlets' {
         [pscustomobject]@{ Name = 'Alpha'; Value = 1 } |
             Export-OfficeCsv -Path $path
 
-        $document = Import-OfficeCsv -As Document -Text "Name,Value`nBeta,2"
+        $document = ConvertFrom-OfficeCsv -As Document -InputObject "Name,Value`nBeta,2"
         Export-OfficeCsv -Document $document -Path $path -Append
 
         Get-Content -LiteralPath $path | Should -Be @('Name,Value', 'Alpha,1', 'Beta,2')
@@ -1328,8 +1328,8 @@ Describe 'CSV cmdlets' {
     It 'appends multiple piped CSV documents to the same path' {
         $path = Join-Path $TestDrive 'append-piped-documents.csv'
         $documents = @(
-            Import-OfficeCsv -As Document -Text "Name,Value`nAlpha,1"
-            Import-OfficeCsv -As Document -Text "Name,Value`nBeta,2"
+            ConvertFrom-OfficeCsv -As Document -InputObject "Name,Value`nAlpha,1"
+            ConvertFrom-OfficeCsv -As Document -InputObject "Name,Value`nBeta,2"
         )
 
         $documents | Export-OfficeCsv -Path $path -Append
@@ -1339,7 +1339,7 @@ Describe 'CSV cmdlets' {
 
     It 'serializes piped CSV documents as rows instead of object properties' {
         $path = Join-Path $TestDrive 'piped-document.csv'
-        $document = Import-OfficeCsv -As Document -Text "Name,Value`nAlpha,1"
+        $document = ConvertFrom-OfficeCsv -As Document -InputObject "Name,Value`nAlpha,1"
 
         $csvText = @($document | ConvertTo-OfficeCsv)
         $document | Export-OfficeCsv -Path $path
@@ -1413,7 +1413,7 @@ Describe 'CSV cmdlets' {
     }
 
     It 'uses delimiter candidates when detecting from text' {
-        $document = Import-OfficeCsv -As Document -Text "Name|Value`nAlpha|1" -DetectDelimiter -DelimiterCandidates ';', '|'
+        $document = ConvertFrom-OfficeCsv -As Document -InputObject "Name|Value`nAlpha|1" -DetectDelimiter -DelimiterCandidates ';', '|'
 
         $document.Delimiter | Should -Be '|'
         $row = @($document.AsEnumerable())[0]
@@ -1421,7 +1421,7 @@ Describe 'CSV cmdlets' {
     }
 
     It 'converts CSV text directly into row objects' {
-        $data = @(Import-OfficeCsv -Text "Name|Value`nAlpha|1" -DetectDelimiter -DelimiterCandidates ';', '|')
+        $data = @(ConvertFrom-OfficeCsv -InputObject "Name|Value`nAlpha|1" -DetectDelimiter -DelimiterCandidates ';', '|')
 
         $data.Count | Should -Be 1
         $data[0].Name | Should -Be 'Alpha'
@@ -1429,7 +1429,7 @@ Describe 'CSV cmdlets' {
     }
 
     It 'parses piped CSV text as one stream' {
-        $data = Import-OfficeCsv -Text ("Name,Value", "Alpha,1", "Beta,2" -join "`n")
+        $data = ConvertFrom-OfficeCsv -InputObject ("Name,Value", "Alpha,1", "Beta,2" -join "`n")
 
         $data.Count | Should -Be 2
         $data[0].Name | Should -Be 'Alpha'
@@ -1555,10 +1555,10 @@ Describe 'CSV cmdlets' {
     It 'rejects duplicate-header preservation for ConvertFrom row outputs' {
         $text = "Name,Name`nAlpha,1"
 
-        { Import-OfficeCsv -Text $text -DuplicateHeaderBehavior Preserve -ErrorAction Stop } |
+        { ConvertFrom-OfficeCsv -InputObject $text -DuplicateHeaderBehavior Preserve -ErrorAction Stop } |
             Should -Throw '*Preserve*row*object*hashtable*'
 
-        { Import-OfficeCsv -Text $text -As Hashtable -DuplicateHeaderBehavior Preserve -ErrorAction Stop } |
+        { ConvertFrom-OfficeCsv -InputObject $text -As Hashtable -DuplicateHeaderBehavior Preserve -ErrorAction Stop } |
             Should -Throw '*Preserve*row*object*hashtable*'
     }
 
@@ -1582,7 +1582,7 @@ Describe 'CSV cmdlets' {
 
         $data = @(Import-OfficeCsv -Path $path -SkipRows 2)
         $document = Import-OfficeCsv -As Document -Path $path -SkipRows 2
-        $fromText = @(Import-OfficeCsv -Text "metadata`nName,Value`nBeta,2" -SkipRows 1)
+        $fromText = @(ConvertFrom-OfficeCsv -InputObject "metadata`nName,Value`nBeta,2" -SkipRows 1)
 
         $data.Count | Should -Be 1
         $data[0].Name | Should -Be 'Alpha'
@@ -1626,7 +1626,7 @@ Describe 'CSV cmdlets' {
     }
 
     It 'recognizes W3C fields headers when loading CSV documents' {
-        $document = Import-OfficeCsv -As Document -Text "#Version: 1.0`n#Fields: date time cs-uri`n2026-06-24 12:00 /index" -Delimiter ' '
+        $document = ConvertFrom-OfficeCsv -As Document -InputObject "#Version: 1.0`n#Fields: date time cs-uri`n2026-06-24 12:00 /index" -Delimiter ' '
 
         $document.Header | Should -Be @('date', 'time', 'cs-uri')
         $row = @($document.AsEnumerable())[0]
@@ -1634,7 +1634,7 @@ Describe 'CSV cmdlets' {
     }
 
     It 'can treat a leading comment row as the header when requested' {
-        $document = Import-OfficeCsv -As Document -Text "#Name,Value`nAlpha,1" -NoSkipCommentRowsBeforeHeader
+        $document = ConvertFrom-OfficeCsv -As Document -InputObject "#Name,Value`nAlpha,1" -NoSkipCommentRowsBeforeHeader
 
         $document.Header | Should -Be @('#Name', 'Value')
         $row = @($document.AsEnumerable())[0]
@@ -1686,7 +1686,7 @@ Describe 'CSV cmdlets' {
 
     It 'lets parameter binding reject Delimiter and DetectDelimiter together' {
         {
-            Import-OfficeCsv -As Document -Text "Name;Value`nAlpha;1" -Delimiter ';' -DetectDelimiter
+            ConvertFrom-OfficeCsv -As Document -InputObject "Name;Value`nAlpha;1" -Delimiter ';' -DetectDelimiter
         } | Should -Throw
     }
 
@@ -1696,18 +1696,12 @@ Describe 'CSV cmdlets' {
 
         { Import-OfficeCsv -Path $path -Header Name, Value -NoHeader -ErrorAction Stop } | Should -Throw '*Header*NoHeader*'
         { Import-OfficeCsv -As Document -Path $path -Header Name, Value -NoHeader -ErrorAction Stop } | Should -Throw '*Header*NoHeader*'
-        { Import-OfficeCsv -Text "Alpha,1" -Header Name, Value -NoHeader -ErrorAction Stop } | Should -Throw '*Header*NoHeader*'
+        { ConvertFrom-OfficeCsv -InputObject "Alpha,1" -Header Name, Value -NoHeader -ErrorAction Stop } | Should -Throw '*Header*NoHeader*'
     }
 
-    It 'keeps file-only encoding off text parameter sets' {
-        $textSets = (Get-Command Import-OfficeCsv).ParameterSets |
-            Where-Object Name -like 'Text*'
-
-        foreach ($set in $textSets) {
-            $set.Parameters.Name | Should -Not -Contain 'Encoding'
-            $set.Parameters.Name | Should -Not -Contain 'CompressionType'
-        }
-
+    It 'keeps file-only encoding off the text commands' {
+        (Get-Command ConvertFrom-OfficeCsv).Parameters.Keys | Should -Not -Contain 'Encoding'
+        (Get-Command ConvertFrom-OfficeCsv).Parameters.Keys | Should -Not -Contain 'CompressionType'
         (Get-Command ConvertTo-OfficeCsv).Parameters.Keys | Should -Not -Contain 'Encoding'
     }
 
@@ -1718,7 +1712,7 @@ Describe 'CSV cmdlets' {
         )
 
         $csvLines = @($rows | ConvertTo-OfficeCsv)
-        $roundTrip = Import-OfficeCsv -Text ($csvLines -join "`n")
+        $roundTrip = ConvertFrom-OfficeCsv -InputObject ($csvLines -join "`n")
 
         $csvLines | Should -Be @('Name,Value', 'Alpha,1', 'Beta,2')
         $roundTrip.Count | Should -Be 2
@@ -1746,7 +1740,7 @@ Describe 'CSV cmdlets' {
         )
 
         $csvLines = @($rows | ConvertTo-OfficeCsv -Delimiter '||')
-        $roundTrip = @(Import-OfficeCsv -Text ($csvLines -join "`n") -Delimiter '||')
+        $roundTrip = @(ConvertFrom-OfficeCsv -InputObject ($csvLines -join "`n") -Delimiter '||')
 
         $csvLines | Should -Be @('Name||Value', 'Alpha||"one||two"', 'Beta||plain')
         $roundTrip.Count | Should -Be 2
@@ -1765,7 +1759,7 @@ Describe 'CSV cmdlets' {
         $csvLines.Count | Should -Be 3
         $csvLines[1] | Should -Be 'Alpha||ends|'
         $csvLines[2] | Should -Match '^\|\|"one\r?\ntwo"$'
-        (@(Import-OfficeCsv -Text ($csvLines -join "`n") -Delimiter '||')[1].Value -replace "`r`n", "`n") | Should -Be "one`ntwo"
+        (@(ConvertFrom-OfficeCsv -InputObject ($csvLines -join "`n") -Delimiter '||')[1].Value -replace "`r`n", "`n") | Should -Be "one`ntwo"
     }
 
     It 'exports CSV with a multi-character delimiter and can append using the same delimiter' {
@@ -1792,7 +1786,7 @@ Describe 'CSV cmdlets' {
         $csvLines[0] | Should -Be 'Name,Note'
         $csvLines[1] | Should -Be "Alpha,`"one`ntwo`""
         $csvLines[2] | Should -Be "Beta,`"three`r`n`"`"four`"`"`""
-        $parsed = @(Import-OfficeCsv -Text ($csvLines -join "`n"))
+        $parsed = @(ConvertFrom-OfficeCsv -InputObject ($csvLines -join "`n"))
         $parsed[0].Note | Should -Be "one`ntwo"
         $parsed[1].Note | Should -Be "three`r`n`"four`""
     }
@@ -1809,7 +1803,7 @@ Describe 'CSV cmdlets' {
         $csvLines = @(ConvertTo-OfficeCsv -InputObject $table)
 
         $csvLines.Count | Should -Be 3001
-        $rows = @(Import-OfficeCsv -Text ($csvLines -join "`r`n"))
+        $rows = @(ConvertFrom-OfficeCsv -InputObject ($csvLines -join "`r`n"))
         $rows.Count | Should -Be 3000
         for ($i = 0; $i -lt 3000; $i++) {
             $rows[$i].Id | Should -Be ([string]$i)

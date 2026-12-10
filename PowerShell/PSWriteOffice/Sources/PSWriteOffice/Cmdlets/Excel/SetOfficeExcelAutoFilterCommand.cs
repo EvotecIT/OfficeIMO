@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Add filter buttons to a range</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
 ///     ExcelSheet 'Servers' {
-///         ExcelAutoFilter A1:F500
+///         Set-OfficeExcelAutoFilter A1:F500
 ///     }
 /// }</code>
 /// <para>Adds AutoFilter drop-downs to the header row of A1:F500.</para>
@@ -24,8 +24,8 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Open a sheet filtered to the open work</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
 ///     ExcelSheet 'Tickets' {
-///         ExcelAutoFilter -Header Status -Value 'Open', 'On hold'
-///         ExcelAutoFilter -Header AgeDays -GreaterThanOrEqual 3
+///         Set-OfficeExcelAutoFilter -Header Status -Value 'Open', 'On hold'
+///         Set-OfficeExcelAutoFilter -Header AgeDays -GreaterThanOrEqual 3
 ///     }
 /// }</code>
 /// <para>Filters the ticket list to the Open and On hold statuses with at least three days of age, so the sheet opens on the work that needs attention.</para>
@@ -34,13 +34,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Filter a new range by header names</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
 ///     ExcelSheet 'Tickets' {
-///         ExcelAutoFilter A1:H900 -Criteria @{ Status = 'Open', 'On hold'; Region = 'EMEA' }
+///         Set-OfficeExcelAutoFilter A1:H900 -Criteria @{ Status = 'Open', 'On hold'; Region = 'EMEA' }
 ///     }
 /// }</code>
 /// <para>Adds filter buttons and immediately shows only open EMEA tickets.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelAutoFilter", DefaultParameterSetName = "Range")]
-[Alias("ExcelAutoFilter")]
 public sealed class SetOfficeExcelAutoFilterCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

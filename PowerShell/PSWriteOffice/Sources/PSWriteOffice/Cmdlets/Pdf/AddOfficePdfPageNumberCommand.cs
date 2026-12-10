@@ -8,9 +8,9 @@ using PSWriteOffice.Services.Pdf;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Inserts a live page number (optionally 'of total') inside PdfHeader or PdfFooter.</summary>
+/// <summary>Inserts a live page number (optionally 'of total') inside Set-OfficePdfHeader or PdfFooter.</summary>
 /// <example><summary>Use the native OfficePdfPageNumber command.</summary><code>New-OfficePdf -Path .\Numbered.pdf {
-///     PdfFooter {
+///     Set-OfficePdfFooter {
 ///         PdfText 'Page '
 ///         PdfPageNumber -IncludeTotal
 ///     }
@@ -61,7 +61,7 @@ public sealed class AddOfficePdfPageNumberCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var running = OfficeDocumentContext.Find<PdfRunningTextContent>() ?? throw new PSInvalidOperationException("Use PdfPageNumber inside PdfHeader or PdfFooter content.");
+        var running = OfficeDocumentContext.Find<PdfRunningTextContent>() ?? throw new PSInvalidOperationException("Use PdfPageNumber inside Set-OfficePdfHeader or Set-OfficePdfFooter content.");
         PdfStandardFont? standard = null;
         string? family = Font;
         if (Font != null && Enum.TryParse(Font, true, out PdfStandardFont parsed)) { standard = parsed; family = null; }

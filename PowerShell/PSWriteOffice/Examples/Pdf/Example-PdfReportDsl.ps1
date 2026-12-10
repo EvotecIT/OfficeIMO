@@ -15,14 +15,14 @@ $services = @(
 )
 
 New-OfficePdf -Path $path -Theme Modern {
-    PdfMetadata -Title 'PDF Service Review' -Author 'PSWriteOffice' -Subject 'Generated PDF report'
-    PdfPageSetup -PageSize A4 -Margin 42
-    PdfBackground -Color '#FFFFFF'
+    Set-OfficePdfMetadata -Title 'PDF Service Review' -Author 'PSWriteOffice' -Subject 'Generated PDF report'
+    Set-OfficePdfPageSetup -PageSize A4 -Margin 42
+    Set-OfficePdfBackground -Color '#FFFFFF'
     PdfBackgroundShape -Shape TopBand -Height 92 -FillColor '#DBEAFE' -FillOpacity 0.8
     PdfBackgroundShape -Shape Ellipse -X 420 -Y 670 -Width 96 -Height 70 -FillColor '#99F6E4' -FillOpacity 0.35
-    PdfPageBorder -Color '#0F766E' -Width 1.2 -Inset 24 -Opacity 0.75
-    PdfHeader 'PSWriteOffice PDF report'
-    PdfFooter 'Page {page}/{pages}'
+    Set-OfficePdfPageBorder -Color '#0F766E' -Width 1.2 -Inset 24 -Opacity 0.75
+    Set-OfficePdfHeader 'PSWriteOffice PDF report'
+    Set-OfficePdfFooter 'Page {page}/{pages}'
 
     PdfBookmark 'summary'
     PdfHeading 'PDF Service Review'

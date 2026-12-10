@@ -14,19 +14,19 @@ public sealed partial class PowerPointContentWorkflowTests {
         document.AddSlide().AddTitle("Unsaved second slide");
         using var runspace = Open(); runspace.SessionStateProxy.SetVariable("deck", document);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript("$deck | Test-OfficePowerPoint -Options (New-OfficePowerPointInspectionOptions -Features)");
+        shell.AddScript("$deck | Get-OfficeDocumentInfo -Detailed -Options (New-OfficePowerPointInspectionOptions -Features)");
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
-        var report = Assert.IsType<PowerPointInspectionReport>(Assert.Single(result).BaseObject);
+        var report = Assert.IsType<PowerPointInspectionReport>(Assert.IsType<OfficeDocumentInfo>(Assert.Single(result).BaseObject).Details);
         Assert.Equal(2, report.Preflight!.SlideCount); Assert.NotNull(report.Features);
         Assert.Equal(original, File.ReadAllBytes(path));
         document.AddSlide(); Assert.Equal(3, document.Slides.Count);
     }
 
     [Theory]
-    [InlineData("Test-OfficePowerPoint -LiteralPath $path")]
-    [InlineData("$file | Test-OfficePowerPoint")]
-    [InlineData("Test-OfficePowerPoint -Path $pattern")]
+    [InlineData("Get-OfficeDocumentInfo -Detailed -LiteralPath $path")]
+    [InlineData("$file | Get-OfficeDocumentInfo -Detailed")]
+    [InlineData("Get-OfficeDocumentInfo -Detailed -Path $pattern")]
     public void PresentationFileValidationResolvesLiteralAndWildcardInputsWithoutRetainingTheFile(string command) {
         string path = Path.Combine(_root, "review[1].pptx");
         using (var document = CreateValidationDeck()) document.Save(path);
@@ -38,7 +38,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var shell = PowerShell.Create(); shell.Runspace = runspace; shell.AddScript(command);
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
-        Assert.Equal(1, Assert.IsType<PowerPointInspectionReport>(Assert.Single(result).BaseObject).Preflight!.SlideCount);
+        Assert.Equal(1, Assert.IsType<PowerPointInspectionReport>(Assert.IsType<OfficeDocumentInfo>(Assert.Single(result).BaseObject).Details).Preflight!.SlideCount);
         Assert.Equal(original, File.ReadAllBytes(path));
         using var exclusive = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         Assert.True(exclusive.Length > 0);
@@ -54,27 +54,12 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("path", path); runspace.SessionStateProxy.SetVariable("password", password);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript("Test-OfficePowerPoint -LiteralPath $path -Password $password");
+        shell.AddScript("Get-OfficeDocumentInfo -Detailed -LiteralPath $path -Password $password");
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
-        Assert.Equal(1, Assert.IsType<PowerPointInspectionReport>(Assert.Single(result).BaseObject).Preflight!.SlideCount);
+        Assert.Equal(1, Assert.IsType<PowerPointInspectionReport>(Assert.IsType<OfficeDocumentInfo>(Assert.Single(result).BaseObject).Details).Preflight!.SlideCount);
         Assert.Equal(original, File.ReadAllBytes(path));
         using var exclusive = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-    }
-
-    [Fact]
-    public void PresentationValidationRejectsAnotherFormatWhileKeepingValidBatchResults() {
-        string path = Path.Combine(_root, "review.pptx");
-        string other = Path.Combine(_root, "word.docx");
-        using (var document = CreateValidationDeck()) document.Save(path);
-        using (var word = OfficeIMO.Word.WordDocument.Create()) { word.AddParagraph("Word source"); word.Save(other); }
-        using var runspace = Open();
-        runspace.SessionStateProxy.SetVariable("path", path); runspace.SessionStateProxy.SetVariable("other", other);
-        using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript("Test-OfficePowerPoint -LiteralPath $other,$path -ThrottleLimit 1 -ErrorAction Continue");
-        var result = shell.Invoke();
-        Assert.True(shell.HadErrors); Assert.Single(shell.Streams.Error);
-        Assert.Equal(1, Assert.IsType<PowerPointInspectionReport>(Assert.Single(result).BaseObject).Preflight!.SlideCount);
     }
 
     [Fact]
@@ -82,31 +67,12 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var document = CreateValidationDeck();
         using var runspace = Open(); runspace.SessionStateProxy.SetVariable("deck", document);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript("Test-OfficePowerPoint -Document $deck -Options @{ ValidatePackage = $false; InspectPreflight = $false; InspectAccessibility = $false; InspectFeatures = $true }");
+        shell.AddScript("Get-OfficeDocumentInfo -Detailed -Document $deck -Options @{ ValidatePackage = $false; InspectPreflight = $false; InspectAccessibility = $false; InspectFeatures = $true }");
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
-        var report = Assert.IsType<PowerPointInspectionReport>(Assert.Single(result).BaseObject);
+        var report = Assert.IsType<PowerPointInspectionReport>(Assert.IsType<OfficeDocumentInfo>(Assert.Single(result).BaseObject).Details);
         Assert.Empty(report.PackageErrors); Assert.Null(report.Preflight); Assert.Null(report.Accessibility);
         Assert.NotNull(report.Features);
-    }
-
-    [Fact]
-    public void PresentationValidationResolvesItsEnclosingDocumentWithoutCreatingNotes() {
-        string path = Path.Combine(_root, "scoped.pptx");
-        using var runspace = Open(); runspace.SessionStateProxy.SetVariable("path", path);
-        using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript("""
-            New-OfficePowerPoint -Path $path {
-                PowerPointSlide -Title Review
-                $global:inspection = Test-OfficePowerPoint
-            }
-            """);
-        Assert.Empty(shell.Invoke()); Assert.False(shell.HadErrors, Errors(shell));
-        object value = runspace.SessionStateProxy.GetVariable("inspection");
-        var report = Assert.IsType<PowerPointInspectionReport>(value is PSObject wrapped ? wrapped.BaseObject : value);
-        Assert.Equal(1, report.Preflight!.SlideCount);
-        using var saved = PowerPointDocument.Load(path);
-        Assert.False(Assert.Single(saved.Slides).HasSpeakerNotes);
     }
 
     private static PowerPointDocument CreateValidationDeck() {

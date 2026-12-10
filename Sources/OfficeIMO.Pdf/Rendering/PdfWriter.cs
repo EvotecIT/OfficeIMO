@@ -926,7 +926,7 @@ internal static partial class PdfWriter {
             // string -> bytes re-encode. A background ending in white space cannot join a resource name with
             // the layout content, so the page's names are the union of both parts' names.
             if (page.Images.Count == 0 &&
-                page.ContentTransform == null && page.OverlayContent == null &&
+                page.ContentTransform == null && page.OverlayContent == null && page.ForegroundContent == null &&
                 page.EffectGroups.Count == 0 &&
                 !flattenVisualAnnotations &&
                 pageColorTransform == null &&
@@ -982,6 +982,9 @@ internal static partial class PdfWriter {
                 if (footerText != null) {
                     contentStr += WrapArtifactContent(ReplaceInlineImageDrawTokens(footerText, page.Images), markInfo, "/Type /Pagination /Subtype /Footer");
                 }
+                if (page.ForegroundContent is { } foregroundHandle)
+                    contentStr += ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(foregroundHandle), page.Images),
+                        page.EffectGroups, page.EffectGroups.Count);
                 contentStr += foregroundImages.ToString();
                 string? overlayContent = page.OverlayContent is { } overlayHandle
                     ? ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(overlayHandle), page.Images),

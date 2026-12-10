@@ -1,6 +1,6 @@
 # PDF accessibility check support matrix
 
-`PdfDocumentProof.CheckAccessibility()` (PowerShell: `Test-OfficePdfAccessibility`) checks any loaded PDF against
+`PdfDocumentProof.CheckAccessibility()` (PowerShell: `Test-OfficeDocument -Check Accessibility`) checks any loaded PDF against
 PDF/UA-1 (ISO 14289-1). It reports every Matterhorn Protocol 1.1 failure condition plus the five ISO 14289-1
 requirements that veraPDF checks without a Matterhorn number. `PdfAccessibilityConditions.All` lists the catalogue
 with each condition's coverage, the veraPDF PDF/UA-1 rules that test the same requirement, and the PDF/UA-2 rules

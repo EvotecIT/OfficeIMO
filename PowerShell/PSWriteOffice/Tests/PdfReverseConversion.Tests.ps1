@@ -39,7 +39,7 @@ Describe 'PDF reverse conversion workflows' {
         Test-Path -LiteralPath $excelPath | Should -BeTrue
         Test-Path -LiteralPath $powerPointPath | Should -BeTrue
 
-        $wordText = (Get-OfficeWordText -Path $wordPath | ForEach-Object Text) -join ' '
+        $wordText = (Get-OfficeWordParagraph -Path $wordPath -Run | ForEach-Object Text) -join ' '
         $wordText | Should -Match 'Quarterly results'
         $wordText | Should -Match 'Revenue improved'
         $wordDocument = [OfficeIMO.Word.WordDocument]::Load($wordPath)
@@ -68,7 +68,7 @@ Describe 'PDF reverse conversion workflows' {
         $headingsPath = Join-Path $TestDrive 'tables-and-headings.docx'
         Convert-OfficeDocument -Path $pdfPath -To Word -OutputPath $tablesPath -Options (New-OfficePdfWordOptions -TablesOnly) | Out-Null
         Convert-OfficeDocument -Path $pdfPath -To Word -OutputPath $headingsPath -Options (New-OfficePdfWordOptions -TablesOnly -NoHeadings:$false) | Out-Null
-        $tablesText = (Get-OfficeWordText -Path $tablesPath | ForEach-Object Text) -join ' '
+        $tablesText = (Get-OfficeWordParagraph -Path $tablesPath -Run | ForEach-Object Text) -join ' '
         $tablesDocument = [OfficeIMO.Word.WordDocument]::Load($tablesPath)
         try {
             $tablesDocument.Tables.Count | Should -BeGreaterThan 0
@@ -76,7 +76,7 @@ Describe 'PDF reverse conversion workflows' {
         } finally { $tablesDocument.Dispose() }
         $tablesText | Should -Not -Match 'Quarterly results'
         $tablesText | Should -Not -Match 'Revenue improved'
-        $headingsText = (Get-OfficeWordText -Path $headingsPath | ForEach-Object Text) -join ' '
+        $headingsText = (Get-OfficeWordParagraph -Path $headingsPath -Run | ForEach-Object Text) -join ' '
         $headingsText | Should -Match 'Quarterly results'
         $headingsText | Should -Not -Match 'Revenue improved'
     }

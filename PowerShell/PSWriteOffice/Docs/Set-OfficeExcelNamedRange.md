@@ -23,7 +23,7 @@ Creates or updates a defined name.
 ```powershell
 Open-OfficeExcel -Path .\Finance\Budget-2027.xlsx {
     ExcelSheet 'Assumptions' {
-        ExcelNamedRange TaxRate 'B2'
+        Set-OfficeExcelNamedRange TaxRate 'B2'
     }
 }
 ```
@@ -34,16 +34,16 @@ Names B2 on the Assumptions sheet TaxRate so formulas can use =Amount*TaxRate.
 ```powershell
 New-OfficeExcel -Path .\Finance\Pricing-Model.xlsx {
     ExcelSheet 'Inputs' {
-        ExcelCell A1 'Exchange rate EUR/USD'
-        ExcelCell B1 1.08
-        ExcelCell A2 'Target margin'
-        ExcelCell B2 0.32 -NumberFormat '0%'
-        ExcelNamedRange EurUsd 'B1'
-        ExcelNamedRange TargetMargin 'B2'
+        Set-OfficeExcelCell A1 'Exchange rate EUR/USD'
+        Set-OfficeExcelCell B1 1.08
+        Set-OfficeExcelCell A2 'Target margin'
+        Set-OfficeExcelCell B2 0.32 -NumberFormat '0%'
+        Set-OfficeExcelNamedRange EurUsd 'B1'
+        Set-OfficeExcelNamedRange TargetMargin 'B2'
     }
     ExcelSheet 'Prices' {
-        ExcelCell A1 'List price (USD)'
-        ExcelCell B1 -Formula '=1000*EurUsd/(1-TargetMargin)'
+        Set-OfficeExcelCell A1 'List price (USD)'
+        Set-OfficeExcelCell B1 -Formula '=1000*EurUsd/(1-TargetMargin)'
     }
 }
 ```

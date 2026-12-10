@@ -208,7 +208,7 @@ The footer shows the deck title (or `PowerPointFooter`) on the left and the slid
 
 A block is a list, a run of paragraphs, a table, a chart, an image or a `PowerPointColumn`. Notes and footers do not count. If content does not fit the requested layout, OfficeIMO reports `layout-content-mismatch` and selects automatically.
 
-`Test-OfficePowerPoint` and `Get-OfficePowerPointSlide -Summary` report the deck's rhythm: more than three consecutive slides of one layout, more than three dense slides in a row, more than seven slides without a Section, or a deck of eight or more slides without a Closing slide. These are reported, never applied silently.
+`Get-OfficeDocumentInfo -Detailed` and `Get-OfficePowerPointSlide -Summary` report the deck's rhythm: more than three consecutive slides of one layout, more than three dense slides in a row, more than seven slides without a Section, or a deck of eight or more slides without a Closing slide. These are reported, never applied silently.
 
 ### Overflow
 

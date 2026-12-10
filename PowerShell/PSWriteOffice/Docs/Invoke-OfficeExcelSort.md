@@ -28,7 +28,7 @@ Sorts the used range on the current worksheet.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
     ExcelSheet 'Servers' {
-        ExcelSort Name
+        Invoke-OfficeExcelSort Name
     }
 }
 ```
@@ -39,7 +39,7 @@ Sorts the used range of the Servers sheet by the Name header.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
     ExcelSheet 'Tickets' {
-        ExcelSort -Order ([ordered]@{ Priority = $true; AgeDays = $false })
+        Invoke-OfficeExcelSort -Order ([ordered]@{ Priority = $true; AgeDays = $false })
     }
 }
 ```

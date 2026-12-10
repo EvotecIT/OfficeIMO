@@ -163,6 +163,8 @@ internal static partial class PdfWriter {
             public System.Collections.Generic.List<LinkAnnotation> Annotations { get; } = new();
             /// <summary>Laid-out rectangles of anchored runs, in unscaled page coordinates.</summary>
             public System.Collections.Generic.List<PdfLayoutAnchorRectangle> LayoutAnchors { get; } = new();
+            /// <summary>Stored in-front drawings and foreground pictures, in z-order, painted before the page's remaining foreground pictures, or null.</summary>
+            public PdfPageContentHandle? ForegroundContent { get; set; }
             /// <summary>Stored content drawn over the page after any page scale, such as a markup pane, or null.</summary>
             public PdfPageContentHandle? OverlayContent { get; set; }
             /// <summary>Transform, in PDF page space, applied to all of the page's own content beneath <see cref="OverlayContent"/>, or null.</summary>

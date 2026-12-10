@@ -13,11 +13,10 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///     Set-OfficePdfCompliance -Profile PdfA3B -Groundwork -Language 'en-US'
 ///     Add-OfficePdfHeading -Text 'Compliance-ready report'
 /// }
-/// Get-OfficePdfCompliance -Path $path -Profile PdfA3B</code>
+/// Test-OfficeDocument -Path $path -Check Compliance -Options @{ Profile = 'PdfA3B' }</code>
 ///   <para>Applies OfficeIMO.Pdf compliance groundwork during composition, saves the PDF, then inspects the saved file.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfCompliance", DefaultParameterSetName = "Context")]
-[Alias("PdfCompliance") ]
 public sealed class SetOfficePdfComplianceCommand : PSCmdlet
 {
     /// <summary>Requested generated PDF compliance profile.</summary>

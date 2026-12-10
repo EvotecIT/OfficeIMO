@@ -17,6 +17,7 @@ namespace OfficeIMO.Word {
             HashSet<int> deletedSourceIndexes = GetDeletedContentControlRedlineSourceIndexes(result, options, sourceControls);
             HashSet<int> redlineTargetIndexes = GetContentControlRedlineTargetIndexes(result, options, targetControls);
             var rewrittenControls = new HashSet<int>();
+            HashSet<OfficeXmlNode> insertedTables = GetInsertedRedlineTables(targetDocument, result);
 
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls)) {
@@ -52,7 +53,7 @@ namespace OfficeIMO.Word {
 
                         break;
                     case WordComparisonChangeKind.Inserted:
-                        if (RewriteContentControlWithTrackedText(entry.ContentControl, null, targetText, options)) {
+                        if (TrackInsertedContentControl(entry.ContentControl, insertedTables, options)) {
                             rewrittenControls.Add(targetIndex);
                         }
 
@@ -357,6 +358,82 @@ namespace OfficeIMO.Word {
             SdtKind.Row => "SdtRow",
             _ => "SdtBlock"
         };
+
+        /// <summary>
+        /// Tracks a content control the edited document added as inserted where it stands, so its formatting, pictures,
+        /// shapes and fields stay as they are rather than becoming plain text.
+        /// </summary>
+        /// <summary>The edited document's tables the comparison found no counterpart for in the original.</summary>
+        private static HashSet<OfficeXmlNode> GetInsertedRedlineTables(WordPackageView targetDocument, WordComparisonResult result) {
+            List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
+            var inserted = new HashSet<OfficeXmlNode>();
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (finding.Scope == WordComparisonScope.Table && finding.ChangeKind == WordComparisonChangeKind.Inserted &&
+                    TryParseTableLocation(finding.Location, out int index) && index >= 0 && index < targetTables.Count) {
+                    inserted.Add(targetTables[index].Table);
+                }
+            }
+            return inserted;
+        }
+
+        private static bool TrackInsertedContentControl(OfficeXmlNode contentControl, HashSet<OfficeXmlNode> insertedTables, WordComparisonOptions options) {
+            OfficeXmlNode content = contentControl.Child(W, "sdtContent");
+            if (content.IsNone) return false;
+
+            DateTime date = options.RevisionDate ?? DateTime.Now;
+            // A simple field only tracks its result, so it becomes a complex field whose instruction is tracked with it.
+            ExpandSimpleFields(content);
+            // Rows of its new tables are marked inserted too, so rejecting removes those tables rather than leaving them
+            // empty; a table the original already had stays.
+            foreach (OfficeXmlNode row in content.DescendantElements(W, "tr")
+                .Where(row => !HasRunAncestor(row, content) && insertedTables.Contains(TableOf(row))).ToList()) {
+                MarkRowRevision(row, "ins", options);
+            }
+            // Paragraphs of the control itself; those in text boxes inside its pictures go with the run that holds them.
+            List<OfficeXmlNode> paragraphs = content.DescendantElements(W, "p")
+                .Where(paragraph => !HasRunAncestor(paragraph, content)).ToList();
+            if (paragraphs.Count == 0) {
+                WrapTrackedContent(content, "ins", options, date);
+                TrackRemainingRuns(content, options, date);
+                return true;
+            }
+
+            foreach (OfficeXmlNode paragraph in paragraphs) {
+                WrapTrackedContent(paragraph, "ins", options, date);
+                TrackParagraphMark(paragraph, "ins", options);
+            }
+            TrackRemainingRuns(content, options, date);
+            return true;
+
+            // Runs the wrapping leaves untracked that the image pass doesn't compare either, such as a shape or text
+            // watermark without a picture, are tracked here so rejecting removes them with the rest of the control.
+            // Pictures stay with the image pass, which also writes back a picture they replaced.
+            static void TrackRemainingRuns(OfficeXmlNode content, WordComparisonOptions options, DateTime date) {
+                foreach (OfficeXmlNode run in content.DescendantElements(W, "r").ToList()) {
+                    if (HasRunAncestor(run, content) || IsInRevision(run, content) ||
+                        run.DescendantElements(excludeUnknownContent: false).Any(IsRedlineImageElement)) {
+                        continue;
+                    }
+                    OfficeXmlNode inserted = run.Parent.InsertBefore(run.CreateElement(W, "ins"), run);
+                    SetRevisionAttributes(inserted, options.RevisionAuthor, date);
+                    run.Remove();
+                    inserted.Append(run);
+                }
+            }
+
+            static OfficeXmlNode TableOf(OfficeXmlNode row) {
+                OfficeXmlNode parent = row.Parent;
+                while (parent.Exists && !parent.Is(W, "tbl")) parent = parent.Parent;
+                return parent;
+            }
+
+            static bool HasRunAncestor(OfficeXmlNode node, OfficeXmlNode stop) {
+                for (OfficeXmlNode parent = node.Parent; parent.Exists && parent != stop; parent = parent.Parent) {
+                    if (parent.Is(W, "r")) return true;
+                }
+                return false;
+            }
+        }
 
         private static bool RewriteContentControlWithTrackedText(OfficeXmlNode contentControl, string? sourceText, string? targetText, WordComparisonOptions options) =>
             RewriteContentControlWithTrackedText(contentControl, GetSdtKind(contentControl), sourceText, targetText, options);

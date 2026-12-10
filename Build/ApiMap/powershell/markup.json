@@ -4503,7 +4503,7 @@
         {
           "title": "Create a spreadsheet from sales data",
           "description": "Writes a header row and one typed row per region to a new .ods sheet.",
-          "code": "$sales = Import-OfficeCsv -Path .\\Data\\Q3-Sales.csv\nNew-OfficeOpenDocument -Path .\\Reports\\Q3-Sales.ods {\n    OpenDocumentSheet 'Q3' {\n        OpenDocumentCell -Row 1 -Column 1 -Value 'Region'\n        OpenDocumentCell -Row 1 -Column 2 -Value 'Revenue'\n        $row = 2\n        foreach ($line in $sales) {\n            OpenDocumentCell -Row $row -Column 1 -Value $line.Region\n            OpenDocumentCell -Row $row -Column 2 -Value ([decimal]$line.Revenue)\n            $row++\n        }\n    }\n}"
+          "code": "$sales = Import-OfficeCsv -Path .\\Data\\Q3-Sales.csv\nNew-OfficeOpenDocument -Path .\\Reports\\Q3-Sales.ods {\n    OpenDocumentSheet 'Q3' {\n        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Region'\n        Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Revenue'\n        $row = 2\n        foreach ($line in $sales) {\n            Set-OfficeOpenDocumentCell -Row $row -Column 1 -Value $line.Region\n            Set-OfficeOpenDocumentCell -Row $row -Column 2 -Value ([decimal]$line.Revenue)\n            $row++\n        }\n    }\n}"
         },
         {
           "title": "Keep the document open and save it later",
@@ -5120,12 +5120,12 @@
         {
           "title": "Add a sheet",
           "description": "Creates a sheet and sets its first cell.",
-          "code": "New-OfficeOpenDocument -Path .\\Budget.ods {\n    OpenDocumentSheet 'Q1' {\n        OpenDocumentCell -Row 1 -Column 1 -Value 'Total'\n    }\n}"
+          "code": "New-OfficeOpenDocument -Path .\\Budget.ods {\n    OpenDocumentSheet 'Q1' {\n        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Total'\n    }\n}"
         },
         {
           "title": "Add one sheet per region",
           "description": "Writes each region's orders to its own sheet.",
-          "code": "$orders = Import-OfficeCsv -Path .\\Data\\Orders.csv\nNew-OfficeOpenDocument -Path .\\Reports\\Orders-by-Region.ods {\n    foreach ($region in $orders | Group-Object Region) {\n        OpenDocumentSheet $region.Name {\n            OpenDocumentCell -Row 1 -Column 1 -Value 'Order'\n            OpenDocumentCell -Row 1 -Column 2 -Value 'Amount'\n            $row = 2\n            foreach ($order in $region.Group) {\n                OpenDocumentCell -Row $row -Column 1 -Value $order.OrderId\n                OpenDocumentCell -Row $row -Column 2 -Value ([decimal]$order.Amount)\n                $row++\n            }\n        }\n    }\n}"
+          "code": "$orders = Import-OfficeCsv -Path .\\Data\\Orders.csv\nNew-OfficeOpenDocument -Path .\\Reports\\Orders-by-Region.ods {\n    foreach ($region in $orders | Group-Object Region) {\n        OpenDocumentSheet $region.Name {\n            Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Order'\n            Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Amount'\n            $row = 2\n            foreach ($order in $region.Group) {\n                Set-OfficeOpenDocumentCell -Row $row -Column 1 -Value $order.OrderId\n                Set-OfficeOpenDocumentCell -Row $row -Column 2 -Value ([decimal]$order.Amount)\n                $row++\n            }\n        }\n    }\n}"
         }
       ]
     },
@@ -5312,7 +5312,7 @@
     },
     {
       "name": "Set-OfficeOpenDocumentCell",
-      "alias": "OpenDocumentCell",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets a typed value in an OpenDocument spreadsheet cell (1-based row and column).",
       "outputType": "OfficeIMO.OpenDocument.OdsCell",
@@ -5361,12 +5361,12 @@
         {
           "title": "Set a cell value",
           "description": "Writes a value to the first cell of the sheet (rows and columns are 1-based).",
-          "code": "New-OfficeOpenDocument -Path .\\Budget.ods {\n    OpenDocumentSheet 'Budget' {\n        OpenDocumentCell -Row 1 -Column 1 -Value 'Total'\n    }\n}"
+          "code": "New-OfficeOpenDocument -Path .\\Budget.ods {\n    OpenDocumentSheet 'Budget' {\n        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Total'\n    }\n}"
         },
         {
           "title": "Write a disk report",
           "description": "Writes typed numbers and dates so the spreadsheet can sum and sort them.",
-          "code": "$disks = Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3'\nNew-OfficeOpenDocument -Path .\\Reports\\Disks.ods {\n    OpenDocumentSheet 'Disks' {\n        OpenDocumentCell -Row 1 -Column 1 -Value 'Drive'\n        OpenDocumentCell -Row 1 -Column 2 -Value 'Free GB'\n        OpenDocumentCell -Row 1 -Column 3 -Value 'Checked'\n        $row = 2\n        foreach ($disk in $disks) {\n            OpenDocumentCell -Row $row -Column 1 -Value $disk.DeviceID\n            OpenDocumentCell -Row $row -Column 2 -Value ([math]::Round($disk.FreeSpace / 1GB, 1))\n            OpenDocumentCell -Row $row -Column 3 -Value (Get-Date)\n            $row++\n        }\n    }\n}"
+          "code": "$disks = Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3'\nNew-OfficeOpenDocument -Path .\\Reports\\Disks.ods {\n    OpenDocumentSheet 'Disks' {\n        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Drive'\n        Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Free GB'\n        Set-OfficeOpenDocumentCell -Row 1 -Column 3 -Value 'Checked'\n        $row = 2\n        foreach ($disk in $disks) {\n            Set-OfficeOpenDocumentCell -Row $row -Column 1 -Value $disk.DeviceID\n            Set-OfficeOpenDocumentCell -Row $row -Column 2 -Value ([math]::Round($disk.FreeSpace / 1GB, 1))\n            Set-OfficeOpenDocumentCell -Row $row -Column 3 -Value (Get-Date)\n            $row++\n        }\n    }\n}"
         }
       ]
     },
@@ -8292,610 +8292,6 @@
               "type": "Encoding",
               "mandatory": false,
               "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "Text",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Text",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Delimiter",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "One or more characters; replaces -Delimiter [char] and -DelimiterText."
-            },
-            {
-              "name": "NoHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Header",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SkipRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "TrimWhitespace",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowEmptyLines",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoSkipCommentRowsBeforeHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SkipCommentRows",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CommentCharacter",
-              "type": "char",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoW3CFieldsHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ColumnCountMismatchPolicy",
-              "type": "CsvColumnCountMismatchPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DuplicateHeaderBehavior",
-              "type": "CsvDuplicateHeaderBehavior",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NullValue",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "QuoteCharacter",
-              "type": "char",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "EscapeCharacter",
-              "type": "char",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DateTimeFormats",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "QuoteParsingMode",
-              "type": "CsvQuoteParsingMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "StaticColumns",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Culture",
-              "type": "CultureInfo",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ParseErrorAction",
-              "type": "CsvParseErrorAction",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxParseErrors",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxFieldLength",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxQuotedFieldLength",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NormalizeQuotes",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "InternStrings",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ProgressInterval",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Mode",
-              "type": "CsvReadMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "InferSchema",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SchemaSampleRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ColumnType",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "As",
-              "type": "OfficeCsvOutput",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Object (default), Hashtable, DataTable, DataReader or Document (a CsvDocument, formerly Get-OfficeCsv)."
-            }
-          ]
-        },
-        {
-          "name": "TextCulture",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Text",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseCulture",
-              "type": "switch",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Header",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SkipRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "TrimWhitespace",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowEmptyLines",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoSkipCommentRowsBeforeHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SkipCommentRows",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CommentCharacter",
-              "type": "char",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoW3CFieldsHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ColumnCountMismatchPolicy",
-              "type": "CsvColumnCountMismatchPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DuplicateHeaderBehavior",
-              "type": "CsvDuplicateHeaderBehavior",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NullValue",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "QuoteCharacter",
-              "type": "char",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "EscapeCharacter",
-              "type": "char",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DateTimeFormats",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "QuoteParsingMode",
-              "type": "CsvQuoteParsingMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "StaticColumns",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Culture",
-              "type": "CultureInfo",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ParseErrorAction",
-              "type": "CsvParseErrorAction",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxParseErrors",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxFieldLength",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxQuotedFieldLength",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NormalizeQuotes",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "InternStrings",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ProgressInterval",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Mode",
-              "type": "CsvReadMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "InferSchema",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SchemaSampleRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ColumnType",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "As",
-              "type": "OfficeCsvOutput",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Object (default), Hashtable, DataTable, DataReader or Document (a CsvDocument, formerly Get-OfficeCsv)."
-            }
-          ]
-        },
-        {
-          "name": "TextDetect",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Text",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "DetectDelimiter",
-              "type": "switch",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "DelimiterCandidates",
-              "type": "char[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Header",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SkipRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "TrimWhitespace",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowEmptyLines",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoSkipCommentRowsBeforeHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SkipCommentRows",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CommentCharacter",
-              "type": "char",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoW3CFieldsHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ColumnCountMismatchPolicy",
-              "type": "CsvColumnCountMismatchPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DuplicateHeaderBehavior",
-              "type": "CsvDuplicateHeaderBehavior",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NullValue",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "QuoteCharacter",
-              "type": "char",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "EscapeCharacter",
-              "type": "char",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DateTimeFormats",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "QuoteParsingMode",
-              "type": "CsvQuoteParsingMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "StaticColumns",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Culture",
-              "type": "CultureInfo",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ParseErrorAction",
-              "type": "CsvParseErrorAction",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxParseErrors",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxFieldLength",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxQuotedFieldLength",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NormalizeQuotes",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "InternStrings",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ProgressInterval",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Mode",
-              "type": "CsvReadMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "InferSchema",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SchemaSampleRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ColumnType",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "As",
-              "type": "OfficeCsvOutput",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Object (default), Hashtable, DataTable, DataReader or Document (a CsvDocument, formerly Get-OfficeCsv)."
             }
           ]
         },
@@ -13482,7 +12878,7 @@
         "NoSave": null,
         "Kind": "Kind"
       },
-      "hint": "New-OfficeOpenDocument -Path .\\Budget.ods { OpenDocumentSheet 'Q1' { OpenDocumentCell -Row 1 -Column 1 -Value 'Total' } }",
+      "hint": "New-OfficeOpenDocument -Path .\\Budget.ods { OpenDocumentSheet 'Q1' { Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Total' } }",
       "reason": "Lifecycle rule: -NoSave removed (leave out the block to keep the document open), -Force required to replace a file, -Kind inferred from the extension."
     },
     {
@@ -13567,7 +12963,7 @@
         "Row": "Row",
         "Column": "Column"
       },
-      "hint": "OpenDocumentCell -Row 1 -Column 1 -Value 'Total'   # 1-based now"
+      "hint": "Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Total'   # 1-based now"
     },
     {
       "old": "ConvertTo-OfficeOpenDocument",
@@ -13878,9 +13274,8 @@
     {
       "old": "ConvertFrom-OfficeCsv",
       "kind": "cmdlet",
-      "action": "merge",
-      "new": "Import-OfficeCsv",
-      "parameterSet": "Text",
+      "action": "parameter",
+      "new": "ConvertFrom-OfficeCsv",
       "parameters": {
         "DelimiterText": "Delimiter",
         "TrimWhitespace": "TrimWhitespace",
@@ -13889,8 +13284,8 @@
         "AsHashtable": "As",
         "SchemaSampleSize": "SchemaSampleRows"
       },
-      "hint": "Import-OfficeCsv -Text $csvText",
-      "reason": "Parsing CSV text is Import-OfficeCsv with -Text. -Text is no longer bound from the pipeline because piped strings bind to -Path; pass the text with -Text."
+      "hint": "$csvText | ConvertFrom-OfficeCsv -Delimiter ';'",
+      "reason": "ConvertFrom-OfficeCsv parses CSV text with the same options and -As output shapes as Import-OfficeCsv, which reads files."
     },
     {
       "old": "Export-OfficeCsv",

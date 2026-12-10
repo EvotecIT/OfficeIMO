@@ -55,10 +55,10 @@ Save-OfficePowerPoint -Document $deck
 $originals = Get-ChildItem -LiteralPath $outgoing -File | Get-FileHash -Algorithm SHA256
 
 # Report what would leave with each file. Nothing is changed.
-$found = Get-ChildItem -LiteralPath $outgoing -File | Get-OfficeHiddenData
+$found = Get-ChildItem -LiteralPath $outgoing -File | Get-OfficeDocumentInfo -HiddenData
 foreach ($file in $found) {
-    if (-not ($file.Findings | Where-Object Kind -In 'Comments', 'SpeakerNotes')) {
-        throw "Expected a comment or speaker notes in $($file.Path)."
+    if (-not ($file.HiddenData.Findings | Where-Object Kind -In 'Comments', 'SpeakerNotes')) {
+        throw "Expected a comment or speaker notes in $($file.Source)."
     }
 }
 
@@ -66,9 +66,9 @@ foreach ($file in $found) {
 $cleaned = Get-ChildItem -LiteralPath $outgoing -File | Remove-OfficeHiddenData -OutputDirectory $share
 
 # Check the copies again and confirm the originals are untouched.
-foreach ($copy in Get-OfficeHiddenData -LiteralPath $cleaned.OutputPath) {
-    if ($copy.Findings.Count -ne 0) {
-        throw "Hidden data remains in $($copy.Path): $($copy.Kinds)"
+foreach ($copy in Get-OfficeDocumentInfo -LiteralPath $cleaned.OutputPath -HiddenData) {
+    if ($copy.HiddenData.Findings.Count -ne 0) {
+        throw "Hidden data remains in $($copy.Source): $($copy.HiddenData.Kinds)"
     }
 }
 foreach ($original in $originals) {

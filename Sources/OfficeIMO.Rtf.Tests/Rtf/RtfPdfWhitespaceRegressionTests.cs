@@ -65,14 +65,14 @@ public sealed class RtfPdfWhitespaceRegressionTests {
     }
 
     [Fact]
-    public void DefaultImportKeepsAHyphenatedTokenWholeWhileExplicitCollapseUsesTheEarlierBreak() {
+    public void DefaultImportBreaksAHyphenatedTokenAfterItsHyphenLikeExplicitCollapse() {
         RtfDocument document = RtfDocument.Create();
         document.Settings.DefaultFont(document.AddFont("Courier New"));
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("PREFIX ").FontSize(12);
         paragraph.AddText("END-STYLE-OVERRIDE").FontSize(12);
-        // 140 pt fits the whole 129.6 pt token on a fresh line. Collapse may
-        // instead use the earlier hyphen boundary after the 50.4 pt prefix.
+        // 140 pt fits the whole 129.6 pt token on a fresh line, but Word fills the
+        // first line up to the last hyphen that fits after the 50.4 pt prefix.
         document.PageSetup.PaperSize(3600, 4800);
         document.PageSetup.Margins(400, 400, 400, 400);
 
@@ -80,9 +80,7 @@ public sealed class RtfPdfWhitespaceRegressionTests {
         Assert.Equal(PdfCore.PdfTextWhitespaceMode.Collapse, collapsed.Mode);
         Assert.Equal(new[] { "PREFIXEND-STYLE-", "OVERRIDE" }, collapsed.Lines);
         var imported = ReadLines(document, options: null);
-        // Check actual line contents first so the RED policy reversal proves
-        // the observed wrap defect, rather than only an option-property change.
-        Assert.Equal(new[] { "PREFIX", "END-STYLE-OVERRIDE" }, imported.Lines);
+        Assert.Equal(new[] { "PREFIXEND-STYLE-", "OVERRIDE" }, imported.Lines);
         Assert.Equal(PdfCore.PdfTextWhitespaceMode.Preserve, imported.Mode);
 
         static (PdfCore.PdfTextWhitespaceMode Mode, string[] Lines) ReadLines(RtfDocument source, PdfCore.PdfCreateOptions? options) {

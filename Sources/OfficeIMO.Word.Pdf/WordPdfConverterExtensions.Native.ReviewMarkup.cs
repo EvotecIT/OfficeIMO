@@ -260,7 +260,8 @@ namespace OfficeIMO.Word.Pdf {
             private static bool HasNativeFieldVisibleRunContent(OfficeXmlNode run) {
                 foreach (OfficeXmlNode child in run.Elements()) {
                     if (child.IsW("rPr") || child.IsW("fldChar") || child.IsW("instrText") || child.IsW("delInstrText")) continue;
-                    if (WordConverterNodes.IsFieldVisibleBefore(child)) return true;
+                    // Markup draws deleted text, so a deleted run still anchors the balloon.
+                    if (WordConverterNodes.IsFieldVisibleBefore(child, includeRevisionContent: true)) return true;
                 }
                 return false;
             }

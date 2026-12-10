@@ -19,6 +19,8 @@ public sealed class OfficeDocumentValidationOptions {
     public PdfLoadOptions? PdfRead { get; set; }
     /// <summary>PDF compliance, preflight capabilities and rewrite comparison.</summary>
     public OfficePdfValidationOptions? Pdf { get; set; }
+    /// <summary>Built-in accessibility profile for a format whose own accessibility options are not supplied. Strict turns structural warnings into errors and requires a document title.</summary>
+    public OfficeAccessibilityPolicyProfile AccessibilityProfile { get; set; } = OfficeAccessibilityPolicyProfile.Default;
     /// <summary>Presentation accessibility policy.</summary>
     public PowerPointAccessibilityOptions? PowerPointAccessibility { get; set; }
     /// <summary>Document accessibility policy for Word.</summary>

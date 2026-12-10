@@ -132,29 +132,29 @@ The brief should stay short. The workbook is where the reader filters by compute
 ```powershell
 New-OfficeExcel -Path $xlsx {
     ExcelSheet 'Events' {
-        ExcelSheetView -NoGridlines
-        ExcelCell -Address A1 -Value 'Windows event register'
-        ExcelRow -Row 1 -Height 30 -Bold $true
-        ExcelCell -Address A2 -Value $scope
+        Set-OfficeExcelSheetView -NoGridlines
+        Set-OfficeExcelCell -Address A1 -Value 'Windows event register'
+        Set-OfficeExcelRow -Row 1 -Height 30 -Bold $true
+        Set-OfficeExcelCell -Address A2 -Value $scope
         if ($records.Count) {
             ExcelTable -InputObject $records -StartRow 4 -Name EventRegister `
                 -TableStyle TableStyleMedium2
             for ($row = 5; $row -lt 5 + $records.Count; $row++) {
-                ExcelCell -Row $row -Column 1 -Value $records[$row - 5].TimeCreated `
+                Set-OfficeExcelCell -Row $row -Column 1 -Value $records[$row - 5].TimeCreated `
                     -NumberFormat 'yyyy-mm-dd hh:mm:ss.000'
-                ExcelRow -Row $row -Height 36 -WrapText $true
+                Set-OfficeExcelRow -Row $row -Height 36 -WrapText $true
             }
         } else {
-            ExcelCell -Address A4 -Value 'No matching events were returned.'
+            Set-OfficeExcelCell -Address A4 -Value 'No matching events were returned.'
         }
-        ExcelColumn -Column 1 -Width 32
-        ExcelColumn -Column 2 -Width 12
-        ExcelColumn -Column 3 -Width 26
-        ExcelColumn -Column 4 -Width 8
-        ExcelColumn -Column 5 -Width 22
-        ExcelColumn -Column 6 -Width 18
-        ExcelColumn -Column 7 -Width 60
-        ExcelSheetView -FreezeRows 4
+        Set-OfficeExcelColumn -Column 1 -Width 32
+        Set-OfficeExcelColumn -Column 2 -Width 12
+        Set-OfficeExcelColumn -Column 3 -Width 26
+        Set-OfficeExcelColumn -Column 4 -Width 8
+        Set-OfficeExcelColumn -Column 5 -Width 22
+        Set-OfficeExcelColumn -Column 6 -Width 18
+        Set-OfficeExcelColumn -Column 7 -Width 60
+        Set-OfficeExcelSheetView -FreezeRows 4
     }
 }
 ```

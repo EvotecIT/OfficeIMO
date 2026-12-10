@@ -28,7 +28,7 @@ Writes values down a column and sets its width, visibility, number format and st
 ```powershell
 Open-OfficeExcel -Path .\Reports\Changes.xlsx {
     ExcelSheet 'Changes' {
-        ExcelColumn B -Width 60 -WrapText
+        Set-OfficeExcelColumn B -Width 60 -WrapText
     }
 }
 ```
@@ -39,8 +39,8 @@ Makes column B wide enough for long descriptions and wraps nothing else.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
     ExcelSheet 'Orders' {
-        ExcelColumn -Header Amount -Table Orders -Style Currency -Decimals 2
-        ExcelColumn -Header Status -Table Orders -BackgroundByText @{ Overdue = '#FEE2E2'; Paid = '#DCFCE7' }
+        Set-OfficeExcelColumn -Header Amount -Table Orders -Style Currency -Decimals 2
+        Set-OfficeExcelColumn -Header Status -Table Orders -BackgroundByText @{ Overdue = '#FEE2E2'; Paid = '#DCFCE7' }
     }
 }
 ```

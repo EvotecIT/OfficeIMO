@@ -23,7 +23,7 @@ The code is an SVG picture with a PNG fallback, so Excel draws it sharply and ol
 ```powershell
 New-OfficeExcel -Path .\Catalog.xlsx {
     ExcelSheet 'Products' {
-        ExcelCell -Address A2 -Value 'Contoso Router X2'
+        Set-OfficeExcelCell -Address A2 -Value 'Contoso Router X2'
         ExcelBarcode 'https://contoso.example/x2' -Address B2 -Width 2cm
     }
 }

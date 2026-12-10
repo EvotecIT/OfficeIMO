@@ -5,10 +5,14 @@ namespace OfficeIMO.Core.Internal.Cabinet;
 /// <summary>Reads bounded, single-cabinet MS-CAB archives with uncompressed, MSZIP or LZX folders.</summary>
 internal static partial class OfficeCabinetArchiveReader {
     /// <summary>Reads from the start of a seekable stream and restores its original position without closing it.</summary>
+    /// <remarks><c>unflaggedUtf8Names</c> accepts non-ASCII names without <c>_A_NAME_IS_UTF</c> when they decode as strict
+    /// UTF-8. Use it only for producers known to write UTF-8 names without the attribute, such as OneNote packages;
+    /// general CAB tools decode such names in a legacy code page.</remarks>
     internal static IReadOnlyList<OfficeCabinetEntry> Read(Stream stream, long? maxInputBytes,
         long maxExpandedBytes, long maxEntryBytes, int maxEntries, CancellationToken cancellationToken = default,
-        Func<string, bool>? entryFilter = null, OfficeCabinetWorkBudget? workBudget = null) =>
-        Read(stream, maxInputBytes, maxExpandedBytes, maxEntryBytes, maxEntries, out _, cancellationToken, entryFilter, workBudget);
+        Func<string, bool>? entryFilter = null, OfficeCabinetWorkBudget? workBudget = null, bool unflaggedUtf8Names = false) =>
+        Read(stream, maxInputBytes, maxExpandedBytes, maxEntryBytes, maxEntries, out _, cancellationToken, entryFilter,
+            workBudget, null, unflaggedUtf8Names);
 
     /// <summary>Also returns all validated decoded folder bytes, including unselected members and folder gaps.</summary>
     internal static IReadOnlyList<OfficeCabinetEntry> Read(Stream stream, long? maxInputBytes,
@@ -22,7 +26,7 @@ internal static partial class OfficeCabinetArchiveReader {
     internal static IReadOnlyList<OfficeCabinetEntry> Read(Stream stream, long? maxInputBytes,
         long maxExpandedBytes, long maxEntryBytes, int maxEntries, out long expandedBytes,
         CancellationToken cancellationToken, Func<string, bool>? entryFilter,
-        OfficeCabinetWorkBudget? workBudget, Action<string, long>? entryValidator) {
+        OfficeCabinetWorkBudget? workBudget, Action<string, long>? entryValidator, bool unflaggedUtf8Names = false) {
         expandedBytes = 0;
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("The CAB stream must be readable.", nameof(stream));
@@ -46,33 +50,37 @@ internal static partial class OfficeCabinetArchiveReader {
                 offset += read;
             }
             return Read(data, maxExpandedBytes, maxEntryBytes, maxEntries, out expandedBytes,
-                cancellationToken, entryFilter, workBudget, entryValidator);
+                cancellationToken, entryFilter, workBudget, entryValidator, unflaggedUtf8Names);
         } finally {
             stream.Position = originalPosition;
         }
     }
 
     /// <summary>Validates all members and folder data; a filter only controls which decoded members are retained.</summary>
+    /// <remarks><c>unflaggedUtf8Names</c> accepts non-ASCII names without <c>_A_NAME_IS_UTF</c> when they decode as strict UTF-8.</remarks>
     internal static IReadOnlyList<OfficeCabinetEntry> Read(byte[] data, long maxExpandedBytes,
         long maxEntryBytes, int maxEntries, CancellationToken cancellationToken = default,
-        Func<string, bool>? entryFilter = null, OfficeCabinetWorkBudget? workBudget = null) =>
-        Read(data, maxExpandedBytes, maxEntryBytes, maxEntries, out _, cancellationToken, entryFilter, workBudget);
+        Func<string, bool>? entryFilter = null, OfficeCabinetWorkBudget? workBudget = null, bool unflaggedUtf8Names = false) =>
+        Read(data, maxExpandedBytes, maxEntryBytes, maxEntries, out _, cancellationToken, entryFilter, workBudget,
+            null, unflaggedUtf8Names);
 
     internal static IReadOnlyList<OfficeCabinetEntry> Read(byte[] data, long maxExpandedBytes,
         long maxEntryBytes, int maxEntries, out long expandedBytes, CancellationToken cancellationToken = default,
         Func<string, bool>? entryFilter = null, OfficeCabinetWorkBudget? workBudget = null) =>
         Read(data, maxExpandedBytes, maxEntryBytes, maxEntries, out expandedBytes,
-            cancellationToken, entryFilter, workBudget, null);
+            cancellationToken, entryFilter, workBudget, null, false);
 
     private static IReadOnlyList<OfficeCabinetEntry> Read(byte[] data, long maxExpandedBytes,
         long maxEntryBytes, int maxEntries, out long expandedBytes, CancellationToken cancellationToken,
-        Func<string, bool>? entryFilter, OfficeCabinetWorkBudget? workBudget, Action<string, long>? entryValidator) {
+        Func<string, bool>? entryFilter, OfficeCabinetWorkBudget? workBudget, Action<string, long>? entryValidator,
+        bool unflaggedUtf8Names) {
         expandedBytes = 0;
         ArgumentNullException.ThrowIfNull(data);
         ValidateLimits(maxExpandedBytes, maxEntryBytes, maxEntries);
         cancellationToken.ThrowIfCancellationRequested();
         return new Reader(data, maxExpandedBytes, maxEntryBytes, maxEntries,
-            cancellationToken, workBudget ?? new OfficeCabinetWorkBudget()).Read(entryFilter, entryValidator, out expandedBytes);
+            cancellationToken, workBudget ?? new OfficeCabinetWorkBudget()) { UnflaggedUtf8Names = unflaggedUtf8Names }
+            .Read(entryFilter, entryValidator, out expandedBytes);
     }
 
     private static void ValidateLimits(long maxExpandedBytes, long maxEntryBytes, int maxEntries) {
@@ -89,6 +97,9 @@ internal static partial class OfficeCabinetArchiveReader {
         private readonly CancellationToken _cancellationToken;
         private readonly OfficeCabinetWorkBudget _workBudget;
         internal int _length;
+
+        /// <summary>Decodes unflagged non-ASCII names as strict UTF-8 instead of rejecting them.</summary>
+        internal bool UnflaggedUtf8Names { get; init; }
 
         internal Reader(byte[] data, long maxExpandedBytes, long maxEntryBytes, int maxEntries,
             CancellationToken cancellationToken, OfficeCabinetWorkBudget workBudget) {
@@ -212,12 +223,20 @@ internal static partial class OfficeCabinetArchiveReader {
             var characters = new char[end - offset];
             for (int index = 0; index < characters.Length; index++) {
                 byte value = _data[offset + index];
-                if (value > 0x7F) {
-                    throw Error("CAB_NAME_ENCODING", "CAB member names with non-ASCII bytes require the UTF-8 name attribute; locale-dependent name encodings are not supported.", offset);
-                }
+                if (value > 0x7F) return ReadUnflaggedName(offset, end);
                 characters[index] = (char)value;
             }
             return new string(characters);
+        }
+
+        private string ReadUnflaggedName(int offset, int end) {
+            if (UnflaggedUtf8Names) {
+                try { return new UTF8Encoding(false, true).GetString(_data, offset, end - offset); }
+                catch (DecoderFallbackException exception) {
+                    throw new OfficeCabinetException("CAB_NAME_ENCODING", "A CAB member name without the UTF-8 name attribute is neither ASCII nor valid UTF-8; locale-dependent name encodings are not supported.", offset, exception);
+                }
+            }
+            throw Error("CAB_NAME_ENCODING", "CAB member names with non-ASCII bytes require the UTF-8 name attribute; locale-dependent name encodings are not supported.", offset);
         }
 
         internal void Ensure(int offset, int count, string structure) {

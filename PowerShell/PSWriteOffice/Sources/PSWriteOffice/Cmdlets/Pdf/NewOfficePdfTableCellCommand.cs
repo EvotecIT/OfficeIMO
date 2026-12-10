@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates a native PDF cell containing text, images or form fields.</summary>
 [Cmdlet(VerbsCommon.New, "OfficePdfTableCell", DefaultParameterSetName = "Text")]
-[Alias("PdfTableCell")]
 [OutputType(typeof(OfficeTableCellSpec))]
 public sealed class NewOfficePdfTableCellCommand : OfficeCmdlet {
     /// <summary>Text for this content.</summary>

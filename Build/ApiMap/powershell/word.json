@@ -537,7 +537,7 @@
         {
           "title": "Add a landscape appendix for a wide table",
           "description": "Keeps the report portrait and puts the wide server inventory in its own landscape section.",
-          "code": "$servers = Import-Csv -Path .\\Data\\Server-Inventory.csv\n\nNew-OfficeWord -Path .\\Reports\\Infrastructure-Review.docx {\n    WordHeading 'Infrastructure review'\n    WordParagraph 'The full inventory is in Appendix A.'\n    WordSection -BreakType NextPage {\n        WordPageSetup -Orientation Landscape\n        WordHeading 'Appendix A: Server inventory'\n        WordTable -InputObject $servers\n    }\n}"
+          "code": "$servers = Import-Csv -Path .\\Data\\Server-Inventory.csv\n\nNew-OfficeWord -Path .\\Reports\\Infrastructure-Review.docx {\n    WordHeading 'Infrastructure review'\n    WordParagraph 'The full inventory is in Appendix A.'\n    WordSection -BreakType NextPage {\n        Set-OfficeWordPageSetup -Orientation Landscape\n        WordHeading 'Appendix A: Server inventory'\n        WordTable -InputObject $servers\n    }\n}"
         },
         {
           "title": "Add a section to a live document",
@@ -3939,7 +3939,7 @@
     },
     {
       "name": "Set-OfficeWordPageSetup",
-      "alias": "WordPageSetup",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets page size, orientation, margins and columns on sections.",
       "outputType": "WordSection",
@@ -4256,12 +4256,12 @@
         {
           "title": "Switch to landscape",
           "description": "Turns the current section to landscape orientation.",
-          "code": "New-OfficeWord -Path .\\Wide.docx {\n    WordPageSetup -Orientation Landscape\n}"
+          "code": "New-OfficeWord -Path .\\Wide.docx {\n    Set-OfficeWordPageSetup -Orientation Landscape\n}"
         },
         {
           "title": "Lay out a two-column newsletter",
           "description": "Uses A4 paper, 2cm margins and two columns with a separator line.",
-          "code": "New-OfficeWord -Path .\\Newsletters\\IT-News-November.docx {\n    WordPageSetup -PageSize A4 -Margin 2cm -Columns 2 -ColumnSpacing 1cm -ColumnSeparator\n    WordHeading 'IT news, November'\n    WordParagraph 'Windows 11 upgrades reach the finance team this month.'\n}"
+          "code": "New-OfficeWord -Path .\\Newsletters\\IT-News-November.docx {\n    Set-OfficeWordPageSetup -PageSize A4 -Margin 2cm -Columns 2 -ColumnSpacing 1cm -ColumnSeparator\n    WordHeading 'IT news, November'\n    WordParagraph 'Windows 11 upgrades reach the finance team this month.'\n}"
         },
         {
           "title": "Change sections of an existing document",
@@ -4272,7 +4272,7 @@
     },
     {
       "name": "Set-OfficeWordBackground",
-      "alias": "WordBackground",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets the document page background to a color or image.",
       "outputType": "WordDocument",
@@ -4345,12 +4345,12 @@
         {
           "title": "Set a page color",
           "description": "Gives every page a light brand-tinted background.",
-          "code": "New-OfficeWord -Path .\\Flyer.docx {\n    WordBackground '#F0F7FF'\n}"
+          "code": "New-OfficeWord -Path .\\Flyer.docx {\n    Set-OfficeWordBackground '#F0F7FF'\n}"
         },
         {
           "title": "Use letterhead artwork as the background",
           "description": "Applies a full-page letterhead image behind the text of a customer letter.",
-          "code": "New-OfficeWord -Path .\\Letters\\Service-Upgrade.docx {\n    WordBackground -ImagePath .\\Assets\\Letterhead.png -Width 21cm -Height 29.7cm\n    WordParagraph 'Dear customer,'\n    WordParagraph 'Your service moves to the new platform on 1 December.'\n}"
+          "code": "New-OfficeWord -Path .\\Letters\\Service-Upgrade.docx {\n    Set-OfficeWordBackground -ImagePath .\\Assets\\Letterhead.png -Width 21cm -Height 29.7cm\n    WordParagraph 'Dear customer,'\n    WordParagraph 'Your service moves to the new platform on 1 December.'\n}"
         }
       ]
     },
@@ -5328,6 +5328,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Run",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5368,6 +5374,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Run",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5401,6 +5413,12 @@
             },
             {
               "name": "AsResult",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Run",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -5440,11 +5458,17 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Run",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
       ],
-      "notes": "Absorbs Find-OfficeWord: -Pattern is a regular expression unless -SimpleMatch (Select-String vocabulary, as Search-OfficeDocument). -AsResult returns WordSearchResult match details instead of paragraphs. For searching many files use Search-OfficeDocument. Without -Path or -Document it reads the document of the enclosing New-/Open-OfficeWord block, so the Document set is the default.",
+      "notes": "Absorbs Find-OfficeWord: -Pattern is a regular expression unless -SimpleMatch (Select-String vocabulary, as Search-OfficeDocument). -AsResult returns WordSearchResult match details instead of paragraphs; -Run returns the text runs of each matching paragraph. For searching many files use Search-OfficeDocument. Without -Path or -Document it reads the document of the enclosing New-/Open-OfficeWord block, so the Document set is the default.",
       "examples": [
         {
           "title": "List the paragraphs of a document",
@@ -5460,94 +5484,11 @@
           "title": "Return match details",
           "description": "Uses -AsResult with a literal pattern to get search results instead of paragraphs.",
           "code": "Get-OfficeWordParagraph -Path .\\Contracts\\MSA-v4.docx -Pattern 'limitation of liability' -SimpleMatch -AsResult"
-        }
-      ]
-    },
-    {
-      "name": "Get-OfficeWordText",
-      "alias": null,
-      "status": "existing",
-      "synopsis": "Gets the text runs of paragraphs, sections or documents.",
-      "outputType": "WordParagraph",
-      "parameterSets": [
-        {
-          "name": "Path",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Path",
-              "type": "string[]",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "byValue",
-              "wildcards": true
-            }
-          ]
         },
-        {
-          "name": "LiteralPath",
-          "default": false,
-          "parameters": [
-            {
-              "name": "LiteralPath",
-              "type": "string[]",
-              "mandatory": true,
-              "pipeline": "byPropertyName",
-              "aliases": [
-                "PSPath",
-                "FullName"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "Document",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Document",
-              "type": "WordDocument",
-              "mandatory": false,
-              "pipeline": "byValue"
-            }
-          ]
-        },
-        {
-          "name": "Section",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Section",
-              "type": "WordSection",
-              "mandatory": true,
-              "pipeline": "byValue"
-            }
-          ]
-        },
-        {
-          "name": "Paragraph",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Paragraph",
-              "type": "WordParagraph",
-              "mandatory": true,
-              "pipeline": "byValue"
-            }
-          ]
-        }
-      ],
-      "notes": "The Paragraph set stays the pipeline default for Get-OfficeWordParagraph | Get-OfficeWordText. Without -Path or -Document it reads the document of the enclosing New-/Open-OfficeWord block, so the Document set is the default.",
-      "examples": [
         {
           "title": "Read the text runs of a document",
           "description": "Returns the runs of every paragraph with their formatting.",
-          "code": "Get-OfficeWordText -Path .\\Reports\\Q3-Status.docx"
-        },
-        {
-          "title": "Inspect formatting of matching paragraphs",
-          "description": "Pipes the paragraphs that mention SLA into Get-OfficeWordText to check which runs are bold.",
-          "code": "$doc = Open-OfficeWord -Path .\\Contracts\\Support-Agreement.docx -ReadOnly\nGet-OfficeWordParagraph -Document $doc -Pattern 'SLA' |\n    Get-OfficeWordText |\n    Select-Object -Property Text, Bold\nClose-OfficeWord -Document $doc"
+          "code": "Get-OfficeWordParagraph -Path .\\Reports\\Q3-Status.docx -Run | Select-Object -Property Text, Bold"
         }
       ]
     },
@@ -7165,12 +7106,6 @@
               "pipeline": "none"
             },
             {
-              "name": "IncludeHyperlinkText",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "IncludeHyperlinkUri",
               "type": "switch",
               "mandatory": false,
@@ -7220,12 +7155,6 @@
             },
             {
               "name": "CaseSensitive",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeHyperlinkText",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7293,12 +7222,6 @@
               "pipeline": "none"
             },
             {
-              "name": "IncludeHyperlinkText",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "IncludeHyperlinkUri",
               "type": "switch",
               "mandatory": false,
@@ -7358,12 +7281,6 @@
             },
             {
               "name": "CaseSensitive",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeHyperlinkText",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -9813,8 +9730,11 @@
     {
       "old": "Get-OfficeWordText",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Get-OfficeWordText"
+      "new": "Get-OfficeWordParagraph",
+      "action": "merge",
+      "parameterSet": "Path",
+      "reason": "Get-OfficeWordParagraph -Run returns the runs of each paragraph; a single paragraph exposes them through GetRuns().",
+      "hint": "Get-OfficeWordParagraph -Path .\\Report.docx -Run"
     },
     {
       "old": "Get-OfficeWordContentControl",
@@ -10084,7 +10004,7 @@
         "Header": "HeaderDistance",
         "Footer": "FooterDistance"
       },
-      "hint": "WordPageSetup -PageSize A4 -Margin 2cm",
+      "hint": "Set-OfficeWordPageSetup -PageSize A4 -Margin 2cm",
       "reason": "Parameter names follow the shared vocabulary: -Margin -> -MarginPreset, -Left -> -MarginLeft, -Right -> -MarginRight, -Top -> -MarginTop, -Bottom -> -MarginBottom, -Header -> -HeaderDistance, -Footer -> -FooterDistance."
     },
     {
@@ -10588,8 +10508,10 @@
     {
       "old": "WordPageSetup",
       "kind": "alias",
-      "action": "keep",
-      "new": "WordPageSetup"
+      "action": "rename",
+      "new": "Set-OfficeWordPageSetup",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficeWordPageSetup -Orientation Landscape"
     },
     {
       "old": "WordParagraphStyle",

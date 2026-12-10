@@ -28,7 +28,7 @@ $rows = @(
 New-OfficePdf -Path $coverPath {
     PdfHeading -Text 'Documentation Status' -Level 1
     PdfParagraph -Text 'Prepared with PSWriteOffice.'
-    PdfMetadata -Title 'Documentation Status' -Author 'PSWriteOffice'
+    Set-OfficePdfMetadata -Title 'Documentation Status' -Author 'PSWriteOffice'
 }
 
 New-OfficePdf -Path $statusPath {
@@ -36,7 +36,7 @@ New-OfficePdf -Path $statusPath {
     PdfParagraph -Text 'Generated with PSWriteOffice through OfficeIMO.Pdf.'
     PdfTable -InputObject $rows -Property Area,Status,Owner -Header 'Area','Status','Owner'
     PdfBookmark -Name 'Status table'
-    PdfMetadata -Title 'Documentation Status' -Author 'PSWriteOffice'
+    Set-OfficePdfMetadata -Title 'Documentation Status' -Author 'PSWriteOffice'
 }
 
 Merge-OfficeDocument -Path $coverPath, $statusPath -OutputPath $finalPath

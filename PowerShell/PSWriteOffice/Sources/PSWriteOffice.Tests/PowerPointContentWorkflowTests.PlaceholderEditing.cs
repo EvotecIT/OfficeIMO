@@ -30,9 +30,9 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.AddScript($$"""
             Open-OfficePowerPoint -Path $target {
                 $original = Get-OfficePowerPointPlaceholder -Slide 2 -Type Body -Index 7
-                $changed = PowerPointPlaceholder -Slide 2 -Type Body -Index 7 {{content}} -PassThru
+                $changed = Set-OfficePowerPointShapeText -Slide 2 -Type Body -Index 7 {{content}} -PassThru
                 $global:sameHandle = [object]::ReferenceEquals($original, $changed)
-                PowerPointPlaceholder -Slide 2 -Type Footer -IgnoreMissing { throw 'Missing placeholder callback must not run' }
+                Set-OfficePowerPointShapeText -Slide 2 -Type Footer -IgnoreMissing { throw 'Missing placeholder callback must not run' }
             }
             """);
         shell.Invoke();

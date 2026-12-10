@@ -50,6 +50,43 @@ public sealed class CabinetReaderTests {
     }
 
     [Fact]
+    public void ReadsPackagesWhoseUtf8MemberNamesLackTheUtf8Attribute() {
+        // OneNote for Microsoft 365 writes UTF-8 CFFILE names without _A_NAME_IS_UTF (0x80).
+        var notebook = new OneNoteNotebook { Name = "マイ ノートブック" };
+        var section = new OneNoteSection { Name = "セクション1" };
+        section.Pages.Add(new OneNotePage { Title = "Page" });
+        notebook.Sections.Add(section);
+        byte[] package = OneNotePackageWriter.Write(notebook);
+        int fileOffset = checked((int)BitConverter.ToUInt32(package, 16));
+        int fileCount = BitConverter.ToUInt16(package, 28);
+        int clearedNames = 0;
+        for (int index = 0; index < fileCount; index++) {
+            if ((package[fileOffset + 14] & 0x80) != 0) clearedNames++;
+            package[fileOffset + 14] &= 0x7F;
+            fileOffset = Array.IndexOf(package, (byte)0, fileOffset + 16) + 1;
+        }
+        Assert.True(clearedNames > 0);
+
+        OneNoteNotebook read = OneNotePackageReader.Read(new MemoryStream(package, writable: false), "exported.onepkg");
+
+        Assert.Equal("セクション1", Assert.Single(read.Sections).Name);
+        Assert.Equal("Page", Assert.Single(read.Sections[0].Pages).Title);
+    }
+
+    [Fact]
+    public void RejectsUnflaggedPackageMemberNamesThatAreNotUtf8() {
+        byte[] cabinet = BuildUncompressedCabinet("section.one", new byte[] { 1 });
+        int nameOffset = checked((int)BitConverter.ToUInt32(cabinet, 16)) + 16;
+        WriteUInt16(cabinet, nameOffset - 2, 0);
+        cabinet[nameOffset] = 0xB9; // Windows-1250 a-ogonek, a lone UTF-8 continuation byte.
+
+        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+            OneNoteCabinetArchiveReader.Read(cabinet, 1024 * 1024, 1024 * 1024, 10));
+
+        Assert.Equal("ONENOTE_CAB_NAME_ENCODING", exception.Code);
+    }
+
+    [Fact]
     public void LzxUncompressedBlockRoundTrips() {
         byte[] payload = Encoding.UTF8.GetBytes("uncompressed LZX block payload, raw bytes copied verbatim");
         byte[] chunk = BuildUncompressedLzxChunk(payload);

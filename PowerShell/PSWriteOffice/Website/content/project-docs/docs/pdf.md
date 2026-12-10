@@ -58,6 +58,6 @@ This enables a safer pipeline:
 - add or update metadata, forms, annotations, signatures, compliance, electronic invoice data, page appearance, and themes;
 - extract images, text, and layout overlays for downstream review.
 
-PDF features vary by document structure and preservation requirement. Use `Test-OfficePdfRewrite`, diagnostics, and preflight evidence for complex inputs instead of assuming every rewrite is lossless.
+PDF features vary by document structure and preservation requirement. Use `Test-OfficeDocument -Check Structure` with a `DifferencePath`, diagnostics, and preflight evidence for complex inputs instead of assuming every rewrite is lossless.
 
 See the [PDF examples](https://github.com/EvotecIT/OfficeIMO/tree/master/PowerShell/PSWriteOffice/Examples/Pdf) and search the [command reference](/api/powershell/) for `OfficePdf`.

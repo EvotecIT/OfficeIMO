@@ -12,7 +12,7 @@ $visualHtmlPath = Join-Path $OutputDirectory 'PowerPoint-HtmlReview.visual.html'
 New-OfficePowerPoint -Path $presentationPath {
     PowerPointSlide -Title 'Monthly Service Review' {
         PowerPointParagraph 'Identity, Messaging, and Reporting are ready for leadership review.'
-        PowerPointNotes 'Introduce the operational status summary.'
+        Set-OfficePowerPointNotes 'Introduce the operational status summary.'
     }
     PowerPointSlide -Title 'Open Items' {
         PowerPointTable -InputObject @(

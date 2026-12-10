@@ -110,5 +110,5 @@ File.WriteAllText("quarterly-review.preflight.json", report.ToJson());
 ### PowerShell
 
 ```powershell
-Test-OfficePowerPoint -Path .\quarterly-review.pptx
+(Get-OfficeDocumentInfo -Path .\quarterly-review.pptx -Detailed).Details
 ```

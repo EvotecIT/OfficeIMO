@@ -435,7 +435,7 @@ New-OfficePowerPoint -Path .\Review.pptx -Theme Boardroom {
     PowerPointSlide -Title 'Performance trend' {
         PowerPointChart -InputObject $trend -Category Quarter -Value Revenue -Type Column -Title 'Revenue (USD m)'
         PowerPointChart -InputObject $trend -Category Quarter -Value Margin -Type Line -Title 'Margin (%)'
-        PowerPointNotes 'Explain the margin before revenue.'
+        Set-OfficePowerPointNotes 'Explain the margin before revenue.'
     }
     PowerPointSlide -Title 'Next-quarter priorities' { PowerPointTable -InputObject $priorities }
 }
