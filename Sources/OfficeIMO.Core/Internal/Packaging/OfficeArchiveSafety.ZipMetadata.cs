@@ -41,9 +41,10 @@ internal static partial class OfficeArchiveSafety {
         bool zip64Compressed = ReadZipUInt32(header, 20) == uint.MaxValue;
         bool zip64Uncompressed = ReadZipUInt32(header, 24) == uint.MaxValue;
         ushort flags = ReadZipUInt16(header, 8);
-        // Only WinZip AES members and unflagged non-ASCII names, which may carry an Info-ZIP Unicode Path,
-        // need their extra field after the directory scan.
-        bool keepExtra = method == 99 || ((flags & 0x0800) == 0 && HasNonAsciiByte(name));
+        // Only WinZip AES members and unflagged names that may take an Info-ZIP Unicode Path need their extra field
+        // after the directory scan. The fallback name can be ASCII (cafe.txt for café.txt), so the field decides.
+        bool keepExtra = method == 99 || ((flags & 0x0800) == 0 &&
+            (HasNonAsciiByte(name) || OfficeZipUnicodeExtraFields.HasField(extra, OfficeZipUnicodeExtraFields.UnicodePathId)));
         return new ZipCentralDirectoryRecord(flags, method, ReadZipUInt32(header, 16),
             (long)coordinates.Compressed, (long)coordinates.Expanded, name, localOffset, memberBound, coordinates.Zip64,
             ReadZipUInt16(header, 12), ReadZipUInt16(header, 14), keepExtra ? extra : null,

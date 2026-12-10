@@ -25,7 +25,18 @@ internal sealed partial class HtmlTextEncodingResolver {
 
     internal static HtmlTextEncodingResolver Default { get; } = new HtmlTextEncodingResolver(Providers.AngleSharpEncodingProvider.Instance);
     private readonly IHtmlEncodingProvider _provider;
-    internal HtmlTextEncodingResolver(IHtmlEncodingProvider provider) => _provider = provider ?? throw new ArgumentNullException(nameof(provider));
+    private readonly int _sniffLength;
+
+    /// <param name="provider">Resolves declared charset labels.</param>
+    /// <param name="maxInputCharacters">The caller's source character limit. The UTF-8 check stops once the bytes read
+    /// could no longer fit in it, because the read that follows rejects such an input anyway.</param>
+    internal HtmlTextEncodingResolver(IHtmlEncodingProvider provider, int? maxInputCharacters = null) {
+        _provider = provider ?? throw new ArgumentNullException(nameof(provider));
+        // Every UTF-16 code unit takes at most three UTF-8 bytes.
+        _sniffLength = maxInputCharacters is int max
+            ? (int)Math.Min(DefaultEncodingSniffLength, Math.Max(0L, max) * 3L + 4L)
+            : DefaultEncodingSniffLength;
+    }
 
     internal Encoding ResolveHtmlEncoding(Stream stream, Encoding? explicitEncoding = null, Encoding? fallbackEncoding = null) {
         ArgumentNullException.ThrowIfNull(stream);
@@ -138,9 +149,10 @@ internal sealed partial class HtmlTextEncodingResolver {
     // Without a BOM or a declaration, WHATWG encoding sniffing ends with the user agent's tentative encoding.
     // Browsers keep UTF-8 for bytes that are valid UTF-8 and otherwise use the legacy default, windows-1252, so a
     // meta-less page saved by an older Western editor no longer turns its accented letters into U+FFFD.
-    // A seekable stream is checked up to DefaultEncodingSniffLength; otherwise only the prefix can be checked.
+    // A seekable stream is checked up to 1 MiB, or less when a source character limit makes a longer read pointless;
+    // otherwise only the prefix can be checked.
     private Encoding SniffDefaultEncoding(byte[] prefix, int count, Stream? rest) {
-        var sniffer = new Utf8Sniffer();
+        var sniffer = new Utf8Sniffer(_sniffLength);
         bool valid = sniffer.Append(prefix, count);
         if (rest != null) {
             var buffer = new byte[16 * 1024];
@@ -157,7 +169,7 @@ internal sealed partial class HtmlTextEncodingResolver {
     }
 
     private async Task<Encoding> SniffDefaultEncodingAsync(byte[] prefix, int count, Stream rest, CancellationToken cancellationToken) {
-        var sniffer = new Utf8Sniffer();
+        var sniffer = new Utf8Sniffer(_sniffLength);
         bool valid = sniffer.Append(prefix, count);
         var buffer = new byte[16 * 1024];
         int read;
@@ -171,12 +183,15 @@ internal sealed partial class HtmlTextEncodingResolver {
 
     private sealed class Utf8Sniffer {
         private readonly Decoder _decoder = new UTF8Encoding(false, true).GetDecoder();
+        private readonly int _limit;
         private char[] _characters = Array.Empty<char>();
         private int _total;
 
-        internal bool IsComplete => _total >= DefaultEncodingSniffLength;
+        internal Utf8Sniffer(int limit) => _limit = limit;
 
-        internal int NextReadLength(int bufferLength) => Math.Min(bufferLength, DefaultEncodingSniffLength - _total);
+        internal bool IsComplete => _total >= _limit;
+
+        internal int NextReadLength(int bufferLength) => Math.Min(bufferLength, _limit - _total);
 
         internal bool Append(byte[] bytes, int count) {
             _total += count;

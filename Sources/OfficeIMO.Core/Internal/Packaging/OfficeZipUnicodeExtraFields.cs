@@ -30,6 +30,18 @@ internal static class OfficeZipUnicodeExtraFields {
         return true;
     }
 
+    internal static bool HasField(byte[]? extraField, ushort id) {
+        if (extraField == null) return false;
+        int cursor = 0;
+        while (cursor <= extraField.Length - 4) {
+            ushort fieldId = (ushort)(extraField[cursor] | extraField[cursor + 1] << 8);
+            int dataLength = extraField[cursor + 2] | extraField[cursor + 3] << 8;
+            if (fieldId == id) return true;
+            cursor += 4 + dataLength;
+        }
+        return false;
+    }
+
     private static bool TryFind(byte[] extraField, ushort id, byte[] raw, out int valueOffset, out int valueLength) {
         valueOffset = 0;
         valueLength = 0;

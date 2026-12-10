@@ -169,6 +169,8 @@ public sealed class EmailMimeReaderTests {
     [InlineData("multipart")]
     [InlineData("text-attachment")]
     [InlineData("preamble")]
+    [InlineData("multipart-attachment")]
+    [InlineData("boundary-prefix")]
     public void DecodesRawLegacyHeadersWithTheCharsetTheMessageDeclares(string layout) {
         // Japanese mailers write raw Shift-JIS in Subject and From without encoded-words. The charset comes from the
         // inline text part. An attachment, a charset inside a quoted parameter or body text naming another charset
@@ -180,7 +182,12 @@ public sealed class EmailMimeReaderTests {
             "single" => "Content-Type: text/plain;\r\n charset=\"shift-jis\"; name=\"x; charset=iso-8859-1\"\r\n\r\nbody",
             "multipart" => "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: application/octet-stream; charset=iso-8859-1\r\n\r\ndata\r\n" + textPart,
             "text-attachment" => "Content-Type: multipart/mixed; boundary=b\r\n\r\n" + latin1Attachment + textPart,
-            _ => "Content-Type: multipart/mixed; boundary=b\r\n\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\n" + textPart
+            "preamble" => "Content-Type: multipart/mixed; boundary=b\r\n\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\n" + textPart,
+            "multipart-attachment" => "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: multipart/alternative; boundary=c\r\n" +
+                "Content-Disposition: attachment\r\n\r\n--c\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\ndata\r\n--c--\r\n" + textPart,
+            // A body line that only starts with the delimiter is not a boundary, so what follows it is not a header.
+            _ => "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: application/octet-stream\r\n\r\n" +
+                "--b-not-a-boundary\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\ndata\r\n" + textPart
         };
         byte[] eml = Encoding.ASCII.GetBytes("Subject: ").Concat(subject)
             .Concat(Encoding.ASCII.GetBytes("\r\n" + contentType)).ToArray();

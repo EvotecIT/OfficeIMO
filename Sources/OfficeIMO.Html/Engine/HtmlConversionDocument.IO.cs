@@ -57,7 +57,7 @@ public sealed partial class HtmlConversionDocument {
         long position = stream.CanSeek ? stream.Position : 0;
         try {
             if (stream.CanSeek) stream.Position = 0;
-            Stream input = new HtmlTextEncodingResolver(encodingProvider).PrepareHtmlStream(stream, encoding, out Encoding resolvedEncoding);
+            Stream input = new HtmlTextEncodingResolver(encodingProvider, limits.MaxInputCharacters).PrepareHtmlStream(stream, encoding, out Encoding resolvedEncoding);
             if (stream.CanSeek) stream.Position = 0;
             using var reader = new StreamReader(input, resolvedEncoding, encoding == null, 1024, true);
             var builder = new StringBuilder();
@@ -80,7 +80,7 @@ public sealed partial class HtmlConversionDocument {
         long position = stream.CanSeek ? stream.Position : 0;
         try {
             if (stream.CanSeek) stream.Position = 0;
-            (Stream input, Encoding resolvedEncoding) = await new HtmlTextEncodingResolver(encodingProvider)
+            (Stream input, Encoding resolvedEncoding) = await new HtmlTextEncodingResolver(encodingProvider, limits.MaxInputCharacters)
                 .PrepareHtmlStreamAsync(stream, encoding, cancellationToken)
                 .ConfigureAwait(false);
             if (stream.CanSeek) stream.Position = 0;

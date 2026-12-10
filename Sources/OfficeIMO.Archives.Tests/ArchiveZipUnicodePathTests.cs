@@ -18,6 +18,18 @@ public sealed class ArchiveZipUnicodePathTests {
     }
 
     [Fact]
+    public void UnicodePathFieldReplacesAnAsciiFallbackName() {
+        // Archivers write an ASCII transliteration as the legacy name when the code page cannot hold the real one.
+        byte[] fallback = Encoding.ASCII.GetBytes("cafe.txt");
+        byte[] zip = StoredZip(fallback, UnicodePath(fallback, "café.txt"));
+
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
+
+        Assert.Equal("café.txt", Assert.Single(inspection.Entries).RawName);
+        Assert.Equal("café.txt", Assert.Single(ArchiveFormatReader.ReadZip(zip)).RelativePath);
+    }
+
+    [Fact]
     public void UnicodePathFieldWinsOverAnExplicitLegacyCodePage() {
         byte[] zip = StoredZip(ShiftJisName, UnicodePath(ShiftJisName, "日本.txt"));
 

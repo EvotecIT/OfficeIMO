@@ -108,9 +108,10 @@ internal static class MimeHeaderParser {
 
         var ignored = new List<EmailDiagnostic>();
         MimeValue contentType = MimeValueParser.Parse(contentTypeValue, string.Empty, ignored, string.Empty);
+        // An attachment, text or multipart alike, carries someone else's content.
+        MimeValue disposition = MimeValueParser.Parse(dispositionValue, "inline", ignored, string.Empty);
+        if (disposition.Value.Equals("attachment", StringComparison.OrdinalIgnoreCase)) return null;
         if (contentType.Value.StartsWith("text/", StringComparison.OrdinalIgnoreCase)) {
-            MimeValue disposition = MimeValueParser.Parse(dispositionValue, "inline", ignored, string.Empty);
-            if (disposition.Value.Equals("attachment", StringComparison.OrdinalIgnoreCase)) return null;
             string? charset = contentType.GetParameter("charset");
             return string.IsNullOrWhiteSpace(charset) ? null : charset;
         }
@@ -125,13 +126,11 @@ internal static class MimeHeaderParser {
             int lineEnd = text.IndexOf('\n', position, end - position);
             int next = lineEnd < 0 ? end : lineEnd + 1;
             int contentEnd = lineEnd < 0 ? end : lineEnd > position && text[lineEnd - 1] == '\r' ? lineEnd - 1 : lineEnd;
-            if (contentEnd - position >= delimiter.Length && string.CompareOrdinal(text, position, delimiter, 0, delimiter.Length) == 0) {
+            if (IsBoundaryLine(text, position, contentEnd, delimiter, out bool closing)) {
                 if (partStart >= 0) {
                     string? charset = FindTextCharset(text, partStart, position, depth + 1);
                     if (charset != null) return charset;
                 }
-                bool closing = contentEnd - position >= delimiter.Length + 2 &&
-                    text[position + delimiter.Length] == '-' && text[position + delimiter.Length + 1] == '-';
                 if (closing) return null;
                 partStart = next;
             }
@@ -139,6 +138,19 @@ internal static class MimeHeaderParser {
         }
         // The search window can end inside a part; its header block may still be complete.
         return partStart >= 0 && partStart < end ? FindTextCharset(text, partStart, end, depth + 1) : null;
+    }
+
+    // RFC 2046 section 5.1.1: the delimiter, an optional closing "--", then only transport padding up to the line end.
+    private static bool IsBoundaryLine(string text, int start, int end, string delimiter, out bool closing) {
+        closing = false;
+        if (end - start < delimiter.Length || string.CompareOrdinal(text, start, delimiter, 0, delimiter.Length) != 0) return false;
+        int position = start + delimiter.Length;
+        if (end - position >= 2 && text[position] == '-' && text[position + 1] == '-') {
+            closing = true;
+            position += 2;
+        }
+        for (; position < end; position++) if (text[position] != ' ' && text[position] != '\t') return false;
+        return true;
     }
 
     private static int FindBlankLine(string text, int start, int end, out int bodyStart) {
