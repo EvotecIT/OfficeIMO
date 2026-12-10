@@ -71,7 +71,7 @@ public sealed class ArchiveZipUnicodePathTests {
     [Fact]
     public void MalformedUnicodePathFieldDoesNotHideAValidOne() {
         byte[] malformed = UnicodePath(ShiftJisName, "x");
-        malformed[^1] = 0xFF;
+        malformed[malformed.Length - 1] = 0xFF;
         byte[] zip = StoredZip(ShiftJisName, malformed.Concat(UnicodePath(ShiftJisName, "日本.txt")).ToArray());
 
         using var inspection = ArchiveReader.Open(new MemoryStream(zip));
