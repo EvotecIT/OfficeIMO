@@ -62,11 +62,11 @@ rather than on each format's options.
 | Palette and typography | `Theme` (`OfficeTheme?`) | HTML group; flat elsewhere | `DocumentTheme` |
 | Body CSS class | `BodyClass` (string) | HTML group | Markdown's own `BodyClass` |
 | Output language (BCP 47) | `Language` (string?) | HTML group; `PdfCreateOptions.Language` | unchanged |
-| Value formatting culture | `Culture` (`CultureInfo?`, null = invariant) | shared base | `FormattingCulture` |
+| Value formatting culture | `Culture` (`CultureInfo?`): null keeps the source's culture where the source carries one (a loaded CSV dialect), otherwise invariant; set `CultureInfo.InvariantCulture` to force invariant | shared base | `FormattingCulture` |
 | Line ending | `NewLine` (string: LF, CRLF or CR) | HTML group; flat on text writers | `LineEnding`, `OutputLineEnding` |
 | Text encoding | `Encoding` | per format | unchanged |
 | Whether images are written at all | `IncludeImages` (bool) | per format | `IncludePictures`, `IncludeMedia`, `ImportImages`, `ImportPictures` |
-| How images are written | `ImageExportMode` (`OfficeImageExportMode`: `Embedded` = 0, `Files` = 1, `Placeholder` = 2, `None` = 3) | per format, shared enum in Core | `EmbedImages`, `EmbedImagesAsBase64`, `EmbedImagesAsDataUri`, `Base64Images`, `PdfHtmlImageExportMode`, `PdfLogicalMarkdownImageExportMode`, `WordMarkdownImageExportMode`, `MarkdownHtmlBase64ImageHandling` |
+| How images are written | `ImageExportMode` (`OfficeImageExportMode`: `Auto` = 0, `Embedded` = 1, `Files` = 2, `Placeholder` = 3, `None` = 4; `Auto` writes files beside a path save when the format can link them, and embeds everywhere else) | per format, shared enum in Core | `EmbedImages`, `EmbedImagesAsBase64`, `EmbedImagesAsDataUri`, `Base64Images`, `PdfHtmlImageExportMode`, `PdfLogicalMarkdownImageExportMode`, `WordMarkdownImageExportMode`, `MarkdownHtmlBase64ImageHandling` |
 | Folder for written images | `ImageDirectory` (string?) | per format | `Base64ImageOutputDirectory` |
 | Default body font | `FontFamily` (string?) | per format | `DefaultFontFamily`, `DefaultFont`, `DefaultFontName` |
 | Font sources | `Fonts` (`OfficeFontFaceCollection`) | per format | Visio `FontFilePath`, `FontFaceName`, `FontCollectionIndex` |
@@ -340,7 +340,11 @@ them.
    Markdown image delivery (`Auto` writes image files beside a path save and
    embeds them elsewhere); an explicit value always gives the same output. A
    string method such as `ToHtml` is a different output, not a destination, so
-   it can keep returning a fragment while every `SaveAsHtml` writes a document. Profile factories that return `new()` unchanged
+   it can keep returning a fragment while `SaveAsHtml` writes a document by
+   default; an explicit fragment shell still saves a fragment. Settings that
+   need a file path, such as `ExternalFile` stylesheet delivery, are the other
+   exception: a stream save rejects them with `ArgumentException` instead of
+   writing something different. Profile factories that return `new()` unchanged
    are deleted. Where the named profile is what callers actually want, its
    values become the `new()` defaults. That applies to Word, Excel and
    PowerPoint HTML, whose every factory enables styles that `new()` leaves off.
@@ -418,15 +422,17 @@ Each options type must be able to grow later without breaking callers.
     `Maximum…` prefixes are not used. A switch is never negative (`No…`,
     `Disable…`, `Skip…`, `Suppress…`).
 15. **Enforced by a test.** `Build/OptionsContractTests` loads every shipped
-    assembly and checks every public type whose name ends in `Options`. Each
+    assembly and checks every public type in this document's scope (export,
+    conversion, render, save and write options; load, create and reader
+    options keep their own lifecycle rules). Each
     must be sealed (or be one of the two bases), have a public parameterless
     constructor and no public fields or `init`-only setters, and have no
     `CancellationToken`, `List<T>` or array properties. Property names must
     follow rule 14, nested options must be non-null after construction, and
     export, conversion, render and save options must derive from
-    `OfficeOutputOptions`. `Clone()` must copy every settable property: the test
-    fills each property with a non-default value by reflection, clones, and
-    compares. The test runs in CI, so a new options type can't drift.
+    `OfficeOutputOptions`. `Clone()` must copy every settable property and the
+    contents of every get-only collection: the test fills each with a
+    non-default value or item by reflection, clones, and compares. The test runs in CI, so a new options type can't drift.
 
 ### New shared pieces
 
@@ -486,8 +492,9 @@ Each item below comes with the exact code location in the review notes.
   caller's `MarkdownHtmlExportOptions` like OneNote does, instead of building
   its own.
 - **Markdown.** Markdown to AsciiDoc and LaTeX save through their writers. The
-  AsciiDoc and LaTeX writer options become one type. `Theme` with
-  `ApplyDefaultTheme` (and PDF's `Style`) collapse into one `Theme`. Four shapes
+  AsciiDoc and LaTeX writer options become one type. Style and theme stay separate, as in the HTML group:
+  `ApplyDefaultTheme = false` becomes `Style = None`, PDF's `Style` becomes
+  the same `Style`, and `Theme` stays the palette. Four shapes
   of unsupported-content handling become one enum. `WordMarkdownExportOptions.FontFamily`,
   which sets the code font, becomes `CodeFontFamily`. Word image sizing keeps
   only `ImageLayout`. Template targeting takes the target document as a
