@@ -73,7 +73,7 @@ namespace OfficeIMO.Workflows.Tests {
                 new ImageOcrWorkflowRequest {
                     InputPath = source,
                     OutputPath = destination,
-                    ConflictPolicy = OfficePublicationPolicy.Replace,
+                    FileConflict = OfficeFileConflictPolicy.Replace,
                     PublicationGuard = guard,
                     OutputStream = output
                 }, new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult { Text = "Recognized" })));

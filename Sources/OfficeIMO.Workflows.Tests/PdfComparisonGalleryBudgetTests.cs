@@ -31,7 +31,7 @@ namespace OfficeIMO.Workflows.Tests {
                 ComparisonExpectedPages = fixture.ExpectedPages,
                 ComparisonActualPages = fixture.ActualPages,
                 OutputPath = gallery,
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new OfficeOperationLimits { MaximumOutputBytes = long.MaxValue }
             };
             OfficeWorkflowResult generous = await new OfficeWorkflowRunner().RunAsync(request);

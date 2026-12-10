@@ -154,7 +154,7 @@ public sealed class ConversionPairRoutesTests {
             string output = Path.Combine(directory, "target.md");
             await File.WriteAllTextAsync(output, "Keep existing destination");
             OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(source, output,
-                new OfficeConversionOptions { RouteId = "onenote-markdown", FileConflictPolicy = OfficePublicationPolicy.Replace,
+                new OfficeConversionOptions { RouteId = "onenote-markdown", FileConflict = OfficeFileConflictPolicy.Replace,
                     PublicationGuard = new ChangingSectionGuard(section) }));
             Assert.True(error.Report.HasLoss);
             Assert.Equal("Keep existing destination", await File.ReadAllTextAsync(output));

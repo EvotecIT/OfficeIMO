@@ -152,7 +152,7 @@ public sealed partial class PageImageExportViewModel : ObservableObject, IDispos
                 TargetDpi = TargetDpi,
                 MaximumDimension = MaximumDimension > 0 ? MaximumDimension : null,
                 PublicationGuard = _publicationGuard,
-                ConflictPolicy = OfficePublicationPolicy.Rename
+                FileConflict = OfficeFileConflictPolicy.Rename
             };
             job = _jobHistory?.Start(T("Job.Title", "Page image export"), request.InputPath, request.OutputDirectory, operation.Cancel);
             using IDisposable? execution = _jobHistory is null ? null : await _jobHistory.EnterAsync(operation.Token).ConfigureAwait(true);

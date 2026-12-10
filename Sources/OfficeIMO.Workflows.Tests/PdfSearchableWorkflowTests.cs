@@ -26,7 +26,7 @@ public sealed class PdfSearchableWorkflowTests {
             bool recognized = false;
             bool guardCalled = false;
             var request = new PdfSearchableWorkflowRequest {
-                InputPath = source, OutputPath = output, ConflictPolicy = OfficePublicationPolicy.Replace,
+                InputPath = source, OutputPath = output, FileConflict = OfficeFileConflictPolicy.Replace,
                 InputStream = mode == "stream-source-replaced" ? new("source.pdf", _ => Task.FromResult<Stream>(File.OpenRead(source))) : null,
                 PublicationGuard = new Guard(() => {
                     Assert.True(recognized);
@@ -110,7 +110,7 @@ public sealed class PdfSearchableWorkflowTests {
             byte[] bytes = [];
             var recoveryStore = new OfficeWorkflowOutputRecoveryStore(Path.Combine(root, "recovery"));
             var request = new PdfSearchableWorkflowRequest {
-                InputPath = source, OutputPath = "content://documents/output", ConflictPolicy = OfficePublicationPolicy.Replace,
+                InputPath = source, OutputPath = "content://documents/output", FileConflict = OfficeFileConflictPolicy.Replace,
                 OutputStream = new("searchable.pdf", _ => Task.FromResult<Stream>(new MemoryStream(bytes)), _ => {
                     if (failWrite) throw new IOException("Provider unavailable during publication.");
                     return Task.FromResult<Stream>(new DestinationStream(result => bytes = result));

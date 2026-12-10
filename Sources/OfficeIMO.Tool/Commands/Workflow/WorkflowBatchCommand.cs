@@ -93,7 +93,7 @@ internal static class WorkflowBatchCommand {
                     } } };
                     break;
                 case "--profile": settings.OutputProfile = EnumValue<OfficeConversionProfile>(value, option); break;
-                case "--conflict": settings.ConflictPolicy = EnumValue<OfficePublicationPolicy>(value, option); break;
+                case "--conflict": settings.FileConflict = EnumValue<OfficeFileConflictPolicy>(value, option); break;
                 default: throw new WorkflowUsageException("Unknown batch option: " + option);
             }
         }

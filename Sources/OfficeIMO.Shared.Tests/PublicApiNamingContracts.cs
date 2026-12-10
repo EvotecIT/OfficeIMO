@@ -283,7 +283,7 @@ public sealed class PublicApiNamingContracts {
         Assembly coreAssembly = typeof(OfficeConversionLossPolicy).Assembly;
         Type[] sharedTypes = {
             typeof(OfficeConversionLossPolicy),
-            typeof(OfficeConversionFileConflictPolicy),
+            typeof(OfficeFileConflictPolicy),
             typeof(OfficeConversionDiagnosticCategory),
             typeof(OfficeConversionDiagnosticSeverity),
             typeof(OfficeConversionFailureReason),

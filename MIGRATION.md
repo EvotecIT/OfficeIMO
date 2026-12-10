@@ -321,6 +321,21 @@
   - PowerPoint: `PowerPointNotes` (`Set-OfficePowerPointNotes`), `PowerPointShapeLayout` (`Set-OfficePowerPointShapeLayout`) and `PowerPointPlaceholder` (`Set-OfficePowerPointShapeText`).
   - Other formats: `OpenDocumentCell` (`Set-OfficeOpenDocumentCell`), `VisioLayout` (`Set-OfficeVisioShapeLayout`) and `VisioStencilCatalog` (`Import-OfficeVisioStencilCatalog`).
 
+- **One file conflict policy.** `OfficePublicationPolicy`, `OfficeConversionFileConflictPolicy` and `OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy` are replaced by `OfficeIMO.OfficeFileConflictPolicy` (`Replace`, `Fail`, `Rename`), and every property that holds it is named `FileConflict`. Each property keeps its previous default.
+
+  | Before | After |
+  | --- | --- |
+  | `OfficePublicationPolicy.Fail`, `.Replace`, `.Rename` | `OfficeFileConflictPolicy.Fail`, `.Replace`, `.Rename` |
+  | `OfficeConversionFileConflictPolicy.FailIfExists`, `.Replace` | `OfficeFileConflictPolicy.Fail`, `.Replace` |
+  | `OfficeImageExportFileConflictPolicy.FailIfExists`, `.Replace`, `.CreateUnique` | `OfficeFileConflictPolicy.Fail`, `.Replace`, `.Rename` |
+  | `FileConflictPolicy` on `OfficeConversionOptions`, `OfficeImageExportOptions`, `AccessSaveOptions`, `ProjectSaveOptions`, `PublisherSaveOptions` and the Word, Excel and PowerPoint conversion options | `FileConflict` |
+  | `ConflictPolicy` on `PdfSaveOptions`, `OfficeBatchOptions` and the workflow requests | `FileConflict` |
+  | `OfficeImageExportResult.Save(path, conflictPolicy)` and `SaveAsync(path, conflictPolicy, ...)` | `Save(path, fileConflict)` and `SaveAsync(path, fileConflict, ...)` |
+
+  The new enum's default value is `Replace`. Code that relied on an unset value meaning `Fail` should set `Fail` explicitly; the `PdfSearchableWorkflowRequest` and `ImageOcrWorkflowRequest` properties now initialise to `Fail`, so their behaviour is unchanged. Saves that write only to the path they were given (Access, Project, Publisher and PDF saves, and Word, Excel and PowerPoint conversions) reject `Rename` with `ArgumentException`, because they can't report a different file name; use `Replace` or `Fail`.
+
+  Saved conversion jobs (`officeimo.conversion.job.v2`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`) name the key `fileConflict`. Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load; rename the key.
+
 ## ChartForgeX 5 in Office visual adapters
 
 Update the ChartForgeX packages in an application that uses `OfficeIMO.ChartForgeX` or `OfficeIMO.ChartForgeX.Markdown` to the same 5.x version and rebuild. `OfficeVisualDocumentStyle.CreateContext` now takes `ChartForgeX.ThemeMode`. Replace `VisualThemeMode.Light` and `VisualThemeMode.Dark` with `ThemeMode.Light` and `ThemeMode.Dark`. The default remains `Light`. The [ChartForgeX migration guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) covers the related model and fluent API changes.

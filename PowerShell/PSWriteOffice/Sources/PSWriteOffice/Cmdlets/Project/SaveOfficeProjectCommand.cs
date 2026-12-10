@@ -48,7 +48,7 @@ public sealed class SaveOfficeProjectCommand : PSCmdlet {
         var options = new ProjectSaveOptions {
             Format = Format,
             AllowLoss = AllowLoss.IsPresent,
-            FileConflictPolicy = Force.IsPresent ? OfficeConversionFileConflictPolicy.Replace : OfficeConversionFileConflictPolicy.FailIfExists
+            FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
         };
         var report = path == null ? Document.AssessSave(options) : Document.AssessSave(path, options);
         if (!string.IsNullOrWhiteSpace(ReportVariable)) SessionState.PSVariable.Set(ReportVariable, report);

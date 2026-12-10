@@ -11,7 +11,7 @@ namespace OfficeIMO.Word {
             WordDocument document, WordImageExportOptions? options, OfficeImageExportFormat format) {
             WordImageExportOptions snapshot = options?.Clone() ?? new WordImageExportOptions();
             return new OfficeImageExportOperation<WordImageExportOptions>(snapshot, format,
-                snapshot.FileConflictPolicy,
+                snapshot.FileConflict,
                 (encoding, effective) => document.ToImage(encoding, effective),
                 (encoding, effective, token) => document.ToImage(encoding, effective, token));
         }
@@ -20,7 +20,7 @@ namespace OfficeIMO.Word {
             WordDocument document, WordImageExportOptions? options, OfficeImageExportFormat format) {
             WordImageExportOptions snapshot = options?.Clone() ?? new WordImageExportOptions();
             return new OfficeImageExportBatchOperation<WordImageExportOptions>(snapshot, format,
-                snapshot.FileConflictPolicy, document.ToImages,
+                snapshot.FileConflict, document.ToImages,
                 exportEach: (encoding, effective, consumer, token) =>
                     document.ToImages(encoding, consumer, effective, token));
         }

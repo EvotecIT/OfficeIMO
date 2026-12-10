@@ -127,10 +127,10 @@ public sealed class OfficeConversionBatchTests {
         File.WriteAllText(source, "First text");
         var builder = (new OfficeBatchOptions { InputPaths = [source] } with { OutputDirectory = scope.Output });
         Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), builder)).Completed);
-        Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), (builder with { ConflictPolicy = OfficePublicationPolicy.Rename }))).Completed);
+        Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), (builder with { FileConflict = OfficeFileConflictPolicy.Rename }))).Completed);
         Assert.Equal(2, Directory.GetFiles(scope.Output, "*.pdf").Length);
         File.WriteAllText(source, "Replacement text");
-        Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), (builder with { ConflictPolicy = OfficePublicationPolicy.Replace }))).Completed);
+        Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), (builder with { FileConflict = OfficeFileConflictPolicy.Replace }))).Completed);
         using var pdf = ReadPdf.Open(Path.Combine(scope.Output, "one.pdf"));
         Assert.Contains("Replacement text", pdf.GetPage(1).Text);
     }

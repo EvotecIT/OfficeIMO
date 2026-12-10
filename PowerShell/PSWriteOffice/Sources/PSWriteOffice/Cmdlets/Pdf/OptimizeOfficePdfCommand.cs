@@ -163,8 +163,8 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
                 });
                 PdfCommandUtilities.EnsureDirectory(pair.Output);
                 using (var output = result.ToDocument()) {
-                    output.Save(pair.Output, new PdfSaveOptions { ConflictPolicy = NoClobber
-                        ? OfficeConversionFileConflictPolicy.FailIfExists : OfficeConversionFileConflictPolicy.Replace });
+                    output.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
+                        ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });
                 }
                 WriteObject(PassThru ? (object)result : new FileInfo(pair.Output));
             }

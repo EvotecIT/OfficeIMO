@@ -152,7 +152,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                     inputBytes, outcome.OutputBytes, stopwatch.Elapsed, outcome.Summary, diagnostics, artifact.HealthReport, outcome.Recovery, artifact.SignatureReport, artifact.ConversionEvidence,
                     outcome.Status == OfficeWorkflowStatus.Completed ? outputSha256 : null);
             }
-            string publishedPath = await PublishAsync(stagingPath, validated.OutputPath!, validated.ConflictPolicy,
+            string publishedPath = await PublishAsync(stagingPath, validated.OutputPath!, validated.FileConflict,
                 validated.PublicationGuard, cancellationToken).ConfigureAwait(false);
             stagingPath = null;
             diagnostics.Add(new OfficeWorkflowDiagnostic(
@@ -838,7 +838,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         string? ComparisonPath,
         string? OutputPath,
         OfficeWorkflowRoute? Route,
-        OfficePublicationPolicy ConflictPolicy,
+        OfficeFileConflictPolicy FileConflict,
         OfficeConversionProfile OutputProfile,
         OfficeOperationLimits Limits,
         PdfLoadOptions PdfLoadOptions,

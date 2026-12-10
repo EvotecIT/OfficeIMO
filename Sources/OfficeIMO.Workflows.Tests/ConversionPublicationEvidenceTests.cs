@@ -23,7 +23,7 @@ public sealed class ConversionPublicationEvidenceTests {
             OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,
                 ConversionRouteId = extension == "pub" ? "publisher-pdf" : "odg-pdf",
-                ConflictPolicy = failure == "conflict" ? OfficePublicationPolicy.Fail : OfficePublicationPolicy.Replace,
+                FileConflict = failure == "conflict" ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace,
                 PublicationGuard = failure == "guard" ? new DenyGuard() : null
             }, progress: failure == "cancel" ? new CancelAtPublication(cancellation) : null, cancellationToken: cancellation.Token);
             Assert.False(result.Succeeded);

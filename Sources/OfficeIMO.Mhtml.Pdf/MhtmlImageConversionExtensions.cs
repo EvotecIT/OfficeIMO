@@ -66,7 +66,7 @@ public static class MhtmlImageConversionExtensions {
         image.FailOnLoss |= conversion.FailOnLoss;
         conversion.UseRenderingProfile(new OfficeRenderingProfile("mhtml-image", image.Fonts,
             image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec, image.Policy), OfficeRenderingProfileApplyMode.Overlay);
-        return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflictPolicy,
+        return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflict,
             (_, effective) => Collect(document, effective, conversion),
             exportEach: (_, effective, consumer, token) => Render(document, effective, conversion, consumer, token));
     }

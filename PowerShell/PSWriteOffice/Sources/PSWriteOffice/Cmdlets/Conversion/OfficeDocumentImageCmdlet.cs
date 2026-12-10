@@ -197,7 +197,7 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
                                 : OfficePortableFileName.SanitizeBaseName(image.Name ?? "Chart", 119 - number.Length) + "-" + number
                             : number;
                     string path = request.OutputPath ?? System.IO.Path.Combine(request.OutputDirectory!, baseName + "-" + suffix + request.Encoding.GetFileExtension());
-                    image = image.Save(path, request.NoClobber ? OfficeImageExportFileConflictPolicy.FailIfExists : OfficeImageExportFileConflictPolicy.Replace);
+                    image = image.Save(path, request.NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
                 }
                 WriteObject(image);
             }

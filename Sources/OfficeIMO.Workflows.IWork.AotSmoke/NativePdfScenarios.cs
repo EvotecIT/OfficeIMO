@@ -50,7 +50,7 @@ internal static class NativePdfScenarios {
         return new OfficeWorkflowRequest {
             InputPath = PathFor(source), OutputPath = Path.Combine(directory, "output.pdf"),
             Operation = OfficeWorkflowOperation.Convert, ConversionRouteId = source.Route,
-            ConflictPolicy = OfficePublicationPolicy.Replace, RouteOptions = settings
+            FileConflict = OfficeFileConflictPolicy.Replace, RouteOptions = settings
         };
     }
 

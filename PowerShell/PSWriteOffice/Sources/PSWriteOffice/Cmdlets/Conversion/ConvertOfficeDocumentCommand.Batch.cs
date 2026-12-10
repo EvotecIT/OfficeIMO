@@ -118,7 +118,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
             ConversionRouteId = Route,
             ConversionOptions = CaptureInputFormat(),
             OutputProfile = OutputProfile,
-            ConflictPolicy = checkpoint == null ? ConflictPolicy : OfficePublicationPolicy.Fail,
+            FileConflict = checkpoint == null ? FileConflict : OfficeFileConflictPolicy.Fail,
             SkipExistingOutputs = NoClobber.IsPresent,
             SkipUpToDate = SkipUpToDate.IsPresent,
             Recursive = Recurse.IsPresent,

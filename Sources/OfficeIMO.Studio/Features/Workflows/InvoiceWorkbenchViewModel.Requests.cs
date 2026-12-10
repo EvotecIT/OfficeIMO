@@ -40,7 +40,7 @@ public sealed partial class InvoiceWorkbenchViewModel {
             InputPath = InputPath, InputStream = _storage?.CreateWorkflowInput(InputPath), Operation = operation,
             OutputPath = output, Target = target, SourceEdits = edits,
             ValidationRelease = RequireStandards ? target?.Release ?? SelectedRelease.Value : null,
-            Layout = layout.Clone(), PublicationGuard = _guard, ConflictPolicy = OfficePublicationPolicy.Rename
+            Layout = layout.Clone(), PublicationGuard = _guard, FileConflict = OfficeFileConflictPolicy.Rename
         };
     }
     /// <summary>Reads the chosen font through storage, so a font picked from Files or a sandboxed folder can be embedded.</summary>

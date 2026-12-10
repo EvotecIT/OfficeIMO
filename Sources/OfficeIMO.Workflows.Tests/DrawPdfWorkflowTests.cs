@@ -32,7 +32,7 @@ public sealed class DrawPdfWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionRouteId = "odg-pdf",
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
                     FailOnLoss = true,
                     RouteOptions = new OfficeWorkflowRouteOptions { Draw = options }
@@ -122,7 +122,7 @@ public sealed class DrawPdfWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionRouteId = "odg-pdf",
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new OfficeConversionOptions {
                     RouteOptions = new OfficeWorkflowRouteOptions { Draw = new() { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported } }
                 }

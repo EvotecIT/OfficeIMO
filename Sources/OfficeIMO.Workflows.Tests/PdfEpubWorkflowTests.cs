@@ -326,7 +326,7 @@ public sealed class PdfEpubWorkflowTests {
                 ConversionRouteId = "pdf-epub",
                 InputPath = Input,
                 OutputPath = Output,
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 PdfPassword = password,
                 InputPdfLoadOptions = pages == null ? null : new PdfLoadOptions { PageSelection = pages },
                 ConversionOptions = new OfficeConversionOptions {

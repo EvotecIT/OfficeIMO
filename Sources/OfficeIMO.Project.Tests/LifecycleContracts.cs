@@ -30,7 +30,7 @@ public class LifecycleContracts {
             File.WriteAllText(path, "original bytes");
             using var document = ProjectDocument.Create();
             document.Tasks.Add("Valid");
-            Assert.Throws<IOException>(() => document.Save(path, new ProjectSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.FailIfExists }));
+            Assert.Throws<IOException>(() => document.Save(path, new ProjectSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.Equal("original bytes", File.ReadAllText(path));
             Assert.Throws<OperationCanceledException>(() => document.Save(path, cancellationToken: new CancellationToken(true)));
             Assert.Equal("original bytes", File.ReadAllText(path));

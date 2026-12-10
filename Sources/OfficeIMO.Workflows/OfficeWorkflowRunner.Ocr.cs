@@ -23,8 +23,8 @@ public sealed partial class OfficeWorkflowRunner {
         string? providerName = null;
         try {
             if ((request.Id == null || string.IsNullOrWhiteSpace(request.Id))) throw new ArgumentException("Request id cannot be empty.");
-            if (!OfficeRuntimeCompatibility.IsDefined(request.ConflictPolicy)) throw new ArgumentException("Choose a supported output conflict policy.");
-            var policy = request.ConflictPolicy;
+            if (!OfficeRuntimeCompatibility.IsDefined(request.FileConflict)) throw new ArgumentException("Choose a supported output conflict policy.");
+            var policy = request.FileConflict;
             var limits = request.Limits.CloneAndValidate();
             var options = request.Ocr.Clone();
             var selector = request.PageSelector;
@@ -42,7 +42,7 @@ public sealed partial class OfficeWorkflowRunner {
             string output = outputStream is null ? ValidateLocalOutput(request.OutputPath) : OfficeStorageIdentity.Normalize(request.OutputPath);
             EnsurePdfExtension(inputStream?.Name ?? input);
             EnsurePdfExtension(outputStream?.Name ?? output);
-            if (outputStream is not null && policy != OfficePublicationPolicy.Replace)
+            if (outputStream is not null && policy != OfficeFileConflictPolicy.Replace)
                 throw new ArgumentException("A provider output requires the Replace policy after direct-write confirmation.");
             if (string.Equals(input, output, StringComparison.Ordinal)) throw new IOException("Choose an output different from the source PDF.");
             if (inputStream is null) {

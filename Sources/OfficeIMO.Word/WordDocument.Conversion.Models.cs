@@ -172,7 +172,7 @@ namespace OfficeIMO.Word {
         internal Func<WordDocument, IReadOnlyList<OfficeImageExportResult>>? VisualFallbackRenderer { get; set; }
 
         /// <summary>Gets or sets how an existing destination is handled. The default is to fail.</summary>
-        public OfficeConversionFileConflictPolicy FileConflictPolicy { get; set; } = OfficeConversionFileConflictPolicy.FailIfExists;
+        public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
 
         /// <summary>Gets or sets how known conversion loss is handled. The default is to block it.</summary>
         public OfficeConversionLossPolicy LossPolicy { get; set; } = OfficeConversionLossPolicy.Block;

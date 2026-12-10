@@ -33,7 +33,7 @@ internal sealed partial class PdfWorkspace {
         byte[] snapshot = CopyBytes(); long revision = Revision; string source = Path;
         // The fluent owner captures all signature and appearance settings before the destination check can await.
         var request = OfficeWorkflow.SignPdf("urn:officeimo:workspace:" + Guid.NewGuid().ToString("N"), signer, options, verifier)
-            .PdfPassword(_readOptions.Password).To(destination).OnConflict(OfficePublicationPolicy.Replace).Build();
+            .PdfPassword(_readOptions.Password).To(destination).OnConflict(OfficeFileConflictPolicy.Replace).Build();
         request.InputStream = new("workspace.pdf", _ => Task.FromResult<Stream>(new MemoryStream(snapshot, false)));
         request.OutputStream = outputStream;
         request.PublicationGuard = new WorkspaceOutputPublicationGuard(this, source, revision, publicationGuard);

@@ -41,7 +41,7 @@ internal sealed partial class OfficeImoAgentService {
                 EpubGrayscale = epubGrayscale,
                 RouteOptions = epub != null ? new OfficeWorkflowRouteOptions { PdfEpub = epub } : null
             } : null,
-            ConflictPolicy = overwrite ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
+            FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
             Limits = new OfficeOperationLimits { MaximumInputBytes = maximumInputBytes, MaximumOutputBytes = maximumOutputBytes },
             PublicationGuard = new AgentConversionPublicationGuard(_pathPolicy, input)
         };

@@ -9,5 +9,5 @@ public sealed class PdfSaveOptions {
     /// <remarks>The input must be unencrypted and must not retain PDF/A, PDF/X or electronic-invoice identification. Use Security.Reencrypt with the current owner password to change existing security. This option does not change the live document's security configuration.</remarks>
     public PdfStandardEncryptionOptions? Encryption { get; set; }
     /// <summary>Controls whether a file destination may replace an existing file.</summary>
-    public OfficeConversionFileConflictPolicy ConflictPolicy { get; set; } = OfficeConversionFileConflictPolicy.Replace;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Replace;
 }

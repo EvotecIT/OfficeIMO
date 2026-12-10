@@ -67,7 +67,7 @@ internal static class IWorkConvertCommand {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = Path.GetFullPath(input!),
                 OutputPath = destination is null ? null : Path.GetFullPath(destination), ConversionRouteId = route,
                 RouteOptions = settings,
-                ConflictPolicy = force ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail, Limits = limits
+                FileConflict = force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail, Limits = limits
             }, cancellationToken: token).ConfigureAwait(false);
             await JsonSerializer.SerializeAsync(output, result, IWorkConvertJsonContext.Default.OfficeWorkflowResult, token).ConfigureAwait(false);
             if (!result.Succeeded) await error.WriteLineAsync(result.Summary).ConfigureAwait(false);

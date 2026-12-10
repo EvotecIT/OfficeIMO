@@ -61,7 +61,7 @@ public sealed partial class ProjectDocument {
             throw new NotSupportedException("Global.mpt is an application-wide store, not a qualified document template.");
     }
     private static ProjectSaveOptions WithFormat(ProjectSaveOptions options, ProjectFileFormat format, bool? preserveBytes = null) => new ProjectSaveOptions {
-        Format = format, MpxEncoding = options.MpxEncoding, MpxSeparator = options.MpxSeparator, Indent = options.Indent, AllowLoss = options.AllowLoss, FileConflictPolicy = options.FileConflictPolicy,
+        Format = format, MpxEncoding = options.MpxEncoding, MpxSeparator = options.MpxSeparator, Indent = options.Indent, AllowLoss = options.AllowLoss, FileConflict = options.FileConflict,
         MaxOutputBytes = options.MaxOutputBytes, PreserveUnchangedBytes = preserveBytes ?? options.PreserveUnchangedBytes
     };
 

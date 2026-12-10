@@ -28,7 +28,7 @@ public sealed class ProviderPageOutputTests {
                     opened++;
                     return Task.FromResult<Stream>(new ReadStream(bytes, () => closed++));
                 }),
-                OutputDirectory = output, MaximumDimension = 64, ConflictPolicy = OfficePublicationPolicy.Replace,
+                OutputDirectory = output, MaximumDimension = 64, FileConflict = OfficeFileConflictPolicy.Replace,
                 PublicationGuard = new CallbackGuard(() => {
                     if (failureMode == 1) bytes = CreatePdf(3);
                     if (failureMode == 2) denied = true;
@@ -63,7 +63,7 @@ public sealed class ProviderPageOutputTests {
         try {
             var result = await new OfficeWorkflowRunner().ExportPdfPagesAsync(new() {
                 InputPath = input, InputStream = new("source.pdf", _ => Task.FromResult<Stream>(File.OpenRead(input))),
-                OutputDirectory = root, ConflictPolicy = OfficePublicationPolicy.Replace
+                OutputDirectory = root, FileConflict = OfficeFileConflictPolicy.Replace
             });
             Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
             Assert.Equal(bytes, File.ReadAllBytes(input));

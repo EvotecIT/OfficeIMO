@@ -110,18 +110,18 @@ public sealed class OfficeProvenanceAuditTests : IDisposable {
         }
     }
     [Theory]
-    [InlineData(OfficePublicationPolicy.Fail)]
-    [InlineData(OfficePublicationPolicy.Replace)]
-    [InlineData(OfficePublicationPolicy.Rename)]
-    public async Task PublicationGuardProtectsOwnedDestinations(OfficePublicationPolicy policy) {
+    [InlineData(OfficeFileConflictPolicy.Fail)]
+    [InlineData(OfficeFileConflictPolicy.Replace)]
+    [InlineData(OfficeFileConflictPolicy.Rename)]
+    public async Task PublicationGuardProtectsOwnedDestinations(OfficeFileConflictPolicy policy) {
         string input = Write("page.html", "<html><body>before</body></html>");
         string output = Path.Combine(_root, "copy.html");
         var guard = new DestinationGuard(output);
         var result = await new OfficeWorkflowRunner().RunProvenanceAsync(new() { InputPath = input,
-            Operation = OfficeProvenanceWorkflowOperation.Remove, OutputPath = output, ConflictPolicy = policy, PublicationGuard = guard });
+            Operation = OfficeProvenanceWorkflowOperation.Remove, OutputPath = output, FileConflict = policy, PublicationGuard = guard });
         Assert.False(File.Exists(output));
         Assert.True(guard.Calls > 0);
-        if (policy == OfficePublicationPolicy.Rename) { Assert.True(result.Succeeded, result.Summary); Assert.NotEqual(output, result.OutputPath); Assert.True(File.Exists(result.OutputPath)); }
+        if (policy == OfficeFileConflictPolicy.Rename) { Assert.True(result.Succeeded, result.Summary); Assert.NotEqual(output, result.OutputPath); Assert.True(File.Exists(result.OutputPath)); }
         else Assert.False(result.Succeeded);
     }
     private sealed class DestinationGuard(string owned) : IOfficePublicationGuard {

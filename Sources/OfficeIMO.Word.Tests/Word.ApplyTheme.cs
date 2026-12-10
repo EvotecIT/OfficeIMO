@@ -148,14 +148,14 @@ public partial class Word {
         var options = new WordDocumentConversionOptions {
             Theme = ThemeForWordProof(),
             LoadOptions = new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.SaveOnDispose },
-            FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         };
         WordDocumentConversionReport analysis = await WordDocument.AnalyzeConversionAsync(sourcePath, destination, options);
         Assert.Equal("Word.Docx", analysis.SourceFormatDescriptor.Id);
         Assert.Equal("Word.Dotx", analysis.DestinationFormatDescriptor.Id);
         Assert.Equal(original, File.ReadAllBytes(sourcePath));
         WordDocumentConversionResult themedResult = await WordDocument.ConvertAsync(sourcePath, destination, options);
-        WordDocumentConversionResult faithfulResult = await WordDocument.ConvertAsync(sourcePath, faithful, new WordDocumentConversionOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace });
+        WordDocumentConversionResult faithfulResult = await WordDocument.ConvertAsync(sourcePath, faithful, new WordDocumentConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace });
         themedResult.ThrowIfLoss();
         faithfulResult.ThrowIfLoss();
         Assert.Equal(original, File.ReadAllBytes(sourcePath));

@@ -118,7 +118,7 @@ public sealed class OfficeWorkflowStreamInputTests {
         var source = new Source(CreatePdf(1)) { ChangeOnVerification = !revoked, DenyVerification = revoked };
         var result = await new OfficeWorkflowRunner().RunAsync(new() {
             InputPath = "content://provider/opaque", InputStream = source.Input("report.pdf"),
-            Operation = OfficeWorkflowOperation.Optimize, OutputPath = output, ConflictPolicy = OfficePublicationPolicy.Replace
+            Operation = OfficeWorkflowOperation.Optimize, OutputPath = output, FileConflict = OfficeFileConflictPolicy.Replace
         });
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
         Assert.Equal(original, File.ReadAllBytes(output));
@@ -135,7 +135,7 @@ public sealed class OfficeWorkflowStreamInputTests {
         var source = new Source(bytes);
         var result = await new OfficeWorkflowRunner().RunAsync(new() {
             InputPath = path, InputStream = source.Input("input.pdf"),
-            Operation = OfficeWorkflowOperation.Optimize, OutputPath = path, ConflictPolicy = OfficePublicationPolicy.Replace
+            Operation = OfficeWorkflowOperation.Optimize, OutputPath = path, FileConflict = OfficeFileConflictPolicy.Replace
         });
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
         Assert.Equal(bytes, File.ReadAllBytes(path));

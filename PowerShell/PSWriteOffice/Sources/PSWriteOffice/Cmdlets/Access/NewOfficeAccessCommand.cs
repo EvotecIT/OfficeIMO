@@ -39,7 +39,7 @@ public sealed class NewOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocumen
                 Format = path != null && System.IO.Path.GetExtension(path).Equals(".mdb", StringComparison.OrdinalIgnoreCase) ? AccessFileFormat.Mdb : AccessFileFormat.Accdb };
             return path == null ? AccessDocument.Create(options) : AccessDocument.Create(path, options);
         }, (document, path, allowLoss) => {
-            document.Save(path, new AccessSaveOptions { AllowLoss = allowLoss, FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace });
+            document.Save(path, new AccessSaveOptions { AllowLoss = allowLoss, FileConflict = OfficeFileConflictPolicy.Replace });
             return null;
         });
     }

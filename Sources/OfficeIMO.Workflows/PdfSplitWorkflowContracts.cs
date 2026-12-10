@@ -22,7 +22,7 @@ public sealed class PdfSplitWorkflowRequest {
     /// <summary>Optional input password.</summary>
     public string? PdfPassword { get; set; }
     /// <summary>Conflict policy for the local output folder or provider children.</summary>
-    public OfficePublicationPolicy ConflictPolicy { get; set; } = OfficePublicationPolicy.Rename;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Rename;
     /// <summary>Host authorization checked before publication.</summary>
     public IOfficePublicationGuard? PublicationGuard { get; set; }
     /// <summary>Input and aggregate output byte limits.</summary>

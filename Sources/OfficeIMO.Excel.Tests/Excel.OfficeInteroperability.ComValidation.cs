@@ -40,7 +40,7 @@ public partial class Excel {
                 ExcelDocument.Convert(source, destination, new ExcelDocumentConversionOptions {
                     CompatibilityMode = OfficeCompatibilityMode.BestEffort,
                     LossPolicy = OfficeConversionLossPolicy.Allow,
-                    FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace
+                    FileConflict = OfficeFileConflictPolicy.Replace
                 });
                 convertedPaths.Add(destination);
             }
@@ -56,7 +56,7 @@ public partial class Excel {
         foreach (string extension in new[] { ".xls", ".xlsb" }) {
             string generatedBinary = Path.Combine(outputDirectory, "officeimo-modern-to-binary" + extension);
             ExcelDocument.Convert(generatedModern, generatedBinary, new ExcelDocumentConversionOptions {
-                FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             }).ThrowIfLoss();
             convertedPaths.Add(generatedBinary);
         }

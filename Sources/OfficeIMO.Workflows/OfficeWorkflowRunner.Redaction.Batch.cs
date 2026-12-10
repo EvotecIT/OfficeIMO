@@ -17,7 +17,7 @@ public sealed partial class OfficeWorkflowRunner {
         string physicalManifestPath = built.PhysicalManifestPath;
         PdfRedactionBatchResult result;
         if (request.PublicationPolicy == PdfRedactionBatchPublicationPolicy.AtomicAll) {
-            return await RunAtomicRedactionBatchAsync(items, physicalManifestPath, request.Limits.MaximumEvidenceBytes, request.ConflictPolicy, progress, cancellationToken).ConfigureAwait(false);
+            return await RunAtomicRedactionBatchAsync(items, physicalManifestPath, request.Limits.MaximumEvidenceBytes, request.FileConflict, progress, cancellationToken).ConfigureAwait(false);
         } else {
             result = await RunContinuePerItemBatchAsync(items, progress, cancellationToken).ConfigureAwait(false);
         }
@@ -25,7 +25,7 @@ public sealed partial class OfficeWorkflowRunner {
         byte[] manifest = JsonSerializer.SerializeToUtf8Bytes(new PdfRedactionBatchRecord(result), PdfRedactionWorkflowJsonContext.Default.PdfRedactionBatchRecord);
         if (manifest.LongLength > request.Limits.MaximumEvidenceBytes) throw new InvalidOperationException("Privacy-safe redaction batch manifest exceeds the configured evidence-byte limit.");
         try {
-            PublishPreparedFiles(new[] { new PreparedFile(manifestPath, manifest, physicalManifestPath) }, request.ConflictPolicy, cancellationToken);
+            PublishPreparedFiles(new[] { new PreparedFile(manifestPath, manifest, physicalManifestPath) }, request.FileConflict, cancellationToken);
             return result;
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException and not OperationCanceledException) {
             return new PdfRedactionBatchResult(OfficeWorkflowStatus.Failed, result.Items, result.PublishedAtomically, "Batch items completed, but the consolidated privacy-safe manifest could not be published: " + exception.GetType().Name + ".");
@@ -127,7 +127,7 @@ public sealed partial class OfficeWorkflowRunner {
                 OutputSignatureOptions = batch.OutputSignatureOptions,
                 OutputSignatureValidator = batch.OutputSignatureValidator,
                 ExternalValidators = batch.ExternalValidators,
-                ConflictPolicy = batch.ConflictPolicy,
+                FileConflict = batch.FileConflict,
                 Limits = batch.Limits
             };
         }
@@ -181,8 +181,8 @@ public sealed partial class OfficeWorkflowRunner {
 
     private static void ValidateBatchRequest(PdfRedactionBatchRequest batch) {
         if (!string.Equals(batch.Schema, PdfRedactionBatchRequest.CurrentSchema, StringComparison.Ordinal)) throw new ArgumentException("Unsupported redaction batch request schema.");
-        if (!OfficeRuntimeCompatibility.IsDefined(batch.Mode) || !OfficeRuntimeCompatibility.IsDefined(batch.PublicationPolicy) || !OfficeRuntimeCompatibility.IsDefined(batch.ConflictPolicy)) throw new ArgumentException("The redaction batch contains an undefined mode or policy.");
-        if (batch.ConflictPolicy == OfficePublicationPolicy.Rename) throw new ArgumentException("Redaction batches require Fail or Replace conflict policy.");
+        if (!OfficeRuntimeCompatibility.IsDefined(batch.Mode) || !OfficeRuntimeCompatibility.IsDefined(batch.PublicationPolicy) || !OfficeRuntimeCompatibility.IsDefined(batch.FileConflict)) throw new ArgumentException("The redaction batch contains an undefined mode or policy.");
+        if (batch.FileConflict == OfficeFileConflictPolicy.Rename) throw new ArgumentException("Redaction batches require Fail or Replace conflict policy.");
         if ((batch.InputRoot == null || string.IsNullOrWhiteSpace(batch.InputRoot)) || !Directory.Exists(batch.InputRoot)) throw new DirectoryNotFoundException("Redaction batch input root was not found.");
         if (batch.InputPaths is null || batch.ProtectedInputPaths is null || batch.ExternalValidators is null || batch.Recipe is null || batch.Limits is null) throw new ArgumentException("Redaction batch collections, recipe, and limits cannot be null.");
         if (batch.Limits.MaximumBatchItems <= 0 || batch.Limits.MaximumBatchItems > 10_000 || batch.Limits.MaximumConcurrency <= 0 || batch.Limits.MaximumConcurrency > 32 || batch.Limits.MaximumBatchPreparedBytes <= 0 || batch.Limits.MaximumEvidenceBytes <= 0) throw new ArgumentOutOfRangeException(nameof(batch.Limits), "Redaction batch limits require 1 through 10,000 items, 1 through 32 workers, and positive prepared/evidence byte budgets.");

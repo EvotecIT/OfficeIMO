@@ -8,7 +8,7 @@ internal sealed class OfficeConversionExecutor : IOfficeConversionExecutor {
         OfficeConversionOptions options = (request.ConversionOptions ?? new()).Snapshot();
         options.RouteId = request.ConversionRouteId;
         options.OutputProfile = request.OutputProfile;
-        options.FileConflictPolicy = request.ConflictPolicy;
+        options.FileConflict = request.FileConflict;
         options.MaximumInputBytes = request.Limits.MaximumInputBytes;
         options.MaximumOutputBytes = request.Limits.MaximumOutputBytes;
         options.MaximumXmlCharactersInPart = request.Limits.MaximumXmlCharactersInPart;

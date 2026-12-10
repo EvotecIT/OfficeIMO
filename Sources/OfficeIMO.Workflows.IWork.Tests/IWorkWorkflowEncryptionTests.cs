@@ -23,7 +23,7 @@ public sealed partial class IWorkWorkflowTests {
         OfficeWorkflowRequest request = files.Request(route);
         request.RouteOptions = settings;
         request.ConversionOptions = new() { CompressPdfOutput = compress };
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         var result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);
         Assert.Contains("encryption", result.Summary, StringComparison.OrdinalIgnoreCase);

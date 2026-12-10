@@ -78,7 +78,7 @@ public static partial class EmailImageExportExtensions {
     private static OfficeImageExportOperation<EmailImageExportOptions> CreateImageExportOperation(
         EmailDocument document, EmailImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(document);
-        return new OfficeImageExportOperation<EmailImageExportOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportOperation<EmailImageExportOptions>(options, options.Format, options.FileConflict,
             (encoding, effective) => document.ToImage(encoding, effective, effective.PageIndex),
             exportWithCancellation: (encoding, effective, token) => document.ToImage(encoding, effective, effective.PageIndex, token),
             exportAsync: (encoding, effective, token) => document.ToImageAsync(encoding, effective, effective.PageIndex, token));

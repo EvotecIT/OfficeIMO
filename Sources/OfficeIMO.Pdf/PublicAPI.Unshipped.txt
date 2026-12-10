@@ -125,3 +125,13 @@ static OfficeIMO.Pdf.PdfTableStyleFluent.RowMinHeights(this OfficeIMO.Pdf.PdfTab
 *REMOVED*static OfficeIMO.Pdf.PdfTableStyleFluent.VerticalAlignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfCellVerticalAlign>! items) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.VerticalAlignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCellVerticalAlign>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 override OfficeIMO.Pdf.PdfPageRenderOptions.LogicalUnitsPerInch.get -> double
+*REMOVED*OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy.set -> void
+*REMOVED*static OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflictPolicy(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.Pdf.PdfImageExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfSaveOptionsFluent.ConflictPolicy(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, OfficeIMO.OfficeConversionFileConflictPolicy value) -> OfficeIMO.Pdf.PdfSaveOptions!
+*REMOVED*OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy.get -> OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflictPolicy(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
+static OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfImageExportOptions!
+OfficeIMO.Pdf.PdfSaveOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+static OfficeIMO.Pdf.PdfSaveOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfSaveOptions!
+OfficeIMO.Pdf.PdfSaveOptions.FileConflict.set -> void
+static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfPageRenderOptions!

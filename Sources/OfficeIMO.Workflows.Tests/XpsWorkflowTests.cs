@@ -36,7 +36,7 @@ public sealed class XpsWorkflowTests {
             Operation = OfficeWorkflowOperation.Convert,
             InputPath = input,
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Replace,
+            FileConflict = OfficeFileConflictPolicy.Replace,
             Limits = new OfficeOperationLimits {
                 MaximumInputBytes = 1024 * 1024,
                 MaximumOutputBytes = 64
@@ -133,7 +133,7 @@ public sealed class XpsWorkflowTests {
         var result = await new OfficeWorkflowRunner().AssemblePdfAsync(new() {
             Sources = [source],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Replace,
+            FileConflict = OfficeFileConflictPolicy.Replace,
             OutputProfile = profile
         });
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -156,7 +156,7 @@ public sealed class XpsWorkflowTests {
         var result = await new OfficeWorkflowRunner().AssemblePdfAsync(new() {
             Sources = [source, source],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         });
         Assert.True(result.Status == OfficeWorkflowStatus.Completed, result.Summary);
         var pdf = PdfDocument.Load(output);

@@ -8,7 +8,7 @@ public sealed class ProviderDirectoryOutputTests {
     public async Task RequiresReplaceBeforeResolvingAnyDestination() {
         using var provider = new Provider();
         var request = provider.Request();
-        request.ConflictPolicy = OfficePublicationPolicy.Rename;
+        request.FileConflict = OfficeFileConflictPolicy.Rename;
         var result = await new OfficeWorkflowRunner().ExportPdfPagesAsync(request);
         Assert.Equal(OfficeWorkflowFailureKind.ValidationFailed, result.FailureKind);
         Assert.Empty(result.Files);
@@ -122,7 +122,7 @@ public sealed class ProviderDirectoryOutputTests {
 
         internal PdfPageImageExportRequest Request() => new() {
             InputPath = "content://provider/input", InputStream = new("input.pdf", _ => Task.FromResult<Stream>(new MemoryStream(Source))),
-            OutputDirectory = "content://provider/output", ConflictPolicy = OfficePublicationPolicy.Replace,
+            OutputDirectory = "content://provider/output", FileConflict = OfficeFileConflictPolicy.Replace,
             MaximumDimension = 32, DirectoryOutput = new((name, token) => {
                 _resolved++;
                 if (Failure == "resolve" && _resolved == 2) throw new IOException("Provider resolution failed.");

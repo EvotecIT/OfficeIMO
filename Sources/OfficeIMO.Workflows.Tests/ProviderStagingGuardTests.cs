@@ -22,7 +22,7 @@ namespace OfficeIMO.Workflows.Tests {
                 InputPath = source,
                 Operation = OfficeWorkflowOperation.Optimize,
                 OutputPath = providerLocation,
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 PublicationGuard = guard,
                 OutputStream = new OfficeWorkflowStreamOutput("selected.pdf",
                     _ => Task.FromResult<Stream>(new MemoryStream(destination)),

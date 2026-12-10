@@ -227,7 +227,7 @@ public sealed partial class OfficeWorkflowRunner {
     private static async Task<string> PublishVerifiedAsync(
         string stagingPath,
         string requestedPath,
-        OfficePublicationPolicy policy,
+        OfficeFileConflictPolicy policy,
         SortedSet<string>? blockedOutputIdentities,
         string? ownReservedOutputIdentity,
         StagedArtifactFingerprint staged,
@@ -247,17 +247,17 @@ public sealed partial class OfficeWorkflowRunner {
 
             string publishedPath;
             switch (policy) {
-                case OfficePublicationPolicy.Fail:
+                case OfficeFileConflictPolicy.Fail:
                     EnsureBatchCandidateDoesNotOverlapAnotherRequest(requestedPath);
                     await EnsurePublicationAllowedAsync(guard, requestedPath, false, cancellationToken).ConfigureAwait(false);
                     File.Move(stagingPath, requestedPath);
                     publishedPath = requestedPath;
                     PinAndFinalize(publishedPath);
                     break;
-                case OfficePublicationPolicy.Rename:
+                case OfficeFileConflictPolicy.Rename:
                     publishedPath = await PublishRenamedAsync().ConfigureAwait(false);
                     break;
-                case OfficePublicationPolicy.Replace:
+                case OfficeFileConflictPolicy.Replace:
                     publishedPath = await PublishReplacementAsync().ConfigureAwait(false);
                     break;
                 default:

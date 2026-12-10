@@ -37,7 +37,7 @@ public sealed class SearchablePdfOcrViewModelTests {
         Assert.Equal("1,3", service.Options.Pdf.ReadOptions.PageSelection!.ToString());
         Assert.Equal(200D, service.Options.Pdf.Dpi);
         Assert.Equal(0.65D, service.Options.Pdf.MinimumConfidence);
-        Assert.Equal(OfficeConversionFileConflictPolicy.Replace, service.Options.OutputConflictPolicy);
+        Assert.Equal(OfficeFileConflictPolicy.Replace, service.Options.OutputConflictPolicy);
         Assert.True(viewModel.HasOutput);
         Assert.Contains("42", viewModel.Summary, StringComparison.Ordinal);
 

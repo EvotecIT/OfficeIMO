@@ -44,7 +44,7 @@ public sealed class PdfPostprocessingFailureEvidenceTests {
             }
             async Task<OfficeWorkflowResult> Run(bool compressed, bool encrypted, long limit) => await runner.RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output, ConversionRouteId = route,
-                ConflictPolicy = OfficePublicationPolicy.Replace, Limits = new() { MaximumOutputBytes = limit },
+                FileConflict = OfficeFileConflictPolicy.Replace, Limits = new() { MaximumOutputBytes = limit },
                 ConversionOptions = Options(compressed, encrypted)
             });
             var plain = await Run(false, false, 1024 * 1024);

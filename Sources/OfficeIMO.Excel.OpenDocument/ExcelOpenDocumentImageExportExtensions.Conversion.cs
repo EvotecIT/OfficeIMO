@@ -52,7 +52,7 @@ public static partial class ExcelOpenDocumentImageExportExtensions {
         OdsDocument document, ExcelImageExportOptions options, ExcelOpenDocumentConversionOptions? conversionOptions) {
         ArgumentNullException.ThrowIfNull(document);
         ExcelOpenDocumentConversionOptions? conversion = conversionOptions?.Clone();
-        return new OfficeImageExportBatchOperation<ExcelImageExportOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportBatchOperation<ExcelImageExportOptions>(options, options.Format, options.FileConflict,
             (format, effective) => document.ToImages(format, effective, conversion),
             exportEach: (format, effective, consumer, token) => document.ToImages(format, consumer, effective, conversion, token));
     }

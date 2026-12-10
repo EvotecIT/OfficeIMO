@@ -45,7 +45,7 @@ internal sealed partial class PdfWorkspace {
             InputPath = "urn:officeimo:workspace:" + Guid.NewGuid().ToString("N"),
             InputStream = new("workspace.pdf", _ => Task.FromResult<Stream>(new MemoryStream(snapshot, writable: false))),
             PdfPassword = inputPassword, PdfOwnerPassword = effectiveOwner, OutputEncryption = encryption,
-            OutputPath = destination, OutputStream = outputStream, ConflictPolicy = OfficePublicationPolicy.Replace,
+            OutputPath = destination, OutputStream = outputStream, FileConflict = OfficeFileConflictPolicy.Replace,
             PublicationGuard = new WorkspaceOutputPublicationGuard(this, source, revision, publicationGuard)
         };
         return await RunNonDetachableCpuWorkAsync(() => new OfficeWorkflowRunner()

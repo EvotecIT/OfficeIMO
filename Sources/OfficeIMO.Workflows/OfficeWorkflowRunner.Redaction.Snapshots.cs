@@ -68,7 +68,7 @@ public sealed partial class OfficeWorkflowRunner {
             OutputSignatureValidator = request.OutputSignatureValidator,
             ExternalValidators = request.ExternalValidators?.ToList() ?? throw new ArgumentException("External validators cannot be null."),
             ExpectedOutputSha256 = request.ExpectedOutputSha256,
-            ConflictPolicy = request.ConflictPolicy,
+            FileConflict = request.FileConflict,
             Limits = limits
         };
     }

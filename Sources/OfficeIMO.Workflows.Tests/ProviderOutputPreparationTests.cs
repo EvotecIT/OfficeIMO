@@ -17,7 +17,7 @@ public sealed class ProviderOutputPreparationTests {
             File.WriteAllText(first, "<p>Independent conversion</p>");
             var results = await new OfficeWorkflowRunner().RunBatchAsync([
                 new() { InputPath = first, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
-                    ConversionRouteId = "html-pdf", ConflictPolicy = OfficePublicationPolicy.Replace,
+                    ConversionRouteId = "html-pdf", FileConflict = OfficeFileConflictPolicy.Replace,
                     PublicationGuard = new MissingSourceGuard(mode == "appeared" ? missing : null) },
                 new() { InputPath = missing, Operation = OfficeWorkflowOperation.Inspect }
             ]);
@@ -51,7 +51,7 @@ public sealed class ProviderOutputPreparationTests {
             var results = await new OfficeWorkflowRunner().RunBatchAsync([
                 new() { InputPath = "content://provider/first", InputStream = new("first.html", _ => Task.FromResult<Stream>(new MemoryStream(html))),
                     Operation = OfficeWorkflowOperation.Convert, ConversionRouteId = "html-pdf", OutputPath = deferred ? "content://provider/folder" : "content://provider/second",
-                    OutputStream = output, ConflictPolicy = OfficePublicationPolicy.Replace },
+                    OutputStream = output, FileConflict = OfficeFileConflictPolicy.Replace },
                 new() { Id = invalidSecond ? "" : "second", InputPath = "content://provider/second", InputStream = new("second.pdf", _ => Task.FromResult<Stream>(new MemoryStream(pdf))), Operation = OfficeWorkflowOperation.Inspect }
             ]);
             Assert.Equal(0, writes);
@@ -76,7 +76,7 @@ public sealed class ProviderOutputPreparationTests {
         try {
             var result = await new OfficeWorkflowRunner().ExportPdfPagesAsync(new() {
                 InputPath = "content://provider/source", InputStream = new("source.pdf", _ => Task.FromResult<Stream>(new MemoryStream(source))),
-                OutputDirectory = "content://provider/selected-folder", MaximumDimension = 32, ConflictPolicy = OfficePublicationPolicy.Replace,
+                OutputDirectory = "content://provider/selected-folder", MaximumDimension = 32, FileConflict = OfficeFileConflictPolicy.Replace,
                 DirectoryOutput = new((name, _) => {
                     string? actual = null;
                     var output = new OfficeWorkflowStreamOutput(name,

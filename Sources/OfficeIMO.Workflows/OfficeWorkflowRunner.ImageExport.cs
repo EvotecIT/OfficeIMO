@@ -110,7 +110,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             string publishedDirectory = await PublishDirectoryAsync(
                     stagingDirectory,
                     validated.OutputDirectory,
-                    validated.ConflictPolicy,
+                    validated.FileConflict,
                     diagnostics,
                     cancellationToken,
                     validated.PublicationGuard)
@@ -192,7 +192,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         string outputDirectory = request.DirectoryOutput is null
             ? OfficeRuntimeCompatibility.TrimEndingDirectorySeparator(ValidateLocalOutput(request.OutputDirectory))
             : OfficeStorageIdentity.Normalize(request.OutputDirectory);
-        if (request.DirectoryOutput is not null && request.ConflictPolicy != OfficePublicationPolicy.Replace)
+        if (request.DirectoryOutput is not null && request.FileConflict != OfficeFileConflictPolicy.Replace)
             throw new ArgumentException("Provider folder publication requires explicit Replace semantics.", nameof(request));
         if (request.DirectoryOutput is null && string.IsNullOrEmpty(Path.GetDirectoryName(outputDirectory))) {
             throw new ArgumentException("Output directory cannot be a filesystem root.", nameof(request));
@@ -206,7 +206,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         }
         if (request.MaximumDimension is < 1) throw new ArgumentOutOfRangeException(nameof(request.MaximumDimension));
         if (request.MaximumPages < 1) throw new ArgumentOutOfRangeException(nameof(request.MaximumPages));
-        if (!OfficeRuntimeCompatibility.IsDefined(request.ConflictPolicy)) throw new ArgumentOutOfRangeException(nameof(request.ConflictPolicy));
+        if (!OfficeRuntimeCompatibility.IsDefined(request.FileConflict)) throw new ArgumentOutOfRangeException(nameof(request.FileConflict));
         OfficePageSelector? pageSelector = (request.Pages == null || string.IsNullOrWhiteSpace(request.Pages))
             ? null
             : OfficePageSelector.Parse(request.Pages);
@@ -221,7 +221,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             request.TargetDpi,
             request.MaximumDimension,
             request.MaximumPages,
-            request.ConflictPolicy,
+            request.FileConflict,
             limits,
             CreatePdfLoadOptions(request.PdfPassword, limits.MaximumInputBytes),
             request.PublicationGuard, request.InputStream, request.DirectoryOutput);
@@ -265,7 +265,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         double TargetDpi,
         int? MaximumDimension,
         int MaximumPages,
-        OfficePublicationPolicy ConflictPolicy,
+        OfficeFileConflictPolicy FileConflict,
         OfficeOperationLimits Limits,
         PdfLoadOptions LoadOptions,
         IOfficePublicationGuard? PublicationGuard = null,

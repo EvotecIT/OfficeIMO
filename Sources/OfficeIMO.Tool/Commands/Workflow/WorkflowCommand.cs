@@ -145,7 +145,7 @@ Passwords are read only from the environment variables named by --source-passwor
             Format = parsed.ImageFormat,
             TargetDpi = parsed.TargetDpi,
             MaximumDimension = parsed.MaximumDimension,
-            ConflictPolicy = parsed.Force ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail
+            FileConflict = parsed.Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         await WriteDiagnosticsAsync(result.Diagnostics, error).ConfigureAwait(false);
         await WorkflowOutput.WriteExportPagesAsync(output, result, inputPath, parsed.Json).ConfigureAwait(false);
@@ -161,7 +161,7 @@ Passwords are read only from the environment variables named by --source-passwor
         PdfAssemblyResult result = await runner.AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = parsed.Inputs.Select(Path.GetFullPath).ToArray(),
             OutputPath = Path.GetFullPath(parsed.OutputPath!),
-            ConflictPolicy = parsed.Force ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
+            FileConflict = parsed.Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
             Options = new PdfAssemblyOptions { IncludeSubdirectories = parsed.IncludeSubdirectories }
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         await WriteDiagnosticsAsync(result.Diagnostics, error).ConfigureAwait(false);

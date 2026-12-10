@@ -265,14 +265,14 @@ public sealed partial class PdfDocument {
     /// Asynchronously saves the document to <paramref name="path"/>.
     /// </summary>
     internal System.Threading.Tasks.Task<PdfSaveResult> SaveWithEvidenceAsync(string path, System.Threading.CancellationToken cancellationToken = default) =>
-        SaveWithEvidenceAsync(path, OfficeConversionFileConflictPolicy.Replace, cancellationToken);
+        SaveWithEvidenceAsync(path, OfficeFileConflictPolicy.Replace, cancellationToken);
 
     /// <summary>
     /// Asynchronously saves the document to <paramref name="path"/> using the requested destination conflict policy.
     /// </summary>
     internal async System.Threading.Tasks.Task<PdfSaveResult> SaveWithEvidenceAsync(
         string path,
-        OfficeConversionFileConflictPolicy conflictPolicy,
+        OfficeFileConflictPolicy conflictPolicy,
         System.Threading.CancellationToken cancellationToken) {
         var timer = System.Diagnostics.Stopwatch.StartNew();
         string fullPath = ValidateOutputPath(path);
@@ -284,8 +284,8 @@ public sealed partial class PdfDocument {
         long bytesWritten = 0L;
         PdfSerializationReport? serialization = null;
         OfficeFileCommit.ConflictPolicy commitPolicy = conflictPolicy switch {
-            OfficeConversionFileConflictPolicy.FailIfExists => OfficeFileCommit.ConflictPolicy.FailIfExists,
-            OfficeConversionFileConflictPolicy.Replace => OfficeFileCommit.ConflictPolicy.Replace,
+            OfficeFileConflictPolicy.Fail => OfficeFileCommit.ConflictPolicy.FailIfExists,
+            OfficeFileConflictPolicy.Replace => OfficeFileCommit.ConflictPolicy.Replace,
             _ => throw new System.ArgumentOutOfRangeException(nameof(conflictPolicy))
         };
         await OfficeFileCommit.WriteAsync(

@@ -56,7 +56,7 @@ public sealed class PublisherSaveTests {
             File.WriteAllBytes(path, sentinel);
             await Assert.ThrowsAsync<IOException>(() => SaveFile(document, path, asynchronous));
             Assert.Equal(sentinel, File.ReadAllBytes(path));
-            PublisherSaveReport report = await SaveFile(document, path, asynchronous, new PublisherSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace });
+            PublisherSaveReport report = await SaveFile(document, path, asynchronous, new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace });
             Assert.True(report.IsExactSourceCopy); Assert.Equal(source, File.ReadAllBytes(path));
             File.Delete(path);
             await SaveFile(document, path, asynchronous);
@@ -96,7 +96,7 @@ public sealed class PublisherSaveTests {
     public async Task Preparation_failures_preserve_existing_files_and_stream_bytes_and_position(string failure, bool asynchronous) {
         PublisherDocument document = failure == "policy" ? EditedRectangle() : PublisherDocument.Load(Source());
         if (failure == "unsupported") document.AddPage();
-        var settings = new PublisherSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace,
+        var settings = new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace,
             MaxOutputBytes = failure == "limit" ? 1 : 64L * 1024 * 1024,
             AllowLoss = failure == "unsupported" };
         CancellationToken token = new CancellationToken(failure == "cancellation");
@@ -121,7 +121,7 @@ public sealed class PublisherSaveTests {
         Assert.Equal(64L * 1024 * 1024, settings.MaxOutputBytes);
         settings.MaxOutputBytes = 0; Assert.Throws<ArgumentOutOfRangeException>(() => settings.Clone());
         settings.MaxOutputBytes = (long)int.MaxValue + 1; Assert.Throws<ArgumentOutOfRangeException>(() => settings.Clone());
-        settings.MaxOutputBytes = 1; settings.FileConflictPolicy = (OfficeConversionFileConflictPolicy)99;
+        settings.MaxOutputBytes = 1; settings.FileConflict = (OfficeFileConflictPolicy)99;
         Assert.Throws<ArgumentOutOfRangeException>(() => settings.Clone());
         PublisherDocument document = PublisherDocument.Load(Source());
         Assert.Throws<ArgumentException>(() => document.Save("publication.pdf"));

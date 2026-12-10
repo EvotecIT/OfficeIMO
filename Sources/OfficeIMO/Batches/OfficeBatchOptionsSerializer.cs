@@ -23,7 +23,7 @@ internal static class OfficeBatchOptionsSerializer {
             new OfficeBatchPageMarginsConverter(),
             new JsonStringEnumConverter<OfficeDocumentFormat>(allowIntegerValues: false),
             new JsonStringEnumConverter<OfficeConversionProfile>(allowIntegerValues: false),
-            new JsonStringEnumConverter<OfficePublicationPolicy>(allowIntegerValues: false),
+            new JsonStringEnumConverter<OfficeFileConflictPolicy>(allowIntegerValues: false),
             new JsonStringEnumConverter<WordPdfImportMode>(allowIntegerValues: false),
             new JsonStringEnumConverter<PowerPointPdfImportMode>(allowIntegerValues: false),
             new JsonStringEnumConverter<ExcelPdfWorksheetLayoutMode>(allowIntegerValues: false),
@@ -113,7 +113,7 @@ internal static class OfficeBatchOptionsSerializer {
         foreach (string extension in options.Extensions ?? []) CheckText(extension, 16, true);
         CheckText(options.TargetExtension, 16, true);
         if (options.MaxParallelism is < 1 or > 32 || options.MaximumFiles < 1 || options.MaximumInputBytes < 1 || options.MaximumOutputBytes < 1 || options.MaximumXmlCharactersInPart < 1 ||
-            !OfficeRuntimeCompatibility.IsDefined(options.OutputProfile) || !OfficeRuntimeCompatibility.IsDefined(options.ConflictPolicy)) throw new InvalidDataException("Batch execution settings are invalid.");
+            !OfficeRuntimeCompatibility.IsDefined(options.OutputProfile) || !OfficeRuntimeCompatibility.IsDefined(options.FileConflict)) throw new InvalidDataException("Batch execution settings are invalid.");
         if (options.SourcePasswordEnvironmentVariable is { } reference) OfficeBatchJson.CheckEnvironmentName(reference);
         if (options.PdfPasswordEnvironmentVariable is { } pdfReference) OfficeBatchJson.CheckEnvironmentName(pdfReference);
     }

@@ -111,7 +111,7 @@ public sealed class StudioSavedFolderJobTests {
                 InputDirectory = source, OutputDirectory = output, Recursive = false, Extensions = [".txt"],
                 MaxParallelism = 3, MaximumFiles = 50, MaximumInputBytes = 1024 * 1024, MaximumOutputBytes = 2 * 1024 * 1024,
                 MaximumXmlCharactersInPart = 4096, OutputProfile = OfficeConversionProfile.Lightweight,
-                ConflictPolicy = OfficePublicationPolicy.Rename,
+                FileConflict = OfficeFileConflictPolicy.Rename,
                 ConversionOptions = new OfficeConversionOptions {
                 CompressPdfOutput = true,                PlainText = new OfficeIMO.Pdf.PdfTextImportOptions { TabSize = 5 }
             }
@@ -135,7 +135,7 @@ public sealed class StudioSavedFolderJobTests {
             Assert.Equal(original.MaxParallelism, actual.MaxParallelism); Assert.Equal(original.MaximumFiles, actual.MaximumFiles);
             Assert.Equal(original.MaximumInputBytes, actual.MaximumInputBytes); Assert.Equal(original.MaximumOutputBytes, actual.MaximumOutputBytes);
             Assert.Equal(original.MaximumXmlCharactersInPart, actual.MaximumXmlCharactersInPart);
-            Assert.Equal(original.OutputProfile, actual.OutputProfile); Assert.Equal(original.ConflictPolicy, actual.ConflictPolicy);
+            Assert.Equal(original.OutputProfile, actual.OutputProfile); Assert.Equal(original.FileConflict, actual.FileConflict);
             Assert.True(actual.ConversionOptions.CompressPdfOutput); Assert.Equal("utf-8", actual.ConversionOptions.PlainText!.EncodingName);
             Assert.Equal(5, actual.ConversionOptions.PlainText.TabSize);
             Assert.False(Directory.Exists(output));

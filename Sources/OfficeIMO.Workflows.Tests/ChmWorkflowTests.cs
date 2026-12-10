@@ -81,7 +81,7 @@ public sealed class ChmWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionRouteId = route,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
             Assert.False(result.Succeeded);
             Assert.Equal(sentinel, File.ReadAllBytes(output));
@@ -121,7 +121,7 @@ public sealed class ChmWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionRouteId = "chm-epub",
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
                     RouteOptions = new OfficeWorkflowRouteOptions { Chm = new() { MaxOutputBytes = limit } }
                 }
@@ -151,7 +151,7 @@ public sealed class ChmWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionRouteId = "chm-markdown",
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
                     RouteOptions = new OfficeWorkflowRouteOptions { Chm = new() { MaxTotalHtmlCharacters = 10 } }
                 }

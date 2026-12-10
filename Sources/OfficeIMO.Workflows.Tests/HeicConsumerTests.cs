@@ -88,7 +88,7 @@ public sealed class HeicConsumerTests {
         Assert.Equal("OfficeIMO.Pdf", capability.PackageId);
         Assert.False(capability.BrowserAvailable);
         OfficeConversionReport result = await OfficeConverter.ConvertAsync(source, output,
-            new OfficeConversionOptions { RouteId = route.Id, FileConflictPolicy = OfficePublicationPolicy.Fail });
+            new OfficeConversionOptions { RouteId = route.Id, FileConflict = OfficeFileConflictPolicy.Fail });
 
         Assert.Equal(1, result.ItemsWritten);
         Assert.Equal(1, PdfDocument.Load(output).Inspect().PageCount);
@@ -123,11 +123,11 @@ public sealed class HeicConsumerTests {
         OfficeWorkflowResult conversion = await runner.RunAsync(new OfficeWorkflowRequest {
             Operation = OfficeWorkflowOperation.Convert, InputPath = source, OutputPath = converted,
             ConversionRouteId = "heic-pdf",
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
         string assembled = Path.Combine(scope.Directory, "assembled.pdf");
         PdfAssemblyResult assembly = await runner.AssemblePdfAsync(new PdfAssemblyRequest {
-            Sources = new[] { source }, OutputPath = assembled, ConflictPolicy = OfficePublicationPolicy.Fail
+            Sources = new[] { source }, OutputPath = assembled, FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.False(conversion.Succeeded);

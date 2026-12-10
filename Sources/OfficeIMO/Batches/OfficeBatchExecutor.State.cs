@@ -111,8 +111,8 @@ internal static partial class OfficeBatchExecutor {
         if (copy.InputDirectory == null && copy.InputPaths is not { Length: > 0 })
             throw new ArgumentException("Select an input directory or explicit input files.", nameof(request));
         if (copy.InputPaths?.Length > copy.MaximumFiles) throw new ArgumentException("Explicit selection exceeds its file limit.", nameof(request));
-        if (!OfficeRuntimeCompatibility.IsDefined(copy.OutputProfile) || !OfficeRuntimeCompatibility.IsDefined(copy.ConflictPolicy)) throw new ArgumentException("Choose supported output settings.");
-        if (copy.CheckpointDirectory != null && copy.ConflictPolicy != OfficePublicationPolicy.Fail)
+        if (!OfficeRuntimeCompatibility.IsDefined(copy.OutputProfile) || !OfficeRuntimeCompatibility.IsDefined(copy.FileConflict)) throw new ArgumentException("Choose supported output settings.");
+        if (copy.CheckpointDirectory != null && copy.FileConflict != OfficeFileConflictPolicy.Fail)
             throw new ArgumentException("Durable jobs require the Fail conflict policy. Ordinary batches also support Rename and Replace.");
         if (!routes.Any(route => route.TargetExtension == copy.TargetExtension))
             throw new NotSupportedException("No executable conversion route produces the requested target format.");

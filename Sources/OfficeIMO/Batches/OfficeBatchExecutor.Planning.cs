@@ -64,7 +64,7 @@ internal static partial class OfficeBatchExecutor {
                         bool collision = duplicate || File.Exists(output) || Directory.Exists(output);
                         if (collision) {
                             result.Collisions++;
-                            if (skip == null && settings.ConflictPolicy == OfficePublicationPolicy.Fail && (duplicate || settings.CheckpointDirectory == null))
+                            if (skip == null && settings.FileConflict == OfficeFileConflictPolicy.Fail && (duplicate || settings.CheckpointDirectory == null))
                                 throw new IOException("The proposed output is occupied or shared by selected inputs.");
                         }
                         if (skip != null) {

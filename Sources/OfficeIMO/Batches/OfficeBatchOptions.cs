@@ -22,7 +22,7 @@ public sealed partial record OfficeBatchOptions {
     /// <summary>Cross-format output intent. Explicit adapter settings take precedence.</summary>
     public OfficeConversionProfile OutputProfile { get; set; } = OfficeConversionProfile.Faithful;
     /// <summary>File publication behavior. Durable checkpoint execution requires Fail.</summary>
-    public OfficePublicationPolicy ConflictPolicy { get; set; } = OfficePublicationPolicy.Fail;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
     /// <summary>Skip eligible inputs whose regular-file destination already exists, without claiming checkpoint reuse.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SkipExistingOutputs { get; set; }

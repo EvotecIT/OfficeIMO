@@ -39,8 +39,8 @@ public partial class DrawingTests {
                         start.Wait();
                         bool asynchronous = saveMode == "async" || (saveMode == "mixed" && index % 2 != 0);
                         return asynchronous
-                            ? await image.SaveAsync(path, OfficeImageExportFileConflictPolicy.CreateUnique).ConfigureAwait(false)
-                            : image.Save(path, OfficeImageExportFileConflictPolicy.CreateUnique);
+                            ? await image.SaveAsync(path, OfficeFileConflictPolicy.Rename).ConfigureAwait(false)
+                            : image.Save(path, OfficeFileConflictPolicy.Rename);
                     }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap())
                     .ToArray();
 

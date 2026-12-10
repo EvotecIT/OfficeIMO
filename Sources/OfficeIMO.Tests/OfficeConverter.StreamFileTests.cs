@@ -71,7 +71,7 @@ public sealed class OfficeConverterStreamFileTests {
         await Assert.ThrowsAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Text, destination));
         Assert.Equal("Retain this output", File.ReadAllText(destination));
         OfficeConversionReport report = await OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Text, destination,
-            new OfficeConversionOptions { FileConflictPolicy = OfficePublicationPolicy.Rename });
+            new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Rename });
         Assert.NotEqual(destination, report.OutputPath);
         Assert.Equal("Retain this output", File.ReadAllText(destination));
         using var pdf = PdfDocument.Load(report.OutputPath!);

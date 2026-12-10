@@ -37,7 +37,7 @@ public sealed class PdfSaveFailureEvidenceTests {
             };
             var result = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,
-                ConversionRouteId = route, ConflictPolicy = OfficePublicationPolicy.Replace,
+                ConversionRouteId = route, FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = options
             });
             Assert.False(result.Succeeded);

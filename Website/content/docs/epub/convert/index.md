@@ -35,7 +35,7 @@ Pick the route by what the output is for. For a printable or searchable copy, co
 using OfficeIMO;
 
 OfficeConversionReport report = OfficeConverter.Convert("handbook.epub", "handbook.pdf",
-    new OfficeConversionOptions { FileConflictPolicy = OfficePublicationPolicy.Replace });
+    new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace });
 
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Severity} {diagnostic.Code}: {diagnostic.Message}");

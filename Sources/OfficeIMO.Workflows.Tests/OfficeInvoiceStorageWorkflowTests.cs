@@ -15,7 +15,7 @@ public sealed class OfficeInvoiceStorageWorkflowTests {
         byte[] original = Xml(); File.WriteAllBytes(input, original); File.WriteAllText(output, "Existing output");
         var result = await new OfficeWorkflowRunner().RunInvoiceAsync(new() {
             InputPath = input, Operation = OfficeInvoiceWorkflowOperation.EditSource, SourceEdits = new(number: "EDITED"),
-            OutputPath = output, ConflictPolicy = OfficePublicationPolicy.Rename
+            OutputPath = output, FileConflict = OfficeFileConflictPolicy.Rename
         });
         Assert.True(result.Succeeded, result.Summary);
         Assert.NotEqual(output, result.OutputPath);
@@ -45,7 +45,7 @@ public sealed class OfficeInvoiceStorageWorkflowTests {
         var result = await new OfficeWorkflowRunner().RunInvoiceAsync(new() {
             InputPath = "content://invoice/source", InputStream = new("invoice.xml", _ => { reads++; return Task.FromResult<Stream>(new MemoryStream(source)); }),
             Operation = OfficeInvoiceWorkflowOperation.EditSource, SourceEdits = new(number: "EDITED"),
-            OutputPath = "content://invoice/destination", OutputStream = output, ConflictPolicy = OfficePublicationPolicy.Replace,
+            OutputPath = "content://invoice/destination", OutputStream = output, FileConflict = OfficeFileConflictPolicy.Replace,
             PublicationGuard = new Guard(() => {
                 if (mode == "source-change") source = System.Text.Encoding.UTF8.GetBytes("<changed/>");
                 return mode != "denied";
@@ -106,7 +106,7 @@ public sealed class OfficeInvoiceStorageWorkflowTests {
         byte[] original = Xml(); File.WriteAllBytes(input, original);
         var collision = await new OfficeWorkflowRunner().RunInvoiceAsync(new() {
             InputPath = input, Operation = OfficeInvoiceWorkflowOperation.EditSource, SourceEdits = new(number: "EDITED"),
-            OutputPath = input, ConflictPolicy = OfficePublicationPolicy.Replace
+            OutputPath = input, FileConflict = OfficeFileConflictPolicy.Replace
         });
         Assert.False(collision.Succeeded); Assert.Equal(original, File.ReadAllBytes(input));
         var unvalidated = await new OfficeWorkflowRunner().RunInvoiceAsync(new() {

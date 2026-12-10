@@ -80,7 +80,7 @@ foreach (var diagnostic in report.Diagnostics)
 
 Saving an unchanged publication produces a byte-exact copy of the source. Supported edits include page object order, frame, shape and picture bounds, existing solid paint, frame columns and insets, story text and paragraph formatting, picture replacement with PNG or JPEG, existing table cell text, and assigning existing masters. Edits outside the documented profiles refuse native output instead of writing a damaged file.
 
-The default loss policy blocks edited output; set `AllowLoss = true` to accept the reported fidelity. File saves require a `.pub` extension and refuse to overwrite unless `FileConflictPolicy` is set to `Replace`.
+The default loss policy blocks edited output; set `AllowLoss = true` to accept the reported fidelity. File saves require a `.pub` extension and refuse to overwrite unless `FileConflict` is set to `Replace`.
 
 ## Author a publication in memory
 

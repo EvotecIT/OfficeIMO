@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
             ExcelImageExportOptions? options, OfficeImageExportFormat format) {
             ExcelImageExportOptions snapshot = options?.Clone() ?? new ExcelImageExportOptions();
             return new OfficeImageExportOperation<ExcelImageExportOptions>(snapshot, format,
-                snapshot.FileConflictPolicy,
+                snapshot.FileConflict,
                 (encoding, effective) => this.ToImage(encoding, effective),
                 (encoding, effective, token) => this.ToImage(encoding, effective, token));
         }
@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
             ExcelImageExportOptions? options, OfficeImageExportFormat format) {
             ExcelImageExportOptions snapshot = options?.Clone() ?? new ExcelImageExportOptions();
             return new OfficeImageExportOperation<ExcelImageExportOptions>(snapshot, format,
-                snapshot.FileConflictPolicy,
+                snapshot.FileConflict,
                 (encoding, effective) => this.ToImage(encoding, effective),
                 (encoding, effective, token) => this.ToImage(encoding, effective, token));
         }
@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
             ExcelImageExportOptions? options, OfficeImageExportFormat format) {
             ExcelImageExportOptions snapshot = options?.Clone() ?? new ExcelImageExportOptions();
             return new OfficeImageExportBatchOperation<ExcelImageExportOptions>(snapshot, format,
-                snapshot.FileConflictPolicy, this.ToImages,
+                snapshot.FileConflict, this.ToImages,
                 exportEach: (encoding, effective, consumer, token) =>
                     this.ToImages(encoding, consumer, effective, token));
         }
@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
             ExcelImageExportOptions? options, OfficeImageExportFormat format) {
             ExcelImageExportOptions snapshot = options?.Clone() ?? new ExcelImageExportOptions();
             return new OfficeImageExportBatchOperation<ExcelImageExportOptions>(snapshot, format,
-                snapshot.FileConflictPolicy, this.ToImages,
+                snapshot.FileConflict, this.ToImages,
                 exportEach: (encoding, effective, consumer, token) =>
                     this.ToImages(encoding, consumer, effective, token));
         }
