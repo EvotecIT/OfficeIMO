@@ -352,6 +352,7 @@
   <Project Path="Sources/OfficeIMO.Scaling.Benchmarks/OfficeIMO.Scaling.Benchmarks.csproj" />
   <Project Path="Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Security/OfficeIMO.Security.csproj" />
+  <Project Path="Sources/OfficeIMO.OptionsContract.Tests/OfficeIMO.OptionsContract.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Studio.Core.Tests/OfficeIMO.Studio.Core.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Studio.Core/OfficeIMO.Studio.Core.csproj" />

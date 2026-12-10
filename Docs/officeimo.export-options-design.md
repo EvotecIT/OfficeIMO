@@ -427,16 +427,16 @@ Each options type must be able to grow later without breaking callers.
     `Enable…`, `Allow…`, `Emit…`, `Apply…`, `Render…` (as a switch) and
     `Maximum…` prefixes are not used. A switch is never negative (`No…`,
     `Disable…`, `Skip…`, `Suppress…`).
-15. **Enforced by a test.** `Build/OptionsContractTests` loads every shipped
-    assembly and checks every public type in this document's scope (export,
+15. **Enforced by a test.** `Sources/OfficeIMO.OptionsContract.Tests` references
+    every shipped library (and fails when a new one is missing) and checks every public type in this document's scope (export,
     conversion, render, save and write options; load, create and reader
     options keep their own lifecycle rules). Each
     must be sealed (or be one of the two bases), have a public parameterless
     constructor and no public fields or `init`-only setters, and have no
     `CancellationToken`, `List<T>` or array properties. Property names must
-    follow rule 14, nested options must be non-null after construction, and
-    export, conversion, render and save options must derive from
-    `OfficeOutputOptions`. `Clone()` must copy every settable property and the
+    follow rule 14, and nested options must be non-null after construction.
+    Once `OfficeOutputOptions` exists, export, conversion, render and save
+    options must also derive from it. `Clone()` must copy every settable property and the
     contents of every get-only collection: the test fills each with a
     non-default value or item by reflection, clones, and compares. The test runs in CI, so a new options type can't drift.
 
@@ -609,13 +609,19 @@ Each item below comes with the exact code location in the review notes.
    and the PSWriteOffice folding (#4371) merge, since both touch the same files
    and cmdlets.
 2. Core:
-   - Move the HTML group and rename `OfficeVisualThemeKind`.
-   - Add `OfficeImageExportMode`, `OfficeFileConflictPolicy`, `OfficeLimits` and
-     `OfficeImageSourcePolicy`.
-   - Add `OfficeOutputOptions` and the options contract test (rule 15). Until
-     every family has moved, the test keeps an explicit list of types that
-     haven't been migrated yet; each family PR removes its entries, and the
+   - Replace the three file conflict enums with `OfficeFileConflictPolicy` and
+     name every property that holds it `FileConflict`.
+   - Add the options contract test (rule 15). Until every family has moved, the
+     test keeps an explicit list of types that haven't been migrated yet
+     (`PendingOptionsTypes.txt`); each family PR removes its entries, and the
      list must be empty before 4.0 ships.
+   - The other shared pieces arrive with their first consumer, so none ships
+     unused: `OfficeOutputOptions`, `OfficeProgress` and `OfficeImageExportMode`
+     with the image family (`OfficeImageExportOptions` is the first type to
+     derive from the base); the HTML group's move to Core and the
+     `OfficeVisualThemeKind` rename with the HTML family, which also removes the
+     flat aliases over the group; `OfficeImageSourcePolicy` with the Markdown
+     family; `OfficeLimits` constants with the limit renames in each package.
 3. The work is too large for one reviewable PR, so it is split into one PR per
    format family. In order: image and rendering, PDF, HTML, Markdown, native
    saves and router, Email and the other writers. Each PR:
